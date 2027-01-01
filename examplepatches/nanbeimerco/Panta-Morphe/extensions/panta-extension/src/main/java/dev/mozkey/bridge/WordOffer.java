@@ -525,7 +525,7 @@ final class WordOffer {
     private static String composed() {
         if (field == WORD && !fromSegment) return composing;
         String b = selected ? "" : typed[field].substring(0, at[field]);
-        return WordMaker.settled(b, composing, field == READING);
+        return WordMaker.settled(b, composing);
     }
 
     private static void insert(String t) {
@@ -564,11 +564,10 @@ final class WordOffer {
             if (!capturing || draining) return;
             settle();
             v = typed[WORD].trim();
-            r = WordMaker.hiragana(typed[READING]);
+            r = WordMaker.reading(typed[READING]);
         }
-        if (r.endsWith("n") || r.endsWith("ｎ")) r = r.substring(0, r.length() - 1) + "ん";
-        boolean word = !v.isEmpty() && v.length() <= MAX_LENGTH, kana = WordMaker.allHiragana(r);
-        if (!word || !kana) {
+        boolean word = !v.isEmpty() && v.length() <= MAX_LENGTH;
+        if (!word || !WordMaker.isReading(r)) {
             synchronized (LOCK) {
                 field = word ? READING : WORD;
             }
@@ -684,7 +683,7 @@ final class WordOffer {
             String t = text.replaceAll("[\\t\\r\\n]", "");
             if (field == READING) {
                 if (!composing.isEmpty()) t = composed();
-                else if (!WordMaker.allHiragana(t = WordMaker.hiragana(t))) t = "";
+                else if (!WordMaker.allHiragana(t = WordMaker.hiragana(t)) && !t.matches("[A-Za-z0-9]+")) t = "";
             } else if (t.isEmpty() || (fromSegment && (enter || space) && !composing.isEmpty())) {
                 t = composed();  // finished as it was shown
             }

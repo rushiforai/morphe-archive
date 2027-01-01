@@ -21,6 +21,7 @@ import java.util.zip.ZipFile
 import kotlin.system.measureTimeMillis
 
 private const val BALATRO = "com.playstack.balatro.android"
+private const val PLAY_SUFFIX = " (Play Store)"
 private const val LIBRARY = "lib/arm64-v8a/libil2cpp.so"
 private const val MANIFEST = "AndroidManifest.xml"
 private const val MENU_TIMING = "change_context == 'game' and 1.2 or 0.05) -- Morphe: skip intro"
@@ -56,9 +57,12 @@ private val catalog = mapOf(
         Case("Disable analytics and tracking", 1, dex = false, manifest = true, native = true),
     ),
     BALATRO to listOf(
+        Case("In-game mods$PLAY_SUFFIX", 0, dex = false, enabled = false),
+        Case("Skip intro animation$PLAY_SUFFIX", 0, dex = false, enabled = false),
+        Case("Pokermon$PLAY_SUFFIX", 1, dex = false, enabled = false),
         Case("In-game mods", 0, dex = false),
         Case("Offline sandbox", 2, manifest = true),
-        Case("Pokermon (experimental)", 4, manifest = true, enabled = false),
+        Case("Pokermon", 4, manifest = true, enabled = false),
         Case("Remove potential malicious code (AN1 or APKVision)", 1),
         Case("Skip intro animation", 0, dex = false),
     ),
@@ -99,6 +103,7 @@ private val catalog = mapOf(
 
 private val apps = mapOf(
     "exoty" to "com.gampark.belote",
+    "playstore" to BALATRO,
     "an1" to BALATRO,
     "apkvision" to BALATRO,
     "belote" to "com.gameduell.mobile.belote",
@@ -141,7 +146,12 @@ private fun checkBundle(bundle: File): Map<Pair<String, String>, Patch> {
             val pkg = requireNotNull(target.packageName)
             check(index.put(pkg to name, patch) == null) { "Duplicate $pkg / $name" }
             val case = catalog[pkg]?.singleOrNull { it.name == name } ?: error("Untested patch: $pkg / $name")
-            check(target.targets.any { !it.version.isNullOrBlank() && !it.isExperimental }) { "$name: no stable target" }
+            if (pkg == BALATRO && name.endsWith(PLAY_SUFFIX)) {
+                val play = target.targets.single()
+                check(play.isExperimental && play.version == "1.8" && play.versionCodes?.values?.single() == 47)
+            } else {
+                check(target.targets.any { !it.version.isNullOrBlank() && !it.isExperimental }) { "$name: no stable target" }
+            }
             check(patch.default == case.enabled && patch.dependencies.size == case.dependencies) {
                 "$pkg / $name: unexpected defaults or dependencies"
             }
@@ -239,8 +249,16 @@ private fun verifyOutput(input: File, output: File, cases: List<Case>, pkg: Stri
             check(changes.isNotEmpty()) { "No changes" }
             check(names.none { "pokermon-cache/" in it || it.endsWith(".part") })
             fun text(path: String) = after.getInputStream(after.getEntry(path)).bufferedReader().use { it.readText() }
-            val pokermon = cases.any { it.name == "Pokermon (experimental)" }
-            if (pokermon || cases.any { it.name == "In-game mods" }) {
+            val playStore = pkg == BALATRO && cases.any { it.name.endsWith(PLAY_SUFFIX) }
+            if (playStore) {
+                val protected = before.entries().asSequence().map { it.name }
+                    .filter { it.endsWith(".dex") || it.endsWith(".so") || it == MANIFEST }.toSet()
+                check(protected.all { it in names && it !in changes }) { "Play Store code or manifest changed" }
+                check(changes.none { it.endsWith(".dex") || it.endsWith(".so") })
+                check("Morphe: no offline warning" !in text(GAME))
+            }
+            val pokermon = cases.any { it.name.removeSuffix(PLAY_SUFFIX) == "Pokermon" }
+            if (pokermon || cases.any { it.name.removeSuffix(PLAY_SUFFIX) == "In-game mods" }) {
                 checkModScripts(after, output.parentFile, pokermon)
             }
             if (!pokermon) {
@@ -250,7 +268,7 @@ private fun verifyOutput(input: File, output: File, cases: List<Case>, pkg: Stri
                 if (case.dex) check(changes.any { it.startsWith("classes") && it.endsWith(".dex") }) { "No DEX changes" }
                 if (case.manifest) check(MANIFEST in changes) { "Unchanged manifest" }
                 if (case.native) check(LIBRARY in changes) { "Unchanged Unity library" }
-                when (case.name) {
+                when (case.name.removeSuffix(PLAY_SUFFIX)) {
                     "Speed up the game" -> check("assets/aa/settings.json" in changes)
                     "Skip intro animation" -> check(MENU_TIMING in text(GAME))
                     "In-game mods" -> {
@@ -263,13 +281,17 @@ private fun verifyOutput(input: File, output: File, cases: List<Case>, pkg: Stri
                         check(names.filter { it.endsWith(".so") }.toSet() == libs.toSet())
                         check("assets/AVConfig.json" !in names)
                     }
-                    "Pokermon (experimental)" -> {
+                    "Pokermon" -> {
                         check("assets/Mods/Pokermon/Pokermon.json" in changes)
                         check("assets/Mods/Steamodded/version.lua" in changes)
                         check("assets/morphe-poke/main.lua" in changes)
                         check("morphe-pokermon.loading" in text(MAIN))
                         // The adapter always bypasses the splash. Only Skip intro changes menu timings.
                         val profile = text("assets/morphe-poke/game.lua")
+                        if (playStore) {
+                            check("Morphe: no offline warning" !in profile)
+                            check("morphe-save:reload-mods" !in text(MAIN))
+                        }
                         check("if true then -- Morphe: skip intro" in profile)
                         check((MENU_TIMING in profile) == (MENU_TIMING in text(GAME)))
                     }
@@ -340,12 +362,13 @@ fun main(args: Array<String>) {
     var count = 0
     for ((app, pkg) in apps) {
         val selected = catalog.getValue(pkg).filter {
-            filter.isBlank() || filter == app || filter == it.name || filter == "$app/${it.name}"
+            (pkg != BALATRO || it.name.endsWith(PLAY_SUFFIX) == (app == "playstore")) &&
+                (filter.isBlank() || filter == app || filter == it.name || filter == "$app/${it.name}")
         }
         if (selected.isEmpty()) continue
         val groups = selected.map { listOf(it) }.toMutableList()
         if (fixtures.isNotEmpty() && selected.size > 1) {
-            if (selected.any { !it.enabled }) groups += selected.filter { it.enabled }
+            if (selected.any { it.enabled } && selected.any { !it.enabled }) groups += selected.filter { it.enabled }
             groups += selected
         }
         for (group in groups) {

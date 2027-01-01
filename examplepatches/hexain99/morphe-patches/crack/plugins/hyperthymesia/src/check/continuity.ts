@@ -1,6 +1,6 @@
 // The continuity check: when the story has finished a reply, whether it contradicts what the room
 // remembers. The memories worth asking about are found by the reply, the player's message it answers,
-// and the replies before it in a room that recalls by them, as recall finds memories (candidates.ts):
+// and the replies before it, as recall finds memories (candidates.ts):
 // by semantic search alone in a room that finds by it, a cloud encoder included, and by their words in
 // a room that does not. A reply for which none is found, such as one that cannot be encoded in a room
 // that finds by semantic search, asks nothing. The others go to a decision model in one

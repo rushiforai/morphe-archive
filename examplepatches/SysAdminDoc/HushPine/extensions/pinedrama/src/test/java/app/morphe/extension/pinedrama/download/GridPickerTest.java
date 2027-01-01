@@ -689,6 +689,67 @@ public class GridPickerTest {
         }
     }
 
+    /** The number sheet's model (X/05fL on 48.3.4): the episode's number, its id and three flags. */
+    public static final class NumberModel {
+        final int LIZ;
+        final String LIZIZ;
+        final boolean LIZJ;
+        final boolean LIZLLL;
+        final boolean LJ;
+
+        NumberModel(int number, String vid) {
+            this.LIZ = number;
+            this.LIZIZ = vid;
+            this.LIZJ = false;
+            this.LIZLLL = true;
+            this.LJ = false;
+        }
+    }
+
+    /** The number sheet's row (X/05fY): the model beside the tap callback. */
+    public static final class NumberRow {
+        final NumberModel LL;
+        final Runnable LLIILII;
+
+        NumberRow(int number, String vid) {
+            this.LL = new NumberModel(number, vid);
+            this.LLIILII = () -> { };
+        }
+    }
+
+    @Test public void aNumberSheetCellStandsForTheLoadedPostAndNothingElseIsPickedOrFetched() {
+        Settings.CHECK_SAVED_VIDEOS.save(false);
+        Episode free = new Episode("101", false, null);
+        Episode locked = new Episode("102", true, paidDetails(false, false, false));
+        Episode bought = new Episode("103", true, paidDetails(true, false, false));
+        java.util.Map<String, Object> loaded = new java.util.HashMap<>();
+        loaded.put("101", free);
+        loaded.put("102", locked);
+        loaded.put("103", bought);
+        GridEpisode.loadedForTests = loaded::get;
+        GridEpisode.fetcherForTests = vid -> {
+            throw new AssertionError("a number sheet episode was fetched: " + vid);
+        };
+
+        FrameLayout lockedCell = cell();
+        GridPicker.bindNumber(lockedCell, new NumberRow(2, "102"));
+        assertNull("a locked episode got a circle", circle(lockedCell));
+        GridPicker.bindNumber(lockedCell, new NumberRow(4, "104"));
+        assertNull("an episode PineDrama hasn't loaded got a circle", circle(lockedCell));
+
+        RecyclerView list = list(new NumberRow(1, "101"), new NumberRow(2, "102"),
+                new NumberRow(3, "103"), new NumberRow(4, "104"));
+        FrameLayout cell = cellIn(list);
+        GridPicker.bindNumber(cell, new NumberRow(3, "103"));
+        assertNotNull("a bought episode got no circle", circle(cell));
+        circle(cell).performClick();
+        barText("Pick all").performClick();
+        assertFalse(GridPicker.isPicked("102"));
+        assertFalse(GridPicker.isPicked("104"));
+        barText("Save").performClick();
+        assertEquals("the run holds the loaded posts the account can watch", List.of(bought, free), runs.get(0));
+    }
+
     @Test public void aGridEpisodeIsFetchedByItsIdOnSaveAndALockedOneIsNeverFetched() throws Exception {
         List<String> asked = new ArrayList<>();
         Episode post = new Episode("open", false, null);
@@ -712,5 +773,29 @@ public class GridPickerTest {
         idle();
         assertEquals("the run holds the fetched post", List.of(post), runs.get(0));
         assertEquals("only the open episode was asked for", List.of("open"), asked);
+    }
+
+    @Test public void aNumberedEpisodeCellGetsTheSmallCircleSoItsNumberStaysReadable() {
+        int smallTarget = app.morphe.extension.pinedrama.settings.preference.SettingsUi.dp(activity, 24);
+        int smallInset = (smallTarget - app.morphe.extension.pinedrama.settings.preference.SettingsUi.dp(activity, 16)) / 2;
+        int fullTarget = app.morphe.extension.pinedrama.settings.preference.SettingsUi.dp(activity, 48);
+
+        FrameLayout gridCell = cell();
+        GridPicker.bindEpisode(gridCell, new GridRow(new PaidCollectionEpisode(1, "open", true, true, false, false)));
+        Episode free = new Episode("101", false, null);
+        GridEpisode.loadedForTests = vid -> "101".equals(vid) ? free : null;
+        FrameLayout numberCell = cell();
+        GridPicker.bindNumber(numberCell, new NumberRow(1, "101"));
+        for (FrameLayout cell : List.of(gridCell, numberCell)) {
+            TextView circle = circle(cell);
+            assertNotNull("a numbered episode got no circle", circle);
+            assertEquals(smallTarget, circle.getLayoutParams().width);
+            assertEquals(smallTarget, circle.getLayoutParams().height);
+            assertEquals(smallInset, circle.getPaddingLeft());
+        }
+
+        FrameLayout profileCell = cell();
+        GridPicker.bind(profileCell, new Post("1"));
+        assertEquals("a profile grid cell keeps the full circle", fullTarget, circle(profileCell).getLayoutParams().width);
     }
 }

@@ -670,7 +670,7 @@ Hide the "Search this image" prompt shown over videos. The feed search button an
 The Activity row of likes and comments on your posts leaves the Inbox. Notifications about them still arrive.	แถวกิจกรรมที่แสดงการกดถูกใจและความคิดเห็นบนโพสต์ของคุณจะหายไปจากกล่องขาเข้า การแจ้งเตือนเกี่ยวกับกิจกรรมเหล่านั้นจะยังคงส่งมาตามปกติ
 The Archive row leaves the Inbox. Archived chats are kept.	แถวคลังจะหายไปจากกล่องขาเข้า แชทที่เก็บถาวรไว้จะยังคงอยู่
 Hide the LIVE button	ซ่อนปุ่ม LIVE
-Hide the LIVE button in the top left corner of the feed.	ซ่อนปุ่ม LIVE ที่มุมซ้ายบนของฟีด
+Hide the LIVE button at the top of the feed.	ซ่อนปุ่ม LIVE ที่ด้านบนของฟีด
 Hide the side menu button	ซ่อนปุ่มเมนูด้านข้าง
 Hide the button at the top left of the feed that opens TikTok's side menu, with Your orders, TikTok Minis and more.	ซ่อนปุ่มที่ด้านซ้ายบนของฟีดที่เปิดเมนูด้านข้างของ TikTok ซึ่งมีคำสั่งซื้อของคุณ TikTok Minis และอื่น ๆ
 Hide LIVE videos from the feed.	ซ่อนวิดีโอ LIVE จากฟีด
@@ -3235,7 +3235,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	ซ่อนหรือจัดลำดับแท็บในโปรไฟล์
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	เลือกแท็บที่จะซ่อนจากแถบเหนือวิดีโอของโปรไฟล์ เช่น รีโพสต์ หรือ วิดีโอที่ถูกใจ และใช้ลูกศรจัดลำดับแท็บที่เหลือตามที่ต้องการ จะเหลือแท็บไว้อย่างน้อยหนึ่งแท็บเสมอ รีสตาร์ท TikTok เพื่อนำการเปลี่ยนแปลงนี้ไปใช้
 Hide tips on your profile	ซ่อนคำแนะนำบนโปรไฟล์ของคุณ
-Hide the Add bio and Add college prompts, the post ideas above your videos and the tip bubbles TikTok points at things on your own profile. You can still add a bio or college from Edit profile.	ซ่อนข้อความชวนเพิ่มประวัติและเพิ่มวิทยาลัย ไอเดียโพสต์เหนือวิดีโอของคุณ รวมถึงบับเบิลคำแนะนำที่ TikTok ชี้ไปยังส่วนต่างๆ บนโปรไฟล์ของคุณ คุณยังเพิ่มประวัติหรือวิทยาลัยได้จากแก้ไขโปรไฟล์
+Hide the Add bio and Add college prompts, the post ideas above your videos, the pop-up by the bottom bar that asks for a photo, name or bio, and the tip bubbles TikTok points at things on your own profile. You can still add a bio or college from Edit profile.	ซ่อนข้อความชวนเพิ่มประวัติและเพิ่มวิทยาลัย ไอเดียโพสต์เหนือวิดีโอของคุณ ป๊อปอัปใกล้แถบด้านล่างที่ขอรูป ชื่อ หรือประวัติ รวมถึงบับเบิลคำแนะนำที่ TikTok ชี้ไปยังส่วนต่างๆ บนโปรไฟล์ของคุณ คุณยังเพิ่มประวัติหรือวิทยาลัยได้จากแก้ไขโปรไฟล์
 Show the picture before saving	แสดงรูปก่อนบันทึก
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	เมื่อเปิดการบันทึกด้วยการกดค้าง การกดรูปโปรไฟล์ค้างไว้จะเปิดรูปเต็มหน้าจอในขนาดเต็ม พร้อมปุ่มบันทึกอยู่ด้านล่าง
 The profile picture couldn't be loaded. Try again.	ไม่สามารถโหลดรูปโปรไฟล์ได้ โปรดลองอีกครั้ง
@@ -3330,7 +3330,7 @@ The buttons, caption and tabs fade away instead of vanishing at once, and a touc
 Date instead of age	วันที่แทนอายุ
 Recent videos show the date they were posted by the creator's name, like 10-12, in place of an age like 2d ago. Day before month and Write the month as a word change it the same way.	วิดีโอล่าสุดจะแสดงวันที่โพสต์ข้างชื่อครีเอเตอร์ เช่น 10-12 แทนอายุอย่าง 2 วันที่แล้ว วันก่อนเดือน และ เขียนเดือนเป็นคำ จะเปลี่ยนรูปแบบในแบบเดียวกัน
 Use this date format everywhere	ใช้รูปแบบวันที่นี้ทุกที่
-Writes the dates on comments, the date headers in chats and the dates on search results the way the three rows above write the date by the creator's name.	เขียนวันที่ของความคิดเห็น หัวข้อวันที่ในแชท และวันที่ในผลการค้นหา แบบเดียวกับที่สามแถวด้านบนเขียนวันที่ข้างชื่อครีเอเตอร์
+Writes the dates on comments, reposts, your Activity, search results and chat headers the way the rows above write the date by the creator's name. Show the time to the second adds the time there too.	เขียนวันที่ของความคิดเห็น การรีโพสต์ กิจกรรมของคุณ ผลการค้นหา และหัวข้อแชท แบบเดียวกับที่แถวด้านบนเขียนวันที่ข้างชื่อครีเอเตอร์ เมื่อเปิดแสดงเวลาอย่างละเอียดเป็นวินาที จะเพิ่มเวลาให้ด้วย
 # context: #503 Keep your place in chats, an Inbox switch under Show message times; the down arrow is the button that jumps a chat to its newest message
 Keep your place in chats	คงตำแหน่งเดิมในแชท
 A chat you've scrolled up in stays where you were when you come back from a video or send a reply. Sending a regular message or tapping the down arrow still takes you to the newest.	แชทที่คุณเลื่อนขึ้นไปจะอยู่ที่เดิมเมื่อคุณกลับมาจากวิดีโอหรือส่งการตอบกลับ การส่งข้อความปกติหรือแตะลูกศรลงยังพาคุณไปที่ข้อความล่าสุด
@@ -3935,7 +3935,7 @@ The ring around a story you haven't watched yet. Rings around stories you've see
 # context: Inbox page: switch that hides the Thoughts circles (accounts' note bubbles) in the stories tray at the top of the Inbox (#449). Thoughts is TikTok's feature name; follow the existing 'Hide Thoughts on profiles' entry
 Hide Thoughts in the Inbox	ซ่อน Thoughts ในกล่องขาเข้า
 # context: Inbox page: note under 'Hide Thoughts in the Inbox' (#449). 'Hide Thoughts on profiles' is another Hushfeed switch's title; use its translation
-The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.	วงกลม Thoughts ในถาดสตอรี่จะหายไปพร้อมฟองข้อความ ส่วนฟองเหนือรูปโปรไฟล์ซ่อนได้ด้วย "ซ่อน Thoughts บนโปรไฟล์"
+The Thoughts circles in the stories tray go, note bubbles and all. The note bubbles in the chat list go too, once you restart TikTok. Hide Thoughts on profiles covers the bubble above a profile picture.	วงกลม Thoughts ในถาดสตอรี่จะหายไปพร้อมฟองข้อความ ฟองข้อความในรายการแชทจะหายไปด้วยหลังรีสตาร์ท TikTok ส่วนฟองเหนือรูปโปรไฟล์ซ่อนได้ด้วย "ซ่อน Thoughts บนโปรไฟล์"
 Count my likes and follows	นับการถูกใจและการติดตามของฉัน
 After each like or follow you send, a short note says how many you've sent in the last 24 hours. Unlikes and unfollows don't count. The count stays on this phone.	หลังการถูกใจหรือการติดตามแต่ละครั้งที่คุณส่ง จะมีข้อความสั้นๆ บอกว่าคุณส่งไปแล้วกี่ครั้งใน 24 ชั่วโมงที่ผ่านมา การเลิกถูกใจและการเลิกติดตามไม่นับ ตัวเลขนี้อยู่บนโทรศัพท์เครื่องนี้
 Daily like limit	ขีดจำกัดการถูกใจต่อวัน
@@ -4329,7 +4329,7 @@ Long-press actions in view	ตัวเลือกที่เห็นเม�
 Share actions in view	ตัวเลือกที่เห็นเมื่อแชร์
 Choose how many actions to show at first. Zero keeps TikTok's layout. Full height takes priority.	เลือกจำนวนตัวเลือกที่จะแสดงตอนเปิด ตั้งเป็นศูนย์เพื่อใช้เค้าโครงของ TikTok การเปิดเต็มความสูงมีผลก่อน
 Separate download buttons	แยกปุ่มดาวน์โหลด
-Replace Download in Share with two choices for this video. Your usual watermark setting stays the same.	แทนที่ปุ่มดาวน์โหลดในเมนูแชร์ด้วยสองตัวเลือกสำหรับวิดีโอนี้ การตั้งค่าลายน้ำจะเหมือนเดิม
+Replace Download in Share with two choices, with and without the watermark, for videos and photo posts. Your usual watermark setting stays the same.	แทนที่ปุ่มดาวน์โหลดในเมนูแชร์ด้วยสองตัวเลือก คือมีลายน้ำและไม่มีลายน้ำ สำหรับวิดีโอและโพสต์รูปภาพ การตั้งค่าลายน้ำเดิมจะไม่เปลี่ยน
 Download with watermark	ดาวน์โหลดพร้อมลายน้ำ
 Download without watermark	ดาวน์โหลดแบบไม่มีลายน้ำ
 Create a streak card	สร้างการ์ดสตรีค
@@ -4394,7 +4394,7 @@ Show the country under the @username. If TikTok only gives a posting location, y
 Hide the floating Inbox count	ซ่อนตัวเลขลอยเหนือกล่องข้อความ
 Hide the bubble above Inbox and keep the count on the tab.	ซ่อนฟองแจ้งเตือนเหนือกล่องข้อความ แต่ยังแสดงจำนวนบนแท็บ
 Show full Activity text	แสดงข้อความทั้งหมดในกิจกรรม
-Read long notifications in Activity without opening them.	อ่านการแจ้งเตือนยาว ๆ ในกิจกรรมได้โดยไม่ต้องเปิดดู
+Read long notifications in Activity without opening them. The notification rows in the Inbox list get a second line.	อ่านการแจ้งเตือนยาว ๆ ในกิจกรรมได้โดยไม่ต้องเปิดดู แถวการแจ้งเตือนในรายการกล่องข้อความจะแสดงได้สองบรรทัด
 Delay video covers	หน่วงเวลาการแสดงปกวิดีโอ
 Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.	ป้องกันภาพปกกะพริบขณะปัดหน้าจอ หากวิดีโอโหลดนาน ภาพปกจะยังคงปรากฏ
 Saved collections	คอลเลกชันที่บันทึกไว้
@@ -4409,7 +4409,7 @@ Separate names with | to show them first in both lists. Other collections keep t
 Hide Create new collection	ซ่อนปุ่มสร้างคอลเลกชันใหม่
 Remove the create button from the full list and from Collections on your profile.	นำปุ่มสร้างออกจากรายการทั้งหมดและจากคอลเลกชันในโปรไฟล์ของคุณ
 Glass feed tabs	แท็บฟีดแบบกระจก
-Show glass behind Following, For You and the other tabs at the top of the feed.	แสดงพื้นหลังกระจกใต้แท็บกำลังติดตาม สำหรับคุณ และแท็บอื่น ๆ ด้านบนของฟีด
+Show glass behind Following, For You and the other tabs at the top of the feed, and round glass behind LIVE and Search.	แสดงพื้นหลังกระจกใต้แท็บกำลังติดตาม สำหรับคุณ และแท็บอื่น ๆ ด้านบนของฟีด และกระจกทรงกลมใต้ LIVE และค้นหา
 Choose streak friends	เลือกเพื่อนสำหรับสตรีก
 Saved sticker	สติกเกอร์ที่บันทึกไว้
 Choose a saved sticker for your streaks.	เลือกสติกเกอร์ที่บันทึกไว้สำหรับสตรีก
@@ -4426,7 +4426,7 @@ No one to unfollow in the scanned list.	ไม่มีบัญชีให้�
 Show inactive or restricted accounts (%1$d)	แสดงบัญชีที่ไม่ได้ใช้งานหรือถูกจำกัด (%1$d)
 Inactive or restricted (%1$s)	ไม่ได้ใช้งานหรือถูกจำกัด (%1$s)
 Allow hardware decoding at startup	อนุญาตให้ถอดรหัสด้วยฮาร์ดแวร์เมื่อเปิดแอป
-Lets TikTok use your phone's video decoder from the first video. It can still switch to software when needed.	ให้ TikTok ใช้ตัวถอดรหัสวิดีโอของโทรศัพท์ตั้งแต่วิดีโอแรก และยังเปลี่ยนไปใช้ซอฟต์แวร์ได้เมื่อจำเป็น
+Lets TikTok use your phone's video decoder from the first video, even where its server picks software. It can still switch to software when needed.	ให้ TikTok ใช้ตัวถอดรหัสวิดีโอของโทรศัพท์ตั้งแต่วิดีโอแรก แม้เซิร์ฟเวอร์ของ TikTok จะเลือกซอฟต์แวร์ และยังเปลี่ยนไปใช้ซอฟต์แวร์ได้เมื่อจำเป็น
 Decode videos at low priority	ถอดรหัสวิดีโอด้วยลำดับความสำคัญต่ำ
 Opens your phone's video decoder without real-time priority. Try it if videos keep freezing for a moment on a phone with a new Snapdragon chip. If playback gets worse, turn it off.	เปิดตัวถอดรหัสวิดีโอของโทรศัพท์โดยไม่ใช้ลำดับความสำคัญแบบเรียลไทม์ ลองใช้หากวิดีโอค้างชั่วครู่บ่อยๆ บนโทรศัพท์ที่ใช้ชิป Snapdragon รุ่นใหม่ หากการเล่นแย่ลง ให้ปิด
 Disable QUIC	ปิด QUIC
@@ -4771,14 +4771,14 @@ Couldn't open the default photo. Try again.	เปิดรูปภาพไม
 Keep your LIVE going in a small window	ให้ LIVE ของคุณดำเนินต่อในหน้าต่างเล็ก
 Before you go LIVE, turn on the small window in TikTok's LIVE settings and let TikTok show over other apps. Your camera LIVE then keeps going in a small window while you use another app. It doesn't work with guests, a co-host or Shop LIVEs.	ก่อนเริ่ม LIVE ให้เปิดหน้าต่างเล็กในการตั้งค่า LIVE ของ TikTok และอนุญาตให้ TikTok แสดงทับแอปอื่น จากนั้น LIVE จากกล้องจะดำเนินต่อในหน้าต่างเล็กขณะที่คุณใช้แอปอื่น ใช้ไม่ได้เมื่อมีแขกรับเชิญ ผู้ร่วมดำเนินรายการ หรือ LIVE ของ Shop
 Mark with a bin instead	ทำเครื่องหมายด้วยถังขยะแทน
-A kept message ends with a small bin instead of the word (unsent), so it takes less room.	ข้อความที่เก็บไว้จะลงท้ายด้วยถังขยะเล็ก ๆ แทนคำว่า (ยกเลิกการส่งแล้ว) จึงใช้พื้นที่น้อยลง
+A small red bin sits under a kept message instead, photos and stickers included, and its text stays as it was sent.	จะมีถังขยะสีแดงเล็ก ๆ อยู่ใต้ข้อความที่เก็บไว้แทน รวมถึงรูปภาพและสติกเกอร์ และตัวข้อความจะคงเดิมตามที่ส่งมา
 My profile photo on this phone	รูปโปรไฟล์ของฉันบนโทรศัพท์เครื่องนี้
 Pick a picture to show as your profile photo, only on this phone. It's never uploaded, so everyone else still sees your real one.	เลือกรูปที่จะแสดงเป็นรูปโปรไฟล์ของคุณ เฉพาะบนโทรศัพท์เครื่องนี้ รูปนี้ไม่ถูกอัปโหลด คนอื่นจึงยังเห็นรูปจริงของคุณ
 Remove my photo on this phone	ลบรูปของฉันบนโทรศัพท์เครื่องนี้
 Your real profile photo shows again on this phone.	รูปโปรไฟล์จริงของคุณจะแสดงอีกครั้งบนโทรศัพท์เครื่องนี้
 Your real photo is back	รูปจริงของคุณกลับมาแล้ว
 Keep a notification log	เก็บบันทึกการแจ้งเตือน
-Keeps the time, title and text of each notification TikTok shows, on this phone only. A like or follow request that's taken back stays in the log after TikTok removes its notification. Uploads, LIVEs and other ongoing ones are left out.	เก็บเวลา หัวข้อ และข้อความของการแจ้งเตือนแต่ละรายการที่ TikTok แสดง เฉพาะบนโทรศัพท์เครื่องนี้ การกดถูกใจหรือคำขอติดตามที่ถูกยกเลิกจะยังอยู่ในบันทึกแม้ TikTok จะลบการแจ้งเตือนไปแล้ว ไม่รวมการอัปโหลด LIVE และการแจ้งเตือนที่ยังดำเนินอยู่อื่น ๆ
+Keeps what TikTok tells you about on this phone only, with its time: notifications, the alerts that slide in while TikTok is open, and what your Activity list shows. A like or follow request that's taken back stays in the log, unless it was taken back before this phone heard of it.	เก็บสิ่งที่ TikTok แจ้งคุณพร้อมเวลาไว้บนโทรศัพท์เครื่องนี้เท่านั้น ทั้งการแจ้งเตือน ข้อความเตือนที่เลื่อนเข้ามาขณะเปิด TikTok และสิ่งที่แสดงในรายการกิจกรรม การกดถูกใจหรือคำขอติดตามที่ถูกยกเลิกจะยังอยู่ในบันทึก เว้นแต่ถูกยกเลิกก่อนที่โทรศัพท์เครื่องนี้จะได้รับ
 Show the notification log	แสดงบันทึกการแจ้งเตือน
 Lists the notifications kept, newest first.	แสดงการแจ้งเตือนที่เก็บไว้ ใหม่สุดก่อน
 The notification log is empty	บันทึกการแจ้งเตือนว่างเปล่า
@@ -5002,3 +5002,170 @@ Glass	กระจก
 Size and names	ขนาดและชื่อ
 Highlight	ไฮไลต์
 Behind the bar	ด้านหลังแถบ
+Export your account lists	ส่งออกรายการในบัญชีของคุณ
+Saves your reposts, likes, Favorites, comments, following and blocked accounts as CSV files in Download/Hushfeed, one per list. Nothing is removed.	บันทึกรีโพสต์ การถูกใจ รายการโปรด ความคิดเห็น บัญชีที่คุณติดตาม และบัญชีที่ถูกบล็อกเป็นไฟล์ CSV ใน Download/Hushfeed หนึ่งไฟล์ต่อรายการ ไม่มีอะไรถูกลบ
+Pick the lists to export	เลือกรายการที่จะส่งออก
+Export (%1$d)	ส่งออก (%1$d)
+Exporting: %1$s (%2$s)	กำลังส่งออก: %1$s (%2$s)
+Saved to %1$s	บันทึกไว้ใน %1$s
+%1$s couldn't be read. Try again in a moment.	อ่านรายการ %1$s ไม่ได้ ลองอีกครั้งในอีกสักครู่
+Only the first %1$s rows are in the file.	ในไฟล์มีเพียง %1$s แถวแรก
+Import creators to hide	นำเข้าครีเอเตอร์ที่จะซ่อน
+Adds the accounts in a file to Creators hidden on this phone: a following or blocked list Hushfeed saved, a text file with one @username or profile link per line, or your TikTok data export in JSON format, whose block list is read. Nothing is sent to TikTok.	เพิ่มบัญชีในไฟล์ลงใน ครีเอเตอร์ที่ซ่อนอยู่ในโทรศัพท์เครื่องนี้ ได้แก่ รายการที่กำลังติดตามหรือรายการบล็อกที่ Hushfeed บันทึกไว้ ไฟล์ข้อความที่มี @username หรือลิงก์โปรไฟล์บรรทัดละหนึ่งรายการ หรือไฟล์ส่งออกข้อมูล TikTok ในรูปแบบ JSON ซึ่งจะอ่านรายการบล็อกจากไฟล์นั้น ไม่มีการส่งอะไรไปยัง TikTok
+No accounts found in that file. Choose another one.	ไม่พบบัญชีในไฟล์นั้น เลือกไฟล์อื่น
+Creators added: %1$d. Already hidden: %2$d.	เพิ่มครีเอเตอร์แล้ว: %1$d ซ่อนอยู่แล้ว: %2$d
+The list is full, so %1$d weren't added.	รายการเต็มแล้ว จึงไม่ได้เพิ่ม %1$d รายการ
+Reading the file	กำลังอ่านไฟล์
+# context: Backup and restore page: title of the switch that gives the signed-in TikTok account (its @handle) its own copy of Hushfeed's settings
+Separate settings for @%1$s	การตั้งค่าแยกสำหรับ @%1$s
+# context: The same switch's title when the account's handle can't be read
+Separate settings for this account	การตั้งค่าแยกสำหรับบัญชีนี้
+# context: That switch's description. The shared settings are the ones every account without its own uses
+Keeps a copy of Hushfeed's settings just for this account, starting from what's set now. Other accounts keep the shared settings.	เก็บสำเนาการตั้งค่า Hushfeed ไว้สำหรับบัญชีนี้โดยเฉพาะ โดยเริ่มจากการตั้งค่าตอนนี้ บัญชีอื่นยังใช้การตั้งค่าที่ใช้ร่วมกัน
+# context: That switch's description while it's greyed out because nobody is signed in to TikTok
+Sign in to TikTok to give an account its own settings.	ลงชื่อเข้าใช้ TikTok เพื่อให้บัญชีมีการตั้งค่าของตัวเอง
+# context: Banner when turning that switch on or off couldn't be saved
+Couldn't save this account's settings. Try again.	ไม่สามารถบันทึกการตั้งค่าของบัญชีนี้ได้ โปรดลองอีกครั้ง
+# context: The green restart button at the bottom of a settings page, when the restart loads that account's own settings
+Restart to use @%1$s's settings	รีสตาร์ทเพื่อใช้การตั้งค่าของ @%1$s
+# context: The same button when the account's handle can't be read
+Restart to use this account's settings	รีสตาร์ทเพื่อใช้การตั้งค่าของบัญชีนี้
+# context: The same button when the restart loads the shared settings
+Restart to use the shared settings	รีสตาร์ทเพื่อใช้การตั้งค่าที่ใช้ร่วมกัน
+# context: Note under Sort loaded videos on profile grids in TikTok Lite, whose grid has no automatic loading or grid button
+Sorts the videos a profile grid has loaded, with pinned videos first. Videos that load as you scroll are sorted in with the rest.	จัดเรียงวิดีโอที่ตารางโปรไฟล์โหลดมาแล้ว โดยแสดงวิดีโอที่ปักหมุดไว้ก่อน วิดีโอที่โหลดเพิ่มขณะเลื่อนจะถูกจัดเรียงรวมกับวิดีโออื่น
+audio delay, audio drift, out of sync, lip sync	เสียงดีเลย์, เสียงเหลื่อม, ไม่ตรงกัน, ปากไม่ตรงเสียง
+Start every launch muted	เริ่มแบบปิดเสียงทุกครั้งที่เปิด
+Each time TikTok starts, the feed starts muted, even if you turned the sound on last time.	ทุกครั้งที่ TikTok เริ่มทำงาน ฟีดจะเริ่มแบบปิดเสียง แม้ครั้งก่อนคุณจะเปิดเสียงไว้
+Taken back at %1$s	ยกเลิกเมื่อ %1$s
+Heart for the likes count	หัวใจสำหรับจำนวนไลก์
+On a profile, a heart goes with the likes count instead of the word Likes.	ในโปรไฟล์ จำนวนไลก์จะมีหัวใจแทนคำว่าไลก์
+Keep a video zoomed	คงการซูมวิดีโอไว้
+Pinch a video bigger and it stays that way when you let go, until you pinch it back or move to another one. Restart TikTok to apply this.	ใช้สองนิ้วขยายวิดีโอ แล้ววิดีโอจะคงขนาดนั้นเมื่อปล่อยนิ้ว จนกว่าคุณจะย่อกลับหรือไปวิดีโออื่น รีสตาร์ท TikTok เพื่อใช้การตั้งค่านี้
+Hide age-restricted LIVEs	ซ่อน LIVE ที่จำกัดอายุ
+Skip LIVEs TikTok marks as only for adults. One without the mark stays in the feed.	ข้าม LIVE ที่ TikTok ระบุว่าสำหรับผู้ใหญ่เท่านั้น LIVE ที่ไม่มีเครื่องหมายนี้จะยังอยู่ในฟีด
+Hide the PineDrama button	ซ่อนปุ่ม PineDrama
+In a mini drama's episode list, TikTok's own Add to Favorites comes back in place of the button that opens the PineDrama app.	ในรายการตอนของละครสั้น ปุ่มเพิ่มไปยังรายการโปรดของ TikTok จะกลับมาแทนปุ่มที่เปิดแอป PineDrama
+Hold Like to repost	กดปุ่มถูกใจค้างไว้เพื่อรีโพสต์
+Press and hold Like and TikTok reposts the video without asking, as it does for some accounts. Let go early to stop it. Accounts with a Repost button in the right column keep using that.	กดปุ่มถูกใจค้างไว้ แล้ว TikTok จะรีโพสต์วิดีโอโดยไม่ถาม เหมือนที่ทำกับบางบัญชี ปล่อยนิ้วก่อนเพื่อยกเลิก บัญชีที่มีปุ่มรีโพสต์ในคอลัมน์ขวาจะใช้ปุ่มนั้นต่อไป
+Move them on opened videos too	ย้ายในวิดีโอที่เปิดด้วย
+A video you open from a profile, your favorites or a message has its buttons in the same place as on the feed.	วิดีโอที่คุณเปิดจากโปรไฟล์ รายการโปรด หรือข้อความจะมีปุ่มอยู่ที่เดียวกับในฟีด
+Hide the publish date	ซ่อนวันที่เผยแพร่
+No date by the creator's name anywhere, also on videos opened from a profile or search. Wins over Always show publish date.	ไม่มีวันที่ข้างชื่อครีเอเตอร์ในทุกที่ รวมถึงวิดีโอที่เปิดจากโปรไฟล์หรือการค้นหา มีผลเหนือกว่า แสดงวันที่เผยแพร่เสมอ
+Photo or Live Photo, effects and templates like CapCut, and See translation, even when they're hidden on the feed.	รูปภาพหรือ Live Photo เอฟเฟกต์และเทมเพลตอย่าง CapCut และดูคำแปล แม้ซ่อนไว้ในฟีด
+Live Photo	Live Photo
+See translation	ดูคำแปล
+Caption labels above comments	ป้ายของคำบรรยายเหนือความคิดเห็น
+Compact Share sheet	เมนูแชร์แบบกะทัดรัด
+Hides the bar above the rows, with the title, the search and the close button. Use Back or swipe down to close Share.	ซ่อนแถบเหนือแถวต่าง ๆ ซึ่งมีชื่อ การค้นหา และปุ่มปิด ใช้ปุ่มย้อนกลับหรือปัดลงเพื่อปิดเมนูแชร์
+Show the suggested search on paused videos	แสดงคำค้นหาแนะนำบนวิดีโอที่หยุดชั่วคราว
+Put the words TikTok suggests searching for under the play icon while a video is paused. Tap them to search. They show even with the search bar below videos hidden.	วางคำที่ TikTok แนะนำให้ค้นหาไว้ใต้ไอคอนเล่นขณะวิดีโอหยุดชั่วคราว แตะเพื่อค้นหา คำจะแสดงแม้ซ่อนแถบค้นหาใต้วิดีโอไว้
+Clear display for stories	ล้างหน้าจอสำหรับสตอรี่
+Watch stories without the progress bars, name, Close button and bottom row, one after another. Tapping still moves on, and Back leaves the story.	ดูสตอรี่ต่อเนื่องกันโดยไม่มีแถบความคืบหน้า ชื่อ ปุ่มปิด และแถวด้านล่าง การแตะยังไปสตอรี่ถัดไปได้ และปุ่มย้อนกลับจะออกจากสตอรี่
+Hide the reply box on stories	ซ่อนช่องตอบกลับในสตอรี่
+Hide the message box under a story. The like and share buttons beside it stay.	ซ่อนช่องข้อความใต้สตอรี่ ปุ่มถูกใจและแชร์ที่อยู่ข้าง ๆ ยังอยู่
+Message every chat with a streak	ส่งข้อความถึงทุกแชทที่มีสตรีค
+Adds every friend you have a streak with, so you don't have to pick them. It checks who that is once a day, right before the first message goes out.	เพิ่มเพื่อนทุกคนที่คุณมีสตรีคด้วย คุณจึงไม่ต้องเลือกเอง ระบบจะตรวจสอบรายชื่อวันละครั้ง ก่อนส่งข้อความแรก
+Chats with a streak at the last look: %1$d.	แชทที่มีสตรีคในการตรวจสอบครั้งล่าสุด: %1$d
+No chat has a streak right now. It looks again at %1$s.	ตอนนี้ยังไม่มีแชทที่มีสตรีค ระบบจะตรวจสอบอีกครั้งเวลา %1$s
+Hide the time lines between messages	ซ่อนบรรทัดเวลาระหว่างข้อความ
+Takes out the dates and times TikTok writes in the middle of a chat. Open the chat again to see it. Show message times still puts a time under each message.	เอาวันที่และเวลาที่ TikTok เขียนไว้กลางแชทออก เปิดแชทอีกครั้งเพื่อดูผล ส่วนแสดงเวลาของข้อความยังใส่เวลาไว้ใต้แต่ละข้อความเหมือนเดิม
+Hide the forward button beside messages	ซ่อนปุ่มส่งต่อข้างข้อความ
+Hides the small arrow next to photos, videos and other messages. Hold a message to forward it.	เอาลูกศรเล็ก ๆ ข้างรูปภาพ วิดีโอ และข้อความอื่นออก กดข้อความค้างไว้เพื่อส่งต่อ
+Visit profile	ไปที่โปรไฟล์
+Visit profile in the story ring menu	ไปที่โปรไฟล์ในเมนูวงกลมสตอรี่
+Hold a story circle at the top of the Inbox and the menu with Mute starts with Visit profile, which opens that account's profile.	กดวงกลมสตอรี่ด้านบนของกล่องข้อความค้างไว้ เมนูปิดเสียงจะเริ่มด้วยไปที่โปรไฟล์ ซึ่งเปิดโปรไฟล์ของบัญชีนั้น
+Glass title bar and message box	แถบชื่อและช่องพิมพ์ข้อความแบบกระจก
+Your messages and the wallpaper show through the bar at the top of a chat and the box you type in, blurred on Android 12 and up. Glass opacity on the Feed screen page sets how much. Open the chat again to see it.	ข้อความและวอลเปเปอร์จะมองทะลุแถบด้านบนของแชทและช่องพิมพ์ได้ และเบลอบน Android 12 ขึ้นไป ความทึบของกระจกในหน้าหน้าจอฟีดกำหนดว่าเห็นมากแค่ไหน เปิดแชทอีกครั้งเพื่อดูผล
+Favorites or Save	รายการโปรดหรือบันทึก
+Favorites in place of Save	รายการโปรดแทนบันทึก
+TikTok Lite gives some accounts a Save button in the right column, for watching offline, where others have Favorites. With this on you get Favorites there, and Save moves to the share menu. Restart TikTok to see the change.	TikTok Lite ให้ปุ่มบันทึกในคอลัมน์ขวากับบางบัญชีเพื่อดูแบบออฟไลน์ ขณะที่บัญชีอื่นมีรายการโปรดตรงนั้น เมื่อเปิดไว้จะมีรายการโปรดตรงนั้น และบันทึกจะย้ายไปอยู่ในเมนูแชร์ รีสตาร์ท TikTok เพื่อดูการเปลี่ยนแปลง
+Hide the Add comment bar under videos you open from a profile, its reposts or a chat. The video keeps its size, so the strip under it stays empty. The comment button on the right still opens comments.	ซ่อนแถบเพิ่มความคิดเห็นใต้วิดีโอที่คุณเปิดจากโปรไฟล์ รีโพสต์ของโปรไฟล์นั้น หรือแชท วิดีโอยังมีขนาดเท่าเดิม แถบด้านล่างจึงว่างไว้ ปุ่มความคิดเห็นทางขวายังเปิดความคิดเห็นได้
+Search in place of Explore	ค้นหาแทนสำรวจ
+The Explore tab in the bottom bar turns into Search, and a tap opens the same page as the magnifier at the top.	แท็บสำรวจในแถบด้านล่างจะกลายเป็นค้นหา และเมื่อแตะจะเปิดหน้าเดียวกับแว่นขยายด้านบน
+No dimming behind glass	ไม่หรี่พื้นหลังหลังกระจก
+Keep the screen behind a glass sheet, menu or dialog as bright as it was. The blur stays. Needs Glass sheets and menus.	หน้าจอหลังแผง เมนู หรือกล่องโต้ตอบแบบกระจกจะสว่างเท่าเดิม ส่วนการเบลอยังอยู่ ต้องเปิดแผงและเมนูแบบกระจก
+Smoother glass blur	เบลอกระจกให้เนียนขึ้น
+Draw the blur in glass bars, buttons and sheets finer, with the colors behind the glass a little stronger. Needs Android 12 or newer and uses a bit more power.	วาดการเบลอในแถบ ปุ่ม และแผงกระจกให้ละเอียดขึ้น และทำให้สีหลังกระจกเข้มขึ้นเล็กน้อย ต้องใช้ Android 12 ขึ้นไป และใช้พลังงานเพิ่มขึ้นเล็กน้อย
+Glass progress bar	แถบความคืบหน้าแบบกระจก
+Run the progress bar through a round strip of glass. Android 12 and up blurs the video behind it.	ให้แถบความคืบหน้าวิ่งผ่านแถบกระจกโค้งมน Android 12 ขึ้นไปจะเบลอวิดีโอด้านหลัง
+Community in the top tabs	ชุมชนในแท็บด้านบน
+Shop in the top tabs	Shop ในแท็บด้านบน
+STEM in the top tabs	STEM ในแท็บด้านบน
+Drama and Series in the top tabs	ละครและซีรีส์ในแท็บด้านบน
+Nearby in the top tabs	บริเวณใกล้เคียงในแท็บด้านบน
+Adds this tab above the feed. If it's in your bottom bar, it stays there.	เพิ่มแท็บนี้ไว้เหนือฟีด หากอยู่ในแถบด้านล่างของคุณ แท็บจะยังอยู่ที่เดิม
+Adds this tab above the feed. What it shows depends on your region.	เพิ่มแท็บนี้ไว้เหนือฟีด สิ่งที่แสดงขึ้นอยู่กับภูมิภาคของคุณ
+Preview gifts	ดูตัวอย่างของขวัญ
+Sending a gift in a LIVE plays it on your phone only. Nothing is sent and no coins are spent. Turn it off to send gifts for real.	เมื่อส่งของขวัญใน LIVE จะเล่นบนโทรศัพท์ของคุณเท่านั้น ไม่มีการส่งจริงและไม่เสียเหรียญ ปิดเพื่อส่งของขวัญจริง
+Preview only. Nothing was sent.	เป็นเพียงตัวอย่าง ไม่มีการส่งจริง
+This gift can't be previewed. Nothing was sent.	ดูตัวอย่างของขวัญนี้ไม่ได้ ไม่มีการส่งจริง
+Hide your coin balance	ซ่อนยอดเหรียญของคุณ
+Shows dots instead of your coin count when you open the gifts in a LIVE.	แสดงจุดแทนจำนวนเหรียญของคุณเมื่อเปิดของขวัญใน LIVE
+Coin balance hidden	ซ่อนยอดเหรียญแล้ว
+These dots are Vehicle motion cues	จุดเหล่านี้คือสัญญาณการเคลื่อนที่ของยานพาหนะ
+Repeat a section	เล่นซ้ำเฉพาะช่วง
+Repeat a section from the hold menu	เล่นซ้ำเฉพาะช่วงจากเมนูกดค้าง
+Press and hold a video to pick a start and an end. The video loops between them until you scroll away.	กดค้างที่วิดีโอเพื่อเลือกจุดเริ่มต้นและจุดสิ้นสุด วิดีโอจะเล่นวนระหว่างสองจุดนี้จนกว่าคุณจะเลื่อนผ่านไป
+Section start	จุดเริ่มต้นของช่วง
+Section end	จุดสิ้นสุดของช่วง
+Start earlier	เริ่มเร็วขึ้น
+Start later	เริ่มช้าลง
+End earlier	จบเร็วขึ้น
+End later	จบช้าลง
+Repeat	เล่นซ้ำ
+Stop repeating	หยุดเล่นซ้ำ
+Repeating %1$s to %2$s	เล่นซ้ำ %1$s ถึง %2$s
+That video isn't playing anymore	วิดีโอนั้นไม่ได้เล่นอยู่แล้ว
+Only lock the Inbox	ล็อกเฉพาะกล่องขาเข้า
+The feed opens without asking. The Inbox, chats, notification pages and Hushfeed settings ask for the unlock, and again once you've been away from them for the time above. Calls still ring and can be answered.	ฟีดเปิดได้โดยไม่ถาม กล่องขาเข้า แชท หน้าการแจ้งเตือน และการตั้งค่า Hushfeed จะขอให้ปลดล็อก และจะขออีกครั้งเมื่อคุณออกไปนานเท่าเวลาด้านบน สายเรียกเข้ายังดังและรับสายได้
+Your Inbox is locked	กล่องขาเข้าถูกล็อกอยู่
+Hushfeed settings are locked	การตั้งค่า Hushfeed ถูกล็อกอยู่
+Not now	ไว้ทีหลัง
+That file made App lock cover only the Inbox	ไฟล์นั้นทำให้ล็อกแอปครอบคลุมเฉพาะกล่องขาเข้า
+Open every reply at once	เปิดการตอบกลับทั้งหมดในครั้งเดียว
+Press and hold a comment with replies, then tap Show all replies. The rest of the thread opens page by page, up to 2,000 loaded comments.	กดความคิดเห็นที่มีการตอบกลับค้างไว้ แล้วแตะแสดงการตอบกลับทั้งหมด ส่วนที่เหลือจะเปิดทีละหน้า สูงสุด 2,000 ความคิดเห็นที่โหลดแล้ว
+Show all replies	แสดงการตอบกลับทั้งหมด
+Stop opening replies	หยุดเปิดการตอบกลับ
+All replies are open	เปิดการตอบกลับทั้งหมดแล้ว
+TikTok didn't send the rest of the replies	TikTok ไม่ได้ส่งการตอบกลับที่เหลือ
+Stopped at %1$s loaded comments	หยุดที่ %1$s ความคิดเห็นที่โหลดแล้ว
+Turn them off in Hushfeed settings > App	ปิดได้ในการตั้งค่า Hushfeed > แอป
+Recently hidden posts	โพสต์ที่ซ่อนล่าสุด
+Posts your feed filters hide show up here	โพสต์ที่ตัวกรองฟีดของคุณซ่อนไว้จะแสดงที่นี่
+List cleared	ล้างรายการแล้ว
+See which rule hid a post, and open it once without changing the rule. The list empties when TikTok closes and leaves out ads and LIVEs.	ดูว่ากฎใดซ่อนโพสต์ แล้วเปิดดูหนึ่งครั้งโดยไม่ต้องเปลี่ยนกฎ รายการจะว่างเมื่อ TikTok ปิด และไม่รวมโฆษณากับ LIVE
+Loaded posts these words would hide: %1$s of %2$s	โพสต์ที่โหลดแล้วซึ่งคำเหล่านี้จะซ่อน: %1$s จาก %2$s
+Loaded For You posts these words would keep: %1$s of %2$s	โพสต์ในสำหรับคุณที่โหลดแล้วซึ่งคำเหล่านี้จะเก็บไว้: %1$s จาก %2$s
+Adding TikTok's watermark	กำลังเพิ่มลายน้ำของ TikTok
+Adding TikTok's watermark: %1$s	กำลังเพิ่มลายน้ำของ TikTok: %1$s
+No watermark added. Saved TikTok's copy to %1$s	ไม่ได้เพิ่มลายน้ำ บันทึกสำเนาของ TikTok ไว้ที่ %1$s
+TikTok has no watermarked copy of these photos	TikTok ไม่มีสำเนารูปเหล่านี้ที่มีลายน้ำ
+My name on this phone	ชื่อของฉันบนโทรศัพท์เครื่องนี้
+Show another display name or username on your own profile, only on this phone. Nothing is sent to TikTok, so everyone else still sees your real ones.	แสดงชื่อที่แสดงหรือชื่อผู้ใช้อื่นในโปรไฟล์ของคุณเอง เฉพาะบนโทรศัพท์เครื่องนี้ ไม่มีการส่งอะไรไปยัง TikTok คนอื่นจึงยังเห็นชื่อจริงของคุณ
+Smaller bar while you scroll	ย่อแถบขณะเลื่อน
+The whole bar gets smaller while you swipe through videos or scroll a page, then springs back to full size when it stops.	แถบทั้งแถบจะเล็กลงขณะคุณปัดดูวิดีโอหรือเลื่อนหน้า แล้วเด้งกลับเป็นขนาดเต็มเมื่อหยุด
+Like button color	สีปุ่มถูกใจ
+Comments button color	สีปุ่มความคิดเห็น
+Favorites button color	สีปุ่มรายการโปรด
+Share button color	สีปุ่มแชร์
+Like count color	สีจำนวนถูกใจ
+Comment count color	สีจำนวนความคิดเห็น
+Favorites count color	สีจำนวนรายการโปรด
+Share count color	สีจำนวนการแชร์
+Glass behind the video buttons	กระจกด้านหลังปุ่มวิดีโอ
+LIVE button color	สีปุ่ม LIVE
+Feed tab name color	สีชื่อแท็บฟีด
+Bottom bar color	สีแถบด้านล่าง
+Progress bar color	สีแถบความคืบหน้า
+Commenter name color	สีชื่อผู้แสดงความคิดเห็น
+Comment text color	สีข้อความความคิดเห็น
+Colors this button beside a video. A video you've liked or saved keeps its usual color.	เปลี่ยนสีปุ่มนี้ที่อยู่ข้างวิดีโอ วิดีโอที่คุณถูกใจหรือบันทึกไว้จะยังใช้สีปกติ
+Colors the number under this button.	เปลี่ยนสีตัวเลขใต้ปุ่มนี้
+Puts a strip of glass behind the buttons beside a video, so they stand out on a bright one. Glass opacity sets how dark it is. Android 12 and up blurs the video behind it.	วางแถบกระจกไว้ด้านหลังปุ่มข้างวิดีโอ เพื่อให้เห็นชัดบนวิดีโอที่สว่าง ความทึบของกระจกกำหนดว่าจะเข้มแค่ไหน บน Android 12 ขึ้นไป วิดีโอด้านหลังจะเบลอ
+Colors the LIVE icon above the feed.	เปลี่ยนสีไอคอน LIVE เหนือฟีด
+Colors Following, For You and the other names above the feed. The open tab stays brighter.	เปลี่ยนสี Following, For You และชื่ออื่นๆ เหนือฟีด แท็บที่เปิดอยู่จะยังสว่างกว่า
+Colors the icons and names in the bottom bar. The create button keeps its look.	เปลี่ยนสีไอคอนและชื่อในแถบด้านล่าง ปุ่มสร้างจะยังเหมือนเดิม
+Colors the played part of the progress bar and its handle, from the next video on.	เปลี่ยนสีส่วนที่เล่นไปแล้วของแถบความคืบหน้าและปุ่มเลื่อน เริ่มจากวิดีโอถัดไป
+One color for every commenter's name. Goes before Color commenter names.	สีเดียวสำหรับชื่อผู้แสดงความคิดเห็นทุกคน มีผลก่อนใส่สีชื่อผู้แสดงความคิดเห็น
+Colors the words of comments and replies. Links and @names keep their own color.	เปลี่ยนสีคำในความคิดเห็นและการตอบกลับ ลิงก์และ @ชื่อ จะยังใช้สีของตัวเอง

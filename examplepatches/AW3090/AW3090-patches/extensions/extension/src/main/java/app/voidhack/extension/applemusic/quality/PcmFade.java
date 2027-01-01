@@ -7,6 +7,15 @@ import java.nio.ByteOrder;
 final class PcmFade {
     private PcmFade() {}
 
+    static int frameBytes(int encoding, int channels) {
+        int size;
+        if (encoding == AudioQualityModels.ENCODING_PCM_16BIT) size = 2;
+        else if (encoding == AudioQualityModels.ENCODING_PCM_24BIT_PACKED
+                || encoding == AudioQualityModels.EXO_ENCODING_PCM_24BIT) size = 3;
+        else size = 4;
+        return size * Math.max(1, channels);
+    }
+
     /** Moves gain toward target by step per frame and returns the gain reached. */
     static float apply(byte[] data, int encoding, int channels, float gain, float target, float step) {
         int size;

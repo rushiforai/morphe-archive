@@ -1,3 +1,23 @@
+## [1.4.0](https://github.com/XTapped/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **paisa:** allow MicroG Credential Manager provider ([5911000](https://github.com/XTapped/morphe-patches/commit/5911000578c91a00a6593ec64895d19ab14401df))
+
+### ✨ New Features
+
+* **paisa:** add GmsCore Support patch ([839a5cb](https://github.com/XTapped/morphe-patches/commit/839a5cb015ca32ad99cc0e5f5c245985f9219f6a))
+
+## [1.4.0-dev.1](https://github.com/XTapped/morphe-patches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **paisa:** allow MicroG Credential Manager provider ([5911000](https://github.com/XTapped/morphe-patches/commit/5911000578c91a00a6593ec64895d19ab14401df))
+
+### ✨ New Features
+
+* **paisa:** add GmsCore Support patch ([839a5cb](https://github.com/XTapped/morphe-patches/commit/839a5cb015ca32ad99cc0e5f5c245985f9219f6a))
+
 ## [1.3.0](https://github.com/XTapped/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-29)
 
 ### ✨ New Features

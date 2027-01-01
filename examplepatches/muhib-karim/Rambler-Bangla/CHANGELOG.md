@@ -2,6 +2,108 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [47.1.0] - 2026-12-31
+
+### Fixed
+- **Live Themes header/suggestion-strip button visibility:** Icon & suggestion-text contrast now follows `cfg.isLightSceneOrDeck()` instead of `isLightSurface()`, so dark animated scenes paired with light keycaps keep 4-dot, gear, emoji, clipboard, GIF, and suggestion chips crisp white while keycap labels and mic icon follow the keycap surface. Applies both `imageTintList` and `PorterDuff.Mode.SRC_IN` color filters cleanly and restores them on disable.
+- **Enter, Shift/CapsLock & nested `.keytop` double-opacity:** Clears stock `.background-icon.*` pill alpha (`imageAlpha = 0`, restored on disable), styles `.keytop.for-action-key*` / `.keytop.for-capslock-key.for-capslock-active*` / `.keytop.for-modifier-key.for-modifier-active*` even when original background is `null`, tracks `inKeycap` to prevent double-stacked opacity on `A`/`L`/`Spacebar`, and stops drawing base deck behind custom deck fills.
+- **Throttled pre-draw guard & harmony-aware Surprise Me:** Adds a `140ms` throttled `PRE_DRAW_GUARD` (removed cleanly on detach) and ensures **Surprise Me** pairs dark scenes with dark surfaces, light scenes with light surfaces, and *Retro Desktop 98* with *Retro Bevel*.
+
+### Added
+- **40 curated Live Themes & Effects (`Patches → Appearance & Theme → Live Themes & Effects`):**
+  - Expanded from **22 → 40 presets**, **18 → 33 animated scenes** (*Aurora Borealis*, *Matrix Rain*, *Tokyo Cyber Rain*, *Bioluminescent Jellyfish*, *Nothing Dot Matrix*, *Obsidian Magma*, *Winter Snowfall*, *Solar Dune Sunset*, *Walnut*, *Titanium Machined*, *Circuit Board*, *Porcelain Ceramic*, *Sakura Daylight*, *Matcha Paper*, *Retro Desktop 98*), **5 → 8 keycap surfaces** (*Liquid Lens*, *Brushed Metal*, *Retro Bevel*), **10 → 14 tap effects** (*Ember Sparks*, *Frost Crystal*, *Matrix Glyph*, *Prism Ring*), **4 → 6 buddy modes** (*Shiba Pup*, *Android Bot*), and **10 → 13 sound packs** (*Porcelain Chime*, *Vintage Typewriter* with carriage-return ding on Enter, *Marimba* chords).
+- **Homepage & project-site spotlight:** Added `docs/live-themes-showcase.svg`, a dedicated **Live Themes & Effects** section in `README.md`, and a zero-JS 4-tab Live Themes explorer on `docs/index.html`.
+
+### Testing
+- Expanded `RamblerLiveThemesTest` (40 presets, 33 scenes, 8 surfaces, 14 tap effects, 6 buddies, 11 WAV synth packs, 40-seed Surprise Me harmony, dark-scene/light-surface header contrast, light-scene charcoal contrast, nested `.keytop`, action/Shift pill removal & full restore), updated `GboardLiveThemesSettingsFeatureTest`, and extended `scripts/patches_audit_e2e.py` to test *Koi Under Glass*, *Neko Tactile*, and *Porcelain Ceramic* live on Android 15.
+
+## [47.0.0] - 2026-12-31
+
+### Added
+- **Rambler Live Themes & Effects (`Patches → Appearance & Theme → Live Themes & Effects`, off by default):**
+  - **22 one-tap presets** inspired by KliKey (*Koi Under Glass*, *Tok Companion*, *Liquid Glass*, *Spectrum Bars*, *Sakura Breeze*, *Firefly Dusk*, *Monsoon Storm*, *Sky Lanterns*, *Saturn Cosmos*, *Night Skyline*, *Neon Drive*, *Lumen RGB*, *Bitpop Arcade*, *Hi-Fi Vintage Amp*, *Lo-Fi Room*, *Kalimba Acoustic*, *Vector HUD*, *Gelato & Jelly*) and One4Keys (*Neko Tactile* with beveled Matte 3D dark keys + orange accent + fading paw-print tap stamps + sleeping/typing/paw-reaching Cat buddy, *Matte 3D Mechanical Dark/Light*), plus Rambler Bangla's exclusive **Bengal Cub** tiger buddy.
+  - **Build Your Own & Surprise Me:** Independently mix 18 animated background scenes (adaptive 60/30 fps, optional API 33+ AGSL Liquid Glass shader, 0% idle drain when hidden), 5 keycap surfaces (translucent glass dark/light, beveled Matte 3D mechanical dark/light, stock), key glass opacity slider, 10 touch-reactive tap effects, swipe glow trail, 4 buddy modes, 8 accents, and 3 battery/motion profiles.
+  - **Zero-asset procedural audio & haptics:** `PressEffectPlayerImpl` (`playSound` & `performBasicTapEffect`) hook feeds a polyphonic 22.05 kHz `SoundPool` synth (8 packs including *Pebble*, *Thock*, *Click*, *Lo-Fi Chords*, *Kalimba*, *Bitpop*, *Raindrop*, *Woodblock*) and API 26–33 `VibrationEffect.Composition` haptics (*Plip*, *Thock*, *Crisp*, *Bouncy*, *Soft*).
+  - **Interactive live preview card:** Tap and swipe a mini keyboard right inside settings to test scenes, buddies, sounds, and haptics before enabling.
+
+### Testing
+- Added `RamblerLiveThemesPatchTest`, `RamblerLiveThemesTest` (all 22 presets, 18 scenes, 10 tap effects, 3 buddies, WAV headers, SDK 26–33 haptics, runtime attach/restore & preview touch), and `GboardLiveThemesSettingsFeatureTest`, updated menu/grouping/search-index/metadata tests (`73` patches), and added live Koi + Neko typing verification to `scripts/patches_audit_e2e.py`.
+
+## [46.0.3] - 2026-12-31
+
+### Fixed
+- **Swapped Gboard `IImeDelegate` cursor methods (`gh`/`gg`):** `RamblerBanglaRidmikLayoutsPatch` now provably resolves `getTextBeforeCursor` (`gh` on Gboard 18.5.4) and `getTextAfterCursor` (`gg` on Gboard 18.5.4) from `InputConnectionWrapper` trace markers instead of assuming obfuscated names. Fixes Avro/Ridmik auto-space after punctuation, trailing-space trimming before `।` on chip taps, next-word chip spacing after trailing spaces, single-Space absorption, and `..`/`,,` double-tap escapes.
+- **Universal Dari (`।`) auto-space across all Bangla layouts:** Wrapped `LatinIme.p(Lohe;)Z` with `RamblerRidmikImeRuntime.afterStockHandleEvent(...)` so `abc → বাংলা` (`bn-XU`), stock `Bangla` (`bn-BD`/`bn-IN`), `Akkhor`, and `?১২৩` Symbols pages follow Gboard's live **Auto-space after punctuation** setting after Dari (`।`) — including single-Space absorption and `। ` + `।` collapsing, while skipping numeric/after-whitespace/sensitive fields.
+
+### Testing
+- Corrected `FakeDelegate` cursor directions in `RamblerRidmikImeRuntimeTest`, added dynamic trace-marker cursor resolution & `LatinIme.p` wrapper tests in `RamblerBanglaRidmikLayoutsPatchTest`, added Robolectric regression coverage for real `gh`/`gg` directions and `afterStockHandleEvent`, and extended `scripts/ridmik_e2e.py` to toggle Gboard's **Auto-space after punctuation** ON and verify live Avro + `abc → বাংলা` (`bn-XU`) spacing on Android 15.
+
+## [46.0.2] - 2026-12-31
+
+### Fixed
+- **Avro & Ridmik auto-space after punctuation:** `RamblerRidmikImeRuntime` now follows Gboard's live **Settings → Preferences → Auto-space after punctuation** (`enable_autospace_after_punctuation`) toggle without restart across **Avro**, **Probhat**, **Jatiya (2018)**, and **Jatiya** (including long-press `?`/`!`/`;`/`,` and chip-tap-then-punctuation), while absorbing a single muscle-memory Space, keeping Avro double-tap escapes (`..`/`।।` → `.`, `,,` → `্‌`), collapsing `..` and repeated `?`/`!`, and skipping auto-space after digits (`৩.`, `১,`) or before existing whitespace.
+
+### Changed
+- **Unified Easy / Detailed menus:** Extended the synced **Detailed menu** toggle (Easy view by default, zero features removed, search always indexes everything) from the Patches root screen into **Layout & Toolbar** (`5` of `14` in Easy view), **Appearance & Theme** (`5` of `8` in Easy view), and the **Rambler Bangla & Voice** Hub (`8` core cards in Easy view; rules, automation, stats & dictionary appear in Detailed view).
+
+### Testing
+- Added Robolectric unit tests for Gboard-synced punctuation auto-space (Avro, fixed layouts & `SharedPreferences` fallback), Patches sub-group Easy/Detailed filtering, and synced Rambler Hub Easy/Detailed toggling.
+
+## [46.0.1] - 2026-12-31
+
+### Added
+- **Easy / Detailed Patches menu toggle:** Added a live **Detailed menu** switch right beneath the **Patches** hero header. **Easy view** is now the default (showing the 7 core entries: Rambler Bangla & Voice, Floating Voice Toolbar & Orb, Appearance & Theme, Layout & Toolbar, Clipboard, App Updates, and Help & feedback); toggling on reveals all 20 settings (including Patch UI Language and Developer options). Search still indexes all settings in both views.
+- **English-keyboard Bangla → Banglish offline fallback:** When both Parakeet English and TinyASR Bangla are installed in Offline Auto mode on the English keyboard, pure English stays on the fast Parakeet-only path while spoken Bangla automatically runs a secondary TinyASR pass and outputs readable phonetic Banglish (keeping real English words intact).
+
+### Fixed
+- **Avro, Probhat & Jatiya chip taps, spacing & next-word predictions:** Hooked Gboard 18.5.4's `LatinIme.t(owu, Z)V` text-candidate click dispatch, added smart `afterCursor` spacing and punctuation auto-space trimming, preserved composing across `UNKNOWN` selection echoes, prioritized LM-first typing preload, and kept `RamblerAtMentionStripRuntime` out of active Avro/Ridmik strips.
+- **Offline Mix (TinyASR + Parakeet) fusion & pure-Bangla protection:** Enabled TinyASR + Parakeet dual-engine fusion, prevented fuzzy Parakeet hallucinations from overwriting valid native Bangla words on the Mix keyboard (while preserving `bn-BD` loanword rescue), and skipped loanword flipping when dual fusion detected pure Bangla.
+- **Offline Voice Studio 3-model clarity:** Clarified the 3-model optional setup UX in Offline Voice Studio.
+
+### Testing
+- Added `GboardPatchesMenuModeTest`, fixed-layout chip-tap/spacing/next-word regression tests for `Probhat`, `Jatiya (2018)`, and `Jatiya` in `RamblerRidmikImeRuntimeTest`, Banglish fallback and Mix fusion tests in `RamblerBilingualFusionEngineTest`, and chip-tap + next-word assertions in `scripts/ridmik_e2e.py`.
+
+## [46.0.0] - 2026-12-31
+
+### Added
+- **Telegram TinyASR offline speech engine (Issue #315):** Integrates official `dkaraush/tinyasr` (Apache-2.0, pure Rust, statically linked into 16 KiB-aligned `libtinyasr_jni.so.gz` inside `:offline_voice`) and `TelegramMessenger/TinyASR` (`models/bn.tzf.gz`, 34.2 MiB, ~120 MB RAM) as the new recommended default Bangla offline model — natively handling **both Bangla and English Mix** from a single 34 MB pack without requiring Parakeet dual-engine fusion, plus auto-managed Silero VAD v5/v6 (`silero_vad.onnx.gz`, 1.9 MB) and `.gz` single-file decompression.
+- **First-time Offline Mode setup & live progress UX:**
+  - Selecting **Offline** in Gboard Voice Typing settings (or via the Radial Wheel) with no speech model installed now immediately prompts with a 1-tap **Download TinyASR Bangla (34.2 MB)** dialog/banner showing live percentage, `MB / total MB`, stage status, `Cancel`, and `Run in background`.
+  - **Offline Voice Studio** adds a top **First-Time Setup** card when no ASR model is installed, live inline `%` badges on downloading pack rows, and a persistent **Error Card with `Retry`** if a download fails.
+  - Tapping the mic in Offline mode with no model installed starts downloading directly from the IME header banner with live progress updates and a 1-tap `Dictate` button once ready.
+
+### Fixed
+- **Rambler+ & cross-mode Bengali district/conjunct spelling repairs (Issue #315):** Added hyphenated `-এ`/`-এর` case-suffix joining for `-গঞ্জ` words (`গপালগানয-এ` → `গোপালগঞ্জে`, `গোপালগঞ্জ-এর` → `গোপালগঞ্জের`), zero-false-positive `-গানয`/`-গনয`/`-গানজ`/`-গনজ`/`-গন্জ` → `-গঞ্জ` morphological suffix repair, and curated Bangladesh district/proper-noun ASR repairs across both Pure Bangla and Mixed dictation modes.
+- **Offline/Standard/Rambler+ status copy & engine picker clarity:** Updated voice selector summary to reflect live download/ready state (`Setup needed`, `Downloading… 42% · 14.4 / 34.2 MB`, `Ready · TinyASR Bangla`) and replaced stale `Hex × Humming × Shobdo` copy across Studio, inline menu, and settings search.
+
+### Testing
+- Added `RamblerTinyAsrAndFirstTimeUxTest`, extended `GboardRamblerBanglaNormalizerRepairTest` (Issue #315 exact sentence, `-গঞ্জ` suffix & district repairs, Pure Bangla & Mixed modes), and updated catalog/UI/patch/E2E assertions for `TinyASR Bangla` and `libtinyasr_jni.so.gz`.
+
+## [45.0.1] - 2026-12-31
+
+### Fixed
+- **Avro & fixed-layout button geometry and Number Row:** Replaced the 5-row Indic `res/kop.xml` keyboard group reference (which pulled in `layout_theme=0x7f15038e` and `res/o2z.xml`, forcing `four_or_more_letter_rows=true`, `enable_number_row=false`, and `show_secondary_digits=true`) with clean 3-row keyboard groups (`rambler_keyboard_group_bn_avro.xml` and `rambler_keyboard_group_bn_fixed.xml`). Avro now matches stock English QWERTY button sizes and respects Gboard's Number Row toggle.
+- **Avro composing & suggestion bar persistence:** Updated `RamblerRidmikImeRuntime.onSelectionChanged` to ignore self-caused selection echoes (`IME`, `DELETE`, `IGNORE`, and `EXTENSION` change reasons, plus a short 150ms grace window when reason is unknown) instead of wiping `romanBuf` and clearing candidate chips after every keystroke. External cursor moves and text reloads continue to clear cleanly.
+- **Richer, faster Avro & fixed-layout suggestions:** Enabled 1-character prefix completions and cold-start fallback tables (`COLD_START_1CHAR` / `COLD_START_NEXT`), prioritized normal-priority typing preload (`preloadForTypingAsync`, parser/autocorrect preload, and LM prefix index warm-up), added multi-candidate phonetic beam decoding and mid-word prefix hypotheses, integrated curated Banglish and lexicon repair alternatives while preserving explicit Shift choices, added post-Space next-word predictions (with coexistence guard on `RamblerAtMentionStripRuntime`), handled `।` (`U+0964`) in auto-dari / double-tap / auto-dari-off logic, and respected `selectTextCandidate(..., commit=false)`.
+- **Bengali voice ASR vowel-glide & orthography repairs:** Added lexicon-verified `িআ` → `িয়া` vowel-glide repair in `GboardRamblerBanglaLexicon` and broadened ASR/Romanized Bengali orthography repairs across both Pure Bangla and Mixed dictation modes (preserving user dictionary overrides).
+
+### Testing
+- Expanded `RamblerBanglaRidmikLayoutsPatchTest`, `RamblerAvroSuggesterTest`, `RamblerRidmikImeRuntimeTest`, and `GboardRamblerBanglaNormalizerRepairTest` covering clean 3-row keyboard groups, selection-echo handling, 1-char & mid-word phonetic suggestions, next-word predictions, dari key modes, and vowel-glide voice repairs.
+- Added `scripts/ridmik_e2e.py` and `.github/workflows/ridmik-e2e.yml` for live Android 15 KVM emulator verification of Avro button geometry vs English QWERTY, composing persistence, Backspace, and suggestion/next-word chips.
+
+## [45.0.0] - 2026-12-31
+
+### Added
+- **Avro Phonetic & Ridmik-style Bangla layouts (Issue #313):** Adds four opt-in layouts directly under **Gboard Settings → Languages → Bangla (Bangladesh)** (alongside stock Bangla and Akkhor, all unchecked by default):
+  - **Avro (`অভ্র`, `bengali_avro`):** Deterministic OmicronLab Avro Phonetic 5 ruleset compiled from OpenBangla GPL-3.0 (`avrophonetic.json`, 289 patterns, 40 context rules) with live Bangla composing preview in the text box, OpenBangla `autocorrect.json` shortcuts (1,887 filtered entries), 150k lexicon / LM / phonetic-decoder suggestions with NFC deduplication, learned pick promotion (skipped in incognito), 1-tap raw English chip, Roman-character Backspace, Bengali digits (`০–৯`), mobile auto-dari (`.` → `।`, `..` → `.`, literal `.` after digits), and explicit hasanta+ZWNJ (`,,` → `্‌`).
+  - **Probhat (`প্রভাত`, `bengali_probhat`)**, **Jatiya (2018) / UniJoy (`জাতীয় (২০১৮)`, `bengali_jatiya_2018`)**, and **Jatiya (`জাতীয়`, `bengali_jatiya`)**: 11-11-9 two-page Shift layouts modeled on OpenBangla GPL-3.0 (`Probhat.json`, `National_Jatiya.json`) and `m17n` LGPL-2.1+ (`bn-unijoy.mim`) with a dedicated fixed-layout engine supporting Automatic Vowel Forming, optional Bijoy/UniJoy pre-base Kar ordering (`ি/ে/ৈ` before consonant, conjunct/phola/nukta aware), Old-Style Reph (`র্`), Zo-phola after র (`র‍্য`), Auto Chandra (`ঁ`), and optional Traditional Kar joining (ZWNJ).
+- **Pure Bangla voice dictation default:** All four new layouts resolve to Pure Bangla (`layout3 = 1`, even if Gboard reports `bn-Latn-BD` for Avro) with matching Voice Orb badges (`অভ্র`, `প্রভাত`, `জাতীয়`).
+- **Bangla Typing Suite (Avro & Ridmik) settings:** Added under **Patches → Layout & Toolbar → Keyboard Layouts** with a quick shortcut to Gboard Languages, 5 Avro toggles + Clear learned preferences, and 5 Fixed Layout toggles.
+- **Coexistence & fail-closed hardening:** Bails out of `RamblerAtMentionStripRuntime` and `GboardSwiftKeyRuntime` while composing in Avro/Fixed layouts; fails closed on password, numeric, phone, datetime, URI, email, and non-prime symbol keyboards.
+
+### Testing
+- Added `RamblerAvroPhoneticParserTest`, `RamblerAvroSuggesterTest`, `RamblerFixedBanglaEngineTest`, `RamblerRidmikImeRuntimeTest`, and `RamblerBanglaRidmikLayoutsPatchTest`; updated asset integrity (`9` → `11` assets), patch catalog (`22` → `23` Rambler patches, `71` → `72` total), and settings grouping/organization tests.
+
 ## [44.4.14] - 2026-12-30
 
 ### Added

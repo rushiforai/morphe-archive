@@ -32,13 +32,29 @@ val openClonedGoogleAppPatch = patch(
         Logger.getLogger("OpenClonedGoogleAppPatch").info("Redirected $replaced references to $GOOGLE_CLONE_PACKAGE")
 
         document("AndroidManifest.xml").use { document ->
-            (document.getElementsByTagName("application").item(0) as Element).setAttribute("android:label", "Gemini (Morphe)")
+            val manifest = document.documentElement
+            val application = document.getElementsByTagName("application").item(0) as Element
+            application.setAttribute("android:label", "Gemini (Morphe)")
             listOf("activity", "activity-alias").forEach { tag ->
                 val nodes = document.getElementsByTagName(tag)
                 for (i in 0 until nodes.length) {
                     val node = nodes.item(i) as Element
                     if (node.hasAttribute("android:label")) node.setAttribute("android:label", "Gemini (Morphe)")
                 }
+            }
+
+            // Android 11+ package visibility: without a <queries> entry for the cloned Google package,
+            // PackageManager.getPackageInfo() reports it as missing ("download Google from Play Store").
+            val queries = (document.getElementsByTagName("queries").item(0) as? Element)
+                ?: document.createElement("queries").also { manifest.insertBefore(it, application) }
+            val packages = queries.getElementsByTagName("package")
+            val alreadyDeclared = (0 until packages.length).any {
+                (packages.item(it) as Element).getAttribute("android:name") == GOOGLE_CLONE_PACKAGE
+            }
+            if (!alreadyDeclared) {
+                queries.appendChild(document.createElement("package").apply {
+                    setAttribute("android:name", GOOGLE_CLONE_PACKAGE)
+                })
             }
         }
     }

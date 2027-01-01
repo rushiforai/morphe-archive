@@ -18,6 +18,8 @@ import java.util.Map;
 import app.mix.extension.syncforreddit.upload.RedditMediaUpload.Staged;
 import app.mix.extension.syncforreddit.web.RequestForms;
 import app.mix.extension.syncforreddit.web.WebUploads;
+import app.mix.extension.syncforreddit.fixes.CommentSubmission;
+
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -94,14 +96,26 @@ public final class VideoComments implements Interceptor {
         try {
             JSONObject thing = WebUploads.comment(RequestForms.param(form, "thing_id"),
                     MediaSubmissions.richText(text, staged).toString(), media(video).toString());
-            if (thing == null) {
-                return error(request, "Comment posted. Refresh to see it once Reddit finishes processing the video.");
-            }
-            return response(request, MediaSubmissions.wrapThing(new JSONObject().put("kind", "t1").put("data", thing)));
+            return posted(request, thing);
+        } catch (WebUploads.CommentUnconfirmed error) {
+            Log.w(TAG, "video comment unconfirmed: " + error.getMessage());
+            return error(request, CommentSubmission.VIDEO_UNCONFIRMED);
         } catch (IOException | JSONException error) {
             Log.w(TAG, "video comment failed: " + error.getClass().getSimpleName());
             return error(request, error.getMessage() == null ? "Video comment failed" : error.getMessage());
         }
+    }
+
+    private static Response posted(Request request, JSONObject thing) {
+        if (thing != null) {
+            try {
+                return response(request, MediaSubmissions.wrapThing(new JSONObject().put("kind", "t1").put("data", thing)));
+            } catch (JSONException ignored) {
+                // Reddit already confirmed the write even if Sync can't use the returned row.
+            }
+        }
+        return response(request, "{\"json\":{\"errors\":[]}}")
+                .newBuilder().header(CommentSubmission.POSTED_HEADER, "true").build();
     }
 
     private static JSONArray media(Staged video) throws JSONException {

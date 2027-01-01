@@ -8,7 +8,7 @@ import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 
 /**
- * Throwing the Flutter PlatformException (obfuscated to Lrs1; in 12.12.27)
+ * Throwing the Flutter PlatformException (obfuscated to Lrs1; in 13.01.01)
  * from the IMA loader is caught by the Pigeon handler, which sends it back to
  * Dart. The ad repository treats it as a failed ad request and lets playback
  * continue.

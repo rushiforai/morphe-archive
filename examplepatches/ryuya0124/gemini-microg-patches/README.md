@@ -101,3 +101,11 @@ Keep the same signing key when updating an existing installation. See the setup 
 ryuya0124 が権利を持つ独自のコードと文書は [MIT ライセンス](LICENSE) で提供します。外部からの寄稿（PR #14）と関連ソフトウェアについては[適用範囲](THIRD_PARTY_NOTICES.md)をご覧ください。
 
 Original code and documentation owned by ryuya0124 are available under the [MIT License](LICENSE). See [license scope and third-party notices](THIRD_PARTY_NOTICES.md) for PR #14 and external software.
+
+## 開発を応援する / Support development
+
+このプロジェクトが役に立ったら、[GitHub Sponsors](https://github.com/sponsors/ryuya0124) で開発を応援していただけるとうれしいです。
+
+If this project helps you, consider supporting my work on [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![開発を応援する / Support development](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

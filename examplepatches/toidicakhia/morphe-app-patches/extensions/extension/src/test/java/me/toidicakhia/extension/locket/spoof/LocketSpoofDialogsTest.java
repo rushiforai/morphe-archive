@@ -31,13 +31,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 import org.junit.jupiter.api.Test;
 
 class LocketSpoofDialogsTest {
@@ -131,11 +131,10 @@ class LocketSpoofDialogsTest {
 
     @Test
     void baseSpoofSheetDoesNotInvokeBuildBodyDuringInitAndDefersToInitContent() throws Exception {
-        Method initContent = LocketSpoofDialogs.BaseSpoofSheet.class.getDeclaredMethod("initContent");
-        int mods = initContent.getModifiers();
-        assertFalse(Modifier.isPrivate(mods), "initContent must be package-private");
-        assertFalse(Modifier.isPublic(mods), "initContent must be package-private");
-        assertFalse(Modifier.isProtected(mods), "initContent must be package-private");
+        ReflectMethod initContent = Reflect.declaredMethod(LocketSpoofDialogs.BaseSpoofSheet.class, "initContent");
+        assertFalse(initContent.isPrivate(), "initContent must be package-private");
+        assertFalse(initContent.isPublic(), "initContent must be package-private");
+        assertFalse(initContent.isProtected(), "initContent must be package-private");
 
         Map<String, Set<String>> baseCalls = readInvokedMethodNames(LocketSpoofDialogs.BaseSpoofSheet.class);
         Set<String> initCalls = baseCalls.get("<init>");

@@ -249,6 +249,7 @@ private val customNtpWallpaperResourcePatch: ResourcePatch = resourcePatch(
         val sourceFile = File(trimmed)
         validateWallpaperFile(sourceFile)
         installWallpaperResource(get("res"), sourceFile)
+        writeMorphePatchMarker("custom_ntp_wallpaper")
     }
 }
 

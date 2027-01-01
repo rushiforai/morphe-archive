@@ -21,16 +21,16 @@ package me.toidicakhia.extension.httpmock;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 class HttpMockExtraSettingsTest {
 
     private static void bindPreferences(InMemorySharedPreferences preferences) throws Exception {
-        Field field = HttpMockExtraPreferences.class.getDeclaredField("cachedPreferences");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(HttpMockExtraPreferences.class, "cachedPreferences");
         field.set(null, preferences);
     }
 

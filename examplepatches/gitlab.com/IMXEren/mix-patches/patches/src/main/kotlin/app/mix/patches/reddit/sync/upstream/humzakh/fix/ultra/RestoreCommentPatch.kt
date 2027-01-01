@@ -9,6 +9,7 @@ package app.mix.patches.reddit.sync.upstream.humzakh.fix.ultra
 
 import app.mix.patches.reddit.sync.cosmetics.removalMetadataPatch
 import app.mix.patches.reddit.sync.shared.Constants.COMPATIBILITY_SYNC
+import app.mix.patches.reddit.sync.shared.installOkHttpInterceptor
 
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
@@ -42,6 +43,7 @@ val restoreCommentPatch = patch(
             string("https://api.pushshift.io/reddit/comment/search/", StringComparisonType.EQUALS) to
                 "https://arctic-shift.photon-reddit.com/api/comments/ids"
         )
+        installOkHttpInterceptor(RESTORE_INTERCEPTOR)
         val refs = resolveRestoreRefs()
         installRestoreProfileClick(refs)
         installRestoreProfileSwipe(refs)
@@ -52,6 +54,7 @@ val restoreCommentPatch = patch(
     }
 }
 
+private const val RESTORE_INTERCEPTOR = "Lapp/mix/extension/syncforreddit/restore/RestoreCommentInterceptor;"
 private const val REMOVAL_CLASS = "Lapp/mix/extension/syncforreddit/restore/RemovalIndicator;"
 private const val RESTORABLE = "$REMOVAL_CLASS->restorable(Ljava/lang/String;Ljava/lang/String;)Z"
 

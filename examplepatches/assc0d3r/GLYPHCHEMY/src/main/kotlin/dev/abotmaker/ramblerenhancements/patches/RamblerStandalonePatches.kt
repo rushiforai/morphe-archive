@@ -54,7 +54,6 @@ internal const val APP_NAME_AND_ID_PATCH_NAME = "App Name & ID"
 internal const val APP_NAME_RESOURCE = "rambler_enh_app_display_name"
 internal const val HOME_ENTRY_KEY = "rambler_enhancements_home_entry"
 internal const val HOME_ENTRY_TITLE = "rambler_section_hub"
-internal const val DRAWABLE_ICON_HUB = "@drawable/ic_rambler_enh_hub"
 internal val GBOARD_HOME_SETTINGS_XMLS = listOf("res/xml/settings.xml", "res/xml/settings_legacy.xml")
 
 private const val REWRITE_HANDLER_HOOK =

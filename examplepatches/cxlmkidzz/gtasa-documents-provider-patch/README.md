@@ -25,6 +25,12 @@ Adds a `DocumentsProvider` (`Add documents provider`) to **GTA: San Andreas** (`
 3. **Combining with other patches (e.g., mod-loader patches):** Turn on **Settings → Patching → Expert mode**, select your clean original APK, tick both your other patch source's patches and **Add documents provider**, and build once. If your current app was signed with the same Morphe keystore, install the new build as an **Update** to keep your saves and data. *(If Android shows a signature conflict error instead of **Update**, cancel and back up your saves before uninstalling.)*
 4. Launch the game once after installing so it creates its folders.
 
+## Tutorial Video
+
+[![How To Access & Modify GTA: SA Android/data Folder On Android 11-15+ Without Root](https://img.youtube.com/vi/gSviixDSYgE/maxresdefault.jpg)](https://youtu.be/gSviixDSYgE)
+
+*Click the thumbnail above to watch the full tutorial on YouTube.*
+
 ## How to Access the Folders
 
 Open Android's stock **Files** app (`DocumentsUI`), open the sidebar (`≡`), and select **GTA: San Andreas**. You will see:

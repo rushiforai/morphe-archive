@@ -35,10 +35,10 @@
     <img src="https://img.shields.io/badge/LIVE%20SITE-CATALOGUE-FF658C?style=for-the-badge&logo=googlechrome&logoColor=FFF5EB&labelColor=140E24" alt="Open GLYPHCHEMY website" />
   </a>
   <!-- PATCH-STATS:START -->
-  <img src="https://img.shields.io/badge/MANIFEST-2.0.1-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
-  <img src="https://img.shields.io/badge/PATCHES-178-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
-  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-178-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
-  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-0-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
+  <img src="https://img.shields.io/badge/MANIFEST-2.3.0-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
+  <img src="https://img.shields.io/badge/PATCHES-192-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
+  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-191-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
+  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-1-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
 <!-- PATCH-STATS:END -->
 </p>
 
@@ -97,12 +97,12 @@ Patch names, ON/OFF defaults, summary badges, and compatibility counts are recon
 <!-- PATCH-COMPAT:START -->
 | Package | Gboard build | Manifest coverage |
 | --- | --- | :---: |
-| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 178 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-arm64-v8a` | **143 / 178 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **1 / 178 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-arm64-v8a` | **84 / 178 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **1 / 178 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **178 / 178 patches** |
+| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **20 / 192 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-arm64-v8a` | **155 / 192 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **1 / 192 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-arm64-v8a` | **97 / 192 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **1 / 192 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **192 / 192 patches** |
 <!-- PATCH-COMPAT:END -->
 
 > [!NOTE]
@@ -245,7 +245,7 @@ Generated from every package/build pair in `compatiblePackages`; coverage counts
 ## Patch Features
 
 <!-- PATCH-FEATURES:START -->
-**Manifest:** `2.0.1` · **178 patches** · **178 ON by default** · **0 OFF by default**
+**Manifest:** `2.3.0` · **192 patches** · **191 ON by default** · **1 OFF by default**
 
 > 🟢 **ON** means Morphe selects the patch by default. 🟠 **OFF** means it is opt-in. These labels describe source defaults only; they do not tell you what is currently installed or active on your phone.
 
@@ -273,6 +273,7 @@ Theme creation, key styling, blur, transparency, animated feedback and keyboard 
 | **Gboard Default (Gradient) Listening Bar** | 🟢 **ON** | Paints Gboard's own Rambler listening bar with the GLIF colour wheel instead of the flat theme accent, keeping Gboard's geometry, fade and visibility. |
 | **Candidate Emoji Vibrancy** | 🟢 **ON** | Draws emoji in the suggestion strip at full opacity with vivid colours instead of inheriting the translucent secondary candidate text colour. |
 | **Typing Effects** | 🟢 **ON** | Visual typing effects: rainbow swipe trail, glitter particles and tap/release explosions, each tunable in Settings. Ported from GinType (srwi/GinType, GPLv3). |
+| **Liquid Glass Keys** | 🟢 **ON** | Render keyboard keys with a real-time AGSL liquid glass shader (Fresnel rim, angled glare, chromatic dispersion, pressed-key lens, and spring squish) that pairs cleanly with Frosted Glass. ???????????? ??????? ? ????? ??????? ?????? ? ??????? AGSL-??????? (???????????? ????, ?????, ????????????? ?????????, ?????? ????? ??? ??????? ? ????????? ??????). |
 | **Toolbar Round Chips** | 🟢 **ON** | Draw adaptive circular backgrounds behind the top toolbar icons and keep a fixed chip behind the menu grid button. Both toggles live in Gboard Patches settings. |
 | **Key Press Visual Effects** | 🟢 **ON** | Add layered keyboard-underlay and keycap visual effects with customizable palettes. |
 | **Rounded Keyboard Panel** | 🟢 **ON** | Adjust keyboard panel corner radii, with per-corner radius control. |
@@ -299,13 +300,14 @@ Gesture typing, deletion controls, candidate handling, haptics and text-entry be
 | **Swipe Left to Delete** | 🟢 **ON** | Sliding left anywhere on the keyboard acts as backspace and deletes characters while you drag; keep holding to delete whole words. **Requires:** `Swipe Left Delete Pointer Owner`. |
 | **Punctuation spacing** | 🟢 **ON** | Deletes the space Gboard leaves before punctuation that the language sets tight against the word, so a typed period after a word commits without the extra space. |
 | **Smart Pair Auto-Close & Wrap Selection** | 🟢 **ON** | Typing `(`, `[`, `{`, `"`, or `` ` `` wraps the selected text or inserts the matching pair and places the cursor between them; backspacing between an empty pair deletes both characters. **Requires:** `Toolbar Text Action Service Capture`. |
+| **Text Shortcuts** | 🟢 **ON** | Add Samsung Keyboard-style case-sensitive Text Shortcuts with top-bar suggestion pill, optional Space auto-replace, and a quick-access tile in the toolbar grid. |
 | **Custom Hold Popups** | 🟢 **ON** | Edit and add custom characters, symbols, emojis and text snippets to the long-press popups of keys, across all keyboard languages. Ported from GinType (srwi/GinType, GPLv3). |
 | **MultiGlide** | 🟢 **ON** | Two-finger swipe and tap+swipe chorded gesture typing powered by the Kinetica algorithm and Gboard's own dictionary. Ported from GinType (srwi/GinType, GPLv3). |
 | **Thicc Top Bar** | 🟢 **ON** | Vertical word suggestions with up/down swipe and a 2D sentence matrix in Gboard's own suggestion strip. Ported from GinType (srwi/GinType, GPLv3). |
-| **At-mention suggestions** | 🟢 **ON** | Learn the @handles and email domains you type and offer them in Gboard's own suggestion strip. Ported from Rambler Bangla (MIT). |
+| **At-mention suggestions** | 🟢 **ON** | Learn the @handles and email domains you type and offer them in Gboard's own suggestion strip. Ported from Rambler (MIT). |
 | **Spell Checker Chips** | 🟢 **ON** | Keeps the inline spell-checker chips and add-to-dictionary row enabled, including on builds where Gboard hides them behind a platform check. |
 | **At-Mention & Email Strip Suggestions** | 🟢 **ON** | Native Gboard suggestion-strip personalized @handle and email domain suggestions: renders directly inside Gboard's own themed suggestion bar (zero floating overlay; matches AMOLED Dark, Material You, Frosted Glass & Custom Themes), learns typed/sent/dictated @mentions (e.g. @grok, @claude) without fixed standalone defaults, supports native drag-up-to-remove and Settings add/manage, and stays fail-closed in password/incognito fields for Gboard 18.5.4. |
-| **SwiftKey Mode** | 🟢 **ON** | Mirror Gboard's Shift key into the suggestion strip: each tap cycles the predictions for the word at the cursor lower → Title → UPPER, and the text changes only when a suggestion is tapped. Gboard's own Shift and Caps Lock keep their stock behaviour. Also trims the space before punctuation and counts typing stats on the device. Select the At-Mention & Email Strip Suggestions patch with it: this one turns the strip's Shift re-casing on, but the hooks that draw the strip come from that patch, which is not selected for you. Ported from Rambler Bangla (MIT). |
+| **SwiftKey Mode** | 🟢 **ON** | Mirror Gboard's Shift key into the suggestion strip: each tap cycles the predictions for the word at the cursor lower → Title → UPPER, and the text changes only when a suggestion is tapped. Gboard's own Shift and Caps Lock keep their stock behaviour. Also trims the space before punctuation and counts typing stats on the device. Select the At-Mention & Email Strip Suggestions patch with it: this one turns the strip's Shift re-casing on, but the hooks that draw the strip come from that patch, which is not selected for you. Ported from Rambler (MIT). |
 | **Long-Press Editing Shortcuts** | 🟢 **ON** | Add Select all, Undo, Copy, Cut, Paste, and Redo long-press shortcuts to English QWERTY and Zhuyin. **Requires:** `Long Press Quick Actions Pointer Owner`. |
 | **Samsung Spacebar Gestures** | 🟢 **ON** | Enable Samsung-style spacebar gestures: swipe left/right to switch languages, long-press to move the cursor, and optionally hide the language switch key. |
 | **Swipe Right to Undo** | 🟢 **ON** | Swipe right after deleting to put the words back, using Gboard's own undo. |
@@ -331,6 +333,8 @@ Gesture typing, deletion controls, candidate handling, haptics and text-entry be
 | **Smart Space Commit Hook** | 🟢 **ON** | Calls SmartSpaceRuntime.onPunctuationCommitted from Gboard's commit path. **Requires:** `Toolbar Text Action Service Capture`. |
 | **Shift + Backspace Forward Delete** | 🟢 **ON** | Hold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard. |
 | **Suggestion Strip Slots** | 🟢 **ON** | Lets the suggestion strip above the keys show 5 words instead of 3 (3 by default). |
+| **Row Swipe Undo & Redo** | 🟢 **ON** | Adds horizontal left/right swipe gestures on the 2nd (A-L) and 3rd (Z-M) keyboard rows to Undo (or Delete previous word, Flexboard style) and Redo via Gboard's native Undo engine with Android editor fallback. Leaves Top-Row Swipe, Shift, Backspace, Spacebar, and long-press popups untouched. Controls live in Rambler Enhancements > Dictation & reliability > Dictation behavior. |
+| **Unlimited Undo History** | 🟢 **ON** | Removes Gboard's chunk-count and 65,536-character Undo stack eviction caps with a live toggle in Rambler Enhancements so long typing/dictation sessions stay undoable. Also enables Gboard's proactive undo flags when Proactive Undo is switched on (ported from PixelBoard, GPL-3.0). Applied to Gboard 18.8.3; newer versions are best-effort and verified by fail-closed resolution. |
 | **Typing & Layout Flags (18.8.3)** | 🟢 **ON** | Typing and layout flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches: Manual capitals are protected, physical-keyboard auto-capitalization is on, and Emoji Kitchen suggestions stay out of the typing strip. |
 
 ### 🎙️ Voice typing & dictation
@@ -343,6 +347,10 @@ Rambler integration, voice dictionaries, spoken editing, custom endpoints and mi
 | **Rambler custom instructions** | 🟢 **ON** | Adds Custom instructions to Gboard settings → Voice typing → Rambler. Your text is added to Rambler's own instructions, not a replacement for them: Rambler receives it with every dictation and follows it for style only, such as spelling, punctuation, vocabulary and tone. **Requires:** `Rambler voice typing`. |
 | **Rambler cursor-aware editing** | 🟢 **ON** | Rambler also sees the text after the cursor, so spoken edits reach the whole text and dictating in the middle of a text fits in. With text selected, only the selection is sent, and the result is selected again for the next edit. **Requires:** `Rambler voice typing`. |
 | **Rambler app context** | 🟢 **ON** | Rambler also receives the name of the app you dictate in and the text field's hint, so it can match the tone of a chat, an e-mail or a search, and custom instructions can depend on the app. This tells Google which app you are typing in. **Requires:** `Rambler voice typing`. |
+| **Rambler Personal Dictionary** | 🟢 **ON** | Live MUSE_STATS voice dictionary with add, .txt import/export, strict anti-hallucination guard, and experimental dual-stream phonetic arbitration. |
+| **Rambler Custom Instructions** | 🟢 **ON** | Persistent default, per-app, and per-language (locale) custom style rules, searchable app picker, disabled apps, and per-app behavior overrides. Includes an opt-in native Indic script preference for online and on-device dictation. |
+| **Rambler Cursor-Aware Editing** | 🟢 **ON** | Cursor-aware & selection-only voice edits, smart cursor placement after mid-text edits (18.8+), ping-pong undo transcript toggle, and Append-only dictation. |
+| **Rambler App Context** | 🟢 **ON** | Shares active app name, input type, and field hint with Rambler so it adapts formatting (live toggle). |
 | **Rambler stop after silence** | 🟢 **ON** | Rambler stops by itself after 3 seconds without speech and keeps the text. Change the time to 3, 5, 8 or 10 seconds, or switch it off under Gboard settings → Voice typing → Rambler → Stop after silence. **Requires:** `Rambler voice typing`. |
 | **Rambler voice typing** | 🟢 **ON** | Adds Google's Rambler to Gboard settings → Voice typing, as a choice next to Standard voice typing, which Parakeet voice typing renames to Parakeet. Rambler sends your speech to Google's servers, which turn it into finished text and carry out spoken edits. Standard (Parakeet) stays the default. |
 | **Rambler Custom Endpoint** | 🟢 **ON** | Points Rambler at your own speech server instead of Google's. With the switch on, the mic key and Spacebar long-press stream audio to a Protocol v1 STT + LLM / Voxtral gateway you host. Configure an endpoint before using the custom route. **Requires:** `Rambler voice typing`. |
@@ -351,7 +359,8 @@ Rambler integration, voice dictionaries, spoken editing, custom endpoints and mi
 | **Auto unblock microphone** | 🟢 **ON** | Turns the system microphone privacy toggle off while Gboard is dictating and restores it afterwards, but only if this patch was the one that unblocked it. Needs Shizuku and Android 12+; off by default. |
 | **Dictation filler cleaner** | 🟢 **ON** | Removes um, uh, er and similar fillers, plus stutters such as I-I or th-the, from each final on-device dictation chunk, and offers a one-tap Undo chip. Partial results, password and private fields, and unknown editors are never changed. Off by default. |
 | **Rambler Waveform Animation** | 🟢 **ON** | Replaces Gboard Rambler's light bar with Hex by Anomaly's animations. Listening (while you speak): Hex Dot Scope (braided dot oscilloscope), Hex Android Wave (7-row scrolling sine wave), or Gboard Default. Processing (after you stop speaking while transcribing): Flow, Pulse, or Sweep. Includes independent Listening/Processing colors and minimal Hex tuning (Strip trace vs iOS halo, dot spacing, glow, voice response). Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). Also draws the bar on Android 10-12, where Gboard itself has no Rambler light bar. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
-| **Rambler Contact Names** | 🟢 **ON** | Seeds up to 1,000 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
+| **Rambler Contact Names** | 🟢 **ON** | Seeds up to 1,000 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. **Requires:** `Rambler Personal Dictionary`. |
+| **Rambler Phonetic & Multilingual Engine** | 🟢 **ON** | Deterministic post-ASR phonetic and multilingual engine for English, Hindi/Devanagari and Hinglish voice typing. Normalizes Devanagari and mixed-script text (Unicode NFC), optionally transliterates Romanized Hinglish words into Devanagari (keeping common English words in Latin script), optionally romanizes Devanagari into Hinglish, and optionally converts digits to Devanagari numerals for Devanagari text. Preserves URLs, emails, #hashtags and @handles and bypasses sensitive fields. Controls live in Rambler Enhancements > Rambler output script. |
 | **Mic During Call** | 🟢 **ON** | Allows voice typing to work during active phone calls by keeping the microphone accessible. Requires Android 11+. |
 | **Full Transcript Chip** | 🟢 **ON** | Shows the undoable Full transcript chip whenever Gboard AI rewrites dictated text, suppressing dead chips on lone trailing periods. |
 | **Verbatim Mode** | 🟢 **ON** | Commits spoken ASR transcripts verbatim while keeping an undoable 'Cleaned up' chip for the AI-edited text and bypassing on-device Lite cleanup when enabled. **Requires:** `Full Transcript Chip`. |
@@ -371,6 +380,7 @@ Writing assistance, scan-to-text, autofill, grammar, smart suggestions and trans
 | **Inline Suggestions** | 🟢 **ON** | Enables Gboard Text correction → Smart Compose. |
 | **Remove Translate Limit** | 🟢 **ON** | Removes the character limit for inline translation. |
 | **Field adaptation** | 🟢 **ON** | Adjusts suggestions and auto-correct to the field being edited (search, URL, email, password, code). Key size and glide sensitivity are not touched. |
+| **Rambler Script Policy** | 🟢 **ON** | Controls the script rule used by Gboard Rambler / Jetson Lite cleanup prompts for English, Hindi/Devanagari and Hinglish. Auto mode preserves native Indic scripts (Devanagari for Hindi) when a native Indic language is enabled, keeps Romanized Hinglish when only a Latin-script Indic variant (such as hi-Latn) is enabled, and drops the Hinglish override when no Indic language is enabled. Additional modes force native Indic script preservation, Romanized Hinglish, or strict English/Latin output. Controls live in Rambler Enhancements > Rambler output script. |
 | **Rambler AI Write & Saved Prompts** | 🟢 **ON** | Fixes Describe your edit, adds one-tap saved prompts to both AI Write panels, and lets you show or hide built-in styles on the AI Rewrite bar. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
 | **Learned words backup** | 🟢 **ON** | Adds the Learned words backup settings screen. |
 | **One-Tap AI Rewrite Button** | 🟢 **ON** | Adds a permanent ✨ AI Rewrite button beside Gboard's microphone icon (all languages), a Material You settings hub inside Patches & Rambler Enhancements, synced Rambler prompts, and optional Auto-Send. |
@@ -389,6 +399,7 @@ Clipboard controls, toolbar actions, quick insertion, local file transfer, scrip
 | **Clipboard Custom Character Limit** | 🟢 **ON** | Customizes the maximum character count for each text clipboard item. |
 | **FTP Server** | 🟢 **ON** | Adds a LAN FTP server with file browsing, transfers, and download resume. |
 | **Floating Web Search** | 🟢 **ON** | Opens a floating web page directly from Gboard to quickly search for the information you need. |
+| **Quick Insert** | 🟢 **ON** | Enable the Quick Insert panel and toolbar access point. |
 | **Snippets & Scripts** | 🟢 **ON** | Adds a toolbar floating panel for inserting saved text snippets or running JavaScript scripts. |
 | **Second Toolbar Row** | 🟢 **ON** | Keeps a persistent second row of Gboard toolbar buttons visible even while typing. |
 | **Top Toolbar Item Count** | 🟢 **ON** | Customizes the Gboard top toolbar item count. |
@@ -430,8 +441,8 @@ Keyboard layouts, accessibility, language-specific controls and emoji-panel arra
 | **Per-app keyboard language** | 🟢 **ON** | Adds an "App keyboard language" screen (under "LW patch" in Gboard settings): pick, for each installed app, which of your Gboard languages the keyboard switches to when it opens there (or Default to leave it). Apps set to Default get the previous language back. |
 | **Zhuyin Slide Input Pointer Anchor** | 🟢 **ON** | 18.0.3 pvi reset key **Requires:** `Gboard Pointer Owner Composer`. |
 | **Swipe Space to Switch Language** | 🟢 **ON** | Swipe left or right on the space bar to switch keyboard language instead of moving the cursor. |
+| **Rambler Hinglish Keyboard Layout** | 🟢 **ON** | Adds an optional Hinglish Devanagari keyboard layout (11-11-9 two-page Shift layout) under Hindi in Gboard's language settings, based on the existing QWERTY key positions. Stays off by default so existing Hindi users keep their stock layout until they explicitly pick Hinglish. Also hides Gboard's stock Hindi ZWNJ/ZWJ key (slot A06) by default on the Hinglish and stock Hindi layouts; an optional toggle under Rambler Enhancements > Dictation behavior restores it. |
 | **Full keyboard option (18.8.3)** | 🟢 **ON** | Gboard's own option for a full keyboard with Esc, Tab, Ctrl and arrow keys, which it hides behind the enable_pk_simulator flag. Ported from bin0culars/bin0culars-patches. |
-| **Mozkey Japanese Engine** | 🟢 **ON** | Replace Gboard's Japanese IME engine with Mozkey + Zenz neural conversion, SoftCommit, SegmentStrip, and built-in Mozkey Settings (dictionary & Zenz model downloadable in-app). **Options:** 2 configurable options in Morphe. |
 | **Emoji Frequent Enhancements** | 🟢 **ON** | Improves the frequent emoji panel in Gboard's emoji picker with better rendering, ordering, and loading of frequently used emojis. |
 | **Emoji Search Fallback** | 🟢 **ON** | Provides fallback suggestions (recent emojis, popular emojis) when emoji search returns no results, ensuring users always have emoji options available. |
 | **Hide Long-Press Accents** | 🟢 **ON** | Hide accented Latin variants in letter long-press popups while keeping symbols, editing shortcuts, and non-Latin keyboards unchanged. |
@@ -451,6 +462,7 @@ Package identity, branding, app profiles, settings access, system integration an
 | **Change package name** | 🟢 **ON** | Installs Gboard under its own package name, alongside stock Gboard. Enabling it requires uninstalling the built-in Gboard first because the patched copy is not signed with Google's key. **Options:** 1 configurable option in Morphe. |
 | **Custom branding** | 🟢 **ON** | Changes Gboard's app name and launcher icon. Choose the Parakeet icon, Gboard's original icon or one of five other designs. **Options:** 2 configurable options in Morphe. |
 | **Panta Branding** | 🟢 **ON** | Apply Panta launcher icon and labels across settings and keyboard UI. |
+| **Access Points menu style** | 🟢 **ON** | Switch between the new and legacy Access Points menu styles. |
 | **Crash reporter (debug)** | 🟢 **ON** | For debugging. After a keyboard crash, the error is saved and copied to your clipboard the next time the keyboard starts, so it can be pasted into a bug report. This replaces whatever was on the clipboard. Off by default. |
 | **Developer options** | 🟢 **ON** | Enables Developer options and the Flag Editor, allowing you to modify flag values. |
 | **Patch Conflict & Synergy Advisor** | 🟢 **ON** | Adds an in-settings diagnostics page that reports missing companion patches, conflicting settings, overlapping gestures, and recommended pairings. |
@@ -475,6 +487,8 @@ Package identity, branding, app profiles, settings access, system integration an
 | **Gboard Pointer Owner Composer** | 🟢 **ON** | Compose the admitted Gboard pointer-owner transformations in a verified order. |
 | **App Name & ID** | 🟢 **ON** | Makes these patches work on their own: installs as "Gboard Rambler" next to Google's Gboard, with Rambler turned on. If you also use GboardWu, this does nothing and GboardWu's name and ID are kept, so you can leave it on. **Options:** 2 configurable options in Morphe. |
 | **Z-Board MicroG RE Support** | 🟢 **ON** | Redirects Gboard's Google Play Services (GMS) references to Morphe GmsCore / microG RE for non-root Google sign-in and Gemini features. Optional (off by default). **Options:** 1 configurable option in Morphe. |
+| **Spoof Version** | 🟠 **OFF** | Raises AndroidManifest android:versionCode (default 2100000000) while keeping android:versionName intact so Google Play Store stops offering Gboard updates when patching with the original package name (com.google.android.inputmethod.latin). Off by default so side-by-side installs keep the stock versionCode. Verified on Gboard 18.5.4; newer versions are best-effort and unverified. **Options:** 1 configurable option in Morphe. |
+| **TalkBack Features Menu Fix** | 🟢 **ON** | Fixes TalkBack accessibility focus and window-state announcements when opening Gboard's 4-square features menu (AccessPointsPanel) by setting a pane title and moving accessibility focus to the first actionable tool button (ported from PixelBoard, GPL-3.0). Applied to Gboard 18.8.3; newer versions are best-effort and verified by fail-closed resolution. |
 <!-- PATCH-FEATURES:END -->
 
 ---
@@ -614,7 +628,7 @@ Net-new ideas from [vortexnode/GboardSamsung](https://github.com/vortexnode/Gboa
 
 Ported from [abotmaker's Gboard Rambler Enhancements](https://github.com/abotmaker/gboard-rambler-enhancements) and retargeted at **18.8.1**. Everything here rides on Gboard's Rambler voice mode, so pair it with **Advanced Voice Typing**; these switches are independent and opt-in.
 
-- **Launcher icon:** Upstream does not ship its Rambler Bangla icon assets, so that override is skipped to keep Gboard's stock icon instead of pointing at a missing `@mipmap`.
+- **Launcher icon:** Upstream does not ship its icon assets, so that override is skipped to keep Gboard's stock icon instead of pointing at a missing `@mipmap`.
 - **Opt-in on purpose:** The suite stays off by default so a plain run keeps its prior shape (67 patches, 0 failures). Selecting it applies all 14 switches together (15 with the at-mention strip, 0 failures), and a greedy 82-patch selection applies cleanly (78 applied, 0 failures).
 - **One owner for the listening bar:** `Gboard Default (Gradient) Listening Bar` and `Rambler Waveform Animation` draw into the same `draw(Canvas)`. Only one can be installed — the gradient patch wins, so turn it off first if you want the Hex animations.
 - **What is proven:** All ten resolve and apply on `18.8.1` (15 patches applied with the at-mention strip, 0 failed). Dex read-back confirms the voice-bar hooks and strip hooks inside Gboard's obfuscated classes, and SwiftKey Mode hooks `handleEvent` (`Lafae;->ay(Ladan;)Z` on this build) and keyboard touch dispatch, forwarding soft-key events to `GboardSwiftKeyRuntime` so `pushCaseModeToStrip` calls `setShiftCaseMode`. No on-device run yet — bar appearance, per-app rules, contact seeding, strip content, and dialog screens are unverified in the wild.

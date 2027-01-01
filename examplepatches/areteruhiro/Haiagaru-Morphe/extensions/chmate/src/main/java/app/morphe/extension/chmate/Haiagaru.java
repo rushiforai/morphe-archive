@@ -1028,7 +1028,9 @@ public final class Haiagaru {
 
     public static CharSequence processEmojiTextForView(Object view,CharSequence source){
         if(view instanceof android.widget.EditText)return source;
-        return processEmojiText(source);
+        CharSequence processed=processEmojiText(source);
+        MaterialYouAppearance.scheduleHeader(view,processed);
+        return processed;
     }
 
     /** Leaves the editor/history intact and adapts only the outgoing post copy. */
@@ -1599,6 +1601,15 @@ public final class Haiagaru {
         if (StockChmatePosting.isHandoff(intent)) return intent;
         ExternalWebSearch.prepare(intent);
         ComponentName component = intent.getComponent();
+        if (MaterialYouThemes.enabled() && component != null && applicationContext != null
+                && (component.getPackageName().equals(runtimePackageName) || component.getPackageName().equals(originalPackageName()))
+                && component.getClassName().startsWith("jp.syoboi.a2chMate.activity.ResEditActivity")) {
+            int style=FeatureSwitches.prefs(applicationContext).getInt(MaterialYouEditor.COMPOSER,0);
+            if(style!=0) {
+                intent.setComponent(new ComponentName(component.getPackageName(),"jp.syoboi.a2chMate.activity.ResEditActivity$Dialog"));
+                component=intent.getComponent();
+            }
+        }
         String currentPackage = runtimePackageName;
         if (component == null || currentPackage == null
                 || originalPackageName().equals(currentPackage)
@@ -3287,6 +3298,7 @@ public final class Haiagaru {
         // This adapter hook runs for every bound response, including when ad
         // hiding is disabled. Keep emoji fallback independent of that setting.
         try {
+            MaterialYouAppearance.legacyCompactFlags(view,adapter,position);
             EmojiFontFallback.applyToRow(view);
         } catch (Throwable error) {
             Log.w(LOG_TAG, "Unable to apply emoji font fallback", error);
@@ -3689,6 +3701,7 @@ public final class Haiagaru {
                 text("通信量の計測と内訳", "Measure and review data usage"), true);
         LinearLayout recovery = SettingsSection.add(layout, text("初期設定・表示の復旧", "Initial setup and display recovery"),
                 text("プリセット、HOMEの表示、設定のリセット", "Presets, HOME display and reset"), true);
+        OptionalRuntimeAssets.addLibrarySettings(activity, basics);
         StorageUsage.addButton(storage, activity);
         MediaCacheMaintenance.addSettings(storage, activity);
         AppTrafficUsage.addSettings(traffic, activity);
@@ -4310,6 +4323,7 @@ public final class Haiagaru {
                 decor.requestLayout(); decor.invalidate();
             });
             NativeThemeSync.addControls(activity, layout, live);
+            MaterialYouThemes.addSettings(activity, layout);
         }
         Button importThemes = new Button(activity);
         importThemes.setText(text("自作テーマをファイル／フォルダから取り込み・削除", "Import / delete custom themes from files / folder"));
@@ -4833,8 +4847,17 @@ public final class Haiagaru {
             View decor = activity.getWindow().getDecorView();
             decor.requestLayout(); decor.invalidate();
         });
+        Switch continuePhotos = addSwitch(layout, activity, "表示したレスの画像をスクロール後も取得する",
+                SettingsProfiles.rowValue(preferences, DisplayedResponseImages.ENABLED, false));
+        live.toggle(continuePhotos, DisplayedResponseImages.ENABLED);
+        TextView continuePhotosHelp = new TextView(activity);
+        continuePhotosHelp.setText("表示したレスの写真を画面外に移動しても取得します。グロ判定・Image NG済みのレスは除外し、画像の自動取得設定に従います。初期値はオフです。");
+        layout.addView(continuePhotosHelp, rowParams(activity));
         Switch imageVpnSetting = null;
-        if (ImageVpnController.available()) {
+        if (ImageVpnController.available() || ImageVpnController.canDownload(activity)) {
+            LinearLayout downloadPanel = new LinearLayout(activity);
+            downloadPanel.setOrientation(LinearLayout.VERTICAL);
+            if (ImageVpnController.canDownload(activity)) layout.addView(downloadPanel, rowParams(activity));
             imageVpnSetting = addSwitch(layout, activity,
                     text("VPN Gateで対象の画像を取得（実験的）", "Fetch eligible images through VPN Gate (experimental)"),
                     SettingsProfiles.rowValue(preferences, "imageVpnEnabled", false));
@@ -4843,6 +4866,15 @@ public final class Haiagaru {
                     "Under validation. Only eligible images use the VPN. No direct fallback on VPN fetch failure. VPN operators see your source IP and may log traffic; unique URLs can still identify viewers. Status: ")
                     + ImageVpnController.status());
             layout.addView(warning, rowParams(activity));
+            if (ImageVpnController.canDownload(activity)) {
+                Switch setting = imageVpnSetting;
+                setting.setEnabled(ImageVpnController.available());
+                Context app = activity.getApplicationContext();
+                OptionalRuntimeAssets.addDownload(activity, downloadPanel, OptionalRuntimeAssets.VPN_BYTES,
+                        ImageVpnController.available(),
+                        () -> OptionalRuntimeAssets.downloadVpn(app),
+                        () -> setting.setEnabled(ImageVpnController.available()));
+            }
         }
         final Switch imageVpnEnabledSetting = imageVpnSetting;
         Button vpnDomains = new Button(activity);
@@ -5176,8 +5208,15 @@ public final class Haiagaru {
         LinearLayout thumbnailAppearance=SettingsSection.add(safety,"Image NGの検出とサムネイル表示","標準のImage NGと追加の画像検出を設定します。",true);
         if("0.8.10.191 dev".equals(chMateVersion)&&!ImageNgRuntimeSafety.allow191Inference()){
             TextView runtimeHelp=new TextView(activity);
-            runtimeHelp.setText("191の標準Image NGは、修正ライブラリが未導入のためクラッシュを防ぐ保護停止中です。Morpheで191用の画像判定修正ZIPを選んでパッチを適用すると再開します。追加の成人向け・グロ画像検出は別に使用できます。");
+            runtimeHelp.setText("191の標準Image NGは保護停止中です。修正ライブラリを取得してChMateを再起動すると再開します。");
             thumbnailAppearance.addView(runtimeHelp);
+            Context app = activity.getApplicationContext();
+            if (!ImageNgRuntimeSafety.bundledFix(app)) {
+                OptionalRuntimeAssets.addDownload(activity, thumbnailAppearance, OptionalRuntimeAssets.IMAGE_NG_BYTES,
+                        OptionalRuntimeAssets.downloaded(app, OptionalRuntimeAssets.IMAGE_NG_LIBRARY),
+                        () -> ImageNgRuntimeSafety.downloadFix(app),
+                        () -> runtimeHelp.setText("ChMateを再起動すると191の標準Image NGが使えます。"));
+            }
         }
         for(String[] option:new String[][]{{ThumbnailAppearance.GRAY,"画像サムネイルをモノクロにする"},{ThumbnailAppearance.MOSAIC,"画像サムネイルにモザイクをかける"}}){
             Switch toggle=addSwitch(thumbnailAppearance,activity,option[1],SettingsProfiles.rowValue(preferences, option[0], false));live.toggle(toggle,option[0]);
@@ -5196,13 +5235,23 @@ public final class Haiagaru {
             nativeNgList.setText("ChMate標準のImage NGをスレ一覧にも適用する（191用の画像判定修正が必要）");
         }
         boolean moderationInstalled=ImageModeration.available(activity);
+        java.util.ArrayList<Switch> moderationOptions=new java.util.ArrayList<>();
         for(String[] option:new String[][]{{ImageModeration.ADULT,"成人向け画像を検出してモザイク"},{ImageModeration.GORE,"グロ画像を検出してモザイク"},{ImageModeration.LIST,"スレ一覧の画像にも自動検出を適用する"}}){
             Switch toggle=addSwitch(thumbnailAppearance,activity,option[1],SettingsProfiles.rowValue(preferences, option[0], false));live.toggle(toggle,option[0]);
             toggle.setEnabled(moderationInstalled);
+            moderationOptions.add(toggle);
         }
         if(!moderationInstalled){
-            TextView help=new TextView(activity);help.setText("成人向け・グロ画像の検出には、Morpheで画像検出用ZIPを選択してパッチを適用してください。");
-            thumbnailAppearance.addView(help);
+            if(ImageModeration.canDownload(activity)){
+                Context app = activity.getApplicationContext();
+                OptionalRuntimeAssets.addDownload(activity, thumbnailAppearance, ImageModeration.downloadBytes(app),
+                        () -> ImageModeration.download(app),
+                        () -> { for (Switch option : moderationOptions) option.setEnabled(true); });
+            }else{
+                TextView help=new TextView(activity);
+                help.setText("画像の自動検出はHaiagaru設定の追加ライブラリから導入できます（Android 7以降）。");
+                thumbnailAppearance.addView(help);
+            }
         }
         Button imageNg = new Button(activity);
         imageNg.setText("Haiagaru NG画像追加（判定レベル・一致枚数）");

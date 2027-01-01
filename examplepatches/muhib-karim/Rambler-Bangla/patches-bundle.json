@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T16:59:00",
-  "description": "Rambler Bangla v44.4.14 \u2014 Adds opt-in Spoof Version patch for original-package installs, fixes 1-page toolbar edit-button reconciliation, clears stale Bangla AI chips on English switch, anchors SwiftKey Smart Space Trim, expands Bangla voice conjunct repair, and optimizes Bangla ZWNJ/ZWJ & Ridmik spacebar swipe.",
-  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v44.4.14/patches-44.4.14.mpp",
+  "created_at": "2026-12-31T22:40:46",
+  "description": "Rambler Bangla v47.1.0 \u2014 Fixes Live Themes suggestion-strip/header icon contrast, Enter/Shift/CapsLock stock pill collisions, and nested .keytop opacity; adds harmony-aware Surprise Me; expands to 40 curated live themes, 33 animated scenes, 8 keycap surfaces (Liquid Lens, Brushed Metal, Retro Bevel), 14 tap effects, 5 interactive buddies (Shiba Pup, Android Bot), and 13 procedural sound packs (Porcelain Chime, Vintage Typewriter, Marimba chords).",
+  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v47.1.0/patches-47.1.0.mpp",
   "signature_download_url": "",
-  "version": "44.4.14"
+  "version": "47.1.0"
 }

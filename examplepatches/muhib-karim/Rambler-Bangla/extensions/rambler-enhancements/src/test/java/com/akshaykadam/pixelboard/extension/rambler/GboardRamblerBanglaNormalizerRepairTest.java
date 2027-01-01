@@ -69,6 +69,78 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
         } finally { GboardRamblerBanglaNormalizer.setUserDictionaryWords(null); }
     }
 
+    @Test public void vowelGlideAndVoiceAsrRepairsWorkAcrossPureBanglaAndMixedModes() {
+        loadAllAssets(1, 1);
+        try {
+            // Pure Bangla (bn-BD and bengali_avro)
+            setMode("bn-BD", "bengali_avro", 1);
+            assertEquals("শহীদ প্রেসিডেন্ট জিয়াউর রহমান।",
+                    GboardRamblerScriptFix.processVoice("শহীদ প্রেসিডেন্ট যিঔর রহমান।"));
+            assertEquals("বঙ্গবন্ধু শেখ মুজিবুর রহমান, শহীদ জিয়াউর রহমান।",
+                    GboardRamblerScriptFix.processVoice("বঙ্গবন্ধু শেখ মুজিবুর রহমান, শহীদ যিঔর রহমান।"));
+            assertEquals("শহীদ জিয়াউর রহমান।",
+                    GboardRamblerScriptFix.processVoice("শহীদ যিয়াউর রহমান।"));
+            assertEquals("শহীদ জিয়াউর রহমান।",
+                    GboardRamblerScriptFix.processVoice("শহীদ জিআউর রহমান।"));
+            assertEquals("জিয়াউর রহমান",
+                    GboardRamblerScriptFix.processVoice("ziaur রহমান"));
+            // Mixed mode (bn-XU)
+            setMode("bn-XU", "ime_bengali_india_transliteration", 2);
+            assertEquals("শহীদ প্রেসিডেন্ট জিয়াউর রহমান।",
+                    GboardRamblerScriptFix.processVoice("শহীদ প্রেসিডেন্ট যিঔর রহমান।"));
+            assertEquals("শহীদ জিয়াউর রহমান।",
+                    GboardRamblerScriptFix.processVoice("শহীদ ziaur রহমান।"));
+            assertEquals("জিয়াউরের বক্তব্য।",
+                    GboardRamblerScriptFix.processVoice("যিঔরের বক্তব্য।"));
+            // General lexicon-verified িআ -> িয়া repair
+            assertEquals("দিয়ে", GboardRamblerBanglaLexicon.correctWord("দিয়ে"));
+            assertEquals("জিয়া", GboardRamblerBanglaLexicon.correctWord("জিআ"));
+            assertEquals("বিয়া", GboardRamblerBanglaLexicon.correctWord("বিআ"));
+            // User dictionary override keeps literal input intact
+            GboardRamblerBanglaNormalizer.setUserDictionaryWords(Collections.singleton("যিঔর"));
+            assertEquals("যিঔর", GboardRamblerBanglaNormalizer.normalize("যিঔর", true));
+        } finally {
+            GboardRamblerBanglaNormalizer.setUserDictionaryWords(null);
+            setMode(null, null, 0);
+        }
+    }
+
+    @Test public void issue315DistrictGanjSuffixAndHyphenatedCaseRepairsWork() {
+        loadAllAssets(1, 1);
+        try {
+            assertNormPairs(new String[][]{
+                    {"গপালগানয যাও। গপালগানয-এ গিয়ে ঘুরে আসো।", "গোপালগঞ্জ যাও। গোপালগঞ্জে গিয়ে ঘুরে আসো।"},
+                    {"গপালগানযে গিয়ে ঘুরে আসো।", "গোপালগঞ্জে গিয়ে ঘুরে আসো।"},
+                    {"গোপালগঞ্জ-এ থাকি।", "গোপালগঞ্জে থাকি।"},
+                    {"গোপালগঞ্জ-এর মানুষ।", "গোপালগঞ্জের মানুষ।"},
+                    {"নারায়নগনজ থেকে সিরাজগনজে যাব।", "নারায়ণগঞ্জ থেকে সিরাজগঞ্জে যাব।"},
+                    {"মুন্সিগানয ও কিশোরগনজ এবং হবিগনজ।", "মুন্সিগঞ্জ ও কিশোরগঞ্জ এবং হবিগঞ্জ।"},
+                    {"ব্রাহ্মনবাড়িয়া ও লক্ষীপুর এবং পঞ্চগর।", "ব্রাহ্মণবাড়িয়া ও লক্ষ্মীপুর এবং পঞ্চগড়।"},
+                    {"ময়মনসিং আর কুরিগ্রাম।", "ময়মনসিংহ আর কুড়িগ্রাম।"}
+            });
+            // Idempotency
+            String fixed = "গোপালগঞ্জ যাও। গোপালগঞ্জে গিয়ে ঘুরে আসো। বাজার করে আসো, পিকনিক খাও, এনজয় করো।";
+            assertEquals(fixed, GboardRamblerBanglaNormalizer.normalize(fixed, true));
+            // Pure Bangla mode end-to-end on Issue #315 sample
+            setMode("bn-BD", "ime_bengali_bangladesh", 1);
+            String raw = "Oye, গপালগানয যাও। গপালগানয-এ গিয়ে ঘুরে আসো। বাজার করে আসো, picnic খাও, enjoy করো।";
+            String pureOut = GboardRamblerScriptFix.processVoice(raw);
+            assertTrue(pureOut, pureOut.contains("গোপালগঞ্জ যাও।"));
+            assertTrue(pureOut, pureOut.contains("গোপালগঞ্জে গিয়ে ঘুরে আসো।"));
+            assertTrue(pureOut, pureOut.contains("পিকনিক"));
+            assertTrue(pureOut, pureOut.contains("এনজয়"));
+            assertFalse(pureOut, pureOut.contains("গপালগানয"));
+            // Mixed mode repairs Bengali spelling while keeping English words
+            setMode("bn-XU", "ime_bengali_india_transliteration", 2);
+            String mixOut = GboardRamblerScriptFix.processVoice(raw);
+            assertTrue(mixOut, mixOut.contains("গোপালগঞ্জ যাও।"));
+            assertTrue(mixOut, mixOut.contains("গোপালগঞ্জে গিয়ে ঘুরে আসো।"));
+            assertFalse(mixOut, mixOut.contains("গপালগানয"));
+        } finally {
+            setMode(null, null, 0);
+        }
+    }
+
     @Test public void homeNearAMotionVerbIsRepairedButWaterIsLeftAlone() {
         assertNormPairs(new String[][]{{"বারি যাব", "বাড়ি যাব"}, {"বারি থেকে", "বাড়ি থেকে"}, {"বারি অনেক ঠান্ডা", "বারি অনেক ঠান্ডা"}});
     }
@@ -344,6 +416,27 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
             setMode("bn-XU", "ime_bengali_bangladesh_transliteration", 2);
             assertTrue(GboardRamblerScriptFix.processVoice("Dekha jakh English Bangla mix keyboard how accurately and understands everything.").startsWith("দেখা যাক English Bangla mix keyboard"));
         } finally { setMode(null, null, 0); }
+    }
+
+    @Test public void spaceSeparatedGonjRepairsAndTinyAsrMixedLoansRestore() {
+        loadAllAssets(1, 1);
+        assertNormPairs(new String[][]{
+                {"গপালগানয এ গিয়ে ঘুরে আসো", "গোপালগঞ্জে গিয়ে ঘুরে আসো"},
+                {"গোপালগঞ্জ এর মানুষ", "গোপালগঞ্জের মানুষ"},
+                {"সিরাজগঞ্জ এ যাব", "সিরাজগঞ্জে যাব"},
+                {"গপালগানয যাও", "গোপালগঞ্জ যাও"},
+                {"নারা\u09dfনগঞ্জ", "নারায়ণগঞ্জ"},
+                {"গোপালগঞ্জ এখন", "গোপালগঞ্জ এখন"},
+                {"গোপালগঞ্জ এরকম", "গোপালগঞ্জ এরকম"},
+                {"পিক্নিক খাও, এনজোয় করো", "পিকনিক খাও, এনজয় করো"}
+        });
+        String mixed = GboardRamblerLoanSpell.restoreOfflineMixedLoans(
+                "আজকের অফিসে নতুন প্রজেক্ট নিয়ে মিটিং আছে ফাইনাল ফাইলটা ইমেইল করে দিও।");
+        assertTrue(mixed, mixed.contains("office এ") && mixed.contains("project")
+                && mixed.contains("meeting") && mixed.contains("final")
+                && mixed.contains("file টা") && mixed.contains("email"));
+        String fun = GboardRamblerLoanSpell.restoreOfflineMixedLoans("পিকনিক খাও, এনজয় করো।");
+        assertEquals("picnic খাও, enjoy করো।", fun);
     }
 
     private static File findEvalJsonl() {

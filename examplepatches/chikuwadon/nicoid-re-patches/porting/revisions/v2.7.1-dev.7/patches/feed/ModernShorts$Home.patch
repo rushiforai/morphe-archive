@@ -1,0 +1,17 @@
+--- a/e/e/a/ModernShorts$Home.smali
++++ b/e/e/a/ModernShorts$Home.smali
+@@ -20,6 +20,14 @@
+ .field grid:Landroid/widget/GridView;
+ 
+ .field initialPages:I
++
++.field pendingAnchor:Ljava/lang/String;
++
++.field pendingInitial:Z
++
++.field prefetchDeadline:J
++
++.field account:Ljava/lang/String;
+ 
+ .field loadingMore:Z
+ 

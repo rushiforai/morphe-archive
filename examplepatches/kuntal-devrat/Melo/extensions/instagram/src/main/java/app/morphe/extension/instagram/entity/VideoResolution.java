@@ -86,6 +86,25 @@ public final class VideoResolution implements MediaInterface {
 
     /** Includes track formats read from cached progressive videos on the download worker. */
     public List<List<VideoVariant>> qualityTiers(boolean preferQuality) {
+        return qualityTiers(preferQuality, false);
+    }
+
+    /**
+     * Groups candidates into quality tiers. When {@code preferCompatible} is true, SDR H.264
+     * renditions (preferring AAC / progressive MP4) outrank H.265, VP9, AV1, and HDR at the same
+     * resolution so saved files play reliably in WhatsApp and CapCut.
+     */
+    public List<List<VideoVariant>> qualityTiers(boolean preferQuality, boolean preferCompatible) {
+        if (preferCompatible) {
+            List<VideoVariant> sorted = new ArrayList<>(candidates);
+            sorted.sort(Comparator.comparingInt(VideoResolution::compatibilityRank)
+                    .thenComparing(Comparator.comparingLong((VideoVariant video) -> pixels.get(video)).reversed())
+                    .thenComparing(Comparator.comparingLong(VideoResolution::highFrameRate).reversed())
+                    .thenComparing(Comparator.comparingInt(VideoVariant::getBitrate).reversed()));
+            List<List<VideoVariant>> tiers = new ArrayList<>(sorted.size());
+            for (VideoVariant v : sorted) tiers.add(Collections.singletonList(v));
+            return tiers;
+        }
         if (!preferQuality) return Collections.singletonList(rankByQuality(candidates));
         Comparator<VideoVariant> picture = Comparator.<VideoVariant>comparingLong(pixels::get)
                 .thenComparingLong(VideoResolution::highFrameRate);
@@ -107,6 +126,24 @@ public final class VideoResolution implements MediaInterface {
             peers.removeAll(tier);
         }
         return result;
+    }
+
+    /** Lower is more compatible with WhatsApp / CapCut. */
+    public static int compatibilityRank(VideoVariant video) {
+        if (video == null) return 99;
+        if (video.isHdr()) return 10;
+        String codec = video.getVideoCodec();
+        boolean isProgressive = !(video instanceof DashVideoData);
+        boolean hasSafeAudio = video.getAudioUrl() == null
+                || video.getAudioCodec().isEmpty()
+                || "audio/mp4a-latm".equals(video.getAudioCodec());
+        if ("H.264".equals(codec) || (isProgressive && codec.isEmpty())) {
+            return hasSafeAudio ? 0 : 1;
+        }
+        if ("H.265".equals(codec)) return 2;
+        if ("VP9".equals(codec)) return 3;
+        if ("AV1".equals(codec)) return 4;
+        return 5;
     }
 
     private static boolean better(VideoVariant candidate, VideoVariant current) {

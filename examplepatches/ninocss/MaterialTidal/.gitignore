@@ -30,6 +30,7 @@ patches/bin/
 *.zip
 *.apkm
 
+tools/
 smali/
 smali_classes*/
 jadx*/
@@ -55,3 +56,5 @@ Thumbs.db
 desktop.ini
 
 AGENTS.md
+input/
+out/

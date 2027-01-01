@@ -46,9 +46,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Harpy-styled video trim and cover frame picker page using pure Android media APIs.
- */
+/** Video trim and cover frame picker page. */
 final class VideoTrimPage implements HarpyPage {
 
     interface Host {

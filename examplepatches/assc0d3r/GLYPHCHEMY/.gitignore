@@ -32,6 +32,9 @@ __pycache__/
 # Node.js dependencies
 node_modules/
 
+# Rust native core build artifacts
+rust/**/target/
+
 # Build scratch outputs
 META-INF/
 apk_index.txt
@@ -57,7 +60,6 @@ rkb.json
 
 # Patch source trees (not committed)
 kveld-source/
-rambler-bangla-v35-src/
 rea-1883-release/
 extensions/
 !/extension/extensions/

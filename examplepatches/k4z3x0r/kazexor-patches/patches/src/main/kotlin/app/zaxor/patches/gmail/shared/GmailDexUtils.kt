@@ -201,10 +201,10 @@ internal fun hookGmailEarlyReturnNull(method: MutableMethod, predicateMethod: St
     return true
 }
 
-/** MicroG-RE Play services package, permission, authority, and push routing tables (GPL-3.0). */
+/** Morphe MicroG Play services package, permission, authority, and push routing tables (GPL-3.0). */
 internal object GmailMicrogRe {
-    const val PACKAGE = "app.revanced.android.gms"
-    const val VENDOR = "app.revanced"
+    const val PACKAGE = "app.morphe.android.gms"
+    const val VENDOR = "app.morphe"
     const val C2DM = "$VENDOR.android.c2dm"
     const val KEEP_ICON_AND_NAME_KEY = "keepIconAndName"
     const val MICROG_PACKAGE_NAME_KEY = "packageName"

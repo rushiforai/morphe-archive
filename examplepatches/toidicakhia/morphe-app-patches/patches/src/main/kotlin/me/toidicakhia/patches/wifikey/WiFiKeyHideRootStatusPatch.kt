@@ -3,7 +3,6 @@ package me.toidicakhia.patches.wifikey
 import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 
 @Suppress("unused")
@@ -14,8 +13,13 @@ val wifiKeyHideRootStatusPatch = patch(
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
-        WiFiKeyRootCheckFingerprint.matchSingle().method.returnEarly(false)
+        WiFiKeyRootCheckFingerprint.matchSingle().method.addBoolSwitchGate(
+            "hideRootStatus",
+            false,
+            "wifikey_extra_root_continue",
+        )
     }
 }

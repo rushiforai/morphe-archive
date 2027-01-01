@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.5",
+  "version": "1.16.6",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -313,12 +313,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -664,12 +664,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -698,12 +698,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "12.12.28",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260945,
-                "ARMEABI_V7A": 260945,
-                "X86_64": 260945,
-                "X86": 260945
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -740,7 +740,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -765,7 +765,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -791,15 +791,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -865,6 +865,38 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": "Requires Android 12L+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP",
+      "description": "Bypasses the PairIP license check so re-signed builds start without its signature, installer and Play redirect checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.36.0",
+              "versionCodes": {
+                "ARM64_V8A": 77,
+                "ARMEABI_V7A": 77,
+                "X86_64": 77,
+                "X86": 77
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -1008,7 +1040,7 @@
     },
     {
       "name": "Bypass Play Integrity for username search",
-      "description": "When App Check is unavailable, resolves username search through Locket's public profile page and fetchUserV2 instead of the gated search callable. Search results still appear on modified builds; adding the friend still uses the normal App Check protected endpoint.",
+      "description": "When App Check is unavailable, resolves username search through Locket's public profile page and fetchUserV2 instead of the gated search callable. Search results still appear on modified builds; adding the friend goes through Locket's reCAPTCHA-backed sendFriendRequestV2 callable, which the server may still reject on modified builds.",
       "default": true,
       "category": "Friends",
       "compatiblePackages": [
@@ -1340,12 +1372,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -1374,12 +1406,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "12.12.28",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260945,
-                "ARMEABI_V7A": 260945,
-                "X86_64": 260945,
-                "X86": 260945
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -1408,12 +1440,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -1510,12 +1542,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1544,12 +1576,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "12.12.28",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260945,
-                "ARMEABI_V7A": 260945,
-                "X86_64": 260945,
-                "X86": 260945
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -1628,7 +1660,7 @@
     },
     {
       "name": "Bypass reCAPTCHA gates",
-      "description": "Skips client-side reCAPTCHA for signup, friend requests, group membership, username actions and account export. Server-side verification may still apply. Applies after restart.",
+      "description": "Skips client-side reCAPTCHA for signup, group membership, username actions and account export. Friend requests keep reCAPTCHA because Locket 2.6.2 only uses the reCAPTCHA-backed sendFriendRequestV2 callable when it has a token; skipping it falls back to the App Check-gated sendFriendRequest callable. Server-side verification may still apply. Applies after restart.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -1741,7 +1773,7 @@
     },
     {
       "name": "Bypass signature check",
-      "description": "Skips the signature check that closes the repacked app on startup.",
+      "description": "Skips the signature check that closes the repacked app on startup and feeds the native request crypto the original signing certificate so Wi-Fi hotspot key queries keep working in re-signed builds.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2912,7 +2944,7 @@
     },
     {
       "name": "Custom home screen widget",
-      "description": "Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget. Locket Extra also offers timestamp formatting, frosted privacy blur, and scheduled photo dimming.",
+      "description": "Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget. Locket Extra also offers timestamp visibility and formatting, frosted privacy blur, and scheduled photo dimming.",
       "default": false,
       "category": "Widget",
       "compatiblePackages": [
@@ -3353,15 +3385,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -3572,7 +3604,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -3597,7 +3629,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -3675,6 +3707,65 @@
     },
     {
       "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Scientific Calculator 991+, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
       "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Claude, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
@@ -3691,12 +3782,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -3895,12 +3986,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -3929,12 +4020,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "12.12.28",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260945,
-                "ARMEABI_V7A": 260945,
-                "X86_64": 260945,
-                "X86": 260945
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3997,12 +4088,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -4072,6 +4163,65 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ad SDK components",
+      "description": "Removes AppLovin, Google Ads, InMobi, Vungle and Fyber/FairBid manifest components and metadata, and stops their runtime startup: AppLovin is never initialized and the AdMob setters the app calls on launch become no-ops.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -4181,6 +4331,65 @@
     },
     {
       "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics, Sessions and Google Analytics collection, removes the AppMeasurement upload services and drops every queued Firebase Analytics event before it reaches the measurement SDK. Remote Config, Firebase Auth and Firestore stay available.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
       "description": "Disables Cloudflare analytics and Firebase event logging.",
       "default": true,
       "category": null,
@@ -4229,15 +4438,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.05",
+              "version": "8.5.06",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 299,
+                "ARMEABI_V7A": 299,
+                "X86_64": 299,
+                "X86": 299
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -4247,7 +4456,39 @@
     },
     {
       "name": "Disable analytics / telemetry",
-      "description": "Disables Firebase Analytics, Crashlytics and Facebook event collection.",
+      "description": "Disables Firebase Analytics, Crashlytics and Sentry telemetry.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.36.0",
+              "versionCodes": {
+                "ARM64_V8A": 77,
+                "ARMEABI_V7A": 77,
+                "X86_64": 77,
+                "X86": 77
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Removes Firebase initialization and its Analytics, Crashlytics, Sessions and legacy measurement components, skips the app's FirebaseAnalytics.getInstance() call, and disables Firebase/Facebook collection flags.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4255,7 +4496,7 @@
           "packageName": "com.rhmsoft.edit",
           "name": "QuickEdit Text Editor",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#5D75FE",
           "signatures": [
             "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
@@ -4263,12 +4504,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.12.13",
+              "version": "1.12.14",
               "versionCodes": {
-                "ARM64_V8A": 286,
-                "ARMEABI_V7A": 286,
-                "X86_64": 286,
-                "X86": 286
+                "ARM64_V8A": 288,
+                "ARMEABI_V7A": 288,
+                "X86_64": 288,
+                "X86": 288
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -4458,12 +4699,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -4492,12 +4733,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "12.12.28",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260945,
-                "ARMEABI_V7A": 260945,
-                "X86_64": 260945,
-                "X86": 260945
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -4594,15 +4835,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -4741,6 +4982,38 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable auto paywall",
+      "description": "Stops Proxyman's automatic Pro paywall and Black Friday sheet from appearing on foreground.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.36.0",
+              "versionCodes": {
+                "ARM64_V8A": 77,
+                "ARMEABI_V7A": 77,
+                "X86_64": 77,
+                "X86": 77
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -5053,6 +5326,99 @@
       "options": []
     },
     {
+      "name": "Disable rate app prompt",
+      "description": "Stops the RateThisApp prompt from appearing on launch and makes the \"Rate the app\" drawer action a no-op; no RateThisApp preferences are written.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rate prompt",
+      "description": "Disables the free-version Play Store rating prompt and stops the launch/hit tracker that triggers it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rhmsoft.edit",
+          "name": "QuickEdit Text Editor",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5D75FE",
+          "signatures": [
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 288,
+                "ARMEABI_V7A": 288,
+                "X86_64": 288,
+                "X86": 288
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable root detection",
       "description": "Disables the RootBeer-style root check and the legacy system-path check used for root flags and JS bridges.",
       "default": true,
@@ -5129,15 +5495,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -5207,12 +5573,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -5320,15 +5686,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -5516,15 +5882,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.05",
+              "version": "8.5.06",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 299,
+                "ARMEABI_V7A": 299,
+                "X86_64": 299,
+                "X86": 299
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -5628,12 +5994,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -5905,12 +6271,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -5923,7 +6289,7 @@
     },
     {
       "name": "Fallback to OSRM when routing returns 401",
-      "description": "Routes calculations through public OpenStreetMap OSRM when G Navigation's routing gateway rejects a route request with HTTP 401 (for example after a single-device sign-out or an unverified session), so initial route calculation and Recalculate route still work.",
+      "description": "Routes calculations through public OpenStreetMap OSRM when G Navigation's routing gateway or routing endpoint rejects a route request (HTTP 401, a ticket rejected with HTTP 403 for a free account, or an upstream error), so initial route calculation and Recalculate route still work. Routes produced by the fallback skip the account-only traffic-rules check, and a failed traffic-rules validation no longer blocks starting navigation or sending the route to the watch.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -5939,15 +6305,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6227,15 +6593,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.05",
+              "version": "8.5.06",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 299,
+                "ARMEABI_V7A": 299,
+                "X86_64": 299,
+                "X86": 299
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6566,7 +6932,7 @@
     },
     {
       "name": "Fix text rule conflicts",
-      "description": "Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Reports conflicting rules and previews the result in the rule edit test area.",
+      "description": "Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Previews conflicts and the result in the rule edit test area, without popup warnings when rules are added.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -6730,12 +7096,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -7302,6 +7668,38 @@
       "options": []
     },
     {
+      "name": "Hide Pro upsell & billing dialog",
+      "description": "Hides the Proxyman PRO and Manage Subscription rows and suppresses Play Billing error dialogs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.36.0",
+              "versionCodes": {
+                "ARM64_V8A": 77,
+                "ARMEABI_V7A": 77,
+                "X86_64": 77,
+                "X86": 77
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide ShortPlay tab",
       "description": "Hides the ShortPlay tab from the bottom navigation bar.",
       "default": true,
@@ -7562,6 +7960,97 @@
       "options": []
     },
     {
+      "name": "Hide rate and feedback rows",
+      "description": "Hides the \"Rate the app\" and \"Feedback\" buttons in the calculator drawer header while keeping the views in the layout so other screens that bind them keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide rate prompt",
+      "description": "Removes the \"Enjoy using Proxyman?\" rating row from the More tab.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.36.0",
+              "versionCodes": {
+                "ARM64_V8A": 77,
+                "ARMEABI_V7A": 77,
+                "X86_64": 77,
+                "X86": 77
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide rewarded referral popups",
       "description": "Stops rewarded-referral popups from appearing. Applies after restart.",
       "default": true,
@@ -7681,12 +8170,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -7880,6 +8369,40 @@
       "options": []
     },
     {
+      "name": "History photo pan & zoom",
+      "description": "Allows panning around zoomed photos in History instead of locking zoom to the center.",
+      "default": true,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "History search, filters & bookmarks",
       "description": "Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), Jump to Date in the History viewer, an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
       "default": true,
@@ -7999,15 +8522,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -8237,12 +8760,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -8739,7 +9262,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -8776,12 +9299,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -8797,7 +9320,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -8834,15 +9357,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -8855,7 +9378,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -8892,15 +9415,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.05",
+              "version": "8.5.06",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 299,
+                "ARMEABI_V7A": 299,
+                "X86_64": 299,
+                "X86": 299
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -8913,7 +9436,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -8996,7 +9519,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9033,12 +9556,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -9054,7 +9577,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9112,7 +9635,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9161,7 +9684,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9402,15 +9925,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -9473,6 +9996,40 @@
               },
               "isExperimental": false,
               "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline maps without Premium",
+      "description": "Lets G Navigation download offline map regions without a Premium account. The app asks /v1/offline/ticket for a download ticket, which returns HTTP 403 PREMIUM_REQUIRED for a free account; the patch returns a local ticket instead. The tile server does not validate the ticket value, so offline region downloads and updates work as before.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.3",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -9813,6 +10370,38 @@
               },
               "isExperimental": false,
               "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Proxyman Extra",
+      "description": "Adds a Proxyman Extra entry to the More tab that opens an App Settings-style screen with the app's bottom navigation bar and runtime switches for telemetry, onboarding, Pro upsell, billing dialogs, auto paywall and rating prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.36.0",
+              "versionCodes": {
+                "ARM64_V8A": 77,
+                "ARMEABI_V7A": 77,
+                "X86_64": 77,
+                "X86": 77
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -10263,6 +10852,65 @@
     },
     {
       "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and Play install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
       "description": "Removes advertising ID, ad-services and install-referrer permissions.",
       "default": true,
       "category": null,
@@ -10381,12 +11029,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -10415,12 +11063,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "12.12.28",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260945,
-                "ARMEABI_V7A": 260945,
-                "X86_64": 260945,
-                "X86": 260945
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -10528,15 +11176,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.05",
+              "version": "8.5.06",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 299,
+                "ARMEABI_V7A": 299,
+                "X86_64": 299,
+                "X86": 299
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -10546,7 +11194,7 @@
     },
     {
       "name": "Remove ads",
-      "description": "Removes the banner, native, interstitial and app-open ads along with the Google consent prompt.",
+      "description": "Removes the banner, native, interstitial and app-open ads along with the Google consent prompt, the Google Mobile Ads and Meta Audience Network SDK components, ad-ID permissions and SDK startup.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -10554,7 +11202,7 @@
           "packageName": "com.rhmsoft.edit",
           "name": "QuickEdit Text Editor",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#5D75FE",
           "signatures": [
             "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
@@ -10562,12 +11210,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.12.13",
+              "version": "1.12.14",
               "versionCodes": {
-                "ARM64_V8A": 286,
-                "ARMEABI_V7A": 286,
-                "X86_64": 286,
-                "X86": 286
+                "ARM64_V8A": 288,
+                "ARMEABI_V7A": 288,
+                "X86_64": 288,
+                "X86": 288
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -10837,12 +11485,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -11058,12 +11706,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -11126,12 +11774,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -11160,12 +11808,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "12.12.28",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260945,
-                "ARMEABI_V7A": 260945,
-                "X86_64": 260945,
-                "X86": 260945
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -11341,15 +11989,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.05",
+              "version": "8.5.06",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 299,
+                "ARMEABI_V7A": 299,
+                "X86_64": 299,
+                "X86": 299
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -11393,7 +12041,7 @@
     },
     {
       "name": "Search rules",
-      "description": "Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement.",
+      "description": "Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. The search box spans the Custom rules header row, between the section title and the 3-dot menu, as a slim single-line bar without a floating label.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -11689,6 +12337,38 @@
       "options": []
     },
     {
+      "name": "Skip onboarding",
+      "description": "Skips the first-launch welcome tour and opens the capture screen directly.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.36.0",
+              "versionCodes": {
+                "ARM64_V8A": 77,
+                "ARMEABI_V7A": 77,
+                "X86_64": 77,
+                "X86": 77
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip onboarding tours",
       "description": "Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,
@@ -11942,12 +12622,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -12162,12 +12842,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -12206,12 +12886,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "12.12.28",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260945,
-                "ARMEABI_V7A": 260945,
-                "X86_64": 260945,
-                "X86": 260945
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -12770,15 +13450,47 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for Proxyman's own and SDK traffic so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.36.0",
+              "versionCodes": {
+                "ARM64_V8A": 77,
+                "ARMEABI_V7A": 77,
+                "X86_64": 77,
+                "X86": 77
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -12906,12 +13618,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -12940,12 +13652,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "12.12.28",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260945,
-                "ARMEABI_V7A": 260945,
-                "X86_64": 260945,
-                "X86": 260945
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -13154,12 +13866,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.27",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260952,
-                "ARMEABI_V7A": 260952,
-                "X86_64": 260952,
-                "X86": 260952
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -13188,12 +13900,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "12.12.28",
+              "version": "13.01.01",
               "versionCodes": {
-                "ARM64_V8A": 260945,
-                "ARMEABI_V7A": 260945,
-                "X86_64": 260945,
-                "X86": 260945
+                "ARM64_V8A": 270101,
+                "ARMEABI_V7A": 270101,
+                "X86_64": 270101,
+                "X86": 270101
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -13288,15 +14000,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -13356,15 +14068,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -13458,15 +14170,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.2",
+              "version": "3.3",
               "versionCodes": {
-                "ARM64_V8A": 2227,
-                "ARMEABI_V7A": 2227,
-                "X86_64": 2227,
-                "X86": 2227
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -13569,7 +14281,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -13594,7 +14306,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -13636,7 +14348,7 @@
     },
     {
       "name": "Unlock Pro",
-      "description": "Unlocks all Pro features and bypasses the PairIP license check.",
+      "description": "Unlocks all Pro features.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -13650,15 +14362,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.35.0",
+              "version": "1.36.0",
               "versionCodes": {
-                "ARM64_V8A": 76,
-                "ARMEABI_V7A": 76,
-                "X86_64": 76,
-                "X86": 76
+                "ARM64_V8A": 77,
+                "ARMEABI_V7A": 77,
+                "X86_64": 77,
+                "X86": 77
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Shows QuickEdit as the Pro build: uses the QuickEdit Pro title and hides the Remove Ads menu item and Settings upsell.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rhmsoft.edit",
+          "name": "QuickEdit Text Editor",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5D75FE",
+          "signatures": [
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 288,
+                "ARMEABI_V7A": 288,
+                "X86_64": 288,
+                "X86": 288
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -13718,15 +14464,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.05",
+              "version": "8.5.06",
               "versionCodes": {
-                "ARM64_V8A": 298,
-                "ARMEABI_V7A": 298,
-                "X86_64": 298,
-                "X86": 298
+                "ARM64_V8A": 299,
+                "ARMEABI_V7A": 299,
+                "X86_64": 299,
+                "X86": 299
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -14070,7 +14816,7 @@
     },
     {
       "name": "Upload failure notifications",
-      "description": "Notifies you when a moment upload fails. Applies after restart.",
+      "description": "Notifies you when a moment upload fails and records every upload stage (uploading, published, failed) in the Locket Extra log. Applies after restart.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [

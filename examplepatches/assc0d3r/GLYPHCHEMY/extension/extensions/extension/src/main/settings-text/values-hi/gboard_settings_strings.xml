@@ -157,9 +157,6 @@
     <string name="gboard_patches_custom_gemini_action_1_summary">चुने या संपादित टेक्स्ट के लिए प्रॉम्प्ट। टेक्स्ट और निर्देश अलग करने के लिए --- का उपयोग करें।</string>
     <string name="gboard_patches_custom_gemini_action_2_title">क्रिया 2 प्रॉम्प्ट (Q)</string>
     <string name="gboard_patches_custom_gemini_action_2_summary">क्लिपबोर्ड या संपादित टेक्स्ट से जवाब के लिए प्रॉम्प्ट।</string>
-    <string name="gboard_patches_rambler_bangla_title">Rambler Bangla</string>
-    <string name="gboard_patches_material_3_expressive_look_bangla_title">Material 3 Expressive Look Bangla</string>
-    <string name="gboard_patches_key_bounce_bangla_title">Key Bounce Bangla</string>
     <string name="gboard_patches_quick_insert_title">क्विक इन्सर्ट</string>
     <string name="gboard_patches_quick_insert_error_title">क्विक इन्सर्ट सेटिंग उपलब्ध नहीं</string>
     <string name="gboard_patches_quick_insert_error_summary">क्विक इन्सर्ट सेटिंग्स स्क्रीन लोड नहीं हो सकी। Gboard सेटिंग्स दोबारा खोलें और फिर से कोशिश करें।</string>

@@ -1,0 +1,28 @@
+--- PlaybackPresentation.smali
++++ PlaybackPresentation.smali
+@@ -651,6 +651,25 @@
+ 
+     .line 331
+     :cond_1a
++    iget-object v1, p1, Le/e/a/ModernShorts$State;->listener:Landroid/view/ViewTreeObserver$OnGlobalLayoutListener;
++
++    if-eqz v1, :short_exit_276
++
++    invoke-virtual {v0}, Landroid/view/View;->getViewTreeObserver()Landroid/view/ViewTreeObserver;
++
++    move-result-object v1
++
++    iget-object v2, p1, Le/e/a/ModernShorts$State;->listener:Landroid/view/ViewTreeObserver$OnGlobalLayoutListener;
++
++    invoke-virtual {v1, v2}, Landroid/view/ViewTreeObserver;->removeOnGlobalLayoutListener(Landroid/view/ViewTreeObserver$OnGlobalLayoutListener;)V
++
++    const/4 v1, 0x0
++
++    iput-object v1, p1, Le/e/a/ModernShorts$State;->listener:Landroid/view/ViewTreeObserver$OnGlobalLayoutListener;
++
++    :short_exit_276
++    invoke-static {p0}, Le/e/a/ShortsPlayer276;->exit(Landroid/app/Activity;)V
++
+     iget-object v1, p1, Le/e/a/ModernShorts$State;->bar:Landroid/view/View;
+ 
+     if-eqz v1, :cond_25

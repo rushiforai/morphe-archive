@@ -6,17 +6,25 @@
  */
 package app.mix.patches.reddit.sync.subreddit
 
+import app.mix.patches.reddit.sync.settings.define
 import app.mix.patches.reddit.sync.shared.Constants.COMPATIBILITY_SYNC
-import app.mix.patches.reddit.sync.shared.installOkHttpInterceptor
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.getReference
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
+private const val HEADER = "Lcom/laurencedawson/reddit_sync/sections/posts/toolbar/PostsLargeSubredditToolbarView;"
 private const val STATS = "Lapp/mix/extension/syncforreddit/subreddit/WeeklyStats;"
 
 @Suppress("unused")
@@ -30,7 +38,37 @@ val subredditWeeklyStatsPatch = patch(
     dependsOn(subredditPagePatch)
 
     execute {
-        installOkHttpInterceptor("Lapp/mix/extension/syncforreddit/subreddit/WeeklyStatsInterceptor;")
+        val counts = HeaderCountsFingerprint.method
+        val drawsCounts: Instruction.() -> Boolean = {
+            getReference<MethodReference>()?.toString() == counts.toString()
+        }
+        // Both views check the String field naming their subreddit before drawing its counts.
+        listOf(HEADER, ABOUT_FRAGMENT).forEach { type ->
+            mutableClassDefBy(type).methods.single { method ->
+                method.implementation?.instructions?.any(drawsCounts) == true
+            }.apply {
+                val draw = instructions.indexOfFirst(drawsCounts)
+                val name = instructions.take(draw).mapNotNull { it.getReference<FieldReference>() }
+                    .last { it.definingClass == type && it.type == "Ljava/lang/String;" }
+                val view = getInstruction<FiveRegisterInstruction>(draw).registerC
+                addInstructions(
+                    draw,
+                    """
+                        iget-object t0, p0, $name
+                        invoke-static {v$view, t0}, $STATS->bind(Landroid/widget/TextView;Ljava/lang/String;)V
+                    """,
+                )
+            }
+        }
+        mutableClassDefBy(STATS).define(
+            "draw", listOf("Landroid/widget/TextView;", "I", "I"), "V",
+            """
+                check-cast p0, ${counts.definingClass}
+                invoke-virtual {p0, p1, p2}, $counts
+                return-void
+            """.trimIndent(),
+            AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+        )
 
         HeaderCountsFingerprint.method.apply {
             val calls = implementation!!.instructions.mapNotNull { it.getReference<MethodReference>() }
@@ -69,7 +107,7 @@ val subredditWeeklyStatsPatch = patch(
                 invoke-virtual {v0, v2}, $text
             """
 
-            // Members, then the weekly counts when the about response carries them.
+            // Members, then the weekly counts once they have loaded.
             addInstructions(
                 0,
                 """
@@ -77,17 +115,17 @@ val subredditWeeklyStatsPatch = patch(
                 move-result-object v0
                 const/4 v1, 0x1
                 ${segment("subscribers", "outline_person_24", "move v6, p1")}
-                invoke-static {p2}, $STATS->present(I)Z
+                invoke-static {p0, p1}, $STATS->ready(Landroid/widget/TextView;I)Z
                 move-result v6
                 if-eqz v6, :counts_done
                 const-string v2, "  "
                 invoke-virtual {v0, v2}, $text
                 ${segment("visitors", "ic_remove_red_eye_white_24dp",
-                    "invoke-static {p2}, $STATS->visitors(I)I\nmove-result v6")}
+                    "invoke-static {p0}, $STATS->visitors(Landroid/widget/TextView;)I\nmove-result v6")}
                 const-string v2, "  "
                 invoke-virtual {v0, v2}, $text
                 ${segment("contributions", "outline_edit_24",
-                    "invoke-static {p2}, $STATS->contributions(I)I\nmove-result v6")}
+                    "invoke-static {p0}, $STATS->contributions(Landroid/widget/TextView;)I\nmove-result v6")}
                 :counts_done
                 invoke-virtual {p0}, $commit
                 return-void

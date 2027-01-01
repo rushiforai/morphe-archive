@@ -65,6 +65,7 @@
     <string name="voidhack_lrclib_offset_value">%1$s ms</string>
     <string name="voidhack_lrclib_offset_reset">リセット</string>
     <string name="voidhack_lrclib_section_ui">取得元の表示</string>
+    <string name="voidhack_lrclib_section_display">表示と操作</string>
     <string name="voidhack_lrclib_show_button_badge">歌詞ボタンにバッジを表示</string>
     <string name="voidhack_lrclib_show_button_badge_summary">LRCLIB の歌詞を使う曲では再生画面の歌詞ボタンに LRC バッジを表示します。</string>
     <string name="voidhack_lrclib_show_lyrics_pill">歌詞画面に取得元バッジを表示</string>

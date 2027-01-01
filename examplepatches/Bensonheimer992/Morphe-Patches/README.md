@@ -4,7 +4,7 @@ Eine Sammlung inoffizieller [Morphe](https://morphe.software)-Patches für Andro
 Dieses Repo enthält keine Teile der Apps: Die Patches ändern die APK erst beim Patchen auf deinem Gerät.
 
 <!-- PATCHES_START -->
-> **[v1.5.0](https://github.com/Bensonheimer992/Morphe-Patches/releases/tag/v1.5.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.6.0](https://github.com/Bensonheimer992/Morphe-Patches/releases/tag/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -105,7 +105,7 @@ Morphe fügt die Basis-APK mit den Sprach-, Bildschirm- und Prozessorvarianten z
 | **Remove ads and Premium prompts** | An | Stoppt das Laden und Anzeigen von Vollbildwerbung und überspringt die Abfrage zur Werbeeinwilligung. Blendet die Premium-Angebote auf der Startseite, im Seitenmenü, im Konto und bei Cloud Sync aus. |
 | **Hide rating prompt** | An | Unterdrückt die Aufforderung, die App bei Google Play zu bewerten. |
 | **Hide iOS and Mac promotion** | An | Entfernt den Hinweis auf die iOS- und Mac-Version aus dem Seitenmenü. |
-| **Local and WebDAV backups** | Aus | Ergänzt lokale Dateisicherungen und eine automatische WebDAV-Synchronisierung von einem Sender zu schreibgeschützten Empfängern. |
+| **Local and WebDAV backups** | Aus | Ergänzt lokale Dateisicherungen und eine automatische WebDAV-Synchronisierung mit Ordnerauswahl, einem Sender und schreibgeschützten Empfängern. |
 | **Disable Firebase Analytics** | Aus | Deaktiviert die Datenerfassung durch Firebase Analytics. |
 | **Disable automatic crash reports** | Aus | Schaltet das automatische Hochladen von Absturzberichten über Firebase Crashlytics aus. Berichte können lokal gespeichert bleiben. |
 
@@ -124,13 +124,16 @@ Wiederherstellung**. Unter **Dieses Gerät** kannst du deine Planer als Datei ex
 ersetzt die App die gesamte lokale Planerdatenbank. Änderungen werden nicht zusammengeführt.
 Die Synchronisierung überschreibt immer dieselbe Serverdatei. Bewahre separate Sicherungen auf.
 
-1. Lege auf einem vertrauenswürdigen WebDAV-Server einen Ordner an. Verwende auf allen Geräten die
-   direkte HTTPS-Adresse derselben Datei, etwa `https://cloud.example.org/remote.php/dav/files/anna/Planner/sync.realm`.
-2. Öffne auf dem Gerät mit den aktuellen Daten **WebDAV sync → Sync settings**. Wähle **Sender**,
-   gib Adresse, Benutzername und App-Passwort ein und bestätige den ersten Upload. Verwende nur
-   einen Sender pro Datei. Warte, bis die App eine erfolgreiche Synchronisierung anzeigt.
-3. Wähle auf den weiteren Geräten **Receiver** und bestätige einmalig, dass die Serverdaten die
-   lokalen Planer ersetzen dürfen. Empfänger laden nur herunter. Sie zeigen auch offline die letzte
+1. Öffne auf dem Gerät mit den aktuellen Daten **WebDAV sync → Sync settings** und wähle **Sender**.
+   Gib unter **WebDAV root URL** die HTTPS-Adresse deines WebDAV-Verzeichnisses ein, etwa
+   `https://cloud.example.org/remote.php/dav/files/anna/`. Trage Benutzername und App-Passwort ein.
+2. Öffne **Browse folders**, navigiere zum gewünschten Ordner und tippe auf **Use folder**.
+   Du kannst den Pfad auch direkt unter **Folder** eingeben, etwa `/Schule/Planer`. Mit `/` wählst du
+   das Stammverzeichnis. Der Ordner muss bereits existieren. Prüfe den Dateinamen unter **File name**
+   (Vorgabe `sync.realm`), tippe auf **Save** und bestätige den Upload. Verwende nur einen Sender pro Datei.
+3. Warte auf die erste erfolgreiche Synchronisierung. Wähle auf den weiteren Geräten **Receiver**
+   und stelle dort denselben Ordner und Dateinamen ein. Bestätige einmalig, dass die Serverdaten
+   die lokalen Planer ersetzen dürfen. Empfänger laden nur herunter und zeigen offline die letzte
    erfolgreiche Kopie an. Bearbeite die Planer auf dem Sender.
 4. Wähle pro Gerät unter **Background sync** ein Intervall von 15 oder 30 Minuten, 1, 3, 6 oder
    12 Stunden, täglich oder **Off**. Android kann Hintergrundaufträge verzögern. Auf dem Sender
@@ -139,9 +142,16 @@ Die Synchronisierung überschreibt immer dieselbe Serverdatei. Bewahre separate 
 5. Mit **This device → Off** beendest du die Synchronisierung, löschst die gespeicherten Zugangsdaten
    und kannst den aktuellen lokalen Stand wieder bearbeiten oder eine Datei importieren.
 
-Die App speichert das Passwort mit einem Schlüssel aus dem Android Keystore nur auf diesem Gerät.
+Beim Update bleiben bisherige Dateiadressen erhalten. Der Ordner der bisherigen Datei wird als
+**WebDAV root URL** übernommen. Bei einem Ordnerwechsel bleibt die alte Serverdatei erhalten.
+Stelle auch alle Empfänger auf die neue Datei um. Ändert sich die Stammadresse oder der Benutzername,
+gib das App-Passwort erneut ein. Die App speichert es mit einem Schlüssel aus dem Android Keystore
+nur auf diesem Gerät.
+
 Die Serverdatei enthält persönliche Daten und ist durch den Patch nicht zusätzlich verschlüsselt.
 Der Server muss HTTP Basic über HTTPS, HEAD, GET, bedingte PUT-Anfragen und starke ETags unterstützen.
+**Browse folders** verwendet zusätzlich `PROPFIND` mit `Depth: 1`. Wenn der Server das Auflisten
+von Ordnern blockiert, verwende die manuelle Pfadeingabe.
 Die Datei darf maximal 128 MiB groß sein. Wenn ein anderes Gerät die Datei ersetzt oder löscht,
 stoppt der Sender den Upload. Prüfe den Serverstand, bevor du den Upload über **Sync settings → Save**
 erneut bestätigst.
@@ -238,8 +248,8 @@ version=$(awk '$1 == "version" {print $NF}' gradle.properties)
 
 Für School Planner prüft das folgende Skript die Standardeinstellung, den Startpatch allein, zwei Kombinationen
 ohne Startpatch, den Sicherungspatch allein und alle sieben Patches zusammen. Es vergleicht den Bytecode mit
-der Original-APK und prüft Signaturen, Startkomponenten, Sicherungsfunktionen, den geschützten WebDAV-Dienst,
-die Schreibsperre der Empfänger und die Firebase-Einstellungen.
+der Original-APK und prüft Signaturen, Startkomponenten, Sicherungsfunktionen, die WebDAV-Ordnerauswahl,
+den geschützten WebDAV-Dienst, die Schreibsperre der Empfänger und die Firebase-Einstellungen.
 
 ```sh
 version=$(awk '$1 == "version" {print $NF}' gradle.properties)

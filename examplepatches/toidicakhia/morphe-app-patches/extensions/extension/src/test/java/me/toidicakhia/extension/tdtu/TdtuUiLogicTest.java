@@ -292,7 +292,7 @@ class TdtuUiLogicTest {
     }
 
     @Test
-    void patchesCreditsMetadataMatchesSoleMaintainerAndSafeUrls() {
+    void patchesCreditsMetadataMatchesMaintainersAndUpstreamAttribution() {
         assertEquals("Akira", TdtuExtraDialog.CREDITS_MAINTAINER_NAME);
         assertEquals("@RyuuseiAkira", TdtuExtraDialog.CREDITS_MAINTAINER_HANDLE);
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_MAINTAINER_URL));
@@ -303,6 +303,10 @@ class TdtuUiLogicTest {
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_COLLABORATOR_URL));
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_GITHUB_URL));
         assertTrue(TdtuExtraDialog.CREDITS_GITHUB_URL.contains("toidicakhia/morphe-app-patches"));
+        assertEquals("Calendula by Jean-Luc Makiola", TdtuExtraDialog.CREDITS_CALENDULA_TITLE);
+        assertEquals("https://codeberg.org/jlmakiola/calendula", TdtuExtraDialog.CREDITS_CALENDULA_URL);
+        assertEquals("Copyright (C) 2026 Jean-Luc Makiola\ncodeberg.org/jlmakiola/calendula",
+                TdtuExtraDialog.CREDITS_CALENDULA_DISPLAY);
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_CALENDULA_URL));
         assertEquals("_4k1ra1310", TdtuExtraDialog.CREDITS_DISCORD_HANDLE);
 

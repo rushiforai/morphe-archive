@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.18.0** (`main`) · **27 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.20.0** (`main`) · **27 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -30,7 +30,7 @@
 
 ## Battery Guru (com.paget96.batteryguru)
 
-**Supported versions:** `2.5.1.5`
+**Supported versions:** `2.5.1.6`
 
 | Patch | Details |
 |---|---|
@@ -67,13 +67,13 @@
 
 ## Smart Launcher (ginlemon.flowerfree)
 
-**Supported versions:** `6.6 build 031`
+**Supported versions:** `6.6 build 034`
 
 | Patch | Details |
 |---|---|
 | **Disable signature check** | Spoofs the certificate SHA-1 helper output so the anti-tamper check accepts the re-signed build. |
 | **Disable telemetry** | Disables analytics and Crashlytics collection. |
-| **Dual light/dark wallpaper** | Adds a switch under Wallpaper: the wallpaper chosen in light or dark mode is saved for that mode and re-applied when the system theme flips. |
+| **Dual light/dark wallpaper** | Adds a switch under Wallpaper: the wallpaper chosen in light or dark mode is saved for that mode and re-applied when the system theme flips. Includes a reload button to fetch the wallpaper list again. |
 | **Enable premium** | Unlocks premium features. |
 | **Hide promotions** | Removes promotion rows, rating/survey prompts and the tips area. |
 | **No category bar by default** | Opt-in: stops auto app sorting from enabling the category bar on a fresh install, so the app page stays the plain 'All apps' list sorted by name. The manual Category bar and Sorting settings still work. |
@@ -83,7 +83,7 @@
 
 ## YouCut (com.camerasideas.trimmer)
 
-**Supported versions:** `1.730.1226`
+**Supported versions:** `1.731.1227`
 
 | Patch | Details |
 |---|---|

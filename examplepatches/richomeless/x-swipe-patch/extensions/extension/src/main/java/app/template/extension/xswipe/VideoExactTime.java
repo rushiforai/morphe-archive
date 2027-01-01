@@ -6,7 +6,9 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.Collections;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Formats a post's exact time for the immersive video caption, Instagram style:
@@ -113,6 +115,76 @@ public final class VideoExactTime {
         return formatTimeline(epochMillis, System.currentTimeMillis());
     }
 
+    private static int pendingMaxWidth;
+    private static Object currentLambda;
+    private static final Map<Object, Integer> headerWidths =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Called at the start of the header MeasurePolicy with bounded maxWidth (or 0). */
+    public static void setPendingMaxWidth(int maxWidth) {
+        pendingMaxWidth = maxWidth;
+    }
+
+    /** Returns max(contentWidth, pendingMaxWidth) and stores it for this header lambda. */
+    public static int expandHeaderWidth(Object lambda, int contentWidth) {
+        int maxW = pendingMaxWidth;
+        readSettings();
+        int width = (pinTime && maxW > contentWidth && maxW < (Integer.MAX_VALUE / 2)) ? maxW : contentWidth;
+        if (lambda != null) {
+            headerWidths.put(lambda, width);
+        }
+        return width;
+    }
+
+    /** Marks which header placement lambda is currently running invoke(). */
+    public static void setCurrentLambda(Object lambda) {
+        currentLambda = lambda;
+    }
+
+    /** Pins timestampLayoutId to the far right edge without overlapping the username. */
+    public static int timestampX(int naturalX, int timestampWidth) {
+        Object lam = currentLambda;
+        Integer headerW = lam != null ? headerWidths.get(lam) : null;
+        if (headerW == null || headerW <= 0) {
+            return naturalX;
+        }
+        int pinnedX = headerW - timestampWidth;
+        readSettings();
+        return pinTime && pinnedX > naturalX ? pinnedX : naturalX;
+    }
+
+    private static long settingsReadAt;
+    private static boolean pinTime = true;
+    private static boolean secondUnit = true;
+
+    /** The header switches, re-read at most once a second: layout asks for them for every post. */
+    private static void readSettings() {
+        long now = System.currentTimeMillis();
+        if (now - settingsReadAt < 1000L) return;
+        settingsReadAt = now;
+        pinTime = SwipeSettings.value(SwipeSettings.PIN_TIME, true);
+        secondUnit = SwipeSettings.value(SwipeSettings.SECOND_UNIT, true);
+    }
+
+    /** Applies both switches to the header text ("· 13h 32m"). */
+    public static String headerText(String text) {
+        readSettings();
+        if (pinTime && text.startsWith("\u00b7 ")) text = text.substring(2);
+        if (!secondUnit) text = text.replaceFirst("([dh]) \\d+[hm]$", "$1");
+        return text;
+    }
+
+    /** "13h 32m" / "1d 23h" with a thin gap before the small second unit. */
+    public static String thinGap(String text) {
+        return text.replaceFirst("([dh]) (?=\\d+[hm]$)", "$1\u2009");
+    }
+
+    /** Index where the small second unit starts (the thin gap), or -1. */
+    public static int minutesStart(String text) {
+        int gap = text.lastIndexOf('\u2009');
+        return gap > 0 && (text.endsWith("m") || text.endsWith("h")) ? gap : -1;
+    }
+
     static String formatTimeline(long epochMillis, long nowMillis) {
         long elapsedSeconds = (nowMillis - epochMillis) / 1000L;
         if (elapsedSeconds <= 0L) {
@@ -132,10 +204,14 @@ public final class VideoExactTime {
             return formatDate(pattern, epochMillis);
         }
         if (days >= 1L) {
+            // No zero part: exactly one day reads "24h", not "1d 0h".
+            if (hours == 0L) {
+                return days == 1L ? "24h" : days + "d";
+            }
             return days + "d " + hours + "h";
         }
         if (hours >= 1L) {
-            return hours + "h " + minutes + "m";
+            return minutes == 0L ? hours + "h" : hours + "h " + minutes + "m";
         }
         if (minutes >= 1L) {
             return minutes + "m";
@@ -174,7 +250,7 @@ public final class VideoExactTime {
         } else if (hours >= 1L) {
             relative = hours + "h " + minutes + "m ago";
         } else if (minutes >= 1L) {
-            relative = minutes + "m " + seconds + "s ago";
+            relative = minutes + "m ago";
         } else {
             relative = seconds + "s ago";
         }

@@ -394,8 +394,11 @@ searches your Zalo messages again for files of unknown origin.
 
 **Files on S3.** Tap a type, a conversation or **See all**. Documents have the name they were sent with; photos, videos
 and voice messages have none, so they are named after the date. Filter by type and conversation, sort by size or age, and
-tap a file to open it: it is downloaded, decrypted and removed from the phone again when you close it. **Save to phone**
-puts a copy in Downloads.
+tap a file to open it: it is downloaded, decrypted and removed from the phone again when you close it. Pinch or double-tap
+a photo to zoom, and swipe sideways for the next photo in the list. **Save to phone** puts a copy in Downloads; photos in
+Zalo's JPEG XL format are saved as JPG.
+
+Groups you left or deleted keep the last name Zalo has for them; without one, their number is shown.
 
 **Deleting.** Tick files and tap **Delete**. This deletes the backup from the server for good. Messages and files on the
 phone stay, and this phone does not upload the deleted files again. If Zalo no longer has the file either, it cannot be

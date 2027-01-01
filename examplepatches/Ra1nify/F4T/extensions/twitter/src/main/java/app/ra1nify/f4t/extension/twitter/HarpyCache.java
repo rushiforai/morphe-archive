@@ -9,11 +9,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
-/**
- * Single entry point for Harpy's local caches. Settings, Privacy Center and
- * Offline Center all display/clear the same set so labels never diverge from
- * what is actually deleted.
- */
+/** Local cache entry point shared by Settings, Privacy Center, and Offline Center. */
 final class HarpyCache {
 
     interface SizeCallback {

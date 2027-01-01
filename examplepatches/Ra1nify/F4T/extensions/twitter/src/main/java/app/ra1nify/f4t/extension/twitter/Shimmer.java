@@ -20,12 +20,7 @@ import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.widget.LinearLayout;
 
-/**
- * Harpy shimmer / skeleton loading primitives.
- *
- * Sweep: 5-stop horizontal gradient [card@30%, card@30%, secondary, card@30%, card@30%]
- * at offsets 0 / 0.35 / 0.5 / 0.65 / 1.0, 1500ms left-to-right infinite, 250ms fade-in.
- */
+/** Shimmer and skeleton loading views. */
 final class Shimmer {
 
     private static final int NEUTRAL_BASE = 0xFF2A2F3A;
@@ -89,7 +84,7 @@ final class Shimmer {
         return root;
     }
 
-    /** Harpy UserPlaceholder (vol 23): cardless 42dp avatar + 3 bars (0.75/0.30/1.00), r=12dp. */
+    /** User row placeholder: avatar and three bars. */
     static View userPlaceholder(Context context, HarpyTheme theme) {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.HORIZONTAL);

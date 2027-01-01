@@ -1861,7 +1861,7 @@ Dubs,Sulih suara
 Dub priority,Prioritas sulih suara
 "Language codes in the order you want them, separated by commas, like en, original. original means the video's own audio. Used when a video starts playing.","Kode bahasa sesuai urutan yang Anda mau, dipisahkan koma, seperti en, original. original berarti audio asli video. Dipakai saat video mulai diputar."
 Force dub,Paksa sulih suara
-"Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual.","Selalu pakai sulih suara pertama di daftar Anda yang dimiliki video, meski sulih suara nonaktif. Video tanpa sulih suara itu diputar seperti biasa."
+"Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual. With a language first on your list, dramas come in that language, voice and subtitles, starting with the next ones to load.","Selalu pakai sulih suara pertama di daftar Anda yang dimiliki video, meski sulih suara nonaktif. Video tanpa sulih suara itu diputar seperti biasa. Jika ada bahasa di urutan pertama daftar Anda, drama tampil dalam bahasa itu, dengan suara dan subtitelnya, mulai dari yang dimuat berikutnya."
 Force original dub,Paksa audio asli
 "Always play the video's own audio, never an AI dub.","Selalu putar audio asli video, bukan sulih suara AI."
 Original voices on dubbed copies,Suara asli pada salinan sulih suara
@@ -1937,13 +1937,13 @@ PineDrama's size,Ukuran PineDrama
 %1$s point,%1$s poin
 %1$s points,%1$s poin
 Caption height,Tinggi keterangan
-"Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.","Menaikkan teks ucapan di atas posisi PineDrama saat ponsel tegak. Pakai 0 untuk posisi PineDrama, atau hingga %1$d."
+"Moves spoken captions up from PineDrama's spot while the phone is upright, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.","Menggeser teks ucapan ke atas dari posisi PineDrama saat ponsel tegak, atau ke bawah dengan angka minus. Pakai 0 untuk posisi PineDrama, atau -%1$d hingga %1$d."
 Caption height in landscape,Tinggi keterangan saat mendatar
-"Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.","Menaikkan teks ucapan di atas posisi PineDrama saat ponsel mendatar. Pakai 0 untuk posisi PineDrama, atau hingga %1$d."
+"Moves spoken captions up from PineDrama's spot while the phone is sideways, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.","Menggeser teks ucapan ke atas dari posisi PineDrama saat ponsel mendatar, atau ke bawah dengan angka minus. Pakai 0 untuk posisi PineDrama, atau -%1$d hingga %1$d."
 Keep captions in Clear display,Pertahankan keterangan saat tampilan bersih
 Show the current spoken caption while the other controls are hidden.,Tampilkan teks ucapan yang sedang berjalan meski kontrol lain disembunyikan.
 Caption height in Clear display,Tinggi keterangan saat tampilan bersih
-"Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.","Menaikkan keterangan yang dipertahankan saat tampilan bersih di atas posisi biasanya. Pakai 0 untuk posisi biasa, atau hingga %1$d."
+"Moves the kept caption up from its usual spot in Clear display, or down with a minus number. Use 0 for the usual spot, or -%1$d to %1$d.","Menggeser keterangan yang dipertahankan saat tampilan bersih ke atas dari posisi biasanya, atau ke bawah dengan angka minus. Pakai 0 untuk posisi biasa, atau -%1$d hingga %1$d."
 Caption boldness,Ketebalan keterangan
 Light,Tipis
 Normal,Normal
@@ -1952,6 +1952,17 @@ Semi-bold,Agak tebal
 Bold,Tebal
 Extra bold,Sangat tebal
 Caption background,Latar keterangan
+Caption color,Warna keterangan
+White,Putih
+Yellow,Kuning
+Cyan,Sian
+Green,Hijau
+Pink,Merah muda
+Orange,Oranye
+Caption outline,Garis tepi keterangan
+"Draws a black edge around each letter. Use 0 for none, or 1 to %1$d for a thicker edge. Applies to the next caption.","Menggambar tepi hitam di sekeliling setiap huruf. Pakai 0 untuk tanpa tepi, atau 1 hingga %1$d untuk tepi yang lebih tebal. Berlaku untuk teks berikutnya."
+%1$s step,%1$s tingkat
+%1$s steps,%1$s tingkat
 Transparent,Transparan
 Dark,Gelap
 Black,Hitam

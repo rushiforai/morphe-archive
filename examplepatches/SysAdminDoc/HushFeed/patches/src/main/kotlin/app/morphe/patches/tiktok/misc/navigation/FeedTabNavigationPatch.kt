@@ -34,6 +34,7 @@ import app.morphe.util.classesCalling
 import app.morphe.util.classesCallingMethods
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
+import app.morphe.util.numberOfParameterRegisters
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -54,6 +55,7 @@ private const val FEED_BUTTONS_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/
 private const val PROFILE_TAB_WATCH_HISTORY_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/ProfileTabWatchHistory;"
 private const val BOTTOM_TAB_ICONS_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/BottomTabIcons;"
 private const val DISCOVER_TAB_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/DiscoverTab;"
+private const val ADDED_TOP_TABS_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/AddedTopTabs;"
 
 /** A method reference the way smali writes it after the invoke's registers. */
 private fun com.android.tools.smali.dexlib2.iface.reference.MethodReference.smali(): String =
@@ -274,6 +276,20 @@ internal fun MutableMethod.offerMoreBottomTabs() {
         }
 }
 
+/** The list TikTok makes the row above the feed from passes the extension, which adds the tabs asked for. */
+internal fun MutableMethod.offerMoreTopTabs() {
+    val list = topTabListAt()
+        ?: throw PatchException("Feed tab navigation: the row above the feed no longer copies its list once.")
+    val maker = implementation!!.registerCount - numberOfParameterRegisters
+    if (maxOf(maker, list.register) > 15) {
+        throw PatchException("Feed tab navigation: the top tabs' registers are past v15.")
+    }
+    addInstruction(
+        list.filledAt,
+        "invoke-static { p0, v${list.register} }, $ADDED_TOP_TABS_CLASS_DESCRIPTOR->addTo(Ljava/lang/Object;Ljava/util/List;)V",
+    )
+}
+
 /** Every `return` of a boolean or int method passes through [target], which hands back the answer. */
 internal fun MutableMethod.answerThrough(target: String) {
     val implementation = implementation
@@ -314,9 +330,11 @@ internal fun MutableMethod.offerBottomTabIcons() {
 val feedTabNavigationPatch = bytecodePatch(
     name = "Feed tab navigation",
     description = "Lets you hide feed and bottom tabs you don't use, put Discover, Community or Shop in the " +
-        "bottom bar and Friends in the top tabs, rename the bottom tabs, pick the bottom bar's icons and height, " +
+        "bottom bar and Friends, Community, Shop, STEM or Nearby in the top tabs, rename the bottom tabs, " +
+        "pick the bottom bar's icons and height, " +
         "choose the tab TikTok opens on, stop For You reloading when you tap Home and hold " +
-        "Profile to open your Watch history. In TikTok Lite, it can hide feed and bottom tabs. Starts off, " +
+        "Profile to open your Watch history. In TikTok Lite, it can hide feed and bottom tabs and put " +
+        "Search in place of Explore. Starts off, " +
         "except holding Home to open Hushfeed settings. Find it in Hushfeed settings > Feed tabs.",
     default = true,
 ) {
@@ -328,9 +346,11 @@ val feedTabNavigationPatch = bytecodePatch(
     execute {
         // TikTok Lite (#629) has its own two tab lists and none of the hooks below: both lists go
         // through the same filter and switches as TikTok's, with For You, Home and Me kept.
+        // Its Explore tab can open search instead (#860).
         if (isTikTokLite(packageMetadata.packageName)) {
             LiteTopTabsFingerprint.method.filterLiteTopTabs()
             LiteBottomTabsFingerprint.method.filterLiteBottomTabs()
+            hookLiteSearchTab()
             SettingsStatusLoadFingerprint.method.addInstruction(
                 0,
                 "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableLiteFeedTabs()V",
@@ -620,6 +640,25 @@ val feedTabNavigationPatch = bytecodePatch(
             }
         }
 
+        // Tabs TikTok left out of the row above the feed (#867). The Community and Shop checks above
+        // give each a place in one of the two rows, so this needs them.
+        val topTabs = if (packageMetadata.versionName in declaredVersions()) TopTabsFingerprint.method else TopTabsFingerprint.methodOrNull
+        if (typedAbGetters.isNotEmpty() && topTabs != null) {
+            val calls = classDefBy(topTabs.definingClass).topTabCalls()
+            if (calls == null && packageMetadata.versionName in declaredVersions()) {
+                throw PatchException("Feed tab navigation: the row above the feed no longer looks its tabs up the same way.")
+            }
+            calls?.let {
+                mutableClassDefBy(ADDED_TOP_TABS_CLASS_DESCRIPTOR).methods.single { stub -> stub.name == "topTab" }
+                    .addInstructions(0, it.body())
+                topTabs.offerMoreTopTabs()
+                SettingsStatusLoadFingerprint.method.addInstruction(
+                    0,
+                    "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableAddedTopTabs()V",
+                )
+            }
+        }
+
         // A Home tap or a For You tab tap asks the For You fragment's refresh with its trigger. A
         // kept tap ends the way TikTok ends a refresh that arrives mid-load: the spinner stops,
         // the refresh-end event goes out (it turns the Home icon back from its refresh arrow),
@@ -712,6 +751,23 @@ val feedTabNavigationPatch = bytecodePatch(
                 """,
                 ExternalLabel("pull", getInstruction(0)),
             )
+        }
+
+        // Ahead of that the pull layout asks whether a pull may start at all. Answered no on For You,
+        // the spinner never comes down and Home never turns to its refresh arrow (#761).
+        FeedPullStartFingerprint.method.apply {
+            val returns = implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }
+            if (returns.isEmpty()) throw PatchException("Feed tab navigation: the pull layout no longer answers whether a pull may start.")
+            returns.asReversed().forEach { index ->
+                val answer = getInstruction<OneRegisterInstruction>(index).registerA
+                addInstructionsAtControlFlowLabel(
+                    index,
+                    """
+                        invoke-static {v$answer, p0}, $FEED_REFRESH_CLASS_DESCRIPTOR->pullMayStart(ZLandroid/view/View;)Z
+                        move-result v$answer
+                    """,
+                )
+            }
         }
 
         // The tab a cold start opens on. TikTok's main activity works it out as it is created and

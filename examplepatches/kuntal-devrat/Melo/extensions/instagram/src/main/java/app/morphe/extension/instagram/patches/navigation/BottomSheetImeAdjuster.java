@@ -9,6 +9,7 @@ package app.morphe.extension.instagram.patches.navigation;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -27,26 +28,47 @@ import app.morphe.extension.shared.ResourceUtils;
 
 /**
  * Compensates for Instagram's edge-to-edge {@code InstagramMainActivity} bottom-sheet host
- * ({@code bottom_sheet_container}) missing system navigation bar bottom clearance while the IME
- * is visible. Because {@code KeyboardHeightChangeDetector} subtracts {@code navigationBars().bottom}
- * before passing keyboard height to BottomSheet, compact cards inside {@code bottom_sheet_container}
- * (Notes reply cards, Clips quick-reply cards, etc.) otherwise land one navbar height too low behind
- * the keyboard.
+ * ({@code bottom_sheet_container}) missing system navigation bar or IME clearance:
+ * <ul>
+ *     <li>While the IME is open, {@code KeyboardHeightChangeDetector} subtracts
+ *     {@code navigationBars().bottom} before passing keyboard height to BottomSheet (leaving compact
+ *     cards one navbar height too low behind the keyboard), and certain comment sheet entrypoints
+ *     (e.g. {@code OpenCommentThreadV2} from Activity) drop the IME inset altogether.</li>
+ *     <li>While the IME is closed with edge-to-edge Liquid Glass active, the main container extends
+ *     down behind the floating pill bar, pulling comment composers into the gesture-bar zone.</li>
+ * </ul>
  */
 final class BottomSheetImeAdjuster {
     private static final int FALLBACK_MIN_IME_DP = 100;
+    /** Wait briefly while the IME animates so sheets that already lift themselves aren't double-padded. */
+    private static final long IME_STUCK_GRACE_MS = 180L;
+    /** Wait briefly after translationY stops changing so resting slid-down sheets still get clearance. */
+    private static final long MOTION_SETTLE_MS = 120L;
 
     private final View decor;
     private final int containerId;
     private final int contentContainerId;
+    private final int commentComposerId;
     private final int[] decorLoc = new int[2];
     private final int[] containerLoc = new int[2];
+    private final int[] composerLoc = new int[2];
     private final Rect visibleFrame = new Rect();
     private final Map<View, ContainerMarginState> adjustedContainers = new WeakHashMap<>();
     private final Map<View, PaddingState> adjustedSheetPadding = new WeakHashMap<>();
+    private final Map<View, PaddingState> adjustedComposerPadding = new WeakHashMap<>();
     private final Map<View, ContainerMarginState> adjustedSheetMargins = new WeakHashMap<>();
     private WeakReference<View> containerRef = new WeakReference<>(null);
     private WeakReference<View> contentRef = new WeakReference<>(null);
+    private WeakReference<View> composerRef = new WeakReference<>(null);
+    private WeakReference<View> motionParentRef = new WeakReference<>(null);
+    private final Runnable pendingRecheck = this::runPendingRecheck;
+    private boolean recheckScheduled;
+    private int lastImeBottom;
+    private int lastObservedOverlap;
+    private long overlapSinceMs;
+    private float lastParentTranslationY = Float.NaN;
+    private float lastContentTranslationY = Float.NaN;
+    private long lastMotionMs;
 
     private static final class ContainerMarginState {
         final int originalBottomMargin;
@@ -72,6 +94,7 @@ final class BottomSheetImeAdjuster {
         this.decor = decor;
         this.containerId = ResourceUtils.getIdentifier(ResourceType.ID, "bottom_sheet_container");
         this.contentContainerId = ResourceUtils.getIdentifier(ResourceType.ID, "bottom_sheet_content_container");
+        this.commentComposerId = ResourceUtils.getIdentifier(ResourceType.ID, "comment_composer_parent_updated");
     }
 
     /**
@@ -116,19 +139,111 @@ final class BottomSheetImeAdjuster {
         return Math.max(0, Math.min(systemBottomInset, unshiftedContainerBottom - targetContainerBottom));
     }
 
+    /**
+     * Pure padding helper: computes the exact bottom padding needed on
+     * {@code bottom_sheet_content_container} so a comment composer clears a bottom obstruction
+     * (either the navigation/gesture bar when closed, or the IME when open). Stays invariant
+     * across consecutive passes by un-applying {@code currentAppliedExtraPadding} before measuring.
+     */
+    static int computeNeededBottomClearance(
+            int composerBottomInWindow,
+            int decorBottomInWindow,
+            int obstructionBottomInset,
+            int currentAppliedExtraPadding) {
+        if (obstructionBottomInset <= 0) {
+            return 0;
+        }
+        int unshiftedComposerBottom = composerBottomInWindow + Math.max(0, currentAppliedExtraPadding);
+        int targetBottom = decorBottomInWindow - obstructionBottomInset;
+        return Math.max(0, unshiftedComposerBottom - targetBottom);
+    }
+
+    /**
+     * Pure helper: returns true once a non-zero IME overlap has persisted without shrinking for
+     * {@code graceMs}, preventing double-lifting while Instagram's own animation runs.
+     */
+    static boolean isImeOverlapStuck(
+            int overlapPx,
+            int imeBottomPx,
+            int previousOverlapPx,
+            int previousImeBottomPx,
+            long elapsedMs,
+            long graceMs) {
+        if (overlapPx <= 0 || imeBottomPx <= 0) {
+            return false;
+        }
+        if (imeBottomPx != previousImeBottomPx || overlapPx < previousOverlapPx - 2) {
+            return false;
+        }
+        return elapsedMs >= graceMs;
+    }
+
+    /**
+     * Pure helper: detects active drag/slide motion from changing translation values so a
+     * stationary compact sheet with a non-zero resting translationY still receives clearance.
+     */
+    static boolean isSheetMotionActive(
+            float parentTranslationY,
+            float contentTranslationY,
+            float previousParentTranslationY,
+            float previousContentTranslationY,
+            long elapsedSinceMotionMs,
+            long settleMs) {
+        if (Float.isNaN(previousParentTranslationY) || Float.isNaN(previousContentTranslationY)) {
+            return false;
+        }
+        if (Math.abs(parentTranslationY - previousParentTranslationY) > 0.5f
+                || Math.abs(contentTranslationY - previousContentTranslationY) > 0.5f) {
+            return true;
+        }
+        return elapsedSinceMotionMs >= 0L && elapsedSinceMotionMs < settleMs;
+    }
+
+    private void runPendingRecheck() {
+        recheckScheduled = false;
+        if (!decor.isAttachedToWindow()) {
+            reset();
+            return;
+        }
+        update();
+    }
+
+    private void scheduleRecheck(long delayMs) {
+        if (recheckScheduled || !decor.isAttachedToWindow()) return;
+        recheckScheduled = true;
+        decor.postDelayed(pendingRecheck, Math.max(1L, delayMs));
+    }
+
+    private void cancelRecheck() {
+        if (!recheckScheduled) return;
+        recheckScheduled = false;
+        decor.removeCallbacks(pendingRecheck);
+    }
+
     void update() {
         if (!decor.isAttachedToWindow()) {
             reset();
             return;
         }
         int imeBottom = readImeBottomInset();
+        int systemBottom = readSystemBottomInset();
         if (imeBottom <= 0) {
+            resetImeTracking();
             resetImeMargins();
-            trimDuplicateSheetBottomInset();
+            if (!applyClosedComposerClearance(systemBottom)) {
+                trimDuplicateSheetBottomInset(systemBottom);
+            } else {
+                resetSheetInsets();
+            }
             return;
         }
         resetSheetInsets();
-        if (containerId == 0) {
+        applyImeContainerMargin(imeBottom, systemBottom);
+        applyOpenComposerImeClearance(imeBottom);
+    }
+
+    private void applyImeContainerMargin(int imeBottom, int systemBottom) {
+        if (containerId == 0 || systemBottom <= 0) {
             resetImeMargins();
             return;
         }
@@ -139,11 +254,6 @@ final class BottomSheetImeAdjuster {
         }
         if (container == null || !container.isAttachedToWindow() || container.getVisibility() != View.VISIBLE) {
             resetImeMargins();
-            return;
-        }
-        int systemBottom = readSystemBottomInset();
-        if (systemBottom <= 0) {
-            reset();
             return;
         }
         ViewGroup.LayoutParams lp = container.getLayoutParams();
@@ -184,23 +294,215 @@ final class BottomSheetImeAdjuster {
         }
     }
 
-    private void trimDuplicateSheetBottomInset() {
-        if (contentContainerId == 0) {
-            resetSheetInsets();
-            return;
-        }
-        int systemBottom = readSystemBottomInset();
+    /**
+     * When the keyboard is closed and edge-to-edge glass stretches the sheet down behind the
+     * floating pill bar, pads {@code bottom_sheet_content_container} so the comment composer
+     * clears the system navigation/gesture bar while keeping the sheet background edge-to-edge.
+     *
+     * @return true when a comment composer is visible and owns bottom clearance for this frame.
+     */
+    private boolean applyClosedComposerClearance(int systemBottom) {
         if (systemBottom <= 0) {
+            resetComposerPadding();
+            return false;
+        }
+        View content = findActiveContent();
+        View composer = content != null ? findActiveComposer(content) : null;
+        if (content == null || composer == null || isSheetDragging(content)) {
+            resetComposerPadding();
+            return false;
+        }
+        decor.getLocationInWindow(decorLoc);
+        composer.getLocationInWindow(composerLoc);
+        int decorBottom = decorLoc[1] + decor.getHeight();
+        int composerBottom = composerLoc[1] + composer.getHeight();
+        int applied = currentAppliedComposerPadding(content);
+        int needed = computeNeededBottomClearance(composerBottom, decorBottom, systemBottom, applied);
+        if (needed <= 0) {
+            resetComposerPadding();
+            return true;
+        }
+        setComposerPadding(content, needed);
+        return true;
+    }
+
+    /**
+     * Fallback for comment sheet entrypoints (e.g. {@code OpenCommentThreadV2} from Activity)
+     * where {@code KeyboardHeightChangeDetector} sees the IME but {@code BottomSheetFragment}
+     * never lifts {@code bottom_sheet_content_container} above the keyboard.
+     */
+    private void applyOpenComposerImeClearance(int imeBottom) {
+        View content = findActiveContent();
+        View composer = content != null ? findActiveComposer(content) : null;
+        if (content == null || composer == null || content.findFocus() == null) {
+            resetImeTracking();
+            resetComposerPadding();
+            return;
+        }
+        if (isSheetDragging(content)) {
+            // Preserve the motion-settle recheck scheduled by isSheetDragging().
+            clearImeOverlapHistory();
+            resetComposerPadding();
+            return;
+        }
+        decor.getLocationInWindow(decorLoc);
+        composer.getLocationInWindow(composerLoc);
+        int decorBottom = decorLoc[1] + decor.getHeight();
+        int composerBottom = composerLoc[1] + composer.getHeight();
+        int applied = currentAppliedComposerPadding(content);
+        int needed = computeNeededBottomClearance(composerBottom, decorBottom, imeBottom, applied);
+        if (needed <= 0) {
+            resetImeTracking();
+            resetComposerPadding();
+            return;
+        }
+
+        // If we are already lifting this sheet, update immediately so rotation / Gboard toolbar
+        // height changes track tightly without dropping back behind the keyboard.
+        if (applied > 0) {
+            lastImeBottom = imeBottom;
+            lastObservedOverlap = needed;
+            setComposerPadding(content, needed);
+            return;
+        }
+
+        long now = SystemClock.uptimeMillis();
+        if (imeBottom != lastImeBottom || needed < lastObservedOverlap - 2 || overlapSinceMs == 0L) {
+            int prevOverlap = lastObservedOverlap;
+            int prevIme = lastImeBottom;
+            lastImeBottom = imeBottom;
+            lastObservedOverlap = needed;
+            overlapSinceMs = now;
+            if (!isImeOverlapStuck(needed, imeBottom, prevOverlap, prevIme, 0L, IME_STUCK_GRACE_MS)) {
+                scheduleRecheck(IME_STUCK_GRACE_MS);
+                return;
+            }
+        }
+        long elapsed = now - overlapSinceMs;
+        if (isImeOverlapStuck(needed, imeBottom, lastObservedOverlap, lastImeBottom,
+                elapsed, IME_STUCK_GRACE_MS)) {
+            cancelRecheck();
+            setComposerPadding(content, needed);
+        } else {
+            scheduleRecheck(IME_STUCK_GRACE_MS - elapsed);
+        }
+    }
+
+    private void clearImeOverlapHistory() {
+        lastImeBottom = 0;
+        lastObservedOverlap = 0;
+        overlapSinceMs = 0L;
+    }
+
+    private void resetImeTracking() {
+        cancelRecheck();
+        clearImeOverlapHistory();
+    }
+
+    private int currentAppliedComposerPadding(@NonNull View content) {
+        PaddingState state = adjustedComposerPadding.get(content);
+        if (state == null) return 0;
+        if (content.getPaddingBottom() != state.appliedBottomPadding) {
+            adjustedComposerPadding.remove(content);
+            return 0;
+        }
+        return state.appliedBottomPadding - state.originalBottomPadding;
+    }
+
+    private void setComposerPadding(@NonNull View content, int extraPadding) {
+        PaddingState state = adjustedComposerPadding.get(content);
+        if (state == null || content.getPaddingBottom() != state.appliedBottomPadding) {
+            state = new PaddingState(content.getPaddingBottom(), content.getPaddingBottom());
+            adjustedComposerPadding.put(content, state);
+        }
+        int desired = state.originalBottomPadding + extraPadding;
+        state.appliedBottomPadding = desired;
+        if (content.getPaddingBottom() != desired) {
+            content.setPadding(
+                    content.getPaddingLeft(),
+                    content.getPaddingTop(),
+                    content.getPaddingRight(),
+                    desired);
+        }
+    }
+
+    private void resetComposerPadding() {
+        restorePaddingMap(adjustedComposerPadding);
+    }
+
+    private boolean isSheetDragging(@NonNull View content) {
+        if (!(content.getParent() instanceof View)) return false;
+        View parent = (View) content.getParent();
+        float parentY = parent.getTranslationY();
+        float contentY = content.getTranslationY();
+        long now = SystemClock.uptimeMillis();
+        if (motionParentRef.get() != parent) {
+            motionParentRef = new WeakReference<>(parent);
+            lastParentTranslationY = parentY;
+            lastContentTranslationY = contentY;
+            lastMotionMs = 0L;
+            return false;
+        }
+        boolean moved = Math.abs(parentY - lastParentTranslationY) > 0.5f
+                || Math.abs(contentY - lastContentTranslationY) > 0.5f;
+        long elapsed = lastMotionMs == 0L ? MOTION_SETTLE_MS : now - lastMotionMs;
+        boolean active = isSheetMotionActive(
+                parentY, contentY, lastParentTranslationY, lastContentTranslationY, elapsed, MOTION_SETTLE_MS);
+        if (moved) {
+            lastParentTranslationY = parentY;
+            lastContentTranslationY = contentY;
+            lastMotionMs = now;
+            scheduleRecheck(MOTION_SETTLE_MS);
+        } else if (active) {
+            scheduleRecheck(MOTION_SETTLE_MS - elapsed);
+        }
+        return active;
+    }
+
+    @Nullable
+    private View findActiveContent() {
+        if (contentContainerId == 0) return null;
+        View content = contentRef.get();
+        if (content != null && content.isAttachedToWindow() && content.isShown()
+                && content.getParent() instanceof View) {
+            return content;
+        }
+        content = decor.findViewById(contentContainerId);
+        contentRef = new WeakReference<>(content);
+        return content != null && content.isAttachedToWindow() && content.isShown()
+                && content.getParent() instanceof View ? content : null;
+    }
+
+    @Nullable
+    private View findActiveComposer(@NonNull View content) {
+        if (commentComposerId == 0) return null;
+        View composer = composerRef.get();
+        if (composer != null && composer.isAttachedToWindow() && composer.isShown()
+                && composer.getHeight() > 0 && isDescendantOf(composer, content)) {
+            return composer;
+        }
+        composer = content.findViewById(commentComposerId);
+        composerRef = new WeakReference<>(composer);
+        return composer != null && composer.isAttachedToWindow() && composer.isShown()
+                && composer.getHeight() > 0 ? composer : null;
+    }
+
+    private static boolean isDescendantOf(@NonNull View view, @NonNull View ancestor) {
+        Object parent = view.getParent();
+        while (parent instanceof View) {
+            if (parent == ancestor) return true;
+            parent = ((View) parent).getParent();
+        }
+        return false;
+    }
+
+    private void trimDuplicateSheetBottomInset(int systemBottom) {
+        if (contentContainerId == 0 || systemBottom <= 0) {
             resetSheetInsets();
             return;
         }
-        View content = contentRef.get();
-        if (content == null || !content.isAttachedToWindow() || !content.isShown()) {
-            content = decor.findViewById(contentContainerId);
-            contentRef = new WeakReference<>(content);
-        }
-        if (content == null || !content.isAttachedToWindow() || !content.isShown()
-                || !(content.getParent() instanceof View)) {
+        View content = findActiveContent();
+        if (content == null) {
             resetSheetInsets();
             return;
         }
@@ -262,8 +564,14 @@ final class BottomSheetImeAdjuster {
     }
 
     void reset() {
+        resetImeTracking();
+        motionParentRef = new WeakReference<>(null);
+        lastParentTranslationY = Float.NaN;
+        lastContentTranslationY = Float.NaN;
+        lastMotionMs = 0L;
         resetImeMargins();
         resetSheetInsets();
+        resetComposerPadding();
     }
 
     private void resetImeMargins() {
@@ -285,20 +593,7 @@ final class BottomSheetImeAdjuster {
     }
 
     private void resetSheetInsets() {
-        if (!adjustedSheetPadding.isEmpty()) {
-            List<View> views = new ArrayList<>(adjustedSheetPadding.keySet());
-            for (int i = 0; i < views.size(); i++) {
-                View view = views.get(i);
-                PaddingState state = adjustedSheetPadding.remove(view);
-                if (view != null && state != null && view.getPaddingBottom() == state.appliedBottomPadding) {
-                    view.setPadding(
-                            view.getPaddingLeft(),
-                            view.getPaddingTop(),
-                            view.getPaddingRight(),
-                            state.originalBottomPadding);
-                }
-            }
-        }
+        restorePaddingMap(adjustedSheetPadding);
         if (!adjustedSheetMargins.isEmpty()) {
             List<View> views = new ArrayList<>(adjustedSheetMargins.keySet());
             for (int i = 0; i < views.size(); i++) {
@@ -313,6 +608,22 @@ final class BottomSheetImeAdjuster {
                 } else {
                     adjustedSheetMargins.remove(view);
                 }
+            }
+        }
+    }
+
+    private static void restorePaddingMap(@NonNull Map<View, PaddingState> map) {
+        if (map.isEmpty()) return;
+        List<View> views = new ArrayList<>(map.keySet());
+        for (int i = 0; i < views.size(); i++) {
+            View view = views.get(i);
+            PaddingState state = map.remove(view);
+            if (view != null && state != null && view.getPaddingBottom() == state.appliedBottomPadding) {
+                view.setPadding(
+                        view.getPaddingLeft(),
+                        view.getPaddingTop(),
+                        view.getPaddingRight(),
+                        state.originalBottomPadding);
             }
         }
     }

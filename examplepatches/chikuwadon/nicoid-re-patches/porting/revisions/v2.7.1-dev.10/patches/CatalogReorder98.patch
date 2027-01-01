@@ -1,0 +1,13 @@
+--- a/CatalogReorder98.smali
++++ b/CatalogReorder98.smali
+@@ -2014,6 +2014,10 @@
+ 
+     invoke-virtual {v2, v4}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
+ 
++    const/16 v4, 0x26
++
++    invoke-static {v2, v4}, Le/e/a/ControlChrome270;->bindImage(Landroid/widget/ImageView;I)Z
++
+     iget-object v2, p0, Le/e/a/CatalogReorder98;->mode:Landroid/widget/ImageButton;
+ 
+     iget-object v4, p0, Le/e/a/CatalogReorder98;->page:Le/e/a/LocalPlaylists$Page;

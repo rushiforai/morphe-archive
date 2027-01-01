@@ -8,12 +8,19 @@ import kotlin.test.assertTrue
 
 class RecipeKeeperAssemblyStoreTest {
     @Test
-    fun `forces the pro licence and unlimited recipes while leaving other assemblies untouched`() {
+    fun `forces the pro licence across head and core while leaving other assemblies untouched`() {
         val untouchedBefore = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
         val untouchedAfter = byteArrayOf(9, 10, 11, 12, 13, 14, 15, 16)
+        val headAnchor = recipeKeeperAssemblyPatches.first { it.name == "RecipeKeeper.dll" }.anchor
+        val head = filler(16) + headAnchor + filler(16) + isProUpgradeLicenseActivePatch.find + filler(16)
         val core = filler(40) + isProPatch.find + filler(24) + maxRecipesPatch.find + filler(40)
 
-        val patched = patchRecipeKeeperAssemblyStore(buildAssemblyStore(listOf(untouchedBefore, core, untouchedAfter)))
+        val patched =
+            patchRecipeKeeperAssemblyStore(buildAssemblyStore(listOf(untouchedBefore, head, core, untouchedAfter)))
+
+        val patchedHead = assemblyContaining(patched, isProUpgradeLicenseActivePatch.replacement)
+        assertTrue(indexOf(patchedHead, isProUpgradeLicenseActivePatch.replacement) >= 0, "licence getter forced true")
+        assertEquals(-1, indexOf(patchedHead, isProUpgradeLicenseActivePatch.find), "original licence getter gone")
 
         val patchedCore = assemblyContaining(patched, isProPatch.replacement)
         assertTrue(indexOf(patchedCore, isProPatch.replacement) >= 0, "IsPro body replaced")
@@ -31,6 +38,15 @@ class RecipeKeeperAssemblyStoreTest {
         val unrelatedCore = filler(64)
         assertFailsWith<PatchException> {
             patchRecipeKeeperAssemblyStore(buildAssemblyStore(listOf(unrelatedCore)))
+        }
+    }
+
+    @Test
+    fun `rejects a build that is missing any one gate method`() {
+        // Head licence getter is absent, so the patch must refuse to apply a partial unlock.
+        val coreOnly = filler(40) + isProPatch.find + filler(24) + maxRecipesPatch.find + filler(40)
+        assertFailsWith<PatchException> {
+            patchRecipeKeeperAssemblyStore(buildAssemblyStore(listOf(coreOnly)))
         }
     }
 

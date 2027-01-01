@@ -59,7 +59,8 @@ public final class TranslateChatRow {
         int icon = context.getResources().getIdentifier("zds_ic_translator_line_24", "drawable", pkg);
         int tint = icon == 0 ? 0 : context.getResources().getIdentifier("TextColor2", "attr", pkg);
         rows.add(new ChatInfoRows.Row(ROW_ID, icon, tint, vi ? "Tự động dịch bằng Google" : "Auto-translate with Google",
-            "", TranslateSettings.isChatOn(context, chat.uid)));
+            (vi ? "Dịch sang: " : "Translates into ") + TranslateSettings.languageName(TranslateSettings.target(context, chat.uid), vi),
+            TranslateSettings.isChatOn(context, chat.uid)));
     }
 
     /** Main thread. True when the switch changed right away. */

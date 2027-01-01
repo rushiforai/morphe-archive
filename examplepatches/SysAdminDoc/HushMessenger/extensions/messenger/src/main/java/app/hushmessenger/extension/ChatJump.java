@@ -1131,7 +1131,7 @@ public final class ChatJump {
      * Takes [view] off [parent] once whatever is going on now is done. A window handing its children their detach
      * walks the very list our view sits in, so taking it out right there leaves a hole the walk then trips over.
      */
-    private static void takeOut(ViewGroup parent, View view) {
+    static void takeOut(ViewGroup parent, View view) {
         if (parent == null || view == null) return;
         view.setVisibility(View.GONE);
         new Handler(Looper.getMainLooper()).post(() -> {

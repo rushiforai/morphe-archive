@@ -85,7 +85,7 @@ export interface MessageListData {
   pages: Array<MessagePage & { __cursorMeta?: { previousCursor?: string | null } }>;
 }
 
-/** Crack's request for a page of a story chat's messages (module 4986). */
+/** Crack's request for a page of a story chat's messages (module 4987). */
 export type GetChatMessageList = (params: {
   chatId: string;
   cursor: string | undefined;
@@ -99,7 +99,7 @@ export const lastOfPlayer = (messages: ReadonlyArray<{ role: string; kind?: stri
 
 /**
  * The markdown a stored message shows: its content, or for a story event's direction message without
- * any, its event's direction, as Crack's getEventDirectionBlocks takes it (module 8080).
+ * any, its event's direction, as Crack's getEventDirectionBlocks takes it (module 8093).
  */
 export const markdownOf = (message: Pick<StoryMessage, 'content' | 'event'>): string =>
   message.content || message.event?.direction?.markdown || '';
@@ -506,7 +506,7 @@ export function nativeShowMessage(): ShowMessage {
 /**
  * Watches the player's deletions of a story chat's stored messages. Crack sends one with
  * deleteChatMessage({ chatId, messageId }), a DELETE of /v3/chats/<chatId>/messages/<messageId>
- * (modules 8119 and 8120). It can take other messages with it, such as those of a story event, and
+ * (modules 8159 and 8160). It can take other messages with it, such as those of a story event, and
  * then resolves to their IDs as `cascadeDeletedMessageIds`. `deleted` is called once for each message
  * the server deleted. Returns the undo.
  */

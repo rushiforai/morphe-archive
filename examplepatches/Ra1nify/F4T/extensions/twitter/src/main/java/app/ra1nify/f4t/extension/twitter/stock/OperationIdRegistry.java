@@ -8,10 +8,7 @@ import java.lang.reflect.Modifier;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Dynamically extracts GraphQL operationId and operationName from host Apollo x0
- * operation classes without invoking constructors or pinning host versions.
- */
+/** Extracts GraphQL operation IDs and names from host Apollo classes. */
 public final class OperationIdRegistry {
 
     public static final class OperationMeta {
@@ -44,7 +41,7 @@ public final class OperationIdRegistry {
         KEY_TO_CLASS.put(key.trim(), trimmed);
     }
 
-    /** Registers packed "key=fqcn|key2=fqcn2" spec produced at patch time. */
+    /** Registers packed "key=fqcn|key2=fqcn2" specs. */
     public static void registerPackedSpec(String packedSpec) {
         if (packedSpec == null || packedSpec.isEmpty()) return;
         String[] parts = packedSpec.split("\\|");
@@ -75,7 +72,7 @@ public final class OperationIdRegistry {
         if (clsName != null) {
             return inspectAndCache(keyOrName, clsName);
         }
-        // Fallback: scan registered classes to match by operationName.
+        // Match by operationName.
         for (Map.Entry<String, String> entry : KEY_TO_CLASS.entrySet()) {
             OperationMeta meta = inspectAndCache(entry.getKey(), entry.getValue());
             if (meta != null && keyOrName.equals(meta.operationName)) {

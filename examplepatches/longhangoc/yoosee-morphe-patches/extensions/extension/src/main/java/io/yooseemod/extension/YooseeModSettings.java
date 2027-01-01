@@ -22,10 +22,9 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.CompoundButton;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -42,7 +41,10 @@ import java.util.Map;
 public final class YooseeModSettings {
     private static final String PREFS_NAME = "morphe_yoosee_mod";
     private static final String ROW_TAG = "morphe_yoosee_mod_row";
-    private static final String MOD_VERSION = "1.4.1";
+    private static final String MOD_VERSION = "1.4.2";
+    private static final String GITHUB_AUTHOR = "longhangoc";
+    private static final String GITHUB_PROFILE_URL = "https://github.com/longhangoc";
+    private static final String GITHUB_REPO_URL = "https://github.com/longhangoc/yoosee-morphe-patches";
     private static final String MICROG_PACKAGE = "app.morphe.android.gms";
     private static final String MICROG_SETTINGS_ACTIVITY = "org.microg.gms.ui.SettingsActivity";
     private static final String MICROG_DOWNLOAD_URL = "https://github.com/MorpheApp/MicroG-RE/releases/latest";
@@ -79,17 +81,20 @@ public final class YooseeModSettings {
     // GwPlayerOption.HWDecFlag.GW_PLAYER_VIDEO_HWDEC_PRIORITY == 2
     private static final int HW_DEC_VIDEO_FLAG = 2;
 
-    // Color palette matching Yoosee's modern blue UI
+    // Native Yoosee light UI palette
     private static final int COLOR_PRIMARY = Color.parseColor("#1677FF");
     private static final int COLOR_PRIMARY_LIGHT = Color.parseColor("#4096FF");
-    private static final int COLOR_SURFACE = Color.parseColor("#F4F6FA");
+    private static final int COLOR_SURFACE = Color.parseColor("#F5F6F8");
     private static final int COLOR_CARD = Color.parseColor("#FFFFFF");
-    private static final int COLOR_BORDER = Color.parseColor("#E6ECF5");
-    private static final int COLOR_DIVIDER = Color.parseColor("#EEF2F7");
-    private static final int COLOR_TEXT_PRIMARY = Color.parseColor("#1A2233");
-    private static final int COLOR_TEXT_SECONDARY = Color.parseColor("#6B778C");
-    private static final int COLOR_SECTION_TITLE = Color.parseColor("#52607A");
-    private static final int COLOR_SUCCESS_BG = Color.parseColor("#E6F7EE");
+    private static final int COLOR_BORDER = Color.parseColor("#ECEEF2");
+    private static final int COLOR_DIVIDER = Color.parseColor("#F0F2F5");
+    private static final int COLOR_TEXT_PRIMARY = Color.parseColor("#222222");
+    private static final int COLOR_TEXT_SECONDARY = Color.parseColor("#8C93A0");
+    private static final int COLOR_SECTION_TITLE = Color.parseColor("#8C93A0");
+    private static final int COLOR_SWITCH_OFF = Color.parseColor("#D8DCE3");
+    private static final int COLOR_CHEVRON = Color.parseColor("#C0C4CC");
+    private static final int COLOR_DANGER = Color.parseColor("#E53935");
+    private static final int COLOR_SUCCESS_BG = Color.parseColor("#E8F7EE");
     private static final int COLOR_SUCCESS_FG = Color.parseColor("#0F8A4B");
     private static final int COLOR_WARN_BG = Color.parseColor("#FFF4E5");
     private static final int COLOR_WARN_FG = Color.parseColor("#B55D00");
@@ -1004,6 +1009,10 @@ public final class YooseeModSettings {
         return wrapper;
     }
 
+    private interface OnToggleListener {
+        void onToggle(boolean isChecked);
+    }
+
     public static void showSettingsDialog(final Context context) {
         if (context == null) {
             return;
@@ -1028,83 +1037,104 @@ public final class YooseeModSettings {
 
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(roundedRect(COLOR_SURFACE, COLOR_BORDER, dp(context, 1), dp(context, 22)));
-        root.setClipToOutline(true);
+        root.setBackgroundColor(COLOR_SURFACE);
+        root.setFitsSystemWindows(true);
 
-        // 1. Gradient Header
-        LinearLayout header = new LinearLayout(context);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setBackground(topRoundedGradient(COLOR_PRIMARY, COLOR_PRIMARY_LIGHT, dp(context, 22)));
-        header.setPadding(dp(context, 20), dp(context, 18), dp(context, 20), dp(context, 16));
+        // 1. Native Yoosee White Top AppBar (Back ‹ | Centered Title | Restart action)
+        FrameLayout topBar = new FrameLayout(context);
+        topBar.setBackgroundColor(COLOR_CARD);
+        topBar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 52)));
 
-        LinearLayout headerTop = new LinearLayout(context);
-        headerTop.setOrientation(LinearLayout.HORIZONTAL);
-        headerTop.setGravity(Gravity.CENTER_VERTICAL);
-
-        TextView headerTitle = new TextView(context);
-        headerTitle.setText("Yoosee Mod");
-        headerTitle.setTextColor(Color.WHITE);
-        headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
-        headerTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        headerTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-
-        TextView versionChip = new TextView(context);
-        versionChip.setText("Morphe • v" + MOD_VERSION);
-        versionChip.setTextColor(Color.WHITE);
-        versionChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        versionChip.setTypeface(Typeface.DEFAULT_BOLD);
-        versionChip.setPadding(dp(context, 10), dp(context, 4), dp(context, 10), dp(context, 4));
-        versionChip.setBackground(roundedRect(Color.parseColor("#33FFFFFF"), Color.TRANSPARENT, 0, dp(context, 20)));
-
-        headerTop.addView(headerTitle);
-        headerTop.addView(versionChip);
-
-        TextView headerSub = new TextView(context);
-        headerSub.setText(tr(context,
-                "Lưu tự động khi gạt • Khởi động lại app để áp dụng đầy đủ",
-                "Changes save automatically • Restart app to apply all"));
-        headerSub.setTextColor(Color.parseColor("#DCEBFF"));
-        headerSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        headerSub.setPadding(0, dp(context, 4), 0, dp(context, 10));
-
-        boolean microgOk = isMicroGInstalled(context);
-        TextView microgPill = new TextView(context);
-        microgPill.setText(microgOk
-                ? tr(context, "● MicroG-RE: Đã sẵn sàng  (Mở cài đặt ▸)", "● MicroG-RE: Ready  (Open settings ▸)")
-                : tr(context, "● Chưa cài MicroG-RE  (Nhấn để tải ▸)", "● MicroG-RE not installed  (Tap to download ▸)"));
-        microgPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        microgPill.setTypeface(Typeface.DEFAULT_BOLD);
-        microgPill.setTextColor(microgOk ? COLOR_SUCCESS_FG : COLOR_WARN_FG);
-        microgPill.setBackground(roundedRect(microgOk ? COLOR_SUCCESS_BG : COLOR_WARN_BG, Color.TRANSPARENT, 0, dp(context, 12)));
-        microgPill.setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6));
-        microgPill.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-        microgPill.setOnClickListener(new View.OnClickListener() {
+        TextView backBtn = new TextView(context);
+        backBtn.setText("‹");
+        backBtn.setTextColor(COLOR_TEXT_PRIMARY);
+        backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        backBtn.setGravity(Gravity.CENTER);
+        backBtn.setPadding(0, 0, 0, dp(context, 3));
+        FrameLayout.LayoutParams backLp = new FrameLayout.LayoutParams(
+                dp(context, 48), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START | Gravity.CENTER_VERTICAL);
+        backBtn.setLayoutParams(backLp);
+        backBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openMicroGSettings(context);
+                dialog.dismiss();
             }
         });
 
-        header.addView(headerTop);
-        header.addView(headerSub);
-        header.addView(microgPill);
-        root.addView(header);
+        TextView barTitle = new TextView(context);
+        barTitle.setText(tr(context, "Cài đặt Yoosee Mod", "Yoosee Mod Settings"));
+        barTitle.setTextColor(COLOR_TEXT_PRIMARY);
+        barTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        barTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        barTitle.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams titleLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        barTitle.setLayoutParams(titleLp);
 
-        // 2. Scrollable Content
+        TextView restartAction = new TextView(context);
+        restartAction.setText(tr(context, "Khởi động lại", "Restart"));
+        restartAction.setTextColor(COLOR_PRIMARY);
+        restartAction.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        restartAction.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        restartAction.setGravity(Gravity.CENTER);
+        restartAction.setPadding(dp(context, 12), 0, dp(context, 16), 0);
+        FrameLayout.LayoutParams restartLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END | Gravity.CENTER_VERTICAL);
+        restartAction.setLayoutParams(restartLp);
+        restartAction.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                restartApp(context);
+            }
+        });
+
+        topBar.addView(backBtn);
+        topBar.addView(barTitle);
+        topBar.addView(restartAction);
+        root.addView(topBar);
+
+        View barDivider = new View(context);
+        barDivider.setBackgroundColor(COLOR_BORDER);
+        barDivider.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(context, 1) / 2)));
+        root.addView(barDivider);
+
+        // 2. Scrollable Native Settings List
         ScrollView scrollView = new ScrollView(context);
         scrollView.setVerticalScrollBarEnabled(false);
+        scrollView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
         scrollView.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f));
 
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12));
+        content.setPadding(dp(context, 12), dp(context, 12), dp(context, 12), dp(context, 28));
+
+        // MicroG-RE Native Status Card
+        boolean microgOk = isMicroGInstalled(context);
+        LinearLayout microgCard = buildGroupCard(context);
+        addStatusActionRow(
+                context,
+                microgCard,
+                "Morphe MicroG-RE",
+                tr(context, "Đăng nhập Google không cần Google Play Services", "Google Sign-In without Google Play Services"),
+                microgOk ? tr(context, "Đã sẵn sàng", "Ready") : tr(context, "Chưa cài", "Missing"),
+                microgOk ? COLOR_SUCCESS_FG : COLOR_WARN_FG,
+                microgOk ? COLOR_SUCCESS_BG : COLOR_WARN_BG,
+                false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        openMicroGSettings(context);
+                    }
+                }
+        );
+        content.addView(microgCard);
 
         // Section 1: Ads & Promotions
-        content.addView(buildSectionLabel(context, tr(context, "QUẢNG CÁO & KHUYẾN MÃI", "ADS & PROMOTIONS")));
+        content.addView(buildSectionLabel(context, tr(context, "Quảng cáo & Khuyến mãi", "Ads & Promotions")));
         LinearLayout adsCard = buildGroupCard(context);
         addSwitchRow(context, adsCard, prefs, KEY_BLOCK_ADS, true,
                 tr(context, "Chặn quảng cáo (Splash & Banner)", "Block ads (Splash & Banner)"),
@@ -1127,7 +1157,7 @@ public final class YooseeModSettings {
         content.addView(adsCard);
 
         // Section 2: UI Cleanup
-        content.addView(buildSectionLabel(context, tr(context, "DỌN GIAO DIỆN", "UI CLEANUP")));
+        content.addView(buildSectionLabel(context, tr(context, "Dọn giao diện", "UI Cleanup")));
         LinearLayout uiCard = buildGroupCard(context);
         addSwitchRow(context, uiCard, prefs, KEY_HIDE_CLOUD_BADGES, true,
                 tr(context, "Ẩn nhãn \"Đã hết hạn\" / \"Chưa kích hoạt\"", "Hide \"Expired\" / \"Inactive\" badges"),
@@ -1141,7 +1171,7 @@ public final class YooseeModSettings {
         content.addView(uiCard);
 
         // Section 3: Camera & Player
-        content.addView(buildSectionLabel(context, tr(context, "CAMERA & TRÌNH PHÁT", "CAMERA & PLAYER")));
+        content.addView(buildSectionLabel(context, tr(context, "Camera & Trình phát", "Camera & Player")));
         LinearLayout camCard = buildGroupCard(context);
         addSwitchRow(context, camCard, prefs, KEY_REMOVE_WATERMARK, true,
                 tr(context, "Bỏ watermark logo Yoosee", "Remove Yoosee watermark"),
@@ -1153,9 +1183,9 @@ public final class YooseeModSettings {
                 tr(context, "Giải mã phần cứng (Hardware Decode)", "Hardware video decoding"),
                 tr(context, "Giảm nóng máy và mượt hơn khi xem live / xem lại thẻ nhớ", "Smoother live view & SD playback with lower CPU/heat"),
                 true,
-                new CompoundButton.OnCheckedChangeListener() {
+                new OnToggleListener() {
                     @Override
-                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    public void onToggle(boolean isChecked) {
                         setHwDecodeEnabled(isChecked);
                     }
                 });
@@ -1163,16 +1193,16 @@ public final class YooseeModSettings {
                 tr(context, "Dùng trình phát QPlayer", "Use QPlayer engine"),
                 tr(context, "Tùy chọn bộ giải mã thay thế (cần khởi động lại app)", "Alternative playback engine (app restart recommended)"),
                 false,
-                new CompoundButton.OnCheckedChangeListener() {
+                new OnToggleListener() {
                     @Override
-                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    public void onToggle(boolean isChecked) {
                         setQPlayerEnabled(isChecked);
                     }
                 });
         content.addView(camCard);
 
         // Section 4: Privacy & System
-        content.addView(buildSectionLabel(context, tr(context, "QUYỀN RIÊNG TƯ & HỆ THỐNG", "PRIVACY & SYSTEM")));
+        content.addView(buildSectionLabel(context, tr(context, "Quyền riêng tư & Hệ thống", "Privacy & System")));
         LinearLayout sysCard = buildGroupCard(context);
         addSwitchRow(context, sysCard, prefs, KEY_FAST_START, true,
                 tr(context, "Khởi động nhanh", "Fast start"),
@@ -1197,113 +1227,124 @@ public final class YooseeModSettings {
                 tr(context, "Chặn thông báo 'Thao tác thất bại(10901050)' và tắt tự đọc bộ nhớ tạm khi mở app", "Suppress 'Operation failed(10901050)' toast and stop auto-reading clipboard on launch"), false);
         content.addView(sysCard);
 
-        // Section 5: Tools
-        content.addView(buildSectionLabel(context, tr(context, "CÔNG CỤ NHANH", "QUICK TOOLS")));
-        LinearLayout toolsRow = new LinearLayout(context);
-        toolsRow.setOrientation(LinearLayout.HORIZONTAL);
-        toolsRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams toolsParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
+        // Section 5: Utilities
+        content.addView(buildSectionLabel(context, tr(context, "Tiện ích", "Utilities")));
+        LinearLayout toolsCard = buildGroupCard(context);
+        addActionRow(
+                context,
+                toolsCard,
+                tr(context, "Menu Debug (Yoosee)", "Yoosee Debug Menu"),
+                tr(context, "Cài đặt nhà phát triển nội bộ đã Việt hóa", "Localized internal developer settings"),
+                null,
+                COLOR_TEXT_PRIMARY,
+                true,
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        dialog.dismiss();
+                        openDebugActivity(context);
+                    }
+                }
         );
-        toolsParams.bottomMargin = dp(context, 4);
-        toolsRow.setLayoutParams(toolsParams);
+        addActionRow(
+                context,
+                toolsCard,
+                tr(context, "Đặt lại cài đặt mặc định", "Reset to defaults"),
+                tr(context, "Khôi phục toàn bộ tùy chọn Mod về trạng thái ban đầu", "Restore all Mod toggles to their default values"),
+                null,
+                COLOR_DANGER,
+                false,
+                false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        prefs.edit().clear().apply();
+                        setQPlayerEnabled(false);
+                        syncLegacyHwDecode(isDefaultHwDecodeEnabled());
+                        dialog.dismiss();
+                        Toast.makeText(context, tr(context, "Đã đặt lại cài đặt mặc định", "Settings reset to defaults"), Toast.LENGTH_SHORT).show();
+                        showSettingsDialog(context);
+                    }
+                }
+        );
+        content.addView(toolsCard);
 
-        toolsRow.addView(buildToolButton(context, "MicroG", new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openMicroGSettings(context);
-            }
-        }));
-        toolsRow.addView(buildToolButton(context, "Debug", new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-                openDebugActivity(context);
-            }
-        }));
-        toolsRow.addView(buildToolButton(context, tr(context, "Mặc định", "Reset"), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                prefs.edit().clear().apply();
-                setQPlayerEnabled(false);
-                syncLegacyHwDecode(isDefaultHwDecodeEnabled());
-                dialog.dismiss();
-                Toast.makeText(context, tr(context, "Đã đặt lại cài đặt mặc định", "Settings reset to defaults"), Toast.LENGTH_SHORT).show();
-                showSettingsDialog(context);
-            }
-        }));
-        content.addView(toolsRow);
+        // Section 6: About & GitHub Credit
+        content.addView(buildSectionLabel(context, tr(context, "Giới thiệu", "About")));
+        LinearLayout aboutCard = buildGroupCard(context);
+        addActionRow(
+                context,
+                aboutCard,
+                tr(context, "Phiên bản Mod", "Mod Version"),
+                null,
+                "v" + MOD_VERSION,
+                COLOR_TEXT_PRIMARY,
+                false,
+                true,
+                null
+        );
+        addActionRow(
+                context,
+                aboutCard,
+                tr(context, "Tác giả", "Developer"),
+                null,
+                "@" + GITHUB_AUTHOR,
+                COLOR_TEXT_PRIMARY,
+                true,
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        openUrl(context, GITHUB_PROFILE_URL);
+                    }
+                }
+        );
+        addActionRow(
+                context,
+                aboutCard,
+                tr(context, "Mã nguồn GitHub", "GitHub Repository"),
+                null,
+                "yoosee-morphe-patches",
+                COLOR_TEXT_PRIMARY,
+                true,
+                false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        openUrl(context, GITHUB_REPO_URL);
+                    }
+                }
+        );
+        content.addView(aboutCard);
+
+        TextView footerNote = new TextView(context);
+        footerNote.setText(tr(context,
+                "Thay đổi được lưu tự động • Khởi động lại app để áp dụng đầy đủ\nYoosee Morphe Patches v" + MOD_VERSION + " • GitHub: @" + GITHUB_AUTHOR,
+                "Changes save automatically • Restart app to apply all\nYoosee Morphe Patches v" + MOD_VERSION + " • GitHub: @" + GITHUB_AUTHOR));
+        footerNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        footerNote.setTextColor(COLOR_TEXT_SECONDARY);
+        footerNote.setGravity(Gravity.CENTER);
+        footerNote.setLineSpacing(dp(context, 3), 1.0f);
+        footerNote.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 6));
+        content.addView(footerNote);
 
         scrollView.addView(content);
         root.addView(scrollView);
-
-        // 3. Footer Action Bar
-        View footerDivider = new View(context);
-        footerDivider.setBackgroundColor(COLOR_DIVIDER);
-        footerDivider.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 1)));
-        root.addView(footerDivider);
-
-        LinearLayout footer = new LinearLayout(context);
-        footer.setOrientation(LinearLayout.HORIZONTAL);
-        footer.setGravity(Gravity.CENTER_VERTICAL);
-        footer.setBackgroundColor(COLOR_CARD);
-        footer.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12));
-
-        TextView closeBtn = new TextView(context);
-        closeBtn.setText(tr(context, "Đóng", "Close"));
-        closeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        closeBtn.setTextColor(COLOR_TEXT_SECONDARY);
-        closeBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        closeBtn.setGravity(Gravity.CENTER);
-        closeBtn.setBackground(roundedRect(COLOR_SURFACE, COLOR_BORDER, dp(context, 1), dp(context, 12)));
-        closeBtn.setPadding(dp(context, 16), dp(context, 11), dp(context, 16), dp(context, 11));
-        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        closeParams.rightMargin = dp(context, 8);
-        closeBtn.setLayoutParams(closeParams);
-        closeBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-            }
-        });
-
-        TextView restartBtn = new TextView(context);
-        restartBtn.setText(tr(context, "Khởi động lại app", "Restart app"));
-        restartBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        restartBtn.setTextColor(Color.WHITE);
-        restartBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        restartBtn.setGravity(Gravity.CENTER);
-        restartBtn.setBackground(gradientRect(COLOR_PRIMARY, COLOR_PRIMARY_LIGHT, dp(context, 12)));
-        restartBtn.setPadding(dp(context, 16), dp(context, 11), dp(context, 16), dp(context, 11));
-        restartBtn.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.5f));
-        restartBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-                restartApp(context);
-            }
-        });
-
-        footer.addView(closeBtn);
-        footer.addView(restartBtn);
-        root.addView(footer);
 
         dialog.setContentView(root);
 
         Window window = dialog.getWindow();
         if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            DisplayMetrics dm = context.getResources().getDisplayMetrics();
-            int width = Math.min((int) (dm.widthPixels * 0.92f), dp(context, 420));
-            int maxHeight = (int) (dm.heightPixels * 0.85f);
-            window.setLayout(width, maxHeight);
-            WindowManager.LayoutParams lp = window.getAttributes();
-            lp.gravity = Gravity.CENTER;
-            window.setAttributes(lp);
+            window.setBackgroundDrawable(new ColorDrawable(COLOR_SURFACE));
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.setStatusBarColor(COLOR_CARD);
+            View decor = window.getDecorView();
+            if (decor != null) {
+                int flags = decor.getSystemUiVisibility();
+                decor.setSystemUiVisibility(flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            }
         }
 
         dialog.show();
@@ -1312,66 +1353,52 @@ public final class YooseeModSettings {
     private static TextView buildSectionLabel(Context context, String text) {
         TextView tv = new TextView(context);
         tv.setText(text);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         tv.setTextColor(COLOR_SECTION_TITLE);
-        tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setLetterSpacing(0.06f);
-        tv.setPadding(dp(context, 6), dp(context, 8), dp(context, 6), dp(context, 6));
+        tv.setPadding(dp(context, 8), dp(context, 12), dp(context, 8), dp(context, 6));
         return tv;
     }
 
     private static LinearLayout buildGroupCard(Context context) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundedRect(COLOR_CARD, COLOR_BORDER, dp(context, 1), dp(context, 14)));
+        card.setBackground(roundedRect(COLOR_CARD, Color.TRANSPARENT, 0, dp(context, 12)));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        params.bottomMargin = dp(context, 6);
+        params.bottomMargin = dp(context, 4);
         card.setLayoutParams(params);
         return card;
     }
 
-    private static void addSwitchRow(
-            Context context,
-            LinearLayout card,
-            final SharedPreferences prefs,
-            final String key,
-            boolean defaultValue,
-            String title,
-            String subtitle,
-            boolean addDivider
-    ) {
-        addCustomSwitchRow(
-                context,
-                card,
-                prefs.getBoolean(key, defaultValue),
-                title,
-                subtitle,
-                addDivider,
-                new CompoundButton.OnCheckedChangeListener() {
-                    @Override
-                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                        prefs.edit().putBoolean(key, isChecked).apply();
-                    }
-                }
-        );
+    private static void addDivider(Context context, LinearLayout card) {
+        View divider = new View(context);
+        divider.setBackgroundColor(COLOR_DIVIDER);
+        LinearLayout.LayoutParams divParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(context, 1) / 2));
+        divParams.leftMargin = dp(context, 16);
+        divParams.rightMargin = dp(context, 16);
+        divider.setLayoutParams(divParams);
+        card.addView(divider);
     }
 
-    private static void addCustomSwitchRow(
+    private static void addStatusActionRow(
             Context context,
             LinearLayout card,
-            boolean initialValue,
             String title,
             String subtitle,
-            boolean addDivider,
-            CompoundButton.OnCheckedChangeListener listener
+            String badgeText,
+            int badgeFg,
+            int badgeBg,
+            boolean withDivider,
+            View.OnClickListener listener
     ) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(context, 14), dp(context, 11), dp(context, 12), dp(context, 11));
+        row.setMinimumHeight(dp(context, 56));
+        row.setPadding(dp(context, 16), dp(context, 13), dp(context, 14), dp(context, 13));
 
         LinearLayout textCol = new LinearLayout(context);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -1382,63 +1409,228 @@ public final class YooseeModSettings {
 
         TextView titleView = new TextView(context);
         titleView.setText(title);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         titleView.setTextColor(COLOR_TEXT_PRIMARY);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        textCol.addView(titleView);
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView subView = new TextView(context);
+            subView.setText(subtitle);
+            subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            subView.setTextColor(COLOR_TEXT_SECONDARY);
+            subView.setPadding(0, dp(context, 2), 0, 0);
+            textCol.addView(subView);
+        }
+
+        TextView badge = new TextView(context);
+        badge.setText(badgeText);
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        badge.setTextColor(badgeFg);
+        badge.setBackground(roundedRect(badgeBg, Color.TRANSPARENT, 0, dp(context, 10)));
+        badge.setPadding(dp(context, 9), dp(context, 3), dp(context, 9), dp(context, 3));
+
+        TextView chevron = new TextView(context);
+        chevron.setText("›");
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        chevron.setTextColor(COLOR_CHEVRON);
+        chevron.setPadding(dp(context, 8), 0, 0, dp(context, 1));
+
+        row.addView(textCol);
+        row.addView(badge);
+        row.addView(chevron);
+        if (listener != null) {
+            row.setOnClickListener(listener);
+        }
+        card.addView(row);
+        if (withDivider) {
+            addDivider(context, card);
+        }
+    }
+
+    private static void addActionRow(
+            Context context,
+            LinearLayout card,
+            String title,
+            String subtitle,
+            String rightValue,
+            int titleColor,
+            boolean showChevron,
+            boolean withDivider,
+            View.OnClickListener listener
+    ) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(context, 52));
+        row.setPadding(dp(context, 16), dp(context, 13), dp(context, 14), dp(context, 13));
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+        textParams.rightMargin = dp(context, 10);
+        textCol.setLayoutParams(textParams);
+
+        TextView titleView = new TextView(context);
+        titleView.setText(title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        titleView.setTextColor(titleColor);
+        textCol.addView(titleView);
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView subView = new TextView(context);
+            subView.setText(subtitle);
+            subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            subView.setTextColor(COLOR_TEXT_SECONDARY);
+            subView.setPadding(0, dp(context, 2), 0, 0);
+            textCol.addView(subView);
+        }
+
+        row.addView(textCol);
+
+        if (rightValue != null && !rightValue.isEmpty()) {
+            TextView valView = new TextView(context);
+            valView.setText(rightValue);
+            valView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            valView.setTextColor(COLOR_TEXT_SECONDARY);
+            valView.setPadding(dp(context, 4), 0, showChevron ? dp(context, 6) : 0, 0);
+            row.addView(valView);
+        }
+
+        if (showChevron) {
+            TextView chevron = new TextView(context);
+            chevron.setText("›");
+            chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+            chevron.setTextColor(COLOR_CHEVRON);
+            chevron.setPadding(0, 0, 0, dp(context, 1));
+            row.addView(chevron);
+        }
+
+        if (listener != null) {
+            row.setOnClickListener(listener);
+        }
+        card.addView(row);
+        if (withDivider) {
+            addDivider(context, card);
+        }
+    }
+
+    private static void addSwitchRow(
+            Context context,
+            LinearLayout card,
+            final SharedPreferences prefs,
+            final String key,
+            boolean defaultValue,
+            String title,
+            String subtitle,
+            boolean withDivider
+    ) {
+        addCustomSwitchRow(
+                context,
+                card,
+                prefs.getBoolean(key, defaultValue),
+                title,
+                subtitle,
+                withDivider,
+                new OnToggleListener() {
+                    @Override
+                    public void onToggle(boolean isChecked) {
+                        prefs.edit().putBoolean(key, isChecked).apply();
+                    }
+                }
+        );
+    }
+
+    private static void addCustomSwitchRow(
+            final Context context,
+            LinearLayout card,
+            boolean initialValue,
+            String title,
+            String subtitle,
+            boolean withDivider,
+            final OnToggleListener listener
+    ) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(context, 56));
+        row.setPadding(dp(context, 16), dp(context, 12), dp(context, 14), dp(context, 12));
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+        textParams.rightMargin = dp(context, 12);
+        textCol.setLayoutParams(textParams);
+
+        TextView titleView = new TextView(context);
+        titleView.setText(title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        titleView.setTextColor(COLOR_TEXT_PRIMARY);
 
         TextView subView = new TextView(context);
         subView.setText(subtitle);
-        subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subView.setTextColor(COLOR_TEXT_SECONDARY);
         subView.setPadding(0, dp(context, 2), 0, 0);
 
         textCol.addView(titleView);
         textCol.addView(subView);
 
-        final Switch sw = new Switch(context);
-        sw.setChecked(initialValue);
-        if (listener != null) {
-            sw.setOnCheckedChangeListener(listener);
-        }
+        // Native Yoosee-blue pill toggle switch
+        final int trackW = dp(context, 46);
+        final int trackH = dp(context, 26);
+        final int thumbSize = dp(context, 22);
+        final int inset = dp(context, 2);
+        final float travel = trackW - thumbSize - inset * 2;
 
+        final FrameLayout toggleTrack = new FrameLayout(context);
+        toggleTrack.setLayoutParams(new LinearLayout.LayoutParams(trackW, trackH));
+        toggleTrack.setBackground(roundedRect(initialValue ? COLOR_PRIMARY : COLOR_SWITCH_OFF, Color.TRANSPARENT, 0, trackH / 2));
+
+        final View thumb = new View(context);
+        FrameLayout.LayoutParams thumbLp = new FrameLayout.LayoutParams(thumbSize, thumbSize, Gravity.START | Gravity.CENTER_VERTICAL);
+        thumbLp.leftMargin = inset;
+        thumb.setLayoutParams(thumbLp);
+        thumb.setBackground(roundedRect(Color.WHITE, Color.TRANSPARENT, 0, thumbSize / 2));
+        thumb.setElevation(dp(context, 1));
+        thumb.setTranslationX(initialValue ? travel : 0f);
+        toggleTrack.addView(thumb);
+
+        final boolean[] state = new boolean[]{initialValue};
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                sw.setChecked(!sw.isChecked());
+                boolean next = !state[0];
+                state[0] = next;
+                toggleTrack.setBackground(roundedRect(next ? COLOR_PRIMARY : COLOR_SWITCH_OFF, Color.TRANSPARENT, 0, trackH / 2));
+                thumb.animate().translationX(next ? travel : 0f).setDuration(140).start();
+                if (listener != null) {
+                    listener.onToggle(next);
+                }
             }
         });
 
         row.addView(textCol);
-        row.addView(sw);
+        row.addView(toggleTrack);
         card.addView(row);
 
-        if (addDivider) {
-            View divider = new View(context);
-            divider.setBackgroundColor(COLOR_DIVIDER);
-            LinearLayout.LayoutParams divParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 1));
-            divParams.leftMargin = dp(context, 14);
-            divParams.rightMargin = dp(context, 14);
-            divider.setLayoutParams(divParams);
-            card.addView(divider);
+        if (withDivider) {
+            addDivider(context, card);
         }
     }
 
-    private static TextView buildToolButton(Context context, String label, View.OnClickListener listener) {
-        TextView btn = new TextView(context);
-        btn.setText(label);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        btn.setTextColor(COLOR_PRIMARY);
-        btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setGravity(Gravity.CENTER);
-        btn.setBackground(roundedRect(COLOR_CARD, COLOR_BORDER, dp(context, 1), dp(context, 12)));
-        btn.setPadding(dp(context, 8), dp(context, 10), dp(context, 8), dp(context, 10));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        params.setMargins(dp(context, 3), 0, dp(context, 3), 0);
-        btn.setLayoutParams(params);
-        btn.setOnClickListener(listener);
-        return btn;
+    private static void openUrl(Context context, String url) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+            if (!(context instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
+        } catch (Throwable t) {
+            Toast.makeText(context, url, Toast.LENGTH_LONG).show();
+        }
     }
 
     private static void openMicroGSettings(Context context) {

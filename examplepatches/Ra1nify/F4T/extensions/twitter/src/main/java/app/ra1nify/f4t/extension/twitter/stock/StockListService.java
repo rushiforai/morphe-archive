@@ -9,6 +9,7 @@ import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 
 import org.json.JSONObject;
 
+/** List backend using GraphQL list operations. */
 final class StockListService implements BackendServices.ListService {
 
     private final StockHarpyBackend.ActiveUserProvider env;

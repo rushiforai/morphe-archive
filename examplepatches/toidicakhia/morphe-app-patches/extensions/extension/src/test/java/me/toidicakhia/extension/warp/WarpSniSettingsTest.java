@@ -24,12 +24,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Locale;
 
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -172,26 +173,21 @@ class WarpSniSettingsTest {
     }
 
     private static byte[] encodeCodeSite(String kindField, int register, int length) throws Exception {
-        Field kind = WarpSniRuntime.class.getDeclaredField(kindField);
-        kind.setAccessible(true);
-        Class<?> siteClass = Class.forName("me.toidicakhia.extension.warp.WarpSniRuntime$CodeSite");
-        Constructor<?> siteConstructor = siteClass.getDeclaredConstructor(long.class, int.class, int.class);
-        siteConstructor.setAccessible(true);
+        ReflectField kind = Reflect.declaredField(WarpSniRuntime.class, kindField);
+        Class<?> siteClass = Reflect.loadClass("me.toidicakhia.extension.warp.WarpSniRuntime$CodeSite");
+        ReflectConstructor siteConstructor = Reflect.constructor(siteClass, long.class, int.class, int.class);
         Object site = siteConstructor.newInstance(0L, kind.getInt(null), register);
-        Method encode = WarpSniRuntime.class.getDeclaredMethod("encodeCodeSite", siteClass, int.class);
-        encode.setAccessible(true);
+        ReflectMethod encode = Reflect.declaredMethod(WarpSniRuntime.class, "encodeCodeSite", siteClass, int.class);
         return (byte[]) encode.invoke(null, site, length);
     }
 
     private static String buildDefaultHostname() throws Exception {
-        Field field = WarpSniRuntime.class.getDeclaredField("buildDefaultHostname");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(WarpSniRuntime.class, "buildDefaultHostname");
         return (String) field.get(null);
     }
 
     private static void setBuildDefaultHostname(String value) throws Exception {
-        Field field = WarpSniRuntime.class.getDeclaredField("buildDefaultHostname");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(WarpSniRuntime.class, "buildDefaultHostname");
         field.set(null, value);
     }
 }

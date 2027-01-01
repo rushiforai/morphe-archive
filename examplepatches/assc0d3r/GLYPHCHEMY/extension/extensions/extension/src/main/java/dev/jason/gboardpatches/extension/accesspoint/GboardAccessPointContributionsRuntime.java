@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 import dev.jason.gboardpatches.extension.autofill.GboardAutofillAccessPointContribution;
 import dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointsContribution;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsAccessPointContribution;
 import dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsAccessPointContribution;
 
 import java.lang.ref.WeakReference;
@@ -71,6 +72,14 @@ public final class GboardAccessPointContributionsRuntime {
             }
         } catch (Throwable failure) {
             logFailure("Second Toolbar catalog contribution failed", failure);
+        }
+        try {
+            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_TEXT_SHORTCUTS)) {
+                result = GboardTextShortcutsAccessPointContribution.INSTANCE
+                        .extendOrderCatalog(context, result);
+            }
+        } catch (Throwable failure) {
+            logFailure("Text Shortcuts catalog contribution failed", failure);
         }
         try {
             if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_TYPING_STATS)) {
@@ -142,6 +151,13 @@ public final class GboardAccessPointContributionsRuntime {
             }
         } catch (Throwable failure) {
             logFailure("Second Toolbar controller contribution failed", failure);
+        }
+        try {
+            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_TEXT_SHORTCUTS)) {
+                GboardTextShortcutsAccessPointContribution.INSTANCE.register(controller, context);
+            }
+        } catch (Throwable failure) {
+            logFailure("Text Shortcuts controller contribution failed", failure);
         }
         try {
             if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_TYPING_STATS)) {

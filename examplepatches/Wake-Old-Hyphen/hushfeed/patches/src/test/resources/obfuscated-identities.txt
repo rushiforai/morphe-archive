@@ -38,6 +38,7 @@ extensions/tiktok/src/main/java/app/morphe/extension/tiktok/download/AnimatedWeb
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/download/AnimatedWebpMp4Converter.java|LIZ
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/download/AnimatedWebpMp4Converter.java|LIZIZ
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/featurecontrols/CaptchaGate.java|LJIIJ
+extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/LiteFeedOverlays.java|ed2
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/LiteFeedOverlays.java|egy
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/LiteFeedOverlays.java|eir
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/LiteFeedOverlays.java|euv
@@ -399,6 +400,7 @@ patches/src/main/kotlin/app/morphe/patches/tiktok/misc/diagnostics/TargetBuildPa
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/interaction/CropTranslateButton.java|qh
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/interaction/CropTranslateButton.java|qi
 extensions/tiktok/src/main/java/app/morphe/extension/tiktok/interaction/CropTranslateButton.java|rd
+extensions/tiktok/src/main/java/app/morphe/extension/tiktok/interaction/PhotoDoubleTap.java|t7n
 patches/src/main/kotlin/app/morphe/patches/tiktok/misc/theme/AccentColorPatch.kt|am6
 patches/src/main/kotlin/app/morphe/patches/tiktok/misc/theme/AccentColorPatch.kt|am7
 patches/src/main/kotlin/app/morphe/patches/tiktok/misc/theme/AccentColorPatch.kt|b1i

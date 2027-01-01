@@ -1,15 +1,15 @@
 // What the reminders add to a chat's messages, for the chat plugin, which puts each message
 // together with the blocks of the other plugins the room switched on and may leave reminders out
-// for room. A message of a room that allowed it goes out with its preview's `[OOC 기억]` block after
-// what the player typed. Crack stores the message, and when the first piece of the reply arrives
-// the reply has its context, so the chat plugin takes the block out again, which starts no new
-// reply, and the reminder stays out of the chat's history from then on. Until then the chat shows
-// the stored message without the block, so the block never shows.
+// for room. The reply before a message holds its preview's `[OOC 기억]` block, or the message itself
+// when no reply can, after its own text. When the first piece of the answer arrives, the answer has
+// its context, so the chat plugin takes the block out again, which starts no new reply, and the
+// reminder stays out of the chat's history from then on. Until then the chat shows what holds the
+// block without it, so the block never shows.
 //
 // A reroll names no message, and Crack's server writes the new reply from the stored history, which
 // no longer holds the block. So before a reroll goes out, the chat plugin asks for the message it
 // answers: what the player typed is recalled for as a send would be, with the picks it was sent
-// with, and the block is written onto the message until the new reply's first piece. Once Crack
+// with, and the block is written where the send's was until the new reply's first piece. Once Crack
 // takes the reroll, the record holds what the new reply was given, or nothing.
 //
 // An autoPlay writes the reply to the player's last message when that message has none, as after
@@ -55,8 +55,8 @@ export interface Delivery {
    * What the reminders add to a message, for the chat plugin: for a draft `outgoing` took note of,
    * the picks as the least and as many automatic reminders as there is room for; for the message a
    * reroll answers, what its text recalls now, once that is worked out. The chat plugin takes the
-   * block out again when the reply has started. Null when the draft has no reminders or its chat
-   * does not allow them.
+   * block out again when the reply has started. Null when the draft has no reminders or its chat's
+   * messages are given none.
    */
   snapshot(draft: Draft): Snapshot | Held | null;
   /** Whether the chat's rerolls, or its autoPlays, are given reminders now. */
@@ -91,10 +91,8 @@ export interface Delivery {
 export interface DeliveryDeps {
   /** Whether the chat uses this plugin. */
   ours(chatId: string): boolean;
-  /** Whether the chat uses this plugin and its player allowed reminders in its messages. */
+  /** Whether the chat uses this plugin and has it on among what its messages are given. */
   consented(chatId: string): boolean;
-  /** Whether the reply before a message holds its reminders. */
-  inReply(): boolean;
   composer: Pick<Composer, 'state' | 'send' | 'remind'>;
   log: Pick<DeliveryLog, 'sent' | 'edited' | 'forget' | 'record'>;
   /** The note a message's reminders start with. */
@@ -153,11 +151,8 @@ const grouped = (chips: ReadonlyArray<Chip>): Array<Chip> => [
 ];
 
 const CLEANUP_FAILED =
-  '기억을 메시지에서 지우지 못했습니다 — 보낸 메시지에 [OOC 기억]이 남아 있습니다. 메시지를 수정해 지울 수 있습니다.';
-const CLEANUP_FAILED_IN_REPLY =
   '기억을 지우지 못했습니다 — AI 답변이나 보낸 메시지에 [OOC 기억]이 남아 있습니다. 수정해 지울 수 있습니다.';
 const PICKS_LEFT_OUT = '고른 기억을 붙이지 못했습니다 — 메시지는 쓴 그대로 보냈습니다.';
-const REROLL_UNREMINDED = '기억을 메시지에 붙이지 못했습니다 — 기억 없이 다시 생성합니다.';
 const UNREMINDED = '기억을 붙이지 못했습니다 — 이번 답변은 기억 없이 생성합니다.';
 
 /** How long a reroll waits for its reminders at most. */
@@ -386,10 +381,7 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
     rerolls: (chatId, by) => deps.consented(chatId) && (by === 'reroll' || !deps.answered(chatId)),
 
     block(what) {
-      const [unadded, stuck] = deps.inReply()
-        ? [UNREMINDED, CLEANUP_FAILED_IN_REPLY]
-        : [REROLL_UNREMINDED, CLEANUP_FAILED];
-      deps.alert(what === 'unadded' ? unadded : stuck);
+      deps.alert(what === 'unadded' ? UNREMINDED : CLEANUP_FAILED);
     },
 
     reroll(chatId) {

@@ -115,10 +115,11 @@ final class GlassVideoBlur {
      * smooth areas but left a row of blobs under small bright detail such as the For You header,
      * so the radius is 1.75 stretches: RenderEffect's sigma is about 0.58 of the radius, which
      * makes it about one stretch, enough to round off each stretched pixel's tent. 0 for every
-     * other blur, which keeps its stretched strip without a layer of its own (#797).
+     * other blur, which keeps its stretched strip without a layer of its own (#797), unless
+     * Smoother glass blur asks for the same in every glass bar, pill and sheet (#866).
      */
-    static float softenPx(int by, boolean screenCopy) {
-        return screenCopy && by >= 4 ? by * 1.75f : 0f;
+    static float softenPx(int by, boolean smooth) {
+        return smooth && by >= 4 ? by * 1.75f : 0f;
     }
 
     /**
@@ -269,6 +270,8 @@ final class GlassVideoBlur {
     /** The strip the last draw put in the pill, null when it drew none. */
     private RenderNode drawn;
     private boolean hasFrame;
+    /** The last look found no video whose picture has to be read, like on a photo post. */
+    private boolean noVideo;
     private boolean copying;
     private boolean running;
     private int still;
@@ -496,11 +499,31 @@ final class GlassVideoBlur {
                 ? viewsBehind(view, pillWindow) : null;
         if (frame == null && (behind == null || behind.isEmpty())) return;
         if (painter == null) painter = new Painter();
+        painter.photos = false;
         float blur = screenDp > 0f ? screenDp : forBar ? blurDp(Settings.GLASS_BLUR_STRENGTH.get())
                 : commentSheet() ? GlassSheets.commentBlurDp() : BLUR_DP;
+        if (screenDp > 0f && (frame != null || noVideo)) drawWindowGround(canvas, view.getRootView(), pill);
         painter.draw(canvas, frame, pill, radius, blur * density, forBar && GlassRefraction.wanted(), density,
                 behind, toPill, exact() ? videoInPill : null, screenDp > 0f);
         drawn = painter.node;
+    }
+
+    /**
+     * What a window shows where none of its views paint, drawn under a copy of the whole screen. An
+     * opened photo post leaves its black to the window, and through those holes in the copy the page
+     * itself showed under the Share sheet, as sharp as ever (#866). A video that hasn't been read
+     * yet plays through its own hole, so this waits for its picture.
+     */
+    static void drawWindowGround(Canvas canvas, View root, Rect pill) {
+        int saved = canvas.save();
+        try {
+            canvas.clipRect(pill);
+            canvas.drawColor(Color.BLACK);
+            android.graphics.drawable.Drawable ground = root.getBackground();
+            if (ground != null) ground.draw(canvas);
+        } finally {
+            canvas.restoreToCount(saved);
+        }
     }
 
     /**
@@ -518,6 +541,7 @@ final class GlassVideoBlur {
             canvas.drawColor(Color.BLACK);
             if (on() && canvas.isHardwareAccelerated()) {
                 if (painter == null) painter = new Painter();
+                painter.photos = true;
                 painter.draw(canvas, null, pill, radius, GlassSheets.commentBlurDp() * density, false, density,
                         photos, toPill, null, false);
                 drawn = painter.node;
@@ -642,6 +666,59 @@ final class GlassVideoBlur {
     }
 
     /**
+     * The photo pages under a comment sheet, and each picture that ends short of the sheet carried
+     * on to its edge (#866): a square photo is in the middle of a page that's empty above and
+     * below it, so the sheet had its blur over the picture and plain black under it. The picture's
+     * last rows are stretched over the gap, as {@link #edgeFill} does for a video.
+     */
+    static void drawPhotoPages(Canvas canvas, List<View> pages, Matrix windowToPill, int width, int height) {
+        RectF picture = new RectF(), from = new RectF(), into = new RectF();
+        for (View page : pages) {
+            List<View> one = java.util.Collections.singletonList(page);
+            if (GlassSheets.pictureOn(page, picture)) {
+                windowToPill.mapRect(picture);
+                for (int edge = 0; edge < 2; edge++) {
+                    if (!photoFill(picture, width, height, edge == 0, from, into)) continue;
+                    int saved = canvas.save();
+                    canvas.clipRect(into);
+                    canvas.translate(0f, into.top);
+                    canvas.scale(1f, into.height() / from.height());
+                    canvas.translate(0f, -from.top);
+                    drawViewsOnce(canvas, one, windowToPill);
+                    canvas.restoreToCount(saved);
+                }
+            }
+            drawViewsOnce(canvas, one, windowToPill);
+        }
+    }
+
+    /** How many of a photo's last rows are stretched over the gap under or above it, in px. */
+    static final float PHOTO_ROWS = 4f;
+
+    /**
+     * Where a photo at {@code picture} leaves the sheet empty above it ({@code top}) or below, as
+     * {@code into}, and the rows of it that fill that, as {@code from}, all from the sheet's
+     * corner. False when it leaves nothing empty there or is too short to take rows from.
+     */
+    static boolean photoFill(RectF picture, int width, int height, boolean top, RectF from, RectF into) {
+        if (picture.height() < PHOTO_ROWS * 2f || picture.width() <= 0f) return false;
+        float left = Math.max(0f, picture.left), right = Math.min(width, picture.right);
+        if (left >= right) return false;
+        if (top) {
+            float end = Math.min(height, picture.top);
+            if (end <= 0f) return false;
+            into.set(left, 0f, right, end);
+            from.set(left, picture.top, right, picture.top + PHOTO_ROWS);
+        } else {
+            float start = Math.max(0f, picture.bottom);
+            if (start >= height) return false;
+            into.set(left, start, right, height);
+            from.set(left, picture.bottom - PHOTO_ROWS, right, picture.bottom);
+        }
+        return true;
+    }
+
+    /**
      * Draws the strip {@code by} times smaller than the pill, over {@code box}: TikTok's views, and
      * the video under them after ({@code under} lays it below what is there). The feed's SurfaceView
      * clears its own area when it's drawn, and would wipe a video that came first.
@@ -655,6 +732,27 @@ final class GlassVideoBlur {
             canvas.restoreToCount(saved);
         }
         if (video != null) canvas.drawBitmap(video, null, box, under);
+    }
+
+    /**
+     * A comment sheet over a picture that ends short of the sheet, a square or landscape video
+     * in the tall feed (#866): the sample's top or bottom row, as {@code row}, carried on to that
+     * edge of the pill, as {@code into} at the strip's {@code by} times smaller size, so the blur
+     * fills the sheet instead of stopping where the picture does. Only where the picture spans
+     * the pill's width, so a panel beside the video on a wide screen still gets none of it
+     * (#854). False when that edge leaves no gap.
+     */
+    static boolean edgeFill(Rect videoAt, int width, int height, int by, boolean top, int sampleWidth,
+            int sampleHeight, Rect row, RectF into) {
+        if (videoAt.isEmpty() || sampleWidth <= 0 || sampleHeight <= 0
+                || videoAt.left > by || videoAt.right < width - by) {
+            return false;
+        }
+        if (top ? videoAt.top <= 0 : videoAt.bottom >= height) return false;
+        row.set(0, top ? 0 : sampleHeight - 1, sampleWidth, top ? 1 : sampleHeight);
+        into.set(videoAt.left / (float) by, top ? 0f : videoAt.bottom / (float) by,
+                videoAt.right / (float) by, top ? videoAt.top / (float) by : height / (float) by);
+        return true;
     }
 
     /** The paint that lays the video below what is drawn already. */
@@ -799,21 +897,25 @@ final class GlassVideoBlur {
             letGo(view);
             still = 0;
         }
-        if (source == null || now - lastFind >= FIND_MS) {
+        // A photo post keeps a player with nothing in it, which read as a video that can't be read.
+        boolean photos = screenDp > 0f && !GlassSheets.photosOnScreen(view).isEmpty();
+        if (!photos && (source == null || now - lastFind >= FIND_MS)) {
             Source found = finder.find(view);
             // The same video found again keeps the bitmap it's read into.
             if (found == null || !found.equals(source)) source = found;
             lastFind = now;
         }
-        Source video = source;
+        Source video = photos ? null : source;
         Rect pill = pillOf(view);
         if (video == null || pill.isEmpty() || drawnLive(view, pill, video.drawnBy())) {
             // Ordinary views can scroll without invalidating the bar or the banner.
             if ((forBar || banner) && drawn != null) view.invalidate();
+            noVideo = true;
             note("none", video == null ? "no video found behind the bar" : "the video draws itself behind the bar");
             letGo(view);
             return;
         }
+        noVideo = false;
         Rect from = under(view, pill, video);
         if (from == null) {
             note("off", "the pill " + pillInWindow + " isn't over the video " + video.bounds());
@@ -1240,7 +1342,7 @@ final class GlassVideoBlur {
      * times smaller than the pill ({@link #shrink}) that is stretched back over it.
      */
     @android.annotation.TargetApi(31)
-    private static final class Painter {
+    static final class Painter {
         /**
          * The strip at the pill's own size: {@link #small} stretched, with no layer of its own
          * except for a copy of the whole screen, which gets {@link #softenPx}'s blur.
@@ -1255,7 +1357,12 @@ final class GlassVideoBlur {
         private final Paint paint = underPaint();
         private final Path clip = new Path();
         private final RectF box = new RectF();
+        /** The sample's edge row {@link #edgeFill} carries on to the pill's edge. */
+        private final Rect row = new Rect();
         private final GlassRefraction refraction = new GlassRefraction();
+        /** True while the views to draw are a photo post's pages under the comments. */
+        boolean photos;
+        private boolean lifted;
         private float effect = -1f;
         private float softened;
         private boolean bent;
@@ -1280,17 +1387,34 @@ final class GlassVideoBlur {
                 if (videoAt == null) box.set(0, 0, width / (float) by, height / (float) by);
                 else box.set(videoAt.left / (float) by, videoAt.top / (float) by,
                         videoAt.right / (float) by, videoAt.bottom / (float) by);
-                drawStrip(recording, sample, box, paint, behind, windowToPill, by);
+                if (photos) {
+                    recording.scale(1f / by, 1f / by);
+                    drawPhotoPages(recording, behind, windowToPill, width, height);
+                } else {
+                    drawStrip(recording, sample, box, paint, behind, windowToPill, by);
+                }
+                if (videoAt != null && !screenCopy && sample != null) {
+                    for (int edge = 0; edge < 2; edge++) {
+                        if (edgeFill(videoAt, width, height, by, edge == 0, sample.getWidth(),
+                                sample.getHeight(), row, box)) {
+                            recording.drawBitmap(sample, row, box, paint);
+                        }
+                    }
+                }
             } finally {
                 small.endRecording();
             }
             bend = bend && !refraction.broken();
-            if (blur != effect || bend != bent || width != bentWidth || height != bentHeight
+            // The bent pill brings its colors out already.
+            boolean smooth = Settings.GLASS_BLUR_SMOOTH.get(), lift = smooth && !bend;
+            if (blur != effect || bend != bent || lift != lifted || width != bentWidth || height != bentHeight
                     || radius != bentRadius) {
-                small.setRenderEffect(refraction.over(
+                RenderEffect soft = refraction.over(
                         RenderEffect.createBlurEffect(blur / by, blur / by, Shader.TileMode.CLAMP),
-                        blur, bend, width, height, radius, density, by));
+                        blur, bend, width, height, radius, density, by);
+                small.setRenderEffect(lift ? GlassRefraction.lifted(soft) : soft);
                 effect = blur;
+                lifted = lift;
                 bent = bend && !refraction.broken();
                 bentWidth = width;
                 bentHeight = height;
@@ -1304,7 +1428,7 @@ final class GlassVideoBlur {
             } finally {
                 node.endRecording();
             }
-            float soften = softenPx(by, screenCopy);
+            float soften = softenPx(by, screenCopy || smooth);
             if (soften != softened) {
                 node.setRenderEffect(soften > 0f
                         ? RenderEffect.createBlurEffect(soften, soften, Shader.TileMode.CLAMP) : null);

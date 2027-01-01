@@ -1,3 +1,9 @@
+## [1.9.1](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.9.0...v1.9.1) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **keep:** bypass requestGoogleAccountsAccess SecurityException on MicroG RE ([d3fb20c](https://github.com/bensmithgb53/Morphe-patchess/commit/d3fb20c43c7b7ff019f27b756faf214bdb446f83))
+
 ## [1.9.0](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.14...v1.9.0) (2026-12-30)
 
 ### ✨ New Features

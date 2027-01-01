@@ -21,7 +21,11 @@ import app.morphe.patches.youtube.general.downloads.videoFlyoutMenuHookPatch
 import app.morphe.patches.youtube.interaction.searchcomments.PanelSubheaderFingerprint
 import app.morphe.patches.youtube.misc.chapters.chaptersHookPatch
 import app.morphe.patches.youtube.player.seekbar.SeekbarHandlerOnTouchFingerprint
+import app.morphe.patches.youtube.utils.auth.authHookPatch
+import app.morphe.patches.youtube.utils.auth.watchedAccountHookInstalled
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
+import app.morphe.patches.youtube.utils.dismiss.dismissPlayerHookPatch
+import app.morphe.patches.youtube.utils.dismiss.hookDismissObserver
 import app.morphe.patches.youtube.utils.engagement.engagementPanelHookPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.patch.PatchList.TRANSCRIPT_TOOLS
@@ -36,6 +40,7 @@ import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.morphe.patches.youtube.video.videoid.hookVideoId
 import app.morphe.patches.youtube.video.videoid.videoIdPatch
 import app.morphe.util.ResourceGroup
+import app.morphe.util.Utils.printWarn
 import app.morphe.util.copyResources
 import app.morphe.util.fingerprint.methodOrThrow
 import app.morphe.util.getReference
@@ -56,6 +61,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val EXTENSION_CLASS =
     "Lapp/morphe/extension/youtube/patches/transcript/TranscriptToolsPatch;"
+internal const val FOREGROUND_PLAYLIST = "Lapp/morphe/extension/youtube/shared/ForegroundPlaylist;"
 private const val SEARCH_EXTENSION_CLASS =
     "Lapp/morphe/extension/youtube/patches/transcript/TranscriptSearchPatch;"
 
@@ -96,6 +102,9 @@ val transcriptToolsPatch = bytecodePatch(
         engagementPanelHookPatch,
         // Adds the items to the video menus.
         videoFlyoutMenuHookPatch,
+        // Browse the selected account's playlists, including private lists and Watch later.
+        authHookPatch,
+        dismissPlayerHookPatch,
         videoInformationPatch,
         videoIdPatch,
         chaptersHookPatch,
@@ -110,6 +119,12 @@ val transcriptToolsPatch = bytecodePatch(
         hookSeekbar()
 
         setExtensionIsPatchIncluded(EXTENSION_CLASS)
+        if (watchedAccountHookInstalled && hookForegroundPlaylist()) {
+            hookDismissObserver("$FOREGROUND_PLAYLIST->onPlayerDismissed(I)V")
+            setExtensionIsPatchIncluded(FOREGROUND_PLAYLIST)
+        } else {
+            printWarn("Playlist transcript export is unavailable: missing watch session or account hook.")
+        }
 
         addPreference(
             arrayOf(

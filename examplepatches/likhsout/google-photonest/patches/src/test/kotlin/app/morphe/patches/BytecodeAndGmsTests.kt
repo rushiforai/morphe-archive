@@ -425,7 +425,7 @@ class BytecodeAndGmsTests {
 
         val profileOption = spoofFeaturesPatch.options["default-profile"]
         assertNotNull(profileOption)
-        assertEquals("auto", profileOption.default)
+        assertEquals("hybrid-4k-ai", profileOption.default)
         assertEquals(
             setOf("auto", "hybrid-4k-ai", "pixel-xl", "pixel-5", "original"),
             profileOption.values?.values?.toSet(),

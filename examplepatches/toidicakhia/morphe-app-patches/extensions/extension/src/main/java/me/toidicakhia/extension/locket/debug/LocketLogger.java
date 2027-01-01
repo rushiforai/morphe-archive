@@ -270,7 +270,8 @@ public final class LocketLogger {
         });
 
         if (currentLevel >= RANK_NORMAL) {
-            record("=== Locket Extra session started (level=" + getLevel() + ") ===");
+            record("=== Locket Extra session started (v" + BuildConfig.BUNDLE_VERSION
+                    + ", level=" + getLevel() + ", " + formatReportTime(System.currentTimeMillis()) + ") ===");
         }
 
         IO_EXECUTOR.execute(() -> {

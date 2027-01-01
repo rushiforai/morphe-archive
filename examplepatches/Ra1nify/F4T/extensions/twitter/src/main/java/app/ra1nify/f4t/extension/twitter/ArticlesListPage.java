@@ -27,18 +27,13 @@ import java.util.Set;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Displays the signed-in user's Draft and Published X Articles with pull-to-refresh,
- * pagination, and per-item actions (edit, open in X, unpublish, delete).
- */
+/** Article list with refresh, pagination, and article actions. */
 final class ArticlesListPage implements HarpyPage {
 
     interface Host {
         void onArticlesBack();
 
         void openArticleComposer(BackendTypes.ArticleEntityItem article);
-
-        void openArticleUrl(String url);
     }
 
     private static final int TAB_DRAFTS = 0;
@@ -81,6 +76,7 @@ final class ArticlesListPage implements HarpyPage {
     private boolean loadingMore;
     private boolean loadError;
     private String lastErrorMessage = "";
+    private String lastErrorDetail = "";
     private int generation;
     private boolean destroyed;
 
@@ -111,34 +107,20 @@ final class ArticlesListPage implements HarpyPage {
     }
 
     private View buildHeader() {
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), 0, dp(12), 0);
-
-        backView = HarpyIcons.create(activity, HarpyIcons.Icon.BACK_CHEVRON, dp(20), theme.text);
-        backView.setPadding(dp(10), dp(10), dp(10), dp(10));
-        backView.setBackground(HarpyButtons.transparentRipple(activity, theme, 20));
-        HarpyA11y.button(backView, HarpyI18n.t("common.back", "back"));
-        backView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (host != null) host.onArticlesBack();
-            }
-        });
-        header.addView(backView, new LinearLayout.LayoutParams(dp(40), dp(40)));
-
-        titleView = new TextView(activity);
-        titleView.setText(HarpyI18n.t("articles.title", "articles"));
+        HarpyPageHeader.Parts parts = HarpyPageHeader.build(
+                activity, theme,
+                HarpyI18n.t("articles.title", "articles"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (host != null) host.onArticlesBack();
+                    }
+                });
+        backView = parts.backView;
+        titleView = parts.titleView;
         titleView.setTextSize(20 + theme.fontDelta);
-        titleView.setTypeface(Fonts.comfortaaLight(activity));
-        titleView.setTextColor(theme.text);
-        titleView.setGravity(Gravity.CENTER_VERTICAL);
-        titleView.setSingleLine(true);
-        titleView.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tp.leftMargin = dp(4);
-        header.addView(titleView, tp);
+        parts.setEndActionWidthDp(92);
 
         newButton = new LinearLayout(activity);
         newButton.setOrientation(LinearLayout.HORIZONTAL);
@@ -166,8 +148,10 @@ final class ArticlesListPage implements HarpyPage {
                 if (host != null) host.openArticleComposer(null);
             }
         });
-        header.addView(newButton, new LinearLayout.LayoutParams(-2, -2));
-        return header;
+        LinearLayout.LayoutParams nbLp = new LinearLayout.LayoutParams(-2, -2);
+        nbLp.rightMargin = dp(12);
+        parts.endActions.addView(newButton, nbLp);
+        return parts.root;
     }
 
     private void styleNewButton() {
@@ -483,8 +467,10 @@ final class ArticlesListPage implements HarpyPage {
                                 if (reset && items.isEmpty()) {
                                     loadError = true;
                                     lastErrorMessage = msg;
+                                    lastErrorDetail = ErrorRetryView.formatError("ArticlesList", error);
                                 } else {
-                                    HarpyToast.show(activity, theme, msg, false);
+                                    HarpyToast.show(activity, theme,
+                                            ErrorRetryView.formatError("ArticlesList", error), true);
                                 }
                                 updateStateVisibility();
                             }
@@ -509,7 +495,10 @@ final class ArticlesListPage implements HarpyPage {
 
         if (loadingBox != null) loadingBox.setVisibility(showLoading ? View.VISIBLE : View.GONE);
         if (errorView != null) {
-            if (showError) errorView.setMessage(lastErrorMessage);
+            if (showError) {
+                errorView.setMessage(lastErrorMessage);
+                errorView.setDetail(lastErrorDetail);
+            }
             errorView.setVisibility(showError ? View.VISIBLE : View.GONE);
         }
         if (emptyBox != null) {
@@ -550,18 +539,6 @@ final class ArticlesListPage implements HarpyPage {
                     }
                 }));
         if (isPublished && item.restId != null && !item.restId.isEmpty()) {
-            menuItems.add(new HarpyMenu.Item(
-                    HarpyIcons.Icon.OPEN_EXTERNAL,
-                    HarpyI18n.t("articles.action_open_x", "open in X"),
-                    false, false,
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            if (host != null) {
-                                host.openArticleUrl("https://x.com/i/article/" + item.restId);
-                            }
-                        }
-                    }));
             menuItems.add(new HarpyMenu.Item(
                     HarpyIcons.Icon.EYE_SLASH,
                     HarpyI18n.t("articles.action_unpublish", "unpublish"),

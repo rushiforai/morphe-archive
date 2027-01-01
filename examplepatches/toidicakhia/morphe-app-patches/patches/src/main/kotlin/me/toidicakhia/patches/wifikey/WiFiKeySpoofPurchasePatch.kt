@@ -14,6 +14,7 @@ val wifiKeySpoofPurchasePatch = patch(
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         // Report success immediately instead of starting Play billing and
@@ -22,13 +23,17 @@ val wifiKeySpoofPurchasePatch = patch(
         // PurchaseInfo, so passing null is safe.
         WiFiKeyPurchaseFingerprint.matchSingle().method.addInstructions(
             0,
-            """
-            if-eqz p3, :wifikey_skip_success
-            const/4 v0, 0x0
-            invoke-interface {p3, v0}, Lcom/wifi/wkpay/listener/PurchaseListener;->success(Lcom/wifi/wkpay/bean/PurchaseInfo;)V
-            :wifikey_skip_success
-            return-void
-            """.trimIndent(),
+            wrapEarlyReturnBlock(
+                "spoofPurchase",
+                """
+                if-eqz p3, :wifikey_skip_success
+                const/4 v0, 0x0
+                invoke-interface {p3, v0}, Lcom/wifi/wkpay/listener/PurchaseListener;->success(Lcom/wifi/wkpay/bean/PurchaseInfo;)V
+                :wifikey_skip_success
+                return-void
+                """.trimIndent(),
+                "wifikey_extra_purchase_continue",
+            ),
         )
     }
 }

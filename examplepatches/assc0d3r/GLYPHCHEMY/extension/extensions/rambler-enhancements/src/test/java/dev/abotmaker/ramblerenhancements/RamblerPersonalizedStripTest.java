@@ -78,7 +78,7 @@ public final class RamblerPersonalizedStripTest {
         List<RamblerSwiftKeyShortcutsStore.Shortcut> shortcuts = Arrays.asList(
                 new RamblerSwiftKeyShortcutsStore.Shortcut("!email", "11muhib.karim@gmail.com"),
                 new RamblerSwiftKeyShortcutsStore.Shortcut("@@", "muhib@example.com"),
-                new RamblerSwiftKeyShortcutsStore.Shortcut("addr", "Dhaka, Bangladesh"));
+                new RamblerSwiftKeyShortcutsStore.Shortcut("addr", "Mumbai, India"));
 
         RamblerSwiftKeyShortcutsStore.ActiveMatch exact =
                 RamblerSwiftKeyShortcutsStore.matchBeforeCursor(shortcuts, "my !email", 5);

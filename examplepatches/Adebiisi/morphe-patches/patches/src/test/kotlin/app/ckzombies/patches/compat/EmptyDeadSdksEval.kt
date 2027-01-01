@@ -7,8 +7,7 @@ import kotlin.test.assertTrue
 
 /**
  * What would have caught a patch that stubbed the Glu wrappers and left the SDK
- * URL constants in classes.dex, or that emptied OpenFeint because class deletion
- * was not wired yet.
+ * URL constants in classes.dex.
  *
  * After [deadServersPatch] the wrappers no longer name the deleted packages,
  * and [emptyDeadSdks] deletes those classes. Native still FindClass
@@ -67,9 +66,8 @@ class EmptyDeadSdksEval {
     }
 
     /**
-     * OpenFeint was emptied as a 319-class shell because `removeClasses` did not
-     * exist yet. After [rewriteDeadSdkCallers] GluOpenFeint's super is Object,
-     * so [OPENFEINT_DELEGATE] deletes with the other 318. `$1` extends
+     * After [rewriteDeadSdkCallers] GluOpenFeint's super is Object, so
+     * [OPENFEINT_DELEGATE] deletes with the other 318. `$1` extends
      * `Achievement$ListCB` and would keep that type alive if it stayed.
      */
     @Test

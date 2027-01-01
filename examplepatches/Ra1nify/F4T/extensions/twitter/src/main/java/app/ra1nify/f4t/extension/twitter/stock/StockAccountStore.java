@@ -20,11 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Host AppAccountManager bridge for the Harpy-owned OCF session: saves the opened
- * X account through the host's synchronous persistence entry point and removes
- * the active account/state on logout.
- */
+/** Host AppAccountManager bridge for saving and switching accounts. */
 public final class StockAccountStore {
 
     private static final String TAG = "F4TLogin";
@@ -193,10 +189,7 @@ public final class StockAccountStore {
         }
     }
 
-    /**
-     * Switches the host active account to userId and confirms current_user_id changed.
-     * Safe to call from background threads; polls at most ~1.8s total.
-     */
+    /** Switches the host active account to userId. */
     public static boolean activateHostAccount(Context context, Object mgr, long userId) {
         if (mgr == null || userId <= 0L) return false;
         try {
@@ -265,11 +258,7 @@ public final class StockAccountStore {
         return false;
     }
 
-    /**
-     * Picks void one-arg user-id model methods. Interface-declared switch methods win;
-     * non-interface handlers are treated as cleanup-like and only used when no
-     * interface candidate exists.
-     */
+    /** Selects one-arg user-id switch methods, preferring interface methods. */
     private static List<Method> collectActivationCandidates(Object mgr, Object jh) {
         List<Method> interfaceMethods = new ArrayList<>();
         List<Method> otherMethods = new ArrayList<>();
@@ -507,7 +496,7 @@ public final class StockAccountStore {
         return -1L;
     }
 
-    /** Updates o0's persisted current_user_id (via o0.i(jh) or SharedPreferences fallback). */
+    /** Updates persisted current_user_id. */
     private static void setStoredCurrentUserId(Context context, Object storage,
                                                Class<?> jhCls, long nextUid) {
         boolean updated = false;

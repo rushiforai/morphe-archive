@@ -13,11 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Deterministic per-user resolver over Stock X's UserComponentProvider (z3 Metro DI graph).
- * Extracts the user-scoped signed OkHttp Call.Factory and live GraphQL feature-switch map
- * strictly bound to the requested userId without relying on Stock UI presenters.
- */
+/** Per-user resolver over the host UserComponentProvider graph. */
 public final class StockUserGraph {
 
     public static final class UserTransport {
@@ -88,8 +84,7 @@ public final class StockUserGraph {
     public static void setUserComponentProvider(Object provider) {
         if (provider == null) return;
         if (userComponentProvider != provider) {
-            // A new provider instance means cached per-user transports/graphs may
-            // belong to a replaced component tree; drop them instead of pinning.
+            // Clears cached transports on provider change.
             clearCache();
         }
         userComponentProvider = provider;
@@ -108,10 +103,7 @@ public final class StockUserGraph {
         }
     }
 
-    /**
-     * Resolves an OkHttp Call.Factory directly from a host UserComponent (including uid 0).
-     * Used as a fallback by StockLoginAuth without needing any UI Activity.
-     */
+    /** Resolves an OkHttp Call.Factory from a host UserComponent. */
     static Object resolveCallFactoryFromComponent(Object userComponent) {
         if (userComponent == null) return null;
         try {
@@ -134,10 +126,7 @@ public final class StockUserGraph {
         XCHAT_GRAPH_CACHE.clear();
     }
 
-    /**
-     * Deterministically resolves the per-user XChat (dmv2) ObjectGraph (e.g. com.x.dms.di.p)
-     * directly from UserComponentProvider.d(new UserId(userId)) without passive constructor hooks.
-     */
+    /** Resolves the per-user XChat ObjectGraph. */
     public static Object resolveXChatGraph(long userId) {
         if (userId <= 0L) return null;
         Object provider = userComponentProvider;
@@ -154,7 +143,7 @@ public final class StockUserGraph {
         Object best = null;
         int bestFields = 0;
         try {
-            // Pass 1: already-initialized Metro providers or direct fields on z3.
+            // Direct fields and Metro providers on the component.
             for (Field f : z3.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 f.setAccessible(true);
@@ -169,7 +158,7 @@ public final class StockUserGraph {
                     }
                 }
             }
-            // Pass 2: lazily invoke only com.x.dm.di.* / com.x.dms.di.* Metro providers on z3.
+            // Invoke XChat Metro providers on the component.
             if (best == null) {
                 for (Field f : z3.getClass().getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers())) continue;
@@ -199,10 +188,7 @@ public final class StockUserGraph {
         return best;
     }
 
-    /**
-     * Resolves an already-initialized singleton of {@code className} from the active user's
-     * component graph without triggering unrelated lazy factories.
-     */
+    /** Resolves an initialized singleton from the active user's graph. */
     public static Object resolveUserObjectByClass(long userId, String className) {
         if (userId <= 0L || className == null || className.isEmpty()) return null;
         Object provider = userComponentProvider;
@@ -279,10 +265,7 @@ public final class StockUserGraph {
         return false;
     }
 
-    /**
-     * Deterministically resolves the signed HTTP transport bound to the exact userId.
-     * Never falls back to another user's transport.
-     */
+    /** Resolves the signed HTTP transport for userId. */
     public static UserTransport resolveTransport(long userId) {
         if (userId <= 0L) return null;
         Object provider = userComponentProvider;
@@ -308,9 +291,7 @@ public final class StockUserGraph {
             transport = extractTransportFromGraphqlRepo(userId, graphqlRepo);
         }
         if (transport == null) {
-            // Pass 2: cold/freshly switched UserComponent may not have warmed up GraphqlRepo yet.
-            // Locate the scoped Metro provider whose factory holds z3's eager com.apollo.j field
-            // and invoke it to obtain the Apollo network transport wrapper directly.
+            // Resolve scoped Apollo transport provider.
             Object apolloWrapper = resolveApolloWrapperFromComponent(z3);
             if (apolloWrapper != null) {
                 transport = extractTransportFromApolloWrapper(userId, apolloWrapper);
@@ -329,10 +310,7 @@ public final class StockUserGraph {
         return transport;
     }
 
-    /**
-     * Resolves (or creates) the host user component for a given user id. uid 0 is the
-     * logged-out component used by the native login network stack.
-     */
+    /** Resolves or creates the user component for userId. */
     public static Object resolveUserComponent(long uid) {
         Object provider = userComponentProvider;
         if (provider == null) return null;
@@ -341,7 +319,7 @@ public final class StockUserGraph {
 
     private static Object findOrCreateUserComponent(Object provider, long uid) {
         try {
-            // 1. Check existing ConcurrentHashMap<UserId, UserComponent>.
+            // 1. Check existing user component map.
             for (Field f : provider.getClass().getDeclaredFields()) {
                 if (!ConcurrentHashMap.class.isAssignableFrom(f.getType())) continue;
                 f.setAccessible(true);
@@ -353,7 +331,7 @@ public final class StockUserGraph {
                     if (isUserComponentValue(entry.getValue())) return entry.getValue();
                 }
             }
-            // 2. Deterministically invoke provider.getOrCreate(new UserId(uid)).
+            // 2. Invoke provider.getOrCreate(new UserId(uid)).
             for (Method m : provider.getClass().getDeclaredMethods()) {
                 if (Modifier.isStatic(m.getModifiers())) continue;
                 Class<?>[] params = m.getParameterTypes();
@@ -390,7 +368,7 @@ public final class StockUserGraph {
     private static Object resolveGraphqlRepoFromComponent(Object z3) {
         Class<?> targetCls = graphqlRepoClass;
         try {
-            // Pass 1: direct fields or initialized/uninitialized Metro providers on z3.
+            // Direct fields and Metro providers on the component.
             for (Field f : z3.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 f.setAccessible(true);
@@ -400,7 +378,7 @@ public final class StockUserGraph {
                 Object provided = readInitializedProvider(val);
                 if (provided != null && isGraphqlRepo(provided, targetCls)) return provided;
             }
-            // Pass 2: zero-arg getters returning GraphqlRepo or its interface.
+            // Zero-arg getters returning GraphqlRepo.
             for (Method m : z3.getClass().getDeclaredMethods()) {
                 if (Modifier.isStatic(m.getModifiers())) continue;
                 if (m.getParameterTypes().length != 0) continue;
@@ -427,7 +405,7 @@ public final class StockUserGraph {
 
     private static Object resolveApolloWrapperFromComponent(Object z3) {
         try {
-            // Collect eager com.apollo.* fields directly owned by the UserComponent (e.g. d4.E).
+            // Collect eager com.apollo.* fields.
             List<Object> eagerApolloFields = new ArrayList<>();
             for (Field f : z3.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
@@ -487,7 +465,7 @@ public final class StockUserGraph {
 
     private static UserTransport extractTransportFromGraphqlRepo(long userId, Object graphqlRepo) {
         try {
-            // Step 1: GraphqlRepo -> com.apollo.g (wrapper holding HttpNetworkTransport).
+            // Step 1: GraphqlRepo -> com.apollo.g.
             Object apolloWrapper = findFieldByPackagePrefix(graphqlRepo, "com.apollo.");
             if (apolloWrapper == null) {
                 Log.w(TAG, "No com.apollo.* field on " + graphqlRepo.getClass().getName());
@@ -502,13 +480,13 @@ public final class StockUserGraph {
 
     private static UserTransport extractTransportFromApolloWrapper(long userId, Object apolloWrapper) {
         try {
-            // Step 2: com.apollo.g -> HttpNetworkTransport (com.apollographql.apollo.network.*).
+            // Step 2: com.apollo.g -> HttpNetworkTransport.
             Object httpTransport = findFieldByPackagePrefix(apolloWrapper, "com.apollographql.apollo.network.");
             if (httpTransport == null) {
                 Log.w(TAG, "No Apollo network transport field on " + apolloWrapper.getClass().getName());
                 return null;
             }
-            // Step 3: From HttpNetworkTransport extract HttpEngine, RequestComposer, and HttpInterceptors.
+            // Step 3: Extract HttpEngine, RequestComposer, and interceptors.
             Object httpEngine = null;
             Object requestComposer = null;
             int apolloHttpInterceptorCount = 0;
@@ -650,7 +628,7 @@ public final class StockUserGraph {
             return null;
         }
         try {
-            // Respect Metro's isInitialized() when present (e.g. dev.zacsweers.metro.internal.e).
+            // Check Metro isInitialized() when available.
             try {
                 Method isInit = provider.getClass().getMethod("isInitialized");
                 if (isInit.getReturnType() == boolean.class) {
@@ -661,14 +639,14 @@ public final class StockUserGraph {
                 }
             } catch (NoSuchMethodException ignored) {
             }
-            // Read cached instance field without forcing unrelated heavy providers to initialize.
+            // Read cached field without initializing other providers.
             for (Field f : provider.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 if (f.getType() != Object.class) continue;
                 f.setAccessible(true);
                 Object val = f.get(provider);
                 if (val == null) continue;
-                // Metro's uninitialized sentinel (dev.zacsweers.metro.internal.c.a) is a plain Object.
+                // Metro uninitialized sentinel.
                 if (val.getClass() == Object.class) continue;
                 String vn = val.getClass().getName();
                 if (vn.contains("UNINITIALIZED") || vn.endsWith("$a")) continue;

@@ -13,6 +13,7 @@ import android.view.inputmethod.InputMethodManager;
 import dev.jason.gboardpatches.extension.autofill.GboardAutofillRuntime;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardCircleToSearchEnterRuntime;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardWhatsAppEnterRuntime;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntime;
 import dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsRuntime;
 
 import java.lang.ref.WeakReference;
@@ -41,6 +42,7 @@ public final class GboardManualIncognitoRuntime {
     public static void onInputStarting(Object inputMethodService, EditorInfo editorInfo) {
         GboardWhatsAppEnterRuntime.apply(inputMethodService, editorInfo);
         GboardCircleToSearchEnterRuntime.apply(inputMethodService, editorInfo);
+        GboardTextShortcutsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         GboardTypingStatsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         GboardAutofillRuntime.onInputSessionStarted(inputMethodService);
         STOCK_SESSION_RESTART_PENDING.set(false);
@@ -50,6 +52,7 @@ public final class GboardManualIncognitoRuntime {
     public static void onInputViewStarting(Object inputMethodService, EditorInfo editorInfo) {
         GboardWhatsAppEnterRuntime.apply(inputMethodService, editorInfo);
         GboardCircleToSearchEnterRuntime.apply(inputMethodService, editorInfo);
+        GboardTextShortcutsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         GboardTypingStatsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         GboardAutofillRuntime.onInputSessionStarted(inputMethodService);
         maybeRestartStockInputSession(inputMethodService, editorInfo);

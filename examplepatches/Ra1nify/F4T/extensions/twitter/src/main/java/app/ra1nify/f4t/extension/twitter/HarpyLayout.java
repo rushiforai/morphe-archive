@@ -7,20 +7,7 @@ import android.os.Build;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
 
-/**
- * Window-size/layout-mode resolver for the Harpy shell and pages.
- *
- * Modes:
- *   auto   - tablet when the current window is at least 600x480dp (phone landscape
- *            and narrow split-screen windows stay mobile).
- *   mobile - force the phone shell (single column + capsule navigation).
- *   tablet - force tablet shell when width >= 600dp; safely falls back to mobile
- *            on narrower windows so forced tablet mode never overflows a phone.
- *
- * Layout always uses the current window configuration, never view/decor heights, so
- * the soft keyboard (IME) resizing the content area cannot collapse two-pane layouts
- * or flip the shell mode. When IME is visible the caller keeps the pre-IME height.
- */
+/** Window size and layout mode resolver. */
 final class HarpyLayout {
 
     static final String MODE_AUTO = "auto";
@@ -94,11 +81,7 @@ final class HarpyLayout {
         return fromSize(prefMode, widthDp, heightDp, detectMultiWindow(context));
     }
 
-    /**
-     * Resolve against an incoming Configuration. If IME is visible and only the
-     * height shrank (same width), keep the previous stable height so keyboards never
-     * drop the shell/two-pane below the height threshold.
-     */
+    /** Resolves layout against a configuration, preserving height during IME resize. */
     static HarpyLayout resolveStable(Context context, String prefMode, Configuration config,
                                      HarpyLayout previous, boolean imeVisible) {
         int widthDp = config != null ? config.screenWidthDp : 0;
@@ -126,8 +109,7 @@ final class HarpyLayout {
         if (MODE_MOBILE.equals(mode)) {
             tablet = false;
         } else if (MODE_TABLET.equals(mode)) {
-            // Height guard is relaxed for the shell; two-pane panels still check
-            // height >= 480dp themselves.
+            // Shell height check; two-pane panels check height separately.
             tablet = safeWidth >= TABLET_MIN_WIDTH_DP;
         } else {
             tablet = safeWidth >= TABLET_MIN_WIDTH_DP
@@ -157,12 +139,7 @@ final class HarpyLayout {
                 sidebarDp, contentMaxDp);
     }
 
-    /**
-     * Framework-only fold/window posture heuristic (no androidx.window / WindowInsets):
-     * - BOOK: portrait or near-square unfolded/tablet window (e.g. inner foldable display)
-     * - TABLETOP: short wide window where vertical space is limited (half-folded/stand)
-     * - SPLIT: window noticeably smaller than the maximum window (split-screen/freeform)
-     */
+    /** Classifies window posture: book, tabletop, split, or flat. */
     private static int resolvePosture(boolean tablet, int widthDp, int heightDp,
                                       boolean multiWindow) {
         int posture = POSTURE_STANDARD;
@@ -226,8 +203,7 @@ final class HarpyLayout {
     /** Wide tier can host the optional right-hand info/trends column. */
     boolean canUseSideColumn() {
         if (!tablet || tier != TIER_WIDE || heightDp < TABLET_MIN_HEIGHT_DP) return false;
-        // Hide the side column in short wide/tabletop/split windows; it would leave
-        // too little vertical room and competes with split content.
+        // Hide side column in short windows.
         return !(heightDp < 600 && widthDp > 0 && widthDp >= heightDp * 1.5f);
     }
 
@@ -245,7 +221,7 @@ final class HarpyLayout {
         }
     }
 
-    /** Two-pane panels additionally require enough height to avoid cramped splits. */
+    /** Minimum height for two-pane panels. */
     boolean canUseTwoPane() {
         return tablet && tier >= TIER_EXPANDED && heightDp >= TABLET_MIN_HEIGHT_DP;
     }
@@ -292,11 +268,7 @@ final class HarpyLayout {
         return 0;
     }
 
-    /**
-     * Approximate width of a single full-width content page after the sidebar and
-     * centered max-width constraint. Used by pages that need a container-ish width
-     * before Android has measured their views.
-     */
+    /** Returns the estimated content column width. */
     int resolvedPageContentWidthPx(Context context) {
         int window = resolvedWindowWidthPx(context);
         if (window <= 0) return 0;

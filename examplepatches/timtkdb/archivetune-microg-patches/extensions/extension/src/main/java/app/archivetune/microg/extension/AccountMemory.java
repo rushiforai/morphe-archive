@@ -25,6 +25,7 @@ public final class AccountMemory {
     private static volatile String cachedIdentity;
     private static volatile boolean identityLoaded;
     private static volatile long restoreUntil;
+    private static volatile boolean brandMessageDue;
 
     private AccountMemory() {
     }
@@ -50,6 +51,7 @@ public final class AccountMemory {
     /** Called when an automatic re-login starts. */
     static void beginRestoreWindow() {
         restoreUntil = SystemClock.elapsedRealtime() + RESTORE_WINDOW_MS;
+        brandMessageDue = true;
     }
 
     /**
@@ -70,6 +72,10 @@ public final class AccountMemory {
                 String last = lastIdentity();
                 if (shouldRestore(last, value)) {
                     Log.i(MicroGAuth.TAG, "kept the brand account after automatic re-login");
+                    if (brandMessageDue) {
+                        brandMessageDue = false; // the app asks several times during one login
+                        StatusMessages.show(StatusMessages.BRAND_KEPT);
+                    }
                     return last;
                 }
             }
@@ -126,11 +132,19 @@ public final class AccountMemory {
     }
 
     @SuppressWarnings({"PrivateApi", "DiscouragedPrivateApi"})
-    private static SharedPreferences prefs() {
+    static Context appContext() {
         try {
-            Application app = (Application) Class.forName("android.app.ActivityThread")
+            return (Application) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication")
                     .invoke(null);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static SharedPreferences prefs() {
+        try {
+            Context app = appContext();
             return app == null ? null : app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         } catch (Throwable t) {
             return null;

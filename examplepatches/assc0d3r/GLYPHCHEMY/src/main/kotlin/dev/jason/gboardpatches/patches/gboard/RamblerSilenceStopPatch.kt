@@ -38,6 +38,7 @@ private const val AUDIO_RUNTIME = "Ldev/jason/gboardpatches/extension/rambler/Gb
 private const val AUDIO_RECORD = "Landroid/media/AudioRecord;"
 private val supportedAudioReadDescriptors = setOf(
     "([BII)I",
+    "([SII)I",
     "(Ljava/nio/ByteBuffer;II)I",
     "(Ljava/nio/ByteBuffer;I)I",
 )

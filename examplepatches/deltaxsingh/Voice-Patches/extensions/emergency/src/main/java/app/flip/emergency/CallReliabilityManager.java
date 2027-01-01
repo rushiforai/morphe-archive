@@ -1,18 +1,23 @@
 package app.flip.emergency;
 
+import android.Manifest;
+import android.app.AppOpsManager;
 import android.app.NotificationManager;
 import android.content.ContentProviderClient;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PermissionInfo;
 import android.os.Build;
 import android.os.PowerManager;
+import android.os.Process;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,6 +30,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *    full-screen intent, and exact-alarm exemptions for both Patched Voice and Morphe MicroG 8.
  *  - On Xiaomi HyperOS devices, also maintains appops 10008 (autostart) / 10021 (bg popup),
  *    MILLET_NO_RESTRICT_APP, com.miui.game.allowlist, and aurogon_enable (broadcastctrl).
+ *  - Audits and grants all declared runtime permissions (fixing partial PHONE-group grants).
  *  - Automatically cleans up leftover v1.0.15/16 Stock Voice mutes and NotificationListener.
  *  - Manages a zero-polling UID-2000 Shizuku Native Watchdog that only revives genuinely
  *    force-stopped Patched Voice or dead/stopped Morphe MicroG 8 :persistent push processes.
@@ -39,6 +45,52 @@ public final class CallReliabilityManager {
     public static final String MICROG_RELEASES_URL =
             "https://github.com/MorpheApp/morphe-microg/releases/latest";
 
+    private static final String PERM_READ_PHONE_NUMBERS = "android.permission.READ_PHONE_NUMBERS";
+    private static final String PERM_ANSWER_PHONE_CALLS = "android.permission.ANSWER_PHONE_CALLS";
+    private static final String PERM_POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS";
+    private static final String PERM_BLUETOOTH_CONNECT = "android.permission.BLUETOOTH_CONNECT";
+    private static final String PERM_SHIZUKU_API_V23 = "moe.shizuku.manager.permission.API_V23";
+
+    private static final String[] PHONE_GROUP_PERMISSIONS = {
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.READ_PHONE_STATE,
+            PERM_READ_PHONE_NUMBERS,
+            PERM_ANSWER_PHONE_CALLS,
+    };
+
+    private static final String[] CRITICAL_CALL_PERMISSIONS = {
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.READ_PHONE_STATE,
+            PERM_READ_PHONE_NUMBERS,
+            PERM_POST_NOTIFICATIONS,
+    };
+
+    @SuppressWarnings("deprecation")
+    private static final String[] PREFERRED_ORDER_EXTRAS = {
+            Manifest.permission.PROCESS_OUTGOING_CALLS,
+            PERM_BLUETOOTH_CONNECT,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.WRITE_CONTACTS,
+            Manifest.permission.GET_ACCOUNTS,
+            Manifest.permission.CAMERA,
+    };
+
+    @SuppressWarnings("deprecation")
+    private static final String[] FALLBACK_RUNTIME_PERMISSIONS = {
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.READ_PHONE_STATE,
+            PERM_READ_PHONE_NUMBERS,
+            PERM_POST_NOTIFICATIONS,
+            Manifest.permission.PROCESS_OUTGOING_CALLS,
+            PERM_BLUETOOTH_CONNECT,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.WRITE_CONTACTS,
+            Manifest.permission.GET_ACCOUNTS,
+            Manifest.permission.CAMERA,
+    };
+
     private static final int MIN_MICROG_MAJOR = 8;
     private static final int MIN_MICROG_MINOR = 0;
     private static final int MIN_MICROG_PATCH = 2;
@@ -49,11 +101,16 @@ public final class CallReliabilityManager {
     private static final String BROADCAST_CTRL_PREFIX = "broadcastctrl:";
     private static final String LEGACY_RELAY_LISTENER_CLASS = "app.flip.emergency.StockVoiceRelayService";
 
+    private static final String WATCHDOG_SCRIPT_VERSION = "4";
+    private static final String WATCHDOG_VERSION_MARKER = "MORPHE_NWD_VER=" + WATCHDOG_SCRIPT_VERSION;
     private static final long CMD_TIMEOUT_MS = 10_000L;
     private static final long DRIFT_CHECK_COOLDOWN_MS = 5L * 60L * 1000L;
+    private static final long WATCHDOG_ENSURE_COOLDOWN_MS = 60_000L;
 
     private static final Object INIT_LOCK = new Object();
+    private static final Object WATCHDOG_LOCK = new Object();
     private static final AtomicLong LAST_DRIFT_CHECK_MS = new AtomicLong(0L);
+    private static final AtomicLong LAST_WATCHDOG_ENSURE_MS = new AtomicLong(0L);
     private static final AtomicBoolean DRIFT_CHECK_IN_FLIGHT = new AtomicBoolean(false);
 
     private static volatile Context appContext;
@@ -114,6 +171,9 @@ public final class CallReliabilityManager {
         init(context);
         Context app = appContext;
         if (app == null) return;
+        if (PatchSettings.isNativeWatchdogEnabled(app)) {
+            ensureWatchdogIfEnabledAsync(app, false);
+        }
         if (!PatchSettings.isReliabilitySetupApplied(app)
                 || !PatchSettings.isReliabilityAutoReapplyEnabled(app)) {
             return;
@@ -549,12 +609,412 @@ public final class CallReliabilityManager {
 
     // endregion
 
+    // region Runtime permission audit & Shizuku Grant All.
+
+    public static final class PermissionAudit {
+        public final List<String> declaredRuntime;
+        public final List<String> missingRuntime;
+        public final List<String> missingCallCore;
+        public final List<String> missingCriticalCall;
+        public final int phoneGroupTotal;
+        public final int phoneGroupGranted;
+        public final List<String> missingPhoneGroup;
+        public final List<String> restrictedAppOps;
+        final List<String> restrictedAppOpNames;
+        public final String recordAudioAppOp;
+
+        PermissionAudit(
+                List<String> declaredRuntime,
+                List<String> missingRuntime,
+                List<String> missingCallCore,
+                List<String> missingCriticalCall,
+                int phoneGroupTotal,
+                int phoneGroupGranted,
+                List<String> missingPhoneGroup,
+                List<String> restrictedAppOps,
+                List<String> restrictedAppOpNames,
+                String recordAudioAppOp) {
+            this.declaredRuntime = declaredRuntime;
+            this.missingRuntime = missingRuntime;
+            this.missingCallCore = missingCallCore;
+            this.missingCriticalCall = missingCriticalCall;
+            this.phoneGroupTotal = phoneGroupTotal;
+            this.phoneGroupGranted = phoneGroupGranted;
+            this.missingPhoneGroup = missingPhoneGroup;
+            this.restrictedAppOps = restrictedAppOps;
+            this.restrictedAppOpNames = restrictedAppOpNames;
+            this.recordAudioAppOp = recordAudioAppOp;
+        }
+    }
+
+    public static String shortPermName(String perm) {
+        if (perm == null) return "";
+        String prefix = "android.permission.";
+        return perm.startsWith(prefix) ? perm.substring(prefix.length()) : perm;
+    }
+
+    private static List<String> shortPermNames(List<String> perms) {
+        List<String> out = new ArrayList<>(perms.size());
+        for (String p : perms) {
+            out.add(shortPermName(p));
+        }
+        return out;
+    }
+
+    private static boolean isSupportedOnCurrentSdk(String perm) {
+        if (perm == null || perm.isEmpty()) return false;
+        if (PERM_SHIZUKU_API_V23.equals(perm)) return false;
+        if (PERM_POST_NOTIFICATIONS.equals(perm) && Build.VERSION.SDK_INT < 33) return false;
+        if (PERM_BLUETOOTH_CONNECT.equals(perm) && Build.VERSION.SDK_INT < 31) return false;
+        if ((PERM_READ_PHONE_NUMBERS.equals(perm) || PERM_ANSWER_PHONE_CALLS.equals(perm))
+                && Build.VERSION.SDK_INT < 26) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && (Manifest.permission.READ_EXTERNAL_STORAGE.equals(perm)
+                || Manifest.permission.WRITE_EXTERNAL_STORAGE.equals(perm))) {
+            return false;
+        }
+        return true;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static boolean isDangerousPermission(PackageManager pm, String perm) {
+        try {
+            PermissionInfo info = pm.getPermissionInfo(perm, 0);
+            if (info == null) return false;
+            int base = Build.VERSION.SDK_INT >= 28
+                    ? info.getProtection()
+                    : (info.protectionLevel & PermissionInfo.PROTECTION_MASK_BASE);
+            return base == PermissionInfo.PROTECTION_DANGEROUS;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isPermissionGranted(Context ctx, String perm) {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        try {
+            return ctx.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    public static List<String> getDeclaredRuntimePermissions(Context context, boolean includeOptional) {
+        List<String> result = new ArrayList<>();
+        if (context == null) return result;
+        Context ctx = appOrSelf(context);
+        String selfPkg = ctx.getPackageName();
+        PackageManager pm = ctx.getPackageManager();
+        LinkedHashSet<String> rawDangerous = new LinkedHashSet<>();
+        boolean loadedFromManifest = false;
+
+        try {
+            PackageInfo pi = Build.VERSION.SDK_INT >= 33
+                    ? pm.getPackageInfo(selfPkg, PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS))
+                    : pm.getPackageInfo(selfPkg, PackageManager.GET_PERMISSIONS);
+            if (pi != null && pi.requestedPermissions != null) {
+                loadedFromManifest = true;
+                for (String perm : pi.requestedPermissions) {
+                    if (!isSupportedOnCurrentSdk(perm)) continue;
+                    if (!includeOptional && Manifest.permission.CAMERA.equals(perm)) continue;
+                    if (isDangerousPermission(pm, perm)) {
+                        rawDangerous.add(perm);
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed reading declared runtime permissions: " + t.getMessage());
+        }
+
+        if (!loadedFromManifest) {
+            for (String perm : FALLBACK_RUNTIME_PERMISSIONS) {
+                if (!isSupportedOnCurrentSdk(perm)) continue;
+                if (!includeOptional && Manifest.permission.CAMERA.equals(perm)) continue;
+                rawDangerous.add(perm);
+            }
+        }
+
+        LinkedHashSet<String> ordered = new LinkedHashSet<>();
+        for (String perm : CRITICAL_CALL_PERMISSIONS) {
+            if (rawDangerous.contains(perm)) ordered.add(perm);
+        }
+        for (String perm : PREFERRED_ORDER_EXTRAS) {
+            if (rawDangerous.contains(perm)) ordered.add(perm);
+        }
+        for (String perm : rawDangerous) {
+            ordered.add(perm);
+        }
+        result.addAll(ordered);
+        return result;
+    }
+
+    @SuppressWarnings("deprecation")
+    public static List<String> getDeclaredPhoneGroupPermissions(Context context) {
+        List<String> result = new ArrayList<>();
+        if (context == null) return result;
+        Context ctx = appOrSelf(context);
+        String selfPkg = ctx.getPackageName();
+        PackageManager pm = ctx.getPackageManager();
+        Set<String> requested = null;
+        try {
+            PackageInfo pi = Build.VERSION.SDK_INT >= 33
+                    ? pm.getPackageInfo(selfPkg, PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS))
+                    : pm.getPackageInfo(selfPkg, PackageManager.GET_PERMISSIONS);
+            if (pi != null && pi.requestedPermissions != null) {
+                requested = new LinkedHashSet<>(Arrays.asList(pi.requestedPermissions));
+            }
+        } catch (Throwable ignored) {
+        }
+
+        if (requested != null) {
+            for (String perm : PHONE_GROUP_PERMISSIONS) {
+                if (isSupportedOnCurrentSdk(perm) && requested.contains(perm)) {
+                    result.add(perm);
+                }
+            }
+        } else {
+            result.add(Manifest.permission.CALL_PHONE);
+            result.add(Manifest.permission.READ_PHONE_STATE);
+            if (Build.VERSION.SDK_INT >= 26) {
+                result.add(PERM_READ_PHONE_NUMBERS);
+            }
+        }
+        return result;
+    }
+
+    public static List<String> getMissingPhoneGroupPermissions(Context context) {
+        List<String> missing = new ArrayList<>();
+        if (context == null || Build.VERSION.SDK_INT < 23) return missing;
+        Context ctx = appOrSelf(context);
+        for (String perm : getDeclaredPhoneGroupPermissions(ctx)) {
+            if (!isPermissionGranted(ctx, perm)) {
+                missing.add(perm);
+            }
+        }
+        return missing;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static int checkAppOpMode(Context ctx, AppOpsManager aom, String op) {
+        if (aom == null || op == null || op.isEmpty() || Build.VERSION.SDK_INT < 23) {
+            return -1;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                return aom.unsafeCheckOpRawNoThrow(op, Process.myUid(), ctx.getPackageName());
+            }
+            return aom.checkOpNoThrow(op, Process.myUid(), ctx.getPackageName());
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
+    private static String appOpModeLabel(int mode) {
+        if (mode == AppOpsManager.MODE_ALLOWED) return "allowed";
+        if (mode == AppOpsManager.MODE_IGNORED) return "ignored";
+        if (mode == AppOpsManager.MODE_ERRORED) return "errored";
+        if (mode == AppOpsManager.MODE_DEFAULT) return "default";
+        if (Build.VERSION.SDK_INT >= 29 && mode == AppOpsManager.MODE_FOREGROUND) return "foreground";
+        if (mode < 0) return "unknown";
+        return "mode=" + mode;
+    }
+
+    public static PermissionAudit auditPermissions(Context context) {
+        if (context == null) {
+            return new PermissionAudit(
+                    new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+                    0, 0, new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), "unknown");
+        }
+        Context ctx = appOrSelf(context);
+        List<String> declaredAll = getDeclaredRuntimePermissions(ctx, true);
+        List<String> callCore = getDeclaredRuntimePermissions(ctx, false);
+        Set<String> callCoreSet = new LinkedHashSet<>(callCore);
+        Set<String> criticalSet = new LinkedHashSet<>(Arrays.asList(CRITICAL_CALL_PERMISSIONS));
+
+        List<String> missingAll = new ArrayList<>();
+        List<String> missingCore = new ArrayList<>();
+        List<String> missingCritical = new ArrayList<>();
+        for (String perm : declaredAll) {
+            if (!isPermissionGranted(ctx, perm)) {
+                missingAll.add(perm);
+                if (callCoreSet.contains(perm)) missingCore.add(perm);
+                if (criticalSet.contains(perm)) missingCritical.add(perm);
+            }
+        }
+
+        List<String> phonePerms = getDeclaredPhoneGroupPermissions(ctx);
+        List<String> missingPhone = new ArrayList<>();
+        int phoneGranted = 0;
+        for (String perm : phonePerms) {
+            if (isPermissionGranted(ctx, perm)) {
+                phoneGranted++;
+            } else {
+                missingPhone.add(perm);
+            }
+        }
+
+        List<String> restrictedOps = new ArrayList<>();
+        List<String> restrictedOpNames = new ArrayList<>();
+        String recAudioOpLabel = "unknown";
+        if (Build.VERSION.SDK_INT >= 23) {
+            AppOpsManager aom = null;
+            try {
+                aom = (AppOpsManager) ctx.getSystemService(Context.APP_OPS_SERVICE);
+            } catch (Throwable ignored) {
+            }
+            if (aom != null) {
+                String recOp = AppOpsManager.permissionToOp(Manifest.permission.RECORD_AUDIO);
+                recAudioOpLabel = appOpModeLabel(checkAppOpMode(ctx, aom, recOp));
+                for (String perm : callCore) {
+                    if (!isPermissionGranted(ctx, perm)) continue;
+                    String op = AppOpsManager.permissionToOp(perm);
+                    if (op == null || op.isEmpty()) continue;
+                    int mode = checkAppOpMode(ctx, aom, op);
+                    // MODE_FOREGROUND is normal for "Allow only while using the app" (e.g. RECORD_AUDIO).
+                    if (mode == AppOpsManager.MODE_IGNORED || mode == AppOpsManager.MODE_ERRORED) {
+                        restrictedOps.add(shortPermName(perm) + " (" + appOpModeLabel(mode) + ")");
+                        restrictedOpNames.add(op);
+                    }
+                }
+            }
+        }
+
+        return new PermissionAudit(
+                declaredAll,
+                missingAll,
+                missingCore,
+                missingCritical,
+                phonePerms.size(),
+                phoneGranted,
+                missingPhone,
+                restrictedOps,
+                restrictedOpNames,
+                recAudioOpLabel);
+    }
+
+    /**
+     * Grants all declared runtime permissions to Patched Voice via Shizuku (UID 2000 pm grant),
+     * reapplies non-restricted call AppOps, best-effort clears any ignored/errored AppOps,
+     * and verifies each permission before and after via checkSelfPermission + AppOpsManager.
+     */
+    public static OpResult grantAllPermissionsViaShizuku(Context context, boolean includeOptional) {
+        if (context == null) return new OpResult(false, "Context unavailable");
+        Context ctx = appOrSelf(context);
+        if (!ShizukuBridge.isRunning(ctx)) {
+            return new OpResult(false, "Shizuku is not running. Start Shizuku first.");
+        }
+        if (!ShizukuBridge.isAuthorized(ctx)) {
+            return new OpResult(false, "Shizuku is not authorized. Grant permission first.");
+        }
+
+        String selfPkg = sanitizePackage(ctx.getPackageName());
+        boolean xiaomi = PatchSettings.isXiaomiDevice();
+        PermissionAudit before = auditPermissions(ctx);
+        List<String> targets = getDeclaredRuntimePermissions(ctx, includeOptional);
+
+        Set<String> beforeMissingSet = new LinkedHashSet<>(before.missingRuntime);
+        StringBuilder sb = new StringBuilder();
+        for (String perm : targets) {
+            String safePerm = sanitizePermission(perm);
+            if (safePerm.isEmpty()) continue;
+            sb.append("out=$(pm grant --user 0 ").append(shellQuote(selfPkg)).append(' ')
+                    .append(shellQuote(safePerm)).append(" 2>&1) || ")
+                    .append("out=$(pm grant ").append(shellQuote(selfPkg)).append(' ')
+                    .append(shellQuote(safePerm)).append(" 2>&1) || ")
+                    .append("echo ").append(shellQuote("ERR:" + safePerm + ":")).append("\"$out\"; ");
+        }
+
+        sb.append("cmd appops set ").append(selfPkg).append(" USE_FULL_SCREEN_INTENT allow 2>/dev/null; ");
+        sb.append("cmd appops set ").append(selfPkg).append(" WAKE_LOCK allow 2>/dev/null; ");
+        sb.append("cmd appops set ").append(selfPkg).append(" START_FOREGROUND allow 2>/dev/null; ");
+        sb.append("cmd appops set ").append(selfPkg).append(" AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore 2>/dev/null; ");
+        if (xiaomi) {
+            sb.append("cmd appops set ").append(selfPkg).append(" 10008 allow 2>/dev/null; ");
+            sb.append("cmd appops set ").append(selfPkg).append(" 10021 allow 2>/dev/null; ");
+        }
+        for (String op : before.restrictedAppOpNames) {
+            String safeOp = sanitizeOpName(op);
+            if (!safeOp.isEmpty()) {
+                sb.append("cmd appops set ").append(shellQuote(selfPkg)).append(' ')
+                        .append(shellQuote(safeOp)).append(" allow 2>/dev/null; ");
+            }
+        }
+        sb.append("true");
+
+        ShizukuBridge.ExecResult res = ShizukuBridge.exec(ctx, new String[]{"sh", "-c", sb.toString()}, CMD_TIMEOUT_MS);
+        String rawOut = res.output == null ? "" : res.output.trim();
+
+        PermissionAudit after = auditPermissions(ctx);
+        List<String> newlyGranted = new ArrayList<>();
+        List<String> stillMissing = new ArrayList<>();
+        for (String perm : targets) {
+            boolean grantedAfter = isPermissionGranted(ctx, perm);
+            if (!grantedAfter) {
+                stillMissing.add(perm);
+            } else if (beforeMissingSet.contains(perm)) {
+                newlyGranted.add(perm);
+            }
+        }
+
+        Log.w(TAG, "GrantAll audit: beforeMissing=" + joinStrings(shortPermNames(before.missingRuntime), ",")
+                + " newlyGranted=" + joinStrings(shortPermNames(newlyGranted), ",")
+                + " stillMissing=" + joinStrings(shortPermNames(stillMissing), ",")
+                + " recAudioOp=" + after.recordAudioAppOp
+                + " restrictedAppOps=" + joinStrings(after.restrictedAppOps, ",")
+                + (rawOut.isEmpty() ? "" : " errors=" + rawOut));
+
+        if (stillMissing.isEmpty() && after.restrictedAppOps.isEmpty()) {
+            String msg;
+            if (newlyGranted.isEmpty()) {
+                msg = "All " + targets.size() + " permissions already granted and verified"
+                        + " (mic AppOp: " + after.recordAudioAppOp + ")";
+            } else {
+                msg = "Granted " + newlyGranted.size() + " permission(s): "
+                        + joinStrings(shortPermNames(newlyGranted), ", ")
+                        + " (all " + targets.size() + " verified)";
+            }
+            record(ctx, msg);
+            return new OpResult(true, msg);
+        }
+
+        if (!stillMissing.isEmpty()) {
+            StringBuilder err = new StringBuilder();
+            if (!newlyGranted.isEmpty()) {
+                err.append("Granted ").append(newlyGranted.size()).append(", still missing: ");
+            } else {
+                err.append("Still missing permissions: ");
+            }
+            err.append(joinStrings(shortPermNames(stillMissing), ", "));
+            boolean secEx = rawOut.contains("SecurityException") || rawOut.contains("GRANT_RUNTIME_PERMISSIONS");
+            if (xiaomi) {
+                err.append(". On Xiaomi/HyperOS, enable Developer options \u2192 USB debugging (Security settings) for Shizuku pm grant, or tap 'Request via Android'.");
+            } else if (secEx) {
+                err.append(". Shell pm grant was blocked by the OS; tap 'Request via Android'.");
+            }
+            String finalMsg = err.toString();
+            record(ctx, finalMsg);
+            return new OpResult(false, finalMsg);
+        }
+
+        String opMsg = "Permissions granted, but OS AppOps still restricts: "
+                + joinStrings(after.restrictedAppOps, ", ")
+                + ". Check App Info \u2192 Permissions / Other permissions.";
+        record(ctx, opMsg);
+        return new OpResult(false, opMsg);
+    }
+
+    // endregion
+
     // region One-tap setup, full revert & legacy v1.0.11 cleanup.
 
     /**
      * Applies full Android/Samsung/HyperOS call-readiness exemptions to both Patched Voice and
-     * Morphe MicroG 8, reverts leftover v1.0.15/16 Stock Voice mutes/listener, pokes MicroG 8's
-     * exported TriggerReceiver once, and optionally starts the Native-Only Shizuku Watchdog.
+     * Morphe MicroG 8, grants Patched Voice's core call runtime permissions, reverts leftover
+     * v1.0.15/16 Stock Voice mutes/listener, pokes MicroG 8's exported TriggerReceiver once,
+     * and optionally starts the Native-Only Shizuku Watchdog.
      */
     public static OpResult applyReliabilitySetupViaShizuku(Context context, boolean enableWatchdog) {
         if (context == null) return new OpResult(false, "Context unavailable");
@@ -575,6 +1035,13 @@ public final class CallReliabilityManager {
 
         StringBuilder sb = new StringBuilder();
         appendCoreExemptions(sb, selfPkg, xiaomi);
+        for (String perm : getDeclaredRuntimePermissions(ctx, false)) {
+            String safePerm = sanitizePermission(perm);
+            if (safePerm.isEmpty()) continue;
+            sb.append("(pm grant --user 0 ").append(selfPkg).append(' ').append(safePerm)
+                    .append(" || pm grant ").append(selfPkg).append(' ').append(safePerm)
+                    .append(") >/dev/null 2>&1; ");
+        }
         if (gmsInstalled) {
             appendCoreExemptions(sb, gmsPkg, xiaomi);
         }
@@ -846,6 +1313,14 @@ public final class CallReliabilityManager {
         return "/data/local/tmp/morphe_native_watchdog_" + selfPkg + ".pid";
     }
 
+    private static String watchdogLogPath(String selfPkg) {
+        return "/data/local/tmp/morphe_native_watchdog_" + selfPkg + ".log";
+    }
+
+    private static String watchdogErrPath(String selfPkg) {
+        return "/data/local/tmp/morphe_native_watchdog_" + selfPkg + ".err";
+    }
+
     private static String legacyWatchdogScriptPath(String selfPkg) {
         return "/data/local/tmp/morphe_watchdog_" + selfPkg + ".sh";
     }
@@ -866,8 +1341,12 @@ public final class CallReliabilityManager {
         sb.append("fi\n");
     }
 
-    /** Returns the active UID-2000 native watchdog PID string if running, or null otherwise. */
-    public static String getWatchdogPidViaShizuku(Context context) {
+    private static String escapeRegexLiteral(String s) {
+        if (s == null || s.isEmpty()) return "";
+        return s.replace(".", "\\.");
+    }
+
+    private static String queryWatchdogPidViaShizuku(Context context, boolean requireCurrentVersion) {
         if (context == null) return null;
         Context ctx = appOrSelf(context);
         if (!ShizukuBridge.isRunning(ctx) || !ShizukuBridge.isAuthorized(ctx)) {
@@ -875,11 +1354,16 @@ public final class CallReliabilityManager {
         }
         String selfPkg = sanitizePackage(ctx.getPackageName());
         String pidFile = watchdogPidPath(selfPkg);
+        String scriptFile = watchdogScriptPath(selfPkg);
+        String verCheck = requireCurrentVersion
+                ? ("&& grep -q '" + WATCHDOG_VERSION_MARKER + "' '" + scriptFile + "' 2>/dev/null ")
+                : "";
         String cmd = "if [ -f '" + pidFile + "' ]; then "
                 + "p=$(cat '" + pidFile + "' 2>/dev/null); "
                 + "if [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null "
-                + "&& grep -q 'morphe_native_watchdog_" + selfPkg + "' \"/proc/$p/cmdline\" 2>/dev/null; then "
-                + "echo \"$p\"; fi; fi";
+                + "&& grep -q 'morphe_native_watchdog_" + selfPkg + "' \"/proc/$p/cmdline\" 2>/dev/null "
+                + verCheck
+                + "; then echo \"$p\"; fi; fi";
         ShizukuBridge.ExecResult res = ShizukuBridge.exec(ctx, new String[]{"sh", "-c", cmd}, 3_000L);
         if (res.exitCode == 0 && res.output != null) {
             String trimmed = res.output.trim();
@@ -897,6 +1381,39 @@ public final class CallReliabilityManager {
         return null;
     }
 
+    /** Returns the active UID-2000 native watchdog PID string if running (any version), or null otherwise. */
+    public static String getWatchdogPidViaShizuku(Context context) {
+        return queryWatchdogPidViaShizuku(context, false);
+    }
+
+    /** Returns the active UID-2000 native watchdog PID string only if it matches the current script version. */
+    public static String getCurrentWatchdogPidViaShizuku(Context context) {
+        return queryWatchdogPidViaShizuku(context, true);
+    }
+
+    /** Ensures the current version of the Native Watchdog is running when enabled, returning its PID or null. */
+    public static String ensureWatchdogRunningAndGetPidViaShizuku(Context context) {
+        if (context == null) return null;
+        Context ctx = appOrSelf(context);
+        if (!PatchSettings.isNativeWatchdogEnabled(ctx)
+                || !ShizukuBridge.isRunning(ctx)
+                || !ShizukuBridge.isAuthorized(ctx)) {
+            return null;
+        }
+        synchronized (WATCHDOG_LOCK) {
+            if (!PatchSettings.isNativeWatchdogEnabled(ctx)
+                    || !ShizukuBridge.isRunning(ctx)
+                    || !ShizukuBridge.isAuthorized(ctx)) {
+                return null;
+            }
+            String pid = getCurrentWatchdogPidViaShizuku(ctx);
+            if (pid != null) return pid;
+            OpResult res = startWatchdogViaShizuku(ctx);
+            if (!res.success) return null;
+            return getCurrentWatchdogPidViaShizuku(ctx);
+        }
+    }
+
     public static OpResult startWatchdogViaShizuku(Context context) {
         if (context == null) return new OpResult(false, "Context unavailable");
         Context ctx = appOrSelf(context);
@@ -907,118 +1424,263 @@ public final class CallReliabilityManager {
             return new OpResult(false, "Shizuku is not authorized. Grant permission first.");
         }
 
-        String selfPkg = sanitizePackage(ctx.getPackageName());
-        String gmsPkg = sanitizePackage(PatchSettings.getGmsPackage(ctx));
-        String scriptPath = watchdogScriptPath(selfPkg);
-        String pidPath = watchdogPidPath(selfPkg);
-        String legacyScriptPath = legacyWatchdogScriptPath(selfPkg);
-        String legacyPidPath = legacyWatchdogPidPath(selfPkg);
-        int isXiaomiFlag = PatchSettings.isXiaomiDevice() ? 1 : 0;
+        synchronized (WATCHDOG_LOCK) {
+            String selfPkg = sanitizePackage(ctx.getPackageName());
+            String gmsPkg = sanitizePackage(PatchSettings.getGmsPackage(ctx));
+            String matchRegex = gmsPkg.isEmpty()
+                    ? escapeRegexLiteral(selfPkg)
+                    : (escapeRegexLiteral(selfPkg) + "|" + escapeRegexLiteral(gmsPkg));
+            String scriptPath = watchdogScriptPath(selfPkg);
+            String pidPath = watchdogPidPath(selfPkg);
+            String logPath = watchdogLogPath(selfPkg);
+            String errPath = watchdogErrPath(selfPkg);
+            String legacyScriptPath = legacyWatchdogScriptPath(selfPkg);
+            String legacyPidPath = legacyWatchdogPidPath(selfPkg);
+            int isXiaomiFlag = PatchSettings.isXiaomiDevice() ? 1 : 0;
 
-        StringBuilder sb = new StringBuilder();
-        sb.append("SCRIPT='").append(scriptPath).append("'\n");
-        sb.append("PIDFILE='").append(pidPath).append("'\n");
-        sb.append("OLD_SCRIPT='").append(legacyScriptPath).append("'\n");
-        sb.append("OLD_PIDFILE='").append(legacyPidPath).append("'\n");
-        appendKillPidFile(sb, "\"$OLD_PIDFILE\"");
-        sb.append("rm -f \"$OLD_SCRIPT\"\n");
-        appendKillPidFile(sb, "\"$PIDFILE\"");
-        sb.append("sleep 0.2\n");
-        sb.append("cat > \"$SCRIPT\" <<'MORPHE_NWD_EOF'\n");
-        sb.append("#!/system/bin/sh\n");
-        sb.append("SELF_PKG='").append(selfPkg).append("'\n");
-        sb.append("GMS_PKG='").append(gmsPkg).append("'\n");
-        sb.append("IS_XIAOMI='").append(isXiaomiFlag).append("'\n");
-        sb.append("PIDFILE='").append(pidPath).append("'\n");
-        sb.append("LAST_SELF=0\n");
-        sb.append("LAST_GMS=0\n\n");
-        sb.append("trap 'trap \"\" TERM INT HUP; if [ \"$(cat \"$PIDFILE\" 2>/dev/null)\" = \"$$\" ]; then rm -f \"$PIDFILE\"; fi; kill 0 2>/dev/null; exit 0' TERM INT HUP\n");
-        sb.append("echo \"$$\" > \"$PIDFILE\"\n\n");
-        sb.append("unstop_pkg() {\n");
-        sb.append("  cmd package unstop --user 0 \"$1\" >/dev/null 2>&1 || cmd package unstop \"$1\" >/dev/null 2>&1\n");
-        sb.append("  if [ \"$IS_XIAOMI\" = \"1\" ]; then\n");
-        sb.append("    cmd appops set \"$1\" 10008 allow >/dev/null 2>&1\n");
-        sb.append("  fi\n");
-        sb.append("}\n\n");
-        sb.append("is_stopped() {\n");
-        sb.append("  (dumpsys -t 3 package \"$1\" 2>/dev/null || dumpsys package \"$1\" 2>/dev/null) | grep -q 'User 0:.*stopped=true'\n");
-        sb.append("}\n\n");
-        sb.append("while true; do\n");
-        sb.append("  logcat -b events -T 1 -s am_proc_died:I 2>/dev/null | while IFS= read -r line; do\n");
-        sb.append("    case \"$line\" in\n");
-        sb.append("      *am_proc_died*\"$SELF_PKG\"*)\n");
-        sb.append("        now=$(date +%s 2>/dev/null)\n");
-        sb.append("        [ -z \"$now\" ] && now=0\n");
-        sb.append("        if [ $((now - LAST_SELF)) -ge 10 ]; then\n");
-        sb.append("          LAST_SELF=$now\n");
-        sb.append("          (\n");
-        sb.append("            sleep 1\n");
-        sb.append("            if is_stopped \"$SELF_PKG\"; then\n");
-        sb.append("              unstop_pkg \"$SELF_PKG\"\n");
-        sb.append("              content call --uri \"content://${SELF_PKG}.shizuku\" --method ping >/dev/null 2>&1\n");
-        sb.append("            fi\n");
-        sb.append("          ) &\n");
-        sb.append("        fi\n");
-        sb.append("        ;;\n");
-        sb.append("      *am_proc_died*\"$GMS_PKG\"*)\n");
-        sb.append("        now=$(date +%s 2>/dev/null)\n");
-        sb.append("        [ -z \"$now\" ] && now=0\n");
-        sb.append("        if [ $((now - LAST_GMS)) -ge 15 ]; then\n");
-        sb.append("          LAST_GMS=$now\n");
-        sb.append("          (\n");
-        sb.append("            sleep 1\n");
-        sb.append("            if pm path \"$GMS_PKG\" >/dev/null 2>&1; then\n");
-        sb.append("              if is_stopped \"$GMS_PKG\" || [ -z \"$(pidof \"${GMS_PKG}:persistent\" 2>/dev/null)\" ]; then\n");
-        sb.append("                unstop_pkg \"$GMS_PKG\"\n");
-        sb.append("                cmd deviceidle tempwhitelist -d 30000 \"$GMS_PKG\" >/dev/null 2>&1\n");
-        sb.append("                am broadcast -a org.microg.gms.gcm.FORCE_TRY_RECONNECT -n \"${GMS_PKG}/org.microg.gms.gcm.TriggerReceiver\" >/dev/null 2>&1\n");
-        sb.append("              fi\n");
-        sb.append("            fi\n");
-        sb.append("          ) &\n");
-        sb.append("        fi\n");
-        sb.append("        ;;\n");
-        sb.append("    esac\n");
-        sb.append("  done\n");
-        sb.append("  sleep 5\n");
-        sb.append("done\n");
-        sb.append("MORPHE_NWD_EOF\n");
-        sb.append("chmod 700 \"$SCRIPT\" 2>/dev/null\n");
-        sb.append("if command -v setsid >/dev/null 2>&1; then\n");
-        sb.append("  setsid sh \"$SCRIPT\" </dev/null >/dev/null 2>&1 &\n");
-        sb.append("else\n");
-        sb.append("  nohup sh \"$SCRIPT\" </dev/null >/dev/null 2>&1 &\n");
-        sb.append("fi\n");
-        sb.append("sleep 0.3\n");
-        sb.append("if [ -f \"$PIDFILE\" ]; then\n");
-        sb.append("  p=$(cat \"$PIDFILE\" 2>/dev/null)\n");
-        sb.append("  if [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null; then\n");
-        sb.append("    echo \"PID=$p\"\n");
-        sb.append("  else\n");
-        sb.append("    echo \"FAILED\"\n");
-        sb.append("  fi\n");
-        sb.append("else\n");
-        sb.append("  echo \"FAILED\"\n");
-        sb.append("fi\n");
+            StringBuilder sb = new StringBuilder();
+            sb.append("SCRIPT='").append(scriptPath).append("'\n");
+            sb.append("PIDFILE='").append(pidPath).append("'\n");
+            sb.append("LOGFILE='").append(logPath).append("'\n");
+            sb.append("ERRFILE='").append(errPath).append("'\n");
+            sb.append("OLD_SCRIPT='").append(legacyScriptPath).append("'\n");
+            sb.append("OLD_PIDFILE='").append(legacyPidPath).append("'\n");
+            appendKillPidFile(sb, "\"$OLD_PIDFILE\"");
+            sb.append("rm -f \"$OLD_SCRIPT\"\n");
+            appendKillPidFile(sb, "\"$PIDFILE\"");
+            sb.append("sleep 0.2\n");
+            sb.append("cat > \"$SCRIPT\" <<'MORPHE_NWD_EOF'\n");
+            sb.append("#!/system/bin/sh\n");
+            sb.append("# ").append(WATCHDOG_VERSION_MARKER).append('\n');
+            sb.append("SELF_PKG='").append(selfPkg).append("'\n");
+            sb.append("GMS_PKG='").append(gmsPkg).append("'\n");
+            sb.append("MATCH_REGEX='").append(matchRegex).append("'\n");
+            sb.append("IS_XIAOMI='").append(isXiaomiFlag).append("'\n");
+            sb.append("PIDFILE='").append(pidPath).append("'\n");
+            sb.append("LOGFILE='").append(logPath).append("'\n");
+            sb.append("ERRFILE='").append(errPath).append("'\n");
+            sb.append("LAST_SELF=0\n");
+            sb.append("LAST_GMS=0\n\n");
+            sb.append("echo \"$$\" > \"$PIDFILE\"\n\n");
+            sb.append("trim_log() {\n");
+            sb.append("  if [ -f \"$LOGFILE\" ]; then\n");
+            sb.append("    tail -n 120 \"$LOGFILE\" > \"${LOGFILE}.tmp\" 2>/dev/null && mv \"${LOGFILE}.tmp\" \"$LOGFILE\" 2>/dev/null\n");
+            sb.append("  fi\n");
+            sb.append("}\n\n");
+            sb.append("wlog() {\n");
+            sb.append("  ts=$(date '+%m-%d %H:%M:%S' 2>/dev/null)\n");
+            sb.append("  printf '%s [pid %s] %s\\n' \"$ts\" \"$$\" \"$1\" >> \"$LOGFILE\" 2>/dev/null\n");
+            sb.append("  log -p w -t MorpheWatchdog \"$1\" >/dev/null 2>&1\n");
+            sb.append("}\n\n");
+            sb.append("trap 'trap \"\" TERM INT HUP; wlog \"Watchdog v").append(WATCHDOG_SCRIPT_VERSION)
+                    .append(" stopping (pid $$)\"; if [ \"$(cat \"$PIDFILE\" 2>/dev/null)\" = \"$$\" ]; then rm -f \"$PIDFILE\"; fi; rm -f \"$ERRFILE\"; kill 0 2>/dev/null; exit 0' TERM INT HUP\n\n");
+            sb.append("pkg_user0_line() {\n");
+            sb.append("  line=$(dumpsys -t 5 package \"$1\" 2>/dev/null | grep 'User 0:.*stopped=' | head -n 1)\n");
+            sb.append("  if [ -z \"$line\" ]; then\n");
+            sb.append("    line=$(dumpsys package \"$1\" 2>/dev/null | grep 'User 0:.*stopped=' | head -n 1)\n");
+            sb.append("  fi\n");
+            sb.append("  printf '%s' \"$line\" | tr '\\n' ' '\n");
+            sb.append("}\n\n");
+            sb.append("has_stopped_true() {\n");
+            sb.append("  case \"$1\" in\n");
+            sb.append("    *stopped=true*) return 0 ;;\n");
+            sb.append("    *) return 1 ;;\n");
+            sb.append("  esac\n");
+            sb.append("}\n\n");
+            sb.append("unstop_pkg() {\n");
+            sb.append("  uout=$(cmd package unstop --user 0 \"$1\" 2>&1)\n");
+            sb.append("  urc=$?\n");
+            sb.append("  if [ \"$urc\" != \"0\" ]; then\n");
+            sb.append("    uout2=$(cmd package unstop \"$1\" 2>&1)\n");
+            sb.append("    uout=\"${uout} | fallback:${uout2}\"\n");
+            sb.append("  fi\n");
+            sb.append("  if [ \"$IS_XIAOMI\" = \"1\" ]; then\n");
+            sb.append("    cmd appops set \"$1\" 10008 allow >/dev/null 2>&1\n");
+            sb.append("    cmd appops set \"$1\" 10021 allow >/dev/null 2>&1\n");
+            sb.append("    cmd appops set \"$1\" RUN_IN_BACKGROUND allow >/dev/null 2>&1\n");
+            sb.append("    cmd appops set \"$1\" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1\n");
+            sb.append("  fi\n");
+            sb.append("  printf '%s' \"$uout\" | tr '\\n' ' '\n");
+            sb.append("}\n\n");
+            sb.append("wake_self_once() {\n");
+            sb.append("  pass_lbl=\"$1\"\n");
+            sb.append("  uout=$(unstop_pkg \"$SELF_PKG\")\n");
+            sb.append("  cmd deviceidle tempwhitelist -d 20000 \"$SELF_PKG\" >/dev/null 2>&1\n");
+            sb.append("  st_after=$(pkg_user0_line \"$SELF_PKG\")\n");
+            sb.append("  if has_stopped_true \"$st_after\"; then still='true'; else still='false'; fi\n");
+            sb.append("  pout='skipped(unstopped)'\n");
+            sb.append("  bout=''\n");
+            sb.append("  if [ \"$still\" = \"true\" ] || [ -z \"$st_after\" ]; then\n");
+            sb.append("    pout=$(content call --user 0 --uri \"content://${SELF_PKG}.shizuku\" --method ping 2>&1 | tr '\\n' ' ')\n");
+            sb.append("    sleep 0.4\n");
+            sb.append("    if [ -z \"$(pidof \"$SELF_PKG\" 2>/dev/null)\" ]; then\n");
+            sb.append("      bout=$(am broadcast --user 0 -f 0x00000020 -a \"${SELF_PKG}.MORPHE_WAKE\" -n \"${SELF_PKG}/app.flip.emergency.WatchdogWakeReceiver\" 2>&1 | tr '\\n' ' ')\n");
+            sb.append("      sleep 0.4\n");
+            sb.append("    fi\n");
+            sb.append("    st_after=$(pkg_user0_line \"$SELF_PKG\")\n");
+            sb.append("    if has_stopped_true \"$st_after\"; then still='true'; else still='false'; fi\n");
+            sb.append("  fi\n");
+            sb.append("  pid_after=$(pidof \"$SELF_PKG\" 2>/dev/null | tr '\\n' ' ')\n");
+            sb.append("  wlog \"Heal $pass_lbl $SELF_PKG: unstop=[$uout] ping=[$pout] bcast=[$bout] pid=[$pid_after] still_stopped=$still\"\n");
+            sb.append("  if [ \"$still\" = \"true\" ] || [ -z \"$st_after\" ]; then\n");
+            sb.append("    st_snip=$(printf '%s' \"$st_after\" | cut -c 1-220)\n");
+            sb.append("    wlog \"Heal $pass_lbl $SELF_PKG state=[$st_snip]\"\n");
+            sb.append("  fi\n");
+            sb.append("}\n\n");
+            sb.append("heal_self() {\n");
+            sb.append("  is_fs=\"$1\"\n");
+            sb.append("  ev=\"$2\"\n");
+            sb.append("  wlog \"Matched self (fs=$is_fs): $ev\"\n");
+            sb.append("  sleep 1\n");
+            sb.append("  st_before=$(pkg_user0_line \"$SELF_PKG\")\n");
+            sb.append("  pid_now=$(pidof \"$SELF_PKG\" 2>/dev/null | tr '\\n' ' ')\n");
+            sb.append("  if has_stopped_true \"$st_before\"; then\n");
+            sb.append("    wake_self_once 'pass1(stopped)'\n");
+            sb.append("  elif [ \"$is_fs\" = \"1\" ]; then\n");
+            sb.append("    st_raw=$(printf '%s' \"$st_before\" | cut -c 1-220)\n");
+            sb.append("    wlog \"Force-stop raw state before heal (pid=[$pid_now]): [$st_raw]\"\n");
+            sb.append("    wake_self_once 'pass1(force_stop)'\n");
+            sb.append("  else\n");
+            sb.append("    wlog \"Skip self heal (fs=$is_fs, stopped=false, pid=[$pid_now])\"\n");
+            sb.append("    trim_log\n");
+            sb.append("    return 0\n");
+            sb.append("  fi\n");
+            sb.append("  sleep 2\n");
+            sb.append("  st_recheck=$(pkg_user0_line \"$SELF_PKG\")\n");
+            sb.append("  if has_stopped_true \"$st_recheck\"; then\n");
+            sb.append("    wake_self_once 'pass2(re-stopped)'\n");
+            sb.append("  fi\n");
+            sb.append("  trim_log\n");
+            sb.append("}\n\n");
+            if (!gmsPkg.isEmpty()) {
+                sb.append("heal_gms() {\n");
+                sb.append("  is_fs=\"$1\"\n");
+                sb.append("  ev=\"$2\"\n");
+                sb.append("  wlog \"Matched gms (fs=$is_fs): $ev\"\n");
+                sb.append("  sleep 1\n");
+                sb.append("  if pm path \"$GMS_PKG\" >/dev/null 2>&1; then\n");
+                sb.append("    gms_st=$(pkg_user0_line \"$GMS_PKG\")\n");
+                sb.append("    gms_stopped=0\n");
+                sb.append("    has_stopped_true \"$gms_st\" && gms_stopped=1\n");
+                sb.append("    gms_dead=0\n");
+                sb.append("    [ -z \"$(pidof \"${GMS_PKG}:persistent\" 2>/dev/null)\" ] && gms_dead=1\n");
+                sb.append("    if [ \"$gms_stopped\" = \"1\" ] || [ \"$gms_dead\" = \"1\" ] || [ \"$is_fs\" = \"1\" ]; then\n");
+                sb.append("      uout=$(unstop_pkg \"$GMS_PKG\")\n");
+                sb.append("      cmd deviceidle tempwhitelist -d 30000 \"$GMS_PKG\" >/dev/null 2>&1\n");
+                sb.append("      bout=$(am broadcast --user 0 -f 0x00000020 -a org.microg.gms.gcm.FORCE_TRY_RECONNECT -n \"${GMS_PKG}/org.microg.gms.gcm.TriggerReceiver\" 2>&1 | tr '\\n' ' ')\n");
+                sb.append("      sleep 0.4\n");
+                sb.append("      gms_pid=$(pidof \"${GMS_PKG}:persistent\" 2>/dev/null | tr '\\n' ' ')\n");
+                sb.append("      wlog \"Heal $GMS_PKG (fs=$is_fs stopped=$gms_stopped persistent_dead=$gms_dead): unstop=[$uout] bcast=[$bout] persistent_pid=[$gms_pid]\"\n");
+                sb.append("    fi\n");
+                sb.append("  fi\n");
+                sb.append("  trim_log\n");
+                sb.append("}\n\n");
+            }
+            sb.append("USE_REGEX=0\n");
+            sb.append("if logcat -d -b main -b system -b events -v threadtime -t 1 -e \"$MATCH_REGEX\" am_proc_died:V am_kill:V ActivityManager:I *:S >/dev/null 2>&1; then\n");
+            sb.append("  USE_REGEX=1\n");
+            sb.append("fi\n");
+            sb.append("trim_log\n");
+            sb.append("wlog \"Watchdog v").append(WATCHDOG_SCRIPT_VERSION)
+                    .append(" started (pid $$, self=$SELF_PKG, gms=$GMS_PKG, regex=$USE_REGEX, xiaomi=$IS_XIAOMI)\"\n\n");
+            sb.append("st_init=$(pkg_user0_line \"$SELF_PKG\")\n");
+            sb.append("if has_stopped_true \"$st_init\"; then\n");
+            sb.append("  wake_self_once 'startup'\n");
+            sb.append("  trim_log\n");
+            sb.append("fi\n\n");
+            sb.append("run_logcat() {\n");
+            sb.append("  if [ \"$USE_REGEX\" = \"1\" ]; then\n");
+            sb.append("    logcat -b main -b system -b events -v threadtime -T 1 -e \"$MATCH_REGEX\" am_proc_died:V am_kill:V ActivityManager:I *:S 2>\"$ERRFILE\"\n");
+            sb.append("  else\n");
+            sb.append("    logcat -b main -b system -b events -v threadtime -T 1 am_proc_died:V am_kill:V ActivityManager:I *:S 2>\"$ERRFILE\"\n");
+            sb.append("  fi\n");
+            sb.append("}\n\n");
+            sb.append("while true; do\n");
+            sb.append("  lc_start=$(date +%s 2>/dev/null)\n");
+            sb.append("  [ -z \"$lc_start\" ] && lc_start=0\n");
+            sb.append("  : > \"$ERRFILE\" 2>/dev/null\n");
+            sb.append("  run_logcat | while IFS= read -r line; do\n");
+            sb.append("    case \"$line\" in\n");
+            sb.append("      *\"pkg removed\"*|*\"install pkg\"*)\n");
+            sb.append("        continue\n");
+            sb.append("        ;;\n");
+            sb.append("      *\"Force stopping $SELF_PKG\"*|*am_kill*\"$SELF_PKG\"*|*am_proc_died*\"$SELF_PKG\"*)\n");
+            sb.append("        now=$(date +%s 2>/dev/null)\n");
+            sb.append("        [ -z \"$now\" ] && now=0\n");
+            sb.append("        if [ $((now - LAST_SELF)) -ge 3 ]; then\n");
+            sb.append("          LAST_SELF=$now\n");
+            sb.append("          is_fs=0\n");
+            sb.append("          case \"$line\" in *\"Force stopping $SELF_PKG\"*) is_fs=1 ;; esac\n");
+            sb.append("          ev=$(printf '%s' \"$line\" | cut -c 1-200)\n");
+            sb.append("          heal_self \"$is_fs\" \"$ev\" </dev/null &\n");
+            sb.append("        fi\n");
+            sb.append("        ;;\n");
+            if (!gmsPkg.isEmpty()) {
+                sb.append("      *\"Force stopping $GMS_PKG\"*|*am_kill*\"$GMS_PKG\"*|*am_proc_died*\"$GMS_PKG\"*)\n");
+                sb.append("        [ -n \"$GMS_PKG\" ] || continue\n");
+                sb.append("        now=$(date +%s 2>/dev/null)\n");
+                sb.append("        [ -z \"$now\" ] && now=0\n");
+                sb.append("        if [ $((now - LAST_GMS)) -ge 10 ]; then\n");
+                sb.append("          LAST_GMS=$now\n");
+                sb.append("          is_fs=0\n");
+                sb.append("          case \"$line\" in *\"Force stopping $GMS_PKG\"*) is_fs=1 ;; esac\n");
+                sb.append("          ev=$(printf '%s' \"$line\" | cut -c 1-200)\n");
+                sb.append("          heal_gms \"$is_fs\" \"$ev\" </dev/null &\n");
+                sb.append("        fi\n");
+                sb.append("        ;;\n");
+            }
+            sb.append("    esac\n");
+            sb.append("  done\n");
+            sb.append("  lc_end=$(date +%s 2>/dev/null)\n");
+            sb.append("  [ -z \"$lc_end\" ] && lc_end=0\n");
+            sb.append("  lc_dur=$((lc_end - lc_start))\n");
+            sb.append("  lc_err=$(tr '\\n' ' ' < \"$ERRFILE\" 2>/dev/null | cut -c 1-240)\n");
+            sb.append("  wlog \"logcat stream ended after ${lc_dur}s (regex=$USE_REGEX, err=[$lc_err])\"\n");
+            sb.append("  if [ \"$USE_REGEX\" = \"1\" ] && [ \"$lc_dur\" -le 3 ]; then\n");
+            sb.append("    USE_REGEX=0\n");
+            sb.append("    wlog \"Switching logcat stream to non-regex fallback\"\n");
+            sb.append("  fi\n");
+            sb.append("  sleep 5\n");
+            sb.append("done\n");
+            sb.append("MORPHE_NWD_EOF\n");
+            sb.append("chmod 700 \"$SCRIPT\" 2>/dev/null\n");
+            sb.append("if command -v setsid >/dev/null 2>&1; then\n");
+            sb.append("  setsid sh \"$SCRIPT\" </dev/null >/dev/null 2>&1 &\n");
+            sb.append("else\n");
+            sb.append("  nohup sh \"$SCRIPT\" </dev/null >/dev/null 2>&1 &\n");
+            sb.append("fi\n");
+            sb.append("sleep 0.3\n");
+            sb.append("if [ -f \"$PIDFILE\" ]; then\n");
+            sb.append("  p=$(cat \"$PIDFILE\" 2>/dev/null)\n");
+            sb.append("  if [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null; then\n");
+            sb.append("    echo \"PID=$p\"\n");
+            sb.append("  else\n");
+            sb.append("    echo \"FAILED\"\n");
+            sb.append("  fi\n");
+            sb.append("else\n");
+            sb.append("  echo \"FAILED\"\n");
+            sb.append("fi\n");
 
-        ShizukuBridge.ExecResult res = ShizukuBridge.exec(ctx, new String[]{"sh", "-c", sb.toString()}, CMD_TIMEOUT_MS);
-        String out = res.output == null ? "" : res.output;
-        int idx = out.indexOf("PID=");
-        if (res.exitCode == 0 && idx >= 0) {
-            String rawPid = out.substring(idx + 4).trim();
-            int end = 0;
-            while (end < rawPid.length() && Character.isDigit(rawPid.charAt(end))) {
-                end++;
+            ShizukuBridge.ExecResult res = ShizukuBridge.exec(ctx, new String[]{"sh", "-c", sb.toString()}, CMD_TIMEOUT_MS);
+            String out = res.output == null ? "" : res.output;
+            int idx = out.indexOf("PID=");
+            if (res.exitCode == 0 && idx >= 0) {
+                String rawPid = out.substring(idx + 4).trim();
+                int end = 0;
+                while (end < rawPid.length() && Character.isDigit(rawPid.charAt(end))) {
+                    end++;
+                }
+                String pid = rawPid.substring(0, end);
+                if (!pid.isEmpty()) {
+                    String msg = "Native Watchdog v" + WATCHDOG_SCRIPT_VERSION + " active (PID " + pid + ")";
+                    record(ctx, msg);
+                    return new OpResult(true, msg);
+                }
             }
-            String pid = rawPid.substring(0, end);
-            if (!pid.isEmpty()) {
-                String msg = "Native Watchdog active (PID " + pid + ")";
-                record(ctx, msg);
-                return new OpResult(true, msg);
-            }
+            String err = "Watchdog start failed (exit " + res.exitCode + ")" + (out.isEmpty() ? "" : ": " + out);
+            record(ctx, err);
+            return new OpResult(false, err);
         }
-        String err = "Watchdog start failed (exit " + res.exitCode + ")" + (out.isEmpty() ? "" : ": " + out);
-        record(ctx, err);
-        return new OpResult(false, err);
     }
 
     public static OpResult stopWatchdogViaShizuku(Context context) {
@@ -1030,37 +1692,111 @@ public final class CallReliabilityManager {
         if (!ShizukuBridge.isAuthorized(ctx)) {
             return new OpResult(false, "Shizuku is not authorized.");
         }
-        String selfPkg = sanitizePackage(ctx.getPackageName());
-        StringBuilder sb = new StringBuilder();
-        sb.append("PIDFILE='").append(watchdogPidPath(selfPkg)).append("'\n");
-        sb.append("SCRIPT='").append(watchdogScriptPath(selfPkg)).append("'\n");
-        sb.append("OLD_PIDFILE='").append(legacyWatchdogPidPath(selfPkg)).append("'\n");
-        sb.append("OLD_SCRIPT='").append(legacyWatchdogScriptPath(selfPkg)).append("'\n");
-        appendKillPidFile(sb, "\"$OLD_PIDFILE\"");
-        appendKillPidFile(sb, "\"$PIDFILE\"");
-        sb.append("rm -f \"$PIDFILE\" \"$SCRIPT\" \"$OLD_PIDFILE\" \"$OLD_SCRIPT\"\n");
-        sb.append("true\n");
-        ShizukuBridge.ExecResult res = ShizukuBridge.exec(ctx, new String[]{"sh", "-c", sb.toString()}, CMD_TIMEOUT_MS);
-        if (res.exitCode == 0) {
-            String msg = "Native Watchdog stopped";
-            record(ctx, msg);
-            return new OpResult(true, msg);
+        synchronized (WATCHDOG_LOCK) {
+            String selfPkg = sanitizePackage(ctx.getPackageName());
+            StringBuilder sb = new StringBuilder();
+            sb.append("PIDFILE='").append(watchdogPidPath(selfPkg)).append("'\n");
+            sb.append("SCRIPT='").append(watchdogScriptPath(selfPkg)).append("'\n");
+            sb.append("ERRFILE='").append(watchdogErrPath(selfPkg)).append("'\n");
+            sb.append("OLD_PIDFILE='").append(legacyWatchdogPidPath(selfPkg)).append("'\n");
+            sb.append("OLD_SCRIPT='").append(legacyWatchdogScriptPath(selfPkg)).append("'\n");
+            appendKillPidFile(sb, "\"$OLD_PIDFILE\"");
+            appendKillPidFile(sb, "\"$PIDFILE\"");
+            sb.append("rm -f \"$PIDFILE\" \"$SCRIPT\" \"$ERRFILE\" \"$OLD_PIDFILE\" \"$OLD_SCRIPT\"\n");
+            sb.append("true\n");
+            ShizukuBridge.ExecResult res = ShizukuBridge.exec(ctx, new String[]{"sh", "-c", sb.toString()}, CMD_TIMEOUT_MS);
+            if (res.exitCode == 0) {
+                String msg = "Native Watchdog stopped";
+                record(ctx, msg);
+                return new OpResult(true, msg);
+            }
+            return new OpResult(false, "Stop exited " + res.exitCode + (res.output.isEmpty() ? "" : ": " + res.output));
         }
-        return new OpResult(false, "Stop exited " + res.exitCode + (res.output.isEmpty() ? "" : ": " + res.output));
+    }
+
+    /**
+     * Reads current Native Watchdog status, package process/stopped state for Patched Voice,
+     * Morphe MicroG 8, and Stock Google Voice, and the tail of the persistent watchdog log.
+     * MUST be called from a background thread.
+     */
+    public static String readWatchdogDiagnosticsViaShizuku(Context context) {
+        if (context == null) return "Context unavailable.";
+        Context ctx = appOrSelf(context);
+        if (!ShizukuBridge.isRunning(ctx)) {
+            return "Shizuku is not running. Start Shizuku to read Watchdog diagnostics.";
+        }
+        if (!ShizukuBridge.isAuthorized(ctx)) {
+            return "Shizuku is not authorized. Grant permission first to read Watchdog diagnostics.";
+        }
+        String selfPkg = sanitizePackage(ctx.getPackageName());
+        String gmsPkg = sanitizePackage(PatchSettings.getGmsPackage(ctx));
+        String stockPkg = sanitizePackage(STOCK_VOICE_PKG);
+        String pidPath = watchdogPidPath(selfPkg);
+        String scriptPath = watchdogScriptPath(selfPkg);
+        String logPath = watchdogLogPath(selfPkg);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("PIDFILE='").append(pidPath).append("'\n");
+        sb.append("SCRIPT='").append(scriptPath).append("'\n");
+        sb.append("LOGFILE='").append(logPath).append("'\n");
+        sb.append("u0() { l=$(dumpsys -t 5 package \"$1\" 2>/dev/null | grep 'User 0:.*stopped=' | head -n 1); ");
+        sb.append("[ -z \"$l\" ] && l=$(dumpsys package \"$1\" 2>/dev/null | grep 'User 0:.*stopped=' | head -n 1); ");
+        sb.append("echo \"${l:-unavailable}\"; }\n");
+        sb.append("echo '=== Watchdog ==='\n");
+        sb.append("if [ -f \"$PIDFILE\" ]; then p=$(cat \"$PIDFILE\" 2>/dev/null); ");
+        sb.append("if [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null; then st='alive'; else st='dead'; fi; ");
+        sb.append("echo \"pid=${p:-none} status=$st\"; else echo 'pid=none status=not_started'; fi\n");
+        sb.append("ver=$(grep '^# MORPHE_NWD_VER=' \"$SCRIPT\" 2>/dev/null | head -n 1); ");
+        sb.append("echo \"script=${ver:-missing}\"\n");
+        sb.append("echo \"=== Patched Voice (").append(selfPkg).append(") ===\"\n");
+        sb.append("echo \"pid=$(pidof '").append(selfPkg).append("' 2>/dev/null || echo none)\"\n");
+        sb.append("echo \"state=$(u0 '").append(selfPkg).append("')\"\n");
+        if (!gmsPkg.isEmpty()) {
+            sb.append("echo \"=== Morphe MicroG 8 (").append(gmsPkg).append(") ===\"\n");
+            sb.append("echo \"pid=$(pidof '").append(gmsPkg).append("' 2>/dev/null || echo none) persistent_pid=$(pidof '").append(gmsPkg).append(":persistent' 2>/dev/null || echo none)\"\n");
+            sb.append("echo \"state=$(u0 '").append(gmsPkg).append("')\"\n");
+        }
+        sb.append("echo \"=== Stock Google Voice (").append(stockPkg).append(") ===\"\n");
+        sb.append("if pm path '").append(stockPkg).append("' >/dev/null 2>&1; then\n");
+        sb.append("  echo \"installed=true pid=$(pidof '").append(stockPkg).append("' 2>/dev/null || echo none)\"\n");
+        sb.append("  echo \"state=$(u0 '").append(stockPkg).append("')\"\n");
+        sb.append("else\n");
+        sb.append("  echo 'installed=false'\n");
+        sb.append("fi\n");
+        sb.append("echo '=== Recent Debug Logs ==='\n");
+        sb.append("logs=$(ls -1t /sdcard/Download/morphe-voice-logcat-* '/sdcard/Android/data/")
+                .append(selfPkg).append("/files/Download/'morphe-voice-logcat-* 2>/dev/null | head -n 10)\n");
+        sb.append("if [ -n \"$logs\" ]; then printf '%s\\n' \"$logs\"; else echo '(none found)'; fi\n");
+        sb.append("echo '=== Watchdog Log (last 80 lines) ==='\n");
+        sb.append("if [ -f \"$LOGFILE\" ]; then tail -n 80 \"$LOGFILE\" 2>/dev/null; else echo '(no watchdog log yet)'; fi\n");
+
+        ShizukuBridge.ExecResult res = ShizukuBridge.exec(ctx, new String[]{"sh", "-c", sb.toString()}, 5_000L);
+        String out = res.output == null ? "" : res.output.trim();
+        if (out.isEmpty()) {
+            return "No diagnostics output (exit " + res.exitCode + ").";
+        }
+        return out;
     }
 
     public static void ensureWatchdogIfEnabledAsync(Context context) {
+        ensureWatchdogIfEnabledAsync(context, true);
+    }
+
+    private static void ensureWatchdogIfEnabledAsync(Context context, boolean force) {
         if (context == null) return;
         final Context ctx = appOrSelf(context);
         if (!PatchSettings.isNativeWatchdogEnabled(ctx)) return;
-        Thread t = new Thread(() -> {
-            if (!ShizukuBridge.isRunning(ctx) || !ShizukuBridge.isAuthorized(ctx)) {
+        if (!force) {
+            long now = SystemClock.elapsedRealtime();
+            long last = LAST_WATCHDOG_ENSURE_MS.get();
+            if (last > 0L && (now - last) < WATCHDOG_ENSURE_COOLDOWN_MS) {
                 return;
             }
-            if (getWatchdogPidViaShizuku(ctx) == null) {
-                startWatchdogViaShizuku(ctx);
+            if (!LAST_WATCHDOG_ENSURE_MS.compareAndSet(last, now)) {
+                return;
             }
-        }, "MorpheWatchdogEnsure");
+        }
+        Thread t = new Thread(() -> ensureWatchdogRunningAndGetPidViaShizuku(ctx), "MorpheWatchdogEnsure");
         t.setDaemon(true);
         t.start();
     }
@@ -1107,6 +1843,10 @@ public final class CallReliabilityManager {
                 if (!canUseFullScreenIntent(ctx)) {
                     drifted.add("voice_fsi");
                 }
+                PermissionAudit permAudit = auditPermissions(ctx);
+                if (!permAudit.missingCriticalCall.isEmpty()) {
+                    drifted.add("call_perms");
+                }
                 if (versionChanged) {
                     drifted.add("app_updated");
                 }
@@ -1127,6 +1867,9 @@ public final class CallReliabilityManager {
                     } else {
                         Log.w(TAG, "Auto-reapply failed (" + reason + ": " + summary + "): " + res.message);
                     }
+                }
+                if (versionChanged && PatchSettings.isNativeWatchdogEnabled(ctx)) {
+                    ensureWatchdogIfEnabledAsync(ctx);
                 }
             } catch (Throwable tr) {
                 Log.w(TAG, "Drift check failed: " + tr.getMessage());
@@ -1161,6 +1904,23 @@ public final class CallReliabilityManager {
             char c = pkg.charAt(i);
             if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
                     || (c >= '0' && c <= '9') || c == '.' || c == '_') {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    static String sanitizePermission(String perm) {
+        return sanitizePackage(perm);
+    }
+
+    static String sanitizeOpName(String op) {
+        if (op == null) return "";
+        StringBuilder sb = new StringBuilder(op.length());
+        for (int i = 0; i < op.length(); i++) {
+            char c = op.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '_' || c == ':') {
                 sb.append(c);
             }
         }

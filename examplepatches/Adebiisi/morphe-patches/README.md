@@ -12,7 +12,7 @@ OBB when that column says required.
 
 | Title                               | Package                      | OBB      | ABI                      | Expected input            |
 | ----------------------------------- | ---------------------------- | -------- | ------------------------ | ------------------------- |
-| Contract Killer: Zombies (NR)       | `com.glu.android.zombsniper` | required | `armeabi`, `armeabi-v7a` (⚠️) | `.xapk`, `.apks`, `.apkm` |
+| Contract Killer: Zombies (NR)       | `com.glu.android.zombsniper` | required | `armeabi-v7a` (⚠️) | `.xapk`, `.apks`, `.apkm` |
 | Contract Killer: Zombies 2: Origins | `com.glu.ckzombies2`         | required | `armeabi-v7a` (⚠️) | `.xapk`, `.apks`, `.apkm` |
 | Dead Crossing                       | `com.feelingtouch.crossx`    | -        | `armeabi-v7a` (⚠️) | `.apk`                    |
 

@@ -12,9 +12,9 @@ import java.lang.reflect.Method;
  * Lets the game draw into a surface 720 pixels high, which Android stretches over the screen.
  *
  * The engine lays everything out from the size its surface reports and draws its art unscaled.
- * The art was made for 2012's screens, so on a 1080p screen the menus and text come out small
- * and the full screen pictures cover only part of it. Given a 720 high surface the engine lays
- * out as it does on a 720p phone, and the system scales the result up.
+ * On a 1080p screen the menus and text come out small and the full screen pictures cover only
+ * part of it. Given a 720 high surface the engine lays out as it does on a 720p phone, and the
+ * system scales the result up.
  *
  * The 3D game is the exception: it fills any surface by itself, so while it exists the surface
  * keeps the screen's own resolution and the picture stays sharp. Its HUD is then the size it is

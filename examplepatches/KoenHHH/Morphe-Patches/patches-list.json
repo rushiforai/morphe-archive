@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.2.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "AMOLED Black Theme",
-      "description": "Adds an AMOLED black switch to the Morphe section in AdAway's settings.",
+      "description": "Adds an AMOLED black switch to the KH Patches section of the settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -38,7 +38,34 @@
     },
     {
       "name": "AMOLED Black Theme",
-      "description": "Adds an AMOLED black switch to the app's settings.",
+      "description": "Blackens the header, status bar and grey bars, with a switch in the KH Patches section of the settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.amaze.filemanager",
+          "name": "Amaze File Manager",
+          "description": "Open source file manager.",
+          "apkFileType": "APK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.11.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "AMOLED Black Theme",
+      "description": "Adds an AMOLED black switch to the KH Patches section of the settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -71,8 +98,62 @@
       "options": []
     },
     {
+      "name": "AMOLED Black Theme",
+      "description": "Makes the dark theme pure black.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.github.sds100.keymapper",
+          "name": "Key Mapper",
+          "description": "Open source key remapper.",
+          "apkFileType": "APK",
+          "appIconColor": "#415F91",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.7.3-foss",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "AMOLED Black Theme",
+      "description": "Makes the grey parts black, with a switch in the KH Patches section of the settings (Android 11+).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.vrem.wifianalyzer",
+          "name": "WiFiAnalyzer",
+          "description": "Open source Wi-Fi analyzer by VREM.",
+          "apkFileType": "APK",
+          "appIconColor": "#308234",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.3.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Accent Color",
-      "description": "Adds an accent color wheel to the Morphe section in AdAway's settings (Android 11+).",
+      "description": "Adds an accent color picker to the KH Patches section of the settings (Android 11+).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -106,7 +187,34 @@
     },
     {
       "name": "Accent Color",
-      "description": "Adds an accent color wheel to the app's settings.",
+      "description": "Adds an accent color picker to the KH Patches section of the settings (Android 11+).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.beemdevelopment.aegis",
+          "name": "Aegis Authenticator",
+          "description": "Open source 2FA authenticator.",
+          "apkFileType": "APK",
+          "appIconColor": "#2B5BB5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.4.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Accent Color",
+      "description": "Adds an accent color picker to the KH Patches section of the settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -128,6 +236,77 @@
             },
             {
               "version": "1.16.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Accent Color",
+      "description": "Changes the accent color. Pick it in the patch options.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.github.sds100.keymapper",
+          "name": "Key Mapper",
+          "description": "Open source key remapper.",
+          "apkFileType": "APK",
+          "appIconColor": "#415F91",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.7.3-foss",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "accentColor",
+          "title": "Accent color",
+          "description": "A hex color such as #E91E63.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#E91E63",
+          "values": {
+            "Pink": "#E91E63",
+            "Red": "#F44336",
+            "Orange": "#FF9800",
+            "Green": "#4CAF50",
+            "Blue": "#2196F3",
+            "Purple": "#9C27B0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accent Color",
+      "description": "Adds an accent color picker to the KH Patches section of the settings (Android 11+).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.vrem.wifianalyzer",
+          "name": "WiFiAnalyzer",
+          "description": "Open source Wi-Fi analyzer by VREM.",
+          "apkFileType": "APK",
+          "appIconColor": "#308234",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.3.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

@@ -5,8 +5,8 @@
 // The opening message is turn 0, as in the userscript.
 //
 // In Crack, both chat products answer a page of messages for { cursor, limit, sortOrder }, as
-// { messages, nextCursor }, from the newest for "desc" and from the oldest for "asc" (modules 4986
-// and 5499). A story chat's reply names its turn with parentTurnId, a character chat's with
+// { messages, nextCursor }, from the newest for "desc" and from the oldest for "asc" (modules 4987
+// and 5501). A story chat's reply names its turn with parentTurnId, a character chat's with
 // parentMessageId; regenerations share it and the opening message has none.
 import { BASES, isEventMessage, markdownOf } from '../../lib/crack-chat.ts';
 import type { MessagePage, StoryMessage } from '../../lib/crack-chat.ts';

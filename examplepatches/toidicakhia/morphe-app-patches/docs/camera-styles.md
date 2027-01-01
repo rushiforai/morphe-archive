@@ -68,7 +68,7 @@ Recovered from the disassembled shaders (implemented faithfully):
 Estimated calibration (not recovered — the iOS preset→parameter mapping
 and pass order are unverified): which numeric color mode each named
 preset uses, exposure-ev offsets, clip thresholds, halation/bloom
-strengths, blur amounts, grain sizes/amounts,  leak/dust strengths, and all extra curated
+strengths, blur amounts, grain sizes/amounts, leak/dust strengths, and all extra curated
 recipe conversions. These live as per-preset fields in `LocketFilmStyle.Preset`
 and can be tuned without touching the pipeline.
 
@@ -107,7 +107,5 @@ and edge clamping (no black mask at the fixed square corners).
   stills, thumbnails and posters are.
 - VHS geometry and Super 8 motion are capture-only (still-frame
   leak/dust/grain); no animated preview/recorded-video artifacts.
-  Recorded video frames are not graded for any style (the recorder
-  bypasses both the bitmap writers and the preview surface).
 - Exact iOS preset looks cannot be matched without the app's chosen
   per-preset parameters and pass order, which remain unverified.

@@ -28,6 +28,7 @@ import java.lang.ref.WeakReference;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
+import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.utils.FlyoutUtils;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.EngagementPanel;
@@ -51,6 +52,9 @@ public final class TranscriptToolsPatch {
     private static final String PANEL_ICON_SEARCH = "morphe_transcript_search_button";
     private static final String PANEL_ICON_COPY = "yt_outline_copy_black_24";
     private static final String PANEL_ICON_SAVE = "yt_outline_download_black_24";
+    private static final String FLYOUT_ICON_SAVE = useBoldFlyoutIcons()
+            ? "yt_outline_experimental_download_vd_theme_24"
+            : PANEL_ICON_SAVE;
     private static final String FLYOUT_ICON_SEARCH = useBoldFlyoutIcons()
             ? "morphe_transcript_search_button_bold"
             : "morphe_transcript_search_button_idle";
@@ -238,11 +242,22 @@ public final class TranscriptToolsPatch {
                     : nextButtonIndex;
         }
 
-        return isTopPlayerMenu && TranscriptSearchPatch.isEnabled() && TranscriptSearchPatch.isRegularPlayerOpen()
-                && Settings.TRANSCRIPT_SEARCH_FLYOUT.get()
-                ? addFlyoutButton(flyoutPanel, nextButtonIndex, FLYOUT_ICON_SEARCH,
-                        "morphe_transcript_search_menu_title", TranscriptSearchPatch::openSearch)
-                : nextButtonIndex;
+        if (!isTopPlayerMenu || !TranscriptSearchPatch.isRegularPlayerOpen()) return nextButtonIndex;
+        if (TranscriptSearchPatch.isEnabled() && Settings.TRANSCRIPT_SEARCH_FLYOUT.get()) {
+            nextButtonIndex = addFlyoutButton(flyoutPanel, nextButtonIndex, FLYOUT_ICON_SEARCH,
+                    "morphe_transcript_search_menu_title", TranscriptSearchPatch::openSearch);
+        }
+
+        // Also available when this video has no transcript panel of its own.
+        var playlist = PlaylistTranscripts.current();
+        if (playlist == null) return nextButtonIndex;
+        return addFlyoutButton(flyoutPanel, nextButtonIndex, FLYOUT_ICON_SAVE, PlaylistTranscripts.TITLE, () -> {
+            var activity = Utils.getActivity();
+            if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                CopyTranscript.choosePlaylistFormat(activity, playlist,
+                        Settings.COPY_TRANSCRIPT_TIMESTAMPS.get(), null, null);
+            }
+        });
     }
 
     private static int addFlyoutButton(Object flyoutPanel, int index, String icon, String title, Runnable onClick) {

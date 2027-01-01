@@ -128,77 +128,6 @@ class SourceParsingTests(unittest.TestCase):
         self.assertEqual(match.group(1), "2.9.1")
         self.assertIsNone(cav.APKCUBE_VERSION_RE.search("<html>generic downloader</html>"))
 
-    def test_parse_apkmirror_search_rows(self) -> None:
-        html = (
-            '<div class="appRow">'
-            '<img src="https://downloadr2.apkmirror.com/x/6a18_com.locket.Locket.png?w=32">'
-            '<h5 title="Locket Widget" class="appRowTitle wrapText">'
-            '<a class="fontBlack" href="/apk/locket-labs-inc/locket-widget/">Locket Widget</a>'
-            "</h5></div>"
-            '<div class="appRow">'
-            '<img src="https://downloadr2.apkmirror.com/x/generic.png">'
-            '<h5 title="EZVIZ TV (Android TV)" class="appRowTitle">'
-            '<a href="/apk/ezviz-inc/ezviz-android-tv/">EZVIZ TV</a>'
-            "</h5></div>"
-        )
-        rows = cav.parse_apkmirror_search(html)
-        self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[0]["title"], "Locket Widget")
-        self.assertEqual(rows[0]["link"], "/apk/locket-labs-inc/locket-widget/")
-        self.assertEqual(rows[0]["package"], "com.locket.Locket")
-        self.assertEqual(rows[1]["package"], "")
-
-    def test_parse_apkmirror_search_decodes_resized_icon_and_developer(self) -> None:
-        html = (
-            '<div class="appRow">'
-            '<img src="/wp-content/themes/APKMirror/ap_resize/ap_resize.php?src='
-            'https%3A%2F%2Fdownloadr2.apkmirror.com%2Fuploads%2F6abfd1afc9d8d_com.ex3ndr.happy.png&w=32">'
-            '<h5 title="Happy: Codex &amp; Claude Code App" class="appRowTitle">'
-            '<a href="/apk/bulka-llc/happy-coder/">Happy</a></h5>'
-            '<a href="/apk/bulka-llc/" class="byDeveloper block-on-mobile">by Bulka LLC</a>'
-            "</div>"
-        )
-        rows = cav.parse_apkmirror_search(html)
-        self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["package"], "com.ex3ndr.happy")
-        self.assertEqual(rows[0]["developer"], "Bulka LLC")
-
-    def test_select_apkmirror_prefers_matching_package(self) -> None:
-        rows = [
-            {"title": "EZVIZ TV (Android TV)", "link": "/apk/ezviz-inc/ezviz-android-tv/", "package": ""},
-            {"title": "EZVIZ hd", "link": "/apk/ezviz-inc/ezviz-hd/", "package": "com.ezviz.hd"},
-            {"title": "EZVIZ", "link": "/apk/ezviz-inc/ezviz/", "package": ""},
-        ]
-        link = cav.select_apkmirror_app(rows, app("com.ezviz", "EZVIZ"))
-        self.assertEqual(link, "/apk/ezviz-inc/ezviz/")
-
-    def test_select_apkmirror_rejects_unrelated_names(self) -> None:
-        rows = [
-            {"title": "Chess Rush", "link": "/apk/tencent-games/chess-rush/", "package": ""},
-            {"title": "Happy: Codex & Claude Code App", "link": "/apk/bulka-llc/happy-coder/", "package": "com.ex3ndr.happy"},
-        ]
-        self.assertEqual(cav.select_apkmirror_app(rows, app("com.proxyman.proxymanandroid", "Proxyman")), "")
-        self.assertEqual(cav.select_apkmirror_app(rows, app("com.anthropic.claude", "Claude")), "")
-
-    def test_select_apkmirror_uses_title_prefix_when_icon_missing(self) -> None:
-        rows = [
-            {"title": "1.1.1.1 + WARP: Safer Internet", "link": "/apk/cloudflare/1-1-1-1-faster-safer-internet/", "package": ""},
-        ]
-        link = cav.select_apkmirror_app(rows, app("com.cloudflare.onedotonedotonedotone", "1.1.1.1"))
-        self.assertEqual(link, "/apk/cloudflare/1-1-1-1-faster-safer-internet/")
-
-    def test_select_apkmirror_uses_developer_when_icon_and_title_do_not_match(self) -> None:
-        rows = [
-            {
-                "title": "Shopee: Mua Sắm Online",
-                "link": "/apk/shopee-vn/shopee-6-6-mua-sam-giua-nam/",
-                "package": "",
-                "developer": "Shopee VN",
-            },
-        ]
-        link = cav.select_apkmirror_app(rows, app("com.shopee.vn", "Shopee VN"))
-        self.assertEqual(link, "/apk/shopee-vn/shopee-6-6-mua-sam-giua-nam/")
-
     def test_latest_on_apkmirror_reads_configured_feed_directly(self) -> None:
         feed = (
             "<rss><item><title>VTV Go - TV Mọi nơi, Mọi lúc 12.12.18 by VTV Digital "
@@ -217,67 +146,33 @@ class SourceParsingTests(unittest.TestCase):
         )
         get.assert_not_called()
 
-    def test_latest_on_apkmirror_searches_when_no_path_configured(self) -> None:
-        search_html = (
-            '<div class="appRow">'
-            '<img src="https://downloadr2.apkmirror.com/x/abc_com.proxyman.proxymanandroid.png">'
-            '<h5 class="appRowTitle"><a href="/apk/proxyman-llc/proxyman-capture-https/">'
-            "Proxyman</a></h5></div>"
-        )
-        feed = (
-            "<rss><item><title>Proxyman - Capture HTTPS 1.35.0 by Proxyman LLC"
-            "</title></item></rss>"
-        )
-        with mock.patch.object(
-            cav, "apkmirror_fetch", side_effect=[search_html, feed]
-        ) as fetch:
-            version = cav.latest_on_apkmirror(
-                app("com.proxyman.proxymanandroid", "Proxyman"), 5
-            )
-        self.assertEqual(version, "1.35.0")
-        self.assertEqual(fetch.call_count, 2)
-        self.assertIn("s=com.proxyman.proxymanandroid", fetch.call_args_list[0][0][0])
-        self.assertEqual(
-            fetch.call_args_list[1][0][0],
-            "https://www.apkmirror.com/apk/proxyman-llc/proxyman-capture-https/feed/",
-        )
-
-    def test_latest_on_apkmirror_falls_back_to_name_search(self) -> None:
-        search_html = (
-            '<div class="appRow">'
-            '<img src="https://downloadr2.apkmirror.com/x/abc_com.proxyman.proxymanandroid.png">'
-            '<h5 class="appRowTitle"><a href="/apk/proxyman-llc/proxyman-capture-https/">'
-            "Proxyman</a></h5></div>"
-        )
-        feed = "<rss><item><title>Proxyman 1.35.0 by Proxyman LLC</title></item></rss>"
-        with mock.patch.object(
-            cav, "apkmirror_fetch", side_effect=["<html></html>", search_html, feed]
-        ) as fetch:
-            version = cav.latest_on_apkmirror(
-                app("com.proxyman.proxymanandroid", "Proxyman"), 5
-            )
-        self.assertEqual(version, "1.35.0")
-        self.assertEqual(fetch.call_count, 3)
-        self.assertIn("s=com.proxyman.proxymanandroid", fetch.call_args_list[0][0][0])
-        self.assertIn("s=Proxyman", fetch.call_args_list[1][0][0])
-
-    def test_latest_on_apkmirror_search_fails_fast_without_flaresolverr(self) -> None:
+    def test_latest_on_apkmirror_without_path_fails_without_requests(self) -> None:
         with (
-            mock.patch.object(
-                cav,
-                "apkmirror_fetch",
-                side_effect=RuntimeError("request failed: HTTP Error 403: Forbidden"),
-            ),
+            mock.patch.object(cav, "apkmirror_fetch") as fetch,
             mock.patch.object(cav, "apkmirror_get") as get,
-            mock.patch.object(cav, "solve_with_flaresolverr") as solve,
         ):
             with self.assertRaises(RuntimeError) as caught:
                 cav.latest_on_apkmirror(
                     app("com.proxyman.proxymanandroid", "Proxyman"), 5
                 )
-        self.assertIn("no matching app listing", str(caught.exception))
+        self.assertIn("no APKMirror feed path configured", str(caught.exception))
+        fetch.assert_not_called()
         get.assert_not_called()
-        solve.assert_not_called()
+
+    def test_latest_on_apkmirror_missing_feed_fails_without_fallback(self) -> None:
+        with (
+            mock.patch.object(
+                cav,
+                "apkmirror_fetch",
+                side_effect=RuntimeError("request failed: HTTP Error 404: Not Found"),
+            ) as fetch,
+            mock.patch.object(cav, "apkmirror_get") as get,
+        ):
+            with self.assertRaises(RuntimeError) as caught:
+                cav.latest_on_apkmirror(app("com.locket.Locket", "Locket Widget"), 5)
+        self.assertIn("APKMirror feed unavailable", str(caught.exception))
+        self.assertEqual(fetch.call_count, 1)
+        get.assert_not_called()
 
     def test_latest_on_apkmirror_challenged_feed_uses_flaresolverr(self) -> None:
         feed = (
@@ -309,12 +204,69 @@ class SourceParsingTests(unittest.TestCase):
         )
         self.assertEqual(cav.parse_apkmirror_feed(html), "2.6.0")
 
-    def test_parse_apkmirror_page_reads_row_titles(self) -> None:
-        html = (
-            '<h5 class="appRowTitle"><a href="/x">Locket Widget 2.7.0</a></h5>'
-            '<h5 class="appRowTitle"><a href="/x">Locket Widget 2.6.0</a></h5>'
+
+class FetchTests(unittest.TestCase):
+    def http_error(self, code: int) -> urllib.error.HTTPError:
+        return urllib.error.HTTPError(
+            "https://example.test", code, "error", {}, io.BytesIO(b"")
         )
-        self.assertEqual(cav.parse_apkmirror_page(html), "2.7.0")
+
+    def ok_response(self, body: bytes = b"ok") -> mock.Mock:
+        response = mock.Mock()
+        response.read.return_value = body
+        response.__enter__ = mock.Mock(return_value=response)
+        response.__exit__ = mock.Mock(return_value=False)
+        return response
+
+    def test_does_not_retry_not_found(self) -> None:
+        with (
+            mock.patch.object(
+                cav.urllib.request, "urlopen", side_effect=self.http_error(404)
+            ) as urlopen,
+            mock.patch.object(cav.time, "sleep") as sleep,
+            self.assertRaises(RuntimeError),
+        ):
+            cav.fetch("https://example.test", {}, 1.0)
+        urlopen.assert_called_once()
+        sleep.assert_not_called()
+
+    def test_does_not_retry_forbidden(self) -> None:
+        with (
+            mock.patch.object(
+                cav.urllib.request, "urlopen", side_effect=self.http_error(403)
+            ) as urlopen,
+            mock.patch.object(cav.time, "sleep") as sleep,
+            self.assertRaises(RuntimeError),
+        ):
+            cav.fetch("https://example.test", {}, 1.0)
+        urlopen.assert_called_once()
+        sleep.assert_not_called()
+
+    def test_retries_transient_server_error(self) -> None:
+        with (
+            mock.patch.object(
+                cav.urllib.request,
+                "urlopen",
+                side_effect=[self.http_error(503), self.ok_response()],
+            ) as urlopen,
+            mock.patch.object(cav.time, "sleep") as sleep,
+        ):
+            self.assertEqual(cav.fetch("https://example.test", {}, 1.0), "ok")
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once()
+
+    def test_retries_network_timeout(self) -> None:
+        with (
+            mock.patch.object(
+                cav.urllib.request,
+                "urlopen",
+                side_effect=[TimeoutError("timed out"), self.ok_response()],
+            ) as urlopen,
+            mock.patch.object(cav.time, "sleep") as sleep,
+        ):
+            self.assertEqual(cav.fetch("https://example.test", {}, 1.0), "ok")
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once()
 
 
 class StatusTests(unittest.TestCase):
@@ -370,6 +322,42 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(result.errors, {"apkslow": "timeout"})
         self.assertEqual(result.status, cav.STATUS_UPDATE)
 
+    def test_skips_apkmirror_when_no_feed_path_configured(self) -> None:
+        lookup = mock.Mock(return_value="2.6.0")
+        with (
+            mock.patch.object(cav, "SOURCES", (("apkmirror", lookup),)),
+            mock.patch.object(cav, "APKMIRROR_APP_PATHS", {}),
+        ):
+            result = cav.check_app(app("com.a.app", "A App", ("2.5.2",)), 1.0)
+        lookup.assert_not_called()
+        self.assertEqual(result.versions, {})
+        self.assertEqual(result.errors, {})
+
+    def test_skips_configured_missing_sources(self) -> None:
+        lookup = mock.Mock(return_value="2.6.0")
+        with (
+            mock.patch.object(cav, "SOURCES", (("play", lookup),)),
+            mock.patch.object(
+                cav, "SKIPPED_SOURCES", {"com.a.app": frozenset({"play"})}
+            ),
+        ):
+            result = cav.check_app(app("com.a.app", "A App", ("2.5.2",)), 1.0)
+        lookup.assert_not_called()
+        self.assertEqual(result.versions, {})
+        self.assertEqual(result.errors, {})
+
+    def test_checks_apkmirror_when_feed_path_configured(self) -> None:
+        lookup = mock.Mock(return_value="2.6.0")
+        paths = {"com.a.app": ("org/slug",)}
+        with (
+            mock.patch.object(cav, "SOURCES", (("apkmirror", lookup),)),
+            mock.patch.object(cav, "APKMIRROR_APP_PATHS", paths),
+        ):
+            result = cav.check_app(app("com.a.app", "A App", ("2.5.2",)), 1.0)
+        lookup.assert_called_once()
+        self.assertEqual(result.versions, {"apkmirror": "2.6.0"})
+        self.assertEqual(result.errors, {})
+
 
 class RenderingTests(unittest.TestCase):
     def results(self) -> list[cav.AppResult]:
@@ -394,7 +382,6 @@ class RenderingTests(unittest.TestCase):
         body = cav.render_app_issue_body(results[0], "1.15.4", "2026-01-01 00:00 UTC", "")
 
         self.assertIn(cav.app_marker("com.locket.Locket"), body)
-        self.assertNotIn(cav.REPORT_MARKER, body)
         self.assertIn("Locket Widget", body)
         self.assertIn("2.6.0", body)
         self.assertIn("play 2.6.0, apkcube 2.6.0", body)
@@ -419,8 +406,7 @@ class RenderingTests(unittest.TestCase):
             "App update available: Locket Widget 2.5.2 → 2.6.0",
         )
 
-    def test_app_marker_does_not_match_legacy_marker(self) -> None:
-        self.assertIsNone(cav.APP_MARKER_RE.search(cav.REPORT_MARKER))
+    def test_app_marker_matches_package(self) -> None:
         match = cav.APP_MARKER_RE.search(cav.app_marker("com.locket.Locket"))
         self.assertIsNotNone(match)
         self.assertEqual(match.group(1), "com.locket.Locket")
@@ -432,7 +418,7 @@ class RenderingTests(unittest.TestCase):
         self.assertIn("Could not be checked", summary)
 
 
-class ApkmirrorCookieCacheTests(unittest.TestCase):
+class ApkmirrorSessionTests(unittest.TestCase):
     def setUp(self) -> None:
         cav.reset_apkmirror_session()
         self._state_dir = tempfile.TemporaryDirectory()
@@ -503,30 +489,28 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
         root_header = session.cookie_header("https://apkmirror.com/")
         self.assertEqual(root_header, "exact=1")
 
-    def test_cookie_cache_file_round_trip(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "apkmirror-cookies.json"
-            session = cav.ApkmirrorSession(path)
-            session.update(
-                {
-                    "userAgent": "Browser/1.0",
-                    "cookies": [
-                        {
-                            "name": "session",
-                            "value": "s1",
-                            "domain": "www.apkmirror.com",
-                        },
-                    ],
-                }
-            )
-            self.assertTrue(path.exists())
-            restored = cav.ApkmirrorSession(path)
-            self.assertEqual(restored.user_agent, "Browser/1.0")
-            self.assertEqual(
-                [cookie["name"] for cookie in restored.seed_cookies()], ["session"]
-            )
+    def test_new_session_starts_without_saved_cookies(self) -> None:
+        first = cav.ApkmirrorSession()
+        first.update(
+            {
+                "userAgent": "Browser/1.0",
+                "cookies": [
+                    {
+                        "name": "cf_clearance",
+                        "value": "old",
+                        "domain": ".apkmirror.com",
+                    },
+                ],
+            }
+        )
+        fresh = cav.ApkmirrorSession()
+        self.assertEqual(fresh.cookie_header("https://www.apkmirror.com/"), "")
+        self.assertEqual(
+            fresh.request_headers()["User-Agent"],
+            cav.BROWSER_HEADERS["User-Agent"],
+        )
 
-    def test_solve_uses_one_session_and_seeds_cookies_once(self) -> None:
+    def test_solve_uses_one_session_without_cached_cookies(self) -> None:
         payloads: list[dict] = []
 
         def fake_post(payload: dict, timeout: float) -> dict:
@@ -551,15 +535,6 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
             mock.patch.object(cav, "flaresolverr_ready", return_value=True),
             mock.patch.object(cav, "flaresolverr_post", side_effect=fake_post),
         ):
-            session = cav.apkmirror_session()
-            session.update(
-                {
-                    "userAgent": "",
-                    "cookies": [
-                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
-                    ],
-                }
-            )
             self.assertEqual(
                 cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10),
                 "<html>ok</html>",
@@ -571,7 +546,7 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
 
         self.assertEqual(payloads[0]["cmd"], "request.get")
         self.assertEqual(payloads[0]["session"], cav.FLARESOLVERR_SESSION)
-        self.assertIn("cookies", payloads[0])
+        self.assertNotIn("cookies", payloads[0])
         self.assertNotIn("cookies", payloads[1])
         self.assertEqual(cav.apkmirror_session().user_agent, "Browser/1.0")
         self.assertIn(
@@ -650,7 +625,7 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
             cav.flaresolverr_post({"cmd": "request.get"}, 5)
         self.assertIn("timed out", str(caught.exception))
 
-    def test_solve_retries_once_without_reseeding(self) -> None:
+    def test_solve_retries_once(self) -> None:
         payloads: list[dict] = []
 
         def fake_post(payload: dict, timeout: float) -> dict:
@@ -676,15 +651,6 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
             mock.patch.object(cav, "flaresolverr_post", side_effect=fake_post),
             mock.patch.object(cav, "_FLARESOLVERR_RETRY_DELAY", 0),
         ):
-            session = cav.apkmirror_session()
-            session.update(
-                {
-                    "userAgent": "",
-                    "cookies": [
-                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
-                    ],
-                }
-            )
             self.assertEqual(
                 cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10),
                 "<html>ok</html>",
@@ -692,7 +658,7 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
 
         gets = [p for p in payloads if p["cmd"] == "request.get"]
         self.assertEqual(len(gets), 2)
-        self.assertIn("cookies", gets[0])
+        self.assertNotIn("cookies", gets[0])
         self.assertNotIn("cookies", gets[1])
         # A plain solve timeout retries on the same session, no recreate.
         self.assertEqual(
@@ -750,15 +716,6 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
             mock.patch.object(cav, "flaresolverr_post", side_effect=always_fail),
             mock.patch.object(cav, "_FLARESOLVERR_RETRY_DELAY", 0),
         ):
-            session = cav.apkmirror_session()
-            session.update(
-                {
-                    "userAgent": "",
-                    "cookies": [
-                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
-                    ],
-                }
-            )
             with self.assertRaises(RuntimeError):
                 cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10)
             with self.assertRaises(RuntimeError) as caught:
@@ -766,7 +723,7 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
 
         gets = [p for p in payloads if p["cmd"] == "request.get"]
         self.assertEqual(len(gets), 2)
-        self.assertIn("cookies", gets[0])
+        self.assertNotIn("cookies", gets[0])
         self.assertNotIn("cookies", gets[1])
         self.assertIn("cooldown", str(caught.exception))
         self.assertTrue(
@@ -853,7 +810,7 @@ class PublishIssuesTests(unittest.TestCase):
             cav, "ensure_label"
         ):
             cav.publish_issues(
-                [update, current], "1.0.0", "2026-01-01 00:00 UTC", "", issues, []
+                [update, current], "1.0.0", "2026-01-01 00:00 UTC", "", issues
             )
 
         verbs = [(args[0], args[1], args[2]) for args in calls]
@@ -876,7 +833,7 @@ class PublishIssuesTests(unittest.TestCase):
         with mock.patch.object(cav, "gh", side_effect=fake_gh), mock.patch.object(
             cav, "ensure_label"
         ) as ensure:
-            cav.publish_issues([update], "1.0.0", "2026-01-01 00:00 UTC", "", {}, [])
+            cav.publish_issues([update], "1.0.0", "2026-01-01 00:00 UTC", "", {})
 
         ensure.assert_called_once()
         create = next(args for args in calls if args[:2] == ("issue", "create"))
@@ -903,7 +860,7 @@ class PublishIssuesTests(unittest.TestCase):
 
         with mock.patch.object(cav, "gh", side_effect=fake_gh):
             cav.publish_issues(
-                [update], "1.0.0", "2026-01-01 00:00 UTC", "", issues, []
+                [update], "1.0.0", "2026-01-01 00:00 UTC", "", issues
             )
         self.assertTrue(any(args[:2] == ("issue", "comment") for args in calls))
 
@@ -914,7 +871,7 @@ class PublishIssuesTests(unittest.TestCase):
         for latest in ("1.0", "1.1"):
             with self.subTest(latest=latest), mock.patch.object(cav, "gh") as gh:
                 result = cav.AppResult(prior.app, {"play": latest}, {"apkcube": "timeout"})
-                cav.publish_issues([result], "1", "today", "", issues, [])
+                cav.publish_issues([result], "1", "today", "", issues)
                 gh.assert_not_called()
 
     def test_equivalent_and_older_versions_do_not_send_notifications(self) -> None:
@@ -927,24 +884,10 @@ class PublishIssuesTests(unittest.TestCase):
                 cav.urllib.request, "urlopen"
             ) as post:
                 gh.return_value.returncode = 0
-                cav.publish_issues([result], "1", "today", "", issues, [])
+                cav.publish_issues([result], "1", "today", "", issues)
                 self.assertFalse(any(call.args[:2] == ("issue", "comment") for call in gh.call_args_list))
                 cav.notify_discord("https://example.org", [result], "1", {"com.a.app": "1.2"})
                 post.assert_not_called()
-
-    def test_closes_legacy_tracking_issue(self) -> None:
-        legacy = [{"number": 7, "body": cav.REPORT_MARKER}]
-        calls: list[tuple[str, ...]] = []
-
-        def fake_gh(*args: str):
-            calls.append(args)
-            return subprocess.CompletedProcess(["gh", *args], 0, "", "")
-
-        with mock.patch.object(cav, "gh", side_effect=fake_gh):
-            cav.publish_issues([], "1.0.0", "2026-01-01 00:00 UTC", "", {}, legacy)
-        self.assertTrue(
-            any(args[:3] == ("issue", "close", "7") for args in calls)
-        )
 
     def test_find_report_issues_returns_none_on_gh_failure(self) -> None:
         failed = subprocess.CompletedProcess(["gh", "issue", "list"], 1, "", "auth error")

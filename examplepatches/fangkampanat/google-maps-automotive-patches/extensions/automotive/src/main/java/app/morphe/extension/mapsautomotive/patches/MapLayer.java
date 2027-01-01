@@ -2,6 +2,8 @@ package app.morphe.extension.mapsautomotive.patches;
 
 import android.app.Activity;
 import android.content.res.Resources;
+import android.util.DisplayMetrics;
+import android.view.Display;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -24,8 +26,37 @@ final class MapLayer {
     /** The holder's id: -1 before the lookup, 0 when Maps has no such id. */
     private static int holderId = -1;
     private static WeakReference<FrameLayout> holder = new WeakReference<>(null);
+    /** The last display besides the car's main one that Maps was seen on, and whether it is a launcher's frame. Main thread. */
+    private static int otherDisplay = Display.DEFAULT_DISPLAY;
+    private static boolean otherIsFrame;
+    private static String otherMaker;
 
     private MapLayer() {
+    }
+
+    /** Whether Maps is on another display than the car's main one. */
+    static boolean elsewhere(Display display) {
+        return display.getDisplayId() != Display.DEFAULT_DISPLAY;
+    }
+
+    /** Whether [display], where Maps is {@link #elsewhere}, is a launcher's frame, not the instrument cluster. Asked once for a display. Main thread. */
+    static boolean inFrame(Activity activity, Display display) {
+        if (display.getDisplayId() != otherDisplay) {
+            otherIsFrame = ClusterMap.launcherFrame(activity, display);
+            otherDisplay = display.getDisplayId();
+            otherMaker = ClusterMap.maker(display);
+            DisplayMetrics real = new DisplayMetrics();
+            display.getRealMetrics(real);
+            ReportLog.i(TAG, "Maps is " + (otherIsFrame ? "in a launcher's frame" : "on another display") + ": " + WindowRefreshPatch.describe(display)
+                    + ", " + real.widthPixels + "x" + real.heightPixels + " at " + real.densityDpi + " dpi, Maps at "
+                    + activity.getResources().getDisplayMetrics().densityDpi + " dpi");
+        }
+        return otherIsFrame;
+    }
+
+    /** The package of the launcher whose frame Maps was last seen in, null when Android does not say. Main thread. */
+    static String launcher() {
+        return otherMaker;
     }
 
     /** Maps' holder of its cards in this activity's window, or null. Main thread. */

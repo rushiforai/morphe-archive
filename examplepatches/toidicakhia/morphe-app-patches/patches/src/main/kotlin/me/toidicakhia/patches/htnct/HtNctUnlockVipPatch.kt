@@ -14,14 +14,14 @@ val htNctUnlockVipPatch = patch(name = "Unlock VIP",
     compatibleWith(HTNCT_COMPATIBILITY)
 
     execute {
-        // Premium gates read these f90 flags on every VIP check.
+        // Premium gates read these y90 flags on every VIP check.
         HtNctVipBaseFlagFingerprint.matchSingle().method.returnEarly(true)
         HtNctVipPayFlagFingerprint.matchSingle().method.returnEarly(true)
         HtNctVipOverallFlagFingerprint.matchSingle().method.returnEarly(true)
         HtNctVipExpiryFingerprint.matchSingle().method.returnEarly(VIP_EXPIRY)
 
         // UserObject getters feed n06's preference sync and account UI. Keep
-        // the in-memory user flags and expiry strings consistent with f90.
+        // the in-memory user flags and expiry strings consistent with y90.
         listOf(HtNctUserVipGetIsVipFingerprint, HtNctUserVipGetIsVipAliasFingerprint,
             HtNctUserVipGetIsBaseVipFingerprint, HtNctUserVipGetIsBaseVipAliasFingerprint,
             HtNctUserVipGetIsPayVipFingerprint, HtNctUserVipGetIsPayVipAliasFingerprint).forEach { fingerprint ->

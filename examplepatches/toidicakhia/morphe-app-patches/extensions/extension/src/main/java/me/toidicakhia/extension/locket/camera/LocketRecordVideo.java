@@ -20,14 +20,18 @@
 
 package me.toidicakhia.extension.locket.camera;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
+import android.os.Handler;
+import android.os.Looper;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 @SuppressWarnings("unused")
 public final class LocketRecordVideo {
@@ -35,6 +39,21 @@ public final class LocketRecordVideo {
     private static final long VIDEO_DURATION_MS = 60_000L;
 
     private LocketRecordVideo() {}
+
+    public static boolean shouldHideModePill() {
+        return LocketSettings.HIDE_CAMERA_MODE_PILL.isActive();
+    }
+
+    public static void onModePillHidden(boolean selectedVideo, boolean enabled, Function1<Boolean, ?> callback) {
+        LocketHoldShutter.bindSelector(selectedVideo, enabled, callback);
+        if (selectedVideo && enabled && callback != null && !LocketHoldShutter.isHoldingForVideo()) {
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (!LocketHoldShutter.isHoldingForVideo()) {
+                    callback.invoke(Boolean.FALSE);
+                }
+            });
+        }
+    }
 
     public static Object enableVideoGates(Object gatesMap) {
         if (!(gatesMap instanceof Map)) {
@@ -51,7 +70,7 @@ public final class LocketRecordVideo {
             Object enabled = null;
             for (Object value : map.values()) {
                 if (value != null && value.getClass().isEnum()) {
-                    Object[] constants = value.getClass().getEnumConstants();
+                    Object[] constants = Reflect.enumConstants(value.getClass());
                     if (constants != null && constants.length > 0) {
                         enabled = constants[0];
                     }
@@ -105,14 +124,13 @@ public final class LocketRecordVideo {
         }
         try {
             Class<?> type = goldAccess.getClass();
-            List<Field> fields = new ArrayList<>();
-            for (Field field : type.getDeclaredFields()) {
-                if (!field.isSynthetic() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-                    field.setAccessible(true);
+            List<ReflectField> fields = new ArrayList<>();
+            for (ReflectField field : Reflect.declaredFields(type)) {
+                if (!field.isSynthetic() && !field.isStatic()) {
                     fields.add(field);
                 }
             }
-            fields.sort(Comparator.comparing(Field::getName));
+            fields.sort(Comparator.comparing(ReflectField::getName));
             // 2.5.1 GoldAccess has 10 fields (a..j); older builds had 9.
             // In both layouts the duration longs sort to indexes 4 and 5.
             if (fields.size() < 6
@@ -157,8 +175,7 @@ public final class LocketRecordVideo {
             for (int i = 0; i < fields.size(); i++) {
                 paramTypes[i] = fields.get(i).getType();
             }
-            Constructor<?> constructor = type.getConstructor(paramTypes);
-            constructor.setAccessible(true);
+            ReflectConstructor constructor = Reflect.constructor(type, paramTypes);
             Object copy = constructor.newInstance(values);
             me.toidicakhia.extension.locket.debug.LocketLogger.i("LocketRecordVideo",
                     "GoldAccess copy created with durations " + durationMs + "ms");
@@ -169,7 +186,7 @@ public final class LocketRecordVideo {
         }
     }
 
-    private static void setLongField(Field field, Object target, long value) throws IllegalAccessException {
+    private static void setLongField(ReflectField field, Object target, long value) throws IllegalAccessException {
         if (field.getType() == long.class) {
             field.setLong(target, value);
         } else {

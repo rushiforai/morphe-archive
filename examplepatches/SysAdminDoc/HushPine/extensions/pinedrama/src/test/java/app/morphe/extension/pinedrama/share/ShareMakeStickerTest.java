@@ -131,7 +131,7 @@ public class ShareMakeStickerTest {
         AwemeSharePackage sheet = sheet("9");
         Object button = ShareMakeSticker.actions(sheet, row()).get(2);
         assertTrue(OwnedShareActions.click(button, activity, sheet));
-        assertEquals(List.of(sheet.aweme), made);
+        assertEquals(List.of(sheet.LLILLL), made);
 
         assertFalse("PineDrama's own Report keeps its click",
                 OwnedShareActions.click(new ShareSaveCoverTest.Action("report"), activity, sheet));

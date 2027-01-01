@@ -27,6 +27,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.sendAppRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.subfolderRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.subheading;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.mobileDataQualityRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.surfaceQualityRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.toggle;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.videoBufferRow;
@@ -295,8 +296,9 @@ final class VideoPages {
                     L10n.t("Keeps the Comment button on reels whose comments are turned off, so you can still read "
                             + "the ones already there. A change shows from the next reel.")));
             reels.addPreference(toggle(context, Settings.LONG_VIDEO_BUTTONS,
-                    L10n.t("Brings back Like, Comment, Share and Save down the side of a long video in the Reels "
-                            + "viewer, where Facebook leaves them off. A change shows from the next video.")));
+                    L10n.t("Brings back Like, Comment, Share and Save on long videos, and shows them from the start on "
+                            + "the first reel you open from Saved, where Facebook can hold them back until it ends. "
+                            + "A change shows from the next video.")));
             // Facebook 590 draws no date line under a reel's author, so the date only goes after the caption there.
             boolean authorLine = !ReelDeclutter.authorDateMissing();
             reels.addPreference(toggle(context, Settings.SHOW_REEL_POST_DATE, authorLine
@@ -513,6 +515,11 @@ final class VideoPages {
                     L10n.t("Stops sending Facebook your list of watched reels, and where you stopped in each video and "
                             + "how long you watched it. Facebook ranks your feed with these, so videos you've watched may "
                             + "come back.") + keepOut));
+            // Read each time Facebook puts the message together, so a live already playing is left out too (#722).
+            reels.addPreference(toggle(context, Settings.WATCH_LIVES_UNCOUNTED,
+                    L10n.t("Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be "
+                            + "missing on lives you watch. Commenting or reacting still shows you. The host's own viewer "
+                            + "list hasn't been checked yet, so you may still be on it.")));
         }
         if (build.contains(PatchFamily.NEWEST_REELS_FIRST)) {
             Preference sort = toggle(context, Settings.NEWEST_REELS_FIRST,
@@ -774,6 +781,7 @@ final class VideoPages {
                 playback.addPreference(playbackQualityRow(context));
                 playback.addPreference(surfaceQualityRow(context, true));
                 playback.addPreference(surfaceQualityRow(context, false));
+                playback.addPreference(mobileDataQualityRow(context));
             }
             // Asked at each player's start and loading checks, so a change shows within a moment (#526).
             if (build.contains(PatchFamily.VIDEO_BUFFER)) playback.addPreference(videoBufferRow(context));

@@ -31,7 +31,7 @@ var root = document.documentElement;
       if (!section) {
         section = document.createElement('div');
         section.id = 'morphe-look';
-        section.innerHTML = '<ion-item-divider><h4>Morphe</h4></ion-item-divider>';
+        section.innerHTML = '<ion-item-divider><h4>KH Patches</h4></ion-item-divider>';
         list.appendChild(section);
       }
       var box = document.createElement('div');
@@ -82,11 +82,23 @@ private val ACCENT_JS = """
     'html.morphe-accent:not(.morphe-amoled) ion-item-divider { --background: color-mix(in srgb, var(--morphe) 15%, transparent) !important; }' +
     'html.morphe-accent:not(.morphe-amoled) body:not(.dark) app-header ion-toolbar { --color: var(--morphe-text) !important; }' +
     '#morphe-accent .pick { padding: 12px 16px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; }' +
-    '#morphe-accent .wheel { position: relative; width: 220px; height: 220px; border-radius: 50%; touch-action: none;' +
-    'background: radial-gradient(circle closest-side, #fff, rgba(255,255,255,0)), conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }' +
-    '#morphe-accent .mark { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #000; pointer-events: none; }' +
-    '#morphe-accent input[type=range] { width: 220px; accent-color: var(--ion-color-primary); }' +
-    '#morphe-accent button { padding: 8px 16px; border-radius: 8px; border: 1px solid #777; background: transparent; color: inherit; }');
+    '#morphe-accent .row { display: flex; width: 100%; align-items: center; justify-content: space-between; }' +
+    '#morphe-accent .dot { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #777; }' +
+    '#morphe-accent .orig { padding: 8px 16px; border-radius: 8px; border: 1px solid #777; background: transparent; color: inherit; }' +
+    '.mp { position: fixed; inset: 0; z-index: 100000; background: #000; color: #fff; overflow: auto; display: flex; padding: 16px; }' +
+    '.mp .in { margin: auto; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }' +
+    '.mp h2 { margin: 0; text-align: center; }' +
+    '.mp .top { display: flex; gap: 12px; align-items: center; }' +
+    '.mp .pre { width: 56px; height: 56px; flex: none; border-radius: 50%; }' +
+    '.mp input { flex: 1; min-width: 0; height: 56px; padding: 0 16px; border-radius: 12px; border: 1px solid #444; background: #000; color: #fff; font-size: 16px; }' +
+    '.mp .sw { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }' +
+    '.mp .sw button { height: 38px; border-radius: 12px; border: 1px solid #555; }' +
+    '.mp .sv, .mp .hue { position: relative; border-radius: 12px; touch-action: none; }' +
+    '.mp .sv { height: 200px; }' +
+    '.mp .hue { height: 28px; background: linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red); }' +
+    '.mp .mark { position: absolute; width: 20px; height: 20px; margin: -10px; border-radius: 50%; border: 3px solid #fff; box-sizing: border-box; pointer-events: none; }' +
+    '.mp .btns { display: flex; gap: 12px; }' +
+    '.mp .btns button { flex: 1; height: 48px; border-radius: 24px; border: 1px solid #555; background: #000; color: #fff; }');
 
   function apply() {
     root.classList.toggle('morphe-accent', accent !== '');
@@ -115,33 +127,67 @@ private val ACCENT_JS = """
     return [(h * 60 + 360) % 360, max ? d / max : 0, max];
   }
 
-  apply();
-  onSettings('morphe-accent', '<div class="pick"><div>Accent color</div><div class="wheel"><div class="mark"></div></div>' +
-      '<input type="range" min="20" max="100" aria-label="Brightness"><button type="button">Original color</button></div>', function (box) {
-    var wheel = box.querySelector('.wheel'), mark = box.querySelector('.mark'), bright = box.querySelector('input[type=range]');
-    var hsv = toHsv(accent || '#43a047');
-    function place() {
-      var a = hsv[0] * Math.PI / 180;
-      mark.style.left = 50 + Math.sin(a) * hsv[1] * 50 + '%';
-      mark.style.top = 50 - Math.cos(a) * hsv[1] * 50 + '%';
-      bright.value = Math.round(hsv[2] * 100);
+  function picker(start, done) {
+    var hsv = toHsv(start);
+    var colors = ['#c23f38','#de742d','#f6c443','#afb446','#5e9e52','#456445','#6ee5b8','#3b877c',
+      '#51b4ce','#2860a0','#5f6bba','#62519f','#832ca5','#c43360','#76564a','#596d79'];
+    var el = document.createElement('div');
+    el.className = 'mp';
+    el.innerHTML = '<div class="in"><h2>Accent color</h2><div class="top"><div class="pre"></div>' +
+      '<input maxlength="7" spellcheck="false" aria-label="Hex color"></div><div class="sw"></div>' +
+      '<div class="sv"><div class="mark"></div></div><div class="hue"><div class="mark"></div></div>' +
+      '<div class="btns"><button type="button">Cancel</button><button type="button">Save</button></div></div>';
+    var input = el.querySelector('input'), sv = el.querySelector('.sv'), hue = el.querySelector('.hue');
+    function draw(keep) {
+      var hex = toHex(hsv[0], hsv[1], hsv[2]);
+      el.querySelector('.pre').style.background = hex;
+      if (!keep) input.value = hex.toUpperCase();
+      sv.style.background = 'linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ' + toHex(hsv[0], 1, 1) + ')';
+      sv.firstChild.style.left = hsv[1] * 100 + '%';
+      sv.firstChild.style.top = (1 - hsv[2]) * 100 + '%';
+      hue.firstChild.style.left = hsv[0] / 3.6 + '%';
+      hue.firstChild.style.top = '50%';
     }
-    function pick() {
-      accent = toHex(hsv[0], hsv[1], hsv[2]); save('morphe.accent', accent); apply(); place();
+    function drag(area, set) {
+      function move(e) {
+        var r = area.getBoundingClientRect();
+        set(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)));
+        draw();
+      }
+      area.onpointerdown = function (e) { area.setPointerCapture(e.pointerId); move(e); };
+      area.onpointermove = function (e) { if (area.hasPointerCapture(e.pointerId)) move(e); };
     }
-    function drag(e) {
-      var r = wheel.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
-      hsv[0] = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360;
-      hsv[1] = Math.min(1, Math.sqrt(x * x + y * y) / (r.width / 2));
-      pick();
-    }
-    wheel.onpointerdown = function (e) { wheel.setPointerCapture(e.pointerId); drag(e); };
-    wheel.onpointermove = function (e) { if (wheel.hasPointerCapture(e.pointerId)) drag(e); };
-    bright.oninput = function () { hsv[2] = bright.value / 100; pick(); };
-    box.querySelector('button').onclick = function () {
-      accent = ''; save('morphe.accent', ''); apply(); hsv = toHsv('#43a047'); place();
+    drag(sv, function (x, y) { hsv[1] = x; hsv[2] = 1 - y; });
+    drag(hue, function (x) { hsv[0] = Math.min(359.9, x * 360); });
+    colors.forEach(function (color) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.style.background = color;
+      b.setAttribute('aria-label', color);
+      b.onclick = function () { hsv = toHsv(color); draw(); };
+      el.querySelector('.sw').appendChild(b);
+    });
+    input.oninput = function () {
+      var v = input.value.replace('#', '');
+      if (/^[0-9a-f]{6}$/i.test(v)) { hsv = toHsv('#' + v); draw(true); }
     };
-    place();
+    var buttons = el.querySelectorAll('.btns button');
+    buttons[0].onclick = function () { el.remove(); };
+    buttons[1].onclick = function () { el.remove(); done(toHex(hsv[0], hsv[1], hsv[2])); };
+    draw();
+    document.body.appendChild(el);
+  }
+
+  apply();
+  onSettings('morphe-accent', '<div class="pick"><div class="row"><span>Accent color</span><button type="button" class="dot" aria-label="Pick accent color"></button></div>' +
+      '<button type="button" class="orig">Original color</button></div>', function (box) {
+    var dot = box.querySelector('.dot');
+    function show() { dot.style.background = accent || '#43a047'; }
+    dot.onclick = function () {
+      picker(accent || '#43a047', function (color) { accent = color; save('morphe.accent', color); apply(); show(); });
+    };
+    box.querySelector('.orig').onclick = function () { accent = ''; save('morphe.accent', ''); apply(); show(); };
+    show();
   });
 """
 
@@ -157,7 +203,7 @@ private fun ResourcePatchContext.addScript(fileName: String, js: String) {
 @Suppress("unused")
 val amoledThemePatch = rawResourcePatch(
     name = "AMOLED Black Theme",
-    description = "Adds an AMOLED black switch to the app's settings.",
+    description = "Adds an AMOLED black switch to the KH Patches section of the settings.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_BCR_GUI)
@@ -168,7 +214,7 @@ val amoledThemePatch = rawResourcePatch(
 @Suppress("unused")
 val accentColorPatch = rawResourcePatch(
     name = "Accent Color",
-    description = "Adds an accent color wheel to the app's settings.",
+    description = "Adds an accent color picker to the KH Patches section of the settings.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_BCR_GUI)

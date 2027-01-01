@@ -24,7 +24,7 @@ object Constants {
     )
 
     const val ON_RAFT_PACKAGE_NAME = "com.on.raft"
-    const val ON_RAFT_TARGET_VERSION = "1.0.2"
+    const val ON_RAFT_TARGET_VERSION = "1.0.3"
 
     val COMPATIBILITY_ON_RAFT = Compatibility(
         name = "On Raft",
@@ -36,13 +36,13 @@ object Constants {
             AppTarget(
                 version = ON_RAFT_TARGET_VERSION,
                 isExperimental = false,
-                description = "On Raft v1.0.2",
+                description = "On Raft v1.0.3",
             )
         )
     )
 
     const val MURDERHILL_PACKAGE_NAME = "com.murder.hill"
-    const val MURDERHILL_TARGET_VERSION = "1.0.5"
+    const val MURDERHILL_TARGET_VERSION = "1.1.0"
 
     val COMPATIBILITY_MURDERHILL = Compatibility(
         name = "Murderhill",
@@ -54,7 +54,7 @@ object Constants {
             AppTarget(
                 version = MURDERHILL_TARGET_VERSION,
                 isExperimental = false,
-                description = "Murderhill v1.0.5",
+                description = "Murderhill v1.1.0",
             )
         )
     )

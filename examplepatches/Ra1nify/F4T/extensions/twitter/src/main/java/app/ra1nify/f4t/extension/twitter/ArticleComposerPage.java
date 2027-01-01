@@ -40,10 +40,7 @@ import java.util.concurrent.Executors;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Harpy block-based Article editor supporting title editing, cover image upload/removal,
- * DraftJS block authoring, draft persistence, and publishing with promo post options.
- */
+/** Article editor: title, cover, blocks, drafts, and publishing. */
 final class ArticleComposerPage implements HarpyPage {
 
     interface Host {
@@ -427,35 +424,21 @@ final class ArticleComposerPage implements HarpyPage {
     }
 
     private View buildHeader() {
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), 0, dp(12), 0);
-
-        closeView = HarpyIcons.create(activity, HarpyIcons.Icon.CLOSE, dp(20), theme.text);
-        closeView.setPadding(dp(10), dp(10), dp(10), dp(10));
-        closeView.setBackground(HarpyButtons.transparentRipple(activity, theme, 20));
-        HarpyA11y.button(closeView, HarpyI18n.t("common.close", "close"));
-        closeView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                attemptClose();
-            }
-        });
-        header.addView(closeView, new LinearLayout.LayoutParams(dp(40), dp(40)));
-
-        headerTitleView = new TextView(activity);
+        HarpyPageHeader.Parts parts = HarpyPageHeader.build(
+                activity, theme,
+                "",
+                HarpyIcons.Icon.CLOSE,
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        attemptClose();
+                    }
+                });
+        closeView = parts.backView;
+        headerTitleView = parts.titleView;
         updateHeaderTitle();
-        headerTitleView.setTextSize(18 + theme.fontDelta);
-        headerTitleView.setTypeface(Fonts.comfortaaLight(activity));
-        headerTitleView.setTextColor(theme.text);
-        headerTitleView.setGravity(Gravity.CENTER_VERTICAL);
-        headerTitleView.setSingleLine(true);
-        headerTitleView.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tp.leftMargin = dp(4);
-        tp.rightMargin = dp(6);
-        header.addView(headerTitleView, tp);
+        parts.setEndActionWidthDp(140);
 
         saveDraftBtn = HarpyButtons.outlined(activity, theme,
                 HarpyI18n.t("articles.save_draft", "save"),
@@ -467,7 +450,7 @@ final class ArticleComposerPage implements HarpyPage {
                 });
         saveDraftBtn.setTextSize(13 + theme.fontDelta);
         saveDraftBtn.setPadding(dp(12), dp(7), dp(12), dp(7));
-        header.addView(saveDraftBtn, new LinearLayout.LayoutParams(-2, -2));
+        parts.endActions.addView(saveDraftBtn, new LinearLayout.LayoutParams(-2, -2));
 
         publishBtn = HarpyButtons.elevated(activity, theme,
                 HarpyI18n.t("articles.publish", "publish"),
@@ -481,9 +464,10 @@ final class ArticleComposerPage implements HarpyPage {
         publishBtn.setPadding(dp(14), dp(7), dp(14), dp(7));
         LinearLayout.LayoutParams pubLp = new LinearLayout.LayoutParams(-2, -2);
         pubLp.leftMargin = dp(8);
-        header.addView(publishBtn, pubLp);
+        pubLp.rightMargin = dp(8);
+        parts.endActions.addView(publishBtn, pubLp);
 
-        return header;
+        return parts.root;
     }
 
     private void updateHeaderTitle() {
@@ -725,7 +709,7 @@ final class ArticleComposerPage implements HarpyPage {
         handleActivityResult(requestCode, resultCode, data);
     }
 
-    /** Handles REQUEST_PICK_COVER results and returns true if this page consumed the request. */
+    /** Handles cover pick results. */
     boolean handleActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode != REQUEST_PICK_COVER) return false;
         if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {

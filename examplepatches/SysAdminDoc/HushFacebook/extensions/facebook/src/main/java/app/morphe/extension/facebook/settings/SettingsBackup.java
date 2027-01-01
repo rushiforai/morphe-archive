@@ -335,9 +335,11 @@ public final class SettingsBackup {
             Settings.HIDE_POST_SEND_MESSAGE,
             Settings.IGNORE_POST_ROW_TAPS,
             Settings.POST_BUTTON_ICONS,
+            Settings.POST_BUTTON_ICONS_ONLY,
             Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS,
             Settings.MARKETPLACE_ADVANCED_SEARCH,
             Settings.MARKETPLACE_FILTERS_BUTTON,
+            Settings.REMEMBER_MARKETPLACE_FILTERS,
             Settings.MARKETPLACE_LISTING_DATE,
             Settings.HIDE_MARKETPLACE_FEED,
             Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS,
@@ -422,6 +424,7 @@ public final class SettingsBackup {
             Settings.PLAY_FEED_REELS_WHOLE,
             Settings.UNCROPPED_FEED_REELS,
             Settings.DONT_SEND_REEL_WATCH_HISTORY,
+            Settings.WATCH_LIVES_UNCOUNTED,
             Settings.NEWEST_REELS_FIRST,
             Settings.DEFAULT_GROUP_ORDER,
             Settings.PROFILE_REELS_MOST_VIEWED,
@@ -429,6 +432,7 @@ public final class SettingsBackup {
             Settings.HOLD_ANALYTICS_UPLOADS,
             Settings.HOLD_CAMERA_ROLL_PROCESSING,
             Settings.HOLD_MOTION_SENSORS,
+            Settings.REMOVE_PHOTO_METADATA,
             Settings.ALLOW_SCREENSHOTS,
             Settings.TURN_OFF_HAPTICS,
             Settings.HIDE_DATA_MODE_BANNER,
@@ -631,10 +635,13 @@ public final class SettingsBackup {
             Settings.OPENING_PAUSE,
             Settings.TAKE_BREAKS,
             Settings.BREAK_AFTER_REELS,
+            Settings.BREAK_AFTER_POSTS,
             Settings.BREAK_SNOOZE,
+            Settings.BREAK_LOCK,
             Settings.BREAK_FADE,
             Settings.BREAK_REELS_LONGER,
             Settings.BREAK_DAILY,
+            Settings.BREAK_TODAY_READOUT,
             Settings.BREAK_NIGHT,
             Settings.HIDE_BLOCKED_LIST_PICTURES,
             Settings.BLOCKED_LIST_COUNT,
@@ -705,6 +712,7 @@ public final class SettingsBackup {
             Settings.CLASSIC_TABS_KEEP_PROFILE,
             Settings.SEARCH_WITH_PICTURE,
             Settings.FORCE_DARK_MODE,
+            Settings.READABLE_PICKERS,
             Settings.AMOLED_BLACK,
             Settings.AMOLED_FLAT_CARDS,
             Settings.AMOLED_FEED_GAPS,
@@ -951,6 +959,7 @@ public final class SettingsBackup {
      */
     static final EnumSetting<SurfaceQuality> REELS_QUALITY = Settings.REELS_PLAYBACK_QUALITY;
     static final EnumSetting<SurfaceQuality> STORIES_QUALITY = Settings.STORIES_PLAYBACK_QUALITY;
+    static final EnumSetting<SurfaceQuality> MOBILE_QUALITY = Settings.MOBILE_DATA_PLAYBACK_QUALITY;
 
     /**
      * What Sort loaded reels sorts by, held in a file as its {@link ReelsOrder#fileValue}. Anything
@@ -1023,14 +1032,16 @@ public final class SettingsBackup {
     static final EnumSetting<OpeningPause.Length> PAUSE_LENGTH = Settings.OPENING_PAUSE_LENGTH;
 
     /**
-     * How long Take breaks lets browsing go, how long a break lasts and how many reels start one,
-     * held in a file as their {@link BreakTimer.Use#fileValue}, {@link BreakTimer.Length#fileValue}
-     * and {@link BreakTimer.Reels#fileValue}. Anything else refuses the whole file, as a pause length
-     * does. The time used, the reels counted and a break under way never go in a file.
+     * How long Take breaks lets browsing go, how long a break lasts and how many reels or posts
+     * start one, held in a file as their {@link BreakTimer.Use#fileValue},
+     * {@link BreakTimer.Length#fileValue}, {@link BreakTimer.Reels#fileValue} and
+     * {@link BreakTimer.Posts#fileValue}. Anything else refuses the whole file, as a pause length
+     * does. The time used, the reels and posts counted and a break under way never go in a file.
      */
     static final EnumSetting<BreakTimer.Use> BREAK_AFTER = Settings.BREAK_AFTER;
     static final EnumSetting<BreakTimer.Length> BREAK_LENGTH = Settings.BREAK_LENGTH;
     static final EnumSetting<BreakTimer.Reels> BREAK_REELS = Settings.BREAK_REELS;
+    static final EnumSetting<BreakTimer.Posts> BREAK_POSTS = Settings.BREAK_POSTS;
 
     /**
      * How long Daily total lets browsing go in a day, held in a file as its
@@ -1267,8 +1278,8 @@ public final class SettingsBackup {
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
             Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, MARKETPLACE_SELLERS, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, GROUP_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, FEED_COLUMN_WIDTH, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, LEFT_OUT_REACTIONS, FACE_SIZE, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
-                    FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
-                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS,
+                    FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, MOBILE_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
+                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, BREAK_POSTS,
                     BREAK_DAILY_LIMIT, NIGHT_FROM, NIGHT_UNTIL, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB, MESSENGER, Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR,
                     Settings.BUTTON_COLOR, Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR));
@@ -1369,6 +1380,7 @@ public final class SettingsBackup {
         private static final String PHOTO_SUBFOLDER_NAME = "photo_subfolder";
         private static final String REELS_QUALITY_NAME = "reels_quality";
         private static final String STORIES_QUALITY_NAME = "stories_quality";
+        private static final String MOBILE_QUALITY_NAME = "mobile_data_quality";
         private static final String QUIET_FROM_NAME = "quiet_hours_from";
         private static final String QUIET_UNTIL_NAME = "quiet_hours_until";
         private static final String LOCK_AFTER_NAME = "app_lock_after";
@@ -1377,6 +1389,7 @@ public final class SettingsBackup {
         private static final String BREAK_AFTER_NAME = "break_after";
         private static final String BREAK_LENGTH_NAME = "break_length";
         private static final String BREAK_REELS_NAME = "break_reels";
+        private static final String BREAK_POSTS_NAME = "break_posts";
         private static final String BREAK_DAILY_NAME = "break_daily_limit";
         private static final String NIGHT_FROM_NAME = "break_night_from";
         private static final String NIGHT_UNTIL_NAME = "break_night_until";
@@ -1515,6 +1528,12 @@ public final class SettingsBackup {
         /** How many reels the file says start a break, or null when it names none. Set once, as it's read. */
         @Nullable
         BreakTimer.Reels breakReels;
+        /** How many posts the file says start a break, or null when it names none. Set once, as it's read. */
+        @Nullable
+        BreakTimer.Posts breakPosts;
+        /** The quality the file says videos start at on mobile data, or null when it names none. Set once, as it's read. */
+        @Nullable
+        SurfaceQuality mobileQuality;
         /** How long the file says Daily total allows a day, or null when it names none. Set once, as it's read. */
         @Nullable
         BreakTimer.Daily breakDaily;
@@ -1841,6 +1860,7 @@ public final class SettingsBackup {
             if (reelsQualityChange != null) changes.put(REELS_QUALITY, reelsQualityChange);
             SurfaceQuality storiesQualityChange = storiesQualityChange();
             if (storiesQualityChange != null) changes.put(STORIES_QUALITY, storiesQualityChange);
+            if (mobileQuality != null && mobileQuality != MOBILE_QUALITY.savedValue()) changes.put(MOBILE_QUALITY, mobileQuality);
             QuietHour quietFromChange = quietFromChange();
             if (quietFromChange != null) changes.put(QUIET_FROM, quietFromChange);
             QuietHour quietUntilChange = quietUntilChange();
@@ -1851,6 +1871,7 @@ public final class SettingsBackup {
             if (breakAfter != null && breakAfter != BREAK_AFTER.savedValue()) changes.put(BREAK_AFTER, breakAfter);
             if (breakLength != null && breakLength != BREAK_LENGTH.savedValue()) changes.put(BREAK_LENGTH, breakLength);
             if (breakReels != null && breakReels != BREAK_REELS.savedValue()) changes.put(BREAK_REELS, breakReels);
+            if (breakPosts != null && breakPosts != BREAK_POSTS.savedValue()) changes.put(BREAK_POSTS, breakPosts);
             if (breakDaily != null && breakDaily != BREAK_DAILY_LIMIT.savedValue()) changes.put(BREAK_DAILY_LIMIT, breakDaily);
             if (nightFrom != null && nightFrom != NIGHT_FROM.savedValue()) changes.put(NIGHT_FROM, nightFrom);
             if (nightUntil != null && nightUntil != NIGHT_UNTIL.savedValue()) changes.put(NIGHT_UNTIL, nightUntil);
@@ -2449,6 +2470,8 @@ public final class SettingsBackup {
             if (breakAfter != null) state.putString(BREAK_AFTER_NAME, breakAfter.fileValue);
             if (breakLength != null) state.putString(BREAK_LENGTH_NAME, breakLength.fileValue);
             if (breakReels != null) state.putString(BREAK_REELS_NAME, breakReels.fileValue);
+            if (breakPosts != null) state.putString(BREAK_POSTS_NAME, breakPosts.fileValue);
+            if (mobileQuality != null) state.putString(MOBILE_QUALITY_NAME, mobileQuality.fileValue);
             if (breakDaily != null) state.putString(BREAK_DAILY_NAME, breakDaily.fileValue);
             if (nightFrom != null) state.putString(NIGHT_FROM_NAME, nightFrom.fileValue());
             if (nightUntil != null) state.putString(NIGHT_UNTIL_NAME, nightUntil.fileValue());
@@ -2551,6 +2574,8 @@ public final class SettingsBackup {
             read.breakAfter = BreakTimer.Use.fromFile(state.get(BREAK_AFTER_NAME));
             read.breakLength = BreakTimer.Length.fromFile(state.get(BREAK_LENGTH_NAME));
             read.breakReels = BreakTimer.Reels.fromFile(state.get(BREAK_REELS_NAME));
+            read.breakPosts = BreakTimer.Posts.fromFile(state.get(BREAK_POSTS_NAME));
+            read.mobileQuality = SurfaceQuality.fromFile(state.get(MOBILE_QUALITY_NAME));
             read.breakDaily = BreakTimer.Daily.fromFile(state.get(BREAK_DAILY_NAME));
             read.nightFrom = QuietHour.fromFile(state.get(NIGHT_FROM_NAME));
             read.nightUntil = QuietHour.fromFile(state.get(NIGHT_UNTIL_NAME));
@@ -2688,6 +2713,7 @@ public final class SettingsBackup {
             switches.put(PLAYBACK.key, of(PLAYBACK).fileValue);
             switches.put(REELS_QUALITY.key, of(REELS_QUALITY).fileValue);
             switches.put(STORIES_QUALITY.key, of(STORIES_QUALITY).fileValue);
+            switches.put(MOBILE_QUALITY.key, of(MOBILE_QUALITY).fileValue);
             switches.put(REELS_ORDER.key, of(REELS_ORDER).fileValue);
             switches.put(GROUP_ORDER.key, of(GROUP_ORDER).fileValue);
             switches.put(BURN_IN.key, of(BURN_IN).fileValue);
@@ -2708,6 +2734,7 @@ public final class SettingsBackup {
             switches.put(BREAK_AFTER.key, of(BREAK_AFTER).fileValue);
             switches.put(BREAK_LENGTH.key, of(BREAK_LENGTH).fileValue);
             switches.put(BREAK_REELS.key, of(BREAK_REELS).fileValue);
+            switches.put(BREAK_POSTS.key, of(BREAK_POSTS).fileValue);
             switches.put(BREAK_DAILY_LIMIT.key, of(BREAK_DAILY_LIMIT).fileValue);
             switches.put(NIGHT_FROM.key, of(NIGHT_FROM).fileValue());
             switches.put(NIGHT_UNTIL.key, of(NIGHT_UNTIL).fileValue());
@@ -2895,6 +2922,8 @@ public final class SettingsBackup {
         BreakTimer.Use breakAfter = null;
         BreakTimer.Length breakLength = null;
         BreakTimer.Reels breakReels = null;
+        BreakTimer.Posts breakPosts = null;
+        SurfaceQuality mobileQuality = null;
         BreakTimer.Daily breakDaily = null;
         QuietHour nightFrom = null;
         QuietHour nightUntil = null;
@@ -3121,6 +3150,11 @@ public final class SettingsBackup {
                 else storiesQuality = choice;
                 continue;
             }
+            if (MOBILE_QUALITY.key.equals(name)) {
+                mobileQuality = SurfaceQuality.fromFile(values.opt(name));
+                if (mobileQuality == null) throw new Rejected(Reason.VALUE, "Not a playback quality: " + name);
+                continue;
+            }
             if (REELS_ORDER.key.equals(name)) {
                 reelsOrder = ReelsOrder.fromFile(values.opt(name));
                 if (reelsOrder == null) throw new Rejected(Reason.VALUE, "Not a reels order: " + name);
@@ -3236,6 +3270,11 @@ public final class SettingsBackup {
             if (BREAK_REELS.key.equals(name)) {
                 breakReels = BreakTimer.Reels.fromFile(values.opt(name));
                 if (breakReels == null) throw new Rejected(Reason.VALUE, "Not a reel count before a break: " + name);
+                continue;
+            }
+            if (BREAK_POSTS.key.equals(name)) {
+                breakPosts = BreakTimer.Posts.fromFile(values.opt(name));
+                if (breakPosts == null) throw new Rejected(Reason.VALUE, "Not a post count before a break: " + name);
                 continue;
             }
             if (BREAK_DAILY_LIMIT.key.equals(name)) {
@@ -3441,6 +3480,8 @@ public final class SettingsBackup {
         read.breakAfter = breakAfter;
         read.breakLength = breakLength;
         read.breakReels = breakReels;
+        read.breakPosts = breakPosts;
+        read.mobileQuality = mobileQuality;
         read.breakDaily = breakDaily;
         read.nightFrom = nightFrom;
         read.nightUntil = nightUntil;
@@ -3537,9 +3578,9 @@ public final class SettingsBackup {
                 // A file's switches go in without their rows, whose change listener is what starts
                 // or ends the break count while the screen under the settings stays resumed.
                 BreakTimer.switched();
-                // And what turns Hide seen posts off forgets the list, as its row going off does. Only
+                // And what turns Hide seen posts off forgets the lists, as its row going off does. Only
                 // a hook finding it off did that, so turning it back on first kept the old list.
-                if (Boolean.FALSE.equals(changes.get(Settings.HIDE_SEEN_POSTS))) SeenPosts.clear();
+                if (Boolean.FALSE.equals(changes.get(Settings.HIDE_SEEN_POSTS))) SeenPosts.switchedOff();
                 return changes.size();
             } catch (Setting.BatchFailed failed) {
                 throw new ApplyFailed(failed.restored, failed);

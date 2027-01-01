@@ -69,13 +69,19 @@ public final class GboardRamblerBanglaNormalizer {
             + "বিদেশী=বিদেশি|ডিগ্রী=ডিগ্রি|আসামী=আসামি|দাবী=দাবি|গরীব=গরিব|ডাইনী=ডাইনি|মুরগী=মুরগি|দাদী=দাদি|ঠাণ্ডা=ঠান্ডা|প্লীজ=প্লিজ|তৈরী=তৈরি|ইংরেজী=ইংরেজি|পাখী=পাখি|পৃথিবি=পৃথিবী|ইতিমধ্যে=ইতোমধ্যে|মূহুর্ত=মুহূর্ত|মুহুর্ত=মুহূর্ত|অদ্ভূত=অদ্ভুত|পরিস্কার=পরিষ্কার|আবিস্কার=আবিষ্কার|সাধারন=সাধারণ|কারন=কারণ|দূর্ঘটনা=দুর্ঘটনা|"
             + "দূর্নীতি=দুর্নীতি|দূর্বল=দুর্বল|ভূল=ভুল|সাক্ষাত=সাক্ষাৎ|যাবত=যাবৎ|সনাক্ত=শনাক্ত|জানুয়ারী=জানুয়ারি|ফেব্রুয়ারী=ফেব্রুয়ারি|লাইব্রেরী=লাইব্রেরি|ডিকশনারী=ডিকশনারি|কোম্পানী=কোম্পানি|ফ্যাক্টরী=ফ্যাক্টরি|সেক্রেটারী=সেক্রেটারি|ডায়রী=ডায়রি|ব্যাটারী=ব্যাটারি|মেমোরী=মেমোরি|গ্যালারী=গ্যালারি|স্টোরী=স্টোরি|ক্যাটাগরী=ক্যাটাগরি|হিস্টরী=হিস্টরি|"
             + "ইন্ডাস্ট্রী=ইন্ডাস্ট্রি|এনার্জী=এনার্জি|টেকনোলজী=টেকনোলজি|পলিসী=পলিসি|সিকিউরিটী=সিকিউরিটি|কোয়ালিটী=কোয়ালিটি|কমিউনিটী=কমিউনিটি|ইউনিভার্সিটী=ইউনিভার্সিটি|পার্টী=পার্টি|কপী=কপি|গ্যারান্টী=গ্যারান্টি|স্ক্রীন=স্ক্রিন|ডেক্সটপ=ডেস্কটপ|ব্যাক্তি=ব্যক্তি|ব্যাক্তিগত=ব্যক্তিগত|ব্যাবহার=ব্যবহার|ব্যাবহারিক=ব্যবহারিক|ব্যাবসা=ব্যবসা|"
-            + "ব্যাবসায়ী=ব্যবসায়ী|ব্যাবস্থা=ব্যবস্থা|ব্যাবস্থাপনা=ব্যবস্থাপনা|ব্যাথা=ব্যথা|ব্যাতিক্রম=ব্যতিক্রম|ব্যাবহৃত=ব্যবহৃত|ব্যাস্ত=ব্যস্ত|টীম=টিম|গবআরদ=জিবোর্ড|জিবর্ড=জিবোর্ড|গিবোর্ড=জিবোর্ড|রাডি=রেডি|হায়ি=হয়ে|ফোনেটিকাল=ফোনেটিক্যাল|ফনেটিক্যাল=ফোনেটিক্যাল|শরৎে=শরতে|শরতে=শরতে|উপয়ুক্ত=উপযুক্ত|তপ্তিওন=টপশন|থিংয়=থিংগি"));
+            + "ব্যাবসায়ী=ব্যবসায়ী|ব্যাবস্থা=ব্যবস্থা|ব্যাবস্থাপনা=ব্যবস্থাপনা|ব্যাথা=ব্যথা|ব্যাতিক্রম=ব্যতিক্রম|ব্যাবহৃত=ব্যবহৃত|ব্যাস্ত=ব্যস্ত|টীম=টিম|গবআরদ=জিবোর্ড|জিবর্ড=জিবোর্ড|গিবোর্ড=জিবোর্ড|রাডি=রেডি|হায়ি=হয়ে|ফোনেটিকাল=ফোনেটিক্যাল|ফনেটিক্যাল=ফোনেটিক্যাল|শরৎে=শরতে|শরতে=শরতে|উপয়ুক্ত=উপযুক্ত|তপ্তিওন=টপশন|থিংয়=থিংগি|যিঔর=জিয়াউর|যিআউর=জিয়াউর|যিয়াউর=জিয়াউর|জিআউর=জিয়াউর|"
+            + "গপাল=গোপাল|গপালগঞ্জ=গোপালগঞ্জ|গপালগঞ্জে=গোপালগঞ্জে|গপালগঞ্জের=গোপালগঞ্জের|গপালগানয=গোপালগঞ্জ|গপালগানযে=গোপালগঞ্জে|গপালগনয=গোপালগঞ্জ|গপালগনজ=গোপালগঞ্জ|গপালগানজ=গোপালগঞ্জ|গপালগন্জ=গোপালগঞ্জ|গোপালগানয=গোপালগঞ্জ|গোপালগনয=গোপালগঞ্জ|গোপালগানজ=গোপালগঞ্জ|গোপালগনজ=গোপালগঞ্জ|গোপালগন্জ=গোপালগঞ্জ|"
+            + "নারায়নগনজ=নারায়ণগঞ্জ|নারায়নগনজ=নারায়ণগঞ্জ|নারায়নগঞ্জ=নারায়ণগঞ্জ|নারায়নগঞ্জ=নারায়ণগঞ্জ|নারায়নগানয=নারায়ণগঞ্জ|নারায়নগানয=নারায়ণগঞ্জ|সিরাজগনজ=সিরাজগঞ্জ|সিরাজগানয=সিরাজগঞ্জ|মুন্সিগনজ=মুন্সিগঞ্জ|মুন্সিগানয=মুন্সিগঞ্জ|কিশোরগনজ=কিশোরগঞ্জ|কিশোরগানয=কিশোরগঞ্জ|হবিগনজ=হবিগঞ্জ|হবিগানয=হবিগঞ্জ|সুনামগনজ=সুনামগঞ্জ|সুনামগানয=সুনামগঞ্জ|নবাবগনজ=নবাবগঞ্জ|নবাবগানয=নবাবগঞ্জ|চাপাইনবাবগঞ্জ=চাঁপাইনবাবগঞ্জ|চাপাইনবাবগনজ=চাঁপাইনবাবগঞ্জ|"
+            + "ব্রাহ্মনবাড়িয়া=ব্রাহ্মণবাড়িয়া|লক্ষীপুর=লক্ষ্মীপুর|লক্ষিপুর=লক্ষ্মীপুর|পঞ্চগর=পঞ্চগড়|কুরিগ্রাম=কুড়িগ্রাম|ময়মনসিং=ময়মনসিংহ|ময়মনসিং=ময়মনসিংহ|পিক্নিক=পিকনিক|এনজোয়=এনজয়|ইনজয়=এনজয়|অ্যাকিউরট=অ্যাকিউরেট|অ্যকিউরেট=অ্যাকিউরেট"));
 
     private static final String[] JONI_NA_PREFIXES = {"আমি ", "বুঝে ", "কেন ", "ঠিক ", "কিছু ", "কিছুই ", "তা ", "এটা "},
             SPELLING_FIX_SUFFIXES = {"গুলো","গুলা","গুলোর","গুলোকে","গুলোতে","ভাবেই","ভাবে","টার","টির","টাকে","টাতে","টায়","টা","টি","দেরকে","দের","তে","ের","র","ে","য়","কে","রা","ও","ই"},
             CLOTHING_ENCLITICS = {"গুলো", "গুলা", "টা", "টি"};
     private static final String[][] MAJ_MONTH_REPAIRS = {{"মাজের","মাসের"}, {"মাজে","মাসে"}, {"মাজটা","মাসটা"}, {"মাজ","মাস"}},
-            MORPH_SUFFIXES = {{"ংএর","ংয়ের","4"}, {"\u0982\u09c7\u09b0","ংয়ের","4"}, {"ংএ","ংয়ে","3"}, {"\u0982\u09c7","ংয়ে","3"}, {"\u09ce\u09c7\u09b0","\u09a4\u09c7\u09b0","3"}, {"\u09ce\u09c7","\u09a4\u09c7","3"}};
+            MORPH_SUFFIXES = {{"ংএর","ংয়ের","4"}, {"\u0982\u09c7\u09b0","ংয়ের","4"}, {"ংএ","ংয়ে","3"}, {"\u0982\u09c7","ংয়ে","3"}, {"\u09ce\u09c7\u09b0","\u09a4\u09c7\u09b0","3"}, {"\u09ce\u09c7","\u09a4\u09c7","3"},
+                    {"গানযে","গঞ্জে","6"}, {"গনযে","গঞ্জে","5"}, {"গানজে","গঞ্জে","6"}, {"গনজে","গঞ্জে","5"}, {"গন্জে","গঞ্জে","5"},
+                    {"গানজের","গঞ্জের","7"}, {"গনজের","গঞ্জের","6"}, {"গন্জের","গঞ্জের","6"},
+                    {"গানয","গঞ্জ","5"}, {"গনয","গঞ্জ","4"}, {"গানজ","গঞ্জ","5"}, {"গনজ","গঞ্জ","4"}, {"গন্জ","গঞ্জ","4"}};
 
     private static final Set<String>
             JOIN_ENCLITIC_I_BASES = uSet("সবকিছু|সব|কিছু|এখন|তখন|একদম|খুব|ভালো|এখানে|ওখানে|সেখানে|সত্যি|অনেক|কথা|একটা|একটি|পুরোটা|পুরাটা|এটা|ওটা|সেটা|সবটা|সহজে|সাথে"),
@@ -118,10 +124,19 @@ public final class GboardRamblerBanglaNormalizer {
             String origWord = text.substring(i, end), word = origWord;
             if (!userDictWords.contains(word)) {
                 boolean morphFixed = false;
-                for (String[] m : MORPH_SUFFIXES) if (word.length() >= (m[2].charAt(0) - '0') && word.endsWith(m[0])) { word = word.substring(0, word.length() - m[0].length()) + m[1]; morphFixed = true; break; }
                 String fixed = lookupSpellingFix(word);
                 if (fixed != null) word = fixed;
-                else if (!morphFixed) { String lr = GboardRamblerLoanRepair.repairWord(word); if (lr != null) word = lr; else if (!GboardRamblerLoanSpell.isKnownLoanOutput(word)) word = GboardRamblerBanglaLexicon.correctWord(word); }
+                else {
+                    for (String[] m : MORPH_SUFFIXES) {
+                        if (word.length() >= (m[2].charAt(0) - '0') && word.endsWith(m[0])) {
+                            if (m[0].charAt(0) == 'গ' && GboardRamblerBanglaLexicon.isValid(word)) break;
+                            word = word.substring(0, word.length() - m[0].length()) + m[1];
+                            morphFixed = true;
+                            break;
+                        }
+                    }
+                    if (!morphFixed) { String lr = GboardRamblerLoanRepair.repairWord(word); if (lr != null) word = lr; else if (!GboardRamblerLoanSpell.isKnownLoanOutput(word)) word = GboardRamblerBanglaLexicon.correctWord(word); }
+                }
             }
             int nextPos = end; String repl = word; boolean changed = !word.equals(origWord);
             if (end + 1 < len && isHyphen(text.charAt(end))) {
@@ -133,12 +148,27 @@ public final class GboardRamblerBanglaNormalizer {
                     if ("\u0986\u0987".equals(suffix)) suffix = "\u0987";
                     else if (!userDictWords.contains(suffix)) { String fs = SPELLING_FIXES.get(suffix); if (fs != null) suffix = fs; else if (!GboardRamblerLoanSpell.isKnownLoanOutput(suffix)) suffix = GboardRamblerBanglaLexicon.correctWord(suffix); }
                     if ("লেখ".equals(word) && ("\u099f\u09be".equals(suffix) || "\u099f\u09bf".equals(suffix) || "\u099f\u09be\u0993".equals(suffix) || "\u099f\u09be\u0987".equals(suffix))) { repl = "লেখা" + suffix; changed = true; }
-                    else if (("\u0987".equals(suffix) && JOIN_ENCLITIC_I_BASES.contains(word)) || (JOINABLE_CASE_SUFFIXES.contains(suffix) && (GboardRamblerBanglaLexicon.isValid(word + suffix) || isGuaranteedJoin(word, suffix)))) { repl = word + suffix; changed = true; }
+                    else if (("\u098f".equals(suffix) || "\u098f\u09b0".equals(suffix)) && word.endsWith("গঞ্জ")) {
+                        repl = word + ("\u098f".equals(suffix) ? "\u09c7" : "\u09c7\u09b0");
+                        changed = true;
+                    } else if (("\u0987".equals(suffix) && JOIN_ENCLITIC_I_BASES.contains(word)) || (JOINABLE_CASE_SUFFIXES.contains(suffix) && (GboardRamblerBanglaLexicon.isValid(word + suffix) || isGuaranteedJoin(word, suffix)))) { repl = word + suffix; changed = true; }
                     else if (changed || !suffix.equals(origSuf)) { repl = word + dashCh + suffix; changed = true; }
                     nextPos = sufEnd;
                 } else if ((dashCh == '-' || dashCh == '\u2010' || dashCh == '\u2011') && (nextCh == 'i' || nextCh == 'o' || nextCh == 'e') && (end + 2 >= len || !Character.isLetter(text.charAt(end + 2)))) {
                     repl = word + (nextCh == 'i' ? (JOIN_ENCLITIC_I_BASES.contains(word) ? "\u0987" : "-\u0987") : (nextCh == 'o' ? "-\u0993" : "-\u098f"));
                     changed = true; nextPos = end + 2;
+                }
+            } else if (word.endsWith("গঞ্জ") && end + 1 < len && (text.charAt(end) == ' ' || text.charAt(end) == '\t')) {
+                int wsEnd = end + 1;
+                while (wsEnd < len && (text.charAt(wsEnd) == ' ' || text.charAt(wsEnd) == '\t')) wsEnd++;
+                if (wsEnd < len && text.charAt(wsEnd) == '\u098f') {
+                    int sufEnd = wsEnd + 1;
+                    if (sufEnd < len && text.charAt(sufEnd) == '\u09b0') sufEnd++;
+                    if (sufEnd == len || !isBengaliWordChar(text.charAt(sufEnd))) {
+                        repl = word + (sufEnd - wsEnd == 1 ? "\u09c7" : "\u09c7\u09b0");
+                        changed = true;
+                        nextPos = sufEnd;
+                    }
                 }
             }
             if (changed) { if (sb == null) sb = new StringBuilder(len + 8); sb.append(text, lastCopied, i).append(repl); lastCopied = nextPos; }

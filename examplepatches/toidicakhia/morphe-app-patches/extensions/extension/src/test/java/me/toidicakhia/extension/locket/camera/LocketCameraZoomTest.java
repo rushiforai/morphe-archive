@@ -24,9 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.Test;
 
 class LocketCameraZoomTest {
@@ -161,8 +162,7 @@ class LocketCameraZoomTest {
             PolymorphicController open = new PolymorphicController(new StateWithZ(new Object()));
             LocketCameraZoom.capture(open, 1.0f, 4.0f);
         }
-        Field trackedField = LocketCameraZoom.class.getDeclaredField("TRACKED");
-        trackedField.setAccessible(true);
+        ReflectField trackedField = Reflect.declaredField(LocketCameraZoom.class, "TRACKED");
         List<?> tracked = (List<?>) trackedField.get(null);
         assertTrue(tracked.size() <= 16, "Expected TRACKED <= 16, got " + tracked.size());
     }

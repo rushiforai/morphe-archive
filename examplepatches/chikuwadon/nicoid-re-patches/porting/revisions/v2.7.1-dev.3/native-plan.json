@@ -1,0 +1,37 @@
+{
+  "stock_sha256": "17fc6b46228af184437ade7e6f5573915bc655b86996307ff3270fdf35279cce",
+  "helper_add": [
+    "Le/e/a/AppBarMotion273;"
+  ],
+  "owners": [
+    {
+      "owner": "Landroidx/appcompat/view/menu/ActionMenuItemView;",
+      "original": "db4797539d450af899363c97ffb734aa40f9d144a0451aa7f1b9619d12e2c763",
+      "text_after": "e9c79a1decb43bc86058caffbaa40a1c8a3782284ab102ff5e0130bd788fd10d",
+      "patch": "patches/ActionMenuItemView.patch",
+      "methods": [
+        ".method public onClick(Landroid/view/View;)V",
+        ".method public setIcon(Landroid/graphics/drawable/Drawable;)V"
+      ]
+    },
+    {
+      "owner": "Landroidx/appcompat/widget/ActionMenuPresenter$d;",
+      "original": "08d1ac6da7bc9eb44647bacad463ac9aedca557575ba26a091803e28383ba70d",
+      "text_after": "30aacdcb76927abda545427751671c1e7458d420086b740c11b78171147db475",
+      "patch": "patches/ActionMenuPresenter$d.patch",
+      "methods": [
+        ".method public performClick()Z",
+        ".method public setFrame(IIII)Z"
+      ]
+    },
+    {
+      "owner": "Landroidx/appcompat/widget/ActionMenuPresenter$d$a;",
+      "original": "21b673f20031999f95378c789432698de1c73050baf7326a1b256c3a5294b3a9",
+      "text_after": "71eb78350e0976522400f5dafeb31d5cca46ec8d541b715653aab5fe12fae460",
+      "patch": "patches/ActionMenuPresenter$d$a.patch",
+      "methods": [
+        ".method public c()Z"
+      ]
+    }
+  ]
+}

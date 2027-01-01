@@ -24,7 +24,7 @@ Based on [Nich87 Patches](https://github.com/Nich87/nich87-patches).
 <p align="center">
   <strong>Custom patches by Nich87 and AW3090 for use with <a href="https://morphe.software">Morphe</a>.</strong><br>
   This is an independent project based on the <a href="https://github.com/MorpheApp/morphe-patches-template">Morphe patches template</a>.<br>
-  Customize playback quality, lyrics, Spotify Canvas, Support Mornye redirect for download, Now Playing and your library in Apple Music for Android, or share what you're listening to on Discord.
+  Customize playback quality, lyrics, Spotify Canvas, Support Mornye redirect for download, Now Playing and your library in Apple Music for Android, speed/reverb music effects or share what you're listening to on Discord.
 </p>
 
 </div>
@@ -41,9 +41,9 @@ Add the source to Morphe Manager with this button below or find on release page 
 **Package name:** `com.apple.android.music`
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.2](https://github.com/AW3090/AW3090-patches/releases/tag/v1.2.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total
+> **[v1.3.2](https://github.com/AW3090/AW3090-patches/releases/tag/v1.3.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
 <details open>
-<summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;48 patches</summary>
+<summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;49 patches</summary>
 <br>
 
 **Package name:** `com.apple.android.music`
@@ -88,6 +88,7 @@ Add the source to Morphe Manager with this button below or find on release page 
 | [Material You accent](#material-you-accent) | Sets Apple Music's accent to a custom HEX color or the Android 12+ system palette. | • Custom accent color |
 | [Mini-player previous button](#mini-player-previous-button) | Adds Apple Music's previous track button to the left of play/pause in the phone mini-player. |  |
 | [Minimize bottom bar on scroll](#minimize-bottom-bar-on-scroll) | Combines the mini-player and bottom tabs into one row when scrolling down on phones. The left button can follow the current tab or open a tab you choose. |  |
+| [Music effect](#music-effect) | Adds speed and reverb controls to the player. Reverb needs stereo PCM output; neither works with passthrough. Reverb from apple-music-rust. |  |
 | [Music recommendations](#music-recommendations) | Adds a Library section with Apple Music songs picked from listening history, favorite genres and related artists. |  |
 | [Now Playing swipe gestures](#now-playing-swipe-gestures) | Swipe sideways to change songs, swipe up for lyrics (left half) or the queue (right half), and hold an artwork edge to seek. |  |
 | [On-device pronunciation guides](#on-device-pronunciation-guides) | Generates on-device pronunciation guides for Apple Music, custom, and external lyrics (offline Japanese Kuromoji dictionary and Android ICU) with word-synced karaoke and unsynced lyrics support. |  |
@@ -167,3 +168,8 @@ Licensed under [GPLv3](LICENSE), with the name restrictions in [NOTICE](NOTICE).
 
 See [Third-party licenses and credits](THIRD_PARTY_LICENSES.md) for bundled components and optional downloads.
 In Apple Music, open **Settings → AW3090 Patches → Third-party licenses** to see the notices for the patches you applied.
+
+## Music effect credit
+
+The reverb in Music effect is ported from [apple-music-rust](https://github.com/cheditx/apple-music-rust) by [cheditx](https://github.com/cheditx) and contributors (MIT License). See `THIRD_PARTY_LICENSES.md`.
+Speed and pitch control is this project's own code and uses no code from apple-music-rust.

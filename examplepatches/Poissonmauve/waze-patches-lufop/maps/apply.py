@@ -29,8 +29,8 @@ EDITS = [
      r"\g<0>        if (NoWarnZones.contains((lat1 + lat2) / 2, (lng1 + lng2) / 2)) return null;\n"),
 
     (CAMERAS, "cameras: fixed ones too, whatever Blitzer.de is asked for",
-     r"cam\.kind == KIND_FIXED_SPEED && SOURCE_MODE < SOURCE_BLITZER_ALL\)",
-     "cam.kind == KIND_FIXED_SPEED && SOURCE_MODE < SOURCE_BLITZER_ALL && !MoreCameras.ours(cam))"),
+     r"cam\.kind == KIND_FIXED_SPEED && \(MOBILE_ONLY \|\| SOURCE_MODE < SOURCE_BLITZER_ALL\)\)",
+     "cam.kind == KIND_FIXED_SPEED && (MOBILE_ONLY || SOURCE_MODE < SOURCE_BLITZER_ALL && !MoreCameras.ours(cam)))"),
     (CAMERAS, "map: redrawn on the road even without a Blitzer.de camera",
      r"\(MAP \|\| WATCHER\) && !BlitzerApiClient\.cached\.isEmpty\(\)", "(MAP || WATCHER)"),
     (CAMERAS, "free driving: our cameras count when it chooses how often to look at the position",
@@ -170,7 +170,7 @@ EDITS = [
      r"^( *)long deadline = System\.currentTimeMillis\(\) \+ timeoutMs;\n(?=.*\n.*getTestPlayCount)",
      r"\1long deadline = System.currentTimeMillis() + 2 * timeoutMs;\n"),
     ("/scripts/build-v6-bundle.sh", "bundle: a name of its own in Morphe Manager",
-     r"'Name: Google Maps \+ Live Blitzer\.de Speed Cameras'", "'Name: Google Maps + Radarbot + Lufop + Blitzer.de'"),
+     r"'Name: Google Maps \+ Android Auto \+ Live Blitzer\.de'", "'Name: Google Maps + Radarbot + Lufop + Blitzer.de'"),
 ]
 
 

@@ -45,7 +45,7 @@ import rvx.http.okhttp3.Response;
 import rvx.http.okio.BufferedSink;
 
 /** Races TCP routes, not HTTP requests. Response bodies are streamed; extension request bodies are small. */
-final class FastFallbackHttpURLConnection extends HttpURLConnection {
+final class FastFallbackHttpURLConnection extends HttpURLConnection implements Requester.GuardedConnection {
     private static final Set<String> METHODS = Set.of(
             "OPTIONS", "GET", "HEAD", "POST", "PUT", "DELETE", "TRACE", "PATCH");
     private static final Set<String> BODY_METHODS = Set.of("POST", "PUT", "PATCH", "DELETE");
@@ -72,6 +72,7 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
     private final OkHttpClient baseClient;
     private final Headers.Builder requestHeaders = new Headers.Builder();
     private BufferedBody requestBody;
+    private Runnable requestGuard;
     private volatile Call call;
     // Published with response. The thread executing the call owns its response body.
     private Thread responseOwner;
@@ -86,6 +87,11 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
     FastFallbackHttpURLConnection(URL url, OkHttpClient client) {
         super(url);
         baseClient = client;
+    }
+
+    @Override
+    public void setRequestGuard(Runnable guard) {
+        requestGuard = guard;
     }
 
     static OkHttpClient.Builder newClientBuilder() {
@@ -310,7 +316,8 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
 
         Headers headers = requestHeaders.build();
         boolean publicRead = ("GET".equals(method) || "HEAD".equals(method)) && publicHeadersOnly(headers);
-        ExchangePolicy policy = new ExchangePolicy(getInstanceFollowRedirects(), publicRead, lengthPosition);
+        ExchangePolicy policy = new ExchangePolicy(
+                getInstanceFollowRedirects(), publicRead, lengthPosition, requestGuard);
         try {
             return new Request.Builder().url(url).headers(headers).method(method, body)
                     .tag(ExchangePolicy.class, policy).build();
@@ -334,7 +341,10 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
         URI uri = handler == null ? null : request.url().uri();
         if (handler != null) request = addCookies(request, handler.get(uri, request.headers().toMultimap()));
 
-        Response received = chain.proceed(orderLengthHeader(request, policy.lengthPosition));
+        request = orderLengthHeader(request, policy.lengthPosition);
+        // A route can take seconds to establish. Recheck before sending headers or a buffered body.
+        if (policy.guard != null) policy.guard.run();
+        Response received = chain.proceed(request);
         try {
             if (handler != null) handler.put(uri, received.headers().toMultimap());
             if (policy.followRedirects) checkRedirect(received, policy.publicRead);
@@ -412,12 +422,14 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
         final boolean followRedirects;
         final boolean publicRead;
         final int lengthPosition;
+        final Runnable guard;
         boolean usingProxy;
 
-        ExchangePolicy(boolean followRedirects, boolean publicRead, int lengthPosition) {
+        ExchangePolicy(boolean followRedirects, boolean publicRead, int lengthPosition, Runnable guard) {
             this.followRedirects = followRedirects;
             this.publicRead = publicRead;
             this.lengthPosition = lengthPosition;
+            this.guard = guard;
         }
     }
 

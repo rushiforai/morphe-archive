@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T05:48:00",
-  "description": "## [1.2.1](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.2.0...v1.2.1) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* compile error ([c77c742](https://github.com/Eziscar/Firefox-Enhanced/commit/c77c74216a9b40d08440a97c7e348734b631bea9))\n* landscape ([3f76f3c](https://github.com/Eziscar/Firefox-Enhanced/commit/3f76f3cb98e8718432c5d286dde8a05a2e21ed42))\n* shortcut page ([9ddeef6](https://github.com/Eziscar/Firefox-Enhanced/commit/9ddeef683f7db3c7ba3f3be7582e1a3dc75edec6))",
-  "download_url": "https://github.com/Eziscar/Firefox-Enhanced/releases/download/v1.2.1/patches-1.2.1.mpp",
+  "created_at": "2026-12-31T23:00:36",
+  "description": "## [1.2.4](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.2.3...v1.2.4) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* patch fix ([ac604b8](https://github.com/Eziscar/Firefox-Enhanced/commit/ac604b859ce7273a4a7d0d23cf5168f13848f636))",
+  "download_url": "https://github.com/Eziscar/Firefox-Enhanced/releases/download/v1.2.4/patches-1.2.4.mpp",
   "signature_download_url": "",
-  "version": "1.2.1"
+  "version": "1.2.4"
 }

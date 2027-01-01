@@ -1,8 +1,8 @@
 // The memory graph in the plugin's database (schema.ts): collections of authored rules, each a chain
-// of releases, and rooms, each a chain of checkpoints that pin the releases the room uses. Nothing
+// of releases, and rooms, each a chain of checkpoints that say which collections the room uses. Nothing
 // stored is updated but the two kinds of head, a collection's and a room's, and a head moves only
 // when it is still the one the writer read. Deleting a collection takes it out of every chain that
-// pinned it. What no room reads any more is deleted (sweep.ts).
+// used it. A room reads the newest release of each collection it uses. What no room reads any more is deleted (sweep.ts).
 import { getTableColumns } from 'drizzle-orm';
 import { and, eq } from 'drizzle-orm/sql';
 import { CHECKPOINT_CAUSES, checkpoint, collection, node, pin, revision, room } from '../schema.ts';
@@ -46,7 +46,7 @@ export interface RoomHead {
   historyRev: string;
 }
 
-/** A row the room's chain and its pinned releases select, before the view decides what is an entry. */
+/** A row the room's chain and the collections it uses select, before the view decides what is an entry. */
 export interface Candidate {
   revision: number;
   nodeId: string;
@@ -61,7 +61,7 @@ export interface Candidate {
   pos: number;
   /** The title of the collection the row is a rule of, or '' for a row of the room's own chain. */
   source: string;
-  /** How many earlier revisions of the node the room's chain and pinned releases hold. */
+  /** How many earlier revisions of the node the room's chain and its collections hold. */
   earlier: number;
   /** The collection the row is a rule of, or null. */
   collectionId: string | null;
@@ -151,10 +151,10 @@ export interface Graph {
   removeRule(from: Collection, nodeId: string): Promise<Collection>;
   /** The room's head, or null for a room nothing was stored for. */
   room(chatId: string): Promise<RoomHead | null>;
-  /** The release of each collection the room uses, by collection ID. */
+  /** The collections the room uses, by ID, each with the release that was its newest when the room turned it on. The room reads the newest one. */
   pins(chatId: string): Promise<Map<string, number>>;
   /**
-   * Makes the room use `release` of the collection, or with null stop using the collection, by
+   * Makes the room use the collection, whose newest release `release` is, or with null stop using it, by
    * adding a checkpoint to the room's chain. `from` is the head the caller read, null for a room
    * without one. Rejects with a stale head (`isStaleHead`) when the room has moved on or the
    * collection was deleted.
@@ -191,11 +191,11 @@ export interface Graph {
    * Rejects with a stale head (`isStaleHead`).
    */
   reset(chatId: string, from: RoomHead | null): Promise<RoomHead>;
-  /** The rows the room's chain and its pinned releases select. Only store/view.ts reads them. */
+  /** The rows the room's chain and the collections it uses select. Only store/view.ts reads them. */
   candidates(chatId: string): Promise<Array<Candidate>>;
   /**
    * The versions the chain that ends at `head` shows at any checkpoint from `oldest` on. Every
-   * checkpoint after `oldest` must pin the same releases as `head`.
+   * checkpoint after `oldest` must use the same collections as `head`.
    */
   historyEntries(head: number, oldest: number): Promise<Array<HistoricalEntry>>;
   /** The chain that ends at the checkpoint, newest first. */
@@ -256,10 +256,10 @@ export async function placing(
 /** The order rules read back in: the order their nodes were first written. */
 const FIRST_WRITTEN = '(SELECT min(f.id) FROM revision f WHERE f.node_id = r.node_id)';
 
-/** The checkpoints of the room's chain (layer 0) and of its pinned releases (layer 1). */
+/** The checkpoints of the room's chain (layer 0) and of the newest releases of the collections it uses (layer 1). */
 const selectedFrom = (start: string) => `${chainPins(start)},
 releases(cp, distance) AS (
-  SELECT release, 0 FROM pins WHERE n = 1 AND release IS NOT NULL
+  SELECT l.head, 0 FROM pins p JOIN collection l ON l.id = p.collection_id WHERE p.n = 1 AND p.release IS NOT NULL
   UNION ALL
   SELECT c.parent_id, a.distance + 1 FROM releases a JOIN checkpoint c ON c.id = a.cp WHERE c.parent_id IS NOT NULL
 ),
@@ -269,7 +269,7 @@ selected(cp, distance, layer) AS (
 
 /**
  * The versions of each node that the chain shows at the oldest checkpoint asked for or later, with
- * their links. A pinned release's rows count as there from the start.
+ * their links. A rule counts as there from the start, as its collection holds it now.
  */
 const HISTORY_ENTRIES = `${selectedFrom(CHECKPOINT)},
 versions AS (
@@ -284,7 +284,7 @@ WHERE v.op = 'put' AND (v.until IS NULL OR v.until > ?) AND (v.until IS NULL OR 
 ORDER BY ${FIRST_WRITTEN}, r.id`;
 
 /**
- * The newest change of each node along the room's chain and its pinned releases, the room's own
+ * The newest change of each node along the room's chain and the collections it uses, the room's own
  * first, where a removal hides what is older.
  */
 const CANDIDATES = `${selectedFrom(ROOM_HEAD)},
@@ -474,7 +474,7 @@ export function createGraph(db: PalaceDatabase, orm: Orm): Graph {
     const base = await pinsAlong(CHECKPOINT, onto);
     const differing = kept
       ? [...new Set([...kept.keys(), ...base.keys()])]
-          .filter((id) => kept.get(id) !== base.get(id))
+          .filter((id) => kept.has(id) !== base.has(id))
           .map((id) => ({ collectionId: id, release: kept.get(id) ?? null }))
       : [];
     return orm.transaction(async (tx) => {

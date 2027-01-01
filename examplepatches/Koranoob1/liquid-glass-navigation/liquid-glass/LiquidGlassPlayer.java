@@ -57,8 +57,8 @@ import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.videoplayer.PlayerTopButtons;
 
 /**
- * V12.33: Liquid Glass for the buttons of the video player. The official glass of the player buttons finds the
- * buttons and the video ({@link GlassPlayerControlsPatch}); this draws the picture of the video through a lens
+ * V12.33: Liquid Glass for the buttons of the video player. The backgrounds of the buttons find the
+ * shape and the video ({@link LiquidGlassPlayerButtons}); this draws the picture of the video through a lens
  * instead of a blur, and the rim over it. Main thread only.
  */
 public final class LiquidGlassPlayer {
@@ -785,7 +785,7 @@ public final class LiquidGlassPlayer {
      * @param group The view the buttons in the middle and at the bottom are in.
      */
     static void styleTop(ViewGroup group) {
-        if (!ENABLED || topFailed || !GlassPlayerControlsPatch.ENABLED || !group.isShown()) return;
+        if (topFailed || !LiquidGlassPlayerButtons.isOn() || !group.isShown()) return;
         try {
             ViewGroup controls = above(group, controlsId()) instanceof ViewGroup found ? found : group;
             final float density = controls.getResources().getDisplayMetrics().density;

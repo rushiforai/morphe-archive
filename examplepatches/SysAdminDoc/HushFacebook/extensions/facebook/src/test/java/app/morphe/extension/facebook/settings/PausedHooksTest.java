@@ -105,6 +105,7 @@ import app.morphe.extension.facebook.feed.GroupPosts;
 import app.morphe.extension.facebook.feed.HomeBack;
 import app.morphe.extension.facebook.feed.PhotoCarousel;
 import app.morphe.extension.facebook.feed.PhotoUploadForTests;
+import app.morphe.extension.facebook.feed.PostButtonIcons;
 import app.morphe.extension.facebook.feed.RoundedFeedMediaForTests;
 import app.morphe.extension.facebook.feed.SensitiveCoversForTests;
 import app.morphe.extension.facebook.feed.ReturnRefresh;
@@ -147,6 +148,7 @@ import app.morphe.extension.facebook.media.PictureInPictureForTests;
 import app.morphe.extension.facebook.media.CenteredFullscreenForTests;
 import app.morphe.extension.facebook.media.FeedSound;
 import app.morphe.extension.facebook.media.FrameStepForTests;
+import app.morphe.extension.facebook.media.LiveViewerCount;
 import app.morphe.extension.facebook.media.PinchZoomForTests;
 import app.morphe.extension.facebook.media.ProgressBar;
 import app.morphe.extension.facebook.media.ProgressBarForTests;
@@ -166,6 +168,7 @@ import app.morphe.extension.facebook.misc.MetaUpsells;
 import app.morphe.extension.facebook.misc.AnalyticsUploads;
 import app.morphe.extension.facebook.misc.CarrierBanners;
 import app.morphe.extension.facebook.misc.Haptics;
+import app.morphe.extension.facebook.misc.PhotoMetadata;
 import app.morphe.extension.facebook.misc.LocationPrompts;
 import app.morphe.extension.facebook.misc.ScreenshotDetection;
 import app.morphe.extension.facebook.misc.ScreenTransitionsForTests;
@@ -238,6 +241,7 @@ import app.morphe.extension.facebook.theme.DarkMode;
 import app.morphe.extension.facebook.theme.FeedGapsForTests;
 import app.morphe.extension.facebook.theme.ForceDarkModeForTests;
 import app.morphe.extension.facebook.theme.MaterialYouForTests;
+import app.morphe.extension.facebook.theme.PickerTextForTests;
 import app.morphe.extension.facebook.updates.UpdatePrompts;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -455,10 +459,14 @@ public class PausedHooksTest {
         probes.put(Settings.TAKE_BREAKS, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakCovers);
         // That break's cover offers 5 more minutes.
         probes.put(Settings.BREAK_SNOOZE, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakOffersASnooze);
+        // With Lock breaks on, that break is locked.
+        probes.put(Settings.BREAK_LOCK, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakIsLocked);
         // The last minutes before that break turn the feed gray.
         probes.put(Settings.BREAK_FADE, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakFades);
         // A day whose time is used up, and an hour of the night hours, put the cover over a feed.
         probes.put(Settings.BREAK_DAILY, app.morphe.extension.facebook.misc.BreakTimerForTests::aUsedUpDayCovers);
+        // The day's count shows at the top of a feed.
+        probes.put(Settings.BREAK_TODAY_READOUT, app.morphe.extension.facebook.misc.BreakTimerForTests::todaysTimeShows);
         probes.put(Settings.BREAK_NIGHT, app.morphe.extension.facebook.misc.BreakTimerForTests::aNightCovers);
         // The pictures on Facebook's Blocking page go.
         probes.put(Settings.HIDE_BLOCKED_LIST_PICTURES,
@@ -861,7 +869,8 @@ public class PausedHooksTest {
                 // A profile's Reels tab sends no query for its ads.
                 ReelsAdFilter::holdProfileReelAds,
                 // The feed's Reels row gets no ad tile from its pool.
-                ReelsAdFilter::holdRowAd));
+                ReelsAdFilter::holdRowAd,
+                ReelsAdFilter::holdPromotion));
         // A search results page leaves its SEARCH_ADS module out.
         probes.put(PatchFamily.SPONSORED_SEARCH, Collections.singletonList(SearchAdFilterForTests::dropsAnAd));
         // A timeline story with sponsored data isn't drawn on a profile.
@@ -891,6 +900,8 @@ public class PausedHooksTest {
                 PostActionButtonsForTests::countsSaves,
                 // A row with Save added keeps its counts before Save's word (#721).
                 PostActionButtonsForTests::keepsCountsBeforeWords,
+                // The classic row goes straight to its icons (#778).
+                PostButtonIcons::iconsOnly,
                 // The Send message bar under a post is told it doesn't apply (#609).
                 () -> SendMessageCta.hidesSendMessage(SendMessageCta.SEND_MESSAGE)));
         // Marketplace's feed query asks to skip its ads, an ads-only query isn't sent, and a search
@@ -1056,8 +1067,11 @@ public class PausedHooksTest {
                 }));
         // A reel that would get the interest prompt is answered as one that doesn't.
         probes.put(PatchFamily.REEL_PROMPTS, Collections.singletonList(() -> !ReelPrompts.keep(true)));
-        // The Reels batcher's send of the reels you watched never reaches its executor.
-        probes.put(PatchFamily.REEL_WATCH_HISTORY, Collections.singletonList(SeenStateSendForTests::heldBack));
+        // The Reels batcher's send of the reels you watched never reaches its executor, and a live
+        // video is left out of the message its viewers are counted with.
+        probes.put(PatchFamily.REEL_WATCH_HISTORY, Arrays.asList(
+                SeenStateSendForTests::heldBack,
+                () -> LiveViewerCount.hold(true)));
         // A Reels rerank that put an older reel first hands the newer one the first slot.
         probes.put(PatchFamily.NEWEST_REELS_FIRST, Collections.singletonList(NewestReelsForTests::putsTheNewestFirst));
         // A double tap on a reel finds no handler and no heart, the reel like helper finds no key and
@@ -1306,8 +1320,9 @@ public class PausedHooksTest {
                     TopBarButtons.facebookLogo(logo);
                     return logo.getAlpha() == 0f;
                 }));
-        // Facebook's dark mode controller answers dark where it answered light.
-        probes.put(PatchFamily.FORCE_DARK_MODE, Collections.singletonList(ForceDarkModeForTests::forcesDark));
+        // Facebook's dark mode controller answers dark where it answered light, and a picker's dark row turns light.
+        probes.put(PatchFamily.FORCE_DARK_MODE, Arrays.asList(ForceDarkModeForTests::forcesDark,
+                PickerTextForTests::turnsLight));
         // Black cards: a card's dark grey takes the page's black, where the theme alone keeps it near black.
         // Lines between posts: a feed row paints the gap under its content.
         probes.put(PatchFamily.AMOLED_THEME, Arrays.asList(
@@ -1560,7 +1575,9 @@ public class PausedHooksTest {
         // XAnalytics' upload and uploader resume are skipped, and the Papaya job finishes unrun.
         probes.put(PatchFamily.ANALYTICS_UPLOADS, Arrays.asList(
                 AnalyticsUploads::holdXAnalyticsUpload,
-                () -> !AnalyticsUploads.papayaOn(true)));
+                () -> !AnalyticsUploads.papayaOn(true),
+                // A photo's details aren't read to go beside it.
+                PhotoMetadata::leavesDetailsOut));
         // A haptic Facebook asks for doesn't play.
         // Facebook Flex's Data mode and Free mode banners are hidden.
         probes.put(PatchFamily.CARRIER_BANNERS, Arrays.asList(

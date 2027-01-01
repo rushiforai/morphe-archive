@@ -95,6 +95,62 @@ internal object FbnsPackageCheckFingerprint : Fingerprint(
     ),
 )
 
+internal const val SIGN_IN_APP = "Lapp/hushmessenger/extension/SignInApps;->" +
+    "askable(Landroid/content/Context;Landroid/content/pm/ApplicationInfo;)Landroid/content/pm/ApplicationInfo;"
+
+private const val APPLICATION_INFO = "Landroid/content/pm/ApplicationInfo;"
+internal const val SSO_SOURCE = "Lcom/facebook/fblibraries/fblogin/SsoSource;"
+
+/**
+ * Messenger's read of another Facebook app's sign-ins (it logs as UnifiedSsoLoginUtil): it looks up its own app and the
+ * other one, and returns an empty list when either isn't installed. Signed alike, it asks that app's
+ * UserValuesProvider, else its FirstPartyUserValuesProvider, which only answers Meta's own apps.
+ */
+internal object SsoSessionsFingerprint : Fingerprint(
+    returnType = "Ljava/util/ArrayList;",
+    parameters = listOf("Landroid/content/ContentResolver;", CONTEXT, SSO_SOURCE),
+    filters = listOf(
+        string("No appinfo found for the current application."),
+        string("FirstPartyUserValuesProvider"),
+    ),
+)
+
+/**
+ * Where [SsoSessionsFingerprint]'s method looks up the app it asks: the second of its two static `(Context, String)`
+ * ApplicationInfo lookups, the first being its own package. Returns the index of that lookup's move-result, whose next
+ * instruction can't be a jump target, so every path through the lookup passes the call placed after it.
+ */
+internal fun Method.signInAppLookup(): Int {
+    val code = implementation?.instructions?.toList().orEmpty()
+    val lookups = code.indices.filter { index ->
+        val call = code[index] as? ReferenceInstruction ?: return@filter false
+        val target = call.reference as? MethodReference ?: return@filter false
+        code[index].opcode == Opcode.INVOKE_STATIC && target.returnType == APPLICATION_INFO &&
+            target.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, "Ljava/lang/String;")
+    }
+    if (lookups.size != 2) throw PatchException("Restore screens on re-signed builds: the sign-in read looks up ${lookups.size} apps, not 2")
+    val lookup = lookups[1]
+    val result = code.getOrNull(lookup + 1)
+    val targets = jumpTargets()
+    val call = code[lookup] as FiveRegisterInstruction
+    if (result?.opcode != Opcode.MOVE_RESULT_OBJECT || lookup + 1 in targets || lookup + 2 in targets || lookup + 2 >= code.size ||
+        call.registerC > 15 || (result as OneRegisterInstruction).registerA > 15) {
+        throw PatchException("Restore screens on re-signed builds: the sign-in read's app lookup has no place for the call")
+    }
+    return lookup + 1
+}
+
+/**
+ * An app signed with another key than Messenger's reads as not installed to the sign-in read, so Messenger doesn't
+ * start it to be refused (Facebook Lite crashed each time). [result] is [signInAppLookup]'s answer.
+ */
+internal fun MutableMethod.skipRefusingSignInApps(result: Int) {
+    val code = implementation!!.instructions.toList()
+    val context = (code[result - 1] as FiveRegisterInstruction).registerC
+    val app = (code[result] as OneRegisterInstruction).registerA
+    addInstructions(result + 1, "invoke-static {v$context, v$app}, $SIGN_IN_APP\nmove-result-object v$app")
+}
+
 internal const val THREADS_LINK_TAG = "ThreadsLinkLauncher"
 internal const val INSTAGRAM_LINK_TAG = "InstagramLinkLauncher"
 
@@ -151,10 +207,13 @@ val restoreTrustPatch = patch(
         instagram.requireLinkPackage("Instagram", "com.instagram.android", INSTAGRAM_LINK_TAG) { classDefByOrNull(it) }
         // Both launchers are checked before either changes.
         val sites = listOf(threads.linkLaunchSites("Threads"), instagram.linkLaunchSites("Instagram"))
+        val signIn = SsoSessionsFingerprint.method
+        val signInApp = signIn.signInAppLookup()
 
         method.restoreSigners(packageInfo, signers, FbnsPackageCheckFingerprint.method)
         threads.reportLinkLaunches(sites[0])
         instagram.reportLinkLaunches(sites[1])
+        signIn.skipRefusingSignInApps(signInApp)
     }
 }
 

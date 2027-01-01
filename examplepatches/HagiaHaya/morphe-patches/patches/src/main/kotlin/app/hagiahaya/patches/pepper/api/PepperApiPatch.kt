@@ -12,12 +12,13 @@ import app.morphe.patcher.util.addPatchInterface
 
 private const val EXTENSION_CLASS = "Lapp/hagiahaya/extension/pepper/api/PepperApi;"
 
-private const val EXTENSION_INTERFACE = "Lapp/hagiahaya/extension/pepper/api/PepperApiInterface;"
+private const val CLIENT_INTERFACE = "Lapp/hagiahaya/extension/pepper/api/PepperApiInterface;"
+private const val RESPONSE_INTERFACE = "Lapp/hagiahaya/extension/pepper/api/PepperResponseInterface;"
 
 /**
  * Lets the extension make requests to the REST API of Pepper with the HTTP client of the app.
- * The classes of OkHttp are obfuscated, so the methods the extension calls through
- * [EXTENSION_INTERFACE] are added to them here.
+ * The obfuscated OkHttp client and response classes implement [CLIENT_INTERFACE] and
+ * [RESPONSE_INTERFACE], respectively.
  */
 internal val pepperApiPatch = patch {
     extendWith("extensions/extension.mpe")
@@ -68,7 +69,7 @@ internal val pepperApiPatch = patch {
         // Let the extension build a request with the HTTP client, and send it.
         mutableClassDefBy(clientType).apply {
             addPatchInterface(
-                EXTENSION_INTERFACE,
+                CLIENT_INTERFACE,
                 "patch_newRequest",
                 """
                     new-instance v0, $builderType
@@ -84,7 +85,7 @@ internal val pepperApiPatch = patch {
             )
 
             addPatchInterface(
-                EXTENSION_INTERFACE,
+                CLIENT_INTERFACE,
                 "patch_execute",
                 """
                     new-instance v0, ${realCallClass.type}
@@ -100,10 +101,10 @@ internal val pepperApiPatch = patch {
 
         // Let the extension read the code and the body of a response.
         mutableClassDefBy(responseType).apply {
-            addPatchInterface(EXTENSION_INTERFACE, "patch_getResponseCode", codeField)
+            addPatchInterface(RESPONSE_INTERFACE, "patch_getResponseCode", codeField)
 
             addPatchInterface(
-                EXTENSION_INTERFACE,
+                RESPONSE_INTERFACE,
                 "patch_getResponseBody",
                 """
                     iget-object v0, p0, $responseType->${bodyField.name}:${bodyField.type}

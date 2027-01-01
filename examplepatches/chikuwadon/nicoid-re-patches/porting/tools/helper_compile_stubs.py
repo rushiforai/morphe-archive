@@ -12,6 +12,14 @@ sources={}
 for p in root.rglob('*.smali'):
  s=p.read_text();m=re.search(r'^\.class .* L([^;]+);',s,re.M)
  if m:sources[m[1]]=s
+# Keep input order: a nested owner describes itself as well as its immediate children.
+inner_members={}
+for child in sources:
+ if '$' in child:
+  outer,inner=child.rsplit('$',1)
+  if inner.isidentifier():
+   inner_members.setdefault(child,[]).append((child,outer,inner))
+   inner_members.setdefault(outer,[]).append((child,outer,inner))
 with ZipFile(out,'w') as jar:
  for name,s in sources.items():
   pool=[];cache={}
@@ -39,10 +47,8 @@ with ZipFile(out,'w') as jar:
    attr=u2(utf('Code'))+u4(len(body))+body
    methods.append(u2(f)+u2(utf(mn))+u2(utf(desc))+u2(1)+attr)
   inners=[]
-  for child in sources:
-   if '$' in child and (child==name or child.rsplit('$',1)[0]==name):
-    outer,inner=child.rsplit('$',1)
-    if inner.isidentifier():inners.append(u2(cls(child))+u2(cls(outer))+u2(utf(inner))+u2(9))
+  for child,outer,inner in inner_members.get(name,()):
+   inners.append(u2(cls(child))+u2(cls(outer))+u2(utf(inner))+u2(9))
   attrs=[]
   if inners:
    body=u2(len(inners))+b''.join(inners);attrs.append(u2(utf('InnerClasses'))+u4(len(body))+body)

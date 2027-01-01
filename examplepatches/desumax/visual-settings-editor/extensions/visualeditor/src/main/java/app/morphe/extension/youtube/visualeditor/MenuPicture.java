@@ -52,8 +52,8 @@ final class MenuPicture {
     /** A tap on the picture, which the page gets once it is there. */
     @Nullable private static float[] tap;
     private static float downX, downY;
-    /** Counts the pictures asked for or dropped: only the latest is kept. */
-    private static volatile int asked;
+    /** The picture on its way (its screen and look); "": none. Only the latest asked for is kept. */
+    private static volatile String asked = "";
 
     private MenuPicture() {
     }
@@ -82,7 +82,18 @@ final class MenuPicture {
     static String screen(Activity activity) {
         Configuration c = activity.getResources().getConfiguration();
         return "_" + c.screenWidthDp + "x" + c.screenHeightDp + "_" + c.densityDpi + "_" + c.fontScale
-                + "_" + Integer.toHexString(WebEditorDialog.themeBackground(activity)) + "_" + c.getLocales().toLanguageTags().hashCode() + ".png";
+                + "_" + Integer.toHexString(WebEditorDialog.themeBackground(activity)) + "_" + c.getLocales().toLanguageTags().hashCode()
+                + (WebEditorDialog.statusBarHidden() ? "_nobar" : "") + ".png";
+    }
+
+    /** This screen's picture goes; those of other themes and sizes stay (the first dark evening threw the light one away, Dec 31). */
+    static void drop(Activity activity) {
+        asked = "";
+        deleteAll(folder(activity), screen(activity), null);
+    }
+
+    private static String design(String look) {
+        return look.substring(0, Math.max(0, look.indexOf('|')));
     }
 
     static boolean shown() {
@@ -165,9 +176,9 @@ final class MenuPicture {
         }
     }
 
-    /** The kept pictures go: those of this screen, or all of them (null). */
-    private static void deleteAll(File folder, @Nullable String screen) {
-        File[] all = folder.listFiles((in, name) -> name.endsWith(screen == null ? ".png" : screen));
+    /** The kept pictures go, but for this one: those of this screen, or all of them (null). */
+    private static void deleteAll(File folder, @Nullable String screen, @Nullable File but) {
+        File[] all = folder.listFiles((in, name) -> name.endsWith(screen == null ? ".png" : screen) && (but == null || !name.equals(but.getName())));
         if (all != null) for (File f : all) f.delete();
     }
 
@@ -183,42 +194,52 @@ final class MenuPicture {
 
     /**
      * The menu rests and looks like this (the page's text of all that can change in it): its picture is kept, unless
-     * the one there already looks so. An empty look: the menu has changed since, so the kept picture goes.
+     * the one there already looks so. An empty look: the menu has another design since, so the kept pictures go.
      */
     static void take(Activity activity, Window window, String look, BooleanSupplier untouched) {
         try {
             SharedPreferences prefs = activity.getSharedPreferences(WebEditorDialog.PREFS, Context.MODE_PRIVATE);
             File file = file(activity);
-            int mine = ++asked;
-            String screen = screen(activity), was = prefs.getString(LOOK + screen, null);
+            String screen = screen(activity), was = prefs.getString(LOOK + screen, null), mine = screen + look;
             if (look.isEmpty()) {
-                deleteAll(folder(activity), null);
+                asked = "";
+                deleteAll(folder(activity), null, null);
                 return;
             }
+            if (mine.equals(asked)) return; // (a short visit after another: the first one's is still being written)
+            asked = "";
             if (file.exists() && look.equals(was)) return;
-            // One for each theme and screen: a phone that turns dark in the evening has one for then too. The menu itself changed
-            // since the last one here: the others show the old menu.
-            String only = was == null || look.equals(was) ? screen : null;
+            asked = mine;
+            // One for each theme and screen: a phone that turns dark in the evening has one for then too. Another design
+            // since the last one here (the look begins with it): the others still show the old one.
+            String only = was == null || design(look).equals(design(was)) ? screen : null;
             View decor = window.getDecorView();
             Bitmap picture = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
             PixelCopy.request(window, picture, result -> {
-                if (result != PixelCopy.SUCCESS || !untouched.getAsBoolean()) return; // (a finger came down: a pressed card is not the menu at rest)
+                if (result != PixelCopy.SUCCESS || !untouched.getAsBoolean()) { // (a finger came down: a pressed card is not the menu at rest)
+                    if (mine.equals(asked)) asked = "";
+                    return;
+                }
                 Utils.runOnBackgroundThread(() -> {
-                    try {
+                    synchronized (MenuPicture.class) { try {
                         File folder = file.getParentFile(), half = new File(folder, "new");
                         folder.mkdirs();
                         try (FileOutputStream out = new FileOutputStream(half)) {
                             picture.compress(Bitmap.CompressFormat.PNG, 100, out);
                         }
-                        if (mine != asked) return; // (a newer one is on its way, or the menu changed)
-                        deleteAll(folder, only);
-                        if (half.renameTo(file)) prefs.edit().putString(LOOK + screen, look).apply();
+                        if (!mine.equals(asked)) return; // (a newer one is on its way, or the menu changed)
+                        if (!half.renameTo(file)) return;
+                        prefs.edit().putString(LOOK + screen, look).apply();
+                        deleteAll(folder, only, file); // (last: an opening just now finds the old one)
                     } catch (Throwable ex) {
                         Logger.printDebug(() -> "Visual editor: the menu's picture was not kept (" + ex + ")");
-                    }
+                    } finally {
+                        if (mine.equals(asked)) asked = "";
+                    } }
                 });
             }, new Handler(Looper.getMainLooper()));
         } catch (Throwable ex) { // no memory for it, or no surface: the next opening is the plain one
+            asked = "";
             Logger.printDebug(() -> "Visual editor: no picture of the menu (" + ex + ")");
         }
     }

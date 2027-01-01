@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.3.0** (`main`) · **5 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.4.0** (`main`) · **5 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
@@ -10,7 +10,7 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock merged chats** | Removes the free-tier limit on how many chats can be merged, so chat merging is unrestricted. |
+| **Unlock merged chats** | Removes the free-tier limit on how many chats can be merged, then completes each merge locally: a background watcher promotes the pending room union Beeper leaves dormant while it waits for a paid server confirmation, keeping Signal the active network, so the merged chat actually shows. |
 
 ---
 
@@ -40,7 +40,7 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock Recipe Keeper Pro** | Unlocks all Pro features (unlimited recipes and cross-device sync) by forcing the licensing checks in RecipeKeeper.Core to report a Pro licence. For testing on your own device. |
+| **Unlock Recipe Keeper Pro** | Unlocks all Pro features (unlimited recipes and cross-device sync) by forcing the licensing checks to report a Pro licence. For testing on your own device. |
 
 ---
 

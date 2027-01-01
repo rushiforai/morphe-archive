@@ -31,7 +31,7 @@ import java.util.Locale;
 import app.hagiahaya.extension.shared.Logger;
 
 /**
- * Asks to install MicroG-RE, which the GmsCore support patch makes Pepper use instead of
+ * Asks to install Morphe MicroG, which the GmsCore support patch makes Pepper use instead of
  * Google Play services, and to let it run in the background,
  * and keeps it connected for the push notifications of the app.
  */
@@ -42,15 +42,15 @@ final class GmsCoreSupport {
      */
     private static final String PEPPER_NAME_POLISH = "Peppera";
 
-    private static final String GMS_CORE_PACKAGE_NAME = "app.revanced.android.gms";
+    private static final String GMS_CORE_PACKAGE_NAME = "app.morphe.android.gms";
 
     private static final String GMS_CORE_DOWNLOAD_URL =
-            "https://github.com/MorpheApp/MicroG-RE/releases/latest";
+            "https://github.com/MorpheApp/morphe-microg/releases/latest";
 
     /**
      * A content provider of GmsCore, which can only be reached while GmsCore can run.
      */
-    private static final String GMS_CORE_PROVIDER_AUTHORITY = "app.revanced.android.gsf.gservices";
+    private static final String GMS_CORE_PROVIDER_AUTHORITY = "app.morphe.android.gsf.gservices";
 
     /**
      * Receiver of GmsCore that connects for push notifications when it is not connected.
@@ -76,9 +76,9 @@ final class GmsCoreSupport {
     private static final String PREFERENCES_NAME = "hagiahaya_gms_core";
 
     /**
-     * If the push registration from before the app used GmsCore was deleted.
+     * When the GmsCore was installed that the app registers for push notifications with.
      */
-    private static final String PUSH_REGISTRATION_RESET_KEY = "push_registration_reset";
+    private static final String PUSH_REGISTRATION_GMS_CORE_KEY = "push_registration_gms_core_install_time";
 
     /**
      * If the user chose not to be asked again to let GmsCore run in the background.
@@ -271,9 +271,11 @@ final class GmsCoreSupport {
                 builder.setTitle(polish ? "Brak MicroG" : "MicroG is not installed")
                         .setMessage(polish
                                 ? "Logowanie przez Google i powiadomienia w tej zmodyfikowanej wersji "
-                                + appNamePolish + " działają przez MicroG-RE, które nie jest zainstalowane."
+                                + appNamePolish + " działają przez Morphe MicroG 8.0 lub nowsze, które nie jest zainstalowane. "
+                                + "To inna aplikacja niż MicroG-RE 7 i starsze."
                                 : "Signing in with Google and notifications in this patched "
-                                + appName + " work through MicroG-RE, which is not installed.")
+                                + appName + " work through Morphe MicroG 8.0 or newer, which is not installed. "
+                                + "It is a separate app from MicroG-RE 7 and older.")
                         .setPositiveButton(polish ? "Pobierz" : "Download", (dialogInterface, which) ->
                                 open(activity, new Intent(Intent.ACTION_VIEW, Uri.parse(GMS_CORE_DOWNLOAD_URL))));
                 break;
@@ -281,12 +283,12 @@ final class GmsCoreSupport {
                 builder.setTitle(polish ? "MicroG nie działa w tle" : "MicroG can't run in the background")
                         .setMessage(polish
                                 ? "Powiadomienia w tej zmodyfikowanej wersji " + appNamePolish
-                                + " przychodzą przez MicroG-RE. Android zatrzymuje je w tle, żeby oszczędzać "
+                                + " przychodzą przez Morphe MicroG. Android zatrzymuje je w tle, żeby oszczędzać "
                                 + "baterię, więc powiadomienia przychodzą z opóźnieniem albo wcale. "
-                                + "Pozwolić MicroG-RE działać w tle?"
-                                : "Notifications in this patched " + appName + " come through MicroG-RE. "
+                                + "Pozwolić Morphe MicroG działać w tle?"
+                                : "Notifications in this patched " + appName + " come through Morphe MicroG. "
                                 + "Android stops it in the background to save battery, so notifications "
-                                + "come late or not at all. Allow MicroG-RE to run in the background?")
+                                + "come late or not at all. Allow Morphe MicroG to run in the background?")
                         .setPositiveButton(polish ? "Pozwól" : "Allow", (dialogInterface, which) ->
                                 requestBatteryOptimizationExemption(activity))
                         .setNeutralButton(polish ? "Nie pytaj ponownie" : "Don't ask again", doNotAskAgain);
@@ -295,12 +297,12 @@ final class GmsCoreSupport {
                 builder.setTitle(polish ? "MicroG nie działa" : "MicroG is not running")
                         .setMessage(polish
                                 ? "Powiadomienia w tej zmodyfikowanej wersji " + appNamePolish
-                                + " przychodzą przez MicroG-RE, którego telefon nie pozwala uruchomić. "
-                                + "W ustawieniach baterii lub uruchamiania aplikacji pozwól MicroG-RE "
+                                + " przychodzą przez Morphe MicroG, którego telefon nie pozwala uruchomić. "
+                                + "W ustawieniach baterii lub uruchamiania aplikacji pozwól Morphe MicroG "
                                 + "uruchamiać się automatycznie, przez inne aplikacje i działać w tle."
-                                : "Notifications in this patched " + appName + " come through MicroG-RE, "
+                                : "Notifications in this patched " + appName + " come through Morphe MicroG, "
                                 + "which the phone does not let start. In the settings of the battery or of "
-                                + "app launch, allow MicroG-RE to start on its own, to be started by other apps "
+                                + "app launch, allow Morphe MicroG to start on its own, to be started by other apps "
                                 + "and to run in the background.")
                         .setPositiveButton(polish ? "Otwórz ustawienia" : "Open settings", (dialogInterface, which) ->
                                 openGmsCoreSettings(activity))
@@ -325,15 +327,27 @@ final class GmsCoreSupport {
     }
 
     /**
-     * Deletes the push registration of Firebase once, so the app registers again through GmsCore.
+     * Deletes the push registration of Firebase once for each installation of GmsCore, so the app registers
+     * again through it. A push token only works with the GmsCore that issued it, but Firebase keeps using
+     * the cached one, so notifications would stop when GmsCore is installed again or replaced by another one.
      * Must be called before Firebase initializes.
      *
      * @return If the registration was deleted now.
      */
     static boolean resetPushRegistration(Context context) {
         try {
+            final long gmsCoreInstallTime;
+            try {
+                // Unlike the update time, it stays the same when GmsCore is updated.
+                gmsCoreInstallTime = context.getPackageManager()
+                        .getPackageInfo(GMS_CORE_PACKAGE_NAME, 0).firstInstallTime;
+            } catch (PackageManager.NameNotFoundException ex) {
+                Logger.printInfo(() -> "GmsCore is not installed, keeping the push registration until it is");
+                return false;
+            }
+
             SharedPreferences preferences = getPreferences(context);
-            if (preferences.getBoolean(PUSH_REGISTRATION_RESET_KEY, false)) return false;
+            if (preferences.getLong(PUSH_REGISTRATION_GMS_CORE_KEY, 0) == gmsCoreInstallTime) return false;
 
             // Older versions of Firebase keep the installation in the files directory,
             // newer ones move it to the directory that is not backed up.
@@ -352,7 +366,7 @@ final class GmsCoreSupport {
             context.getSharedPreferences(FIREBASE_MESSAGING_PREFERENCES_NAME, Context.MODE_PRIVATE)
                     .edit().clear().commit();
 
-            preferences.edit().putBoolean(PUSH_REGISTRATION_RESET_KEY, true).apply();
+            preferences.edit().putLong(PUSH_REGISTRATION_GMS_CORE_KEY, gmsCoreInstallTime).apply();
             Logger.printInfo(() -> "Reset the push registration");
             return true;
         } catch (Exception ex) {

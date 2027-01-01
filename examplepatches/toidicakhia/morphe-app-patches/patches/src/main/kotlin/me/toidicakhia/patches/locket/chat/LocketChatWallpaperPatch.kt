@@ -36,6 +36,14 @@ private object ConversationMessagesFingerprint : Fingerprint(
     strings = listOf("conversation-messages"),
 )
 
+private object DirectConversationMessagesFingerprint : Fingerprint(
+    definingClass = "Lwi4;",
+    name = "f",
+    parameters = List(4) { "Ljava/lang/Object;" },
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("conversation-messages"),
+)
+
 private object ConversationSheetFingerprint : Fingerprint(
     definingClass = "Ld97;",
     name = "e",
@@ -63,6 +71,7 @@ val locketChatWallpaperPatch = patch(
 
     execute {
         ConversationMessagesFingerprint.matchSingle().method.hookConversationWallpaper()
+        DirectConversationMessagesFingerprint.matchSingle().method.hookDirectConversationWallpaper()
         ConversationSheetFingerprint.matchSingle().method.hookConversationSheetWallpaper()
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(
             1, "invoke-static {}, $WALLPAPER->markApplied()V",
@@ -98,6 +107,40 @@ internal fun MutableMethod.hookConversationWallpaper() {
             invoke-static {v4, v1}, $WALLPAPER->background(Ljava/lang/Object;Ljava/util/List;)Ljava/lang/Object;
             move-result-object v16
             check-cast v16, La5a;
+        """.trimIndent(),
+    )
+}
+
+internal fun MutableMethod.hookDirectConversationWallpaper() {
+    val body = instructions.toList()
+    val tag = body.indices.singleOrNull {
+        val instruction = body[it] as? Instruction21c
+        instruction?.opcode == Opcode.CONST_STRING && instruction.registerA == 6 &&
+            (instruction.reference as? StringReference)?.string == "conversation-messages"
+    } ?: throw PatchException("Chat wallpaper: direct message list tag missing.")
+    val result = body.getOrNull(tag + 2) as? OneRegisterInstruction
+    val column = body.singleOrNull { (it as? ReferenceInstruction)?.reference?.toString() == LAZY_COLUMN }
+        as? RegisterRangeInstruction
+    if (implementation?.registerCount != 31 ||
+        (body.getOrNull(tag + 1) as? ReferenceInstruction)?.reference?.toString() !=
+        "Ledh;->g0(La5a;Ljava/lang/String;)La5a;" ||
+        result?.opcode != Opcode.MOVE_RESULT_OBJECT || result.registerA != 20 ||
+        column?.startRegister != 5 || column.opcode != Opcode.INVOKE_STATIC_RANGE
+    ) {
+        throw PatchException("Chat wallpaper: unexpected direct conversation message list.")
+    }
+
+    // v0 is the direct conversation lambda; v6/v7 are overwritten before they are read again.
+    addInstructions(
+        tag + 3,
+        """
+            move-object/from16 v6, v20
+            iget-object v7, v0, Lwi4;->a:Lqi4;
+            iget-object v7, v7, Lqi4;->a:Ldg4;
+            iget-object v7, v7, Ldg4;->a:Ljava/util/List;
+            invoke-static {v6, v7}, $WALLPAPER->background(Ljava/lang/Object;Ljava/util/List;)Ljava/lang/Object;
+            move-result-object v20
+            check-cast v20, La5a;
         """.trimIndent(),
     )
 }

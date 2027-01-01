@@ -27,8 +27,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -39,6 +37,9 @@ import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 public final class LocketChatExport {
     private static final String TAG = "LocketChatExport";
@@ -48,7 +49,18 @@ public final class LocketChatExport {
     private static final AtomicReference<Document> PENDING = new AtomicReference<>();
     private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("uuuuMMdd-HHmmss");
 
-    private record Document(LocketChatExportSource.Snapshot snapshot, LocketChatTranscript.Format format) {}
+    private static final class Document {
+        private final LocketChatExportSource.Snapshot snapshot;
+        private final LocketChatTranscript.Format format;
+
+        Document(LocketChatExportSource.Snapshot snapshot, LocketChatTranscript.Format format) {
+            this.snapshot = snapshot;
+            this.format = format;
+        }
+
+        LocketChatExportSource.Snapshot snapshot() { return snapshot; }
+        LocketChatTranscript.Format format() { return format; }
+    }
 
     private LocketChatExport() {}
 
@@ -56,20 +68,21 @@ public final class LocketChatExport {
     public static void bind(Object vm, Object composer) {
         try {
             ClassLoader loader = composer.getClass().getClassLoader();
-            Class<?> effects = Class.forName("jf8", false, loader);
-            Class<?> disposal = Class.forName("el4", false, loader);
+            Class<?> effects = Reflect.loadClass("jf8", loader, false);
+            Class<?> disposal = Reflect.loadClass("el4", loader, false);
             Class<?> composerType = composer.getClass();
-            Object localContext = Class.forName("dz", false, loader).getField("b").get(null);
-            Method consume = composerType.getMethod("k", Class.forName("n4c", false, loader));
+            Object localContext = Reflect.field(
+                    Reflect.loadClass("dz", loader, false), "b").getStatic();
+            ReflectMethod consume = Reflect.method(
+                    composerType, "k", Reflect.loadClass("n4c", loader, false));
             Activity activity = findActivity((Context) consume.invoke(composer, localContext));
-            Method effect = effects.getMethod("g", Object.class, Function1.class, composerType);
+            ReflectMethod effect = Reflect.method(effects, "g", Object.class, Function1.class, composerType);
             effect.invoke(null, vm, (Function1<Object, Object>) scope -> {
                 Action action = new Action(activity, vm);
-                Object onDispose = Proxy.newProxyInstance(loader, new Class<?>[] {disposal},
-                        (proxy, method, args) -> {
-                            if ("a".equals(method.getName())) action.detach();
-                            return null;
-                        });
+                Object onDispose = ReflectProxy.newProxy(loader, disposal, (proxy, method, args) -> {
+                    if ("a".equals(method.getName())) action.detach();
+                    return null;
+                });
                 try {
                     action.attach();
                 } catch (RuntimeException error) {
@@ -77,7 +90,7 @@ public final class LocketChatExport {
                 }
                 return onDispose;
             }, composer);
-        } catch (ReflectiveOperationException | RuntimeException error) {
+        } catch (Throwable error) {
             LocketLogger.w(TAG, "Could not bind chat export action", error);
         }
     }
@@ -86,7 +99,7 @@ public final class LocketChatExport {
     public static void rememberGroupPage(Object state, Object row) {
         try {
             LocketChatExportSource.rememberGroupPage(state, row);
-        } catch (ReflectiveOperationException | RuntimeException error) {
+        } catch (Throwable error) {
             LocketLogger.w(TAG, "Could not read group paging state", error);
         }
     }
@@ -182,7 +195,7 @@ public final class LocketChatExport {
                         .setOnCancelListener(ignored -> closeDialog())
                         .create();
                 if (LocketUiKit.showIfAlive(activity, dialog)) advance();
-            } catch (ReflectiveOperationException | RuntimeException error) {
+            } catch (Throwable error) {
                 fail(error);
             }
         }
@@ -212,7 +225,7 @@ public final class LocketChatExport {
                         return;
                 }
                 handler.postDelayed(poll, POLL_MS);
-            } catch (ReflectiveOperationException | RuntimeException error) {
+            } catch (Throwable error) {
                 fail(error);
             }
         }
@@ -225,7 +238,7 @@ public final class LocketChatExport {
             pagination = null;
         }
 
-        private void fail(Exception error) {
+        private void fail(Throwable error) {
             closeDialog();
             if (error != null) LocketLogger.w(TAG, "Could not load conversation for export", error);
             toast(activity, "locket.chat_export_incomplete");

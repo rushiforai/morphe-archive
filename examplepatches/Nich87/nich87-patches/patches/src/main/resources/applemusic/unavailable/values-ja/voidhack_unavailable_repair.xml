@@ -18,6 +18,13 @@
     <string name="voidhack_unavail_progress_verifying">追加した曲の反映を確認しています… %1$d / %2$d</string>
     <string name="voidhack_unavail_progress_playlists">プレイリストの曲を置き換えています… %1$d / %2$d</string>
     <string name="voidhack_unavail_progress_removing">元の再生できない曲を削除しています… %1$d / %2$d</string>
+    <string name="voidhack_unavail_progress_limited">Apple Musicのリクエスト制限により、あと%1$d秒で再試行します。\n%2$s</string>
+    <string name="voidhack_unavail_paused_limited">Apple Musicのリクエスト制限により検索を一時停止しました。</string>
+    <string name="voidhack_unavail_paused_stopped">検索を停止しました。</string>
+    <string name="voidhack_unavail_paused_counts">候補あり%1$d曲 · 候補なし%2$d曲 · 未確認%3$d曲</string>
+    <string name="voidhack_unavail_cooldown">あと%1$d秒でApple Musicへの問い合わせを再開できます。</string>
+    <string name="voidhack_unavail_pending">未確認 — 検索を再開するとこの曲を確認できます</string>
+    <string name="voidhack_unavail_resume">残りの曲の検索を再開</string>
     <string name="voidhack_unavail_scan_stopped">処理を停止しました。それ以降の曲は変更されていません。</string>
     <string name="voidhack_unavail_filter">候補を絞り込む</string>
     <string name="voidhack_unavail_filter_hint">曲名・アーティスト・アルバム</string>

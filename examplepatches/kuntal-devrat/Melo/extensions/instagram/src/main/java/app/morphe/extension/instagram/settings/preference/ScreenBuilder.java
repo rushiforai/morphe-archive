@@ -1125,6 +1125,30 @@ public class ScreenBuilder {
                     )
             );
         }
+        if (SettingsStatus.addSettings) {
+            Preference hideFromProfilePref = helper.switchPreference(
+                    str("piko_hide_settings_from_profile"),
+                    str("piko_hide_settings_from_profile_desc"),
+                    Settings.HIDE_SETTINGS_FROM_PROFILE
+            );
+            hideFromProfilePref.setOnPreferenceChangeListener((preference, newValue) -> {
+                boolean hide = Boolean.TRUE.equals(newValue);
+                if (hide && !NavigationSettingsAccessPolicy.hasDirectAccessAfterHideFromProfileChange(
+                        app.morphe.extension.instagram.patches.navigation.NavigationBarPatch.loadConfig().visible(),
+                        true)) {
+                    NavigationSettingsAccessWarning.show(context, () -> {
+                        if (!helper.setValue(preference, true)) return false;
+                        if (preference instanceof android.preference.TwoStatePreference) {
+                            ((android.preference.TwoStatePreference) preference).setChecked(true);
+                        }
+                        return true;
+                    });
+                    return false;
+                }
+                return helper.setValue(preference, hide);
+            });
+            addPreference(hideFromProfilePref);
+        }
     }
 
     private void buildProfileSection() {
@@ -1548,6 +1572,25 @@ public class ScreenBuilder {
 
         addPreference(
                 helper.switchPreference(
+                        str("piko_compatible_video_format"),
+                        str("piko_compatible_video_format_desc"),
+                        Settings.COMPATIBLE_VIDEO_FORMAT
+                )
+        );
+
+        addPreference(
+                helper.availableWhen(
+                        helper.switchPreference(
+                                str("piko_convert_video_to_h264"),
+                                str("piko_convert_video_to_h264_desc"),
+                                Settings.CONVERT_VIDEO_TO_H264
+                        ),
+                        () -> SharedPref.getBooleanPref(Settings.COMPATIBLE_VIDEO_FORMAT)
+                )
+        );
+
+        addPreference(
+                helper.switchPreference(
                         str("piko_embed_download_metadata"),
                         str("piko_embed_download_metadata_desc"),
                         Settings.EMBED_DOWNLOAD_METADATA
@@ -1812,6 +1855,15 @@ public class ScreenBuilder {
                     new StoryRingSizePreference(context,
                             str("piko_customise_story_ring_size"),
                             str("piko_customise_story_ring_size_desc")
+                    )
+            );
+        }
+        if (SettingsStatus.storyViewerUiRefresh) {
+            addPreference(
+                    helper.switchPreference(
+                            str("piko_stories_thicker_progress_bar"),
+                            str("piko_stories_thicker_progress_bar_desc"),
+                            Settings.STORIES_THICKER_PROGRESS_BAR
                     )
             );
         }

@@ -461,7 +461,82 @@ class RestoreTrustShapesTest {
         }
     }
 
+    /** The sign-in read as 591 writes it, cut down: its own app in v1, the app it asks in v0, then the signature check. */
+    private fun signInRead(jump: String = "", back: String = "") = fixtureMethod(
+        "LX/7Ti;->A03(Landroid/content/ContentResolver;Landroid/content/Context;$SSO_SOURCE)Ljava/util/ArrayList;",
+        """
+            iget-object v8, p2, $SSO_SOURCE->A03:Ljava/lang/String;
+            invoke-virtual {p1}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+            move-result-object v0
+            invoke-static {p1, v0}, $APP_LOOKUP
+            move-result-object v1
+            invoke-static {p1, v8}, $APP_LOOKUP
+            move-result-object v0
+            $jump
+            const-string v7, "UnifiedSsoLoginUtil"
+            if-nez v1, :mine
+            const-string v0, "No appinfo found for the current application."
+            :none
+            new-instance v6, Ljava/util/ArrayList;
+            invoke-direct {v6}, Ljava/util/ArrayList;-><init>()V
+            return-object v6
+            :mine
+            if-eqz v0, :none
+            $back
+            const-string v2, "FirstPartyUserValuesProvider"
+            goto :none
+        """.trimIndent(),
+        registers = 12,
+        flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+    )
+
+    // D26 on the S22: each facebook.com link sent or tapped started Meta's Facebook Lite to ask it for a sign-in, which it
+    // refuses a re-signed Messenger, and Lite crashed on the way. The app it asks now goes through the extension.
+    @Test
+    fun `the app the sign-in read asks goes through the extension and nothing stock moves`() {
+        val method = signInRead()
+        val before = method.body()
+        method.skipRefusingSignInApps(method.signInAppLookup())
+        val after = method.body()
+        val call = after.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == SIGN_IN_APP }
+        assertEquals(7, call)
+        // The lookup's own Context (p1, v10) and the app it found (v0).
+        assertEquals(listOf(10, 0), (after[call] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, after[call + 1].opcode)
+        assertEquals(0, (after[call + 1] as OneRegisterInstruction).registerA)
+        assertEquals(before, after.filterIndexed { i, _ -> i != call && i != call + 1 })
+    }
+
+    @Test
+    fun `a sign-in read whose lookup is jumped past stops the patch before any edit`() {
+        val method = signInRead(jump = ":again", back = "if-nez v2, :again")
+        val before = method.body()
+        assertThrows(PatchException::class.java) { method.signInAppLookup() }
+        assertEquals(before, method.body())
+    }
+
+    @Tag("native")
+    @Test
+    fun `every supported build sends the app its sign-in read asks through the extension`() {
+        for (apk in stockApksByProfile()) {
+            val code = apk.fileName.toString()
+            val reads = StockFixtureCache.classes(apk).flatMap { it.methods }.filter {
+                it.returnType == "Ljava/util/ArrayList;" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/ContentResolver;", "Landroid/content/Context;", SSO_SOURCE) &&
+                    it.implementation?.instructions?.any { i -> ((i as? ReferenceInstruction)?.reference as? StringReference)?.string == "FirstPartyUserValuesProvider" } == true
+            }
+            assertEquals(1, reads.size, code)
+            val method = MutableMethod(reads.single())
+            val before = method.body()
+            method.skipRefusingSignInApps(method.signInAppLookup())
+            val after = method.body()
+            val call = after.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == SIGN_IN_APP }
+            assertEquals(before, after.filterIndexed { i, _ -> i != call && i != call + 1 }, code)
+        }
+    }
+
     private companion object {
+        const val APP_LOOKUP = "LX/7Ti;->A00(Landroid/content/Context;Ljava/lang/String;)Landroid/content/pm/ApplicationInfo;"
         const val PACKAGE = "Landroid/content/pm/PackageInfo;"
         const val SIGNATURES = "$PACKAGE->signatures:[Landroid/content/pm/Signature;"
         const val INTENT_FROM_LINK = "LX/6kf;->A0F(Landroid/net/Uri;)Landroid/content/Intent;"

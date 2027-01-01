@@ -7,6 +7,7 @@ import { createComposer } from './compose/composer.ts';
 import type { Composer } from './compose/composer.ts';
 import { limitOf, LIST_BUDGET, noteOf } from './compose/preview.ts';
 import { lastReplies } from './compose/recall.ts';
+import { rewrite } from './compose/rewrite.ts';
 import type { SceneDeps } from './compose/scene.ts';
 import { createStandingOrder } from './compose/standing.ts';
 import { createWeighFound } from './compose/found.ts';
@@ -27,16 +28,24 @@ import type { HistoryReader } from './platform/history.ts';
 import { rerolledSince } from './platform/messages.ts';
 import type { MessageLists } from './platform/messages.ts';
 import type { StoryWiki, WikiReader } from '../../lib/story-wiki.ts';
-import { createRoomChoices, everyRoomChoices } from './room/choice.ts';
+import { createRoomChoices } from './room/choice.ts';
 import type { RoomChoices } from './room/choice.ts';
 import { createSwitch } from './room/consent.ts';
-import type { OwnSwitch, Switch } from './room/consent.ts';
+import type { Switch } from './room/consent.ts';
 import { createDecider } from './room/decider.ts';
 import type { Decider } from './room/decider.ts';
-import { decidable, destinationsOf, featureRef, featuresOf } from './room/destinations.ts';
+import {
+  decidable,
+  destinationsOf,
+  featureRef,
+  featuresOf,
+  rewriteConnection,
+} from './room/destinations.ts';
 import type { Chosen, Destinations, FeatureWords } from './room/destinations.ts';
 import { createLearning } from './room/learning.ts';
 import type { Learning } from './room/learning.ts';
+import { createRewriting } from './room/rewriting.ts';
+import type { Rewriting } from './room/rewriting.ts';
 import { createSessions } from './room/session.ts';
 import type { ChatReader, Sessions } from './room/session.ts';
 import { createTimeline } from './room/timeline.ts';
@@ -79,17 +88,10 @@ export interface App {
   ready: Promise<void>;
   /** Which rooms use the plugin. */
   choices: RoomChoices;
-
-  /** Whether rooms may add reminders to the messages they send, which a room may also choose for itself. */
-  consents: OwnSwitch;
-  /** Whether the reply before a message holds its reminders until the answer starts, and not the message. */
-  inReply: Switch;
-  /** Whether rooms let a decision model put first the memories the scene needs, of those a draft recalls and of the standing list, when not all fit in a message. */
-  recallOrders: Switch;
-  /** Whether rooms also recall by the words of the story's last reply. */
-  replyRecalls: Switch;
   /** Whether rooms let a decision model check each finished reply against their memories. */
   replyChecks: Switch;
+  /** Whether drafts are turned into search queries, and the model that writes them when it is not the learning one. */
+  rewriting: Rewriting;
   /** Checks finished replies of those rooms, in the background, or undefined in an app without the ai plugin. */
   continuity?: Continuity;
   graph: Graph;
@@ -99,7 +101,7 @@ export interface App {
   delivery: Delivery;
   /** The chat plugin's record of what stored messages hold, or undefined in an app without it. */
   messages?: Platform['messages'];
-  /** Whether the chat uses the plugin and allowed reminders in its messages: what the plugin's switch in the chat plugin starts as. */
+  /** Whether the chat's messages get reminders, as its choice says: what the plugin's switch in the chat plugin starts as. */
   allows(chatId: string): boolean;
   /** What is in memory of the chats whose composer shows. */
   sessions: Sessions;
@@ -107,13 +109,13 @@ export interface App {
   enter(chatId: string): void;
   /** The drafts of those chats, with their picks and preview. */
   composer: Composer;
-  /** Whether rooms may have a model read their completed turns, how they learn, and the AI connection and model they all ask. */
+  /** How rooms learn from their completed turns, and the AI connection and model they all ask. */
   learning: Learning;
   /** The AI connection every room's decision model checks ask, when the player chose one apart from the learning connection, and the decision model they ask. */
   decider: Decider;
   /** What the player changed in the prompts every room shares. */
   prompts: Prompts;
-  /** Where the chats that turned a feature on send their turns, drafts, memories, and replies, as the choices are now. */
+  /** Where the chats that use the plugin send their turns, drafts, memories, and replies, as the choices are now. */
   destinations(): Destinations;
   /** The features that ask an AI connection, as the choices are now, for the ai plugin's list of what uses each connection. */
   features(words: FeatureWords, settings: AiFeature['settings']): Array<AiFeature>;
@@ -127,7 +129,7 @@ export interface App {
   agentic: boolean;
   /** The AI connections to choose from, or undefined in an app without the ai plugin. */
   ai?: Pick<Ai, 'ready' | 'connections' | 'generate' | 'decide'>;
-  /** The room's prepared view: what its pinned collections hold that it may show. */
+  /** The room's prepared view: what it learned and the collections it uses hold that it may show. */
   view(chatId: string): Promise<RoomView>;
   /** The excerpts and cues of revisions the room's view holds, to show the player. */
   cited(chatId: string, revisions: ReadonlyArray<number>): Promise<Map<number, Cited>>;
@@ -140,7 +142,7 @@ export interface App {
   /**
    * Forgets everything the room learned and the player changed, keeping the collections it uses and
    * every switch. Other rooms, forks too, keep what they share with it. The room then learns its chat
-   * from the start if it learns.
+   * from the start.
    */
   reset(chatId: string): Promise<void>;
   /** As `reset`, but the room learns nothing until its chat is opened again. */
@@ -175,15 +177,10 @@ export interface App {
    * for at most SEND_WAIT_MS. Null in a chat whose messages carry no reminders.
    */
   choosing(chatId: string, text: string): Promise<void> | null;
-  /** Makes the room use the release of the collection, or with null stop using the collection. */
+  /** Makes the room use the collection, whose newest release `release` is, or with null stop using it. */
   pin(chatId: string, collectionId: string, release: number | null): Promise<void>;
-  /**
-   * Adds a release of the collection with the rule written, or with null removed. `chatId` is the
-   * room the player edits from, or null outside a room: when it uses the release edited, it moves
-   * to the new one. Every other room stays on the release it pinned.
-   */
+  /** Adds a release of the collection with the rule written, or with null removed. Every room that uses the collection has it from then on. */
   edit(
-    chatId: string | null,
     from: Collection,
     nodeId: string | undefined,
     rule: Omit<RuleDraft, 'nodeId'> | null,
@@ -226,11 +223,10 @@ export const wikiCollectionId = (storyId: string): string => `wiki:${storyId}`;
 
 /** What the plugin reaches outside its database. Tests replace it. */
 export interface Platform {
-  /** True in an app without the lore injector: every room uses this plugin, and none chooses. */
-  everyRoom?: boolean;
   /**
    * Whether the plugin is switched on in the chat, among the plugins that add to its messages.
-   * Switched off, no message, reroll, or autoPlay of the chat is given reminders. Without it every chat has it on.
+   * Switched off, no message, reroll, or autoPlay of the chat is given reminders. Without it
+   * a chat has it on as `allows` says.
    */
   switchedOn?: (chatId: string) => boolean;
   /** Crack's chat. Without it nothing of a chat is read. */
@@ -307,7 +303,7 @@ export function createApp(
       },
       (error: unknown) => warn(`Cannot delete what no chat reaches: ${errorMessage(error)}`),
     );
-  const choices = platform.everyRoom ? everyRoomChoices() : createRoomChoices(orm, ready, warn);
+  const choices = createRoomChoices(orm, ready, warn);
   const uses = (chatId: string) => choices.uses(chatId) === true;
   const graph = createGraph(db, orm);
   const facts = createFacts(db, orm);
@@ -354,8 +350,6 @@ export function createApp(
       ),
   };
   const sessions = createSessions({ uses, prepare: view, reader, warn });
-  const consents = createSwitch(orm, ready, warn, 'inline');
-  const inReply = createSwitch(orm, ready, warn, 'in_reply');
   const deliveries = createDeliveryLog(orm, ready, warn);
   const learning = createLearning(orm, ready, warn);
   const names = createChatNames(orm, ready, platform.listedName ?? (() => Promise.resolve('')));
@@ -369,7 +363,7 @@ export function createApp(
   const learner = createLearner({
     ready: prompts.loaded.then(() => ready),
     uses,
-    choice: (chatId) => learning.of(chatId),
+    choice: () => learning.choice(),
     prompt: () => prompts.of('learn'),
     ai: platform.ai,
     agent: platform.agent,
@@ -403,15 +397,13 @@ export function createApp(
           log,
         })
       : undefined;
-  const recallOrders = createSwitch(orm, ready, warn, 'recall_order', true);
-  const replyRecalls = createSwitch(orm, ready, warn, 'reply_recall', true);
   const decider = createDecider(orm, ready, warn);
-  function decidesWith(chatId: string): string | undefined {
+  function decidesWith(): string | undefined {
     const credentials = platform.ai?.connections() || [];
-    return decidable(credentials, decider.credential() || learning.of(chatId)?.credential)?.id;
+    return decidable(credentials, decider.credential() || learning.model()?.credential)?.id;
   }
-  const ordersWith = (chatId: string) =>
-    reminds(chatId) && recallOrders.given(chatId) ? decidesWith(chatId) : undefined;
+  const rewriting = createRewriting(orm, ready, warn);
+  const ordersWith = (chatId: string) => (reminds(chatId) ? decidesWith() : undefined);
   const { ai } = platform;
   const decisionModel = (credential: string) => {
     const model = decider.model();
@@ -454,7 +446,7 @@ export function createApp(
     createStandingOrder({
       ai: ordering,
       credential: ordersWith,
-      limit: () => limitOf(LIST_BUDGET, inReply.common()),
+      limit: () => limitOf(LIST_BUDGET, true),
       prompt: () => prompts.of('list'),
       warn,
       log,
@@ -473,11 +465,18 @@ export function createApp(
       hashes: learner.hashes(chatId),
     }),
     note,
-    inReply: () => inReply.common(),
     later: platform.later || timer,
     standing: standing && ((chatId, held, recent) => standing.order(chatId, held, recent)),
-    replies: (chatId) => replyRecalls.given(chatId),
     orders: (chatId) => ordersWith(chatId) !== undefined,
+    rewriter(chatId) {
+      if (!ai || !rewriting.on() || !reminds(chatId) || !semantic?.state().chosen) {
+        return undefined;
+      }
+      const model = rewriting.model() ?? learning.model();
+      return model && rewriteConnection(ai.connections(), model)
+        ? (input, signal) => rewrite(ai, model, input, signal)
+        : undefined;
+    },
     weigh:
       ordering &&
       createWeighFound({
@@ -500,8 +499,7 @@ export function createApp(
         decide: (state, questions, options) =>
           deciding.decide(state, questions, { ...options, feature: featureRef('replies') }),
       },
-      credential: (chatId) =>
-        uses(chatId) && replyChecks.given(chatId) ? decidesWith(chatId) : undefined,
+      credential: (chatId) => (uses(chatId) && replyChecks.on() ? decidesWith() : undefined),
       prompt: () => prompts.of('replies'),
       near: semantic && ((entries, texts) => semantic.passages(entries, texts)),
       semantic: semantic && (() => semantic.on()),
@@ -520,20 +518,18 @@ export function createApp(
         const { id, content } = before[lastOfPlayer(before)] ?? { content: '' };
         return {
           message: (id && messages?.typed(storyRoom(chatId), id, content)) ?? content,
-          earlier: replyRecalls.given(chatId) ? lastReplies(before) : [],
+          earlier: lastReplies(before),
         };
       },
       warn,
       log: platform.log || (() => {}),
     });
-  const switchedOn = platform.switchedOn ?? (() => true);
-  const allows = (chatId: string) =>
-    uses(chatId) && messages !== undefined && consents.given(chatId);
-  const reminds = (chatId: string) => allows(chatId) && switchedOn(chatId);
+  const allows = (chatId: string) => messages !== undefined && choices.attaches(chatId);
+  const switchedOn = platform.switchedOn ?? allows;
+  const reminds = (chatId: string) => messages !== undefined && uses(chatId) && switchedOn(chatId);
   const delivery = createDelivery({
     ours: uses,
     consented: reminds,
-    inReply: () => inReply.common(),
     composer,
     note,
     log: deliveries,
@@ -541,7 +537,10 @@ export function createApp(
       const recent = sessions.context(chatId).recent || [];
       return recent.length > 0 && recent[recent.length - 1].role === 'assistant';
     },
-    recent: (chatId) => (reader ? reader.recent(chatId, REROLL_READ) : Promise.resolve([])),
+    recent: (chatId) =>
+      reader
+        ? reader.recent(chatId, rewriting.on() && semantic?.on() ? CHECK_READ : REROLL_READ)
+        : Promise.resolve([]),
     details: platform.details,
     holdsBlock: (chatId, messageId, content) =>
       messages?.holds(storyRoom(chatId), messageId, content)?.plugins.includes('hyperthymesia') ??
@@ -572,27 +571,18 @@ export function createApp(
       semantic.refresh(chatId, async () => (await view(chatId)).entries),
     );
   const unwatchSemantic = semantic?.onIndexed((chatId) =>
-    chatId === null ? composer.reset(null) : composer.refresh(chatId),
+    chatId === null ? composer.reset() : composer.refresh(chatId),
   );
-  const unwatchLearning = learning.onChange((chatId) => {
-    composer.reset(chatId);
-    if (chatId === null) {
-      return learner.restart();
-    }
-    learner.close(chatId);
-    learnAgain(chatId);
+  const unwatchLearning = learning.onChange(() => {
+    composer.reset();
+    learner.restart();
   });
-  const unwatchInReply = inReply.onChange(() => composer.reset(null));
-  const unwatchReplyRecalls = replyRecalls.onChange(() => composer.reset(null));
   const unwatchStanding = standing?.onChange((chatId) => composer.reorder(chatId));
-  const unwatchRecallOrders = recallOrders.onChange(() => {
-    standing?.close(null);
-    composer.reset(null);
-  });
   const unwatchReplyChecks = replyChecks.onChange(() => continuity?.close(null));
+  const unwatchRewriting = rewriting.onChange(() => composer.reset());
   const unwatchDecider = decider.onChange(() => {
     standing?.close(null);
-    composer.reset(null);
+    composer.reset();
     continuity?.close(null);
   });
   const unwatchPrompts = prompts.onChange((name) => {
@@ -604,7 +594,7 @@ export function createApp(
       if (name === 'list') {
         standing?.close(null);
       }
-      composer.reset(null);
+      composer.reset();
     }
   });
   // A room that stopped using the plugin keeps its graph and loses what its composer held.
@@ -627,7 +617,9 @@ export function createApp(
     decider: decider.credential(),
     decisionModel: decider.model(),
     semantic: semantic?.state(),
-    sendsReplies: replyRecalls.common() || (continuity !== undefined && replyChecks.common()),
+    checking: continuity !== undefined && replyChecks.on(),
+    rewriting: rewriting.on(),
+    rewriter: rewriting.model(),
   });
 
   /**
@@ -653,7 +645,7 @@ export function createApp(
 
   const pin = (chatId: string, collectionId: string, release: number | null) =>
     fromHead(chatId, async (from) => {
-      if (((await graph.pins(chatId)).get(collectionId) ?? null) !== release) {
+      if ((await graph.pins(chatId)).has(collectionId) !== (release !== null)) {
         await graph.pin(chatId, from, collectionId, release);
         sessions.changed();
       }
@@ -682,12 +674,6 @@ export function createApp(
 
   const clear = (chatId: string) => restart(chatId, (from) => graph.reset(chatId, from));
 
-  function learnAgain(chatId: string): void {
-    if (learning.of(chatId)) {
-      void learner.wake(chatId);
-    }
-  }
-
   function binaryOf(): FileBinary {
     if (!platform.files) {
       throw new Error('No files in this app');
@@ -698,11 +684,8 @@ export function createApp(
   return {
     ready,
     choices,
-    consents,
-    inReply,
-    recallOrders,
-    replyRecalls,
     replyChecks,
+    rewriting,
     continuity,
     graph,
     deliveries,
@@ -732,7 +715,7 @@ export function createApp(
     amend,
     async reset(chatId) {
       await clear(chatId);
-      learnAgain(chatId);
+      void learner.wake(chatId);
     },
     clear,
     async resetTo(chatId, checkpoint, learn) {
@@ -752,7 +735,7 @@ export function createApp(
       } finally {
         // Also after a refusal, which dropped the learning under way.
         if (learn) {
-          learnAgain(chatId);
+          void learner.wake(chatId);
         }
       }
     },
@@ -796,16 +779,14 @@ export function createApp(
     recalling: (chatId) => (reminds(chatId) ? composer.recalled(chatId) : null),
     choosing: (chatId, text) => (reminds(chatId) ? composer.choose(chatId, text) : null),
     pin,
-    async edit(chatId, from, nodeId, rule) {
+    async edit(from, nodeId, rule) {
       await ready;
       const next = rule
         ? await graph.putRule(from, { ...rule, nodeId })
         : nodeId
           ? await graph.removeRule(from, nodeId)
           : from;
-      if (chatId !== null && (await graph.pins(chatId)).get(from.id) === from.head) {
-        await pin(chatId, from.id, next.head);
-      }
+      sessions.changed();
       return next;
     },
     async deleteCollection(id) {
@@ -830,6 +811,7 @@ export function createApp(
       const held = new Set((await graph.rules(from.head)).map((rule) => rule.title));
       const added = rules.filter((rule) => !held.has(rule.title));
       const next = added.length ? await graph.addRules(from, added) : from;
+      sessions.changed();
       await pin(chatId, id, next.head);
     },
     wiki: platform.wiki,
@@ -855,11 +837,9 @@ export function createApp(
       unwatchLearned?.();
       unwatchSemantic?.();
       unwatchLearning();
-      unwatchInReply();
-      unwatchReplyRecalls();
       unwatchReplyChecks();
+      unwatchRewriting();
       unwatchStanding?.();
-      unwatchRecallOrders();
       standing?.close(null);
       continuity?.close(null);
       unwatchDecider();

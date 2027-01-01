@@ -34,12 +34,12 @@ public final class RamblerSwiftKeyStripCaseTest {
     }
 
     @Test
-    public void mentionsEmailsDigitIdsBanglaAndEmojiAreNeverRecased() {
+    public void mentionsEmailsDigitIdsHindiAndEmojiAreNeverRecased() {
         assertFalse(RamblerSwiftKeyStripCase.isRecasable("@grok"));
         assertFalse(RamblerSwiftKeyStripCase.isRecasable("name@gmail.com"));
         assertFalse(RamblerSwiftKeyStripCase.isRecasable("11muhib.karim@gmail.com"));
         assertFalse(RamblerSwiftKeyStripCase.isRecasable("11muhib"));
-        assertFalse(RamblerSwiftKeyStripCase.isRecasable("বাংলা"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("नमस्ते"));
         assertFalse(RamblerSwiftKeyStripCase.isRecasable("hello😀"));
         assertFalse(RamblerSwiftKeyStripCase.isRecasable("12345"));
 
@@ -47,7 +47,7 @@ public final class RamblerSwiftKeyStripCaseTest {
         assertTrue(RamblerSwiftKeyStripCase.isRecasable("iPhone"));
         assertEquals("Hello", RamblerSwiftKeyStripCase.applyCase("hello", RamblerSwiftKeyStripCase.CASE_TITLE));
         assertEquals("HELLO", RamblerSwiftKeyStripCase.applyCase("hello", RamblerSwiftKeyStripCase.CASE_UPPER));
-        assertEquals("বাংলা", RamblerSwiftKeyStripCase.applyCase("বাংলা", RamblerSwiftKeyStripCase.CASE_UPPER));
+        assertEquals("नमस्ते", RamblerSwiftKeyStripCase.applyCase("नमस्ते", RamblerSwiftKeyStripCase.CASE_UPPER));
     }
 
     @Test

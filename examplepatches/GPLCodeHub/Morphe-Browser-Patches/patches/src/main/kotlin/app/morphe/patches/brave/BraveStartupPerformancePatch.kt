@@ -69,13 +69,14 @@ internal fun partnerInitPrologueSmali(boolField: String): String =
 internal fun returnBooleanSmali(value: Boolean): String =
     if (value) "const/4 v0, 0x1\nreturn v0" else "const/4 v0, 0x0\nreturn v0"
 
-/** Runs a pending onInitializeAsyncFinished Runnable immediately, then returns. */
-internal val runCallbackImmediatelySmali =
+/** Uses Brave's own PostTask async path when startup optimization is enabled. */
+internal val useAsyncCallbackSmali =
     """
-        if-eqz p1, :done
-        invoke-interface {p1}, Ljava/lang/Runnable;->run()V
-        :done
-        return-void
+        if-nez v0, :keep_ready
+        invoke-static {}, $MORPHE_PREFS_CLASS->isStartupOptEnabled()Z
+        move-result v0
+        :keep_ready
+        nop
     """.trimIndent()
 
 internal fun forceExtractNativeLibs(document: org.w3c.dom.Document) {
@@ -99,6 +100,7 @@ private val braveNativeExtractionPatch = resourcePatch(
             return@execute
         }
         document(manifestFile.absolutePath).use(::forceExtractNativeLibs)
+        writeMorphePatchMarker("startup_optimization")
         println("[Startup Performance] Enforced android:extractNativeLibs=true")
     }
 }
@@ -109,16 +111,27 @@ val braveStartupPerformanceOptimizationPatch = bytecodePatch(
     description = "Optimizes startup time and eliminates background CPU/disk overhead by disabling " +
         "unused OEM carrier partner customizations. Marks PartnerBrowserCustomizations initialized " +
         "without SharedPreferences/ContentResolver/ThreadPool/timeout work, drains init callbacks " +
-        "immediately, and forces partner homepage and incognito lockdown gates closed.",
+        "asynchronously, and forces partner homepage and incognito lockdown gates closed.",
     default = true,
 ) {
     compatibleWith(*braveCompatibilities(stableExperimental = false).toTypedArray())
     dependsOn(braveNativeExtractionPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         val hooks = mutableListOf<String>()
 
-        // 1. initializeAsync(Context)V — skip all partner I/O and mark initialized.
+        fun hasLocalReg(method: com.android.tools.smali.dexlib2.iface.Method): Boolean {
+            val impl = method.implementation ?: return false
+            val paramSlots = (if (com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) +
+                method.parameterTypes.sumOf { p ->
+                    val t = p.toString()
+                    if (t == "J" || t == "D") 2 else 1
+                }
+            return impl.registerCount - paramSlots >= 1
+        }
+
+        // 1. initializeAsync(Context)V — skip all partner I/O and mark initialized when toggle is ON.
         val initFp = Fingerprint(
             definingClass = PARTNER_CLASS,
             returnType = "V",
@@ -128,49 +141,107 @@ val braveStartupPerformanceOptimizationPatch = bytecodePatch(
         val boolField = initializedFlagFieldName(
             initFp.originalClassDef.fields.asSequence().map { it.name to it.type },
         )
-        initFp.method.addInstructions(0, partnerInitPrologueSmali(boolField))
+        if (hasLocalReg(initFp.method)) {
+            initFp.method.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range {p1 .. p1}, $MORPHE_PREFS_CLASS->isStartupOptEnabled(Landroid/content/Context;)Z
+                    move-result v0
+                    if-eqz v0, :morphe_orig_init
+                    sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+                    iput-object v0, p0, $PARTNER_CLASS->$boolField:Ljava/lang/Boolean;
+                    return-void
+                    :morphe_orig_init
+                    nop
+                """.trimIndent(),
+            )
+        } else {
+            initFp.method.addInstructions(0, partnerInitPrologueSmali(boolField))
+        }
         hooks.add("init(${initFp.method.name})")
 
-        // 2. setOnInitializeAsyncFinished — run pending callbacks now (init is a no-op).
+        // 2. setOnInitializeAsyncFinished — drain callbacks via Brave's PostTask async branch when toggle is ON.
         Fingerprint(
             definingClass = PARTNER_CLASS,
             returnType = "V",
             parameters = listOf("Ljava/lang/Runnable;"),
             strings = partnerCallbackAnchors,
-        ).methodOrNull?.let {
-            it.addInstructionsWithLabels(0, runCallbackImmediatelySmali)
-            hooks.add("callback(${it.name})")
+        ).methodOrNull?.let { m ->
+            val insns = m.implementation?.instructions?.toList() ?: return@let
+            val firstRef = (insns.firstOrNull() as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+            val second = insns.getOrNull(1) as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+            val third = insns.getOrNull(2) as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+            val usesPostTask = insns.any { insn ->
+                val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                    ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+                ref?.definingClass == "Lorg/chromium/base/task/PostTask;"
+            }
+            if (hasLocalReg(m) &&
+                firstRef?.definingClass == PARTNER_CLASS &&
+                firstRef.returnType == "Z" &&
+                second?.opcode == com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT &&
+                second.registerA == 0 &&
+                third?.opcode == com.android.tools.smali.dexlib2.Opcode.IF_EQZ &&
+                third.registerA == 0 &&
+                usesPostTask
+            ) {
+                m.addInstructionsWithLabels(2, useAsyncCallbackSmali)
+                hooks.add("callback(${m.name})")
+            }
         }
 
-        // 3. Partner can disable incognito via device config — never allow it.
+        val guardedReturnFalse = """
+            invoke-static {}, $MORPHE_PREFS_CLASS->isStartupOptEnabled()Z
+            move-result v0
+            if-eqz v0, :morphe_orig_bool
+            const/4 v0, 0x0
+            return v0
+            :morphe_orig_bool
+            nop
+        """.trimIndent()
+
+        // 3. Partner can disable incognito via device config — never allow it when toggle is ON.
         Fingerprint(
             definingClass = PARTNER_CLASS,
             name = "isIncognitoDisabled",
             returnType = "Z",
             parameters = emptyList(),
-        ).methodOrNull?.let {
-            it.addInstructions(0, returnBooleanSmali(false))
+        ).methodOrNull?.let { m ->
+            if (hasLocalReg(m)) {
+                m.addInstructionsWithLabels(0, guardedReturnFalse)
+            } else {
+                m.addInstructions(0, returnBooleanSmali(false))
+            }
             hooks.add("incognito")
         }
 
-        // 4. Reject partner homepage URLs (also used as a size/ scheme guard).
+        // 4. Reject partner homepage URLs when toggle is ON.
         Fingerprint(
             definingClass = PARTNER_CLASS,
             returnType = "Z",
             parameters = listOf("Lorg/chromium/url/GURL;"),
             strings = partnerHomepageRejectAnchors,
-        ).methodOrNull?.let {
-            it.addInstructions(0, returnBooleanSmali(false))
+        ).methodOrNull?.let { m ->
+            if (hasLocalReg(m)) {
+                m.addInstructionsWithLabels(0, guardedReturnFalse)
+            } else {
+                m.addInstructions(0, returnBooleanSmali(false))
+            }
             hooks.add("homepage")
         }
 
-        // 5. Partner homepage delegate reader — never accept a delegate URL.
+        // 5. Partner homepage delegate reader — never accept a delegate URL when toggle is ON.
         Fingerprint(
             definingClass = PARTNER_CLASS,
             returnType = "Z",
             strings = partnerDelegateUrlAnchors,
-        ).methodOrNull?.let {
-            it.addInstructions(0, returnBooleanSmali(false))
+        ).methodOrNull?.let { m ->
+            if (hasLocalReg(m)) {
+                m.addInstructionsWithLabels(0, guardedReturnFalse)
+            } else {
+                m.addInstructions(0, returnBooleanSmali(false))
+            }
             hooks.add("delegate")
         }
 

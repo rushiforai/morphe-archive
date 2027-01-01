@@ -1,14 +1,22 @@
 package app.showshin.extension.chesscom.stockfish;
 
+import android.content.Context;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,11 +29,11 @@ import app.showshin.extension.chesscom.Utils;
 import app.showshin.extension.chesscom.misc.Network;
 
 /**
- * Optional accelerator for Local Stockfish reviews: fills opening plies from an in-memory session
- * LRU cache (0 ms on repeat openings) and Lichess's Cloud Eval API via 2-way pipelining while
- * local Stockfish workers search backwards from the end of the game. Stops immediately on first
- * cache miss (404), network error, 429 (65s global backoff), repeated board placement, or a ply
- * already evaluated by Stockfish.
+ * Optional accelerator for Local Stockfish reviews: fills opening plies from a persistent LRU
+ * cache (0 ms on repeat openings, even across app restarts / offline) and Lichess's Cloud Eval
+ * API via 3-way pipelining while local Stockfish workers search backwards from the end of the
+ * game. Stops immediately on first cache miss (404), network error, 429 (65s global backoff),
+ * repeated board placement, or a ply already evaluated by Stockfish.
  */
 final class CloudEval {
     private static final String ENDPOINT = "https://lichess.org/api/cloud-eval";
@@ -33,7 +41,8 @@ final class CloudEval {
     private static final int CONNECT_TIMEOUT_MS = 3_000;
     private static final int READ_TIMEOUT_MS = 4_000;
     private static final long RATE_LIMIT_BACKOFF_MS = 65_000L;
-    private static final int CACHE_MAX = 128;
+    private static final int CACHE_MAX = 512;
+    private static final String DISK_CACHE_NAME = "morphe_cloudeval_v1.json";
 
     private static final Map<String, Engine.Result> CACHE =
         new LinkedHashMap<String, Engine.Result>(CACHE_MAX, 0.75f, true) {
@@ -44,12 +53,21 @@ final class CloudEval {
         };
 
     private static volatile long blockedUntil;
+    private static volatile boolean diskLoaded;
+    private static final AtomicBoolean DISK_SAVING = new AtomicBoolean();
 
     private CloudEval() {}
 
     static Thread startPrefetch(String[] fens, int lines, AtomicReferenceArray<Engine.Result> results,
                                 AtomicBoolean stop) {
+        return startPrefetch(null, fens, lines, results, stop);
+    }
+
+    static Thread startPrefetch(Context context, String[] fens, int lines,
+                                AtomicReferenceArray<Engine.Result> results, AtomicBoolean stop) {
         if (fens == null || fens.length == 0) return null;
+        final File cacheFile = context != null ? new File(context.getCacheDir(), DISK_CACHE_NAME) : null;
+        if (cacheFile != null && !diskLoaded) loadDiskCache(cacheFile);
         // Never use Cloud Eval past the first repeated board placement (protects 3-fold repetition evals).
         int limit = uniquePrefixLength(fens);
         if (limit <= 0) return null;
@@ -89,7 +107,7 @@ final class CloudEval {
                     }
                     Engine.Result eval = getCached(fen, lines);
                     if (eval == null) {
-                        eval = query(fen, lines);
+                        eval = query(fen, lines, stop);
                         if (eval == null) {
                             done.set(true);
                             break;
@@ -100,23 +118,131 @@ final class CloudEval {
                 }
             };
 
-            // Pipeline 2 concurrent requests so Cloud Eval fills ~2x faster ahead of Stockfish workers.
-            Thread peer = new Thread(worker, "MorpheCloudEval2");
-            peer.setDaemon(true);
-            peer.start();
+            // Pipeline 3 concurrent requests so Cloud Eval fills ~3x faster ahead of Stockfish workers.
+            Thread peer1 = new Thread(worker, "MorpheCloudEval2");
+            Thread peer2 = new Thread(worker, "MorpheCloudEval3");
+            peer1.setDaemon(true);
+            peer2.setDaemon(true);
+            peer1.start();
+            peer2.start();
             try {
                 worker.run();
-                peer.join();
+                peer1.join();
+                peer2.join();
             } catch (InterruptedException interrupted) {
-                peer.interrupt();
+                peer1.interrupt();
+                peer2.interrupt();
                 Thread.currentThread().interrupt();
             }
             int hits = netHits.get();
-            if (hits > 0) Utils.log("Lichess Cloud Eval filled " + hits + " plies");
+            if (hits > 0) {
+                Utils.log("Lichess Cloud Eval filled " + hits + " plies");
+                if (cacheFile != null) saveDiskCacheAsync(cacheFile);
+            }
         }, "MorpheCloudEval");
         coordinator.setDaemon(true);
         coordinator.start();
         return coordinator;
+    }
+
+    private static synchronized void loadDiskCache(File file) {
+        if (diskLoaded) return;
+        diskLoaded = true;
+        if (!file.isFile() || file.length() <= 2 || file.length() > 512_000) return;
+        try (FileInputStream in = new FileInputStream(file)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream((int) file.length());
+            byte[] buf = new byte[4096];
+            for (int n; (n = in.read(buf)) != -1; ) out.write(buf, 0, n);
+            JSONObject root = new JSONObject(out.toString("UTF-8"));
+            int loaded = 0;
+            synchronized (CACHE) {
+                Iterator<String> it = root.keys();
+                while (it.hasNext()) {
+                    String key = it.next();
+                    JSONArray arr = root.optJSONArray(key);
+                    Engine.Result r = decodeCached(arr);
+                    if (r != null) {
+                        CACHE.put(key, r);
+                        loaded++;
+                    }
+                }
+            }
+            if (loaded > 0) Utils.log("Cloud Eval disk cache loaded " + loaded + " entries");
+        } catch (Throwable ignored) {
+            // Corrupt or unavailable cache file is silently ignored.
+        }
+    }
+
+    private static void saveDiskCacheAsync(File file) {
+        if (!DISK_SAVING.compareAndSet(false, true)) return;
+        Thread writer = new Thread(() -> {
+            try {
+                JSONObject root = new JSONObject();
+                synchronized (CACHE) {
+                    for (Map.Entry<String, Engine.Result> e : CACHE.entrySet()) {
+                        JSONArray encoded = encodeCached(e.getValue());
+                        if (encoded != null) root.put(e.getKey(), encoded);
+                    }
+                }
+                File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
+                byte[] bytes = root.toString().getBytes(StandardCharsets.UTF_8);
+                try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                    fos.write(bytes);
+                }
+                if (!tmp.renameTo(file)) tmp.delete();
+            } catch (Throwable ignored) {
+                // Best-effort cache persistence.
+            } finally {
+                DISK_SAVING.set(false);
+            }
+        }, "MorpheCloudEvalSave");
+        writer.setDaemon(true);
+        writer.start();
+    }
+
+    private static JSONArray encodeCached(Engine.Result r) {
+        if (r == null || !r.valid() || r.moves.isEmpty()) return null;
+        try {
+            JSONArray a = new JSONArray();
+            a.put(r.score);
+            a.put(r.mate);
+            a.put(r.depth);
+            JSONArray moves = new JSONArray();
+            for (String m : r.moves) moves.put(m);
+            a.put(moves);
+            JSONArray scores = new JSONArray();
+            for (float s : r.lineScores) scores.put(s);
+            a.put(scores);
+            JSONArray pv = new JSONArray();
+            int pvLimit = Math.min(r.pv.size(), 10);
+            for (int i = 0; i < pvLimit; i++) pv.put(r.pv.get(i));
+            a.put(pv);
+            return a;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Engine.Result decodeCached(JSONArray a) {
+        if (a == null || a.length() < 6) return null;
+        try {
+            float score = (float) a.getDouble(0);
+            int mate = a.getInt(1);
+            int depth = a.getInt(2);
+            JSONArray movesArr = a.getJSONArray(3);
+            JSONArray scoresArr = a.getJSONArray(4);
+            JSONArray pvArr = a.getJSONArray(5);
+            if (movesArr.length() == 0 || scoresArr.length() == 0) return null;
+            List<String> moves = new ArrayList<>(movesArr.length());
+            for (int i = 0; i < movesArr.length(); i++) moves.add(movesArr.getString(i));
+            float[] scores = new float[scoresArr.length()];
+            for (int i = 0; i < scoresArr.length(); i++) scores[i] = (float) scoresArr.getDouble(i);
+            List<String> pv = new ArrayList<>(pvArr.length());
+            for (int i = 0; i < pvArr.length(); i++) pv.add(pvArr.getString(i));
+            return new Engine.Result(moves, score, mate, depth, false, pv, scores);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static int uniquePrefixLength(String[] fens) {
@@ -131,13 +257,26 @@ final class CloudEval {
         return fens.length;
     }
 
+    /** Normalizes FEN to its first 4 fields (placement, side, castling, ep) so transpositions hit cache. */
+    private static String normalizeFenKey(String fen) {
+        int spaces = 0, len = fen.length();
+        for (int i = 0; i < len; i++) {
+            if (fen.charAt(i) == ' ') {
+                spaces++;
+                if (spaces == 4) return fen.substring(0, i);
+            }
+        }
+        return fen;
+    }
+
     private static Engine.Result getCached(String fen, int lines) {
+        String base = normalizeFenKey(fen);
         synchronized (CACHE) {
-            Engine.Result exact = CACHE.get(fen + "|" + lines);
+            Engine.Result exact = CACHE.get(base + "|" + lines);
             if (exact != null) return exact;
             // A cached multi-line eval (e.g. 2 lines) also satisfies a 1-line request.
             if (lines == 1) {
-                Engine.Result two = CACHE.get(fen + "|2");
+                Engine.Result two = CACHE.get(base + "|2");
                 if (two != null) return two;
             }
             return null;
@@ -145,12 +284,13 @@ final class CloudEval {
     }
 
     private static void putCached(String fen, int lines, Engine.Result result) {
+        String base = normalizeFenKey(fen);
         synchronized (CACHE) {
-            CACHE.put(fen + "|" + lines, result);
+            CACHE.put(base + "|" + lines, result);
         }
     }
 
-    private static Engine.Result query(String fen, int lines) {
+    private static Engine.Result query(String fen, int lines, AtomicBoolean stop) {
         if (System.currentTimeMillis() < blockedUntil) return null;
         HttpURLConnection connection = null;
         try {
@@ -173,8 +313,12 @@ final class CloudEval {
                 for (int n; (n = in.read(buf)) != -1; ) out.write(buf, 0, n);
                 return parse(out.toString("UTF-8"), fen, lines);
             }
-        } catch (Throwable ignored) {
-            Network.invalidateHost("lichess.org");
+        } catch (Throwable error) {
+            if ((stop == null || !stop.get())
+                && !(error instanceof InterruptedIOException)
+                && !Thread.currentThread().isInterrupted()) {
+                Network.invalidateHost("lichess.org");
+            }
             return null;
         } finally {
             if (connection != null) connection.disconnect();

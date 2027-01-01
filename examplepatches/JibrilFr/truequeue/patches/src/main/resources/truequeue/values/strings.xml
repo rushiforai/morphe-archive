@@ -34,4 +34,8 @@
     <string name="truequeue_lifetime_0">Never</string>
     <string name="truequeue_swipe_to_queue">Swipe to queue</string>
     <string name="truequeue_swipe_to_queue_summary">Swipe a song to the right to add it to the queue. It replaces the “Play next” gesture of the app.</string>
+    <string name="truequeue_playlist_search_button">Search button in playlists</string>
+    <string name="truequeue_playlist_search_button_summary">Shows a search button at the top of playlists. It takes the place of the “Share” or comments button, which goes in the menu.</string>
+    <string name="truequeue_keep_search_keyboard">Keep the keyboard while searching</string>
+    <string name="truequeue_keep_search_keyboard_summary">In a playlist, going back closes the keyboard first, and not the search. The keyboard also closes when you scroll the results.</string>
 </resources>

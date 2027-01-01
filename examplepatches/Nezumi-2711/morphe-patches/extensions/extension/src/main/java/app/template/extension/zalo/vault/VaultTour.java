@@ -177,7 +177,7 @@ public final class VaultTour extends TourScreen {
 
     /** The preview of the first file, with a drawn picture for the video. */
     private Dialog preview(SeekBar position) {
-        VaultPreview preview = new VaultPreview(context, (VaultEntry) files.rows.getItem(0), dark, vi, () -> { });
+        VaultPreview preview = new VaultPreview(context, (VaultEntry) files.rows.getItem(0), bucket, dark, vi, () -> { });
         LinearLayout player = new LinearLayout(context);
         player.setOrientation(LinearLayout.VERTICAL);
         player.setGravity(Gravity.CENTER_HORIZONTAL);

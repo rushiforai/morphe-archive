@@ -59,6 +59,7 @@ val endpointOverridesPatch = patch(
 ) {
     compatibleWith(WARP_COMPATIBILITY)
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
 
     val warpEndpoint by textOption(
         key = WARP_ENDPOINT_KEY,

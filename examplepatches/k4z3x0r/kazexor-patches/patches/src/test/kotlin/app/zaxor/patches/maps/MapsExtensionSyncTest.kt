@@ -248,35 +248,35 @@ class MapsExtensionSyncTest {
     }
 
     @Test
-    fun `Maps MicroG-RE route table covers accounts, location, auth, phenotype and protects AIDL descriptors`() {
-        val revanced = MapsMicroGRouteTable(MapsMicroGRouteTable.DEFAULT_VENDOR_NAMESPACE)
-        assertEquals("app.revanced", revanced.mapDexString("com.google"))
-        assertEquals("app.revanced.android.gms", revanced.mapDexString("com.google.android.gms"))
-        assertEquals("app.revanced.android.gms.auth.accounts", revanced.mapDexString("com.google.android.gms.auth.accounts"))
+    fun `Maps Morphe MicroG route table covers accounts, location, auth, phenotype and protects AIDL descriptors`() {
+        val morpheDefault = MapsMicroGRouteTable(MapsMicroGRouteTable.DEFAULT_VENDOR_NAMESPACE)
+        assertEquals("app.morphe", morpheDefault.mapDexString("com.google"))
+        assertEquals("app.morphe.android.gms", morpheDefault.mapDexString("com.google.android.gms"))
+        assertEquals("app.morphe.android.gms.auth.accounts", morpheDefault.mapDexString("com.google.android.gms.auth.accounts"))
         assertEquals(
-            "app.revanced.android.location.internal.GoogleLocationManagerService.START",
-            revanced.mapDexString("com.google.android.location.internal.GoogleLocationManagerService.START"),
+            "app.morphe.android.location.internal.GoogleLocationManagerService.START",
+            morpheDefault.mapDexString("com.google.android.location.internal.GoogleLocationManagerService.START"),
         )
         assertEquals(
-            "app.revanced.android.gms.phenotype.service.START",
-            revanced.mapDexString("com.google.android.gms.phenotype.service.START"),
+            "app.morphe.android.gms.phenotype.service.START",
+            morpheDefault.mapDexString("com.google.android.gms.phenotype.service.START"),
         )
         assertEquals(
-            "app.revanced.android.gms.auth.api.identity.service.signin.START",
-            revanced.mapDexString("com.google.android.gms.auth.api.identity.service.signin.START"),
+            "app.morphe.android.gms.auth.api.identity.service.signin.START",
+            morpheDefault.mapDexString("com.google.android.gms.auth.api.identity.service.signin.START"),
         )
         assertEquals(
-            "content://app.revanced.android.gms.phenotype/com.google.android.apps.maps",
-            revanced.mapDexString("content://com.google.android.gms.phenotype/com.google.android.apps.maps"),
+            "content://app.morphe.android.gms.phenotype/com.google.android.apps.maps",
+            morpheDefault.mapDexString("content://com.google.android.gms.phenotype/com.google.android.apps.maps"),
         )
         assertEquals(
-            "content://app.revanced.android.gsf.gservices/prefix",
-            revanced.mapDexString("content://com.google.android.gsf.gservices/prefix"),
+            "content://app.morphe.android.gsf.gservices/prefix",
+            morpheDefault.mapDexString("content://com.google.android.gsf.gservices/prefix"),
         )
         // Must NEVER rewrite AIDL interface descriptors or phenotype.UPDATE broadcast
-        assertNull(revanced.mapDexString("com.google.android.gms.location.internal.IGoogleLocationManagerService"))
-        assertNull(revanced.mapDexString("com.google.android.gms.phenotype.internal.IPhenotypeService"))
-        assertNull(revanced.mapDexString("com.google.android.gms.phenotype.UPDATE"))
+        assertNull(morpheDefault.mapDexString("com.google.android.gms.location.internal.IGoogleLocationManagerService"))
+        assertNull(morpheDefault.mapDexString("com.google.android.gms.phenotype.internal.IPhenotypeService"))
+        assertNull(morpheDefault.mapDexString("com.google.android.gms.phenotype.UPDATE"))
 
         // Morphe GmsCore variant
         val morphe = MapsMicroGRouteTable(MapsMicroGRouteTable.MORPHE_VENDOR_NAMESPACE)

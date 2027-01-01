@@ -511,7 +511,7 @@ val pillAndWallpaperPatch = patch(
             val built = (0 until root.getElementsByTagName("*").length)
                 .map { root.getElementsByTagName("*").item(it) as Element }
                 .firstOrNull { it.getAttribute("android:key").endsWith("/pref_key_show_homepage_weather_widget") }
-            val menu = root.addRow(xml, "weather_pill", "Widgets", "Weather, size, shape and position")
+            val menu = root.addRow(xml, "weather_pill", "Weather", "Weather, size, shape and position")
             if (built != null) {
                 built.setAttribute("android:layout", "@layout/fxmods_hidden")
                 built.parentNode.insertBefore(menu, built)

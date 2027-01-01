@@ -193,9 +193,10 @@ public final class RamblerOfflineEnginesAndIpcTest {
     public void catalogRoutingNestedTarExtractionAndVadSnapshotOrderingWorkCleanly() throws Exception {
         List<RamblerDirectAsrModelManager.ModelPackDescriptor> visible = RamblerOfflineModelCatalog.getVisibleOfflineVoicePacks();
         assertEquals(3, visible.size());
-        String[] expIds = {RamblerOfflineModelCatalog.PACK_ZIPFORMER_BN_V2,
+        String[] expIds = {RamblerOfflineModelCatalog.PACK_TINYASR_BN,
                 RamblerOfflineModelCatalog.PACK_PARAKEET_FAST, RamblerOfflineModelCatalog.PACK_HEX_WHISPER_SMALL};
         for (int i = 0; i < expIds.length; i++) assertEquals(expIds[i], visible.get(i).id);
+        assertTrue(RamblerOfflineModelCatalog.supportsStreamingPartials(RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_TINYASR_BN)));
         assertTrue(RamblerOfflineModelCatalog.supportsStreamingPartials(RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_ZIPFORMER_BN_V2)));
         assertTrue(RamblerOfflineModelCatalog.supportsStreamingPartials(RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_ZIPFORMER_BN)));
         assertTrue(RamblerOfflineModelCatalog.supportsStreamingPartials(RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_PARAKEET_FAST)));

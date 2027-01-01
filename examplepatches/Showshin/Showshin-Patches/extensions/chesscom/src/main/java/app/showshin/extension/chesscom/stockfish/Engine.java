@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import app.showshin.extension.chesscom.Utils;
 
@@ -76,6 +77,52 @@ public class Engine {
 
         public boolean valid() {
             return !moves.isEmpty() || over;
+        }
+
+        /** Attaches a MultiPV=1 excluded-best-move probe as line 2 without altering primary line 1. */
+        public static Result withExcludedSecond(Result primary, Result excluded) {
+            if (primary == null || !primary.valid() || excluded == null || !excluded.valid()
+                || primary.moves.isEmpty() || excluded.moves.isEmpty() || excluded.lineScores.length == 0) {
+                return primary;
+            }
+            String best = primary.moves.get(0);
+            String second = excluded.moves.get(0);
+            if (second == null || second.equals(best)) return primary;
+            List<String> mergedMoves = new ArrayList<>(2);
+            mergedMoves.add(best);
+            mergedMoves.add(second);
+            return new Result(mergedMoves, primary.score, primary.mate, primary.depth,
+                primary.over, primary.pv, new float[]{primary.score, excluded.score});
+        }
+
+        /** Merges a targeted MultiPV=2 probe onto a deeper MultiPV=1 primary result without losing depth. */
+        public static Result mergeSecondLine(Result primary, Result mpv2) {
+            if (primary == null || !primary.valid()) return mpv2;
+            if (mpv2 == null || !mpv2.valid()) return primary;
+            if (mpv2.depth > primary.depth && mpv2.lineScores.length > 1) return mpv2;
+            if (mpv2.moves.isEmpty() || mpv2.lineScores.length == 0) return primary;
+            String best = primary.moves.isEmpty() ? null : primary.moves.get(0);
+            String secondMove = null;
+            float secondScore = primary.score;
+            if (best != null && best.equals(mpv2.moves.get(0))) {
+                if (mpv2.moves.size() > 1 && mpv2.lineScores.length > 1) {
+                    secondMove = mpv2.moves.get(1);
+                    secondScore = mpv2.lineScores[1];
+                } else {
+                    return primary;
+                }
+            } else {
+                secondMove = mpv2.moves.get(0);
+                secondScore = mpv2.lineScores[0];
+            }
+            List<String> mergedMoves = new ArrayList<>(2);
+            if (best != null) mergedMoves.add(best);
+            if (secondMove != null && !secondMove.equals(best)) mergedMoves.add(secondMove);
+            float[] mergedScores = mergedMoves.size() > 1
+                ? new float[]{primary.score, secondScore}
+                : primary.lineScores;
+            return new Result(mergedMoves, primary.score, primary.mate, primary.depth,
+                primary.over, primary.pv, mergedScores);
         }
     }
 
@@ -205,10 +252,57 @@ public class Engine {
             lines, null);
     }
 
+    /**
+     * Searches only {@code searchMoves} at MultiPV=1 (used on a hot TT immediately after Pass 1
+     * to find the exact 2nd-best move without re-searching the best move).
+     */
+    public Result analyseSearchMoves(String startFen, List<String> history, String positionFen, int depth,
+                                     long nodes, String searchMoves) {
+        if (!ready() || searchMoves == null || searchMoves.isEmpty()) return empty();
+        prepareSearchLines(1);
+        send(reviewPosition(startFen, history, positionFen) + "\ngo"
+            + (depth > 0 ? " depth " + depth : "")
+            + (nodes > 0 ? " nodes " + nodes : "")
+            + " searchmoves " + searchMoves);
+        return receiveResult(!positionFen.contains(" b "), depth, 1, null);
+    }
+
     static String reviewPosition(String startFen, List<String> history, String positionFen) {
         return history != null && !history.isEmpty()
             ? "position fen " + startFen + " moves " + String.join(" ", history)
             : "position fen " + positionFen;
+    }
+
+    /**
+     * For each ply {@code i}, returns the latest ply {@code <= i} where the halfmove clock is 0
+     * (after a pawn move or capture). No 3-fold repetition or 50-move count can span earlier than
+     * that ply, so UCI {@code position} only needs moves from {@code fens[base[i]]} onward.
+     */
+    public static int[] irreversibleBases(String[] fens) {
+        int n = fens == null ? 0 : fens.length;
+        int[] bases = new int[n];
+        int lastIrrev = 0;
+        for (int i = 0; i < n; i++) {
+            String fen = fens[i];
+            if (fen != null && isHalfmoveZero(fen)) lastIrrev = i;
+            bases[i] = lastIrrev;
+        }
+        return bases;
+    }
+
+    private static boolean isHalfmoveZero(String fen) {
+        int spaces = 0, len = fen.length();
+        for (int i = 0; i < len; i++) {
+            if (fen.charAt(i) == ' ') {
+                spaces++;
+                if (spaces == 4) {
+                    int start = i + 1;
+                    return start < len && fen.charAt(start) == '0'
+                        && (start + 1 == len || fen.charAt(start + 1) == ' ');
+                }
+            }
+        }
+        return false;
     }
 
     /** Clears the transposition table between reviewed games. */
@@ -255,10 +349,37 @@ public class Engine {
         if (currentOutput != null) currentOutput.close();
         PrintWriter writer = stdin;
         stdin = null;
-        if (writer != null) writer.println("quit");
+        if (writer != null) {
+            try {
+                writer.println("stop");
+                writer.println("quit");
+                writer.flush();
+                writer.close();
+            } catch (Throwable ignored) {}
+        }
         Process current = process;
         process = null;
-        if (current != null) current.destroy();
+        if (current != null) {
+            try { current.getOutputStream().close(); } catch (Throwable ignored) {}
+            try { current.getInputStream().close(); } catch (Throwable ignored) {}
+            try { current.getErrorStream().close(); } catch (Throwable ignored) {}
+            current.destroy();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                final Process proc = current;
+                Thread reaper = new Thread(() -> {
+                    try {
+                        if (!proc.waitFor(150, TimeUnit.MILLISECONDS)) {
+                            proc.destroyForcibly();
+                        }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        proc.destroyForcibly();
+                    } catch (Throwable ignored) {}
+                }, "MorpheSfReaper");
+                reaper.setDaemon(true);
+                reaper.start();
+            }
+        }
         closeTransport();
     }
 
@@ -270,6 +391,7 @@ public class Engine {
         String[] firstMoves = new String[lines];
         float[] scores = new float[lines];
         boolean[] exact = new boolean[lines];
+        int[] exactDepth = new int[lines];
         // Store raw PV strings during search and tokenize only once at bestmove (or live progress),
         // avoiding per-depth String[]/ArrayList churn across thousands of UCI info lines.
         String[] pvRaw = new String[lines];
@@ -308,20 +430,20 @@ public class Engine {
 
             int pvIdx = line.indexOf(" pv ", scoreIdx);
             int metaEnd = pvIdx > 0 ? pvIdx : line.length();
-            boolean bound = indexOfBefore(line, " lowerbound", scoreIdx, metaEnd) >= 0
-                || indexOfBefore(line, " upperbound", scoreIdx, metaEnd) >= 0;
+            boolean isLower = indexOfBefore(line, " lowerbound", scoreIdx, metaEnd) >= 0;
+            boolean isUpper = !isLower && indexOfBefore(line, " upperbound", scoreIdx, metaEnd) >= 0;
+            boolean bound = isLower || isUpper;
 
             int pv = 1;
             int mpvIdx = indexOfBefore(line, " multipv ", 4, scoreIdx);
             if (mpvIdx >= 0) pv = parseIntAt(line, mpvIdx + 9);
             if (pv < 1 || pv > lines) continue;
             int index = pv - 1;
-            // A fail-high or fail-low line only carries a bound.
-            if (bound && exact[index]) continue;
 
             int depth = 0;
             int depthIdx = indexOfBefore(line, " depth ", 4, scoreIdx);
             if (depthIdx >= 0) depth = parseIntAt(line, depthIdx + 7);
+            if (bound && exact[index] && depth <= exactDepth[index]) continue;
             boolean isMate = line.startsWith("mate ", scoreIdx + 7);
             int value = parseIntAt(line, scoreIdx + (isMate ? 12 : 10));
             if (depth == 0 && pvIdx < 0) over = true;
@@ -335,8 +457,22 @@ public class Engine {
             } else {
                 score = (whiteToMove ? value : -value) / 100f;
             }
+            if (bound && exact[index]) {
+                // Monotone bound tightening: a deeper fail-high/fail-low proves the true score
+                // lies strictly further in the bound direction than the stale shallower exact score.
+                boolean whiteLower = whiteToMove ? isLower : isUpper;
+                boolean whiteUpper = whiteToMove ? isUpper : isLower;
+                if ((whiteLower && score > scores[index]) || (whiteUpper && score < scores[index])) {
+                    scores[index] = score;
+                    if (index == 0) mate = isMate && value != 0 ? whiteMate : 0;
+                }
+                continue;
+            }
             scores[index] = score;
-            if (!bound) exact[index] = true;
+            if (!bound) {
+                exact[index] = true;
+                exactDepth[index] = depth;
+            }
             if (pvIdx >= 0) {
                 int mvStart = pvIdx + 4;
                 int len = line.length();

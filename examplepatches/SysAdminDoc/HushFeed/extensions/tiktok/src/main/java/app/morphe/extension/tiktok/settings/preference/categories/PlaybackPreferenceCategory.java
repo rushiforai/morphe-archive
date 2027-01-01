@@ -16,6 +16,7 @@ import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
+import app.morphe.extension.tiktok.settings.preference.ColorPickPreference;
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.tiktok.settings.preference.TogglePreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
@@ -171,6 +172,13 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Show the like count under the like button on someone else's story, when "
                             + "TikTok sends it. Your own like adds to it.",
                     Settings.STORY_LIKE_COUNT));
+            addPreference(new TogglePreference(context, "Clear display for stories",
+                    "Watch stories without the progress bars, name, Close button and bottom row, "
+                            + "one after another. Tapping still moves on, and Back leaves the story.",
+                    Settings.STORY_CLEAR_DISPLAY));
+            addPreference(new TogglePreference(context, "Hide the reply box on stories",
+                    "Hide the message box under a story. The like and share buttons beside it stay.",
+                    Settings.STORY_HIDE_REPLY));
         }
         if (SettingsStatus.liveSignedOutEnabled) {
             addPreference(new TogglePreference(context, "Watch LIVEs signed out",
@@ -337,6 +345,13 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
             addPreference(new ChoicePreference(context, "Auto tap speed", Settings.LIVE_AUTO_TAP_RATE,
                     app.morphe.extension.tiktok.live.LiveAutoTap.RATE_LABELS,
                     app.morphe.extension.tiktok.live.LiveAutoTap.RATE_VALUES));
+            addPreference(new TogglePreference(context, "Preview gifts",
+                    "Sending a gift in a LIVE plays it on your phone only. Nothing is sent and no coins "
+                            + "are spent. Turn it off to send gifts for real.",
+                    Settings.PREVIEW_GIFTS));
+            addPreference(new TogglePreference(context, "Hide your coin balance",
+                    "Shows dots instead of your coin count when you open the gifts in a LIVE.",
+                    Settings.HIDE_COIN_BALANCE));
             // #359: Record, Auto tap, Block and the eye can cover the room's own buttons on small screens.
             addPreference(new ChoicePreference(context, "Size of the LIVE buttons", Settings.LIVE_BUTTON_SIZE,
                     new String[]{"Smallest", "Small", "Normal"},
@@ -445,7 +460,9 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     Settings.SHOW_SEEKBAR
             ));
         }
-        if (SettingsStatus.showSeekbarEnabled && SettingsStatus.seekbarExtrasEnabled) {
+        // TikTok Lite draws the time over its thin bar (#860) and has none of the other extras.
+        if (SettingsStatus.showSeekbarEnabled
+                && (SettingsStatus.seekbarExtrasEnabled || SettingsStatus.liteSeekbarTimeEnabled)) {
             addPreference(new TogglePreference(
                     context,
                     "Show the time beside the progress bar",
@@ -453,6 +470,8 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                             + "while it's on screen.",
                     Settings.SEEKBAR_TIME
             ));
+        }
+        if (SettingsStatus.showSeekbarEnabled && SettingsStatus.seekbarExtrasEnabled) {
             addPreference(new ChoicePreference(context, "Where the time goes",
                     Settings.SEEKBAR_TIME_PLACEMENT,
                     new String[]{"Beside the bar", "Above the bar"},
@@ -474,6 +493,16 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                             + "easier to see where you are.",
                     Settings.SEEKBAR_BIG_HANDLE
             ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Glass progress bar",
+                    "Run the progress bar through a round strip of glass. Android 12 and up blurs "
+                            + "the video behind it.",
+                    Settings.GLASS_SEEKBAR
+            ));
+            addPreference(ColorPickPreference.own(context, "Progress bar color",
+                    "Colors the played part of the progress bar and its handle, from the next video on.",
+                    Settings.COLOR_PROGRESS_BAR));
         }
         if (SettingsStatus.showSeekbarEnabled && SettingsStatus.seekbarSmoothEnabled) {
             addPreference(new TogglePreference(
@@ -584,6 +613,11 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
             addPreference(stretch);
             addPreference(blend);
             if (middle != null) addPreference(middle);
+            // #732: TikTok's own pinch springs back as the fingers lift.
+            addPreference(new TogglePreference(context, "Keep a video zoomed",
+                    "Pinch a video bigger and it stays that way when you let go, until you pinch it "
+                            + "back or move to another one. Restart TikTok to apply this.",
+                    Settings.KEEP_VIDEO_ZOOM));
             // #796: TikTok gives a 9:16 video's gap to one side, and a photo post's to both.
             addPreference(new TogglePreference(context, "Center tall videos",
                     "TikTok moves most tall videos up to the top of their space, or down to the bottom "
@@ -608,6 +642,9 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                             + "from another app keeps playing while it's on. DMs, stories and LIVE "
                             + "keep their sound.",
                     Settings.FEED_MUTED));
+            addPreference(new TogglePreference(context, "Start every launch muted",
+                    "Each time TikTok starts, the feed starts muted, even if you turned the sound on last time.",
+                    Settings.FEED_MUTED_AT_LAUNCH));
             addPreference(new TogglePreference(context, "Let other apps play until a video starts",
                     "Opening TikTok or your messages no longer pauses music from another app. "
                             + "TikTok takes the sound while a video plays and gives it back when you leave the video.",
@@ -810,8 +847,8 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     .withNote("A video heavier than this plays a lighter version. "
                             + "If none fits, it plays its lightest one."));
             addPreference(new TogglePreference(context, "Allow hardware decoding at startup",
-                    "Lets TikTok use your phone's video decoder from the first video. "
-                            + "It can still switch to software when needed.",
+                    "Lets TikTok use your phone's video decoder from the first video, even where its server "
+                            + "picks software. It can still switch to software when needed.",
                     Settings.HARDWARE_DECODE));
         }
         if (SettingsStatus.decoderPriorityEnabled) {

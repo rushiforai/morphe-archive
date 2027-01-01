@@ -188,7 +188,10 @@ class InboxRefreshTest {
             validateControls(discovered, setOf(INBOX_REFRESH_HOOK))
             val native = discovered.getValue(INBOX_REFRESH_HOOK).single()
             val route = resolveInboxRefresh(native) { byType[it] }
-            assertTrue(route in STOCK_591_INBOX_ROUTES, "$code $route")
+            assertTrue(route.copy(more = null) in STOCK_591_INBOX_ROUTES, "$code $route")
+            // #454: every build's supplier has the load-more call a chat filter that empties a page asks for.
+            val more = route.more
+            assertTrue(more != null && more.startsWith("$INBOX_SUPPLIER->") && more.endsWith("()V"), "$code $route")
             val items = MutableMethod(native)
             val before = items.implementation!!.instructions.toList()
             val tries = items.implementation!!.tryBlocks.map { it.startCodeAddress to it.codeUnitCount }

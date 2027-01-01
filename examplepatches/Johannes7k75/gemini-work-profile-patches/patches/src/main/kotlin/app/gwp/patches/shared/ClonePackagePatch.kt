@@ -4,11 +4,12 @@
  * See NOTICE for the GPLv3 section 7 terms that apply to Morphe contributions.
  *
  * Changes: internal patch (applied automatically by the patches of this bundle), fixed package suffix,
- * permissions and providers always updated, no-op if the app was already renamed by another patch.
+ * permissions and providers updated during rename, no-op if already renamed to the expected package.
  */
 package app.gwp.patches.shared
 
 import app.gwp.patches.shared.Constants.CLONE_SUFFIX
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
@@ -29,9 +30,15 @@ val clonePackagePatch = patch {
 
         resourceXml("AndroidManifest.xml").use { manifest ->
             val current = manifest.root.attribute("package")
-            if (current != packageName) {
-                logger.warning("Package already renamed to '$current' (official \"Clone app\" enabled?), skipping")
+            if (current == newPackageName) {
+                logger.warning("Package already renamed to '$newPackageName', skipping manifest rename")
                 return@finalize
+            }
+            if (current != packageName) {
+                throw PatchException(
+                    "Clone package conflict: expected '$packageName' or '$newPackageName', found '$current'. " +
+                        "Another patch may have renamed the application."
+                )
             }
             manifest.root.setAttribute("package", newPackageName)
 

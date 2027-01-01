@@ -246,6 +246,15 @@ public final class BottomSheet {
         float[] startY = new float[1];
         VelocityTracker[] tracker = new VelocityTracker[1];
         drag[0] = (v, event) -> {
+            // On its way out it can't be caught again: a touch would stop the slide, whose end takes
+            // the sheet off the screen, and it would stay there half way for good.
+            if (closing[0]) {
+                if (tracker[0] != null) {
+                    tracker[0].recycle();
+                    tracker[0] = null;
+                }
+                return true;
+            }
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     direct[0] = v == content;

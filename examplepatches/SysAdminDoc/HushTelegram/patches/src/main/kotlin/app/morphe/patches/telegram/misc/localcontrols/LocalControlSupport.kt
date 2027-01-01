@@ -161,16 +161,34 @@ internal fun BytecodePatchContext.requireCallable(owner: String, member: String)
     controlShape(reachable, "$owner no longer has $name")
 }
 
-/** Proves that a receiver copied at entry still names this instance on every path to its use. */
+private val RECEIVER_COPIES = listOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+/**
+ * Where a method whose this sits in [self] first copies this into another register, looking only
+ * before instruction [before], or null. That's its first instruction in stock Telegram, but another
+ * patch's gate can go in front of it: Lock picked chats puts one at the start of the profile's
+ * onFragmentCreate, which Play opens with such a copy.
+ */
+internal fun List<Instruction>.receiverCopy(self: Int, before: Int = size): Int? =
+    (0 until minOf(before, size)).firstOrNull { at ->
+        this[at].opcode in RECEIVER_COPIES && this[at].namedRegisters().let { it.size == 2 && it[1] == self && it[0] != self }
+    }
+
+/**
+ * Proves that a receiver copied at entry still names this instance on every path to its use: the
+ * copy ([receiverCopy]) is one every way to [use] runs through, and nothing that can run between
+ * them writes over it.
+ */
 internal fun Method.controlReceiverAlias(register: Int, use: Int) {
     val flow = ControlFlow.of(this)
-    val first = flow.instructions.first()
-    controlShape(first.opcode in listOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
-        first.namedRegisters() == listOf(register, localRegisterCount()), "profile receiver alias changed")
-    requireThisIntact("Local IDs", listOf(0))
+    val copy = flow.instructions.receiverCopy(localRegisterCount(), use)
+    controlShape(copy != null && flow.instructions[copy].namedRegisters().first() == register && flow.runsThrough(copy, use),
+        "profile receiver alias changed")
+    requireThisIntact("Local IDs", listOf(copy!!))
     val pending = ArrayDeque<Int>()
     val reached = mutableSetOf<Int>()
-    for (i in flow.instructions.indices.drop(1)) {
+    for (i in flow.instructions.indices) {
+        if (i == copy) continue
         val instruction = flow.instructions[i]
         val destination = (instruction as? OneRegisterInstruction)?.registerA
         if (instruction.opcode.setsRegister() && destination != null &&
@@ -178,7 +196,21 @@ internal fun Method.controlReceiverAlias(register: Int, use: Int) {
     }
     while (pending.isNotEmpty()) {
         val at = pending.removeFirst()
-        if (reached.add(at)) pending.addAll(flow.normal[at] + flow.exceptional[at])
+        // The copy puts this back in the register, so a write before it ends there.
+        if (at != copy && reached.add(at)) pending.addAll(flow.normal[at] + flow.exceptional[at])
     }
     controlShape(use !in reached, "profile receiver alias lifetime changed")
+}
+
+/** Whether every way from the method's start to [use] runs through [through]. */
+private fun ControlFlow.runsThrough(through: Int, use: Int): Boolean {
+    val pending = ArrayDeque(listOf(0))
+    val visited = mutableSetOf<Int>()
+    while (pending.isNotEmpty()) {
+        val at = pending.removeFirst()
+        if (at == through || !visited.add(at)) continue
+        if (at == use) return false
+        pending.addAll(normal[at] + exceptional[at])
+    }
+    return true
 }

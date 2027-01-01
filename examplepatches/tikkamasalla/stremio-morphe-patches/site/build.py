@@ -27,17 +27,43 @@ SITE_NAME = "Stremio Morphe Patches"
 OG_IMAGE = "assets/hero.png"
 OG_IMAGE_SIZE = (880, 440)
 
-INDEX_TITLE = "Stremio Morphe Patches: skip intro and skip credits for Stremio on Android TV"
+INDEX_TITLE = "Stremio Intro Skip & Morphe Patches for Android Phones & TV"
 INDEX_DESC = (
-    "Stremio patches for Morphe: skip intro, skip credits, auto-pick best stream, "
-    "SDH filter and external player support on Android TV, Google TV and Fire TV."
+    "Free Stremio intro skip, recap and credits patches for Android phones, Android TV, "
+    "Google TV, Fire TV and Vimu. On-device detection, auto-pick and SDH filter."
+)
+OG_IMAGE_ALT = (
+    "Stremio Intro Skip and Morphe Patches for Android phones, Android TV, Google TV, Fire TV and Vimu."
 )
 
 DOC_SEO = {
     "features": (
-        "Stremio patches feature guide: skip sources, chapter rules, Vimu and Android TV",
-        "How the Stremio Morphe patches work: skip intro and skip credits sources, chapter rules, "
-        "safety checks, auto-pick, track memory, external players and Vimu.",
+        "Stremio Intro Skip Guide: Android Phones, TV & Vimu",
+        "How Stremio Morphe patches work on Android phones, Android TV and Vimu: intro skip sources, "
+        "chapter rules, auto-pick, track memory and external players.",
+    ),
+}
+
+PATCH_SEO = {
+    "Intro Skip": (
+        "Stremio Intro Skip Patch for Android Phones & Android TV",
+        "Skip intros, recaps and credits in Stremio on Android phones, Android TV, Google TV and Fire TV "
+        "with chapters, 5 online sources and on-device audio detection.",
+    ),
+    "Intro Skip (Vimu)": (
+        "Vimu Intro Skip Patch: Skip Intros & Credits (Morphe)",
+        "Free intro, recap and credits skip patch for Vimu Media Player 12.00 on Android TV, Google TV "
+        "and Fire TV, using chapters and online timestamp sources.",
+    ),
+    "Auto-pick best stream": (
+        "Stremio Auto-Pick Best Stream Patch (Android Phones & TV)",
+        "Skip the stream list and auto-play the best 4K cached single-episode stream in Stremio on "
+        "Android phones, Android TV, Google TV and Fire TV.",
+    ),
+    "Fix blank Home screen": (
+        "Fix Blank Home Screen Patch for Stremio Android Phone",
+        "Fixes Stremio's Home screen rendering blank on Android phones when all catalog rows are hidden, "
+        "keeping Continue Watching visible.",
     ),
 }
 
@@ -400,11 +426,13 @@ def page(*, title, desc, path, body, root, jsonld=(), noindex=False, abs_assets=
         f'<meta property="og:image" content="{img}">',
         f'<meta property="og:image:width" content="{OG_IMAGE_SIZE[0]}">',
         f'<meta property="og:image:height" content="{OG_IMAGE_SIZE[1]}">',
+        f'<meta property="og:image:alt" content="{esc(OG_IMAGE_ALT)}">',
         '<meta property="og:locale" content="en_US">',
         '<meta name="twitter:card" content="summary_large_image">',
         f'<meta name="twitter:title" content="{esc(title)}">',
         f'<meta name="twitter:description" content="{esc(desc)}">',
         f'<meta name="twitter:image" content="{img}">',
+        f'<meta name="twitter:image:alt" content="{esc(OG_IMAGE_ALT)}">',
     ]
     for obj in jsonld:
         head.append('<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=True).replace("</", "<\\/") + "</script>")
@@ -571,17 +599,20 @@ def build():
         body.append("<h2>How to use it</h2><ol>"
                     f'<li>Add the patch source in Morphe Manager: <a href="{ADD_SOURCE}">add this source</a>.</li>'
                     f"<li>Select {esc(p['app'])} and enable <strong>{esc(p['name'])}</strong>.</li>"
-                    "<li>Patch and install the APK on your Android TV, Google TV, Fire TV or phone.</li></ol>")
+                    "<li>Patch and install the APK on your Android phone, Android TV, Google TV or Fire TV.</li></ol>")
         body.append("<h2>Read more</h2><ul>" + "".join(f'<li><a href="{root}{u}">{esc(t)}</a></li>' for t, u in more) + "</ul>")
         same = [q for q in apps[p["app"]] if q["slug"] != p["slug"]]
         if same:
             body.append(f"<h2>Other {esc(p['app'])} patches</h2><ul class=\"cols\">" + "".join(
                 f'<li><a href="{q["slug"]}.html">{esc(q["name"])}</a></li>' for q in same) + "</ul>")
-        title = f"{p['name']}: {p['app']} patch for Morphe"
-        desc = trim(f"{p['name']} is a {p['app']} patch for Morphe. {p['description']}", 158)
-        tail = " For Android TV, Google TV and Fire TV."
-        if len(desc) + len(tail) <= 158 and desc.endswith("."):
-            desc += tail
+        if p["name"] in PATCH_SEO:
+            title, desc = PATCH_SEO[p["name"]]
+        else:
+            title = f"{p['name']}: {p['app']} patch for Morphe (Android & TV)"
+            desc = trim(f"{p['name']} is a {p['app']} patch for Morphe. {p['description']}", 158)
+            tail = " For Android phones, Android TV, Google TV and Fire TV."
+            if len(desc) + len(tail) <= 158 and desc.endswith("."):
+                desc += tail
         path = f"patches/{p['slug']}.html"
         crumbs = [(SITE_NAME, BASE), ("Patches", BASE + "patches/"), (p["name"], BASE + path)]
         write(path, page(title=title, desc=desc, path=path, body="\n".join(body), root=root,
@@ -601,9 +632,9 @@ def build():
                     + "</tbody></table></div>")
     path = "patches/index.html"
     write(path, page(
-        title="Stremio and Vimu patches for Morphe: full patch list",
-        desc=trim(f"All {len(patches)} Stremio and Vimu patches for Morphe: skip intro, skip credits, auto-pick stream, "
-                  "track memory, SDH filter, external player, spoiler shield."),
+        title="Stremio & Vimu Patches: Full List (Android Phones & TV)",
+        desc=trim(f"All {len(patches)} free Stremio and Vimu patches for Android phones, Android TV, Google TV and Fire TV: "
+                  "intro skip, skip credits, auto-pick and SDH filter."),
         path=path, body="\n".join(body), root="../",
         jsonld=[breadcrumb_ld([(SITE_NAME, BASE), ("Patches", BASE + "patches/")])]))
     pages.append((path, patch_date))
@@ -619,16 +650,17 @@ def build():
         pages.append((path, d["date"]))
 
     # ---- landing page
-    write("index.html", build_index(readme, patches, apps, docs, version, release_url, mpp_url))
+    write("index.html", build_index(readme, patches, apps, docs, version, release_url, mpp_url, readme_date))
     pages.insert(0, ("index.html", readme_date))
 
-    # ---- 404, robots, sitemap
+    # ---- 404, robots, sitemap, llms.txt
     write("404.html", page(
         title="Page not found | " + SITE_NAME, desc="This page does not exist. Go to the Stremio Morphe Patches home page.",
         path="404.html", noindex=True, abs_assets=True, root=BASE,
         body=f'<h1>Page not found</h1><p>That page does not exist. Go to the <a href="{BASE}">home page</a> '
              f'or the <a href="{BASE}patches/">patch list</a>.</p>'))
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n")
+    write("llms.txt", build_llms_txt(version, patches, apps, release_url))
     urls = []
     for path, date in pages:
         loc = BASE if path == "index.html" else BASE + (path[:-len("index.html")] if path.endswith("/index.html") else path)
@@ -652,7 +684,70 @@ def build():
     return [BASE if p == "index.html" else BASE + (p[:-len("index.html")] if p.endswith("/index.html") else p) for p, _ in pages]
 
 
-def build_index(readme, patches, apps, docs, version, release_url, mpp_url):
+def extract_faq_ld(faq_section):
+    """Build a Schema.org FAQPage dict from the README '## FAQ' section."""
+    items = []
+    for chunk in re.split(r"^### ", faq_section, flags=re.M)[1:]:
+        q, _, a = chunk.partition("\n")
+        q = plain(q.strip())
+        a = plain(re.sub(r"\s+", " ", a).strip())
+        if q and a:
+            items.append({
+                "@type": "Question",
+                "name": q,
+                "acceptedAnswer": {"@type": "Answer", "text": a},
+            })
+    if not items:
+        return None
+    return {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": items,
+    }
+
+
+def build_llms_txt(version, patches, apps, release_url):
+    lines = [
+        f"# {SITE_NAME}",
+        "",
+        "> Free, open-source Stremio intro skip, recap skip, and credits skip patches for Android phones, "
+        "Android TV, Google TV, Fire TV, and Vimu Media Player (applied with Morphe / ReVanced-style patcher).",
+        "",
+        f"- Website: {BASE}",
+        f"- GitHub: {REPO}",
+        f"- Add source in Morphe Manager: {ADD_SOURCE}",
+        f"- Latest release: v{version} ({release_url})",
+        f"- Feature guide: {BASE}docs/features.html",
+        f"- All patches ({len(patches)}): {BASE}patches/",
+        "",
+        "## Supported apps",
+    ]
+    for app, plist in apps.items():
+        pkg = plist[0]["package"]
+        vers = sorted(
+            {v for q in plist for v in q["versions"]},
+            key=lambda s: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", s)],
+        )
+        lines.append(f"- {app} (`{pkg}`): {len(plist)} patches; versions {', '.join(vers)}")
+    lines += [
+        "",
+        "## Highlights",
+        "- On-device intro & credits detection (Fingerprint Lookahead), no database timestamps required",
+        "- Theme-song fingerprints for 4,000+ shows (skips opening on the first episode played)",
+        "- Chapter-aware skip sources: embedded chapters, IntroKiller Engine, AniSkip, TheIntroDB, IntroDB.app, SkipDB",
+        "- Auto-pick best stream (filters CAM/TS/wrong episodes, ranks cached 4K single-episode streams)",
+        "- Per-show audio and subtitle track memory + SDH subtitle filter",
+        "- External player progress sync & binge playback (Vimu, mpv, Just Player)",
+        "- Hide spoilers, player clock overlay (Stremio 1.6.12), block tracking, remove ad permissions, side-by-side install",
+        "",
+        "## Patches",
+    ]
+    for p in patches:
+        lines.append(f"- [{p['name']}]({BASE}patches/{p['slug']}.html) ({p['app']}): {p['description']}")
+    return "\n".join(lines) + "\n"
+
+
+def build_index(readme, patches, apps, docs, version, release_url, mpp_url, readme_date):
     root = ""
     text = re.sub(r"<!-- PATCHES_START -->.*?<!-- PATCHES_END -->", "", readme, flags=re.S)
     head, *rest = re.split(r"^## ", text, flags=re.M)
@@ -661,13 +756,16 @@ def build_index(readme, patches, apps, docs, version, release_url, mpp_url):
         name, _, content = chunk.partition("\n")
         sections[name.strip()] = "## " + name.strip() + "\n" + content
     md = Md("", root)
-    # hero picture and intro paragraphs: drop the line that only links to this site
-    blocks = [b for b in re.split(r"\n\s*\n", head.strip()) if b.strip() and BASE not in b]
+    # hero picture and intro paragraphs: drop the README H1 and the line that only links to this site
+    blocks = [
+        b for b in re.split(r"\n\s*\n", head.strip())
+        if b.strip() and BASE not in b and not b.lstrip().startswith("# ")
+    ]
     hero = md.render(blocks[0]) if blocks and blocks[0].lstrip().startswith("<p>") else ""
     intro = md.render("\n\n".join(blocks[1:] if hero else blocks))
 
     parts = [f'<div class="hero">{hero}</div>',
-             "<h1>Stremio Morphe patches: skip intro and skip credits on Android TV</h1>",
+             "<h1>Stremio intro skip &amp; Morphe patches for Android phones, Android TV and Vimu</h1>",
              f'<div class="lead">{intro}</div>',
              '<p class="actions">'
              f'<a class="btn primary" href="{ADD_SOURCE}">Add to Morphe</a>'
@@ -684,7 +782,7 @@ def build_index(readme, patches, apps, docs, version, release_url, mpp_url):
         parts.append(f'<a class="card" href="patches/index.html#{slugify(app)}"><strong>{esc(app)}</strong>'
                      f"<span><code>{esc(pkg)}</code></span><span>{len(plist)} patches</span>{extra}</a>")
     parts.append("</div>")
-    for name in ("At a glance", "Install", "Supported versions", "Features", "Known limits", "Network connections", "Help"):
+    for name in ("At a glance", "Install", "Supported versions", "Features", "How it compares", "FAQ", "Known limits", "Network connections", "Help"):
         if name in sections:
             parts.append(md.render(sections[name]))
     parts.append('<h2 id="all-patches">All patches</h2><p>Every patch in this source has its own page.</p><ul class="cols">'
@@ -696,27 +794,55 @@ def build_index(readme, patches, apps, docs, version, release_url, mpp_url):
     for name in ("Credits", "License"):
         if name in sections:
             parts.append(md.render(sections[name]))
-    ld = {
+    app_ld = {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": SITE_NAME,
-        "alternateName": "Stremio patches for Morphe",
+        "alternateName": ["Stremio Intro Skip", "Stremio patches for Morphe"],
         "description": INDEX_DESC,
         "applicationCategory": "MultimediaApplication",
         "applicationSubCategory": "Android app patches",
         "operatingSystem": "Android, Android TV, Google TV, Fire TV",
+        "softwareRequirements": "Morphe Manager, Stremio for Android phone (2.4.0-2.7.1) or Android TV (1.6.12, 1.10.4-1.14.1), or Vimu 12.00",
         "softwareVersion": version,
+        "dateModified": readme_date,
         "url": BASE,
         "downloadUrl": mpp_url,
         "codeRepository": REPO,
+        "sameAs": [REPO, ADD_SOURCE],
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "image": BASE + OG_IMAGE,
-        "keywords": "Stremio patches, Morphe, skip intro, skip credits, Android TV, Google TV, Fire TV, Vimu, ReVanced patches",
+        "keywords": (
+            "Stremio intro skip, Stremio skip intro, skip recaps, skip credits, Stremio patches, "
+            "Android phone, Android TV, Google TV, Fire TV, Vimu, Morphe patches, ReVanced patches"
+        ),
+        "featureList": [
+            "Skip intro, recap, and credits on Android phones, Android TV, Google TV, Fire TV, and Vimu",
+            "On-device audio fingerprinting (Fingerprint Lookahead) with no database required",
+            "Theme-song fingerprints for more than 4,000 shows",
+            "Chapter-aware skip sources: embedded chapters, IntroKiller Engine, AniSkip, TheIntroDB, IntroDB.app, SkipDB",
+            "Auto-pick best stream and next-episode prefetch",
+            "Per-show audio and subtitle track memory with SDH filter",
+            "External player progress sync and binge playback for Vimu, mpv, and Just Player",
+            "Hide spoilers, player clock overlay (Stremio 1.6.12), tracking blocker, and side-by-side install",
+        ],
         "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
         "author": {"@type": "Person", "name": "tikkamasalla", "url": "https://github.com/tikkamasalla"},
     }
-    return page(title=INDEX_TITLE, desc=INDEX_DESC, path="index.html", body="\n".join(parts), root=root, jsonld=[ld])
+    site_ld = {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": SITE_NAME,
+        "alternateName": "Stremio Intro Skip",
+        "url": BASE,
+    }
+    jsonld = [app_ld, site_ld]
+    if "FAQ" in sections:
+        faq_ld = extract_faq_ld(sections["FAQ"])
+        if faq_ld:
+            jsonld.append(faq_ld)
+    return page(title=INDEX_TITLE, desc=INDEX_DESC, path="index.html", body="\n".join(parts), root=root, jsonld=jsonld)
 
 
 if __name__ == "__main__":

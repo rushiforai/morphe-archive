@@ -1,5 +1,5 @@
 /*
- * Rambler Bangla - SwiftKey-style custom text expansion shortcuts store.
+ * Rambler - SwiftKey-style custom text expansion shortcuts store.
  *
  * Maps short triggers (including symbols or numbers like "!email", "@@", "addr", "ph")
  * to full phrases/emails/addresses surfaced directly on Gboard's native suggestion strip.

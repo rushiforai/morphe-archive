@@ -34,6 +34,17 @@ internal object BrowseActivityOnCreateFingerprint : Fingerprint(
     parameters = listOf("Landroid/os/Bundle;")
 )
 
+internal object RequestGoogleAccountsAccessFingerprint : Fingerprint(
+    definingClass = "Lhin;",
+    name = "e",
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        string("Failed to request Google accounts access"),
+        string("requestGoogleAccountsAccess")
+    )
+)
+
 internal object EditorToolbarInitFingerprint : Fingerprint(
     definingClass = "Ljoc;",
     name = "d",

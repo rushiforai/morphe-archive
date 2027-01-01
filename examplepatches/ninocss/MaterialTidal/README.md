@@ -31,7 +31,7 @@
 MaterialTidal is an open-source collection of **23 Morphe patches** for the Android **TIDAL** app (`com.aspiro.tidal`). It brings Material You Monet colors, Light & Dark theming, custom typography, GPU frosted-glass blur, floating M3 navigation, karaoke lyrics, waveform seekbar, Crossfade & Smart DJ transitions, swipe gestures, Jam Sessions, Last.fm & ListenBrainz scrobbling, M3 homescreen widgets, smart caching, and optional Linn OpenHome Wi-Fi streaming directly into stock TIDAL.
 
 > [!IMPORTANT]
-> - **Current release:** **`v0.7.1`** — **23 patches** across 8 Morphe categories with **99 live settings**
+> - **Current release:** **`v0.8.0`** — **23 patches** across 8 Morphe categories with **99 live settings**
 > - **Supported target app:** TIDAL **`v2.222.0`** (recommended) and **`v2.220.1`** (`com.aspiro.tidal`)
 > - **Minimum Android version:** **Android 12L (API 32)** or newer
 > - **Patcher toolchain:** `app.morphe.patches` `2.1.1` / `morphe-patcher` `2.4.0`
@@ -105,7 +105,7 @@ Download `MaterialTidal-patches-<version>.mpp` from [**GitHub Releases**](https:
 
 ---
 
-## What's New in v0.7.1
+## What's New in v0.8.0
 
 - **Compact scrolling dock (Apple Music style):** New patch in `Navigation` that morphs the mini-player between the Menu and Search buttons when scrolling down, expanding back on scroll-up or Menu tap with damped spring physics and haptic feedback. Adds 3 live options (`dock on scroll`, `haptics`, `scroll sensitivity`).
 - **Google Sans Rounded default font:** Bundles Google Sans Rounded (variable `.ttf`, SIL OFL 1.1) as the new default font across Compose and Android Views (still switchable in **Settings → MaterialTidal → Typography**).

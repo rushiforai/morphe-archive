@@ -12,14 +12,15 @@ MAX_PSS_KB = 512_000
 MIN_DATA_FREE_KB = 800_000
 
 VISIBLE_ASR_PACKS = (
-    "Zipformer Bangla",
+    "TinyASR Bangla",
     "Parakeet English",
     "Whisper Small (99 Languages)",
 )
 NMT_SECTION_TITLE = "On-Device NMT packs (optional)"
 NMT_BN_EN_TITLE = "Offline NMT: Bangla -> English"
 ADVANCED_SECTION_TITLE = "Advanced options"
-PRIMARY_PACK_TITLE = "Zipformer Bangla"
+PRIMARY_PACK_TITLE = "TinyASR Bangla"
+PRIMARY_PACK_ID = "tinyasr-bn-int4"
 SELFTEST_OUT_NAME = "offline-selftest-result.json"
 SELFTEST_PREFIX = "dev.abotmaker.ramblerenhancements.OFFLINE_SELFTEST_"
 LLM_SELFTEST_OUT_NAME = "selftest_llm_result.json"
@@ -51,11 +52,11 @@ TEST_BN_NOTIF_TEXT = "আজকে কখন মিটিং হবে?"
 TEST_OTP_NOTIF_TEXT = "Your OTP is 482910"
 ENGINE_SPECS = (
     # (label, pack_title, is_nmt, engine_id, lang, wav_name, accuracy_mode, translate_src, translate_dst, timeout_s)
-    ("zipformer_bn", PRIMARY_PACK_TITLE, False, "zipformer_bn", "bn", "bn_test.wav", "bn", None, None, 180.0),
+    ("tinyasr_bn", PRIMARY_PACK_TITLE, False, "tinyasr_bn", "bn", "bn_test.wav", "bn", None, None, 180.0),
     ("parakeet_en", "Parakeet English", False, "parakeet_tdt_v2", "en", "en_test.wav", "en", None, None, 180.0),
     ("whisper_small_en", "Whisper Small (99 Languages)", False, "hex_whisper_small", "en", "en_test.wav", "en", None, None, 240.0),
     ("whisper_small_es", "Whisper Small (99 Languages)", False, "hex_whisper_small", "es", "es_test.wav", "es", None, None, 240.0),
-    ("nmt_bn_en", NMT_BN_EN_TITLE, True, "zipformer_bn", "bn", "bn_test.wav", "nmt", "bn", "en", 180.0),
+    ("nmt_bn_en", NMT_BN_EN_TITLE, True, "tinyasr_bn", "bn", "bn_test.wav", "nmt", "bn", "en", 180.0),
 )
 EN_KEYWORDS = ("hello", "test", "offline", "voice", "typing")
 ES_KEYWORDS = ("hola", "esta", "prueba", "dictado", "conex")
@@ -75,7 +76,7 @@ HEX_MENU_RE = re.compile(r"^Hex menu$", re.I)
 HEX_MENU_DONE_RE = re.compile(r"^Done$", re.I)
 SPACEBAR_DESC_RE = re.compile(r"^(space|space\s*bar|spacebar)$", re.I)
 SPACEBAR_RES_RE = re.compile(r"(key_pos_space|space_bar)", re.I)
-OFFLINE_NATIVE_LIB_RE = re.compile(r"(libonnxruntime|libsherpa|libhexspeech|libhexllm|rambler_shobdo|offline_voice)", re.I)
+OFFLINE_NATIVE_LIB_RE = re.compile(r"(libonnxruntime|libsherpa|libhexspeech|libhexllm|libtinyasr|rambler_shobdo|offline_voice)", re.I)
 UNSATISFIED_LINK_RE = re.compile(r"\bUnsatisfiedLinkError\b")
 BENIGN_STOCK_UNSATISFIED_RE = re.compile(r"NativeLibHelper\b.*\b(?:lib)?dictation_jni(?:\.so)?\b", re.I)
 NATIVE_CRASH_RE = re.compile(r"\b(SIGSEGV|SIGILL|SIGABRT|Fatal signal)\b")
@@ -226,8 +227,8 @@ def validate_selftest_result(label: str, data: dict, mode: str) -> None:
 
     transcript = str(data.get("formattedTranscript") or data.get("rawTranscript") or data.get("transcript") or "").strip()
     if label.startswith("dual_"):
-        if data.get("engine") != "auto" or data.get("packId") != "zipformer-bn-v2-int8":
-            raise AssertionError(f"[{label}] expected Auto with Zipformer primary, got {data.get('engine')}/{data.get('packId')}")
+        if data.get("engine") != "auto" or data.get("packId") not in (PRIMARY_PACK_ID, "zipformer-bn-v2-int8"):
+            raise AssertionError(f"[{label}] expected Auto with TinyASR/Zipformer primary, got {data.get('engine')}/{data.get('packId')}")
     if mode == "en":
         low = transcript.lower()
         hits = [w for w in EN_KEYWORDS if w in low]
@@ -239,6 +240,8 @@ def validate_selftest_result(label: str, data: dict, mode: str) -> None:
         if len(hits) < 2:
             raise AssertionError(f"[{label}] Spanish accuracy too low (hits={hits}): {transcript!r}")
     elif mode == "bn":
+        if label == "tinyasr_bn" and data.get("packId") not in (None, "", PRIMARY_PACK_ID):
+            raise AssertionError(f"[{label}] expected {PRIMARY_PACK_ID} pack, got {data.get('packId')!r}")
         if label == "zipformer_bn" and data.get("packId") not in (None, "", "zipformer-bn-v2-int8"):
             raise AssertionError(f"[{label}] expected zipformer-bn-v2-int8 pack, got {data.get('packId')!r}")
         bn_chars = re.findall(r"[\u0980-\u09FF]", transcript)
@@ -502,6 +505,14 @@ class OfflineVoiceAiDriver:
             self.fail("Unexpected 'Coming soon' text still shown inside Voice typing selector")
         self.tap_node(common.find_node(vt_nodes, mode_regex, pkg=self.pkg) or self.fail(f"Voice typing option {mode_regex!r} missing"), wait=1.0)
         after = self.snap(f"voice-mode-{radio_name}")[1]
+        if radio_name == "offline" and common.find_node(after, r"^Download TinyASR Bangla\?$", ("text", "desc"), pkg=self.pkg):
+            dl_btn = common.find_node(after, r"^Download \(34\.2 MB\)$", ("text", "desc"), pkg=self.pkg)
+            later_btn = common.find_node(after, r"^Later$", ("text", "desc"), pkg=self.pkg)
+            if not dl_btn or not later_btn:
+                self.fail(f"First-time TinyASR download dialog missing expected buttons: dl={dl_btn!r} later={later_btn!r}")
+            self.results["checks"]["first_time_download_dialog_shown"] = True
+            self.tap_node(later_btn, wait=0.8)
+            after = self.snap(f"voice-mode-{radio_name}-after-dismiss")[1]
         radio = find_selector_radio(after, mode_regex, self.pkg)
         if not radio or not radio.get("checked"):
             self.fail(f"RadioButton for {radio_name} did not become checked after tap: {radio!r}")

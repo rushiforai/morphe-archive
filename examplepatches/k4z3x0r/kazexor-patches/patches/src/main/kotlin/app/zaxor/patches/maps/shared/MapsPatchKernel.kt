@@ -278,7 +278,7 @@ internal class MapsMicroGRouteTable(
     }
 
     companion object {
-        const val DEFAULT_VENDOR_NAMESPACE = "app.revanced"
+        const val DEFAULT_VENDOR_NAMESPACE = "app.morphe"
         const val MORPHE_VENDOR_NAMESPACE = "app.morphe"
         const val REVANCED_GMS_PACKAGE = "$DEFAULT_VENDOR_NAMESPACE.android.gms"
         const val MORPHE_GMS_PACKAGE = "$MORPHE_VENDOR_NAMESPACE.android.gms"

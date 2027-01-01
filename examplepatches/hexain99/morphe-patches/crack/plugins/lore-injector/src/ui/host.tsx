@@ -7,7 +7,7 @@ import { crack } from '../../../lib/crack.ts';
 import { h, native, useEffect, useState } from '../../../lib/react.ts';
 import { defineScreen, ScreenPage, useVisits } from '../../../lib/screen.tsx';
 import type { ScreenProps } from '../../../lib/screen.tsx';
-import { closeShownProposal } from './proposal.tsx';
+import { backInShownProposal } from './proposal.tsx';
 import { menuScreen } from './screens/menu.tsx';
 import type { Screen, Ui } from './ui.ts';
 
@@ -33,7 +33,7 @@ function SettingsScreen(props: ScreenProps<Params>) {
   // The back button closes the refiner's question before the screen. Handlers added last run first,
   // so this runs before the navigator's.
   useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', closeShownProposal);
+    const subscription = BackHandler.addEventListener('hardwareBackPress', backInShownProposal);
     return () => subscription.remove();
   }, []);
 

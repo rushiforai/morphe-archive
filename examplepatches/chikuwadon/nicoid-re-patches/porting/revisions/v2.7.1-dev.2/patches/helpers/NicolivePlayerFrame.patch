@@ -1,0 +1,76 @@
+--- e/e/a/NicolivePlayerFrame.smali
++++ e/e/a/NicolivePlayerFrame.smali
+@@ -197,7 +197,7 @@
+ 
+     invoke-direct {v6, v5, v3}, Le/e/a/NicoliveUi$Glyph;-><init>(Ljava/lang/String;I)V
+ 
+-    invoke-virtual {v2, v6}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    invoke-static {v2, v6}, Le/e/a/NicoliveUi;->actionGlyph272(Landroid/widget/ImageButton;Le/e/a/NicoliveUi$Glyph;)V
+ 
+     invoke-virtual {v1, v2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+ 
+@@ -291,7 +291,7 @@
+ 
+     invoke-direct {v5, v2, v3}, Le/e/a/NicoliveUi$Glyph;-><init>(Ljava/lang/String;I)V
+ 
+-    invoke-virtual {v0, v5}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    invoke-static {v0, v5}, Le/e/a/NicoliveUi;->actionGlyph272(Landroid/widget/ImageButton;Le/e/a/NicoliveUi$Glyph;)V
+ 
+     iget-object v0, p0, Le/e/a/NicolivePlayerFrame;->cc:Landroid/widget/ImageButton;
+ 
+@@ -321,7 +321,7 @@
+ 
+     invoke-direct {v5, v2, v3}, Le/e/a/NicoliveUi$Glyph;-><init>(Ljava/lang/String;I)V
+ 
+-    invoke-virtual {v0, v5}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    invoke-static {v0, v5}, Le/e/a/NicoliveUi;->actionGlyph272(Landroid/widget/ImageButton;Le/e/a/NicoliveUi$Glyph;)V
+ 
+     iget-object v0, p0, Le/e/a/NicolivePlayerFrame;->reconnect:Landroid/widget/ImageButton;
+ 
+@@ -349,7 +349,7 @@
+ 
+     invoke-direct {v5, v2, v3}, Le/e/a/NicoliveUi$Glyph;-><init>(Ljava/lang/String;I)V
+ 
+-    invoke-virtual {v0, v5}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    invoke-static {v0, v5}, Le/e/a/NicoliveUi;->actionGlyph272(Landroid/widget/ImageButton;Le/e/a/NicoliveUi$Glyph;)V
+ 
+     iget-object v0, p0, Le/e/a/NicolivePlayerFrame;->popout:Landroid/widget/ImageButton;
+ 
+@@ -387,7 +387,7 @@
+ 
+     invoke-direct {v5, v2, v3}, Le/e/a/NicoliveUi$Glyph;-><init>(Ljava/lang/String;I)V
+ 
+-    invoke-virtual {v0, v5}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    invoke-static {v0, v5}, Le/e/a/NicoliveUi;->actionGlyph272(Landroid/widget/ImageButton;Le/e/a/NicoliveUi$Glyph;)V
+ 
+     invoke-virtual {v1, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+ 
+@@ -430,7 +430,7 @@
+     :cond_17c
+     invoke-direct {v6, v0, v3}, Le/e/a/NicoliveUi$Glyph;-><init>(Ljava/lang/String;I)V
+ 
+-    invoke-virtual {v5, v6}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    invoke-static {v5, v6}, Le/e/a/NicoliveUi;->actionGlyph272(Landroid/widget/ImageButton;Le/e/a/NicoliveUi$Glyph;)V
+ 
+     invoke-virtual {v1, v5}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+ 
+@@ -1834,7 +1834,7 @@
+     :goto_39
+     invoke-direct {v4, v5, v2}, Le/e/a/NicoliveUi$Glyph;-><init>(Ljava/lang/String;I)V
+ 
+-    invoke-virtual {v1, v4}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    invoke-static {v1, v4}, Le/e/a/NicoliveUi;->actionGlyph272(Landroid/widget/ImageButton;Le/e/a/NicoliveUi$Glyph;)V
+ 
+     invoke-static {v0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+ 
+@@ -1953,7 +1953,9 @@
+     :cond_ad
+     invoke-direct {v4, v5, v2}, Le/e/a/NicoliveUi$Glyph;-><init>(Ljava/lang/String;I)V
+ 
+-    invoke-virtual {v1, v4}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    invoke-static {v1, v4}, Le/e/a/NicoliveUi;->actionGlyph272(Landroid/widget/ImageButton;Le/e/a/NicoliveUi$Glyph;)V
++    sget v5, Le/e/a/IconMotion265;->COMMENTS:I
++    invoke-static {v1, v5, v6}, Le/e/a/IconMotion265;->state(Landroid/view/View;II)V
+ 
+     .line 86
+     :cond_b3

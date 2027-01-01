@@ -1,0 +1,54 @@
+--- motion/check.py
++++ motion/check.py
+@@ -30,13 +30,13 @@
+  public java.awt.Graphics2D g=img.createGraphics();java.util.ArrayList<java.awt.Graphics2D> stack=new java.util.ArrayList<>();
+  public Canvas(){g.scale(4,4);g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setStroke(new java.awt.BasicStroke(2,1,1));g.setColor(java.awt.Color.WHITE);}
+  public int save(){stack.add(g);g=(java.awt.Graphics2D)g.create();return stack.size();}public void restore(){g.dispose();g=stack.remove(stack.size()-1);}public void restoreToCount(int n){while(stack.size()>=n)restore();}
+- public boolean clipRect(int l,int t,int r,int b){g.clipRect(l,t,r-l,b-t);return true;} public void translate(float x,float y){g.translate(x,y);}public void rotate(float a,float x,float y){g.rotate(Math.toRadians(a),x,y);}
++ public boolean clipRect(int l,int t,int r,int b){g.clipRect(l,t,r-l,b-t);return true;} public boolean clipRect(float l,float t,float r,float b){g.clip(new java.awt.geom.Rectangle2D.Float(l,t,r-l,b-t));return true;} public void translate(float x,float y){g.translate(x,y);}public void rotate(float a,float x,float y){g.rotate(Math.toRadians(a),x,y);}
+  public void scale(float x,float y){g.scale(x,y);}public void scale(float x,float y,float a,float b){g.translate(a,b);g.scale(x,y);g.translate(-a,-b);}
+  void shape(java.awt.Shape s,Paint p){if(p.st==Paint.Style.FILL)g.fill(s);else g.draw(s);}
+  public void drawCircle(float x,float y,float r,Paint p){shape(new java.awt.geom.Ellipse2D.Float(x-r,y-r,2*r,2*r),p);}
+  public void drawLine(float a,float b,float c,float d,Paint p){g.draw(new java.awt.geom.Line2D.Float(a,b,c,d));}
+  public void drawRoundRect(float a,float b,float c,float d,float x,float y,Paint p){shape(new java.awt.geom.RoundRectangle2D.Float(a,b,c-a,d-b,2*x,2*y),p);}
+- public void drawPath(Path path,Paint p){shape(path.p,p);} }"""
++ public void drawArc(float l,float t,float r,float b,float start,float sweep,boolean center,Paint p){shape(new java.awt.geom.Arc2D.Float(l,t,r-l,b-t,-start,-sweep,center?2:0),p);} public void drawPath(Path path,Paint p){shape(path.p,p);} }"""
+ T['e.e.a.CoreCheck']="""import android.content.*;import android.widget.*;import android.view.*;import android.graphics.*;import android.graphics.drawable.*;import android.animation.*;import java.io.*;import javax.imageio.ImageIO;
+ public class CoreCheck{
+  static void ck(boolean ok){if(!ok)throw new AssertionError();} static void draw(Drawable a,String name)throws Exception{Canvas c=new Canvas();a.draw(c);ImageIO.write(c.img,"png",new File(dir,name+".png"));java.security.MessageDigest md=java.security.MessageDigest.getInstance("SHA-256");for(int pix:c.img.getRGB(0,0,96,96,null,0,96)){md.update((byte)(pix>>>24));md.update((byte)(pix>>>16));md.update((byte)(pix>>>8));md.update((byte)pix);}java.nio.file.Files.write(new File(dir,name+".argb.sha256").toPath(),md.digest());}
+@@ -53,6 +53,25 @@
+  TextView text=new TextView(c);Drawable tail=new Drawable(),a=new Drawable();text.setText("label");text.setCompoundDrawablesRelative(a,null,tail,null);ck(ControlChrome270.bindStart(text,34));ck(text.getCompoundDrawablesRelative()[2]==tail&&text.getText().equals("label")&&a.callback==text.getCompoundDrawablesRelative()[0]);
+  ck(!ControlChrome270.bindStart(new CompoundButton(c),38));
+  Button arrow=new Button(c);ControlChrome270.glyph(arrow,"down");IconMotion265.baseline(arrow,37,0);ControlChrome270.glyph(arrow,"up");IconMotion265.state(arrow,37,1);ValueAnimator.last.tick(.44f);float pivot=IconMotion265.fraction(arrow,37,1);ck(pivot>0&&pivot<1);ControlChrome270.glyph(arrow,"down");IconMotion265.state(arrow,37,0);ck(Math.abs(pivot-IconMotion265.fraction(arrow,37,0))<.001);ValueAnimator.last.tick(1);ck(IconMotion265.fraction(arrow,37,0)==0);
++ // Application-wide press cadence without mutating the previous menu/TagPress profile.
++ ImageButton press=new ImageButton(c);Drawable pressArt=new Drawable();pressArt.setBounds(0,0,24,24);press.setImageDrawable(pressArt);ck(ControlChrome270.bindImage(press,34));
++ Drawable pressGlyph=press.getDrawable();int before=ValueAnimator.starts;pressGlyph.setState(new int[]{16842910,16842919});ck(ValueAnimator.starts==before+1&&ValueAnimator.last.duration==310);
++ ValueAnimator.last.tick(.14f);ck(IconMotion265.strength(press,34)<-.60f);ValueAnimator.last.tick(.40f);float crest=IconMotion265.strength(press,34);ck(Math.abs(crest-1f)<.001f);
++ IconMotion265.pulse(press,34,0);ck(ValueAnimator.starts==before+1&&Math.abs(IconMotion265.strength(press,34)-crest)<.001f);
++ pressGlyph.setState(new int[]{16842910});pressGlyph.setState(new int[]{16842910,16842919});ck(ValueAnimator.starts==before+2&&Math.abs(IconMotion265.strength(press,34)-crest)<.001f);
++ ValueAnimator.last.tick(.74f);ck(Math.abs(IconMotion265.strength(press,34)+.25f)<.001f);ValueAnimator.last.tick(1);ck(IconMotion265.strength(press,34)==0);
++ // Prior unrelated dedicated owners retain true rev3 clock and amplitude, including tags without a glyph wrapper.
++ for(int r:new int[]{1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,23,24,25,26,27,28,31,32}){
++  TextView m=new TextView(c);Drawable d=IconMotion265.wrap(m,new Drawable(),r);IconMotion265.pulse(m,r,0);
++  ck(ValueAnimator.last.duration==IconMotion265.length(r,0));ValueAnimator.last.tick(.44f);ck(Math.abs(IconMotion265.strength(m,r)-.85f)<.001f);
++ }
++ View tag=new View(c);IconMotion265.baseline(tag,33,0);IconMotion265.state(tag,33,1);ck(ValueAnimator.last.duration==180);
++ // Newly adopted Shorts controls: endpoints identical, actual 3 interior geometry frames change.
++ for(String sym:new String[]{"back","ranking","niconico","refresh","random"}){
++  Button b=new Button(c);ControlChrome270.iconButton(b,sym);Drawable icon=b.getForeground();
++  draw(icon,i+"-0");icon.setState(new int[]{16842910,16842919});ck(ValueAnimator.last.duration==310);
++  for(float t:new float[]{.14f,.40f,.74f,1}){ValueAnimator.last.tick(t);draw(icon,i+"-"+Math.round(t*100));}i++;
++ }
+  System.out.println("PASS native idempotence/ownership, duplicate press, compound trailing art, checkbox exclusion, explicit rebind/reset, reduced-motion midrun, detach & disclosure reversal");}}"""
+ out.mkdir(exist_ok=True,parents=True);files=[]
+ for k,s in T.items():
+@@ -73,4 +92,9 @@
+   assert new!=pixels('new',t),('still',i,t)
+   changed+=pixels('base',t)!=pixels('new',t)
+ assert changed>=36,changed
++for i in range(13,18):
++ def pixels(t):return (out/'new'/(str(i)+'-'+str(t)+'.argb.sha256')).read_bytes()
++ assert pixels(0)==pixels(100),('Shorts endpoint',i)
++ assert all(pixels(0)!=pixels(t) for t in [14,40,74]),('Shorts motion',i)
++print('PASS stronger shared press, re-target without duplicate click, dedicated rev3 clock, and 5 Shorts roles')
+ print('PASS 13 roles: identical resting pixels, identical final pixels; all 39 interior frames move; vs baseline interior frames changed',changed)

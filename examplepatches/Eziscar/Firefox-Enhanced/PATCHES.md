@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.1** (`main`) · **49 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.4** (`main`) · **51 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -27,6 +27,7 @@
 | **Load shortcut icons** | Sharp shortcut icons that show at once from a saved copy and stay visible in light and dark mode. |
 | **Material You messages** | Shows short pop-up messages in your Material You colors, without the Firefox icon. |
 | **Option to remove menu labels** | Adds a switch under the hidden sections on the Customize menu screen that leaves only icons on the menu's icon rows. |
+| **Private mode on reopen** | Choose whether Firefox reopens in private mode. Also shortens Add shortcut. |
 | **Remove divider lines** | Removes the gray lines in Settings, on the toolbars and in other Compose screens. |
 | **Shortcuts page** | Turn shortcuts, their names and their circles on or off. |
 | **Smooth motion and suggestion cards** | Animated pages and toolbars, and address bar suggestions in Material You cards. |
@@ -58,6 +59,7 @@
 | **Load shortcut icons** | Sharp shortcut icons that show at once from a saved copy and stay visible in light and dark mode. |
 | **Material You messages** | Shows short pop-up messages in your Material You colors, without the Firefox icon. |
 | **Option to remove menu labels** | Adds a switch under the hidden sections on the Customize menu screen that leaves only icons on the menu's icon rows. |
+| **Private mode on reopen** | Choose whether Firefox reopens in private mode. Also shortens Add shortcut. |
 | **Regular Firefox name and icon** | Makes Nightly look like regular Firefox. |
 | **Remove divider lines** | Removes the gray lines in Settings, on the toolbars and in other Compose screens. |
 | **Shortcuts page** | Turn shortcuts, their names and their circles on or off. |

@@ -1,0 +1,138 @@
+--- NormalVideoInsets.smali
++++ NormalVideoInsets.smali
+@@ -718,6 +718,20 @@
+     if-nez v0, :cond_83
+ 
+     :cond_38
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->applyPanels276(Landroid/view/View;)V
++
++    return-void
++
++    :cond_83
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->restoreGlass253(Landroid/view/View;)V
++
++    :cond_86
++    return-void
++.end method
++
++.method private static applyPanels276(Landroid/view/View;)V
++    .registers 9
++
+     const-string v0, "titlebar"
+ 
+     invoke-static {p0, v0}, Le/e/a/Revision201;->find(Landroid/view/View;Ljava/lang/String;)Landroid/view/View;
+@@ -796,9 +810,110 @@
+ 
+     return-void
+ 
+-    :cond_83
++.end method
++
++
++.method static syncShortPanel276(Landroid/view/View;Landroid/view/View;)V
++    .registers 6
++
++    if-eqz p0, :done
++    if-eqz p1, :done
++
++    invoke-static {p1}, Le/e/a/NormalVideoInsets;->nativeBackground253(Landroid/view/View;)Landroid/graphics/drawable/Drawable;
++
++    move-result-object v0
++
++    instance-of v1, v0, Landroid/graphics/drawable/ColorDrawable;
++
++    if-eqz v1, :done
++
++    check-cast v0, Landroid/graphics/drawable/ColorDrawable;
++
++    invoke-virtual {v0}, Landroid/graphics/drawable/ColorDrawable;->getColor()I
++
++    move-result v0
++
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->nativeBackground253(Landroid/view/View;)Landroid/graphics/drawable/Drawable;
++
++    move-result-object v1
++
++    instance-of v2, v1, Landroid/graphics/drawable/ColorDrawable;
++
++    if-eqz v2, :write
++
++    check-cast v1, Landroid/graphics/drawable/ColorDrawable;
++
++    invoke-virtual {v1}, Landroid/graphics/drawable/ColorDrawable;->getColor()I
++
++    move-result v1
++
++    if-eq v0, v1, :wrap
++
++    :write
++    invoke-static {p0, v0}, Le/e/a/NormalVideoInsets;->nativeColor253(Landroid/view/View;I)V
++
++    :wrap
++    invoke-static {p1}, Le/e/a/NormalVideoInsets;->ownedGlass253(Landroid/view/View;)[Ljava/lang/Object;
++
++    move-result-object v0
++
++    if-eqz v0, :off
++
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->addGlassPanel253(Landroid/view/View;)V
++
++    goto :done
++
++    :off
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->ownedGlass253(Landroid/view/View;)[Ljava/lang/Object;
++
++    move-result-object v0
++
++    if-eqz v0, :done
++
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->removeGlassPanel253(Landroid/view/View;)V
++
++    :done
++    return-void
++.end method
++
++.method static nativeShortRoot276(Ljava/lang/Object;)Landroid/view/View;
++    .registers 2
++
++    instance-of v0, p0, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    if-eqz v0, :none
++
++    check-cast p0, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    iget-object v0, p0, Lcom/sauzask/nicoid/NicoidVideoFragment;->x1:Landroid/view/View;
++
++    return-object v0
++
++    :none
++    const/4 v0, 0x0
++
++    return-object v0
++.end method
++
++.method static applyShortGlass276(Landroid/view/View;Z)V
++    .registers 2
++
++    if-eqz p1, :off
++
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->applyPanels276(Landroid/view/View;)V
++
++    return-void
++
++    :off
+     invoke-static {p0}, Le/e/a/NormalVideoInsets;->restoreGlass253(Landroid/view/View;)V
+ 
+-    :cond_86
+-    return-void
+-.end method
++    return-void
++.end method
++
++.method static clearShortPanel276(Landroid/view/View;)V
++    .registers 1
++
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->removeGlassPanel253(Landroid/view/View;)V
++
++    return-void
++.end method

@@ -26,7 +26,8 @@ import app.template.extension.zalo.ui.ZaloUi;
  * ends (the field has no side padding of its own, and Zalo resets its padding when the input mode changes,
  * which spacers survive). Zalo's buttons, layout and the input row are not touched; the send icon is already
  * tinted with the accent attribute ({@code icn_send} fills {@code ?AppPrimaryColor}). The 1px separator on top of
- * the bar goes: the pill, not a line, carries the composer.
+ * the bar goes: the pill, not a line, carries the composer. With "Floating chat composer" on, {@link FloatingComposer}
+ * takes over once the bar is attached.
  *
  * <p>Background (Q30): {@link #background} is asked for every drawable {@code ChatFrameLayout} is about to draw
  * as the chat background. In the Light theme a plain colour equal to Zalo's default chat background becomes
@@ -60,6 +61,7 @@ public final class ModernComposer {
                 ZaloUi.px(context, ChatStyle.PILL_INSET_VERTICAL_DP)));
             addTextInset(input, ZaloUi.px(context, ChatStyle.PILL_TEXT_INSET_DP));
             softenSeparator(bar, belowSeparator);
+            FloatingComposer.attach(bar);
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "composer styling failed, keeping the stock composer", failure);
         }
@@ -72,7 +74,7 @@ public final class ModernComposer {
         input.setCompoundDrawables(spacer(width), drawables[1], spacer(width), drawables[3]);
     }
 
-    private static Drawable spacer(int width) {
+    static Drawable spacer(int width) {
         ColorDrawable spacer = new ColorDrawable(0);
         spacer.setBounds(0, 0, width, 1);
         return spacer;

@@ -408,13 +408,20 @@ val advancedDownloadsPatch = bytecodePatch(
         val superclassOf = { type: String -> classDefByOrNull(type)?.superclass }
         // The in-player panel's numbered grid holds only each episode's id and paid flags, so the
         // picker fetches an open episode's post when Save runs and never touches a locked one.
-        listOf(SeriesEpisodeRowBindFingerprint, EpisodePanelRowBindFingerprint, SeriesEpisodeGridBindFingerprint)
-            .forEach { fingerprint ->
-                val bind = if (declaredBuild) fingerprint.method else fingerprint.methodOrNull ?: return@forEach
-                if (!declaredBuild && bind.episodeRowPickProblem(superclassOf) != null) return@forEach
-                if (fingerprint === SeriesEpisodeGridBindFingerprint) bind.hookEpisodeGridPick(superclassOf)
-                else bind.hookEpisodeRowPick(superclassOf)
+        // The mix player's number sheet holds only numbers and ids, so its cells stand for the
+        // posts PineDrama has loaded and nothing is fetched for them.
+        listOf(
+            SeriesEpisodeRowBindFingerprint, EpisodePanelRowBindFingerprint, SeriesEpisodeGridBindFingerprint,
+            EpisodePanelNumberBindFingerprint,
+        ).forEach { fingerprint ->
+            val bind = if (declaredBuild) fingerprint.method else fingerprint.methodOrNull ?: return@forEach
+            if (!declaredBuild && bind.episodeRowPickProblem(superclassOf) != null) return@forEach
+            when (fingerprint) {
+                SeriesEpisodeGridBindFingerprint -> bind.hookEpisodeGridPick(superclassOf)
+                EpisodePanelNumberBindFingerprint -> bind.hookEpisodeNumberPick(superclassOf)
+                else -> bind.hookEpisodeRowPick(superclassOf)
             }
+        }
 
         SettingsStatusLoadFingerprint.method.addInstruction(0,
             "invoke-static {}, Lapp/morphe/extension/pinedrama/settings/SettingsStatus;->enableAdvancedDownloads()V")

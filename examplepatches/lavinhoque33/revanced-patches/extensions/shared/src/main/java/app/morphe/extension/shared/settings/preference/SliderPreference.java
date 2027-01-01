@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -96,6 +97,7 @@ public class SliderPreference extends ResettableEditTextPreference {
     private static final int MAX_PROGRESS = 1_000_000_000;
     private static final String SLIDER_CONTENT_TAG = "morphe_slider_content";
     private static final String SLIDER_WIDGET_TAG = "morphe_slider_widget";
+    private static final String SLIDER_PREVIEW_TAG = "morphe_slider_preview";
 
     private record SliderViews(LinearLayout widget,
                                SeekBar slider,
@@ -1063,12 +1065,33 @@ public class SliderPreference extends ResettableEditTextPreference {
         bindSliderControls(setting, config, slider, minLabel, maxLabel, valueLabel);
     }
 
+    /** Optional visualization above the endpoint labels, shared by settings and recycled search rows. */
+    @Nullable
+    protected View sliderPreview(Context context, @Nullable View recycled) {
+        return null;
+    }
+
+    private void bindSliderPreview(SeekBar slider, TextView minLabel) {
+        if (!(slider.getParent() instanceof LinearLayout widget)) return;
+
+        View previous = widget.findViewWithTag(SLIDER_PREVIEW_TAG);
+        View preview = isEnabled() ? sliderPreview(widget.getContext(), previous) : null;
+        if (preview == previous) return;
+
+        if (previous != null) widget.removeView(previous);
+        if (preview != null) {
+            preview.setTag(SLIDER_PREVIEW_TAG);
+            widget.addView(preview, widget.indexOfChild((View) minLabel.getParent()));
+        }
+    }
+
     private void bindSliderControls(Setting<?> setting,
                                     Setting.SliderConfig config,
                                     SeekBar slider,
                                     TextView minLabel,
                                     TextView maxLabel,
                                     TextView valueLabel) {
+        bindSliderPreview(slider, minLabel);
         final int accentColor = resolveAccentColor();
         slider.setProgressTintList(ColorStateList.valueOf(accentColor));
         slider.setThumbTintList(ColorStateList.valueOf(accentColor));
@@ -1110,13 +1133,17 @@ public class SliderPreference extends ResettableEditTextPreference {
         }
         final Number[] initialValue = { null };
         final boolean[] changed = { false };
-        final boolean[] interactionFinished = { false };
         final boolean[] interactionStarted = { false };
         final Runnable initializeInteraction = () -> {
             initialValue[0] = (Number) setting.get();
             changed[0] = false;
-            interactionFinished[0] = false;
             interactionStarted[0] = true;
+        };
+        final Runnable finishInteraction = () -> {
+            if (!interactionStarted[0]) return;
+            interactionStarted[0] = false;
+            if (changed[0]) commitSliderChange(setting);
+            notifyChanged();
         };
         if (slider instanceof SliderSeekBar sliderView) {
             // A long press can enter precise seeking before the platform SeekBar reports its
@@ -1133,8 +1160,9 @@ public class SliderPreference extends ResettableEditTextPreference {
                         || (bar instanceof SliderSeekBar sliderView
                         && sliderView.isPreciseProgressUpdate());
                 if (userChange) {
-                    changed[0] = initialValue[0] != null
-                            && !initialValue[0].equals(value);
+                    // Keyboard and accessibility steps have no touch session to finish.
+                    Number baseline = interactionStarted[0] ? initialValue[0] : (Number) setting.get();
+                    changed[0] = !baseline.equals(value);
                     // Persist each step while the interaction guard prevents the shared
                     // preference listener from rebinding the slider or showing a dialog.
                     AbstractPreferenceFragment.setSliderInteractionInProgress(true);
@@ -1143,6 +1171,7 @@ public class SliderPreference extends ResettableEditTextPreference {
                     } finally {
                         AbstractPreferenceFragment.setSliderInteractionInProgress(false);
                     }
+                    if (!interactionStarted[0] && changed[0]) commitSliderChange(setting);
                 }
             }
 
@@ -1162,28 +1191,19 @@ public class SliderPreference extends ResettableEditTextPreference {
                     sliderView.setDragging(false);
                     return;
                 }
-                AbstractPreferenceFragment.setSliderInteractionInProgress(false);
-                if (changed[0] && setting.rebootApp) {
-                    AbstractPreferenceFragment.setRestartNeeded();
-                }
-                notifyChanged();
-                interactionStarted[0] = false;
+                finishInteraction.run();
             }
         });
         if (slider instanceof SliderSeekBar sliderView) {
-            sliderView.setTouchEndedListener(() -> {
-                if (interactionFinished[0]) {
-                    return;
-                }
-                interactionFinished[0] = true;
-                AbstractPreferenceFragment.setSliderInteractionInProgress(false);
-                if (changed[0] && setting.rebootApp) {
-                    AbstractPreferenceFragment.setRestartNeeded();
-                }
-                notifyChanged();
-                interactionStarted[0] = false;
-            });
+            sliderView.setTouchEndedListener(finishInteraction::run);
         }
+    }
+
+    /** The shared preference listener skips drag ticks. Deliver its runtime effect once on release. */
+    private static void commitSliderChange(Setting<?> setting) {
+        if (setting.rebootApp) AbstractPreferenceFragment.setRestartNeeded();
+        AbstractPreferenceFragment fragment = AbstractPreferenceFragment.instance.get();
+        if (fragment != null) fragment.onSettingChanged(setting);
     }
 
     /** Fades endpoint values while precise seeking exposes the larger tick-mark strip. */

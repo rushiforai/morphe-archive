@@ -2,10 +2,11 @@ package me.toidicakhia.extension.locket.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.lang.reflect.Field;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.Test;
 
 class LocketUiDensityTest {
@@ -34,8 +35,7 @@ class LocketUiDensityTest {
     @Test
     void readsSavedChoicesAndFallsBackToSystemAfterResetOrInvalidStorage() throws Exception {
         InMemorySharedPreferences prefs = new InMemorySharedPreferences();
-        Field cache = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cache.setAccessible(true);
+        ReflectField cache = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         Object previous = cache.get(null);
         cache.set(null, prefs);
         try {
@@ -73,8 +73,7 @@ class LocketUiDensityTest {
     @Test
     void pauseUsesSystemDensityAndKeepsTheSavedChoice() throws Exception {
         InMemorySharedPreferences prefs = new InMemorySharedPreferences();
-        Field cache = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cache.setAccessible(true);
+        ReflectField cache = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         Object previous = cache.get(null);
         cache.set(null, prefs);
         try {

@@ -129,6 +129,7 @@ public final class MicroGAuth {
         WebView webView = pendingWebView.get();
         String original = pendingOriginalUrl;
         if (webView != null && original != null) {
+            StatusMessages.show(StatusMessages.GOOGLE_PAGE);
             webView.post(() -> webView.loadUrl(original));
         }
     }

@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
 class GnavRouteFallbackTest {
@@ -74,5 +75,26 @@ class GnavRouteFallbackTest {
     @Test
     void fetchReturnsNullWithoutRememberedRequest() {
         assertNull(GnavRouteFallback.fetchOsrmRouteJson());
+    }
+
+    @Test
+    void trafficValidationIsNotBypassedBeforeAnyFallback() {
+        assertFalse(GnavRouteFallback.shouldBypassTrafficValidation(null));
+        assertFalse(GnavRouteFallback.shouldBypassTrafficValidation(new Object()));
+    }
+
+    @Test
+    void trafficValidationBypassIsScopedToFallbackRouteInstances() {
+        Object fallbackRoute = new Object();
+        Object accountRoute = new Object();
+        GnavRouteFallback.rememberFallbackRoutes(Collections.singletonList(fallbackRoute));
+
+        assertTrue(GnavRouteFallback.shouldBypassTrafficValidation(fallbackRoute));
+        assertFalse(GnavRouteFallback.shouldBypassTrafficValidation(accountRoute));
+
+        // A newer route request for the same thread must not clear an existing fallback route.
+        GnavRouteFallback.remember(21.0, 105.8, 21.03, 105.83, "CAR", 1);
+        assertTrue(GnavRouteFallback.shouldBypassTrafficValidation(fallbackRoute));
+        assertFalse(GnavRouteFallback.shouldBypassTrafficValidation(accountRoute));
     }
 }

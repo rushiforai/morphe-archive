@@ -65,6 +65,7 @@ public final class GboardSwiftKeyRuntime {
     public static boolean onSoftKeyEvent(Object service, String action, int code, Object payload) {
         if (!(service instanceof InputMethodService ims) || action == null) return false;
         try {
+            if (isRidmikComposing()) return false;
             long nowMs = SystemClock.elapsedRealtime(); CachedConfig cfg = configFor(ims, nowMs);
             pushFeatureEnabledToStrip(cfg.stripCaseEnabled);
             if (!cfg.enabled) { if (caseMode != CASE_NONE) setCaseModeForceRestore(ims, CASE_NONE); return false; }
@@ -406,6 +407,23 @@ public final class GboardSwiftKeyRuntime {
     private static boolean isWordChar(char c) { return Character.isLetterOrDigit(c) || c == '\'' || c == '\u2019' || isCombiningOrJoiner(c); }
     private static boolean isCombiningOrJoiner(char c) {
         int t = Character.getType(c); return t == Character.NON_SPACING_MARK || t == Character.COMBINING_SPACING_MARK || c == '\u200c' || c == '\u200d';
+    }
+
+    private static volatile Method cachedRidmikIsComposing;
+    private static volatile boolean ridmikProbeDone;
+
+    private static boolean isRidmikComposing() {
+        Method m = cachedRidmikIsComposing;
+        if (m == null && !ridmikProbeDone) {
+            ridmikProbeDone = true;
+            try {
+                Class<?> cls = Class.forName("dev.abotmaker.ramblerenhancements.RamblerRidmikImeRuntime");
+                m = cls.getMethod("isActivelyComposing");
+                cachedRidmikIsComposing = m;
+            } catch (Throwable ignored) {}
+        }
+        if (m == null) return false;
+        try { return Boolean.TRUE.equals(m.invoke(null)); } catch (Throwable ignored) { return false; }
     }
 
     private static CachedConfig configFor(Context context, long nowMs) {

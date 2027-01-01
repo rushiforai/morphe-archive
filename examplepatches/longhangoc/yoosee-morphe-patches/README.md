@@ -94,7 +94,7 @@ Reduce startup delay, RAM usage, battery drain, and unnecessary analytics upload
 <details>
   <summary><code>Yoosee Mod Settings</code></summary>
 
-  Required base patch that initializes <code>SharedPreferences("morphe_yoosee_mod")</code> in <code>YooseeApplication.onCreate()</code>, adds a native-styled <strong>Yoosee Mod Settings</strong> row (with current mod version <code>v1.4.1</code>) right above <em>About</em> in <code>SettingFrag</code> (plus a fallback long-press shortcut on the Settings gear icon), and automatically translates Yoosee's internal Chinese <strong>Debug</strong> screen (<code>ComposeDebugActivity</code>, its <code>CommonDialogX</code> Restart/Relogin dialogs, and legacy <code>DebugActivity</code>) into <strong>Vietnamese &amp; English</strong> following the app locale.
+  Required base patch that initializes <code>SharedPreferences("morphe_yoosee_mod")</code> in <code>YooseeApplication.onCreate()</code>, adds a native-styled <strong>Yoosee Mod Settings</strong> row (with current mod version <code>v1.4.2</code>) right above <em>About</em> in <code>SettingFrag</code> (plus a fallback long-press shortcut on the Settings gear icon), opens a full-screen Yoosee-native settings page with custom blue pill switches and <code>@longhangoc</code> GitHub credits, and automatically translates Yoosee's internal Chinese <strong>Debug</strong> screen (<code>ComposeDebugActivity</code>, its <code>CommonDialogX</code> Restart/Relogin dialogs, and legacy <code>DebugActivity</code>) into <strong>Vietnamese &amp; English</strong> following the app locale.
 
   All <strong>20 toggles</strong> inside the dialog (saved instantly on switch):
 
@@ -123,7 +123,7 @@ Reduce startup delay, RAM usage, battery drain, and unnecessary analytics upload
     - Block background tracking (Firebase &amp; Bugly) — default: <code>ON</code>
     - Hide error <code>10901050</code> &amp; disable startup clipboard auto-scan — default: <code>ON</code>
 
-  Also includes automatic <strong>Vietnamese &amp; English</strong> localization for both Mod Settings and the internal Debug page, a <strong>MicroG-RE status badge</strong> (tap to open MicroG Settings or download), quick tool buttons for <strong>MicroG</strong>, Yoosee's internal <code>ComposeDebugActivity</code> (<strong>Debug</strong>), and <strong>Reset</strong>, plus a one-tap <strong>Restart app</strong> button in the footer.
+  Also includes automatic <strong>Vietnamese &amp; English</strong> localization for both Mod Settings and the internal Debug page, a native <strong>MicroG-RE status row</strong>, quick actions for Yoosee's internal <code>ComposeDebugActivity</code> (<strong>Debug</strong>), <strong>Reset</strong>, one-tap <strong>Restart</strong> in the top bar, and clickable <strong>About &amp; GitHub</strong> credit rows (<code>@longhangoc</code>).
 </details>
 
 <details>
@@ -142,7 +142,7 @@ Reduce startup delay, RAM usage, battery drain, and unnecessary analytics upload
 
 | App | Package | Target Version | Latest Mod Version |
 | --- | --- | --- | --- |
-| Yoosee | <code>com.yoosee</code> | <code>6.48.1</code> | <code>v1.4.1</code> |
+| Yoosee | <code>com.yoosee</code> | <code>6.48.1</code> | <code>v1.4.2</code> |
 
 ## Install
 

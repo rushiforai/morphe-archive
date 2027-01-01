@@ -3122,8 +3122,14 @@ Shorts
 
 Проведите по горизонтали, чтобы отобразить кнопки, превышающие этот лимит"</string>
     <string name="revanced_overlay_buttons_max_portrait_title">Максимальные кнопки в портрете</string>
-    <string name="revanced_overlay_buttons_order_drag_handle">Перетащите, чтобы переместить: %s</string>
-    <string name="revanced_overlay_buttons_order_instructions">Перетащите маркер, чтобы переместить кнопку. Кнопки, отключённые в своих настройках, остаются скрытыми, но сохраняют позицию в этом списке на случай их включения</string>
+    <string name="revanced_overlay_buttons_top_max_portrait_title">Максимум кнопок сверху в портретном режиме</string>
+    <string name="revanced_overlay_buttons_top_max_landscape_title">Максимум кнопок сверху в альбомном режиме</string>
+    <string name="revanced_overlay_buttons_top_max_summary">Смахните для просмотра остальных. 0 скрывает ряд.</string>
+    <string name="revanced_overlay_buttons_order_instructions">Перетащите кнопку или нажмите для смены ряда.</string>
+    <string name="revanced_overlay_buttons_order_empty">Включите кнопки плеера для предпросмотра.</string>
+    <string name="revanced_overlay_buttons_order_legacy">В старом стиле плеера позиции кнопок фиксированы.</string>
+    <string name="revanced_overlay_buttons_order_overflow">Смахните для просмотра остальных (лимит: %d)</string>
+    <string name="revanced_overlay_buttons_order_hidden">Скрыто в плеере</string>
     <string name="revanced_overlay_buttons_order_item_always_repeat">Постоянный повтор</string>
     <string name="revanced_overlay_buttons_order_item_copy_video_url">Копировать URL видео</string>
     <string name="revanced_overlay_buttons_order_item_copy_video_url_timestamp">Копировать URL с меткой времени</string>
@@ -3140,7 +3146,7 @@ Shorts
     <string name="revanced_overlay_buttons_order_item_video_quality">Качество видео</string>
     <string name="revanced_overlay_buttons_order_item_vot">Закадровый перевод</string>
     <string name="revanced_overlay_buttons_order_item_whitelist">Белый список</string>
-    <string name="revanced_overlay_buttons_order_summary">Перетащите для изменения порядка кнопок под плеером</string>
+    <string name="revanced_overlay_buttons_order_summary">Изменить порядок кнопок сверху и снизу плеера</string>
     <string name="revanced_overlay_buttons_order_title">Порядок кнопок</string>
     <string name="revanced_overlay_buttons_wider_space_summary">Добавляет больше пространства между кнопками наложения, чтобы избежать случайных нажатий</string>
     <string name="revanced_overlay_buttons_wider_space_title">Увеличить отступ между кнопками</string>

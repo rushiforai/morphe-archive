@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-12-04.
  */
@@ -92,6 +93,53 @@ public class FullscreenVideoScaleTest {
         Settings.FULLSCREEN_VIDEO_SCALE_WIDTH.save(0);
         Settings.FULLSCREEN_VIDEO_SCALE_HEIGHT.save(0);
         FullscreenVideoScalePatch.setVideoSize(16, 9);
+    }
+
+    @Test
+    public void previewUsesUnsavedTargetAndTurnsPresetsUprightForPortraitSources() {
+        FullscreenVideoScalePatch.setVideoSize(9, 16);
+        var preview = new VideoShapePreview(activity.get(), false);
+        var screen = new VideoScaleGeometry.Region();
+        var picture = new VideoScaleGeometry.Region();
+        screen.set(0, 0, 1200, 900);
+
+        preview.select(CustomScaleTarget.RATIO_3_2);
+        preview.resolve(screen, picture);
+        assertEquals(300f, picture.left, 0.01f);
+        assertEquals(600f, picture.width(), 0.01f);
+
+        preview.select(CustomScaleTarget.RATIO_16_10);
+        preview.resolve(screen, picture);
+        assertEquals(562.5f, picture.width(), 0.01f);
+        assertEquals(CustomScaleTarget.PERCENT, Settings.FULLSCREEN_VIDEO_SCALE_CUSTOM_TARGET.get());
+    }
+
+    @Test
+    public void previewEditsOnlyFreeSpaceAndDiscardingItKeepsSavedDimensions() {
+        Settings.FULLSCREEN_VIDEO_SCALE_WIDTH.save(25);
+        Settings.FULLSCREEN_VIDEO_SCALE_HEIGHT.save(50);
+        Settings.FULLSCREEN_VIDEO_ALIGNMENT.save(VideoVerticalAlignment.BOTTOM);
+        var preview = new VideoShapePreview(activity.get(), false);
+        var screen = new VideoScaleGeometry.Region();
+        var picture = new VideoScaleGeometry.Region();
+        screen.set(0, 0, 320, 300);
+
+        preview.edit(true, 100);
+        preview.resolve(screen, picture);
+        assertEquals(320f, picture.width(), 0.01f);
+        assertEquals(60f, picture.top, 0.01f);
+
+        preview.edit(false, 0);
+        preview.resolve(screen, picture);
+        assertEquals(120f, picture.top, 0.01f);
+
+        screen.set(0, 0, 480, 180);
+        preview.resolve(screen, picture);
+        assertEquals(480f, picture.width(), 0.01f);
+        var reopened = new VideoShapePreview(activity.get(), false);
+        reopened.resolve(screen, picture);
+        assertEquals(360f, picture.width(), 0.01f);
+        assertEquals(50, Settings.FULLSCREEN_VIDEO_SCALE_HEIGHT.get().intValue());
     }
 
     private float landedX(float contentX) {

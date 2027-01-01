@@ -1,0 +1,24 @@
+{
+  "success": true,
+  "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+  "packageVersion": "7.20.4",
+  "isMount": false,
+  "appliedPatches": [
+    "Block online ads",
+    "Force offline",
+    "Remove offline house ads",
+    "Report network as online",
+    "Skip rewarded ads and grant local rewards"
+  ],
+  "failedPatches": [],
+  "stepResults": [
+    {
+      "step": "PATCHING",
+      "success": true
+    },
+    {
+      "step": "REBUILDING",
+      "success": true
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<resources>
+    <item type="id" name="detail_view_favorite_button"/>
+    <item type="id" name="detail_view_republish_button"/>
+    <item type="id" name="detail_view_forward_button"/>
+    <item type="id" name="morphe_vsco_detail_download_button"/>
+    <item type="id" name="image_item_favorite_button"/>
+    <item type="id" name="video_item_favorite_button"/>
+    <item type="id" name="morphe_vsco_feed_image_download_button"/>
+    <item type="id" name="morphe_vsco_feed_video_download_button"/>
+    <item type="id" name="morphe_patch_settings"/>
+    <item type="id" name="user_profile_follow_button"/>
+    <item type="id" name="user_profile_message_button"/>
+    <item type="id" name="message_bullet_divider"/>
+    <item type="id" name="membership_badge"/>
+    <item type="id" name="suggested_users"/>
+    <item type="id" name="global_menu_vsco_one_card"/>
+    <item type="id" name="edit_upsell_banner"/>
+    <item type="drawable" name="morphe_vsco_download">@android:drawable/ic_menu_save</item>
+    <item type="drawable" name="morphe_vsco_copy">@android:drawable/ic_menu_edit</item>
+    <item type="drawable" name="morphe_vsco_share">@android:drawable/ic_menu_share</item>
+</resources>

@@ -38,6 +38,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -347,8 +349,7 @@ class LocketFontsTest {
         assertEquals("cf:7:600", LocketFonts.customFontWeightCacheKey(7L, 600));
 
         // Seed TYPEFACE_CACHE via reflection (Android Typeface is stubbed on JVM; use Unsafe/mock or null-safe check)
-        java.lang.reflect.Field field = LocketFonts.class.getDeclaredField("TYPEFACE_CACHE");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketFonts.class, "TYPEFACE_CACHE");
         @SuppressWarnings("unchecked")
         java.util.concurrent.ConcurrentHashMap<String, Object> rawCache =
                 (java.util.concurrent.ConcurrentHashMap<String, Object>) field.get(null);

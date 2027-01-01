@@ -77,6 +77,7 @@ public final class ThreadCommands {
             if(fragment.getClass().getName().equals("o.p9ExternalSyntheticLambda6")&&!thread)
                 PostAutoReload191.editor(root,url);
             EditText body = (EditText) field(binding, bodyName);
+            MaterialYouAppearance.posting(fragment,root,body,thread);
             GigaFilePosting.bindDraft(fragment,body);
             try{
                 EditText title=(EditText)field(binding,versionTitleField(fragment));
@@ -89,7 +90,11 @@ public final class ThreadCommands {
             // must use its native thread permalink, or a reply becomes a new thread.
             String stockTarget = thread ? url : (String) target.getClass().getMethod(
                     fragment.getClass().getName().equals("o.p9ExternalSyntheticLambda6") ? "o" : urlMethod).invoke(target);
-            if (!thread) EdgeDraftAutosave.bind(fragment, body, stockTarget);
+            if (!thread) {
+                if ("0.8.10.242 dev".equals(RuntimeVersion.get(root.getContext())))
+                    LegacyAutoReload.replyEditor242(root, stockTarget);
+                EdgeDraftAutosave.bind(fragment, body, stockTarget);
+            }
             BackgroundPostingUi.bind(fragment, model, thread ? null : stockTarget, body, stockTarget);
             if (!thread) FilterPosition.dismissPostingPopups(stockTarget, root);
             StockChmatePosting.target(fragment, stockTarget, body);

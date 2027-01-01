@@ -7,6 +7,7 @@
 package app.mix.patches.reddit.sync.subreddit
 
 import app.mix.patches.reddit.sync.extension.sharedExtensionPatch
+import app.mix.patches.reddit.sync.shared.installOkHttpInterceptor
 import app.mix.patches.reddit.sync.web.webSessionFallbackPatch
 import app.morphe.patcher.patch.patch
 
@@ -16,4 +17,8 @@ import app.morphe.patcher.patch.patch
  */
 internal val subredditPagePatch = patch {
     dependsOn(sharedExtensionPatch, webSessionFallbackPatch)
+
+    execute {
+        installOkHttpInterceptor("Lapp/mix/extension/syncforreddit/subreddit/SubredditPageInterceptor;")
+    }
 }

@@ -1,5 +1,5 @@
 {
-  "version": "44.4.14",
+  "version": "47.1.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -531,6 +531,19 @@
       "options": []
     },
     {
+      "name": "Rambler Bangla Avro & Ridmik Layouts",
+      "description": "Adds four optional Ridmik-style Bangla layouts under Bangla (Bangladesh): Avro (অভ্র, deterministic OmicronLab Avro Phonetic 5 with live composing & smart suggestions), Probhat (প্রভাত), Jatiya (2018) / UniJoy (জাতীয় ২০১৮), and Jatiya (জাতীয়). All stay off by default until enabled in Gboard Languages, and default to Pure Bangla voice typing. Verified on Gboard 18.5.4; newer versions are best-effort and unverified.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.0.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Rambler Bangla Lite Script Policy",
       "description": "Fail-closed, SHA-256 fingerprint-guarded Bengali Unicode script policy for Gboard Rambler / Jetson Lite cleanup. Replaces the unconditional Hinglish/Banglish Romanization override with native-script preservation for bn-BD, bn-IN, and bn-Beng while preserving explicit bn-Latn Romanization. Verified on Gboard 18.5.4.",
       "use": true,
@@ -587,6 +600,19 @@
     {
       "name": "Rambler Custom Instructions",
       "description": "Enables persistent custom style/formatting instructions for Gboard Rambler (credited to nl-morphe-patches) with Per-app custom instructions (named app rules, searchable app picker, and disabled apps) in Gboard Settings -> Voice typing -> Rambler voice typing and Rambler Enhancements. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.0.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Live Themes & Effects",
+      "description": "Adds 40 animated, touch-reactive keyboard themes and modular effects (33 scenes including Koi Under Glass, Aurora, Matrix Rain, Cyber Rain, Jellyfish, Nothing Dot Matrix, Magma, Snowfall, Dune, Walnut, Titanium, Circuit, Porcelain, Sakura Daylight, Matcha Paper & Win98; 8 keycap surfaces including Liquid Lens, Brushed Metal, Retro Bevel & Matte 3D; 14 tap effects; 5 interactive buddies including Neko Cat, Bengal Cub, Tok Spacebar, Shiba Pup & Android Bot) with 13 procedural polyphonic SoundPool packs, 7 VibrationEffect haptic profiles, harmony-aware Surprise Me, and a live interactive preview card inside Patches -> Appearance & Theme. Off by default. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

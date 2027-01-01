@@ -31,13 +31,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -289,8 +290,7 @@ class LocketZoomPickerTest {
         assertSame(wrapped1, wrapped2, "Same raw click lambda must reuse cached wrapper");
         assertSame(wrapped1, LocketZoomPicker.wrapNativeZoomClick(wrapped1, stock));
 
-        Field cacheField = LocketZoomPicker.class.getDeclaredField("CLICK_WRAPPERS");
-        cacheField.setAccessible(true);
+        ReflectField cacheField = Reflect.declaredField(LocketZoomPicker.class, "CLICK_WRAPPERS");
         Map<?, ?> cache = (Map<?, ?>) cacheField.get(null);
         assertTrue(cache.get(rawClick) instanceof WeakReference);
 

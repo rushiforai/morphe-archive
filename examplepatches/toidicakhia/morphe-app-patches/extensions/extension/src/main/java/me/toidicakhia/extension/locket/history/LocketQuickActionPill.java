@@ -34,7 +34,6 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.widget.Toast;
-import java.lang.reflect.Field;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -43,6 +42,8 @@ import me.toidicakhia.extension.locket.camera.LocketCompactPreviewScale;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Native 120fps Jetpack Compose Quick-Action Pills and Filter Empty State rendered directly inside
@@ -497,18 +498,20 @@ public final class LocketQuickActionPill {
             final boolean allowClicks = !isZooming;
 
             LocketHistoryMoment current = resolveCurrentHistoryMoment(ao7Instance);
-            boolean showExport = LocketHistoryAnimationExporter.canExport(current);
-            boolean showMetadata = current != null;
+            boolean showExport =
+                    LocketSettings.PILL_SHOW_EXPORT.get() && LocketHistoryAnimationExporter.canExport(current);
+            boolean showMetadata = LocketSettings.PILL_SHOW_METADATA.get() && current != null;
             boolean isOwn = current == null || current.isOwn || current.authorUid.isEmpty();
             boolean searchBookmarksActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
-            boolean showGhostView =
-                    LocketSettings.GHOST_LOCKETS.isActive() && LocketSettings.GHOST_SHOW_MARK_ICON.get();
+            boolean showShuffle = searchBookmarksActive && LocketSettings.PILL_SHOW_SHUFFLE.get();
+            boolean showGhostView = LocketSettings.GHOST_LOCKETS.isActive()
+                    && LocketSettings.GHOST_SHOW_MARK_ICON.get() && LocketSettings.PILL_SHOW_GHOST_VIEW.get();
 
             int mask = computeVisibleButtons(true, searchBookmarksActive, LocketSettings.PILL_SHOW_BOOKMARK.get(),
                     LocketSettings.PILL_SHOW_SEARCH.get(),
                     LocketSettings.VIP_AUTO_SAVE.isApplied() && !LocketSettings.isPaused(),
                     LocketSettings.PILL_SHOW_VIP.get(), isOwn, showGhostView);
-            if (mask == 0 && !showExport && !showMetadata && !searchBookmarksActive) {
+            if (mask == 0 && !showExport && !showMetadata && !showShuffle) {
                 return;
             }
 
@@ -542,7 +545,7 @@ public final class LocketQuickActionPill {
             boolean showGhost = (mask & MASK_GHOST_VIEW) != 0;
 
             int visibleCount = Integer.bitCount(mask) + (showExport ? 1 : 0) + (showMetadata ? 1 : 0)
-                    + (searchBookmarksActive ? 1 : 0);
+                    + (showShuffle ? 1 : 0);
             float[] offsets = computeButtonCenterOffsetsDp(true, visibleCount);
             float capsuleW = computeCapsuleWidthDp(true, visibleCount);
 
@@ -553,7 +556,7 @@ public final class LocketQuickActionPill {
             final float ghostDx = showGhost ? offsets[slot++] : 0f;
             final float exportDx = showExport ? offsets[slot++] : 0f;
             final float metadataDx = showMetadata ? offsets[slot++] : 0f;
-            final float shuffleDx = searchBookmarksActive ? offsets[slot] : 0f;
+            final float shuffleDx = showShuffle ? offsets[slot] : 0f;
 
             LocketHistoryBridge.FilterState filter = LocketHistoryBridge.getFilter();
             boolean bmMode = searchBookmarksActive && filter != null && filter.bookmarkedOnly;
@@ -716,7 +719,7 @@ public final class LocketQuickActionPill {
             });
 
             LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_SHUFFLE, () -> {
-                if (searchBookmarksActive) {
+                if (showShuffle) {
                     emitIconButton(composer, boxScope, shuffleDx, btnTopDp, HISTORY_BUTTON_TOUCH_DP,
                             LocketStrings.t("locket.random_memory_shuffle"), allowClicks, null, () -> {
                                 if (!isZooming && !resolveIsZooming(ao7Instance)
@@ -1126,31 +1129,13 @@ public final class LocketQuickActionPill {
         return LocketHistoryBridge.getCurrentMoment();
     }
 
-    private static Field findField(Class<?> cls, String name) {
-        try {
-            Field f = cls.getField(name);
-            f.setAccessible(true);
-            return f;
-        } catch (NoSuchFieldException | SecurityException ignored) {
-        }
-        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            try {
-                Field f = cur.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (NoSuchFieldException | SecurityException ignored) {
-            }
-        }
-        return null;
-    }
-
     private static final class CaptureUiAccessor {
-        final Field reviewField; // Lhm2.a (review)
-        final Field busyField; // Lhm2.d (busy)
-        final Field recordingField; // Lhm2.m (recording)
-        final Field videoReviewField; // Lhm2.n (videoReview)
+        final ReflectField reviewField; // Lhm2.a (review)
+        final ReflectField busyField; // Lhm2.d (busy)
+        final ReflectField recordingField; // Lhm2.m (recording)
+        final ReflectField videoReviewField; // Lhm2.n (videoReview)
 
-        private CaptureUiAccessor(Field reviewField, Field busyField, Field recordingField, Field videoReviewField) {
+        private CaptureUiAccessor(ReflectField reviewField, ReflectField busyField, ReflectField recordingField, ReflectField videoReviewField) {
             this.reviewField = reviewField;
             this.busyField = busyField;
             this.recordingField = recordingField;
@@ -1158,10 +1143,10 @@ public final class LocketQuickActionPill {
         }
 
         static CaptureUiAccessor create(Class<?> cls) {
-            Field a = findField(cls, "a");
-            Field d = findField(cls, "d");
-            Field m = findField(cls, "m");
-            Field n = findField(cls, "n");
+            ReflectField a = Reflect.findField(cls, "a");
+            ReflectField d = Reflect.findField(cls, "d");
+            ReflectField m = Reflect.findField(cls, "m");
+            ReflectField n = Reflect.findField(cls, "n");
             return new CaptureUiAccessor(a != null && a.getType() == boolean.class ? a : null,
                     d != null && d.getType() == boolean.class ? d : null,
                     m != null && m.getType() == boolean.class ? m : null,
@@ -1170,20 +1155,20 @@ public final class LocketQuickActionPill {
     }
 
     private static final class Ao7Accessor {
-        final Field activeMomentField; // Lao7.B0 (Lhm7;)
-        final Field zoomFadeField; // Lao7.G0 (Lb60; State<Float>)
-        final Field isZoomingField; // Lao7.h1 (Lsea; MutableState<Boolean>)
+        final ReflectField activeMomentField; // Lao7.B0 (Lhm7;)
+        final ReflectField zoomFadeField; // Lao7.G0 (Lb60; State<Float>)
+        final ReflectField isZoomingField; // Lao7.h1 (Lsea; MutableState<Boolean>)
 
-        private Ao7Accessor(Field activeMomentField, Field zoomFadeField, Field isZoomingField) {
+        private Ao7Accessor(ReflectField activeMomentField, ReflectField zoomFadeField, ReflectField isZoomingField) {
             this.activeMomentField = activeMomentField;
             this.zoomFadeField = zoomFadeField;
             this.isZoomingField = isZoomingField;
         }
 
         static Ao7Accessor create(Class<?> cls) {
-            Field b0 = findField(cls, "B0");
-            Field g0 = findField(cls, "G0");
-            Field h1 = findField(cls, "h1");
+            ReflectField b0 = Reflect.findField(cls, "B0");
+            ReflectField g0 = Reflect.findField(cls, "G0");
+            ReflectField h1 = Reflect.findField(cls, "h1");
             return new Ao7Accessor(b0 != null && !b0.getType().isPrimitive() ? b0 : null,
                     g0 != null && !g0.getType().isPrimitive() ? g0 : null,
                     h1 != null && !h1.getType().isPrimitive() ? h1 : null);

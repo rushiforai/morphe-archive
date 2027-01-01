@@ -38,7 +38,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -47,6 +46,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 @SuppressWarnings("unused")
 public final class LocketFonts {
@@ -286,14 +287,12 @@ public final class LocketFonts {
             return WEIGHT_REGULAR;
         }
         try {
-            Field weightField = resourceFont.getClass().getDeclaredField("b");
-            weightField.setAccessible(true);
+            ReflectField weightField = Reflect.declaredField(resourceFont.getClass(), "b");
             Object weight = weightField.get(resourceFont);
             if (weight == null) {
                 return WEIGHT_REGULAR;
             }
-            Field valueField = weight.getClass().getDeclaredField("a");
-            valueField.setAccessible(true);
+            ReflectField valueField = Reflect.declaredField(weight.getClass(), "a");
             Object value = valueField.get(weight);
             if (value instanceof Number) {
                 // 🐉 fonts-a7ddf0

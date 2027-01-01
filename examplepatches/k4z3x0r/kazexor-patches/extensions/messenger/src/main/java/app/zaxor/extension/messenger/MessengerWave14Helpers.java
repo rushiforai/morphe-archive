@@ -483,7 +483,7 @@ public final class MessengerWave14Helpers {
     /** Detects GmsCore / MicroG availability cleanly without breaking stock Google Play Services devices. */
     public static boolean isMicroGOrGmsCorePresent(Context ctx) {
         if (ctx == null) return false;
-        String[] candidates = new String[]{"app.revanced.android.gms", "org.microg.gms"};
+        String[] candidates = new String[]{"app.morphe.android.gms", "org.microg.gms"};
         for (String pkg : candidates) {
             try {
                 ctx.getPackageManager().getPackageInfo(pkg, 0);

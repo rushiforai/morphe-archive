@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.InterruptedIOException;
-import java.lang.reflect.Field;
 import java.net.ConnectException;
 import java.net.NoRouteToHostException;
 import java.net.SocketException;
@@ -51,6 +50,9 @@ import me.toidicakhia.extension.tdtu.m3e.screens.M3eNoticesScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScheduleGridRenderer;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScreenKit;
 import me.toidicakhia.extension.tdtu.ui.TdtuExtraDialog;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.TestReflect;
 
 class TdtuM3eLogicTest {
 
@@ -75,8 +77,7 @@ class TdtuM3eLogicTest {
      * Let it finish before the reset, or the next test inherits those preferences.
      */
     private static void drainApiWorkers() throws Exception {
-        Field field = TdtuM3eApiClient.class.getDeclaredField("executor");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(TdtuM3eApiClient.class, "executor");
         java.util.concurrent.ThreadPoolExecutor workers =
                 (java.util.concurrent.ThreadPoolExecutor) field.get(TdtuM3eApiClient.getInstance());
         int size = workers.getCorePoolSize();
@@ -648,8 +649,7 @@ class TdtuM3eLogicTest {
 
     @Test
     void sessionUsernameKeysIncludeFlutterMssvAndAccountSwitchClearsStaleIdentity() throws Exception {
-        Field usernameKeysField = TdtuM3eSession.class.getDeclaredField("USERNAME_KEYS");
-        usernameKeysField.setAccessible(true);
+        ReflectField usernameKeysField = Reflect.declaredField(TdtuM3eSession.class, "USERNAME_KEYS");
         String[] usernameKeys = (String[]) usernameKeysField.get(null);
         assertNotNull(usernameKeys);
         List<String> keys = Arrays.asList(usernameKeys);
@@ -957,12 +957,7 @@ class TdtuM3eLogicTest {
             android.content.SharedPreferences flutterPrefs,
             android.content.SharedPreferences patchPrefs
     ) throws Exception {
-        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
-        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
-        theUnsafe.setAccessible(true);
-        Object unsafe = theUnsafe.get(null);
-        java.lang.reflect.Method allocateInstance = unsafeClass.getMethod("allocateInstance", Class.class);
-        StubPrefsContext ctx = (StubPrefsContext) allocateInstance.invoke(unsafe, StubPrefsContext.class);
+        StubPrefsContext ctx = TestReflect.allocateInstance(StubPrefsContext.class);
         ctx.flutterPrefs = flutterPrefs;
         ctx.patchPrefs = patchPrefs;
         return ctx;
@@ -1172,8 +1167,7 @@ class TdtuM3eLogicTest {
         TdtuM3eSession.init(context);
 
         TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
-        Field field = TdtuM3eApiClient.class.getDeclaredField("executor");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(TdtuM3eApiClient.class, "executor");
         java.util.concurrent.ThreadPoolExecutor executor =
                 (java.util.concurrent.ThreadPoolExecutor) field.get(api);
         java.util.concurrent.CountDownLatch started =
@@ -1574,10 +1568,8 @@ class TdtuM3eLogicTest {
         };
         assertEquals(48, keys.length);
 
-        Field viField = TdtuM3eStrings.class.getDeclaredField("VI");
-        Field enField = TdtuM3eStrings.class.getDeclaredField("EN");
-        viField.setAccessible(true);
-        enField.setAccessible(true);
+        ReflectField viField = Reflect.declaredField(TdtuM3eStrings.class, "VI");
+        ReflectField enField = Reflect.declaredField(TdtuM3eStrings.class, "EN");
         Map<String, String> viMap = (Map<String, String>) viField.get(null);
         Map<String, String> enMap = (Map<String, String>) enField.get(null);
 
@@ -2011,13 +2003,12 @@ class TdtuM3eLogicTest {
                     .putString("flutter.token", "primary-tok")
                     .putString("flutter.Token", "secondary-tok")
                     .apply();
-            java.lang.reflect.Field appCtxField = TdtuM3eSession.class.getDeclaredField("appContext");
-            appCtxField.setAccessible(true);
+            ReflectField appCtxField = Reflect.declaredField(TdtuM3eSession.class, "appContext");
             appCtxField.set(null, fakeContext);
             TdtuM3eSession.onExternalAuthKeyChanged("flutter.Token", "");
             assertTrue(TdtuM3eSession.isLoggedInFast());
             assertEquals("primary-tok", TdtuM3eSession.getToken());
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             throw new AssertionError(e);
         } finally {
             TdtuM3eSession.resetForTest();

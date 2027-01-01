@@ -138,19 +138,48 @@ public final class ScreenTweaks {
                 EXPANDED.add(buttons);
                 animateHeaderTransition(buttons);
                 syncHeader(buttons, true, seconds);
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    EXPANDED.remove(buttons);
-                    // Turned off meanwhile: the ⋮ is gone and there is nothing to fold back.
-                    if (added.getParent() == buttons) {
-                        animateHeaderTransition(buttons);
-                        syncHeader(buttons, true, seconds);
-                    }
-                }, seconds * 1000L);
+                scheduleAutoCollapse(buttons, added, seconds);
             });
             buttons.addView(added);
         }
         int wanted = folded && hasHidden ? View.VISIBLE : View.GONE;
         if (more.getVisibility() != wanted) more.setVisibility(wanted);
+    }
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final java.util.WeakHashMap<ViewGroup, Runnable> PENDING_COLLAPSE = new java.util.WeakHashMap<>();
+    private static final java.util.Set<ViewGroup> FOCUS_WATCHED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    private static void scheduleAutoCollapse(ViewGroup buttons, View moreBtn, int seconds) {
+        Runnable prev = PENDING_COLLAPSE.remove(buttons);
+        if (prev != null) MAIN_HANDLER.removeCallbacks(prev);
+
+        if (FOCUS_WATCHED.add(buttons)) {
+            buttons.getViewTreeObserver().addOnWindowFocusChangeListener(hasFocus -> {
+                if (hasFocus && !EXPANDED.contains(buttons) && moreBtn.getParent() == buttons
+                        && ZaxorPrefs.bool(buttons.getContext(), ZaxorPrefs.COLLAPSE_CHAT_HEADER, false)) {
+                    MAIN_HANDLER.post(() -> {
+                        if (moreBtn.getParent() == buttons && !EXPANDED.contains(buttons)) {
+                            animateHeaderTransition(buttons);
+                            syncHeader(buttons, true, seconds);
+                            buttons.requestLayout();
+                        }
+                    });
+                }
+            });
+        }
+
+        Runnable task = () -> {
+            PENDING_COLLAPSE.remove(buttons);
+            EXPANDED.remove(buttons);
+            if (moreBtn.getParent() == buttons) {
+                animateHeaderTransition(buttons);
+                syncHeader(buttons, true, seconds);
+                buttons.requestLayout();
+            }
+        };
+        PENDING_COLLAPSE.put(buttons, task);
+        MAIN_HANDLER.postDelayed(task, Math.max(1, seconds) * 1000L);
     }
 
     /** Smoothly animates header button expand/collapse without touching regular layout passes. */

@@ -33,6 +33,7 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -107,6 +108,20 @@ public class LiquidGlassView extends FrameLayout {
     private boolean pressed;
     private ValueAnimator pressAnimator;
 
+    /** Shapes inside the view instead of the view's own rounded rect; see {@link #setShapes}. */
+    private boolean shaped;
+    private final RectF first = new RectF();
+    private final RectF second = new RectF();
+    private float firstRadius;
+    private float secondRadius;
+    private float blend;
+    private float neckX;
+    private float neckHalfWidth;
+    private float neckTaper;
+    private final float[] sweep = new float[8];
+    private float specularBoost;
+    private final Path secondPath = new Path();
+
     private GlassLensRenderer lensRenderer;
     private HardwareBackdropBlur hardwareBlur;
     private final GlassLensRenderer.LensParams lensParams = new GlassLensRenderer.LensParams();
@@ -146,6 +161,10 @@ public class LiquidGlassView extends FrameLayout {
         setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
+                if (shaped) {
+                    shapedOutline(outline);
+                    return;
+                }
                 outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), effectiveRadius());
             }
         });
@@ -167,6 +186,73 @@ public class LiquidGlassView extends FrameLayout {
         updateClipPath();
         invalidateOutline();
         invalidate();
+    }
+
+    /**
+     * Draws the glass as one or two rounded rects inside the view, in its coordinates, instead of the view's own
+     * shape; {@code other} may be null. Clip, shadow outline and hairline follow them.
+     */
+    public void setShapes(RectF one, float oneRadius, RectF other, float otherRadius) {
+        float nextOtherRadius = other == null ? 0f : otherRadius;
+        if (shaped && first.equals(one) && firstRadius == oneRadius && secondRadius == nextOtherRadius
+                && (other == null ? second.isEmpty() : second.equals(other))) {
+            return;
+        }
+        if (!shaped) {
+            shaped = true;
+            // Only a rect or round rect outline can clip.
+            setClipToOutline(false);
+        }
+        first.set(one);
+        firstRadius = oneRadius;
+        if (other == null) second.setEmpty();
+        else second.set(other);
+        secondRadius = nextOtherRadius;
+        updateClipPath();
+        invalidateOutline();
+        invalidate();
+    }
+
+    /**
+     * API 33+: the two shapes melt into each other where closer than {@code k}; {@code taper} (0..1) takes that part
+     * of it away from {@code centerX} outwards over {@code halfWidth}, which pinches the neck.
+     */
+    public void setNeck(float k, float centerX, float halfWidth, float taper) {
+        if (blend == k && neckX == centerX && neckHalfWidth == halfWidth && neckTaper == taper) return;
+        blend = k;
+        neckX = centerX;
+        neckHalfWidth = halfWidth;
+        neckTaper = taper;
+        invalidate();
+    }
+
+    /**
+     * API 33+: a white band from ({@code ax}, {@code ay}) to ({@code bx}, {@code by}), strongest half way, on the rows
+     * {@code top..bottom}: {@code fill} over the glass and {@code edge} more along its rim. All zero for none.
+     */
+    public void setSweep(float ax, float ay, float bx, float by, float top, float bottom, float fill, float edge) {
+        float[] next = { ax, ay, bx, by, top, bottom, fill, edge };
+        if (java.util.Arrays.equals(next, sweep)) return;
+        System.arraycopy(next, 0, sweep, 0, next.length);
+        invalidate();
+    }
+
+    /** Extra rim light on top of {@link #setSpecular}, 0 for none. */
+    public void setSpecularBoost(float boost) {
+        if (specularBoost == boost) return;
+        specularBoost = boost;
+        invalidate();
+    }
+
+    private void shapedOutline(Outline outline) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !second.isEmpty()) {
+            outline.setPath(clipPath);
+            return;
+        }
+        // Before API 30 an outline path has to be convex: the first shape alone casts the shadow.
+        Rect bounds = new Rect();
+        first.roundOut(bounds);
+        outline.setRoundRect(bounds, Math.min(firstRadius, Math.min(first.width(), first.height()) / 2f));
     }
 
     /** Redraws whenever the window draws, so content moving under the glass is followed. */
@@ -250,6 +336,12 @@ public class LiquidGlassView extends FrameLayout {
         invalidate();
     }
 
+    /** The edge stroke alone, see {@link #setTints}. */
+    public void setHairlineColor(int color) {
+        hairlineColor = color;
+        invalidate();
+    }
+
     /**
      * Colour painted under the backdrop before it is captured. Without it, transparent parts of the
      * source (the window background shows through there on screen) are sampled as black.
@@ -305,6 +397,15 @@ public class LiquidGlassView extends FrameLayout {
 
     private void updateClipPath() {
         clipPath.reset();
+        if (shaped) {
+            clipPath.addRoundRect(first, firstRadius, firstRadius, Path.Direction.CW);
+            if (!second.isEmpty()) {
+                secondPath.reset();
+                secondPath.addRoundRect(second, secondRadius, secondRadius, Path.Direction.CW);
+                clipPath.op(secondPath, Path.Op.UNION);
+            }
+            return;
+        }
         if (getWidth() <= 0 || getHeight() <= 0) return;
         rect.set(0f, 0f, getWidth(), getHeight());
         float radius = effectiveRadius();
@@ -340,7 +441,8 @@ public class LiquidGlassView extends FrameLayout {
         super.onDraw(canvas);
         if (getWidth() <= 0 || getHeight() <= 0) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && tryDrawLens(canvas)) {
-            if (lensHairline) drawHairline(canvas);
+            // Shaped glass has its hairline in the shader, which follows the neck.
+            if (lensHairline && !shaped) drawHairline(canvas);
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && tryDrawBlur(canvas)) {
@@ -360,11 +462,11 @@ public class LiquidGlassView extends FrameLayout {
     private boolean tryDrawLens(Canvas canvas) {
         if (lensRenderer == null) lensRenderer = new GlassLensRenderer();
         if (!lensRenderer.isAvailable()) return false;
-        float w = getWidth();
-        float h = getHeight();
+        float w = shaped ? first.width() : getWidth();
+        float h = shaped ? first.height() : getHeight();
         float halfW = Math.max(1f, w / 2f);
         float halfH = Math.max(1f, h / 2f);
-        float radius = Math.max(0f, Math.min(cornerRadius, Math.min(halfW, halfH)));
+        float radius = Math.max(0f, Math.min(shaped ? firstRadius : cornerRadius, Math.min(halfW, halfH)));
 
         // Size-adaptive clamp of bevel, refraction and rim band (the defaults suit large panels).
         float minDim = 2f * Math.min(halfW, halfH);
@@ -373,8 +475,8 @@ public class LiquidGlassView extends FrameLayout {
 
         GlassLensRenderer.LensParams p = lensParams;
         p.blurRadius = quantize(blurRadius, 2f);
-        p.shapeCX = w / 2f;
-        p.shapeCY = h / 2f;
+        p.shapeCX = shaped ? first.centerX() : w / 2f;
+        p.shapeCY = shaped ? first.centerY() : h / 2f;
         p.shapeHW = halfW;
         p.shapeHH = halfH;
         p.radiusTL = radius;
@@ -394,7 +496,25 @@ public class LiquidGlassView extends FrameLayout {
         p.dispersion = dispersion;
         p.lightX = LIGHT_X;
         p.lightY = LIGHT_Y;
-        p.spec = specStrength;
+        p.spec = specStrength * (1f + specularBoost);
+        p.secondCX = second.centerX();
+        p.secondCY = second.centerY();
+        p.secondHW = second.width() / 2f;
+        p.secondHH = second.height() / 2f;
+        p.secondRadius = secondRadius;
+        p.blend = blend;
+        p.neckX = neckX;
+        p.neckHalfWidth = neckHalfWidth;
+        p.neckTaper = neckTaper;
+        p.sweepAX = sweep[0];
+        p.sweepAY = sweep[1];
+        p.sweepBX = sweep[2];
+        p.sweepBY = sweep[3];
+        p.sweepTop = sweep[4];
+        p.sweepBottom = sweep[5];
+        p.sweepFill = sweep[6];
+        p.sweepEdge = sweep[7];
+        p.edge = shaped && lensHairline ? hairlineColor : 0;
         p.tint = glassTint;
         p.saturation = saturation;
         float press = quantize(pressDepth, 100f);
@@ -425,6 +545,11 @@ public class LiquidGlassView extends FrameLayout {
 
     private void drawHairline(Canvas canvas) {
         if (Color.alpha(hairlineColor) == 0) return;
+        if (shaped) {
+            hairlinePaint.setColor(hairlineColor);
+            canvas.drawPath(clipPath, hairlinePaint);
+            return;
+        }
         float inset = hairlinePaint.getStrokeWidth() / 2f;
         rect.set(inset, inset, getWidth() - inset, getHeight() - inset);
         float radius = Math.max(0f, effectiveRadius() - inset);

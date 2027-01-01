@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.51.0",
+  "version": "1.52.0",
   "patches": [
     {
       "name": "Bypass PairIP checks",
@@ -376,6 +376,40 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Disables banner and interstitial ads. Banners are never created or loaded, interstitials are never shown (the post-ad action still runs), and the pre-ad confirmation dialog is suppressed. The rewarded ad that grants AI credits is left untouched because it is server-verified.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mc.xiaomi1",
+          "name": "Notify for Xiaomi",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#26A599",
+          "signatures": [
+            "f4403a4ac1a6f2c9e6af4ddcc416bda3e768bc66b6564f0888d52326aaffd5c4",
+            "a050d8fd35b16ec1d893c3b90153a4dd87e574fd02d365f7528f1ff1d956c278"
+          ],
+          "targets": [
+            {
+              "version": "25.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 2504,
+                "ARMEABI_V7A": 2504,
+                "X86_64": 2504,
+                "X86": 2504
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2018,6 +2052,40 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks PRO/EXT features by returning licensed states from the app's license-module entry points (EXT and PRO modules return their valid state bytes; blocked-only modules return a sentinel that never matches the blocked state). This bypasses the modules' signing-certificate checks, which would otherwise lock every gate on a re-signed build. Play Billing purchases are not forged: billing and server-side entitlements (e.g. watchface upload) remain subject to the vendor server.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mc.xiaomi1",
+          "name": "Notify for Xiaomi",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#26A599",
+          "signatures": [
+            "f4403a4ac1a6f2c9e6af4ddcc416bda3e768bc66b6564f0888d52326aaffd5c4",
+            "a050d8fd35b16ec1d893c3b90153a4dd87e574fd02d365f7528f1ff1d956c278"
+          ],
+          "targets": [
+            {
+              "version": "25.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 2504,
+                "ARMEABI_V7A": 2504,
+                "X86_64": 2504,
+                "X86": 2504
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]

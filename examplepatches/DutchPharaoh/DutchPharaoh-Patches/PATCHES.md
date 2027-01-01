@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.2.2** (`main`) · **16 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.4.0** (`main`) · **18 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -12,9 +12,11 @@
 |---|---|
 | **Audio with a locked phone** | Starts the car audio (audio through Gearslip) when the phone is still locked as it is connected. Gearslip shows itself over the lock screen only for the moment it asks Android for the audio, then steps aside to the lock screen again. |
 | **Directions on the car's dashboard** | Shows the directions on the car's dashboard (instrument cluster), as Android Auto does: claims the car's navigation focus while an app navigates, and also sends the turns and distances in the newer messages (0x8006/0x8007) that cars on protocol 1.6 and later read. |
+| **Fixed colors** | Keeps Gearslip in its own blue colours, on the phone and the car screen, whatever palette the phone's wallpaper or style setting gives Material You. |
 | **Keep music player entries** | Shows only the music player when an app also provides a car Settings service, including YT Music Morphe. |
 | **Lanes image** | Shows the lanes image a navigation app sends, as Android Auto does, instead of Gearslip's own drawing of the lane list. Waze sends a single placeholder lane (a right arrow) in that list, and the real lanes only in the image. |
 | **Nav bar pin limit** | Lets you pin more apps to the car's nav bar. Gearslip allows 3.<br><sub>Options: Pinned apps</sub> |
+| **No autoplay from the car** | Some cars, such as the 2023 Hyundai Kona, press Play themselves shortly after connecting, even with the car's own resume option off. This ignores the car's Play key for the first 30 seconds of a connection, until you touch the screen. Play/pause on the steering wheel keeps working. |
 | **No route auto-start** | Removes the 5-second countdown on the Go button of a route preview (alternative routes in Waze), so the route only starts when you tap Go, as in Android Auto. |
 | **Notifications button** | Adds a bell to the car's nav bar, left of the clock, that opens a screen with only the phone's notifications and lights up when a new one comes in. The dashboard stays as it is. |
 | **Quiet chats** | Chats whose messages don't pop up on the car screen. They still go to the notifications list (and the bell). Fill in the chat names, such as a WhatsApp group's name, separated by commas.<br><sub>Options: Chats</sub> |

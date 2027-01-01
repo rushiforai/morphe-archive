@@ -182,7 +182,7 @@ public final class WarpSniSettings {
                 TypedValue.COMPLEX_UNIT_DIP, value, activity.getResources().getDisplayMetrics()));
     }
 
-    private static void showDialog(Activity activity, TextView valueView) {
+    static void showDialog(Activity activity, TextView valueView) {
         if (activity.isFinishing()) {
             return;
         }

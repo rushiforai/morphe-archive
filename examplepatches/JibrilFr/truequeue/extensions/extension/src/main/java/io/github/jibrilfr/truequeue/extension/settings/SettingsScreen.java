@@ -41,6 +41,8 @@ public final class SettingsScreen {
                 addLifetime(screen);
             }
             if (hasSwipeToQueue()) addSwitch(screen, Feature.SWIPE_TO_QUEUE, "swipe_to_queue");
+            if (hasSearchButton()) addSwitch(screen, Feature.PLAYLIST_SEARCH_BUTTON, "playlist_search_button");
+            if (hasSearchKeyboard()) addSwitch(screen, Feature.KEEP_SEARCH_KEYBOARD, "keep_search_keyboard");
             main.addPreference(screen);
         } catch (Exception ex) {
             Log.error("add failed", ex);
@@ -110,6 +112,16 @@ public final class SettingsScreen {
 
     /** The patch changes the value if it is applied. */
     private static boolean hasSwipeToQueue() {
+        return false;
+    }
+
+    /** The patch changes the value if it is applied. */
+    private static boolean hasSearchButton() {
+        return false;
+    }
+
+    /** The patch changes the value if it is applied. */
+    private static boolean hasSearchKeyboard() {
         return false;
     }
 }

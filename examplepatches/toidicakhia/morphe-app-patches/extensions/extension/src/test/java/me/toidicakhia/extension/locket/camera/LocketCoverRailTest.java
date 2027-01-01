@@ -29,9 +29,6 @@ import android.app.Dialog;
 import android.view.View;
 import android.view.Window;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,6 +47,10 @@ import me.toidicakhia.extension.locket.lock.LocketBiometricLock;
 import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.TestReflect;
 import org.junit.jupiter.api.Test;
 
 class LocketCoverRailTest {
@@ -75,12 +76,7 @@ class LocketCoverRailTest {
     }
 
     private static StubActivity allocateStubActivity(boolean finishing, boolean destroyed) throws Exception {
-        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
-        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
-        theUnsafe.setAccessible(true);
-        Object unsafe = theUnsafe.get(null);
-        Method allocateInstance = unsafeClass.getMethod("allocateInstance", Class.class);
-        StubActivity activity = (StubActivity) allocateInstance.invoke(unsafe, StubActivity.class);
+        StubActivity activity = TestReflect.allocateInstance(StubActivity.class);
         activity.finishing = finishing;
         activity.destroyed = destroyed;
         return activity;
@@ -100,8 +96,8 @@ class LocketCoverRailTest {
         if (!name.startsWith("me.toidicakhia.extension.")) {
             return false;
         }
-        for (Field field : type.getDeclaredFields()) {
-            if (Modifier.isStatic(field.getModifiers())) {
+        for (ReflectField field : Reflect.declaredFields(type)) {
+            if (field.isStatic()) {
                 continue;
             }
             if (holdsActivityOrView(field.getType(), visited)) {
@@ -196,12 +192,12 @@ class LocketCoverRailTest {
                 LocketHideFromRecents.class,
                 LocketBiometricLock.class,
                 LocketExtraDialog.class,
-                Class.forName("me.toidicakhia.extension.locket.extra.LocketConfigEditorDialog"),
-                Class.forName("me.toidicakhia.extension.locket.extra.LocketToolsDialogs")
+                Reflect.loadClass("me.toidicakhia.extension.locket.extra.LocketConfigEditorDialog"),
+                Reflect.loadClass("me.toidicakhia.extension.locket.extra.LocketToolsDialogs")
         };
         for (Class<?> overlayClass : overlayClasses) {
-            for (Field field : overlayClass.getDeclaredFields()) {
-                if (!Modifier.isStatic(field.getModifiers())) {
+            for (ReflectField field : Reflect.declaredFields(overlayClass)) {
+                if (!field.isStatic()) {
                     continue;
                 }
                 assertFalse(
@@ -360,8 +356,7 @@ class LocketCoverRailTest {
     @Test
     void recordVideoHandlesImmutableGateMapAndBoxedLongDurations() throws Exception {
         boolean prevApplied = LocketSettings.isApplied("recordVideo");
-        Field prefsField = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        prefsField.setAccessible(true);
+        ReflectField prefsField = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         Object prevPrefs = prefsField.get(null);
         try {
             prefsField.set(null, null);
@@ -406,21 +401,14 @@ class LocketCoverRailTest {
     @Test
     void invokeShutterToggleStartReturnsFalseWithoutLockingWhenCallbackMissingOrFails()
             throws Exception {
-        Field triggerField = LocketCoverRail.class.getDeclaredField("shutterTrigger");
-        Field pickBField = LocketCoverRail.class.getDeclaredField("pickFunctionB");
-        Field videoWantedField = LocketCoverRail.class.getDeclaredField("videoWanted");
-        Field railRecordingField = LocketCoverRail.class.getDeclaredField("railRecording");
-        Field activityRefField = LocketCoverRail.class.getDeclaredField("pickerActivityRef");
-        Field cameraStateField = LocketCoverRail.class.getDeclaredField("cameraState");
-        triggerField.setAccessible(true);
-        pickBField.setAccessible(true);
-        videoWantedField.setAccessible(true);
-        railRecordingField.setAccessible(true);
-        activityRefField.setAccessible(true);
-        cameraStateField.setAccessible(true);
+        ReflectField triggerField = Reflect.declaredField(LocketCoverRail.class, "shutterTrigger");
+        ReflectField pickBField = Reflect.declaredField(LocketCoverRail.class, "pickFunctionB");
+        ReflectField videoWantedField = Reflect.declaredField(LocketCoverRail.class, "videoWanted");
+        ReflectField railRecordingField = Reflect.declaredField(LocketCoverRail.class, "railRecording");
+        ReflectField activityRefField = Reflect.declaredField(LocketCoverRail.class, "pickerActivityRef");
+        ReflectField cameraStateField = Reflect.declaredField(LocketCoverRail.class, "cameraState");
 
-        Method toggleStart = LocketCoverRail.class.getDeclaredMethod("invokeShutterToggleStart");
-        toggleStart.setAccessible(true);
+        ReflectMethod toggleStart = Reflect.declaredMethod(LocketCoverRail.class, "invokeShutterToggleStart");
 
         Object prevTrigger = triggerField.get(null);
         Object prevPickB = pickBField.get(null);

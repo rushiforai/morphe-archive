@@ -1,3 +1,78 @@
+## [1.7.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.6.0...v1.7.0) (2026-12-31)
+
+### ✨ New Features
+
+* **Laftel - Auto brightness switch:** 실시간 방송과 같이보기 전체 화면에도 자동 밝기 스위치 표시 ([0fd1364](https://github.com/hanabi-flex/laftel-patches/commit/0fd136461427a99b7244e2c8c7dba1de7be4011b))
+* **Laftel - Full screen chat:** 채팅 접기와 닫은 뒤 다시 여는 둥근 버튼 추가 ([d9e86d3](https://github.com/hanabi-flex/laftel-patches/commit/d9e86d3790f7b5c17d02809236b44c277e67bb1a))
+* **Laftel - Library tab:** 보관함 탭에서 시청 기록, 보고싶다, 다운로드를 바꿔 볼 수 있도록 개선 ([7bd2d9d](https://github.com/hanabi-flex/laftel-patches/commit/7bd2d9d0f36a43ff4b27ab011271c7af12833fe3))
+* **Laftel - Patch settings:** 앱을 시작할 때 새 정식 버전과 공지를 알려 주는 창 추가 ([b05f0b2](https://github.com/hanabi-flex/laftel-patches/commit/b05f0b203d855a34eb6df8709b1add2a0da9c652))
+* **Laftel - Playback bookmarks:** 일정 시간 입력이 없으면 북마크 버튼을 투명하게 표시 ([b409fd7](https://github.com/hanabi-flex/laftel-patches/commit/b409fd77852223dbea90db2676754439afa745f1))
+* **Laftel - Quality and speed buttons:** 실시간 방송 전체 화면에 화질 버튼 추가 ([b2c4ade](https://github.com/hanabi-flex/laftel-patches/commit/b2c4adec9574e54ad7a57ce67e8bf3ebd87999a5))
+* **Laftel - Title clipboard:** 댓글 도구 창 접기와 닫은 뒤 다시 여는 둥근 버튼 추가 ([9e7ec8c](https://github.com/hanabi-flex/laftel-patches/commit/9e7ec8c36349cd1ffb087a02fe6e99125c0a8d1d))
+* **Laftel - Title clipboard:** 댓글 시간 도구와 창을 하나로 합치고 JSON 가져오기·내보내기 추가 ([1a7afd3](https://github.com/hanabi-flex/laftel-patches/commit/1a7afd3a0bfda0ab811fbcf84b7f2483efd64fed))
+* **Laftel - Title clipboard:** 작품명을 모아 두고 댓글과 신작톡에 바로 넣는 작품명 클립보드 추가 ([883e5d4](https://github.com/hanabi-flex/laftel-patches/commit/883e5d4dd9d18b6e7854360b970e6bc9f791f249))
+* **Laftel:** 라이트 모드에서 댓글 도구 창과 업데이트·공지 팝업을 밝은 배경으로 표시 ([68cd2ea](https://github.com/hanabi-flex/laftel-patches/commit/68cd2eacf469dd284515592974852397be996772))
+
+### 🐛 Bug Fixes
+
+* **Laftel - Title clipboard:** 접어 둔 댓글 도구 창이 열릴 때 잠깐 펼쳐져 보이던 문제 수정 ([38d63e3](https://github.com/hanabi-flex/laftel-patches/commit/38d63e3d2cb88de2b2b529e7309e2a5526d5803b))
+
+## [1.7.0-dev.9](https://github.com/hanabi-flex/laftel-patches/compare/v1.7.0-dev.8...v1.7.0-dev.9) (2026-12-31)
+
+### ✨ New Features
+
+* **Laftel:** 라이트 모드에서 댓글 도구 창과 업데이트·공지 팝업을 밝은 배경으로 표시 ([68cd2ea](https://github.com/hanabi-flex/laftel-patches/commit/68cd2eacf469dd284515592974852397be996772))
+
+## [1.7.0-dev.8](https://github.com/hanabi-flex/laftel-patches/compare/v1.7.0-dev.7...v1.7.0-dev.8) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Laftel - Title clipboard:** 접어 둔 댓글 도구 창이 열릴 때 잠깐 펼쳐져 보이던 문제 수정 ([38d63e3](https://github.com/hanabi-flex/laftel-patches/commit/38d63e3d2cb88de2b2b529e7309e2a5526d5803b))
+
+## [1.7.0-dev.7](https://github.com/hanabi-flex/laftel-patches/compare/v1.7.0-dev.6...v1.7.0-dev.7) (2026-12-31)
+
+### ✨ New Features
+
+* **Laftel - Full screen chat:** 채팅 접기와 닫은 뒤 다시 여는 둥근 버튼 추가 ([d9e86d3](https://github.com/hanabi-flex/laftel-patches/commit/d9e86d3790f7b5c17d02809236b44c277e67bb1a))
+* **Laftel - Patch settings:** 앱을 시작할 때 새 정식 버전과 공지를 알려 주는 창 추가 ([b05f0b2](https://github.com/hanabi-flex/laftel-patches/commit/b05f0b203d855a34eb6df8709b1add2a0da9c652))
+* **Laftel - Title clipboard:** 댓글 도구 창 접기와 닫은 뒤 다시 여는 둥근 버튼 추가 ([9e7ec8c](https://github.com/hanabi-flex/laftel-patches/commit/9e7ec8c36349cd1ffb087a02fe6e99125c0a8d1d))
+
+## [1.7.0-dev.6](https://github.com/hanabi-flex/laftel-patches/compare/v1.7.0-dev.5...v1.7.0-dev.6) (2026-12-31)
+
+### ✨ New Features
+
+* **Laftel - Title clipboard:** 댓글 시간 도구와 창을 하나로 합치고 JSON 가져오기·내보내기 추가 ([1a7afd3](https://github.com/hanabi-flex/laftel-patches/commit/1a7afd3a0bfda0ab811fbcf84b7f2483efd64fed))
+
+## [1.7.0-dev.5](https://github.com/hanabi-flex/laftel-patches/compare/v1.7.0-dev.4...v1.7.0-dev.5) (2026-12-31)
+
+### ✨ New Features
+
+* **Laftel - Title clipboard:** 작품명을 모아 두고 댓글과 신작톡에 바로 넣는 작품명 클립보드 추가 ([883e5d4](https://github.com/hanabi-flex/laftel-patches/commit/883e5d4dd9d18b6e7854360b970e6bc9f791f249))
+
+## [1.7.0-dev.4](https://github.com/hanabi-flex/laftel-patches/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-30)
+
+### ✨ New Features
+
+* **Laftel - Library tab:** 보관함 탭에서 시청 기록, 보고싶다, 다운로드를 바꿔 볼 수 있도록 개선 ([7bd2d9d](https://github.com/hanabi-flex/laftel-patches/commit/7bd2d9d0f36a43ff4b27ab011271c7af12833fe3))
+
+## [1.7.0-dev.3](https://github.com/hanabi-flex/laftel-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-30)
+
+### ✨ New Features
+
+* **Laftel - Playback bookmarks:** 일정 시간 입력이 없으면 북마크 버튼을 투명하게 표시 ([b409fd7](https://github.com/hanabi-flex/laftel-patches/commit/b409fd77852223dbea90db2676754439afa745f1))
+
+## [1.7.0-dev.2](https://github.com/hanabi-flex/laftel-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-30)
+
+### ✨ New Features
+
+* **Laftel - Quality and speed buttons:** 실시간 방송 전체 화면에 화질 버튼 추가 ([b2c4ade](https://github.com/hanabi-flex/laftel-patches/commit/b2c4adec9574e54ad7a57ce67e8bf3ebd87999a5))
+
+## [1.7.0-dev.1](https://github.com/hanabi-flex/laftel-patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-30)
+
+### ✨ New Features
+
+* **Laftel - Auto brightness switch:** 실시간 방송과 같이보기 전체 화면에도 자동 밝기 스위치 표시 ([0fd1364](https://github.com/hanabi-flex/laftel-patches/commit/0fd136461427a99b7244e2c8c7dba1de7be4011b))
+
 ## [1.6.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.5.0...v1.6.0) (2026-12-27)
 
 ### ✨ New Features

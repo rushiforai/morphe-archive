@@ -379,13 +379,18 @@ public final class ZBoardRamblerOverlay {
                 host.addView(overlay);
             }
 
-            // Pill container height: strictly 36dp..40dp with 10dp horizontal inset inside the strip
-            int insetH = Math.round(10f * d);
-            int targetW = Math.max(1, strip.getWidth() - insetH * 2);
+            // Horizontally centered floating pill: equal 16dp margins relative to host (actual screen/panel width)
+            int marginH = Math.round(16f * d);
+            int hostW = host.getWidth() > 0 ? host.getWidth() : strip.getWidth();
+            int targetW = Math.max(1, hostW - marginH * 2);
             int minPillH = Math.round(36f * d);
             int maxPillH = Math.round(40f * d);
             int targetH = Math.max(minPillH, Math.min(maxPillH, strip.getHeight() - Math.round(4f * d)));
-            int insetTop = Math.max(0, (strip.getHeight() - targetH) / 2);
+            // Keep clean visual gap above the keyboard number row (no overlap)
+            int bottomGapPx = Math.round(4f * d);
+            int insetTop = Math.max(0, Math.min(
+                    strip.getHeight() - targetH,
+                    (strip.getHeight() - targetH - bottomGapPx) / 2 + Math.round(1f * d)));
             applyTheme(overlay, beacon, status, closeBtn, wave, palette, targetH, d);
 
             // Clip the entire capsule cleanly to its rounded corners so glow never bleeds outside
@@ -406,13 +411,34 @@ public final class ZBoardRamblerOverlay {
             overlay.setClipToPadding(true);
 
             ViewGroup.LayoutParams lp = overlay.getLayoutParams();
-            if (lp == null) {
-                lp = new FrameLayout.LayoutParams(targetW, targetH, Gravity.TOP | Gravity.LEFT);
+            if (host instanceof FrameLayout) {
+                FrameLayout.LayoutParams flp = (lp instanceof FrameLayout.LayoutParams existingFlp)
+                        ? existingFlp
+                        : new FrameLayout.LayoutParams(targetW, targetH, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                flp.width = targetW;
+                flp.height = targetH;
+                flp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+                flp.leftMargin = marginH;
+                flp.rightMargin = marginH;
+                overlay.setLayoutParams(flp);
+            } else if (host instanceof android.widget.RelativeLayout) {
+                android.widget.RelativeLayout.LayoutParams rlp = (lp instanceof android.widget.RelativeLayout.LayoutParams existingRlp)
+                        ? existingRlp
+                        : new android.widget.RelativeLayout.LayoutParams(targetW, targetH);
+                rlp.width = targetW;
+                rlp.height = targetH;
+                rlp.addRule(android.widget.RelativeLayout.CENTER_HORIZONTAL);
+                rlp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_TOP);
+                rlp.leftMargin = marginH;
+                rlp.rightMargin = marginH;
+                overlay.setLayoutParams(rlp);
+            } else if (lp == null) {
+                overlay.setLayoutParams(new ViewGroup.LayoutParams(targetW, targetH));
             } else {
                 lp.width = targetW;
                 lp.height = targetH;
+                overlay.setLayoutParams(lp);
             }
-            overlay.setLayoutParams(lp);
             overlay.setElevation(28f * d);
             overlay.setTranslationZ(28f * d);
 
@@ -435,7 +461,7 @@ public final class ZBoardRamblerOverlay {
             overlay.animate().cancel();
             overlay.setVisibility(View.VISIBLE);
             overlay.bringToFront();
-            positionOverStrip(overlay, strip, host, insetH, insetTop);
+            positionOverStrip(overlay, strip, host, marginH, insetTop);
             if (!alreadyVisible) {
                 overlay.setAlpha(0f);
                 overlay.setScaleX(0.96f);
@@ -463,7 +489,7 @@ public final class ZBoardRamblerOverlay {
                 sPendingRehideRunnable = null;
                 if (isShowing()) {
                     hideStripContents(strip, overlay);
-                    positionOverStrip(overlay, strip, host, insetH, insetTop);
+                    positionOverStrip(overlay, strip, host, marginH, insetTop);
                 }
             };
             MAIN.postDelayed(sPendingRehideRunnable, 100L);
@@ -712,9 +738,9 @@ public final class ZBoardRamblerOverlay {
         return bar;
     }
 
-    private static void positionOverStrip(View overlay, ViewGroup strip, ViewGroup host, int insetH, int insetTop) {
+    private static void positionOverStrip(View overlay, ViewGroup strip, ViewGroup host, int marginH, int insetTop) {
         if (host == strip) {
-            overlay.setTranslationX(insetH);
+            overlay.setTranslationX(0f);
             overlay.setTranslationY(insetTop);
             return;
         }
@@ -722,8 +748,10 @@ public final class ZBoardRamblerOverlay {
         int[] hostLoc = new int[2];
         strip.getLocationInWindow(stripLoc);
         host.getLocationInWindow(hostLoc);
-        overlay.setTranslationX((stripLoc[0] - hostLoc[0]) + insetH);
-        overlay.setTranslationY((stripLoc[1] - hostLoc[1]) + insetTop);
+        // Always stay horizontally centered inside host (actual screen/panel width) with equal margins.
+        overlay.setTranslationX(0f);
+        int targetY = (stripLoc[1] - hostLoc[1]) + insetTop;
+        overlay.setTranslationY(Math.max(0, targetY));
     }
 
     private static void hideStripContents(ViewGroup strip, View overlay) {

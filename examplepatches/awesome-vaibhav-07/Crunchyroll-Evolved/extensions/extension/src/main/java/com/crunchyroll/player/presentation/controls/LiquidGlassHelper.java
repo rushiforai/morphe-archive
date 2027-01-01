@@ -830,6 +830,23 @@ public class LiquidGlassHelper {
     // ==========================================
     public static boolean isCurrentlyPlaying() {
         try {
+            // Crunchyroll 3.132.2: uz.r.h (uz.w) -> y (i71.c2<Boolean>)
+            Class<?> uzR = Class.forName("uz.r");
+            Field hField = uzR.getField("h");
+            Object uzW = hField.get(null);
+            if (uzW != null) {
+                Field yField = uzW.getClass().getField("y");
+                Object stateFlow = yField.get(uzW);
+                if (stateFlow != null) {
+                    Method getVal = stateFlow.getClass().getMethod("getValue");
+                    Object val = getVal.invoke(stateFlow);
+                    if (val instanceof Boolean) {
+                        return (Boolean) val;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        try {
             Class<?> tzR = Class.forName("tz.r");
             Field hField = tzR.getField("h");
             Object tzY = hField.get(null);
@@ -871,8 +888,8 @@ public class LiquidGlassHelper {
                     if (r instanceof Boolean) return (Boolean) r;
                 } catch (Throwable ignored) {
                 }
-                // Method 2: Media3 Player.getPlayWhenReady() (obfuscated "p2" in latest, "l2" in v3.130.2)
-                for (String pwrName : new String[] { "p2", "l2", "f2", "getPlayWhenReady" }) {
+                // Method 2: Media3 Player.getPlayWhenReady() ("e2" in v3.132.2, "p2"/"l2"/"f2" in older builds)
+                for (String pwrName : new String[] { "e2", "p2", "l2", "f2", "getPlayWhenReady" }) {
                     try {
                         Method m = player.getClass().getMethod(pwrName);
                         Object r = m.invoke(player);
@@ -1438,6 +1455,17 @@ public class LiquidGlassHelper {
 
     public static Object getPlayerControllerGateway() {
         try {
+            // Crunchyroll 3.132.2: uz.r.h (uz.w) -> J (d00.d)
+            Class<?> uzR = Class.forName("uz.r");
+            Field hField = uzR.getField("h");
+            Object uzW = hField.get(null);
+            if (uzW != null) {
+                Field jField = uzW.getClass().getField("J");
+                Object gw = jField.get(uzW);
+                if (gw != null) return gw;
+            }
+        } catch (Throwable ignored) {}
+        try {
             Class<?> tzR = Class.forName("tz.r");
             Field hField = tzR.getField("h");
             Object tzY = hField.get(null);
@@ -1513,13 +1541,24 @@ public class LiquidGlassHelper {
                         Method pauseM = player.getClass().getMethod("pause");
                         pauseM.invoke(player);
                     } catch (Throwable ignored) {
-                        player.getClass().getMethod("L2", boolean.class).invoke(player, false);
+                        for (String pwrSet : new String[] { "M2", "L2", "setPlayWhenReady" }) {
+                            try {
+                                player.getClass().getMethod(pwrSet, boolean.class).invoke(player, false);
+                                break;
+                            } catch (Throwable ignored2) {}
+                        }
                     }
                 } else {
-                    try {
-                        Method setPwr = player.getClass().getMethod("L2", boolean.class);
-                        setPwr.invoke(player, true);
-                    } catch (Throwable ignored) {
+                    boolean invokedPlay = false;
+                    for (String pwrSet : new String[] { "M2", "L2", "setPlayWhenReady" }) {
+                        try {
+                            Method setPwr = player.getClass().getMethod(pwrSet, boolean.class);
+                            setPwr.invoke(player, true);
+                            invokedPlay = true;
+                            break;
+                        } catch (Throwable ignored) {}
+                    }
+                    if (!invokedPlay) {
                         Method playM = player.getClass().getMethod("f");
                         playM.invoke(player);
                     }
@@ -1586,7 +1625,7 @@ public class LiquidGlassHelper {
             Object assetsVm = deps.getClass().getMethod("k").invoke(deps);
             if (assetsVm == null) return null;
             Object assetsData = null;
-            for (String mName : new String[] { "V3", "S3" }) {
+            for (String mName : new String[] { "R3", "V3", "S3" }) {
                 try {
                     assetsData = assetsVm.getClass().getMethod(mName).invoke(assetsVm);
                     if (assetsData != null) break;
@@ -1610,7 +1649,7 @@ public class LiquidGlassHelper {
             if (curIdx < 0) return null;
 
             int dir = 1;
-            for (String mName : new String[] { "w2", "q2" }) {
+            for (String mName : new String[] { "t2", "w2", "q2" }) {
                 try {
                     Object nextAsset = vm.getClass().getMethod(mName).invoke(vm);
                     if (nextAsset != null && curIdx > 0 && samePlayableAsset(assets.get(curIdx - 1), nextAsset)) {
@@ -1636,7 +1675,7 @@ public class LiquidGlassHelper {
             Object presenter = deps.getClass().getMethod("d").invoke(deps);
             if (presenter != null) {
                 Class<?> assetClass = Class.forName("com.ellation.crunchyroll.model.PlayableAsset");
-                for (String mName : new String[] { "M0", "W0" }) {
+                for (String mName : new String[] { "S0", "M0", "W0" }) {
                     try {
                         Method m = presenter.getClass().getMethod(mName, assetClass);
                         m.invoke(presenter, targetAsset);
@@ -1652,7 +1691,7 @@ public class LiquidGlassHelper {
 
     private static long getExoPlayerPositionMs(Object player) {
         if (player == null) return -1L;
-        // ONLY use exact un-obfuscated Media3 Player method names.
+        // ONLY use exact un-obfuscated Media3 Player method names, plus verified 3.132.2 ExoPlayer.b()J.
         // Never guess R8-obfuscated long methods (e.g. e2/j returned durationMs on 3.132.1!).
         String[] posMethods = new String[] { "getCurrentPosition", "getContentPosition" };
         for (String name : posMethods) {
@@ -1660,6 +1699,21 @@ public class LiquidGlassHelper {
                 Method m = player.getClass().getMethod(name);
                 if (m.getReturnType() == long.class || m.getReturnType() == Long.class) {
                     Object res = m.invoke(player);
+                    if (res instanceof Long) {
+                        long val = (Long) res;
+                        if (val >= 0L && val < 86400000L * 4L) {
+                            return val;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        // Verified on Crunchyroll 3.132.2: Landroidx/media3/exoplayer/d;->b()J returns current position ms
+        if ("androidx.media3.exoplayer.d".equals(player.getClass().getName())) {
+            try {
+                Method bMethod = player.getClass().getMethod("b");
+                if (bMethod.getReturnType() == long.class) {
+                    Object res = bMethod.invoke(player);
                     if (res instanceof Long) {
                         long val = (Long) res;
                         if (val >= 0L && val < 86400000L * 4L) {
@@ -1941,14 +1995,14 @@ public class LiquidGlassHelper {
                 Object vm = getWatchScreenViewModel(deps);
                 if (presenter != null && vm != null) {
                     Object nextAsset = null;
-                    for (String mName : new String[] { "w2", "q2" }) {
+                    for (String mName : new String[] { "t2", "w2", "q2" }) {
                         try {
                             nextAsset = vm.getClass().getMethod(mName).invoke(vm);
                             if (nextAsset != null) break;
                         } catch (Throwable ignored) {}
                     }
                     if (nextAsset != null) {
-                        for (String mName : new String[] { "h3", "d3" }) {
+                        for (String mName : new String[] { "Z2", "h3", "d3" }) {
                             try {
                                 presenter.getClass().getMethod(mName).invoke(presenter);
                                 return;
@@ -1981,9 +2035,12 @@ public class LiquidGlassHelper {
             Object player = getExoPlayer();
             if (player != null) {
                 boolean hasNext = false;
-                try {
-                    hasNext = (Boolean) player.getClass().getMethod("Z1").invoke(player);
-                } catch (Throwable ignored) {}
+                for (String hasM : new String[] { "S1", "Z1" }) {
+                    try {
+                        hasNext = (Boolean) player.getClass().getMethod(hasM).invoke(player);
+                        if (hasNext) break;
+                    } catch (Throwable ignored) {}
+                }
                 if (hasNext) {
                     Object mzB = getPlayerControllerGateway();
                     if (mzB != null) {
@@ -1991,9 +2048,13 @@ public class LiquidGlassHelper {
                         android.util.Log.d("LiquidGlass", "skipToNextEpisodeNative: invoked mzB.e()");
                         return;
                     }
-                    player.getClass().getMethod("X1").invoke(player);
-                    android.util.Log.d("LiquidGlass", "skipToNextEpisodeNative: invoked player.X1()");
-                    return;
+                    for (String nextM : new String[] { "U2", "X1" }) {
+                        try {
+                            player.getClass().getMethod(nextM).invoke(player);
+                            android.util.Log.d("LiquidGlass", "skipToNextEpisodeNative: invoked player." + nextM + "()");
+                            return;
+                        } catch (Throwable ignored) {}
+                    }
                 }
                 try {
                     if ((Boolean) player.getClass().getMethod("hasNextMediaItem").invoke(player)) {
@@ -2030,13 +2091,20 @@ public class LiquidGlassHelper {
         if (player != null) {
             try {
                 boolean hasPrev = false;
-                try {
-                    hasPrev = (Boolean) player.getClass().getMethod("i3").invoke(player);
-                } catch (Throwable ignored) {}
+                for (String hasM : new String[] { "b3", "i3" }) {
+                    try {
+                        hasPrev = (Boolean) player.getClass().getMethod(hasM).invoke(player);
+                        if (hasPrev) break;
+                    } catch (Throwable ignored) {}
+                }
                 if (hasPrev) {
-                    player.getClass().getMethod("K2").invoke(player);
-                    android.util.Log.d("LiquidGlass", "skipToPrevEpisodeNative: invoked player.K2()");
-                    return;
+                    for (String prevM : new String[] { "L2", "K2" }) {
+                        try {
+                            player.getClass().getMethod(prevM).invoke(player);
+                            android.util.Log.d("LiquidGlass", "skipToPrevEpisodeNative: invoked player." + prevM + "()");
+                            return;
+                        } catch (Throwable ignored) {}
+                    }
                 }
                 try {
                     if ((Boolean) player.getClass().getMethod("hasPreviousMediaItem").invoke(player)) {
@@ -2933,9 +3001,12 @@ public class LiquidGlassHelper {
 
         if (activePlayerSettingsVmRef != null && activePlayerSettingsVmRef.get() != null) {
             Object vm = activePlayerSettingsVmRef.get();
-            try {
-                vm.getClass().getMethod("e1", float.class).invoke(vm, newSpeed);
-            } catch (Throwable ignored) {}
+            for (String mName : new String[] { "d1", "e1" }) {
+                try {
+                    vm.getClass().getMethod(mName, float.class).invoke(vm, newSpeed);
+                    break;
+                } catch (Throwable ignored) {}
+            }
         }
     }
 
@@ -4259,6 +4330,22 @@ public class LiquidGlassHelper {
     // ==========================================
     public static Object getExoPlayer() {
         try {
+            // Crunchyroll 3.132.2: uz.r.h (uz.w) -> l (s00.l) -> v (androidx.media3.exoplayer.d)
+            Class<?> uzR = Class.forName("uz.r");
+            java.lang.reflect.Field hField = uzR.getField("h");
+            Object uzW = hField.get(null);
+            if (uzW != null) {
+                java.lang.reflect.Field lField = uzW.getClass().getField("l");
+                Object s00L = lField.get(uzW);
+                if (s00L != null) {
+                    java.lang.reflect.Field vField = s00L.getClass().getField("v");
+                    Object player = vField.get(s00L);
+                    if (player != null) return player;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
             Class<?> tzR = Class.forName("tz.r");
             java.lang.reflect.Field hField = tzR.getField("h");
             Object tzY = hField.get(null);
@@ -4311,13 +4398,15 @@ public class LiquidGlassHelper {
         try {
             Object player = getExoPlayer();
             if (player != null) {
-                // Try v3.130.2 Media3: player.c() -> j6.f0 (field a is speed)
+                // Crunchyroll 3.132.2 Media3: player.c() -> j6.g0 (field a is float speed; j6.f0 is PlaybackException!)
                 try {
                     Method cMethod = player.getClass().getMethod("c");
-                    Object f0 = cMethod.invoke(player);
-                    if (f0 != null) {
-                        Field aField = f0.getClass().getField("a");
-                        return aField.getFloat(f0);
+                    Object pp = cMethod.invoke(player);
+                    if (pp != null) {
+                        Field aField = pp.getClass().getField("a");
+                        if (aField.getType() == float.class) {
+                            return aField.getFloat(pp);
+                        }
                     }
                 } catch (Throwable ignored) {}
 
@@ -4327,7 +4416,9 @@ public class LiquidGlassHelper {
                     Object g0 = gMethod.invoke(player);
                     if (g0 != null) {
                         Field aField = g0.getClass().getField("a");
-                        return aField.getFloat(g0);
+                        if (aField.getType() == float.class) {
+                            return aField.getFloat(g0);
+                        }
                     }
                 } catch (Throwable ignored) {}
 
@@ -4351,6 +4442,16 @@ public class LiquidGlassHelper {
             if (player != null) {
                 // Sync customSelectedSpeed cleanly
                 customSelectedSpeed = speed;
+                // Crunchyroll 3.132.2 Media3: j6.g0(speed, 1.0f), player.d(param)
+                try {
+                    Class<?> g0Cls = Class.forName("j6.g0");
+                    Constructor<?> ctor = g0Cls.getConstructor(float.class, float.class);
+                    Object param = ctor.newInstance(speed, 1.0f);
+                    Method dMethod = player.getClass().getMethod("d", g0Cls);
+                    dMethod.invoke(player, param);
+                    return;
+                } catch (Throwable ignored) {}
+
                 // Try v3.130.2 Media3: j6.f0(speed, 1.0f), player.d(param)
                 try {
                     Class<?> f0Cls = Class.forName("j6.f0");
@@ -4387,9 +4488,12 @@ public class LiquidGlassHelper {
     }
 
     private static Object getTrackParams(Object player) {
-        for (String name : new String[] { "Z1", "c2", "getTrackSelectionParameters" }) {
+        for (String name : new String[] { "a2", "Z1", "c2", "getTrackSelectionParameters" }) {
             try {
-                return player.getClass().getMethod(name).invoke(player);
+                Method m = player.getClass().getMethod(name);
+                if (m.getParameterTypes().length == 0 && !m.getReturnType().isPrimitive() && m.getReturnType() != Void.TYPE) {
+                    return m.invoke(player);
+                }
             } catch (Throwable ignored) {}
         }
         return null;
@@ -4412,7 +4516,7 @@ public class LiquidGlassHelper {
 
     private static void setTrackParams(Object player, Class<?> paramsClass, Object newParams) {
         if (newParams == null) return;
-        for (String name : new String[] { "J2", "p2", "setTrackSelectionParameters" }) {
+        for (String name : new String[] { "K2", "J2", "p2", "setTrackSelectionParameters" }) {
             try {
                 player.getClass().getMethod(name, paramsClass).invoke(player, newParams);
                 return;
@@ -8193,15 +8297,21 @@ public class LiquidGlassHelper {
                 }
                 if (z0 != null && needFullToggled) {
                     try {
-                        Class<?> p0Cls = Class.forName("l20.p0");
+                        Class<?> p0Cls = Class.forName("m20.p0");
                         Object fullToggled = p0Cls.getField("FULL_SCREEN_TOGGLED").get(null);
-                        z0.getClass().getMethod("W3", p0Cls).invoke(z0, fullToggled);
-                    } catch (Throwable ignored) {
+                        z0.getClass().getMethod("S3", p0Cls).invoke(z0, fullToggled);
+                    } catch (Throwable ignored0) {
                         try {
-                            Class<?> l0Cls = Class.forName("v10.l0");
-                            Object fullToggled = l0Cls.getField("FULL_SCREEN_TOGGLED").get(null);
-                            z0.getClass().getMethod("T3", l0Cls).invoke(z0, fullToggled);
-                        } catch (Throwable ignored2) {}
+                            Class<?> p0Cls = Class.forName("l20.p0");
+                            Object fullToggled = p0Cls.getField("FULL_SCREEN_TOGGLED").get(null);
+                            z0.getClass().getMethod("W3", p0Cls).invoke(z0, fullToggled);
+                        } catch (Throwable ignored) {
+                            try {
+                                Class<?> l0Cls = Class.forName("v10.l0");
+                                Object fullToggled = l0Cls.getField("FULL_SCREEN_TOGGLED").get(null);
+                                z0.getClass().getMethod("T3", l0Cls).invoke(z0, fullToggled);
+                            } catch (Throwable ignored2) {}
+                        }
                     }
                 }
                 act.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
@@ -8224,15 +8334,21 @@ public class LiquidGlassHelper {
                 isPortraitFullscreenMode = false;
                 if (z0 != null) {
                     try {
-                        Class<?> p0Cls = Class.forName("l20.p0");
+                        Class<?> p0Cls = Class.forName("m20.p0");
                         Object fullToggled = p0Cls.getField("FULL_SCREEN_TOGGLED").get(null);
-                        z0.getClass().getMethod("W3", p0Cls).invoke(z0, fullToggled);
-                    } catch (Throwable ignored) {
+                        z0.getClass().getMethod("S3", p0Cls).invoke(z0, fullToggled);
+                    } catch (Throwable ignored0) {
                         try {
-                            Class<?> l0Cls = Class.forName("v10.l0");
-                            Object fullToggled = l0Cls.getField("FULL_SCREEN_TOGGLED").get(null);
-                            z0.getClass().getMethod("T3", l0Cls).invoke(z0, fullToggled);
-                        } catch (Throwable ignored2) {}
+                            Class<?> p0Cls = Class.forName("l20.p0");
+                            Object fullToggled = p0Cls.getField("FULL_SCREEN_TOGGLED").get(null);
+                            z0.getClass().getMethod("W3", p0Cls).invoke(z0, fullToggled);
+                        } catch (Throwable ignored) {
+                            try {
+                                Class<?> l0Cls = Class.forName("v10.l0");
+                                Object fullToggled = l0Cls.getField("FULL_SCREEN_TOGGLED").get(null);
+                                z0.getClass().getMethod("T3", l0Cls).invoke(z0, fullToggled);
+                            } catch (Throwable ignored2) {}
+                        }
                     }
                 }
                 act.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);

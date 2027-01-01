@@ -90,6 +90,25 @@ val locketRecordVideoPatch = patch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markRecordVideoPatchApplied()V")
         }
 
+        LocketCameraModeSelectorFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 3, "Lsfa;.c")
+            addInstructions(
+                0,
+                """
+                    invoke-static {}, $RECORD_VIDEO->shouldHideModePill()Z
+                    move-result v0
+                    if-eqz v0, :stock_mode_pill
+                    move/from16 v0, p1
+                    move/from16 v1, p2
+                    move-object/from16 v2, p4
+                    invoke-static {v0, v1, v2}, $RECORD_VIDEO->onModePillHidden(ZZLkotlin/jvm/functions/Function1;)V
+                    return-void
+                    :stock_mode_pill
+                    nop
+                """.trimIndent(),
+            )
+        }
+
         LocketFeatureGatesFingerprint.matchSingle().method.apply {
             val returnIndex = implementation?.instructions?.indexOfLast {
                 it.opcode == Opcode.RETURN_OBJECT

@@ -26,21 +26,21 @@ val vtvgotvRemoveVideoAdsPatch = patch(
     execute {
         StartupAdControllerConstructorFingerprint.matchSingle().method.apply {
             // Finish the startup ad state machine with HAS_ACTIVE_PLAN
-            // (uq7.x) before the constructor launches its event collector.
+            // (sq7.x) before the constructor launches its event collector.
             // i() releases the IMA player and emits the terminal event
             // buffered on the channel, so the splash screen advances straight
             // to the app.
             val launchIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.INVOKE_STATIC &&
                     getReference<MethodReference>()?.let { reference ->
-                        reference.definingClass == "Lyo8;" && reference.name == "a"
+                        reference.definingClass == "Lwo8;" && reference.name == "a"
                     } == true
             }
             addInstructions(
                 launchIndex,
                 """
-                    sget-object p1, Luq7;->x:Luq7;
-                    invoke-virtual {p0, p1}, Lm9;->i(Luq7;)V
+                    sget-object p1, Lsq7;->x:Lsq7;
+                    invoke-virtual {p0, p1}, Lm9;->i(Lsq7;)V
                     return-void
                 """.trimIndent(),
             )

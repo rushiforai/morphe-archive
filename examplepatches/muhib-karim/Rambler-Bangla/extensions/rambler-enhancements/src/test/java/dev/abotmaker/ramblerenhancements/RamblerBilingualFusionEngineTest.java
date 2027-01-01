@@ -402,4 +402,67 @@ public final class RamblerBilingualFusionEngineTest {
         String anchorOut = RamblerBilingualFusionEngine.fuse(bnAnchor, enSpan, true, LEX);
         assertEquals("বাংলা mix app", anchorOut);
     }
+
+    @Test public void mixModeProtectsNativeBanglaWordsFromFuzzyParakeetHijacks() {
+        // Pure Bangla with a valid native word ("ভালো", "কথা") must not be replaced by fuzzy 1-word/2-word English guesses.
+        Set<String> extEn = new HashSet<>(TEST_EN);
+        extEn.addAll(Set.of("hello", "quota", "ball", "cause"));
+        Map<String, String> extG2p = new HashMap<>(TEST_G2P);
+        extG2p.put("hello", "হ্যালো");
+        extG2p.put("quota", "কোটা");
+        extG2p.put("ball", "বল");
+        extG2p.put("cause", "কজ");
+        Set<String> extBn = new HashSet<>(TEST_BN);
+        extBn.addAll(Set.of("ভালো", "কথা", "বলি", "কাজ"));
+        RamblerBilingualFusionEngine.Lexicon lex = new RamblerBilingualFusionEngine.Lexicon() {
+            @Override public boolean isEnglishWord(String lower) { return extEn.contains(lower); }
+            @Override public boolean isBanglaWord(String bnWord) { return extBn.contains(bnWord); }
+            @Override public String englishToPhoneticBangla(String lower) { return extG2p.get(lower); }
+        };
+        TimedTranscript bn = tt(tw("আমি", 0f, .3f), tw("ভালো", .35f, .7f), tw("কথা", .75f, 1.1f), tw("বলি", 1.15f, 1.5f));
+        TimedTranscript en = tt(tw("hello", .35f, .7f), tw("quota", .75f, 1.1f));
+        String out = RamblerBilingualFusionEngine.fuse(bn, en, true, lex);
+        assertEquals("আমি ভালো কথা বলি", out);
+        assertFalse(RamblerBilingualFusionEngine.containsLatinLetters(out));
+    }
+
+    @Test public void englishKeyboardAutoBanglaKeepsEnglishAndTransliteratesBanglaToBanglish() {
+        // Pure English skips TinyASR fallback completely (fast path).
+        assertFalse(RamblerBilingualFusionEngine.shouldCheckBanglaFallbackForEnglish(
+                "So in offline mode, English dictation is accurate.", LEX));
+        // Garbled Banglish / OOV words or Banglish cues trigger TinyASR fallback.
+        assertTrue(RamblerBilingualFusionEngine.shouldCheckBanglaFallbackForEnglish(
+                "Ami Jhana Bangladbulli tal anagano", LEX));
+        assertTrue(RamblerBilingualFusionEngine.shouldCheckBanglaFallbackForEnglish(
+                "I like Bangla typing", LEX));
+
+        // Pure Bangla spoken on English keyboard -> accurate phonetic Banglish (Latin alphabet).
+        TimedTranscript bnPure = tt(tw("আমি", 0f, .3f), tw("যখন", .35f, .7f), tw("বাংলা", .75f, 1.1f), tw("বলি", 1.15f, 1.5f));
+        TimedTranscript enGarbled = tt(tw("Ami", 0f, .3f), tw("jhonan", .35f, .7f), tw("bangla", .75f, 1.1f), tw("bully", 1.15f, 1.5f));
+        String banglish = RamblerBilingualFusionEngine.fuseEnglishKeyboardAutoBangla(bnPure, enGarbled, LEX);
+        assertEquals("ami jokhon bangla boli", banglish);
+
+        // Mixed spoken on English keyboard -> keeps real English word spelling + Banglish for Bangla.
+        TimedTranscript bnMix = tt(tw("আমি", 0f, .3f), tw("ফোনেটিক্যালি", .35f, .85f), tw("ইংলিশ", .9f, 1.25f), tw("বলতেছি", 1.3f, 1.7f));
+        TimedTranscript enMix = tt(tw("Ami", 0f, .3f), tw("phonetically", .35f, .85f), tw("English", .9f, 1.25f), tw("boltesi", 1.3f, 1.7f));
+        String mixedBanglish = RamblerBilingualFusionEngine.fuseEnglishKeyboardAutoBangla(bnMix, enMix, LEX);
+        assertEquals("ami phonetically English boltesi", mixedBanglish);
+
+        // English sentence mentioning "Bangla" stays crisp English (not transliterated).
+        TimedTranscript bnEcho = tt(tw("হেলো", 0f, .3f), tw("দিস", .35f, .6f), tw("ইজ", .65f, .85f), tw("বাংলা", .9f, 1.3f));
+        TimedTranscript enClean = tt(tw("Hello", 0f, .3f), tw("this", .35f, .6f), tw("is", .65f, .85f), tw("Bangla", .9f, 1.3f));
+        Set<String> enWithHello = new HashSet<>(TEST_EN);
+        enWithHello.add("hello");
+        enWithHello.add("this");
+        RamblerBilingualFusionEngine.Lexicon enLex = new RamblerBilingualFusionEngine.Lexicon() {
+            @Override public boolean isEnglishWord(String lower) { return enWithHello.contains(lower); }
+            @Override public boolean isBanglaWord(String bnWord) { return TEST_BN.contains(bnWord); }
+            @Override public String englishToPhoneticBangla(String lower) { return TEST_G2P.get(lower); }
+        };
+        assertEquals("Hello this is Bangla", RamblerBilingualFusionEngine.fuseEnglishKeyboardAutoBangla(bnEcho, enClean, enLex));
+
+        // Direct transliterator checks (common words, conjuncts, digits, dari, Latin passthrough).
+        assertEquals("ami banglay kotha bolchi.", com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaToLatin.transliterate("আমি বাংলায় কথা বলছি।"));
+        assertEquals("ajke offline mode 123!", com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaToLatin.transliterate("আজকে offline mode ১২৩!"));
+    }
 }

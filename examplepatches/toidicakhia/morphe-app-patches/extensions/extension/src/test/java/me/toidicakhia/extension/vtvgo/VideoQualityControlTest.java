@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class VideoQualityControlTest {
     @BeforeEach
@@ -38,10 +40,8 @@ class VideoQualityControlTest {
 
     @Test
     void restoreFullHdIfAbortedRevertsOnlyUncommittedFullHdGesture() throws Exception {
-        java.lang.reflect.Field preferField = VideoQualityControl.class.getDeclaredField("preferFullHd");
-        java.lang.reflect.Field autoAtField = VideoQualityControl.class.getDeclaredField("autoRowSelectedAt");
-        preferField.setAccessible(true);
-        autoAtField.setAccessible(true);
+        ReflectField preferField = Reflect.declaredField(VideoQualityControl.class, "preferFullHd");
+        ReflectField autoAtField = Reflect.declaredField(VideoQualityControl.class, "autoRowSelectedAt");
 
         preferField.setBoolean(null, true);
         autoAtField.setLong(null, 5000L);
@@ -118,8 +118,8 @@ class VideoQualityControlTest {
     @Test
     void viewBridgeFieldsUseWeakReferences() throws Exception {
         assertEquals(java.lang.ref.WeakReference.class,
-                VideoQualityControl.class.getDeclaredField("semanticsBridge").getType());
+                Reflect.declaredField(VideoQualityControl.class, "semanticsBridge").getType());
         assertEquals(java.lang.ref.WeakReference.class,
-                VideoQualityControl.class.getDeclaredField("flutterJni").getType());
+                Reflect.declaredField(VideoQualityControl.class, "flutterJni").getType());
     }
 }

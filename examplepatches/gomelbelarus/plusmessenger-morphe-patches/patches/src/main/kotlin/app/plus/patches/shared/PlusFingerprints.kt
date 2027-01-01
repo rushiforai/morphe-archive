@@ -12,16 +12,17 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // ════════════════════════════════════════════════════════════════════════════════
-// Фингерпринты Plus Messenger 13.4.6.2, R8-обфускованная сборка.
-// 13.4.6.2 — полная R8-переобфусковка: имена классов полностью переshuffled.
-// Все anchor-классы пересчитаны непосредственно из stock-смали 13.4.6.2.
+// Фингерпринты Plus Messenger 13.5.0.0 (build 22908), R8-обфускованная сборка.
+// Якоря пересчитаны непосредственно из stock-смали 13.5.0.0.
+// Способ модификации обновлён: удаление рекламы теперь через прокси-спонсоры,
+// посты в каналах/ботах и anti-TTL (вместо старого getPromoData/sponsored/feed).
 // ════════════════════════════════════════════════════════════════════════════════
 
 // ─── Bypass integrity check ─────────────────────────────────────────────────
-// Lzjd.a(File)Z — проверка подписи APK (SHA-256 сертификата, «APK has more than one signature»).
+// Luol.y2(File)Z — проверка подписи APK (SHA-256 сертификата, «APK has more than one signature»).
 internal object ApkSignatureVerificationFingerprint : Fingerprint(
-    definingClass = "Lzjd;",
-    name = "a",
+    definingClass = "Luol;",
+    name = "y2",
     returnType = "Z",
     parameters = listOf("Ljava/io/File;"),
     filters = listOf(
@@ -30,18 +31,17 @@ internal object ApkSignatureVerificationFingerprint : Fingerprint(
     ),
 )
 
-// Lzo7.u1 — SafetyNet: JSONObject.optBoolean("basicIntegrity"/"ctsProfileMatch").
-// В 13.4.6.2 signature метода расширился: u1(String, auth_SentCode, Bundle, Z, tmb)V.
+// Lar7.K1 — SafetyNet: JSONObject.optBoolean("basicIntegrity"/"ctsProfileMatch").
 internal object SafetyNetCheckFingerprint : Fingerprint(
-    definingClass = "Lzo7;",
-    name = "u1",
+    definingClass = "Lar7;",
+    name = "K1",
     returnType = "V",
     parameters = listOf(
         "Ljava/lang/String;",
-        "Lorg/telegram/tgnet/TLRPC\$auth_SentCode;",
+        "Llxe;",
         "Landroid/os/Bundle;",
         "Z",
-        "Ltmb;",
+        "Lsmb;",
     ),
     filters = listOf(
         string("basicIntegrity"),
@@ -54,57 +54,26 @@ internal object SafetyNetCheckFingerprint : Fingerprint(
     ),
 )
 
-// ─── Remove ads ───────────────────────────────────────────────────────────
-// Lxo8.h3()Z — isSponsoredDisabled (читает UserFull.sponsored_enabled).
-internal object IsSponsoredDisabledFingerprint : Fingerprint(
-    definingClass = "Lxo8;",
-    name = "h3",
-    returnType = "Z",
-    filters = listOf(
-        fieldAccess(
-            definingClass = "Lorg/telegram/tgnet/TLRPC\$UserFull;",
-            name = "sponsored_enabled",
-            type = "Z",
-        ),
-    ),
-)
-
-// Lxo8.i2(J)Luo8; — getSponsoredMessages (создает TL_messages_getSponsoredMessages).
-internal object GetSponsoredMessagesFingerprint : Fingerprint(
-    definingClass = "Lxo8;",
-    name = "i2",
-    returnType = "Luo8;",
-    parameters = listOf("J"),
-    filters = listOf(
-        methodCall(
-            definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_messages_getSponsoredMessages;",
-            name = "<init>",
-            returnType = "V",
-        ),
-    ),
-)
-
-// Lxo8.X(Z)V — загрузка «промо» (TL_help_getPromoData).
-internal object GetPromoDataFingerprint : Fingerprint(
-    definingClass = "Lxo8;",
+// ─── Remove ads (новый способ: прокси-спонсоры + посты в каналах + anti-TTL) ──
+// Lxp8.X(Z)V — загрузка прокси-спонсоров (строки «proxy_ip» + «nextPromoInfoCheckTime»).
+// Переписывается в return-void — прокси-спонсоры никогда не загружаются.
+internal object ProxySponsorsFingerprint : Fingerprint(
+    definingClass = "Lxp8;",
     name = "X",
     returnType = "V",
     parameters = listOf("Z"),
     filters = listOf(
-        methodCall(
-            definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_help_getPromoData;",
-            name = "<init>",
-            returnType = "V",
-        ),
+        string("proxy_ip"),
+        string("nextPromoInfoCheckTime"),
     ),
 )
 
-// Lik8.run(TLObject, TL_error)V — обработчик ответа TL_messages_sponsoredMessages.
-// В stock-коде проверка messages.isEmpty() решает, показывать ли спонсорованные
-// сообщения (рекламные посты); ручная правка заменяет её на const/4 0x1 —
-// список всегда «пуст», реклама игнорируется.
-internal object SponsoredMessagesResponseFingerprint : Fingerprint(
-    definingClass = "Lik8;",
+// Lol8.run(TLObject, TL_error)V — обработчик ответа, в котором читается
+// Lp5f;->messages и проверяется isEmpty. Рекламенные посты в каналах/ботах:
+// move-result после isEmpty переписывается/переопределяется в const/16 0x1 —
+// список всегда «не пуст», рекламные посты игнорируются.
+internal object ChannelBotAdPostsFingerprint : Fingerprint(
+    definingClass = "Lol8;",
     name = "run",
     returnType = "V",
     parameters = listOf(
@@ -113,7 +82,7 @@ internal object SponsoredMessagesResponseFingerprint : Fingerprint(
     ),
     filters = listOf(
         fieldAccess(
-            definingClass = "Lorg/telegram/tgnet/TLRPC\$messages_SponsoredMessages;",
+            definingClass = "Lp5f;",
             name = "messages",
             type = "Ljava/util/ArrayList;",
         ),
@@ -125,30 +94,36 @@ internal object SponsoredMessagesResponseFingerprint : Fingerprint(
     ),
 )
 
-// Lw09.H1(I)V — реклама в ленте/поиске (TL_feed_getSponsoredMessages).
-internal object GetFeedSponsoredMessagesFingerprint : Fingerprint(
-    definingClass = "Lw09;",
-    name = "H1",
+// Lxp8.a4(JIJ)V — отправка отчёта об удалении TTL-медиа. После posting zc4.b
+// убирается условие отправки отчёта (fjf/Litf), остаётся return-void.
+internal object AntiTtlReportFingerprint : Fingerprint(
+    definingClass = "Lxp8;",
+    name = "a4",
     returnType = "V",
+    parameters = listOf("J", "I", "J"),
     filters = listOf(
         methodCall(
-            definingClass = "Lorg/telegram/tgnet/tl/TL_feed\$TL_feed_getSponsoredMessages;",
-            name = "<init>",
+            definingClass = "Lzc4;",
+            name = "b",
+            parameters = listOf("Ljava/lang/Runnable;"),
             returnType = "V",
         ),
     ),
 )
 
-// Lorg/telegram/messenger/video/VideoAds.load(V) — загрузка видео-рекламы.
-internal object VideoAdsLoadFingerprint : Fingerprint(
-    definingClass = "Lorg/telegram/messenger/video/VideoAds;",
-    name = "load",
-    returnType = "V",
+// Lgh8.C4()Z — anti-TTL проверка TTL-сообщений.
+// В новой версии мода метод полностью переписан в
+// iget-object v0, p0, Lgh8;->k:...; const/4 v0, 0x0; return v0 —
+// анти-TTL подавлен: C4 всегда возвращает false.
+internal object AntiTtlC4Fingerprint : Fingerprint(
+    definingClass = "Lgh8;",
+    name = "C4",
+    returnType = "Z",
     filters = listOf(
-        methodCall(
-            definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_messages_getSponsoredMessages;",
-            name = "<init>",
-            returnType = "V",
+        fieldAccess(
+            definingClass = "Lgh8;",
+            name = "k",
+            type = "Lorg/telegram/tgnet/TLRPC\$Message;",
         ),
     ),
 )
@@ -174,9 +149,6 @@ internal object ConnectionsManagerCertHashFingerprint : Fingerprint(
 
 // ─── Разрешение скроншотов и записи экрана ─────────────────────────────────
 // ЧАСТЬ 1: методы с вызовами Window.addFlags/setFlags (FLAG_SECURE 0x2000).
-// Поиск: const 0x2000, регистр которого попадает в аргументы addFlags/setFlags
-// → замена на 0x0. Проверка по использованию регистра — покрывает все
-// оконные окна (диалоги, активити, центральный переключатель nad.b).
 internal object WindowSecureFlagFingerprint : Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instr ->
@@ -190,11 +162,11 @@ internal object WindowSecureFlagFingerprint : Fingerprint(
     },
 )
 
-// ЧАСТЬ 4: центральный переключатель nad.b(Z)V — setSecure на SurfaceView
-// и jg7 + управление FLAG_SECURE через Window.addFlags/clearFlags и
-// LayoutParams.flags. В stock-смали 13.4.6.2 метод b(Z)V @3472.
+// ЧАСТЬ 4: центральный переключатель z9d.b(Z)V — setSecure на SurfaceView
+// и hi7 + управление FLAG_SECURE через Window.addFlags/clearFlags и
+// LayoutParams.flags. В stock-смали 13.5.0.0 метод b(Z)V @3448.
 internal object CadSecureSwitchFingerprint : Fingerprint(
-    definingClass = "Lnad;",
+    definingClass = "Lz9d;",
     name = "b",
     returnType = "V",
     parameters = listOf("Z"),
@@ -206,7 +178,7 @@ internal object CadSecureSwitchFingerprint : Fingerprint(
             returnType = "V",
         ),
         methodCall(
-            definingClass = "Ljg7;",
+            definingClass = "Lhi7;",
             name = "setSecure",
             parameters = listOf("Z"),
             returnType = "V",
@@ -215,7 +187,6 @@ internal object CadSecureSwitchFingerprint : Fingerprint(
 )
 
 // ЧАСТЬ 2: iput в LayoutParams.flags после const vX, -0x7ffe...ef8.
-// В 13.4.3.0 SecureHelper.strip уже стрижит 0x2000 — совпадений может быть 0.
 internal object LayoutParamsFlagsFingerprint : Fingerprint(
     filters = listOf(
         fieldAccess(
@@ -238,8 +209,8 @@ internal object OrIntLit16SecureFlagFingerprint : Fingerprint(
 )
 
 // ─── Удаление видеорекламы ───────────────────────────────────────────────
-// Вызовы VideoAds.load()V, VideoAds.show()V и VideoAds.showPremium()V →
-// замена на nop (комментарий). VideoAds — публичный класс, не обфускован.
+// Вызовы VideoAds.load()V и VideoAds.show()V → замена на nop.
+// (showPremium в 13.5.0.0 не трогается — способ модификации изменился.)
 internal object VideoAdsCallFingerprint : Fingerprint(
     filters = listOf(
         methodCall(
@@ -251,12 +222,6 @@ internal object VideoAdsCallFingerprint : Fingerprint(
         methodCall(
             definingClass = "Lorg/telegram/messenger/video/VideoAds;",
             name = "show",
-            parameters = emptyList(),
-            returnType = "V",
-        ),
-        methodCall(
-            definingClass = "Lorg/telegram/messenger/video/VideoAds;",
-            name = "showPremium",
             parameters = emptyList(),
             returnType = "V",
         ),

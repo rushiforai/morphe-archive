@@ -59,6 +59,8 @@ source,target
 %1$s second,%1$s second
 %1$s seconds,%1$s seconds
 %1$s starts and ends at the same time. Give it a different end time.,%1$s starts and ends at the same time. Give it a different end time.
+%1$s step,%1$s step
+%1$s steps,%1$s steps
 %1$s time,%1$s time
 %1$s times,%1$s times
 %1$s to %2$s,%1$s to %2$s
@@ -190,7 +192,7 @@ Always open on Home,Always open on Home
 "Always play the video's own audio, never an AI dub.","Always play the video's own audio, never an AI dub."
 Always show publish date,Always show publish date
 Always show the publish date in video author information. Restart PineDrama to apply this.,Always show the publish date in video author information. Restart PineDrama to apply this.
-"Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual.","Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual."
+"Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual. With a language first on your list, dramas come in that language, voice and subtitles, starting with the next ones to load.","Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual. With a language first on your list, dramas come in that language, voice and subtitles, starting with the next ones to load."
 "Always use the first subtitle on your list that a video has, even with captions off. A video with none of them plays as usual. Turning captions off yourself lasts until the app restarts.","Always use the first subtitle on your list that a video has, even with captions off. A video with none of them plays as usual. Turning captions off yourself lasts until the app restarts."
 "Always use the video's own subtitle, never a translated one, even with captions off. A video without one plays as usual.","Always use the video's own subtitle, never a translated one, even with captions off. A video without one plays as usual."
 Amazon Appstore,Amazon Appstore
@@ -289,10 +291,12 @@ Cancel,Cancel
 Cancelled,Cancelled
 Caption background,Caption background
 Caption boldness,Caption boldness
+Caption color,Caption color
 Caption height,Caption height
 Caption height in Clear display,Caption height in Clear display
 Caption height in landscape,Caption height in landscape
 Caption languages,Caption languages
+Caption outline,Caption outline
 Caption text size,Caption text size
 Captions,Captions
 Capture crash reports locally,Capture crash reports locally
@@ -448,6 +452,7 @@ Custom SIM details,Custom SIM details
 Custom value,Custom value
 Custom value…,Custom value…
 Cuts the tracking bits out of links you share.,Cuts the tracking bits out of links you share.
+Cyan,Cyan
 Daily budget,Daily budget
 "Daily budgets, reminders and the hold","Daily budgets, reminders and the hold"
 Daily time budget,Daily time budget
@@ -502,6 +507,7 @@ Downloads,Downloads
 Drama,Drama
 Dramas,Dramas
 "Draw a larger handle and a slightly thicker line on the progress bar, so it's easier to see where you are.","Draw a larger handle and a slightly thicker line on the progress bar, so it's easier to see where you are."
+"Draws a black edge around each letter. Use 0 for none, or 1 to %1$d for a thicker edge. Applies to the next caption.","Draws a black edge around each letter. Use 0 for none, or 1 to %1$d for a thicker edge. Applies to the next caption."
 Dub priority,Dub priority
 Dubs,Dubs
 "Duet, Stitch and Add to Story","Duet, Stitch and Add to Story"
@@ -628,6 +634,7 @@ Ghost mode diagnostics,Ghost mode diagnostics
 Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.,Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.
 Go to the screen. Recording in %1$d seconds.,Go to the screen. Recording in %1$d seconds.
 Got it,Got it
+Green,Green
 Group likes per comment,Group likes per comment
 "HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. Videos with no standard version still play in HDR.","HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. Videos with no standard version still play in HDR."
 HTTP,HTTP
@@ -912,9 +919,6 @@ Let the Offline videos menu use your own limit instead of PineDrama's fixed one.
 Let the last video finish,Let the last video finish
 Licenses,Licenses
 Lift text length limits,Lift text length limits
-"Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.","Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d."
-"Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.","Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d."
-"Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.","Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d."
 Light,Light
 Like or unlike the video,Like or unlike the video
 Like the video,Like the video
@@ -996,6 +1000,9 @@ Move left,Move left
 Move right,Move right
 Move to the next video when the current one ends. Pauses and open dialogs stop it. Restart PineDrama to apply this.,Move to the next video when the current one ends. Pauses and open dialogs stop it. Restart PineDrama to apply this.
 Move up,Move up
+"Moves spoken captions up from PineDrama's spot while the phone is sideways, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.","Moves spoken captions up from PineDrama's spot while the phone is sideways, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d."
+"Moves spoken captions up from PineDrama's spot while the phone is upright, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.","Moves spoken captions up from PineDrama's spot while the phone is upright, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d."
+"Moves the kept caption up from its usual spot in Clear display, or down with a minus number. Use 0 for the usual spot, or -%1$d to %1$d.","Moves the kept caption up from its usual spot in Clear display, or down with a minus number. Use 0 for the usual spot, or -%1$d to %1$d."
 Mute feed videos,Mute feed videos
 Muted,Muted
 My list,My list
@@ -1159,6 +1166,7 @@ Operator name,Operator name
 "Opus (.ogg), a smaller file","Opus (.ogg), a smaller file"
 Opus didn't work. Saving PineDrama's own file.,Opus didn't work. Saving PineDrama's own file.
 "Opus needs Android 10 or later, so it saves sounds as PineDrama sent them. MP3 works on any phone.","Opus needs Android 10 or later, so it saves sounds as PineDrama sent them. MP3 works on any phone."
+Orange,Orange
 Original order,Original order
 Original photos,Original photos
 Original sound,Original sound
@@ -1254,6 +1262,7 @@ PineDrama's own value,PineDrama's own value
 PineDrama's size,PineDrama's size
 PineDrama's suggested reply cells and their intro banner stop showing in a chat. Messages you type or receive are untouched.,PineDrama's suggested reply cells and their intro banner stop showing in a chat. Messages you type or receive are untouched.
 PineDrama's width,PineDrama's width
+Pink,Pink
 Play,Play
 Play SDR instead of HDR,Play SDR instead of HDR
 Play Store,Play Store
@@ -2076,6 +2085,7 @@ Where the comments sit while they're beside the video.,Where the comments sit wh
 Where the time goes,Where the time goes
 "While diagnostic logging is on, a message names the part of HushPine that failed. Off keeps failures in the report only.","While diagnostic logging is on, a message names the part of HushPine that failed. Off keeps failures in the report only."
 "While you hold a video, slide left or right to step through the speed menu's speeds, and a bubble shows the one you're on. Your next hold starts there. Letting go goes back to normal. A pull-down lock keeps the speed you slid to.","While you hold a video, slide left or right to step through the speed menu's speeds, and a bubble shows the one you're on. Your next hold starts there. Letting go goes back to normal. A pull-down lock keeps the speed you slid to."
+White,White
 Who to message,Who to message
 Window width needed to enable the layout. Restart PineDrama to apply this.,Window width needed to enable the layout. Restart PineDrama to apply this.
 "Wipe PineDrama's data and give it a new Android ID and advertising ID on the next start, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. HushPine's settings stay.","Wipe PineDrama's data and give it a new Android ID and advertising ID on the next start, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. HushPine's settings stay."
@@ -2093,6 +2103,7 @@ Writing the caption on the video,Writing the caption on the video
 Writing the caption on the video: %1$s,Writing the caption on the video: %1$s
 YTDLnis background mode,YTDLnis background mode
 YTDLnis download type,YTDLnis download type
+Yellow,Yellow
 Yes,Yes
 You can pick up to %1$s at a time,You can pick up to %1$s at a time
 YouTube Music didn't open. Open it yourself to search.,YouTube Music didn't open. Open it yourself to search.

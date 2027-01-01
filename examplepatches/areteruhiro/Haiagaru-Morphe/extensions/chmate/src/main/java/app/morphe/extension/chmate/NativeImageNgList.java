@@ -2,7 +2,6 @@ package app.morphe.extension.chmate;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import java.io.InputStream;
 import java.lang.reflect.Method;
 
 /** Reuses ChMate's own Image NG score for the opt-in thread list thumbnails. */
@@ -13,8 +12,7 @@ final class NativeImageNgList {
     private final Method factory,score;
 
     static boolean fixed191(Context context){
-        try(InputStream ignored=context.getAssets().open("haiagaru/image-ng-runtime-fixed")){return true;}
-        catch(java.io.IOException missing){return false;}
+        return ImageNgRuntimeSafety.allow191Inference();
     }
 
     private NativeImageNgList(Context context) throws Exception {

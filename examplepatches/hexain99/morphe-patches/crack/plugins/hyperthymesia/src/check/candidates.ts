@@ -8,10 +8,10 @@
 // that sentence, and one only the message or an earlier reply recalled against the whole reply, since no
 // sentence is known to speak of it.
 //
-// Three things differ from recall. What the recent chat already says is checked too: recall leaves it
+// Two things differ from recall. What the recent chat already says is checked too: recall leaves it
 // out because the story's model reads it anyway, but the reply can contradict it all the same. A reply
 // that holds an entry's statement as it stands agrees with it. And how one character speaks to another
-// is left out, since it is about every line they say.
+// is not checked, since it is about every line they say, and recall does not bring it.
 import { fold } from '../store/search.ts';
 import type { Entry, RoomView } from '../store/view.ts';
 import { claim, recall } from '../compose/recall.ts';
@@ -60,7 +60,7 @@ export interface CloseTo {
   earlier: ReadonlyArray<ReadonlyArray<Close>>;
 }
 
-const isAddress = (entry: Entry) => entry.address === true;
+const skip = () => false;
 
 /**
  * What to ask about, each statement once: with the sentence that shares most with it of those that
@@ -80,7 +80,7 @@ export function candidates(view: RoomView, exchange: Exchange, close?: CloseTo):
         : view.matches(sentence).map(({ entry, score }) => [entry.revision, score]),
     );
     const semantic = near && { near, replies: [] };
-    for (const { entry } of recall(view, sentence, null, isAddress, [], semantic)) {
+    for (const { entry } of recall(view, sentence, null, skip, [], semantic)) {
       const score = scores.get(entry.revision) ?? 0;
       const held = found.get(claim(entry));
       if (!held || score > held.score) {
@@ -89,7 +89,7 @@ export function candidates(view: RoomView, exchange: Exchange, close?: CloseTo):
     }
   });
   const semantic = close && { near: close.message, replies: close.earlier };
-  for (const { entry } of recall(view, message, null, isAddress, earlier, semantic)) {
+  for (const { entry } of recall(view, message, null, skip, earlier, semantic)) {
     if (!found.has(claim(entry))) {
       found.set(claim(entry), { entry, score: 0 });
     }

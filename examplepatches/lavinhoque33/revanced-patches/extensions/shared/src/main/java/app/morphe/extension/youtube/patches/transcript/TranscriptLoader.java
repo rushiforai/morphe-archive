@@ -27,6 +27,7 @@ import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.translation.TextTranslator;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.transcript.CaptionTrackRequest.Line;
+import app.morphe.extension.youtube.patches.utils.requests.PlaylistTransport;
 
 /**
  * Loads the transcripts of a video. Everything must be called off the main thread.
@@ -84,7 +85,11 @@ final class TranscriptLoader {
     }
 
     static List<Line> loadLines(TranscriptSource source) throws Exception {
-        return CaptionTrackRequest.parseLines(loadEvents(source, () -> true));
+        return loadLines(source, null);
+    }
+
+    static List<Line> loadLines(TranscriptSource source, @Nullable PlaylistTransport transport) throws Exception {
+        return CaptionTrackRequest.parseLines(loadEvents(source, () -> true, transport));
     }
 
     /**
@@ -111,7 +116,7 @@ final class TranscriptLoader {
         String key = videoId + '|' + source.label();
         TranscriptSearchIndex index = indexCache.get(key);
         if (index == null) {
-            index = TranscriptSearchIndex.parse(loadEvents(source, isCurrent));
+            index = TranscriptSearchIndex.parse(loadEvents(source, isCurrent, null));
             if (!index.isEmpty()) {
                 indexCache.put(key, index);
             }
@@ -119,10 +124,11 @@ final class TranscriptLoader {
         return new SearchTranscript(sources, source, index);
     }
 
-    private static JSONArray loadEvents(TranscriptSource source, BooleanSupplier isCurrent) throws Exception {
-        JSONArray events = CaptionTrackRequest.fetchEvents(source.track());
+    private static JSONArray loadEvents(TranscriptSource source, BooleanSupplier isCurrent,
+                                        @Nullable PlaylistTransport transport) throws Exception {
+        JSONArray events = CaptionTrackRequest.fetchEvents(source.track(), transport);
         return source.translated()
-                ? translate(CaptionTrackRequest.parseLines(events), isCurrent)
+                ? translate(CaptionTrackRequest.parseLines(events), isCurrent, transport)
                 : events;
     }
 
@@ -132,7 +138,8 @@ final class TranscriptLoader {
      * @return The lines as caption events with the text in the language of the app. They have no word
      *         times, because the word order can differ.
      */
-    private static JSONArray translate(List<Line> lines, BooleanSupplier isCurrent) throws Exception {
+    private static JSONArray translate(List<Line> lines, BooleanSupplier isCurrent,
+                                       @Nullable PlaylistTransport transport) throws Exception {
         List<String> texts = new ArrayList<>(lines.size());
         for (Line line : lines) {
             texts.add(line.text().replaceAll("\\s+", " "));
@@ -142,10 +149,7 @@ final class TranscriptLoader {
         List<String> translated = new ArrayList<>(texts.size());
         for (List<String> batch : TextTranslator.splitByCharacterBudget(
                 texts, MAXIMUM_TRANSLATION_BATCH_CHARACTERS)) {
-            if (!isCurrent.getAsBoolean()) {
-                throw new CancellationException();
-            }
-            translateBatch(batch, target, translated);
+            translateBatch(batch, target, translated, isCurrent, transport);
         }
 
         JSONArray events = new JSONArray();
@@ -162,17 +166,19 @@ final class TranscriptLoader {
     /**
      * The translation can merge lines. Smaller batches are then translated until the lines match.
      */
-    private static void translateBatch(List<String> texts, String target, List<String> translated)
+    private static void translateBatch(List<String> texts, String target, List<String> translated,
+                                       BooleanSupplier isCurrent, @Nullable PlaylistTransport transport)
             throws Exception {
-        List<String> result = TextTranslator.translate(texts, target);
+        if (!isCurrent.getAsBoolean()) throw new CancellationException();
+        List<String> result = TextTranslator.translate(texts, target, transport);
         if (result.size() == texts.size()) {
             translated.addAll(result);
         } else if (texts.size() == 1) {
             translated.add(String.join(" ", result));
         } else {
             final int middle = texts.size() / 2;
-            translateBatch(texts.subList(0, middle), target, translated);
-            translateBatch(texts.subList(middle, texts.size()), target, translated);
+            translateBatch(texts.subList(0, middle), target, translated, isCurrent, transport);
+            translateBatch(texts.subList(middle, texts.size()), target, translated, isCurrent, transport);
         }
     }
 }

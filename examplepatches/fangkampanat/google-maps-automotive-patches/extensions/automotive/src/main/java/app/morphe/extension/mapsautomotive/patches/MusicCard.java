@@ -4,7 +4,10 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Application;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -50,8 +53,9 @@ import app.morphe.extension.shared.Utils;
  * with Maps' cards.
  * Off until the owner turns it on in Settings.
  * <p>
- * Only on MapsActivity on the car's main display while Maps is full screen: beside Maps in split screen the music app
- * shows its own. A tap on the cover folds the card to the cover and back, a tap on the name opens the music app. While no
+ * Only on MapsActivity, while Maps is full screen on the car's main display or in a launcher's frame ({@link MapLayer#inFrame}):
+ * beside Maps in split screen the music app shows its own. In a frame, which has less room, the card is narrower and keeps
+ * clear of Maps' cards in every corner. A tap on the cover folds the card to the cover and back, a tap on the name opens the music app. While no
  * app has a song open the card offers the owner's music app, else the one that played last, with a play button that starts it ({@link MusicPlayer});
  * before the first song it says to play one. Without Android's access, which an update of the car or of Maps may drop, the card asks for it.
  * <p>
@@ -74,8 +78,10 @@ public final class MusicCard {
     private static final long SETTLE_MS = 350, FADE_MS = 200;
     /** The smallest share of the display Maps has while it is full screen (the system's bars take the rest). */
     private static final float FULL_WIDTH = .9f, FULL_HEIGHT = .6f;
-    /** The card's largest share of the map's width: a long name is cut short. */
-    private static final float MAX_WIDTH = .45f;
+    /** The card's largest share of the map's width: a long name is cut short. Less in a launcher's frame, so it fits beside Maps' cards. */
+    private static final float MAX_WIDTH = .45f, FRAME_MAX_WIDTH = .36f;
+    /** The smallest frame with a card. */
+    private static final int FRAME_WIDTH_DP = 530, FRAME_HEIGHT_DP = 300;
     /** A button is about 15 mm wide on the Dolphin, to be hit while driving; 11 mm was too small. */
     private static final int PICTURE_DP = 80, BUTTON_DP = 76, DISC_DP = 70, ICON_DP = 44, PAD_DP = 8, CORNER_DP = 20;
     /** The text's width beside three buttons and beside fewer, its least, and the space after it that takes no touch. */
@@ -95,6 +101,8 @@ public final class MusicCard {
     private static WeakReference<Card> card = new WeakReference<>(null);
     /** The card shows folded for now: beside Maps' cards there is no room for the whole one. */
     private static volatile boolean tight;
+    /** Maps is in a launcher's frame, as {@link #hideReason} last saw it. */
+    private static boolean framed;
     // For the report.
     private static volatile String hidden = "not started", layer, position, cameBack;
     private static volatile boolean shownNow;
@@ -147,9 +155,14 @@ public final class MusicCard {
         return preferences(context).getBoolean(KEY_TWO_ROWS, true);
     }
 
+    /** The card's largest share of the map's width where [host], Maps' screen, is now. */
+    private static float share(Activity host) {
+        return MapLayer.elsewhere(host.getWindowManager().getDefaultDisplay()) ? FRAME_MAX_WIDTH : MAX_WIDTH;
+    }
+
     /** Whether one row fits on a map [width] px wide; else the card has two, whatever was chosen. */
-    private static boolean oneRowFits(Context context, int width) {
-        return Math.round(width * MAX_WIDTH) >= M3.px(context, PICTURE_DP) + 2 * M3.px(context, PAD_DP) + 3 * M3.px(context, BUTTON_DP)
+    private static boolean oneRowFits(Activity context, int width) {
+        return Math.round(width * share(context)) >= M3.px(context, PICTURE_DP) + 2 * M3.px(context, PAD_DP) + 3 * M3.px(context, BUTTON_DP)
                 + M3.px(context, MIN_TEXT_DP);
     }
 
@@ -230,10 +243,16 @@ public final class MusicCard {
         if (!SafeMode.on(activity, SafeMode.MUSIC_CARD)) return "safe mode";
         if (music == null) return "songs not read yet";
         Display display = activity.getWindowManager().getDefaultDisplay();
-        if (display == null || display.getDisplayId() != Display.DEFAULT_DISPLAY) return "other display";
+        if (display == null) return "no display";
+        framed = MapLayer.elsewhere(display);
+        if (framed && !MapLayer.inFrame(activity, display)) return "other display";
         if (activity.isInPictureInPictureMode()) return "picture in picture";
         View content = activity.findViewById(android.R.id.content);
         if (!(content instanceof FrameLayout) || content.getWidth() == 0) return "no content view";
+        // A frame's display is no larger than the frame.
+        if (framed) {
+            return content.getWidth() < M3.px(activity, FRAME_WIDTH_DP) || content.getHeight() < M3.px(activity, FRAME_HEIGHT_DP) ? "small frame" : null;
+        }
         // Each time: BYD's screen turns without a new activity.
         DisplayMetrics real = new DisplayMetrics();
         display.getRealMetrics(real);
@@ -338,11 +357,11 @@ public final class MusicCard {
     }
 
     // The chosen corner. On the speed and battery pill's side: clear of the pill while it is there too, else by its rules.
-    // On the side of Maps' cards: clear of them, or null while they leave no room. For the card [folded] or whole.
+    // On the side of Maps' cards, and in a launcher's frame: clear of them, or null while they leave no room. For the card [folded] or whole.
     private static Place find(Activity activity, Card view, boolean folded) {
         boolean withCards = withCards(activity), top = !withCards && atTop(activity), right = MapChip.onRight() != withCards;
         ViewGroup parent = (ViewGroup) view.getParent();
-        view.limit(Math.round(parent.getWidth() * MAX_WIDTH), twoRows(activity));
+        view.limit(Math.round(parent.getWidth() * share(activity)), twoRows(activity));
         int[] where = new int[2];
         parent.getLocationInWindow(where);
         WindowInsets insets = view.getRootWindowInsets();
@@ -355,11 +374,12 @@ public final class MusicCard {
             rule = corner.rule;
         }
         if (withCards) {
-            int clear = aboveCards(activity, parent, view.width(folded), view.height(folded), right, edge, highest);
+            int clear = clear(activity, parent, view.width(folded), view.height(folded), right, false, edge, highest);
             if (clear < 0) return null;
             return new Place(true, false, right, clear, clear == edge ? rule : "above_maps_cards");
         }
         int[] pill = MapChip.inWindow(parent);
+        int farthest = top ? M3.px(activity, MARGIN_DP) : highest;
         if (pill != null) {
             int pillTop = pill[0] - where[1], pillBottom = pill[1] - where[1];
             boolean pillAtTop = pillTop + pillBottom <= parent.getHeight();
@@ -368,19 +388,31 @@ public final class MusicCard {
                 edge = past;
                 rule = top ? "below_pill" : "above_pill";
             }
+            if (pillAtTop != top) farthest = Math.max(farthest, (top ? parent.getHeight() - pillTop : pillBottom) + M3.px(activity, BESIDE_DP));
+        }
+        if (framed) {
+            int clear = clear(activity, parent, view.width(folded), view.height(folded), right, top, edge, farthest);
+            if (clear < 0) return null;
+            if (clear != edge) return new Place(false, top, right, clear, top ? "below_maps_cards" : "above_maps_cards");
         }
         return new Place(false, top, right, edge, rule);
     }
 
     /**
-     * The margin from the bottom of [parent], [edge] or more, at which a card of this size is clear of all that Maps draws over
-     * it, or below 0 when nothing is left under [highest]. Our layer is under Maps' cards, and more of them than the trip card come
+     * The margin from the bottom of [parent], or from its [top], [edge] or more, at which a card of this size is clear of all that
+     * Maps draws over it, or below 0 when that leaves less than [farthest] at the other end. Our layer is under Maps' cards, and more of them than the trip card come
      * and go on their side: alerts above it, a route's preview, the search page. They are found by what they show.
      */
-    private static int aboveCards(Activity activity, ViewGroup parent, int width, int height, boolean right, int edge, int highest) {
+    private static int clear(Activity activity, ViewGroup parent, int width, int height, boolean right, boolean top, int edge, int farthest) {
         Rect area = new Rect(0, 0, parent.getWidth(), parent.getHeight());
         List<Rect> over = new ArrayList<>();
         for (int i = 0; i < parent.getChildCount(); i++) shown(parent.getChildAt(i), 0, 0, area, over);
+        boolean withCards = right != MapChip.onRight();
+        if (withCards) {
+            // A narrow frame: the pill in the other corner may reach this one.
+            View pill = MapChip.shownIn(parent);
+            if (pill != null) over.add(new Rect(pill.getLeft(), pill.getTop(), pill.getRight(), pill.getBottom()));
+        }
         // What comes later in the views around the parent is drawn over it too.
         int x = 0, y = 0;
         for (View group = parent; group.getId() != android.R.id.content && group.getParent() instanceof ViewGroup; group = (View) group.getParent()) {
@@ -391,14 +423,20 @@ public final class MusicCard {
                 shown(around.getChildAt(i), x - around.getScrollX(), y - around.getScrollY(), area, over);
             }
         }
+        // From the top: the same with all of it upside down.
+        if (top) for (Rect one : over) one.set(one.left, area.bottom - one.bottom, one.right, area.bottom - one.top);
         int margin = M3.px(activity, MARGIN_DP), beside = M3.px(activity, BESIDE_DP), above = M3.px(activity, AROUND_DP);
-        int left = right ? area.right - margin - width : margin, bottom = area.bottom - edge;
+        // Beside a card of Maps: to what it shows, so its own edge is nearer.
+        int side = withCards ? beside : above;
+        int left = right ? area.right - margin - width : margin, bottom = area.bottom - edge, start = bottom;
         for (boolean moved = true; moved; ) {
-            if (bottom - height < highest) return -1;
+            if (bottom - height < farthest) return -1;
             moved = false;
             for (Rect one : over) {
                 // Not a view over the whole map: the map itself, or a shade.
-                if (one.equals(area) || one.right <= left - beside || one.left >= left + width + beside) continue;
+                if (one.equals(area) || one.right <= left - side || one.left >= left + width + side) continue;
+                // Away from Maps' cards [edge] is clear of what is behind it already: Maps' logo and speed limit sign.
+                if (!withCards && one.top >= start) continue;
                 if (one.bottom <= bottom - height - above || one.top >= bottom + beside) continue;
                 bottom = one.top - above;
                 moved = true;
@@ -454,12 +492,16 @@ public final class MusicCard {
     }
 
     /**
-     * From MusicPlayer, main thread: the music app's screen was opened to start it, and it plays. Maps comes back to the
-     * front. Android 10 lets an app behind another do that only with "Display over other apps"; else the app's screen
+     * From MusicPlayer, main thread: the music app's screen was opened to start it, and it plays. Maps, or the launcher with
+     * Maps in its frame, comes back to the front. Android 10 lets an app behind another do that only with "Display over other apps"; else the app's screen
      * stays, and the owner goes back.
      */
     static void comeBack() {
         try {
+            if (framed) {
+                launcherBack();
+                return;
+            }
             if (front.get() != null) {
                 cameBack = "in front";
                 return;
@@ -479,6 +521,19 @@ public final class MusicCard {
             cameBack = "failed";
             ReportLog.w(TAG, "Maps not brought back to the front", error);
         }
+    }
+
+    // Home for a launcher that is the car's Home, else as a tap on its icon.
+    private static void launcherBack() {
+        PackageManager packages = application.getPackageManager();
+        String launcher = MapLayer.launcher();
+        Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+        ResolveInfo now = packages.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
+        boolean isHome = launcher == null || now != null && launcher.equals(now.activityInfo.packageName);
+        Intent back = isHome ? home : packages.getLaunchIntentForPackage(launcher);
+        cameBack = back == null ? "no launcher" : isHome ? "home" : "launcher";
+        if (back != null) application.startActivity(back.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        ReportLog.i(TAG, "Maps is in a launcher's frame, back after the music app's screen: " + cameBack);
     }
 
     // ---- The card ----
@@ -966,13 +1021,13 @@ public final class MusicCard {
             help.setPadding(M3.px(themed, 24), M3.px(themed, 8), M3.px(themed, 24), M3.px(themed, 8));
             help.setText(language.choose("Tap the picture to fold or unfold the card, and the song's name to open the music app. While nothing"
                             + " plays, such as after starting the car, the play button starts the music app chosen above."
-                            + "\n\nThe card changes sides with Driver side. In the " + with + " corner, on the side of Maps' own cards, it moves"
-                            + " up to stay clear of them, and folds or hides while there is too little room.",
+                            + "\n\nThe card changes sides with Driver side. In the " + with + " corner, on the side of Maps' own cards, and in a"
+                            + " launcher's frame, it moves to stay clear of them, and folds or hides while there is too little room.",
                     "แตะรูปเพื่อย่อหรือขยายการ์ด แตะชื่อเพลงเพื่อเปิดแอปเพลง ตอนยังไม่มีเพลงเล่น เช่นหลังสตาร์ทรถ ปุ่มเล่นจะเปิดเพลงในแอปเพลงที่เลือกไว้ด้านบน"
-                            + "\n\nการ์ดสลับฝั่งเมื่อเปลี่ยนฝั่งพวงมาลัย ถ้าเลือก" + with + "ซึ่งอยู่ฝั่งเดียวกับการ์ดของ Maps การ์ดเพลงจะเลื่อนขึ้นหลบ และย่อหรือซ่อนเมื่อที่ว่างไม่พอ",
+                            + "\n\nการ์ดสลับฝั่งเมื่อเปลี่ยนฝั่งพวงมาลัย ถ้าเลือก" + with + "ซึ่งอยู่ฝั่งเดียวกับการ์ดของ Maps หรือเมื่อ Maps อยู่ในกรอบของ launcher การ์ดเพลงจะเลื่อนหลบ และย่อหรือซ่อนเมื่อที่ว่างไม่พอ",
                     "Toca la imagen para plegar o desplegar la tarjeta, y el nombre de la canción para abrir la app de música. Si no"
                             + " suena nada, por ejemplo al arrancar el coche, el botón de reproducir inicia la app de música elegida arriba."
-                            + "\n\nLa tarjeta cambia de lado con Lado del conductor. " + with + ", en el lado de las tarjetas de Maps, sube para no"
+                            + "\n\nLa tarjeta cambia de lado con Lado del conductor. " + with + ", en el lado de las tarjetas de Maps, y en un marco del lanzador, se mueve para no"
                             + " quedar debajo de ellas, y se pliega o se oculta si no hay sitio."));
 
             LinearLayout content = new LinearLayout(themed);
@@ -1006,7 +1061,8 @@ public final class MusicCard {
             toggle.setEnabled(can);
             ((View) toggle.getParent()).setEnabled(can);
             if (!can) status.setText(offForNow(host, language));
-            else if (on) status.setText(language.choose("While Maps is full screen", "เมื่อ Maps เต็มจอ", "Con Maps a pantalla completa"));
+            else if (on) status.setText(language.choose("While Maps is full screen or in a launcher's frame",
+                    "เมื่อ Maps เต็มจอหรืออยู่ในกรอบของ launcher", "Con Maps a pantalla completa o en un marco del lanzador"));
             else status.setText(chosen(host) ? needsAccess(language) : off(language));
             // The choices only while the card can show, the rows only where one row fits.
             places.setVisibility(can && on ? View.VISIBLE : View.GONE);

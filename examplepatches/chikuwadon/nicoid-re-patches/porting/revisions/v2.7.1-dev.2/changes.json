@@ -1,0 +1,79 @@
+{
+  "patches": [
+    {
+      "member": "material",
+      "owner": "Le/e/a/PlaybackTabGlass316$Search;",
+      "path": "patches/PlaybackTabGlass316-search.patch",
+      "before": "581c71b1821c03963e41359fbc0829ef41ad54715e377cebaed470cdaca356d2"
+    },
+    {
+      "member": "helper",
+      "owner": "Le/e/a/NgWidgets269;",
+      "path": "patches/NgWidgets269.patch",
+      "before": "a953688c5918b08c270fa3b5b9afdce56e6c71576aa3a90f0bc436d084324eb8"
+    },
+    {
+      "member": "helper",
+      "owner": "Le/e/a/BookmarkUi268$Pane$Cell;",
+      "path": "patches/helpers/BookmarkUi268$Pane$Cell.patch",
+      "before": "ba5ca45a0579a55f4da80102fdf3b0d74fa1698ce36aa9e830de3a5bba561908",
+      "after": "4bf9a34fb9d4d00e782b970cb5c0c6980d993e7397fbc37fdaf541283e7e9ff9"
+    },
+    {
+      "member": "helper",
+      "owner": "Le/e/a/CommentSearchUi268$State;",
+      "path": "patches/helpers/CommentSearchUi268$State.patch",
+      "before": "3c0306a9ae112403aa0751d072b12cc519ccd355a676d782b37b40b392de3236",
+      "after": "6886f3287e1e9a2755bb102420de3b186e1e832a659af81f0c653431115fed48"
+    },
+    {
+      "member": "helper",
+      "owner": "Le/e/a/CommentSearchUi268$Glyph;",
+      "path": "patches/helpers/CommentSearchUi268$Glyph.patch",
+      "before": "e3db44de4cf1ab4c64a1b78c7946d1ccd2b275744bf476b8c79b5505ebe45c2e",
+      "after": "f69e3d2a888e83631303458513ce6ead9b0d662955c6922e8f0c1906a55f6eb6"
+    },
+    {
+      "member": "helper",
+      "owner": "Le/e/a/CompactFeed257;",
+      "path": "patches/helpers/CompactFeed257.patch",
+      "before": "3c7688d034a147443f364e388a2ca2575391b6da706992bdd848ed63f80d66af",
+      "after": "29cb33290407c15ffe7c6b1586c40f0300bb917177ec08d15f0527eb15bd3f90"
+    },
+    {
+      "member": "helper",
+      "owner": "Le/e/a/PlaylistChromeD3;",
+      "path": "patches/helpers/PlaylistChromeD3.patch",
+      "before": "fd5d8cc3fc1964b2b8bb9adeb4f4bda5491408af0a57441a029010cc25b00e5c",
+      "after": "9f903b14bd7be0252d22573798f998d8a581f480739a77c00b958570db53d3c0"
+    },
+    {
+      "member": "helper",
+      "owner": "Le/e/a/NicoliveUi;",
+      "path": "patches/helpers/NicoliveUi.patch",
+      "before": "cb851219d42db9a2d9ea68ca7714825a2c7902cfb745886d06a6e87363f34372",
+      "after": "abe1e77d4d08155262adc6f3b506d7fc76d6402129cc7948f19d659e5b7b2d7f"
+    },
+    {
+      "member": "helper",
+      "owner": "Le/e/a/NicolivePlayerFrame;",
+      "path": "patches/helpers/NicolivePlayerFrame.patch",
+      "before": "c5d453d325c53249330dc432c39fea8f450d2edab8207539644ca699843271e2",
+      "after": "e4672aa3862b90feba5df9c3197e801d681bb85c45c1b1775e54a234a82a57f9"
+    },
+    {
+      "member": "material",
+      "owner": "Le/e/a/MyPageWebChrome300;",
+      "path": "patches/material/MyPageWebChrome300.patch",
+      "before": "4aa5027d1b6b732cd2c4ca24e79b654e3c6db225d6d6f95161060232bfe57e90",
+      "after": "ad027e8404a0821c5f3475cdf43f94bb67a4cd28f28097f6e52cb10002930ac9"
+    },
+    {
+      "member": "helper",
+      "owner": "Le/e/a/ScrollingTimeline267;",
+      "path": "patches/ScrollingTimeline267.patch",
+      "before": "7c3826315702ba544dd46b13738242efe9876359e1c01f03b55c17bd8ec64c14"
+    }
+  ],
+  "additions": {}
+}

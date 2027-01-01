@@ -9,6 +9,8 @@ import dev.mozkey.panta.patches.engine.mozkeyEngineBridgePatch
 import dev.mozkey.panta.patches.engine.mozkeyNativeLibsResourcePatch
 import dev.mozkey.panta.patches.engine.mozkeySegmentStripPatch
 import dev.mozkey.panta.patches.engine.mozkeySoftCommitPatch
+import dev.mozkey.panta.patches.keys.pantaKeyDefCachePatch
+import dev.mozkey.panta.patches.keys.pantaModeKeySwipeResourcePatch
 import dev.mozkey.panta.patches.offline.pantaOfflineResourcePatch
 import dev.mozkey.panta.patches.settings.mozkeySettingsResourcePatch
 import dev.mozkey.panta.patches.theme.pantaGlassThemeResourcePatch
@@ -47,6 +49,8 @@ val pantaMozkeyEnginePatch = resourcePatch(
             zenzModelPathProvider = { zenzModelPath.value },
         ),
         mozkeySettingsResourcePatch,
+        pantaModeKeySwipeResourcePatch,
+        pantaKeyDefCachePatch,
         pantaGlassThemeResourcePatch,
     )
 }

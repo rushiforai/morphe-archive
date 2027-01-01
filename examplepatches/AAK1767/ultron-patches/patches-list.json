@@ -1,0 +1,459 @@
+{
+  "NOTE": "Generated from the compiled patch bundle. Regenerate with ./gradlew :patches:generatePatchesList and commit with patches-bundle.json.",
+  "version": "1.6.0",
+  "patches": [
+    {
+      "name": "Block online ads",
+      "description": "Stops normal interstitial and banner ad display. Rewarded ads are separate. For network-level blocking also enable Force offline.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable review prompts",
+      "description": "Suppresses the game's rating popups and Google Play's in-app review prompt.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Disables Firebase Analytics, automatic Crashlytics reporting, Unity analytics and the game's Logstash event uploads without forcing offline mode.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force offline",
+      "description": "Removes Android's INTERNET permission, preventing the app from opening Internet sockets. Wi-Fi and network-state permissions remain. Online multiplayer, purchases and online services will not work.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Instants Camera Gallery Button",
+      "description": "Adds a gallery picker to the Instants camera for posting photos and short videos. Turn it on in the Save Instants settings page.",
+      "default": true,
+      "category": "Downloads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E1306C",
+          "signatures": [
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305",
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "versionCodes": {
+                "ARM64_V8A": 386614099
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "458.0.0.58.163",
+              "versionCodes": {
+                "ARM64_V8A": 386421780
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "457.0.0.55.73",
+              "versionCodes": {
+                "ARM64_V8A": 386314341
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "456.0.0.53.78",
+              "versionCodes": {
+                "ARM64_V8A": 386214574,
+                "ARMEABI_V7A": 386214562,
+                "X86": 386214575
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Instants Download Button",
+      "description": "Adds a button to the Instants viewer to download the Instant on screen to your gallery.",
+      "default": true,
+      "category": "Downloads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E1306C",
+          "signatures": [
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305",
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "versionCodes": {
+                "ARM64_V8A": 386614099
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "458.0.0.58.163",
+              "versionCodes": {
+                "ARM64_V8A": 386421780
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "457.0.0.55.73",
+              "versionCodes": {
+                "ARM64_V8A": 386314341
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "456.0.0.53.78",
+              "versionCodes": {
+                "ARM64_V8A": 386214574,
+                "ARMEABI_V7A": 386214562,
+                "X86": 386214575
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep screen awake",
+      "description": "Prevents the screen from timing out while the game activity is visible.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Builds with the UnityPlayerActivity lifecycle method"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove offline house ads",
+      "description": "Skips the game's own cross-promotion on startup and between non-rewarded games/levels.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Report network as online",
+      "description": "Reports reachable Wi-Fi and not-airplane mode to the game's Unity status checks. Does not fake actual server responses. Optional; may make genuinely online features wait or fail.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Save Instants",
+      "description": "Keeps the Instants you receive while you view them. The Save Instants page in Instagram's Settings and activity screen offers offline copies, bulk downloads, favorites, cleanup, and backup and restore. Capture starts off.",
+      "default": true,
+      "category": "Downloads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E1306C",
+          "signatures": [
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305",
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "versionCodes": {
+                "ARM64_V8A": 386614099
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "458.0.0.58.163",
+              "versionCodes": {
+                "ARM64_V8A": 386421780
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "457.0.0.55.73",
+              "versionCodes": {
+                "ARM64_V8A": 386314341
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "456.0.0.53.78",
+              "versionCodes": {
+                "ARM64_V8A": 386214574,
+                "ARMEABI_V7A": 386214562,
+                "X86": 386214575
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip ad SDK initialization",
+      "description": "Skips the game's ad SDK startup and disables advertising providers that start automatically. SDK-backed ads, including rewarded ads, may be unavailable.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip rewarded ads and grant local rewards",
+      "description": "Optionally skip rewarded ads and invoke the game's local success callback so the game awards the normal local reward. No ad server event or billing receipt is fabricated.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip to main menu",
+      "description": "Skips Unity's startup splash, the loading bar's final animation and startup cross-promotion while preserving game initialization.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

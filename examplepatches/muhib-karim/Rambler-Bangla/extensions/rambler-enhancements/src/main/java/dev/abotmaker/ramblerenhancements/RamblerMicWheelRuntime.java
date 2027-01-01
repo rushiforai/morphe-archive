@@ -368,6 +368,20 @@ public final class RamblerMicWheelRuntime {
         }
         RamblerVoiceTranslateRuntime.notifySettingsChanged();
         if (RamblerEnhancementsSettings.VOICE_MODE_OFFLINE.equals(mode)) {
+            if (!RamblerOfflineVoiceSelectorRuntime.hasAnyInstalledOfflineAsrPack(ctx)) {
+                RamblerDirectAsrModelManager.ModelPackDescriptor rec = RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_TINYASR_BN);
+                InputMethodService svc = resolveService();
+                if (rec != null && svc != null) {
+                    showFeedback(ctx, "TinyASR Bangla (34.2 MB) needed");
+                    RamblerOfflineVoiceController.startModelDownloadFromIme(
+                            ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx, svc, rec);
+                } else {
+                    showFeedback(ctx, "Download TinyASR Bangla in Settings");
+                }
+                mainHandler().removeCallbacks(SYNC_TINT_RUNNABLE);
+                mainHandler().postDelayed(SYNC_TINT_RUNNABLE, TINT_RESYNC_DELAY_MS);
+                return;
+            }
             RamblerOfflineVoiceBackendClient.prewarmAsync(ctx);
         }
         mainHandler().removeCallbacks(SYNC_TINT_RUNNABLE);

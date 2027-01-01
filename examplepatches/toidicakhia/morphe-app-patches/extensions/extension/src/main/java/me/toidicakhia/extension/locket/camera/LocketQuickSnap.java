@@ -22,10 +22,6 @@ import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.UUID;
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -33,6 +29,10 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Quick snap: the shutter sends the photo at once and only a short message shows.
@@ -190,8 +190,7 @@ public final class LocketQuickSnap {
                 problem = invokeSend();
             }
         } catch (Throwable error) {
-            Throwable cause = error instanceof InvocationTargetException && error.getCause() != null
-                    ? error.getCause() : error;
+            Throwable cause = error;
             LocketLogger.w(TAG, "Send action failed", cause);
             giveUp(id, "exception " + cause.getClass().getName());
             return;
@@ -205,8 +204,7 @@ public final class LocketQuickSnap {
         if (report == null) {
             return false;
         }
-        Method invoke = report.getClass().getMethod("invoke", Object.class);
-        invoke.setAccessible(true);
+        ReflectMethod invoke = Reflect.method(report.getClass(), "invoke", Object.class);
         invoke.invoke(report, draft);
         return true;
     }
@@ -221,7 +219,7 @@ public final class LocketQuickSnap {
             if (!reportDraft(null)) {
                 LocketLogger.w(TAG, "Could not clear the sent photo, draft report not captured");
             }
-        } catch (ReflectiveOperationException | RuntimeException error) {
+        } catch (Throwable error) {
             LocketLogger.w(TAG, "Could not clear the sent photo", error);
         }
     }
@@ -249,12 +247,11 @@ public final class LocketQuickSnap {
             return "Send action missing";
         }
         String before = describeRecipients(action);
-        for (Constructor<?> constructor : stock.getClass().getDeclaredConstructors()) {
+        for (ReflectConstructor constructor : Reflect.declaredConstructors(stock.getClass())) {
             Class<?>[] types = constructor.getParameterTypes();
             if (types.length != 6 || types[0] != Object.class || types[5] != byte.class) {
                 continue;
             }
-            constructor.setAccessible(true);
             invoking = true;
             try {
                 Object send = constructor.newInstance(latest, read(stock, "c"), read(stock, "d"),
@@ -275,8 +272,7 @@ public final class LocketQuickSnap {
             return null;
         }
         Object flow = read(read(sender, "j"), "a");
-        Method getValue = flow.getClass().getMethod("getValue");
-        getValue.setAccessible(true);
+        ReflectMethod getValue = Reflect.method(flow.getClass(), "getValue");
         return getValue.invoke(flow);
     }
 
@@ -290,7 +286,7 @@ public final class LocketQuickSnap {
             Object all = read(state, "a");
             return "recipients loading=" + read(state, "d") + " failed=" + read(state, "g")
                     + " busy=" + read(state, "h") + " count=" + (all instanceof List ? ((List<?>) all).size() : -1);
-        } catch (ReflectiveOperationException | RuntimeException error) {
+        } catch (Throwable error) {
             return "recipients unreadable (" + error.getClass().getSimpleName() + ")";
         }
     }
@@ -301,7 +297,7 @@ public final class LocketQuickSnap {
             Object action = stock == null ? null : read(stock, "c");
             Object state = action == null ? null : recipients(action);
             return state != null && Boolean.TRUE.equals(read(state, "h"));
-        } catch (ReflectiveOperationException | RuntimeException error) {
+        } catch (Throwable error) {
             return false;
         }
     }
@@ -317,12 +313,12 @@ public final class LocketQuickSnap {
             if (model == null) {
                 throw new IllegalStateException("Capture model unavailable");
             }
-            Object reset = model.getClass().getMethod("h", boolean.class, boolean.class).invoke(model, true, false);
+            Object reset = Reflect.method(model.getClass(), "h", boolean.class, boolean.class).invoke(model, true, false);
             if (!Boolean.TRUE.equals(reset)) {
                 throw new IllegalStateException("Capture state was not reset");
             }
             withdrawDraft();
-            model.getClass().getMethod("j").invoke(model);
+            Reflect.method(model.getClass(), "j").invoke(model);
         } catch (Throwable error) {
             // The photo is on its way. Showing the real state lets the stock screen close itself.
             LocketLogger.w(TAG, "Could not return to the camera", error);
@@ -335,7 +331,7 @@ public final class LocketQuickSnap {
         LocketLogger.w(TAG, "Gave up, opening the review page: " + reason);
         try {
             LocketUploadStage.forget((UUID) read(read(latest, "d"), "a"));
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        } catch (Throwable ignored) {
             // Nothing was watched.
         }
         reset();
@@ -349,7 +345,7 @@ public final class LocketQuickSnap {
         boolean draftGone;
         try {
             draftGone = state == null || read(state, "d") == null;
-        } catch (ReflectiveOperationException error) {
+        } catch (Throwable error) {
             draftGone = true;
         }
         if (draftReported && draftGone) {
@@ -381,7 +377,7 @@ public final class LocketQuickSnap {
      * flag (b), the return animation (c), the draft (d), the previews (l, m) and early review (n).
      */
     static Object withoutPhoto(Object state) throws ReflectiveOperationException {
-        for (Constructor<?> constructor : state.getClass().getDeclaredConstructors()) {
+        for (ReflectConstructor constructor : Reflect.declaredConstructors(state.getClass())) {
             Class<?>[] types = constructor.getParameterTypes();
             if (types.length != FIELDS.length()) {
                 continue;
@@ -392,20 +388,18 @@ public final class LocketQuickSnap {
             }
             values[0] = true;
             values[1] = false;
-            values[2] = types[2].getEnumConstants()[0];
+            values[2] = Reflect.enumConstants(types[2])[0];
             values[3] = null;
             values[11] = null;
             values[12] = null;
             values[13] = false;
-            constructor.setAccessible(true);
             return constructor.newInstance(values);
         }
         throw new NoSuchMethodException("Capture state constructor");
     }
 
     private static Object read(Object target, String name) throws ReflectiveOperationException {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(target.getClass(), name);
         return field.get(target);
     }
 

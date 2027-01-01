@@ -47,6 +47,8 @@ public final class RamblerUiRotationAndDirectBootTest {
         setAllDynamicFeatures(true);
         SharedPreferences p = RamblerEnhancementsSettings.preferencesOrNull(app);
         if (p != null) p.edit().clear().commit();
+        SharedPreferences gb = RamblerEnhancementsSettings.gboardPatchesPreferencesCredentialOnlyOrNull(app);
+        if (gb != null) gb.edit().clear().commit();
         RamblerEnhancementsSettings.writeAutoCheckUpdates(app, false);
         resetHiddenFlagMigrationState();
     }
@@ -70,24 +72,36 @@ public final class RamblerUiRotationAndDirectBootTest {
         resetHiddenFlagMigrationState();
         SharedPreferences p = RamblerEnhancementsSettings.preferencesOrNull(app);
         if (p != null) p.edit().clear().commit();
+        SharedPreferences gb = RamblerEnhancementsSettings.gboardPatchesPreferencesCredentialOnlyOrNull(app);
+        if (gb != null) gb.edit().clear().commit();
     }
 
     @Test
     public void hubAndAllMajorSectionsRenderCleanlyWithoutCrash() {
+        Application app = RuntimeEnvironment.getApplication();
         ActivityController<RamblerEnhancementsActivity> hubCtrl = Robolectric.buildActivity(RamblerEnhancementsActivity.class).setup();
         RamblerEnhancementsActivity hub = hubCtrl.get();
         ShadowLooper.idleMainLooper();
         assertNull(hub.getActiveSectionForTesting());
         assertEquals("Rambler Enhancements", hub.getTitle().toString());
         String hubText = RamblerTestFixtures.collectVisibleText(hub.findViewById(android.R.id.content));
-        for (String s : new String[]{"Rambler Bangla (engine & modes)", "Live Dictation Playground", "Voice animations", "Voice Toolbar", "Dictation & reliability"})
+        for (String s : new String[]{"Detailed menu", "Rambler Bangla (engine & modes)", "Live Dictation Playground", "Voice animations", "Voice Toolbar"})
             assertTrue(hubText.contains(s));
+        assertFalse(hubText.contains("Dictation & reliability"));
         assertFalse(hubText.contains("(Hex)"));
         assertTrue(hub.findViewById(android.R.id.content).findViewWithTag(RamblerEnhancementsActivity.TAG_HUB_SEARCH_INPUT) instanceof EditText);
         View searchResults = hub.findViewById(android.R.id.content).findViewWithTag(RamblerEnhancementsActivity.TAG_HUB_SEARCH_RESULTS);
         assertNotNull(searchResults); assertEquals(View.GONE, searchResults.getVisibility());
 
-        Application app = RuntimeEnvironment.getApplication();
+        // Detailed mode exposes all remaining Hub rows cleanly without crash.
+        assertTrue(RamblerEnhancementsSettings.writeDetailedMenuEnabled(app, true));
+        hub.refreshUiForTesting(true);
+        ShadowLooper.idleMainLooper();
+        String detailedHubText = RamblerTestFixtures.collectVisibleText(hub.findViewById(android.R.id.content));
+        for (String s : new String[]{"Dictation & reliability", "Instructions & app rules", "Voice dictionary & contacts", "Dictation stats & history"})
+            assertTrue(detailedHubText.contains(s));
+        assertTrue(RamblerEnhancementsSettings.writeDetailedMenuEnabled(app, false));
+
         for (String section : new String[]{
                 RamblerEnhancementsActivity.SECTION_BANGLA, RamblerEnhancementsActivity.SECTION_AI_ENGINE, RamblerEnhancementsActivity.SECTION_VOICE_ORB,
                 RamblerEnhancementsActivity.SECTION_BEHAVIOR, RamblerEnhancementsActivity.SECTION_CUSTOM_INSTRUCTIONS, RamblerEnhancementsActivity.SECTION_PRODUCTIVITY,

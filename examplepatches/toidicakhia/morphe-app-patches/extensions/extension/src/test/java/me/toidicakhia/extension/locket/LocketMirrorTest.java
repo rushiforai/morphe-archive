@@ -6,26 +6,25 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import android.content.SharedPreferences;
 
-import java.lang.reflect.Field;
-
 import org.junit.jupiter.api.Test;
 
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketMirrorTest {
 
     private static void setPreferencesField(String name, Object value) throws Exception {
-        Field field = LocketPreferences.class.getDeclaredField(name);
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketPreferences.class, name);
         field.set(null, value);
     }
 
     private static Object newFakeBuilder() throws Exception {
-        return Class.forName("q08").getConstructor().newInstance();
+        return Reflect.constructor(Reflect.loadClass("q08")).newInstance();
     }
 
     private static Object fieldValue(Object target, String name) throws Exception {
-        return target.getClass().getField(name).get(target);
+        return Reflect.field(target.getClass(), name).get(target);
     }
 
     @Test
@@ -36,7 +35,7 @@ class LocketMirrorTest {
         LocketSettings.markMirrorFrontPatchApplied();
         LocketSettings.setPausedForTest(false);
         try {
-            Object mirrorKey = Class.forName("g28").getField("H").get(null);
+            Object mirrorKey = Reflect.field(Reflect.loadClass("g28"), "H").get(null);
 
             prefs.edit().putBoolean(LocketSettings.MIRROR_FRONT.key(), true).apply();
             Object mirroredBuilder = newFakeBuilder();

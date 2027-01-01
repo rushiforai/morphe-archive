@@ -433,6 +433,9 @@ val overlayButtonsPatch = resourcePatch(
                         val hostNodes = hostDocument.documentElement.childNodes
                         for (index in 0 until hostNodes.length) {
                             val node = hostNodes.item(index).cloneNode(true)
+                            if (xmlFile == "youtube_controls_bottom_ui_container.xml" && node.nodeName == "Space") {
+                                continue
+                            }
                             targetDocument.adoptNode(node)
                             targetDocument.documentElement.appendChild(node)
                         }
@@ -479,8 +482,13 @@ val overlayButtonsPatch = resourcePatch(
                             ?.let { attribute ->
                                 if (attribute.textContent == "@id/fullscreen_button" &&
                                     !isNativeFullscreenButton) {
-                                    attribute.textContent =
+                                    // The modern row can move above the timestamps. Keep native controls
+                                    // tied to its inline reservation rather than the scroll view itself.
+                                    attribute.textContent = if (isLegacyLayout) {
                                         "@+id/revanced_overlay_buttons_scroll_view"
+                                    } else {
+                                        "@+id/revanced_overlay_buttons_anchor"
+                                    }
                                 }
                             }
 

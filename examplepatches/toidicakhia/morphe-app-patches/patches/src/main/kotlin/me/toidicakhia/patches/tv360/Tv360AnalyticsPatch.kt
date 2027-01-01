@@ -32,8 +32,11 @@ internal val tv360AnalyticsManifestPatch = patch {
 
 /**
  * TV360 routes its app events through `fr7` (Firebase Analytics plus the
- * CleverTap wrapper) and initializes CleverTap through `dm0`. Stubbing those
- * six methods stops app event reporting at the source, while the manifest
+ * CleverTap wrapper) and initializes CleverTap through `dm0`. `App.onCreate`
+ * also calls CleverTapAPI.getDefaultInstance (`Lyl0;->f`) directly, so that
+ * entry point is stubbed too; otherwise the SDK creates its session state and
+ * sends its app-launched event even with the `dm0` wrappers disabled. Stubbing
+ * those methods stops app event reporting at the source, while the manifest
  * flags above turn off Firebase and Facebook collection in their SDKs.
  */
 @Suppress("unused")
@@ -60,5 +63,11 @@ val tv360DisableAnalyticsPatch = patch(
         )
         CleverTapIdentifyUserFingerprint.matchSingle().method.addInstructions(0, "return-void")
         CleverTapNotifyListenerFingerprint.matchSingle().method.addInstructions(0, "return-void")
+
+        // CleverTapAPI.getDefaultInstance called directly by App.onCreate.
+        CleverTapDirectGetInstanceFingerprint.matchSingle().method.addInstructions(
+            0,
+            "const/4 v0, 0x0\nreturn-object v0",
+        )
     }
 }

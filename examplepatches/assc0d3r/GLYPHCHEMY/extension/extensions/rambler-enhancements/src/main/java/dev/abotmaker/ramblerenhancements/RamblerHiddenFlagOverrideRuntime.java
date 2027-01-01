@@ -1,5 +1,5 @@
 /*
- * Rambler Bangla - Native Gboard 18.5.4 OVERRIDE flag-store helper.
+ * Rambler - Native Gboard 18.5.4 OVERRIDE flag-store helper.
  *
  * Adapted from johninnld/nl-morphe-patches (GPL-3.0) for Gboard 18.5.4's
  * native FlagFactory (`okf.g(olk.OVERRIDE)` -> `okq.e(String, boolean)`).
@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * notifying Gboard's internal flag listeners live without requiring a restart.
  */
 public final class RamblerHiddenFlagOverrideRuntime {
-    private static final String TAG = "RamblerBangla";
+    private static final String TAG = "Rambler";
     private static final String PREF_PREFIX = "pref_rambler_hidden_flag_";
     private static final String FLAG_FACTORY_CLASS = "omk";
     private static final String FLAG_PRIORITY_CLASS = "onp";

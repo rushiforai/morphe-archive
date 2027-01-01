@@ -67,4 +67,7 @@
     <string name="voidhack_settings_copy_failed">コピーできませんでした。ファイルに保存してください。</string>
     <string name="voidhack_settings_export_logs">ファイルに保存</string>
     <string name="voidhack_settings_exported_logs">ファイルを保存しました。</string>
+    <string name="voidhack_settings_title">AW3090 Patches の設定</string>
+    <string name="voidhack_settings_search">設定を検索</string>
+    <string name="voidhack_settings_no_results">該当する項目はありません</string>
 </resources>

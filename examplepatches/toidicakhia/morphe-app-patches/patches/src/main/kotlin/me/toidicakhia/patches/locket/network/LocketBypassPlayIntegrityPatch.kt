@@ -24,9 +24,11 @@ import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.matchSingle
+import me.toidicakhia.patches.locket.LocketAppCheckFetchTokenFingerprint
 import me.toidicakhia.patches.locket.LocketAppCheckTokenFingerprint
 import me.toidicakhia.patches.locket.LocketCallableInvokeFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketInteropAppCheckTokenFingerprint
 import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -64,6 +66,52 @@ val locketBypassPlayIntegrityPatch = patch(
                     move-result-object v0
                     return-object v0
                     :stock_token
+                    nop
+                """.trimIndent(),
+            )
+        }
+
+        // DefaultFirebaseAppCheck.getToken(boolean) used by Firebase Storage, Functions, and Auth.
+        LocketInteropAppCheckTokenFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Lr24;.c")
+            addInstructions(
+                0,
+                """
+                    invoke-static {}, $LOOKUP->shouldShortCircuitAppCheck()Z
+                    move-result v0
+                    if-eqz v0, :stock_interop_token
+                    new-instance v0, Lc14;
+                    const-string v1, "$PLACEHOLDER_TOKEN"
+                    const/4 v2, 0x0
+                    invoke-direct {v0, v1, v2}, Lc14;-><init>(Ljava/lang/String;Lyq5;)V
+                    invoke-static {v0}, Lcom/google/android/gms/tasks/Tasks;->forResult(Ljava/lang/Object;)Lcom/google/android/gms/tasks/Task;
+                    move-result-object v0
+                    return-object v0
+                    :stock_interop_token
+                    nop
+                """.trimIndent(),
+            )
+        }
+
+        // DefaultFirebaseAppCheck.fetchTokenFromProvider() called directly by Lhn and auto-refresh (Lk54).
+        LocketAppCheckFetchTokenFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 5, "Lr24;.b")
+            addInstructions(
+                0,
+                """
+                    invoke-static {}, $LOOKUP->shouldShortCircuitAppCheck()Z
+                    move-result v0
+                    if-eqz v0, :stock_fetch_token
+                    new-instance v0, Lb14;
+                    const-wide/32 v1, 0x36ee80
+                    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+                    move-result-wide v3
+                    const-string v5, "$PLACEHOLDER_TOKEN"
+                    invoke-direct/range {v0 .. v5}, Lb14;-><init>(JJLjava/lang/String;)V
+                    invoke-static {v0}, Lcom/google/android/gms/tasks/Tasks;->forResult(Ljava/lang/Object;)Lcom/google/android/gms/tasks/Task;
+                    move-result-object v0
+                    return-object v0
+                    :stock_fetch_token
                     nop
                 """.trimIndent(),
             )

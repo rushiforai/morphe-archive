@@ -1,0 +1,35 @@
+--- a/PlaylistCatalogD2.smali
++++ b/PlaylistCatalogD2.smali
+@@ -623,6 +623,10 @@
+ 
+     invoke-virtual {v2, v3}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
+ 
++    const/16 v3, 0x24
++
++    invoke-static {v2, v3}, Le/e/a/ControlChrome270;->bindImage(Landroid/widget/ImageView;I)Z
++
+     .line 51
+     new-instance v2, Landroid/widget/ImageButton;
+ 
+@@ -669,6 +673,10 @@
+     invoke-direct {v3, v4, v14, v5, v6}, Le/e/a/PlaylistVisualD2$Glyph;-><init>(Landroid/content/Context;III)V
+ 
+     invoke-virtual {v2, v3}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++
++    const/16 v3, 0x26
++
++    invoke-static {v2, v3}, Le/e/a/ControlChrome270;->bindImage(Landroid/widget/ImageView;I)Z
+ 
+     iget-object v2, v0, Le/e/a/PlaylistCatalogD2;->select:Landroid/widget/ImageButton;
+ 
+@@ -2709,6 +2717,10 @@
+ 
+     invoke-virtual {v4, v5}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
+ 
++    const/16 v5, 0x1c
++
++    invoke-static {v4, v5}, Le/e/a/ControlChrome270;->bindImage(Landroid/widget/ImageView;I)Z
++
+     iget-object v5, v0, Le/e/a/PlaylistCatalogD2;->c:Landroid/content/Context;
+ 
+     const/16 v6, 0x10

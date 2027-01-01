@@ -930,6 +930,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/LiveViewerCount.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/reels/watchhistory/LiveViewerUnits.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook 591 (#722): Watch live videos without being counted, a second switch of Don't send reel watch history. The patch finds the poll that publishes the uni_cvc message by that name, the flag it writes as ls, and the runnable Redex names UnifiedSubscriptionManager$processSubscriptionForRequest$r$1, and asks the extension just before that runnable adds a player's unit to the message. A yes, given only for a live video with the switch on, jumps past the add."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/coexist/**",
         "patches/src/main/kotlin/app/morphe/patches/facebook/coexist/**"
       ],
@@ -1075,15 +1085,17 @@
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnArchivedStories.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnComments.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnPosts.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/PostAudience.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/DeleteOwnPostsScreen.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/profile/ArchiveStoryMenu.kt",
         "patches/src/main/kotlin/app/morphe/patches/facebook/profile/CommentDeleteSheet.kt",
-        "patches/src/main/kotlin/app/morphe/patches/facebook/profile/DeleteOwnPostsPatch.kt"
+        "patches/src/main/kotlin/app/morphe/patches/facebook/profile/DeleteOwnPostsPatch.kt",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/profile/PostAudienceSave.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook: deleting your own posts by hand from a reviewed list. In Facebook 589 and 590 the Activity log is a React Native screen, so the list comes from your own profile's timeline: the timeline story component Hide sponsored profile posts finds hands each story it draws to the extension first, which keeps the ones whose first actor is the signed-in account, read with getString, getTree and the field names' hashCodes. A post's Delete in its own menu runs one helper class made from nothing, whose delete takes the kept DeleteStoryMethod$Params and an FbUserSession and names itself DeleteStoryHelper; the patch fills the extension's stubs with that helper, a Context-to-session lookup, and nothing else. The extension builds the parameters from a Parcel in the order their Parcel constructor reads them (legacy API post id, story id, LOCAL_AND_SERVER), sends one delete every 3 to 6 seconds, drawn again each time, on its own thread, stops at a per-day count kept on the phone, and touches nothing outside the list you reviewed."
+      "changes": "Written for Hushfacebook: deleting your own posts by hand from a reviewed list. In Facebook 589 and 590 the Activity log is a React Native screen, so the list comes from your own profile's timeline: the timeline story component Hide sponsored profile posts finds hands each story it draws to the extension first, which keeps the ones whose first actor is the signed-in account, read with getString, getTree and the field names' hashCodes. A post's Delete in its own menu runs one helper class made from nothing, whose delete takes the kept DeleteStoryMethod$Params and an FbUserSession and names itself DeleteStoryHelper; the patch fills the extension's stubs with that helper, a Context-to-session lookup, and nothing else. The extension builds the parameters from a Parcel in the order their Parcel constructor reads them (legacy API post id, story id, LOCAL_AND_SERVER), sends one delete every 3 to 6 seconds, drawn again each time, on its own thread, stops at a per-day count kept on the phone, and touches nothing outside the list you reviewed. Changing who can see the picked posts sends the SetStoryPrivacyCoreMutation the kept EditStoryPrivacyActivity sends from its Back in 591: the patch reads the input, the request's constants and the send call out of that one method by the strings beside them and makes the same call from the extension with the post's id and the audience's name."
     },
     {
       "paths": [
@@ -1180,6 +1192,26 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook: the People you may know carousel on your own profile. In Facebook 577 and 580 it is one Litho section that hands the name ProfilePeopleYouMayKnowSection to the section base class, and the profile's root section adds it only when the profile is the viewer's. The patch finds the one children builder loading that name, holds it to the section's constructor, to the base class's getLogTag() and setChildren of the builder's Children type, and to that type's public empty constructor and getChildren(), and asks the extension first there. The extension reads the name back through getLogTag() and has the builder hand back an empty Children while the People you may know switch is on."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/NotificationFeedAds.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredposts/NotificationFeedAds.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: the ads between friends' posts on the page a tapped notification opens. That page has its own query and list, so nothing on it passes the feed's edge guard. Its one row component, which names itself MiniFeedStoryComponent, settles on the unit it draws and answers no component when it has none. The patch asks the extension right there, and a story that carries sponsored_data gets the same answer. The page's first post and the all-ads list under an ad's own page are left alone."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/notifications/NotificationTabAds.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredposts/NotificationTabAds.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: the ads in the Notifications tab's list. One static factory turns each row Facebook sends into what the tab draws, by its row_type, and answers null for a type it doesn't know. The patch asks the extension first there, and a row whose rvpv_logging_metadata holds an ad_tracking_token, the token its wrapper logs as ad_client_token, gets that null. The factory behind the unread count and the next page's request is left alone."
     },
     {
       "paths": [
@@ -2038,6 +2070,58 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/theme/PickerText.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/layout/theme/PickerTextHooks.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook. Fix dark text in dark mode: the rows of React Native's native picker, which Android draws in its light theme's text color, turn light on a screen Facebook laid its dark style on."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplaceFilterMemory.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplaceFilterTrace.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredmarketplace/MarketplaceRouteAnchors.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook. Remember Marketplace filters: the filters picked on one Marketplace search go into the next one's request and address. And a debug line on how each search opens and what it asks for: parameter names, the surface, the request type and the filters picked, never what was searched for."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/TodayReadout.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook. Show today's time: the day's browsing count on a small line at the top of a feed."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ViewerAccount.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/AccountBuckets.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/account/ViewerAccountPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook. Which Facebook account is signed in, so each keeps its own lists of seen posts, watched videos and watched stories."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/PhotoCleaner.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/PhotoMetadata.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/analytics/PhotoMetadataAnchors.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook. Remove photo metadata, found in Facebook 591: a photo is swapped for a copy without its details as the bodies of an upload take their file, stream or address, and the camera details, maker note and position Facebook reads from it are left out of what goes beside it. The copy is made piece by piece from the JPEG, PNG and WebP file formats' own published layouts."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/BlockedListPictures.java"
       ],
       "origin": "original",
@@ -2220,11 +2304,14 @@
       "changes": "Written for Hushfacebook, based on PR #634 by Anon-Exploiter: Long press to copy feed photos. Each resumed screen's Window.Callback is wrapped once (and the screen in front when the switch comes on), as BurnInGuard does, to time a finger held still past the long-press time, since Litho never hands a feed photo's view a long click. A press Hold a feed photo to react or Long press opens comments took, or one on text Facebook's own long press copies, stays Facebook's. On a photo-sized view with no video surface under the finger, a bounded breadth-first walk of the objects behind the view (stopping at views, contexts and handlers, nine references deep) finds the photo's signed fbcdn addresses and takes the biggest size of the one found nearest the view, or Fresco's decoded picture when there's no address. The rest of the press is cancelled for Facebook and a one-item Copy photo menu opens; a tap fetches the photo through Search photo's fetch and puts its PhotoSearchFiles address on the clipboard, which grants the read to the app it's pasted into."
     },
     {
-      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ReactorPictures.java"],
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ReactorPictures.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ReactorSlides.java"
+      ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook for issue #796: Hold a profile picture to see it bigger on reaction lists. The list's window has its Window.Callback wrapped once, as FeedPhotoCopy does, to time a finger held still; the square drawable under the finger and its signed profile picture address are found by a short walk of the objects behind the row, and the picture opens big in a dialog. The list's query asks for its pictures at a bigger size while the switch is on."
+      "changes": "Written for Hushfacebook for issue #796: Hold a profile picture to see it bigger on reaction lists. The list's window has its Window.Callback wrapped once, as FeedPhotoCopy does, to time a finger held still; the square drawable under the finger and its signed profile picture address are found by a short walk of the objects behind the row, and the picture opens big in a dialog. Previous and Next in it scroll the list under it and read the picture at the same spot in the row before or after. The list's query asks for its pictures at a bigger size while the switch is on."
     },
     {
       "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/RailInset.java"],
@@ -2743,7 +2830,7 @@
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook for issue #778 from Facebook 591 and 589: the classic bar under posts, one of the two methods naming FeedUFIButtonBarComponent, casts what a call handed a new lambda answers to an abstract layout class built with an icon flag and a words flag. That lambda's one layout with no icon and words sits behind an if-ge of the words' width against the room that goes to an icons-only layout. Right before that compare the width and the room go to the extension, which answers a width of at least the room while Icons when buttons don't fit is on, so the bar shows its icons instead of its words."
+      "changes": "Written for Hushfacebook for issue #778 from Facebook 591 and 589: the classic bar under posts, one of the two methods naming FeedUFIButtonBarComponent, casts what a call handed a new lambda answers to an abstract layout class built with an icon flag and a words flag. That lambda's one layout with no icon and words sits behind an if-ge of the words' width against the room that goes to an icons-only layout. Right before that compare the width and the room go to the extension, which answers a width of at least the room while Icons when buttons don't fit is on, so the bar shows its icons instead of its words. Right after the one style object every layout of that lambda is made with, Icons only on post buttons sends it straight to the icons-only layout."
     },
     {
       "paths": [
@@ -2869,6 +2956,26 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Facebook Lite 544 (D#55), after this project's Clone install under another package name: the same manifest rename, given Lite's package, moves Lite's permissions, provider authorities, task affinities and push category under the copy's name once Meta's two shared permissions carry this project's names, and the app name goes into a string resource. Lite's code is changed at patch time, since the copy's name is known then: each literal naming one of Lite's own provider authorities, Lite's package where only the running app can be meant (the same sites Facebook's clone finds) and Meta's shared FB_APP_COMMUNICATION permission load the copy's name instead. From Lite 545 and 544 (#798): Lite's package where it only names a preferences file loads the copy's name too, since Lite opens its device ID file by Lite's name and chat login opens it by the running app's, and the extension first moves the keys a copy patched before kept under Lite's name."
+    },
+    {
+      "paths": [
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/tabs/LiteTabs.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebooklite/tabs/LiteTabsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook Lite 545 and 544: Hide the Reels tab and tab badges in Lite. The patch finds the one method that builds the tab bar's data by the strings it holds, hands the counts by tab to the extension first thing and the tab list right after Lite reads it, and reads the Reels tab's surface id from Lite's own link to that tab. The extension leaves the Reels entry out of the list, or answers no counts."
+    },
+    {
+      "paths": [
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/ads/ReelAds.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebooklite/ads/ReelAds.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook Lite 545 and 544: Hide sponsored posts in Lite counts the reels Lite itself marks as ads, and changes nothing in Reels. The patch finds the action that reports where a reel ad sits on the screen by what it asks Android for, and hands its arguments to the extension, which counts each ad once and shows the count on Lite's settings page."
     }
   ]
 }

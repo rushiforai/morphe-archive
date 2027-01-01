@@ -13,9 +13,34 @@ public final class GboardRamblerKeyboardPrefs {
     private static final String TAG = "GboardPatches";
     public static final String PREF_FILE = "rambler_enhancements_prefs", WAVEFORM_PREF_FILE = "rambler_waveform_prefs";
     public static final String PREF_KEY_AMOLED_DARK_KEYBOARD = "pref_rambler_amoled_dark_keyboard", PREF_KEY_CLIPBOARD_DRAG_REORDER = "pref_rambler_clipboard_drag_reorder";
+    public static final String PREF_KEY_LIVE_THEMES_ENABLED = "pref_rambler_live_themes_enabled";
+    public static final String PREF_KEY_LIVE_THEME_PRESET = "pref_rambler_live_theme_preset";
+    public static final String PREF_KEY_LIVE_THEME_SCENE = "pref_rambler_live_theme_scene";
+    public static final String PREF_KEY_LIVE_THEME_SURFACE = "pref_rambler_live_theme_surface";
+    public static final String PREF_KEY_LIVE_THEME_KEY_OPACITY = "pref_rambler_live_theme_key_opacity";
+    public static final String PREF_KEY_LIVE_THEME_TAP_EFFECT = "pref_rambler_live_theme_tap_effect";
+    public static final String PREF_KEY_LIVE_THEME_SWIPE_TRAIL = "pref_rambler_live_theme_swipe_trail";
+    public static final String PREF_KEY_LIVE_THEME_BUDDY = "pref_rambler_live_theme_buddy";
+    public static final String PREF_KEY_LIVE_THEME_ACCENT = "pref_rambler_live_theme_accent";
+    public static final String PREF_KEY_LIVE_THEME_SOUND_PACK = "pref_rambler_live_theme_sound_pack";
+    public static final String PREF_KEY_LIVE_THEME_SOUND_VOLUME = "pref_rambler_live_theme_sound_volume";
+    public static final String PREF_KEY_LIVE_THEME_HAPTIC_PROFILE = "pref_rambler_live_theme_haptic_profile";
+    public static final String PREF_KEY_LIVE_THEME_HAPTIC_STRENGTH = "pref_rambler_live_theme_haptic_strength";
+    public static final String PREF_KEY_LIVE_THEME_PERF_MODE = "pref_rambler_live_theme_perf_mode";
     public static final String PREF_KEY_ROW_SWIPE_UNDO_ENABLED = "pref_rambler_row_swipe_undo_enabled", PREF_KEY_ROW_SWIPE_UNDO_MODE = "pref_rambler_row_swipe_undo_mode";
     public static final String PREF_KEY_ROW_SWIPE_UNDO_ROWS = "pref_rambler_row_swipe_undo_rows", PREF_KEY_SPACEBAR_SWIPE_LANGUAGE = "pref_rambler_spacebar_swipe_language";
     public static final String PREF_KEY_AKKHOR_ZWNJ_KEY_ENABLED = "pref_rambler_akkhor_zwnj_key_enabled";
+    public static final String PREF_KEY_AVRO_LIVE_PREVIEW = "pref_rambler_avro_live_preview";
+    public static final String PREF_KEY_AVRO_SMART_SUGGESTIONS = "pref_rambler_avro_smart_suggestions";
+    public static final String PREF_KEY_AVRO_ENGLISH_CHIP = "pref_rambler_avro_english_chip";
+    public static final String PREF_KEY_AVRO_BENGALI_DIGITS = "pref_rambler_avro_bengali_digits";
+    public static final String PREF_KEY_AVRO_AUTO_DARI = "pref_rambler_avro_auto_dari";
+    public static final String PREF_KEY_AVRO_LEARNED_PICKS = "pref_rambler_avro_learned_picks";
+    public static final String PREF_KEY_FIXED_AUTO_VOWEL = "pref_rambler_fixed_auto_vowel";
+    public static final String PREF_KEY_FIXED_OLD_KAR_ORDER = "pref_rambler_fixed_old_kar_order";
+    public static final String PREF_KEY_FIXED_OLD_REPH = "pref_rambler_fixed_old_reph";
+    public static final String PREF_KEY_FIXED_AUTO_CHANDRA = "pref_rambler_fixed_auto_chandra";
+    public static final String PREF_KEY_FIXED_TRADITIONAL_KAR = "pref_rambler_fixed_traditional_kar";
     public static final String PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_DIRECTION = "pref_rambler_spacebar_swipe_language_direction";
     public static final String PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_STYLE = "pref_rambler_spacebar_swipe_language_style";
     public static final String PREF_KEY_BLUETOOTH_AUDIO_MODE = "pref_rambler_bluetooth_audio_mode", PREF_KEY_BLUETOOTH_SCO_KEEP_WARM_SEC = "pref_rambler_bluetooth_sco_keep_warm_sec";
@@ -37,6 +62,10 @@ public final class GboardRamblerKeyboardPrefs {
 
     public static final boolean DEFAULT_AMOLED_DARK_KEYBOARD = false, DEFAULT_CLIPBOARD_DRAG_REORDER = true, DEFAULT_ROW_SWIPE_UNDO_ENABLED = false, DEFAULT_SPACEBAR_SWIPE_LANGUAGE = false;
     public static final boolean DEFAULT_AKKHOR_ZWNJ_KEY_ENABLED = false;
+    public static final boolean DEFAULT_AVRO_LIVE_PREVIEW = true, DEFAULT_AVRO_SMART_SUGGESTIONS = true, DEFAULT_AVRO_ENGLISH_CHIP = true;
+    public static final boolean DEFAULT_AVRO_BENGALI_DIGITS = true, DEFAULT_AVRO_AUTO_DARI = true;
+    public static final boolean DEFAULT_FIXED_AUTO_VOWEL = true, DEFAULT_FIXED_OLD_KAR_ORDER = false, DEFAULT_FIXED_OLD_REPH = true;
+    public static final boolean DEFAULT_FIXED_AUTO_CHANDRA = true, DEFAULT_FIXED_TRADITIONAL_KAR = false;
     public static final String ROW_SWIPE_MODE_UNDO_REDO = "undo_redo", ROW_SWIPE_MODE_DELETE_WORD = "delete_word", DEFAULT_ROW_SWIPE_UNDO_MODE = ROW_SWIPE_MODE_UNDO_REDO;
     public static final String ROW_SWIPE_ROWS_BOTH = "both", ROW_SWIPE_ROWS_SECOND_ONLY = "row2", ROW_SWIPE_ROWS_THIRD_ONLY = "row3", DEFAULT_ROW_SWIPE_UNDO_ROWS = ROW_SWIPE_ROWS_BOTH;
     public static final String SPACEBAR_SWIPE_DIR_RIGHT_NEXT = "right_next", SPACEBAR_SWIPE_DIR_LEFT_NEXT = "left_next", DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION = SPACEBAR_SWIPE_DIR_RIGHT_NEXT;
@@ -58,6 +87,8 @@ public final class GboardRamblerKeyboardPrefs {
     private static final String HIDDEN_FLAG_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerHiddenFlagOverrideRuntime", FLAG_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerFlagRuntime";
     private static final String ROW_SWIPE_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerRowSwipeRuntime", BLUETOOTH_AUDIO_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerBluetoothAudioRuntime";
     private static final String AKKHOR_LAYOUT_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerAkkhorLayoutRuntime";
+    private static final String RIDMIK_SETTINGS_CLASS = "dev.abotmaker.ramblerenhancements.RamblerRidmikSettings";
+    private static final String LIVE_THEMES_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerLiveThemesRuntime";
     private static final String MUSE_STATS_BRIDGE_CLASS = "dev.abotmaker.ramblerenhancements.RamblerMuseStatsBridge", PER_APP_AUTOCORRECT_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerPerAppAutocorrectRuntime";
     private static final Pattern VALID_PACKAGE_NAME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$");
 
@@ -76,6 +107,7 @@ public final class GboardRamblerKeyboardPrefs {
     }
 
     public static boolean isAmoledFeatureAvailable() { return readDynamicConfigFlag("FEATURE_AMOLED_DARK_KEYBOARD", true); }
+    public static boolean isLiveThemesFeatureAvailable() { return readDynamicConfigFlag("FEATURE_LIVE_THEMES", true); }
     public static boolean isClipboardReorderAvailable() { return readDynamicConfigFlag("FEATURE_CLIPBOARD_REORDER", true); }
     public static boolean isRowSwipeUndoAvailable() { return readDynamicConfigFlag("FEATURE_ROW_SWIPE_UNDO", true); }
     public static boolean isUnlimitedUndoAvailable() { return readDynamicConfigFlag("FEATURE_UNLIMITED_UNDO", true); }
@@ -88,6 +120,7 @@ public final class GboardRamblerKeyboardPrefs {
     public static boolean isCustomInstructionsAvailable() { return readDynamicConfigFlag("FEATURE_CUSTOM_INSTRUCTIONS", true); }
     public static boolean isPerAppAutocorrectAvailable() { return readDynamicConfigFlag("FEATURE_PER_APP_AUTOCORRECT", true); }
     public static boolean isAkkhorLayoutAvailable() { return readDynamicConfigFlag("FEATURE_BANGLA_AKKHOR_LAYOUT", true); }
+    public static boolean isRidmikLayoutsAvailable() { return readDynamicConfigFlag("FEATURE_BANGLA_RIDMIK_LAYOUTS", true); }
     public static boolean isRamblerEnhancementsAvailable() {
         Class<?> cfg = GboardReflect.classOrNull(DYNAMIC_CONFIG_CLASS); if (cfg == null) return true;
         try { for (Field f : cfg.getFields()) if (Modifier.isStatic(f.getModifiers()) && f.getType() == boolean.class && f.getName().startsWith("FEATURE_") && f.getBoolean(null)) return true; return false; }
@@ -115,6 +148,57 @@ public final class GboardRamblerKeyboardPrefs {
 
     public static boolean readAmoledDarkKeyboardEnabled(Context c) { return readBoolean(c, PREF_KEY_AMOLED_DARK_KEYBOARD, DEFAULT_AMOLED_DARK_KEYBOARD); }
     public static boolean writeAmoledDarkKeyboardEnabled(Context c, boolean e) { return writeBoolean(c, PREF_KEY_AMOLED_DARK_KEYBOARD, e); }
+    public static boolean readLiveThemesEnabled(Context c) { return readBoolean(c, PREF_KEY_LIVE_THEMES_ENABLED, false); }
+    public static boolean writeLiveThemesEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_LIVE_THEMES_ENABLED, v, LIVE_THEMES_RUNTIME_CLASS, "invalidateSettingsCache"); }
+    public static String readLiveThemePreset(Context c) { return readString(c, PREF_KEY_LIVE_THEME_PRESET, "koi_glass"); }
+    public static String readLiveThemeScene(Context c) { return readString(c, PREF_KEY_LIVE_THEME_SCENE, "koi"); }
+    public static boolean writeLiveThemeScene(Context c, String v) { return writeLiveThemeCustomStr(c, PREF_KEY_LIVE_THEME_SCENE, v); }
+    public static String readLiveThemeSurface(Context c) { return readString(c, PREF_KEY_LIVE_THEME_SURFACE, "glass_dark"); }
+    public static boolean writeLiveThemeSurface(Context c, String v) { return writeLiveThemeCustomStr(c, PREF_KEY_LIVE_THEME_SURFACE, v); }
+    public static int readLiveThemeKeyOpacity(Context c) { return readIntClamped(c, PREF_KEY_LIVE_THEME_KEY_OPACITY, 50, 15, 100); }
+    public static boolean writeLiveThemeKeyOpacity(Context c, int v) { return writeLiveThemeCustomInt(c, PREF_KEY_LIVE_THEME_KEY_OPACITY, v, 15, 100); }
+    public static String readLiveThemeTapEffect(Context c) { return readString(c, PREF_KEY_LIVE_THEME_TAP_EFFECT, "water_ripple"); }
+    public static boolean writeLiveThemeTapEffect(Context c, String v) { return writeLiveThemeCustomStr(c, PREF_KEY_LIVE_THEME_TAP_EFFECT, v); }
+    public static boolean readLiveThemeSwipeTrail(Context c) { return readBoolean(c, PREF_KEY_LIVE_THEME_SWIPE_TRAIL, true); }
+    public static boolean writeLiveThemeSwipeTrail(Context c, boolean v) { return writeLiveThemeCustomBool(c, PREF_KEY_LIVE_THEME_SWIPE_TRAIL, v); }
+    public static String readLiveThemeBuddy(Context c) { return readString(c, PREF_KEY_LIVE_THEME_BUDDY, "none"); }
+    public static boolean writeLiveThemeBuddy(Context c, String v) { return writeLiveThemeCustomStr(c, PREF_KEY_LIVE_THEME_BUDDY, v); }
+    public static String readLiveThemeAccent(Context c) { return readString(c, PREF_KEY_LIVE_THEME_ACCENT, "teal"); }
+    public static boolean writeLiveThemeAccent(Context c, String v) { return writeLiveThemeCustomStr(c, PREF_KEY_LIVE_THEME_ACCENT, v); }
+    public static String readLiveThemeSoundPack(Context c) { return readString(c, PREF_KEY_LIVE_THEME_SOUND_PACK, "pebble"); }
+    public static boolean writeLiveThemeSoundPack(Context c, String v) { return writeLiveThemeCustomStr(c, PREF_KEY_LIVE_THEME_SOUND_PACK, v); }
+    public static int readLiveThemeSoundVolume(Context c) { return readIntClamped(c, PREF_KEY_LIVE_THEME_SOUND_VOLUME, 65, 10, 100); }
+    public static boolean writeLiveThemeSoundVolume(Context c, int v) { return writeIntAndInvalidate(c, PREF_KEY_LIVE_THEME_SOUND_VOLUME, v, 10, 100); }
+    public static String readLiveThemeHapticProfile(Context c) { return readString(c, PREF_KEY_LIVE_THEME_HAPTIC_PROFILE, "plip"); }
+    public static boolean writeLiveThemeHapticProfile(Context c, String v) { return writeLiveThemeCustomStr(c, PREF_KEY_LIVE_THEME_HAPTIC_PROFILE, v); }
+    public static int readLiveThemeHapticStrength(Context c) { return readIntClamped(c, PREF_KEY_LIVE_THEME_HAPTIC_STRENGTH, 70, 10, 100); }
+    public static boolean writeLiveThemeHapticStrength(Context c, int v) { return writeIntAndInvalidate(c, PREF_KEY_LIVE_THEME_HAPTIC_STRENGTH, v, 10, 100); }
+    public static String readLiveThemePerfMode(Context c) { return readString(c, PREF_KEY_LIVE_THEME_PERF_MODE, "auto_60"); }
+    public static boolean writeLiveThemePerfMode(Context c, String v) { return writeAndInvalidate(c, PREF_KEY_LIVE_THEME_PERF_MODE, v, LIVE_THEMES_RUNTIME_CLASS, "invalidateSettingsCache"); }
+    public static boolean applyLiveThemePresetValues(Context c, String id, String scene, String surface, int opacity,
+            String tapEffect, boolean trail, String buddy, String accent, String soundPack, String hapticProfile, boolean alsoEnable) {
+        SharedPreferences p = preferencesOrNull(c); if (p == null) return false;
+        SharedPreferences.Editor e = p.edit()
+                .putString(PREF_KEY_LIVE_THEME_PRESET, id).putString(PREF_KEY_LIVE_THEME_SCENE, scene)
+                .putString(PREF_KEY_LIVE_THEME_SURFACE, surface).putInt(PREF_KEY_LIVE_THEME_KEY_OPACITY, Math.max(15, Math.min(100, opacity)))
+                .putString(PREF_KEY_LIVE_THEME_TAP_EFFECT, tapEffect).putBoolean(PREF_KEY_LIVE_THEME_SWIPE_TRAIL, trail)
+                .putString(PREF_KEY_LIVE_THEME_BUDDY, buddy).putString(PREF_KEY_LIVE_THEME_ACCENT, accent)
+                .putString(PREF_KEY_LIVE_THEME_SOUND_PACK, soundPack).putString(PREF_KEY_LIVE_THEME_HAPTIC_PROFILE, hapticProfile);
+        if (alsoEnable) e.putBoolean(PREF_KEY_LIVE_THEMES_ENABLED, true);
+        boolean ok = e.commit(); invokeStatic(LIVE_THEMES_RUNTIME_CLASS, "invalidateSettingsCache"); return ok;
+    }
+    public static boolean resetLiveThemes(Context c) {
+        SharedPreferences p = preferencesOrNull(c); if (p == null) return false;
+        boolean ok = p.edit()
+                .putBoolean(PREF_KEY_LIVE_THEMES_ENABLED, false).putString(PREF_KEY_LIVE_THEME_PRESET, "koi_glass")
+                .putString(PREF_KEY_LIVE_THEME_SCENE, "koi").putString(PREF_KEY_LIVE_THEME_SURFACE, "glass_dark")
+                .putInt(PREF_KEY_LIVE_THEME_KEY_OPACITY, 50).putString(PREF_KEY_LIVE_THEME_TAP_EFFECT, "water_ripple")
+                .putBoolean(PREF_KEY_LIVE_THEME_SWIPE_TRAIL, true).putString(PREF_KEY_LIVE_THEME_BUDDY, "none")
+                .putString(PREF_KEY_LIVE_THEME_ACCENT, "teal").putString(PREF_KEY_LIVE_THEME_SOUND_PACK, "pebble")
+                .putInt(PREF_KEY_LIVE_THEME_SOUND_VOLUME, 65).putString(PREF_KEY_LIVE_THEME_HAPTIC_PROFILE, "plip")
+                .putInt(PREF_KEY_LIVE_THEME_HAPTIC_STRENGTH, 70).putString(PREF_KEY_LIVE_THEME_PERF_MODE, "auto_60").commit();
+        invokeStatic(LIVE_THEMES_RUNTIME_CLASS, "invalidateSettingsCache"); return ok;
+    }
     public static boolean readClipboardDragReorderEnabled(Context c) { return readBoolean(c, PREF_KEY_CLIPBOARD_DRAG_REORDER, DEFAULT_CLIPBOARD_DRAG_REORDER); }
     public static boolean writeClipboardDragReorderEnabled(Context c, boolean e) { return writeBoolean(c, PREF_KEY_CLIPBOARD_DRAG_REORDER, e); }
     public static boolean readRowSwipeUndoEnabled(Context c) { return readBoolean(c, PREF_KEY_ROW_SWIPE_UNDO_ENABLED, DEFAULT_ROW_SWIPE_UNDO_ENABLED); }
@@ -124,6 +208,32 @@ public final class GboardRamblerKeyboardPrefs {
         GboardReflect.invokeWith(GboardReflect.classOrNull(AKKHOR_LAYOUT_RUNTIME_CLASS), null, "onPreferenceChanged", new Class<?>[] {boolean.class}, enabled);
         return saved;
     }
+    public static boolean readAvroLivePreviewEnabled(Context c) { return readBoolean(c, PREF_KEY_AVRO_LIVE_PREVIEW, DEFAULT_AVRO_LIVE_PREVIEW); }
+    public static boolean writeAvroLivePreviewEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_AVRO_LIVE_PREVIEW, v, RIDMIK_SETTINGS_CLASS, "invalidateCache"); }
+    public static boolean readAvroSmartSuggestionsEnabled(Context c) { return readBoolean(c, PREF_KEY_AVRO_SMART_SUGGESTIONS, DEFAULT_AVRO_SMART_SUGGESTIONS); }
+    public static boolean writeAvroSmartSuggestionsEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_AVRO_SMART_SUGGESTIONS, v, RIDMIK_SETTINGS_CLASS, "invalidateCache"); }
+    public static boolean readAvroEnglishChipEnabled(Context c) { return readBoolean(c, PREF_KEY_AVRO_ENGLISH_CHIP, DEFAULT_AVRO_ENGLISH_CHIP); }
+    public static boolean writeAvroEnglishChipEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_AVRO_ENGLISH_CHIP, v, RIDMIK_SETTINGS_CLASS, "invalidateCache"); }
+    public static boolean readAvroBengaliDigitsEnabled(Context c) { return readBoolean(c, PREF_KEY_AVRO_BENGALI_DIGITS, DEFAULT_AVRO_BENGALI_DIGITS); }
+    public static boolean writeAvroBengaliDigitsEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_AVRO_BENGALI_DIGITS, v, RIDMIK_SETTINGS_CLASS, "invalidateCache"); }
+    public static boolean readAvroAutoDariEnabled(Context c) { return readBoolean(c, PREF_KEY_AVRO_AUTO_DARI, DEFAULT_AVRO_AUTO_DARI); }
+    public static boolean writeAvroAutoDariEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_AVRO_AUTO_DARI, v, RIDMIK_SETTINGS_CLASS, "invalidateCache"); }
+    public static boolean clearAvroLearnedPicks(Context c) {
+        Object res = GboardReflect.invokeWith(GboardReflect.classOrNull(RIDMIK_SETTINGS_CLASS), null, "clearLearnedPicks", new Class<?>[] {Context.class}, c);
+        if (res instanceof Boolean b) return b;
+        SharedPreferences p = preferencesOrNull(c);
+        return p != null && p.edit().remove(PREF_KEY_AVRO_LEARNED_PICKS).commit();
+    }
+    public static boolean readFixedAutoVowelEnabled(Context c) { return readBoolean(c, PREF_KEY_FIXED_AUTO_VOWEL, DEFAULT_FIXED_AUTO_VOWEL); }
+    public static boolean writeFixedAutoVowelEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_FIXED_AUTO_VOWEL, v, RIDMIK_SETTINGS_CLASS, "invalidateCache"); }
+    public static boolean readFixedOldKarOrderEnabled(Context c) { return readBoolean(c, PREF_KEY_FIXED_OLD_KAR_ORDER, DEFAULT_FIXED_OLD_KAR_ORDER); }
+    public static boolean writeFixedOldKarOrderEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_FIXED_OLD_KAR_ORDER, v, RIDMIK_SETTINGS_CLASS, "invalidateCache"); }
+    public static boolean readFixedOldRephEnabled(Context c) { return readBoolean(c, PREF_KEY_FIXED_OLD_REPH, DEFAULT_FIXED_OLD_REPH); }
+    public static boolean writeFixedOldRephEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_FIXED_OLD_REPH, v, RIDMIK_SETTINGS_CLASS, "invalidateCache"); }
+    public static boolean readFixedAutoChandraEnabled(Context c) { return readBoolean(c, PREF_KEY_FIXED_AUTO_CHANDRA, DEFAULT_FIXED_AUTO_CHANDRA); }
+    public static boolean writeFixedAutoChandraEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_FIXED_AUTO_CHANDRA, v, RIDMIK_SETTINGS_CLASS, "invalidateCache"); }
+    public static boolean readFixedTraditionalKarEnabled(Context c) { return readBoolean(c, PREF_KEY_FIXED_TRADITIONAL_KAR, DEFAULT_FIXED_TRADITIONAL_KAR); }
+    public static boolean writeFixedTraditionalKarEnabled(Context c, boolean v) { return writeAndInvalidate(c, PREF_KEY_FIXED_TRADITIONAL_KAR, v, RIDMIK_SETTINGS_CLASS, "invalidateCache"); }
     public static boolean writeRowSwipeUndoEnabled(Context c, boolean e) { return writeAndInvalidate(c, PREF_KEY_ROW_SWIPE_UNDO_ENABLED, e, ROW_SWIPE_RUNTIME_CLASS, "invalidateSettingsCache"); }
     public static String readRowSwipeUndoMode(Context c) { return pickTwo(readString(c, PREF_KEY_ROW_SWIPE_UNDO_MODE, DEFAULT_ROW_SWIPE_UNDO_MODE), ROW_SWIPE_MODE_DELETE_WORD, ROW_SWIPE_MODE_UNDO_REDO); }
     public static boolean writeRowSwipeUndoMode(Context c, String m) { return writeAndInvalidate(c, PREF_KEY_ROW_SWIPE_UNDO_MODE, pickTwo(m, ROW_SWIPE_MODE_DELETE_WORD, ROW_SWIPE_MODE_UNDO_REDO), ROW_SWIPE_RUNTIME_CLASS, "invalidateSettingsCache"); }
@@ -327,6 +437,30 @@ public final class GboardRamblerKeyboardPrefs {
     private static boolean writeString(Context c, String key, String v) {
         try { SharedPreferences p = preferencesOrNull(c); return p != null && p.edit().putString(key, v).commit(); }
         catch (Throwable err) { logWarn("Failed to persist setting " + key, err); return false; }
+    }
+    private static int readIntClamped(Context c, String key, int fb, int min, int max) {
+        SharedPreferences p = preferencesOrNull(c); if (p == null || !p.contains(key)) return fb;
+        try { return Math.max(min, Math.min(max, p.getInt(key, fb))); } catch (Throwable ignored) { return fb; }
+    }
+    private static boolean writeIntAndInvalidate(Context c, String key, int v, int min, int max) {
+        SharedPreferences p = preferencesOrNull(c); if (p == null) return false;
+        boolean s = p.edit().putInt(key, Math.max(min, Math.min(max, v))).commit();
+        invokeStatic(LIVE_THEMES_RUNTIME_CLASS, "invalidateSettingsCache"); return s;
+    }
+    private static boolean writeLiveThemeCustomStr(Context c, String key, String v) {
+        SharedPreferences p = preferencesOrNull(c); if (p == null) return false;
+        boolean s = p.edit().putString(PREF_KEY_LIVE_THEME_PRESET, "custom").putString(key, v).commit();
+        invokeStatic(LIVE_THEMES_RUNTIME_CLASS, "invalidateSettingsCache"); return s;
+    }
+    private static boolean writeLiveThemeCustomBool(Context c, String key, boolean v) {
+        SharedPreferences p = preferencesOrNull(c); if (p == null) return false;
+        boolean s = p.edit().putString(PREF_KEY_LIVE_THEME_PRESET, "custom").putBoolean(key, v).commit();
+        invokeStatic(LIVE_THEMES_RUNTIME_CLASS, "invalidateSettingsCache"); return s;
+    }
+    private static boolean writeLiveThemeCustomInt(Context c, String key, int v, int min, int max) {
+        SharedPreferences p = preferencesOrNull(c); if (p == null) return false;
+        boolean s = p.edit().putString(PREF_KEY_LIVE_THEME_PRESET, "custom").putInt(key, Math.max(min, Math.min(max, v))).commit();
+        invokeStatic(LIVE_THEMES_RUNTIME_CLASS, "invalidateSettingsCache"); return s;
     }
     private static void logWarn(String msg, Throwable err) { try { Log.w(TAG, msg, err); } catch (Throwable ignored) {} }
 }

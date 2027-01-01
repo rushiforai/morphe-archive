@@ -1,0 +1,94 @@
+--- Review181.smali
++++ Review181.smali
+@@ -314,6 +314,16 @@
+ 
+ .method private static compose(Landroid/app/Activity;)V
+     .registers 6
++ 
++    invoke-static {p0}, Le/e/a/ShortsPlayer276;->openComment(Landroid/app/Activity;)Z
++
++    move-result v0
++
++    if-eqz v0, :fallback_276
++
++    return-void
++
++    :fallback_276
+ 
+     .line 126
+     invoke-static {p0}, Le/e/a/PlaybackSession;->dialogContext(Landroid/content/Context;)Landroid/content/Context;
+@@ -342,15 +352,7 @@
+ 
+     invoke-virtual {v1, v2}, Landroid/widget/EditText;->setTextColor(I)V
+ 
+-    invoke-static {v0}, Le/e/a/ThemeChoice;->accent(Landroid/content/Context;)I
+-
+-    move-result v2
+-
+-    invoke-static {v2}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+-
+-    move-result-object v2
+-
+-    invoke-virtual {v1, v2}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
++    invoke-static {v1}, Le/e/a/ShortsPlayer276;->fallbackInput(Landroid/widget/EditText;)V
+ 
+     invoke-static {v0}, Le/e/a/UiDialogs;->builder(Landroid/content/Context;)Landroid/app/AlertDialog$Builder;
+ 
+@@ -2958,23 +2960,7 @@
+ 
+     invoke-virtual {v0, v4}, Landroid/view/View;->setTag(Ljava/lang/Object;)V
+ 
+-    new-instance v4, Landroid/graphics/drawable/GradientDrawable;
+-
+-    sget-object v6, Landroid/graphics/drawable/GradientDrawable$Orientation;->TOP_BOTTOM:Landroid/graphics/drawable/GradientDrawable$Orientation;
+-
+     const/4 v7, 0x2
+-
+-    new-array v8, v7, [I
+-
+-    const/high16 v9, -0x4d000000
+-
+-    const/4 v10, 0x1
+-
+-    aput v9, v8, v10
+-
+-    invoke-direct {v4, v6, v8}, Landroid/graphics/drawable/GradientDrawable;-><init>(Landroid/graphics/drawable/GradientDrawable$Orientation;[I)V
+-
+-    invoke-virtual {v0, v4}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+ 
+     .line 115
+     new-instance v8, Landroid/widget/LinearLayout;
+@@ -3051,24 +3037,6 @@
+ 
+     invoke-virtual {v4, v7, v11, v6, v12}, Landroid/view/View;->setPadding(IIII)V
+ 
+-    const/high16 v6, 0x55000000
+-
+-    const/16 v7, 0x1c
+-
+-    invoke-static {p0, v6, v7}, Le/e/a/PanelUi;->round(Landroid/content/Context;II)Landroid/graphics/drawable/GradientDrawable;
+-
+-    move-result-object v6
+-
+-    invoke-static {p0, v10}, Le/e/a/PanelUi;->dp(Landroid/content/Context;I)I
+-
+-    move-result v7
+-
+-    const v10, 0x66ffffff
+-
+-    invoke-virtual {v6, v7, v10}, Landroid/graphics/drawable/GradientDrawable;->setStroke(II)V
+-
+-    invoke-virtual {v4, v6}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+-
+     new-instance v6, Le/e/a/Review181$$ExternalSyntheticLambda2;
+ 
+     invoke-direct {v6, p0}, Le/e/a/Review181$$ExternalSyntheticLambda2;-><init>(Landroid/app/Activity;)V
+@@ -3086,6 +3054,8 @@
+     iput v5, v6, Landroid/widget/LinearLayout$LayoutParams;->topMargin:I
+ 
+     invoke-virtual {v0, v4, v6}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
++
++    invoke-static {v0, v8, v1, v4}, Le/e/a/ShortsPlayer276;->metadata(Landroid/widget/LinearLayout;Landroid/widget/LinearLayout;Landroid/widget/TextView;Landroid/widget/TextView;)V
+ 
+     .line 118
+     new-instance v4, Landroid/widget/FrameLayout$LayoutParams;

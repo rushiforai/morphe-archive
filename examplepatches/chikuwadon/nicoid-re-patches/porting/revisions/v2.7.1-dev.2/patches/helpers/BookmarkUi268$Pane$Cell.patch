@@ -1,0 +1,116 @@
+--- e/e/a/BookmarkUi268$Pane$Cell.smali
++++ e/e/a/BookmarkUi268$Pane$Cell.smali
+@@ -776,14 +776,6 @@
+ 
+     iget-object v6, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
+ 
+-    invoke-virtual {v6}, Landroid/widget/Button;->animate()Landroid/view/ViewPropertyAnimator;
+-
+-    move-result-object v6
+-
+-    invoke-virtual {v6}, Landroid/view/ViewPropertyAnimator;->cancel()V
+-
+-    iget-object v6, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
+-
+     iget-object v10, p0, Le/e/a/BookmarkUi268$Pane$Cell;->this$1:Le/e/a/BookmarkUi268$Pane;
+ 
+     iget-boolean v10, v10, Le/e/a/BookmarkUi268$Pane;->selecting:Z
+@@ -914,11 +906,23 @@
+ 
+     invoke-virtual {v4, v2}, Landroid/widget/LinearLayout;->setVisibility(I)V
+ 
+-    if-nez v3, :cond_1b9
+-
+-    iget-object v3, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
+-
+-    invoke-static {v3, v2}, Le/e/a/NgWidgets269;->glyph(Landroid/widget/Button;Z)V
++    if-eqz v3, :bind_direction_272
++    if-eqz v5, :cond_1b9
++    :bind_direction_272
++    iget-object v6, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
++    if-eqz v1, :direction_down_272
++    const-string v4, "up"
++    goto :direction_chosen_272
++    :direction_down_272
++    const-string v4, "down"
++    :direction_chosen_272
++    invoke-static {v6, v4}, Le/e/a/ControlChrome270;->glyph(Landroid/widget/Button;Ljava/lang/String;)V
++    sget v4, Le/e/a/IconMotion265;->EXPAND:I
++    if-nez v3, :same_identity_272
++    invoke-static {v6, v4, v1}, Le/e/a/IconMotion265;->baseline(Landroid/view/View;II)V
++    goto :cond_1b9
++    :same_identity_272
++    invoke-static {v6, v4, v1}, Le/e/a/IconMotion265;->state(Landroid/view/View;II)V
+ 
+     :cond_1b9
+     iget-object v3, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
+@@ -953,56 +957,6 @@
+     :goto_1d4
+     invoke-virtual {v3, v4}, Landroid/widget/Button;->setContentDescription(Ljava/lang/CharSequence;)V
+ 
+-    if-eqz v1, :cond_1db
+-
+-    const/16 v2, 0xb4
+-
+-    :cond_1db
+-    int-to-float v1, v2
+-
+-    if-eqz v5, :cond_202
+-
+-    iget-object v2, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
+-
+-    invoke-static {v2}, Le/e/a/ExpressiveMotion264;->startEnabled(Landroid/view/View;)Z
+-
+-    move-result v2
+-
+-    if-eqz v2, :cond_202
+-
+-    iget-object v2, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
+-
+-    invoke-virtual {v2}, Landroid/widget/Button;->animate()Landroid/view/ViewPropertyAnimator;
+-
+-    move-result-object v2
+-
+-    invoke-virtual {v2, v1}, Landroid/view/ViewPropertyAnimator;->rotation(F)Landroid/view/ViewPropertyAnimator;
+-
+-    move-result-object v1
+-
+-    const-wide/16 v2, 0xfa
+-
+-    invoke-virtual {v1, v2, v3}, Landroid/view/ViewPropertyAnimator;->setDuration(J)Landroid/view/ViewPropertyAnimator;
+-
+-    move-result-object v1
+-
+-    invoke-static {}, Le/e/a/ExpressiveMotion264;->fastSpatial()Landroid/view/animation/Interpolator;
+-
+-    move-result-object v2
+-
+-    invoke-virtual {v1, v2}, Landroid/view/ViewPropertyAnimator;->setInterpolator(Landroid/animation/TimeInterpolator;)Landroid/view/ViewPropertyAnimator;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {v1}, Landroid/view/ViewPropertyAnimator;->start()V
+-
+-    goto :goto_207
+-
+-    :cond_202
+-    iget-object v2, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
+-
+-    invoke-virtual {v2, v1}, Landroid/widget/Button;->setRotation(F)V
+-
+     :goto_207
+     iget-object v1, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
+ 
+@@ -1066,12 +1020,6 @@
+ 
+     :goto_245
+     invoke-virtual {v3, v5}, Landroid/widget/LinearLayout;->setVisibility(I)V
+-
+-    iget-object v3, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
+-
+-    const/4 v5, 0x0
+-
+-    invoke-virtual {v3, v5}, Landroid/widget/Button;->setRotation(F)V
+ 
+     iget-object v3, p0, Le/e/a/BookmarkUi268$Pane$Cell;->overflow:Landroid/widget/Button;
+ 

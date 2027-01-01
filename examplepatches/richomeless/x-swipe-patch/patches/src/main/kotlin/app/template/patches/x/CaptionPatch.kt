@@ -6,6 +6,8 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -14,6 +16,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 /**
  * Exact post time in the timeline header and the immersive video caption
@@ -134,6 +141,13 @@ val videoExactTimePatch = bytecodePatch(
         description = "Show the exact time under the caption in the video viewer.",
     )
 
+    val enableInTimeline by booleanOption(
+        key = "enableInTimelineV2",
+        default = true,
+        title = "Enable in timeline",
+        description = "Show the exact age (for example 5h 23m) in the timeline header.",
+    )
+
     execute {
         // Timeline: hook the short relative formatter itself
         // (utils/w2.j in 12.54, utils/r2.j in 12.53), not one call site.
@@ -149,6 +163,7 @@ val videoExactTimePatch = bytecodePatch(
         // have one (k) and two (l) quantity calls, so this is unique in
         // both versions. No gear option gates this: a saved option value
         // silently disabling the surface is exactly what burned dev.9-13.
+        if (enableInTimeline != false) {
         val formatterMatches = mutableListOf<Triple<String, String, List<String>>>()
         classDefForEach { classDef ->
             for (method in classDef.methods) {
@@ -200,6 +215,149 @@ val videoExactTimePatch = bytecodePatch(
                 return-object p1
             """
         )
+
+        // 1. Strip the "· " prefix inside timestampLayoutId composable (e0.k / attribution.k.S).
+        val tsDotMatches = mutableListOf<Triple<String, String, List<String>>>()
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                val insns = method.implementation?.instructions ?: continue
+                val hasTsId = insns.any {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "timestampLayoutId"
+                }
+                val callsFmt = insns.any {
+                    val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.definingClass == formatterClass && ref.name == formatterName
+                }
+                if (hasTsId && callsFmt) {
+                    tsDotMatches += Triple(classDef.type, method.name, method.parameterTypes.map { it.toString() })
+                }
+            }
+        }
+        check(tsDotMatches.size == 1) { "Exact post time: expected one timestampLayoutId composable, found ${tsDotMatches.size}" }
+        val (tsClass, tsName, tsParams) = tsDotMatches.single()
+        val tsMethod = mutableClassDefBy(tsClass).methods.single { method ->
+            method.name == tsName && method.parameterTypes.map { it.toString() } == tsParams
+        }
+        val tsCode = tsMethod.implementation!!.instructions.toList()
+        val dotIdx = tsCode.indices.firstOrNull { i ->
+            val ref = (tsCode[i] as? ReferenceInstruction)?.reference as? StringReference
+            ref?.string == "· "
+        } ?: error("Exact post time: '· ' prefix not found in $tsClass->$tsName")
+        val dotReg = (tsCode[dotIdx] as OneRegisterInstruction).registerA
+        // The "· " separator stays here; headerText() drops it while the time is pinned.
+
+        // Smaller, lighter minutes in "13h 32m". Kept stock if the shapes are not found.
+        shrinkHeaderMinutes(tsClass, tsName, tsParams)
+
+        // 2. Find header MeasurePolicy (r0.a / q0.a).
+        val mpMatches = mutableListOf<Triple<String, String, List<String>>>()
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                val insns = method.implementation?.instructions ?: continue
+                val strs = insns.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
+                if ("timestampLayoutId" in strs && "displayNameId" in strs && "usernameId" in strs) {
+                    mpMatches += Triple(classDef.type, method.name, method.parameterTypes.map { it.toString() })
+                }
+            }
+        }
+        check(mpMatches.size == 1) { "Exact post time: expected one header MeasurePolicy, found ${mpMatches.size}" }
+        val (mpClass, mpName, mpParams) = mpMatches.single()
+        val mpMutableClass = mutableClassDefBy(mpClass)
+        val mpMethod = mpMutableClass.methods.single { method ->
+            method.name == mpName && method.parameterTypes.map { it.toString() } == mpParams
+        }
+        val mpCode = mpMethod.implementation!!.instructions.toList()
+        val getMaxWidthRef = mpCode.firstNotNullOfOrNull { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.takeIf { it.returnType.toString() == "I" && it.parameterTypes.map { p -> p.toString() } == listOf("J") }
+        } ?: error("Exact post time: getMaxWidth(J)I not found")
+        val hasBoundedRef = mpCode.firstNotNullOfOrNull { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.takeIf { it.returnType.toString() == "Z" && it.parameterTypes.map { p -> p.toString() } == listOf("J") }
+        } ?: error("Exact post time: hasBoundedWidth(J)Z not found")
+        val u0Idx = mpCode.indices.lastOrNull { i ->
+            val ref = (mpCode[i] as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.parameterTypes?.map { it.toString() } == listOf("I", "I", "Ljava/util/Map;", "Lkotlin/jvm/functions/Function1;")
+        } ?: error("Exact post time: MeasureScope.layout not found")
+        val u0Ref = (mpCode[u0Idx] as ReferenceInstruction).reference as MethodReference
+        val u0Insn = mpCode[u0Idx] as FiveRegisterInstruction
+        val lambdaClass = (u0Idx - 1 downTo 0).firstNotNullOfOrNull { i ->
+            val ref = (mpCode[i] as? ReferenceInstruction)?.reference as? TypeReference
+            ref?.type?.takeIf { it.startsWith("Lcom/x/ui/common/") }
+        } ?: error("Exact post time: placement lambda class not found")
+
+        val xsCapName = "xsCaptureMaxWidth"
+        if (mpMutableClass.methods.none { it.name == xsCapName }) {
+            val cap = ImmutableMethod(mpClass, xsCapName, listOf(ImmutableMethodParameter("J", null, null)), "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList())).toMutable()
+            cap.addInstructions(0, """
+                invoke-static { v1, v2 }, ${hasBoundedRef.definingClass}->${hasBoundedRef.name}(J)Z
+                move-result v0
+                if-eqz v0, :xs_unbounded
+                invoke-static { v1, v2 }, ${getMaxWidthRef.definingClass}->${getMaxWidthRef.name}(J)I
+                move-result v0
+                goto :xs_save_w
+                :xs_unbounded
+                const/4 v0, 0x0
+                :xs_save_w
+                invoke-static { v0 }, $EXACT_TIME_CLASS->setPendingMaxWidth(I)V
+                return-void
+            """)
+            mpMutableClass.methods.add(cap)
+        }
+        val xsLayoutName = "xsLayout"
+        val i1Type = u0Ref.definingClass
+        val f1Type = u0Ref.returnType.toString()
+        if (mpMutableClass.methods.none { it.name == xsLayoutName }) {
+            val lay = ImmutableMethod(mpClass, xsLayoutName, listOf(i1Type, "I", "I", "Ljava/util/Map;", "Lkotlin/jvm/functions/Function1;").map { ImmutableMethodParameter(it, null, null) }, f1Type, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(5, emptyList(), emptyList(), emptyList())).toMutable()
+            lay.addInstructions(0, """
+                invoke-static { p4, p1 }, $EXACT_TIME_CLASS->expandHeaderWidth(Ljava/lang/Object;I)I
+                move-result p1
+                invoke-interface { p0, p1, p2, p3, p4 }, $i1Type->${u0Ref.name}(IILjava/util/Map;Lkotlin/jvm/functions/Function1;)$f1Type
+                move-result-object p0
+                return-object p0
+            """)
+            mpMutableClass.methods.add(lay)
+        }
+        val u0Args = listOf(u0Insn.registerC, u0Insn.registerD, u0Insn.registerE, u0Insn.registerF, u0Insn.registerG).joinToString(", ") { "v$it" }
+        mpMethod.replaceInstruction(u0Idx, "invoke-static { $u0Args }, $mpClass->$xsLayoutName($i1Type${"IILjava/util/Map;Lkotlin/jvm/functions/Function1;"})$f1Type")
+        mpMethod.addInstructions(0, "invoke-static { p3, p4 }, $mpClass->$xsCapName(J)V")
+
+        // 3. Redirect the 4th (timestampLayoutId) place call in k.invoke / l.invoke.
+        val lambdaMutableClass = mutableClassDefBy(lambdaClass)
+        val invokeMethod = lambdaMutableClass.methods.single { it.name == "invoke" && it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/Object;") }
+        val invokeCode = invokeMethod.implementation!!.instructions.toList()
+        val placeCalls = invokeCode.indices.filter { i ->
+            val ref = (invokeCode[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@filter false
+            val params = ref.parameterTypes.map { it.toString() }
+            ref.returnType.toString() == "V" && params.size == 4 && params[0] == "Landroidx/compose/ui/layout/c2;" && params[1] == "I" && params[2] == "I" && params[3] == "F"
+        }
+        check(placeCalls.size >= 4) { "Exact post time: expected >=4 place calls, found ${placeCalls.size}" }
+        val kCalls = placeCalls.groupBy {
+            ((invokeCode[it] as ReferenceInstruction).reference as MethodReference).name
+        }.values.maxBy { it.size }
+        check(kCalls.size == 4) { "Exact post time: expected 4 timestamp-row place calls, found ${kCalls.size}" }
+        val tsPlaceIdx = kCalls.last()
+        val tsPlaceRef = (invokeCode[tsPlaceIdx] as ReferenceInstruction).reference as MethodReference
+        val tsPlaceInsn = invokeCode[tsPlaceIdx] as FiveRegisterInstruction
+        val scopeType = tsPlaceRef.definingClass
+        val placeableType = "Landroidx/compose/ui/layout/c2;"
+        val xsPlaceName = "xsPlaceTimestamp"
+        if (lambdaMutableClass.methods.none { it.name == xsPlaceName }) {
+            val placeHelper = ImmutableMethod(lambdaClass, xsPlaceName, listOf(scopeType, placeableType, "I", "I", "F").map { ImmutableMethodParameter(it, null, null) }, "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(6, emptyList(), emptyList(), emptyList())).toMutable()
+            placeHelper.addInstructions(0, """
+                iget v0, p1, $placeableType->a:I
+                invoke-static { p2, v0 }, $EXACT_TIME_CLASS->timestampX(II)I
+                move-result p2
+                invoke-virtual { p0, p1, p2, p3, p4 }, $scopeType->${tsPlaceRef.name}($placeableType${"IIF"})V
+                return-void
+            """)
+            lambdaMutableClass.methods.add(placeHelper)
+        }
+        val placeArgs = listOf(tsPlaceInsn.registerC, tsPlaceInsn.registerD, tsPlaceInsn.registerE, tsPlaceInsn.registerF, tsPlaceInsn.registerG).joinToString(", ") { "v$it" }
+        invokeMethod.replaceInstruction(tsPlaceIdx, "invoke-static { $placeArgs }, $lambdaClass->$xsPlaceName($scopeType$placeableType${"IIF"})V")
+        invokeMethod.addInstructions(0, "invoke-static { p0 }, $EXACT_TIME_CLASS->setCurrentLambda(Ljava/lang/Object;)V")
+
+        }
 
         if (enableInVideo == false) return@execute
 
@@ -489,4 +647,167 @@ val videoExactTimePatch = bytecodePatch(
             "const/4 v$paddingBottomRegister, 0x0"
         )
     }
+}
+
+// TextUnit for 0.8.em: Em marker (2L shl 32) or float bits of 0.8f.
+private const val MINUTES_SIZE_EM = 9651932365L
+
+/**
+ * Redraws the header timestamp as an AnnotatedString so the minutes of
+ * "13h 32m" get 80% size and Light (300) weight. The String Text call is
+ * routed through a helper: texts without "h Nm" go to the stock overload
+ * unchanged, the rest go to the AnnotatedString overload of the same class.
+ */
+private fun app.morphe.patcher.patch.BytecodePatchContext.shrinkHeaderMinutes(
+    tsClass: String,
+    tsName: String,
+    tsParams: List<String>,
+) {
+    val tsMethod = mutableClassDefBy(tsClass).methods.single { method ->
+        method.name == tsName && method.parameterTypes.map { it.toString() } == tsParams
+    }
+    val code = tsMethod.implementation!!.instructions.toList()
+    val callIndex = code.indices.singleOrNull { i ->
+        val ref = (code[i] as? ReferenceInstruction)?.reference as? MethodReference
+        ref != null && ref.parameterTypes.size == 22 &&
+            ref.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+            (code[i] as? RegisterRangeInstruction)?.registerCount == 26
+    } ?: return
+    val stringText = (code[callIndex] as ReferenceInstruction).reference as MethodReference
+    val textParams = stringText.parameterTypes.map { it.toString() }
+    val textClass = stringText.definingClass
+    val weightType = textParams[6]
+
+    var annotatedParams: List<String>? = null
+    var annotatedName: String? = null
+    var spanType: String? = null
+    var spanParams: List<String>? = null
+    val rangeTypes = mutableListOf<String>()
+    classDefForEach { classDef ->
+        for (method in classDef.methods) {
+            val params = method.parameterTypes.map { it.toString() }
+            if (classDef.type == textClass && params.size == 21 &&
+                params[1] == MODIFIER_TYPE && params[14] == "Ljava/util/Map;"
+            ) {
+                annotatedName = method.name
+                annotatedParams = params
+            }
+            if (method.name != "<init>" || !classDef.type.startsWith("Landroidx/compose/ui/text/")) continue
+            if (params.size == 15 && params[0] == "J" && params[1] == "J" &&
+                params[2] == weightType && params[14] == "I" &&
+                // TextStyle has the same size and prefix; only SpanStyle has a String here.
+                params[6] == "Ljava/lang/String;"
+            ) {
+                spanType = classDef.type
+                spanParams = params
+            }
+            if (params == listOf("I", "I", "Ljava/lang/Object;")) rangeTypes += classDef.type
+        }
+    }
+    val dName = annotatedName ?: return
+    val dParams = annotatedParams ?: return
+    val span = spanType ?: return
+    val range = rangeTypes.singleOrNull() ?: return
+    val annotated = dParams[0]
+
+    val owner = mutableClassDefBy(tsClass)
+    fun helper(name: String, params: List<String>, returns: String, registers: Int, smali: String) {
+        val method = ImmutableMethod(
+            tsClass, name, params.map { ImmutableMethodParameter(it, null, null) }, returns,
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+            ImmutableMethodImplementation(registers, emptyList(), emptyList(), emptyList())
+        ).toMutable()
+        method.addInstructions(0, smali)
+        owner.methods.add(method)
+    }
+
+    helper(
+        "xsStyled", listOf("Ljava/lang/String;"), annotated, 29,
+        """
+            invoke-static/range { v28 .. v28 }, $EXACT_TIME_CLASS->thinGap(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v27
+            invoke-static/range { v27 .. v27 }, $EXACT_TIME_CLASS->minutesStart(Ljava/lang/String;)I
+            move-result v21
+            if-gez v21, :styled
+            const/16 v0, 0x0
+            return-object v0
+            :styled
+            invoke-virtual/range { v27 .. v27 }, Ljava/lang/String;->length()I
+            move-result v22
+            new-instance v25, $weightType
+            const/16 v26, 300
+            invoke-direct/range { v25 .. v26 }, $weightType-><init>(I)V
+            new-instance v0, $span
+            const-wide/16 v1, 0
+            const-wide v3, ${MINUTES_SIZE_EM}L
+            move-object/from16 v5, v25
+            const/16 v6, 0
+            const/16 v7, 0
+            const/16 v8, 0
+            const/16 v9, 0
+            const-wide/16 v10, 0
+            const/16 v12, 0
+            const/16 v13, 0
+            const/16 v14, 0
+            const-wide/16 v15, 0
+            const/16 v17, 0
+            const/16 v18, 0
+            const/16 v19, 16377
+            invoke-direct/range { v0 .. v19 }, $span-><init>(${spanParams!!.joinToString("")})V
+            new-instance v20, $range
+            move-object/from16 v23, v0
+            invoke-direct/range { v20 .. v23 }, $range-><init>(IILjava/lang/Object;)V
+            invoke-static/range { v20 .. v20 }, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
+            move-result-object v26
+            new-instance v24, $annotated
+            move-object/from16 v25, v27
+            invoke-direct/range { v24 .. v26 }, $annotated-><init>(Ljava/lang/String;Ljava/util/List;)V
+            return-object v24
+        """
+    )
+
+    // 26 locals, then the 26 parameter registers of the String overload at v26..v51.
+    helper(
+        "xsTimestampText", textParams, "V", 52,
+        """
+            invoke-static/range { v26 .. v26 }, $EXACT_TIME_CLASS->headerText(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v25
+            move-object/from16 v26, v25
+            invoke-static/range { v25 .. v25 }, $tsClass->xsStyled(Ljava/lang/String;)$annotated
+            move-result-object v0
+            if-nez v0, :styled
+            invoke-static/range { v26 .. v51 }, $textClass->${stringText.name}(${textParams.joinToString("")})V
+            return-void
+            :styled
+            move-object/from16 v1, v27
+            move-wide/from16 v2, v28
+            const/16 v4, 0
+            move-wide/from16 v5, v31
+            move-object/from16 v7, v34
+            move-object/from16 v8, v35
+            move-wide/from16 v9, v36
+            move-object/from16 v11, v39
+            move-wide/from16 v12, v40
+            move/from16 v14, v42
+            move/from16 v15, v43
+            move/from16 v16, v44
+            move/from16 v17, v45
+            const/16 v18, 0
+            move-object/from16 v19, v46
+            move-object/from16 v20, v47
+            move-object/from16 v21, v48
+            const/16 v22, 0
+            const/16 v23, 0
+            const v24, 60408
+            invoke-static/range { v0 .. v24 }, $textClass->$dName(${dParams.joinToString("")})V
+            return-void
+        """
+    )
+
+    val start = (code[callIndex] as RegisterRangeInstruction).startRegister
+    tsMethod.replaceInstruction(
+        callIndex,
+        "invoke-static/range { v$start .. v${start + 25} }, " +
+            "$tsClass->xsTimestampText(${textParams.joinToString("")})V"
+    )
 }

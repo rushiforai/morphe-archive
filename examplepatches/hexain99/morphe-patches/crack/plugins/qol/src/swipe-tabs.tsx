@@ -2,7 +2,7 @@
 // follows the finger with the tab next to it at its side.
 //
 // In Crack:
-//   - ContentDetailShell (module 7539) draws the pages: one list that scrolls the top of the page, the
+//   - ContentDetailShell (module 7570) draws the pages: one list that scrolls the top of the page, the
 //     tab bar, which sticks, and the tabs' contents.
 //   - Its body, a component the module keeps to itself, takes the shell's props with `scrollRef`,
 //     `scrollY`, and `pinY`, how far the page scrolls until the tab bar sticks. It draws the contents
@@ -14,8 +14,8 @@
 //     moves with the swipe in its place.
 //   - TabsSwipeGuard (module 2663) goes around a list that scrolls sideways, and keeps the swipes on it
 //     from the pager around it where TabsSwipeContext says that there is one. Crack left it off two
-//     lists of these pages: similar stories (SimilarStoriesSection, module 7679) and the tables of the
-//     wiki (WikiTable, module 7586).
+//     lists of these pages: similar stories (SimilarStoriesSection, module 7705) and the tables of the
+//     wiki (WikiTable, module 7617).
 import type { Context, PropsWithChildren, RefObject } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import type { scheduleOnRN as ScheduleOnRN } from 'react-native-worklets';

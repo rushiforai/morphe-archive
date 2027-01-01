@@ -1,7 +1,5 @@
 package me.toidicakhia.extension.t2s;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -14,6 +12,9 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Runtime support for the T2S "Fix text rule conflicts" patch.
@@ -45,15 +46,14 @@ import java.util.regex.Pattern;
  *
  * <p>The same matching code powers {@link #detectConflicts(List)} and
  * {@link #previewReport(List, String)}, which the patch surfaces in the rule
- * list screen (conflict warning) and the rule edit test area (preview of
- * original text, matches, conflicts and final text).</p>
+ * edit test area (preview of original text, matches, conflicts and final
+ * text). No popup is shown on the rule list.</p>
  */
 public final class T2sRuleEngine {
 
     private static final ConcurrentHashMap<Class<?>, RuleAccess> RULE_ACCESS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Class<?>, TextAccess> TEXT_ACCESS = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Field> LIST_FIELDS = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Method> FORWARD_METHODS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, ReflectMethod> FORWARD_METHODS = new ConcurrentHashMap<>();
 
     private static final int MAX_REPORTED_CONFLICTS = 20;
 
@@ -122,8 +122,8 @@ public final class T2sRuleEngine {
         }
         List<?> rules;
         try {
-            Field listField = listField(container.getClass());
-            if (listField == null) {
+            ReflectField listField = Reflect.findField(container.getClass(), "D");
+            if (listField == null || !List.class.isAssignableFrom(listField.getType())) {
                 return;
             }
             rules = (List<?>) listField.get(container);
@@ -351,14 +351,7 @@ public final class T2sRuleEngine {
                 try {
                     RuleAccess access = ruleAccess(item.getClass());
                     if (!access.ruleLike) {
-                        Field inner = LIST_ITEM_FIELDS.get(item.getClass());
-                        if (inner == null) {
-                            inner = findField(item.getClass(), "c");
-                            if (inner != null) {
-                                inner.setAccessible(true);
-                                LIST_ITEM_FIELDS.put(item.getClass(), inner);
-                            }
-                        }
+                        ReflectField inner = Reflect.findField(item.getClass(), "c");
                         if (inner != null) {
                             Object candidate = inner.get(item);
                             if (candidate != null && ruleAccess(candidate.getClass()).ruleLike) {
@@ -594,9 +587,9 @@ public final class T2sRuleEngine {
         }
         report.append('\n');
 
-        // Static conflicts are reported in full by the rule list warning; in
-        // the preview only surface the ones involving a rule that matched this
-        // sample, plus every overlap found on the sample itself.
+        // Static conflicts are only surfaced in the preview for the ones
+        // involving a rule that matched this sample, plus every overlap found
+        // on the sample itself.
         HashSet<String> matchedDisplays = new HashSet<>();
         for (int i = 0, size = selection.chosen.size(); i < size; i++) {
             matchedDisplays.add(display(selection.chosen.get(i)));
@@ -709,12 +702,10 @@ public final class T2sRuleEngine {
 
     private static void forwardRule(Object rule, Object text) {
         Class<?> ruleClass = rule.getClass();
-        Method method = FORWARD_METHODS.get(ruleClass);
+        ReflectMethod method = FORWARD_METHODS.get(ruleClass);
         try {
             if (method == null) {
-                Method[] candidates = ruleClass.getMethods();
-                for (int i = 0; i < candidates.length; i++) {
-                    Method candidate = candidates[i];
+                for (ReflectMethod candidate : Reflect.methods(ruleClass)) {
                     Class<?>[] parameters = candidate.getParameterTypes();
                     if ("l".equals(candidate.getName()) && parameters.length == 1
                             && parameters[0].isInstance(text)) {
@@ -725,8 +716,7 @@ public final class T2sRuleEngine {
                 if (method == null) {
                     return;
                 }
-                method.setAccessible(true);
-                Method existing = FORWARD_METHODS.putIfAbsent(ruleClass, method);
+                ReflectMethod existing = FORWARD_METHODS.putIfAbsent(ruleClass, method);
                 if (existing != null) {
                     method = existing;
                 }
@@ -736,35 +726,22 @@ public final class T2sRuleEngine {
         }
     }
 
-    private static Field listField(Class<?> containerClass) {
-        Field field = LIST_FIELDS.get(containerClass);
-        if (field != null) {
-            return field;
-        }
-        field = findField(containerClass, "D");
-        if (field == null || !List.class.isAssignableFrom(field.getType())) {
-            return null;
-        }
-        Field existing = LIST_FIELDS.putIfAbsent(containerClass, field);
-        return existing != null ? existing : field;
-    }
-
     private static RuleAccess ruleAccess(Class<?> ruleClass) {
         RuleAccess access = RULE_ACCESS.get(ruleClass);
         if (access != null) {
             return access;
         }
-        Field ruleData = findField(ruleClass, "D");
-        Field pattern = findField(ruleClass, "E");
+        ReflectField ruleData = Reflect.findField(ruleClass, "D");
+        ReflectField pattern = Reflect.findField(ruleClass, "E");
         RuleAccess created;
         if (ruleData == null || pattern == null || !Pattern.class.isAssignableFrom(pattern.getType())) {
             created = new RuleAccess(false, null, null, null, null, null, null);
         } else {
             Class<?> dataClass = ruleData.getType();
-            Field flag = findField(dataClass, "b");
-            Field match = findField(dataClass, "c");
-            Field replace = findField(dataClass, "d");
-            Field id = findField(dataClass, "a");
+            ReflectField flag = Reflect.findField(dataClass, "b");
+            ReflectField match = Reflect.findField(dataClass, "c");
+            ReflectField replace = Reflect.findField(dataClass, "d");
+            ReflectField id = Reflect.findField(dataClass, "a");
             if (id != null && id.getType() != long.class && id.getType() != Long.class) {
                 id = null;
             }
@@ -780,10 +757,10 @@ public final class T2sRuleEngine {
         if (access != null) {
             return access;
         }
-        Field stringBuilder = findField(textClass, "G");
-        Field map = findField(textClass, "H");
-        Field usingOriginal = findField(textClass, "E");
-        Field unmapped = findField(textClass, "F");
+        ReflectField stringBuilder = Reflect.findField(textClass, "G");
+        ReflectField map = Reflect.findField(textClass, "H");
+        ReflectField usingOriginal = Reflect.findField(textClass, "E");
+        ReflectField unmapped = Reflect.findField(textClass, "F");
         TextAccess created = null;
         if (stringBuilder != null && map != null && usingOriginal != null && unmapped != null
                 && StringBuilder.class.isAssignableFrom(stringBuilder.getType())
@@ -797,22 +774,6 @@ public final class T2sRuleEngine {
         }
         TextAccess existing = TEXT_ACCESS.putIfAbsent(textClass, created);
         return existing != null ? existing : created;
-    }
-
-    private static final ConcurrentHashMap<Class<?>, Field> LIST_ITEM_FIELDS = new ConcurrentHashMap<>();
-
-    private static Field findField(Class<?> type, String name) {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            try {
-                Field field = current.getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException ignored) {
-            } catch (Throwable ignored) {
-                return null;
-            }
-        }
-        return null;
     }
 
     private static Candidate overlappingCandidate(TreeMap<Integer, Candidate> selected, int start, int end) {
@@ -886,15 +847,15 @@ public final class T2sRuleEngine {
 
     private static final class RuleAccess {
         final boolean ruleLike;
-        final Field ruleData;
-        final Field pattern;
-        final Field flag;
-        final Field match;
-        final Field replace;
-        final Field id;
+        final ReflectField ruleData;
+        final ReflectField pattern;
+        final ReflectField flag;
+        final ReflectField match;
+        final ReflectField replace;
+        final ReflectField id;
 
-        RuleAccess(boolean ruleLike, Field ruleData, Field pattern, Field flag,
-                Field match, Field replace, Field id) {
+        RuleAccess(boolean ruleLike, ReflectField ruleData, ReflectField pattern, ReflectField flag,
+                ReflectField match, ReflectField replace, ReflectField id) {
             this.ruleLike = ruleLike;
             this.ruleData = ruleData;
             this.pattern = pattern;
@@ -906,12 +867,12 @@ public final class T2sRuleEngine {
     }
 
     private static final class TextAccess {
-        final Field stringBuilder;
-        final Field map;
-        final Field usingOriginal;
-        final Field unmapped;
+        final ReflectField stringBuilder;
+        final ReflectField map;
+        final ReflectField usingOriginal;
+        final ReflectField unmapped;
 
-        TextAccess(Field stringBuilder, Field map, Field usingOriginal, Field unmapped) {
+        TextAccess(ReflectField stringBuilder, ReflectField map, ReflectField usingOriginal, ReflectField unmapped) {
             this.stringBuilder = stringBuilder;
             this.map = map;
             this.usingOriginal = usingOriginal;

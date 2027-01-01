@@ -39,6 +39,7 @@ import app.morphe.extension.shared.spoof.SpoofVideoStreamsPatch;
 import app.morphe.extension.shared.spoof.requests.StreamOrDetailsDataRequest;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.patches.utils.requests.PlaylistTransport;
 
 /**
  * Fetches the caption tracks of a video and the text of a caption track.
@@ -167,7 +168,7 @@ final class CaptionTrackRequest {
     static Captions fetchCaptions(String videoId, Locale appLocale) throws IOException, JSONException {
         Utils.verifyOffMainThread();
 
-        JSONObject response = fetchPlayerResponse(videoId, appLocale);
+        JSONObject response = fetchPlayerResponse(videoId, appLocale, null);
         String status = parsePlayabilityStatus(response);
         if ("OK".equals(status)) {
             return parseCaptions(response);
@@ -178,7 +179,26 @@ final class CaptionTrackRequest {
         return fetchCaptionsOfPlayerClients(videoId);
     }
 
-    private static JSONObject fetchPlayerResponse(String videoId, Locale appLocale)
+    interface PlaylistPlayer {
+        JSONObject load(boolean signed) throws IOException, JSONException;
+    }
+
+    static Captions fetchPlaylistCaptions(String id, Locale locale, PlaylistTransport transport)
+            throws IOException, JSONException {
+        // Do not use the stream clients: they can silently retry, switch credentials or swallow a 429.
+        return fetchPlaylistCaptions(signed -> signed ? transport.captions(id)
+                : fetchPlayerResponse(id, locale, transport));
+    }
+
+    static Captions fetchPlaylistCaptions(PlaylistPlayer player) throws IOException, JSONException {
+        JSONObject response = player.load(false);
+        if ("LOGIN_REQUIRED".equals(parsePlayabilityStatus(response))) response = player.load(true);
+        String status = response.getJSONObject("playabilityStatus").getString("status");
+        return "OK".equals(status) ? parseCaptions(response) : Captions.EMPTY;
+    }
+
+    private static JSONObject fetchPlayerResponse(String videoId, Locale appLocale,
+                                                  @Nullable PlaylistTransport transport)
             throws IOException, JSONException {
         JSONObject client = new JSONObject()
                 .put("clientName", "ANDROID")
@@ -198,6 +218,7 @@ final class CaptionTrackRequest {
         connection.setRequestProperty("X-YouTube-Client-Name", "3");
         connection.setRequestProperty("X-YouTube-Client-Version", CLIENT_VERSION);
         connection.setDoOutput(true);
+        if (transport != null) return transport.json(connection, body.toString().getBytes(StandardCharsets.UTF_8));
         try (OutputStream output = connection.getOutputStream()) {
             output.write(body.toString().getBytes(StandardCharsets.UTF_8));
         }
@@ -324,7 +345,7 @@ final class CaptionTrackRequest {
      *
      * @return Caption events, which have the time of each word if the track has it.
      */
-    static JSONArray fetchEvents(Track track) throws IOException, JSONException {
+    static JSONArray fetchEvents(Track track, @Nullable PlaylistTransport transport) throws IOException, JSONException {
         Utils.verifyOffMainThread();
         if (captionParameters(track.url) == null) {
             throw new IOException("Not a caption url of YouTube");
@@ -336,7 +357,8 @@ final class CaptionTrackRequest {
         connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("User-Agent", USER_AGENT);
 
-        JSONArray events = readJson(connection).optJSONArray("events");
+        JSONObject response = transport == null ? readJson(connection) : transport.json(connection, null);
+        JSONArray events = response.optJSONArray("events");
         return events == null ? new JSONArray() : events;
     }
 

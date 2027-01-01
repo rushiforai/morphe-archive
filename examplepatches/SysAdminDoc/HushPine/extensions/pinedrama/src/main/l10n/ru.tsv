@@ -2035,7 +2035,7 @@ Dubs	Озвучка
 Dub priority	Приоритет озвучки
 Language codes in the order you want them, separated by commas, like en, original. original means the video's own audio. Used when a video starts playing.	Коды языков в нужном порядке через запятую, например en, original. original означает собственный звук видео. Применяется, когда видео начинает воспроизводиться.
 Force dub	Принудительная озвучка
-Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual.	Всегда использует первую озвучку из вашего списка, которая есть у видео, даже если озвучка выключена. Видео без неё воспроизводится как обычно.
+Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual. With a language first on your list, dramas come in that language, voice and subtitles, starting with the next ones to load.	Всегда использует первую озвучку из вашего списка, которая есть у видео, даже если озвучка выключена. Видео без неё воспроизводится как обычно. Если первым в вашем списке стоит язык, дорамы приходят на этом языке, с озвучкой и субтитрами, начиная со следующих загруженных.
 Force original dub	Принудительно оригинальный звук
 Always play the video's own audio, never an AI dub.	Всегда воспроизводит собственный звук видео, а не озвучку ИИ.
 Original voices on dubbed copies	Оригинальные голоса в дублированных копиях
@@ -2135,13 +2135,13 @@ PineDrama's size	Размер PineDrama
 %1$s points|few	%1$s балла
 %1$s points|many	%1$s баллов
 Caption height	Высота субтитров
-Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.	Поднимает субтитры над местом PineDrama, когда телефон стоит вертикально. Укажите 0 для места PineDrama или до %1$d.
+Moves spoken captions up from PineDrama's spot while the phone is upright, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.	Сдвигает субтитры вверх от места PineDrama, когда телефон стоит вертикально, а с минусом вниз. Укажите 0 для места PineDrama или от -%1$d до %1$d.
 Caption height in landscape	Высота субтитров в горизонтальном положении
-Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.	Поднимает субтитры над местом PineDrama, когда телефон лежит горизонтально. Укажите 0 для места PineDrama или до %1$d.
+Moves spoken captions up from PineDrama's spot while the phone is sideways, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.	Сдвигает субтитры вверх от места PineDrama, когда телефон лежит горизонтально, а с минусом вниз. Укажите 0 для места PineDrama или от -%1$d до %1$d.
 Keep captions in Clear display	Оставлять субтитры в чистом виде
 Show the current spoken caption while the other controls are hidden.	Показывать текущую произносимую строку субтитров, пока остальные элементы управления скрыты.
 Caption height in Clear display	Высота субтитров в чистом виде
-Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	Поднимает оставленную строку субтитров в чистом виде над её обычным местом. Укажите 0 для обычного места или до %1$d.
+Moves the kept caption up from its usual spot in Clear display, or down with a minus number. Use 0 for the usual spot, or -%1$d to %1$d.	Сдвигает оставленную строку субтитров в чистом виде вверх от её обычного места, а с минусом вниз. Укажите 0 для обычного места или от -%1$d до %1$d.
 Caption boldness	Жирность субтитров
 Light	Тонкая
 Normal	Обычная
@@ -2150,6 +2150,20 @@ Semi-bold	Полужирная
 Bold	Жирная
 Extra bold	Сверхжирная
 Caption background	Фон субтитров
+Caption color	Цвет субтитров
+White	Белый
+Yellow	Жёлтый
+Cyan	Голубой
+Green	Зелёный
+Pink	Розовый
+Orange	Оранжевый
+Caption outline	Обводка субтитров
+Draws a black edge around each letter. Use 0 for none, or 1 to %1$d for a thicker edge. Applies to the next caption.	Рисует чёрный контур вокруг каждой буквы. Укажите 0, чтобы обводки не было, или от 1 до %1$d для более толстой. Применяется к следующему субтитру.
+%1$s step	%1$s шаг
+%1$s steps	%1$s шагов
+%1$s steps|one	%1$s шаг
+%1$s steps|few	%1$s шага
+%1$s steps|many	%1$s шагов
 Transparent	Прозрачный
 Dark	Тёмный
 Black	Чёрный

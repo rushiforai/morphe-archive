@@ -11,6 +11,7 @@ import app.morphe.extension.youtube.patches.components.LayoutComponentsFilter.Po
 import app.morphe.extension.youtube.patches.general.GlassNavigationBar;
 import app.morphe.extension.youtube.patches.ghostplay.GhostExternalLinks;
 import app.morphe.extension.youtube.patches.overlaybutton.OverlayButtonsLayout.BottomMargin;
+import app.morphe.extension.youtube.patches.overlaybutton.OverlayButtonsLayout.ModernAvailability;
 import app.morphe.extension.youtube.patches.overlaybutton.OverlayIconDrawable.IconType;
 import app.morphe.extension.youtube.settings.icons.RvxSettingsIcon;
 import app.morphe.extension.youtube.settings.icons.SettingsIconStyle;
@@ -1334,6 +1335,10 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting OVERLAY_BUTTON_PLAY_ALL = new BooleanSetting("revanced_overlay_button_play_all", FALSE);
     public static final EnumSetting<PlaylistIdPrefix> OVERLAY_BUTTON_PLAY_ALL_TYPE = new EnumSetting<>("revanced_overlay_button_play_all_type", PlaylistIdPrefix.ALL_CONTENTS_WITH_TIME_DESCENDING, parent(OVERLAY_BUTTON_PLAY_ALL));
     public static final BooleanSetting OVERLAY_BUTTON_WHITELIST = new BooleanSetting("revanced_overlay_button_whitelist", FALSE);
+    public static final IntegerSetting OVERLAY_BUTTONS_TOP_MAX_PORTRAIT = new IntegerSetting(
+            "revanced_overlay_buttons_top_max_portrait", 3, new SliderConfig(0, 10, 1, ""), new ModernAvailability());
+    public static final IntegerSetting OVERLAY_BUTTONS_TOP_MAX_LANDSCAPE = new IntegerSetting(
+            "revanced_overlay_buttons_top_max_landscape", 5, new SliderConfig(0, 10, 1, ""), new ModernAvailability());
     public static final IntegerSetting OVERLAY_BUTTONS_MAX_PORTRAIT = new IntegerSetting("revanced_overlay_buttons_max_portrait", 3,
             new SliderConfig(0, 10, 1, ""));
     public static final IntegerSetting OVERLAY_BUTTONS_MAX_LANDSCAPE = new IntegerSetting("revanced_overlay_buttons_max_landscape", 5,

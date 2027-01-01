@@ -39,7 +39,7 @@ public final class GboardRamblerPhoneticDecoder {
                 || GboardRamblerTier1.get(lo) != null || GboardRamblerLoanSpell.banglish(lo) != null || decodeWordBeam(lo, null, null) != null);
     }
 
-    static String decodeWordBeam(String lo, String prevBn, String nextBn) {
+    private static ArrayList<BeamState>[] expandAllBeams(String lo) {
         int n = lo.length();
         @SuppressWarnings("unchecked") ArrayList<BeamState>[] beams = new ArrayList[n + 1];
         for (int i = 0; i <= n; i++) beams[i] = new ArrayList<>(BEAM_WIDTH * 2);
@@ -49,6 +49,62 @@ public final class GboardRamblerPhoneticDecoder {
             bucket = pruneBucket(bucket, BEAM_WIDTH); beams[pos] = bucket;
             for (int b = 0; b < bucket.size(); b++) expand(lo, pos, n, bucket.get(b), beams);
         }
+        return beams;
+    }
+
+    /** Returns up to {@code limit} distinct valid Bengali words ranked by LM context score minus beam cost. */
+    public static List<String> decodeTopCandidates(String romanLo, String prevBn, int limit) {
+        if (limit <= 0 || !isAsciiAlpha(romanLo) || romanLo.length() < 2 || romanLo.length() > MAX_INPUT_LEN
+                || GboardRamblerBanglaLexicon.ensureSnapshotNonBlocking() == null) return Collections.emptyList();
+        int n = romanLo.length();
+        ArrayList<BeamState>[] beams = expandAllBeams(romanLo);
+        ArrayList<BeamState> finals = beams[n];
+        ArrayList<String> out = new ArrayList<>(limit);
+        if (!finals.isEmpty()) {
+            finals = pruneBucket(finals, 16);
+            double maxAllowedCost = 2.2 + 0.18 * n;
+            boolean lmReady = GboardRamblerBanglaLM.isLoaded();
+            ArrayList<BeamState> scored = new ArrayList<>(finals.size());
+            for (int i = 0; i < finals.size(); i++) {
+                BeamState st = finals.get(i);
+                if (st.cost > maxAllowedCost || !GboardRamblerBanglaLexicon.isValid(st.bn)) continue;
+                double sc = lmReady ? GboardRamblerBanglaLM.contextScore(prevBn, st.bn, null) - (st.cost * 1.4) : -st.cost;
+                scored.add(new BeamState(st.bn, -sc, st.prevConsonant));
+            }
+            Collections.sort(scored);
+            HashSet<String> seen = new HashSet<>(limit * 2);
+            for (int i = 0; i < scored.size() && out.size() < limit; i++) {
+                String w = scored.get(i).bn;
+                if (seen.add(w)) out.add(w);
+            }
+        }
+        if (out.size() < limit) {
+            String agg = decodeAgglutinative(romanLo, prevBn, null);
+            if (agg != null && !agg.isEmpty() && !out.contains(agg)) out.add(agg);
+        }
+        return out;
+    }
+
+    /** Returns up to {@code limit} lowest-cost distinct lexicon-prefix Bengali stems for mid-word completions. */
+    public static List<String> decodePrefixHypotheses(String romanLo, int limit) {
+        if (limit <= 0 || !isAsciiAlpha(romanLo) || romanLo.length() < 2 || romanLo.length() > MAX_INPUT_LEN
+                || GboardRamblerBanglaLexicon.ensureSnapshotNonBlocking() == null) return Collections.emptyList();
+        ArrayList<BeamState>[] beams = expandAllBeams(romanLo);
+        ArrayList<BeamState> finals = beams[romanLo.length()];
+        if (finals.isEmpty()) return Collections.emptyList();
+        finals = pruneBucket(finals, Math.max(limit * 3, 12));
+        ArrayList<String> out = new ArrayList<>(limit);
+        HashSet<String> seen = new HashSet<>(limit * 2);
+        for (int i = 0; i < finals.size() && out.size() < limit; i++) {
+            String stem = finals.get(i).bn;
+            if (!stem.isEmpty() && seen.add(stem)) out.add(stem);
+        }
+        return out;
+    }
+
+    static String decodeWordBeam(String lo, String prevBn, String nextBn) {
+        int n = lo.length();
+        ArrayList<BeamState>[] beams = expandAllBeams(lo);
         ArrayList<BeamState> finals = beams[n]; if (finals.isEmpty()) return null;
         finals = pruneBucket(finals, 16);
         double maxAllowedCost = 2.2 + 0.18 * n, bestScore = Double.NEGATIVE_INFINITY; boolean lmReady = GboardRamblerBanglaLM.isLoaded(); String best = null;

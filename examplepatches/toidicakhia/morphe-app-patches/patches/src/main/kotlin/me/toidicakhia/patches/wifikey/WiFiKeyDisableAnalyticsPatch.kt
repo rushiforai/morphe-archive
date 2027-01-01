@@ -3,7 +3,6 @@ package me.toidicakhia.patches.wifikey
 import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 import me.toidicakhia.patches.util.addMetaData
 
@@ -31,12 +30,21 @@ val wifiKeyDisableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
     dependsOn(analyticsManifestPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         // AnalyticsAgent record/upload and the mobile-data flush both check
         // these switches first, so events are dropped before they are
         // stored or sent.
-        WiFiKeyAnalyticsShowSwitchFingerprint.matchSingle().method.returnEarly(false)
-        WiFiKeyAnalyticsMobileUploadFingerprint.matchSingle().method.returnEarly(false)
+        WiFiKeyAnalyticsShowSwitchFingerprint.matchSingle().method.addBoolSwitchGate(
+            "disableAnalytics",
+            false,
+            "wifikey_extra_analytics_continue",
+        )
+        WiFiKeyAnalyticsMobileUploadFingerprint.matchSingle().method.addBoolSwitchGate(
+            "disableAnalytics",
+            false,
+            "wifikey_extra_analytics_continue",
+        )
     }
 }

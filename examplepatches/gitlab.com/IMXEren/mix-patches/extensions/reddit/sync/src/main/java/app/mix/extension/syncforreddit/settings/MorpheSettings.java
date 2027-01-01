@@ -9,6 +9,9 @@ package app.mix.extension.syncforreddit.settings;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.XmlResourceParser;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CompoundButton;
 import android.widget.Toast;
 
 import java.io.IOException;
@@ -36,6 +39,7 @@ public final class MorpheSettings {
     private static final String APP_NS = "http://schemas.android.com/apk/res-auto";
     private static final Set<SharedPreferences> SEEDED = Collections.newSetFromMap(new WeakHashMap<>());
     private static final String KEY_PREFIX = "morphe_";
+    private static final float DISABLED_ALPHA = 0.4f;
     // Sync's own Links screen, which lists each custom feed's "Links opened in app" setting.
     private static final String SYNC_LINKS_SCREEN = "cat_links";
     // Sync's own Filters screen, which lists the keyword filter matching settings.
@@ -196,5 +200,22 @@ public final class MorpheSettings {
 
     public static void clearNativeMediaCache() {
         throw new IllegalStateException("Sync media cache bridge is not patched");
+    }
+
+    /**
+     * Fades a setting that depends on one that is off. Sync has no look for that: it keeps the text bright
+     * and its colors turn the switch dark.
+     */
+    public static void showEnabled(View row, String key, boolean enabled) {
+        boolean faded = !enabled && key != null && key.startsWith(KEY_PREFIX);
+        row.setAlpha(faded ? DISABLED_ALPHA : 1f);
+        if (faded) keepSwitchColors(row);
+    }
+
+    private static void keepSwitchColors(View view) {
+        if (view instanceof CompoundButton) view.setEnabled(true);
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) keepSwitchColors(group.getChildAt(i));
     }
 }

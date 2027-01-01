@@ -21,8 +21,8 @@ import android.os.Parcelable;
 @SuppressWarnings("unused")
 public final class GmailBackgroundSync {
 
-    private static final String ACCOUNT_TYPE = "app.revanced";
-    private static final String ACCOUNTS_PROVIDER = "app.revanced.android.gms.auth.accounts";
+    private static final String ACCOUNT_TYPE = "app.morphe";
+    private static final String ACCOUNTS_PROVIDER = "app.morphe.android.gms.auth.accounts";
     private static final String AUTHORITY_SUFFIX = ".gmail-ls";
 
     private GmailBackgroundSync() {

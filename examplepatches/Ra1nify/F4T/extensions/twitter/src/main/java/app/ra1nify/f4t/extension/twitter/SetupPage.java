@@ -13,10 +13,7 @@ import android.widget.TextView;
 
 import java.io.InputStream;
 
-/**
- * Three-step first-launch setup wizard: Welcome -> Appearance -> Finish.
- * Omits upstream API key and Pro steps (not applicable in parasitic host mode).
- */
+/** First-launch setup wizard. */
 final class SetupPage implements HarpyPage {
 
     interface Host {
@@ -74,7 +71,15 @@ final class SetupPage implements HarpyPage {
         topSpacer.setLayoutParams(new LinearLayout.LayoutParams(-1, topInsetPx));
         content.addView(topSpacer);
 
-        content.addView(buildTopRow(), topMarginParams(12));
+        content.addView(buildHeader(), topMarginParams(8));
+
+        TextView indicator = new TextView(activity);
+        indicator.setText((step + 1) + " / 3");
+        indicator.setTextSize(13);
+        indicator.setTypeface(Fonts.comfortaa(activity, false));
+        indicator.setTextColor(theme.subtext);
+        indicator.setGravity(Gravity.CENTER);
+        content.addView(indicator, topMarginParams(4));
 
         if (step == STEP_WELCOME) {
             buildWelcomeStep();
@@ -85,32 +90,33 @@ final class SetupPage implements HarpyPage {
         }
     }
 
-    private View buildTopRow() {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-
-        TextView indicator = new TextView(activity);
-        indicator.setText((step + 1) + " / 3");
-        indicator.setTextSize(14);
-        indicator.setTypeface(Fonts.comfortaa(activity, false));
-        indicator.setTextColor(theme.subtext);
-        row.addView(indicator, new LinearLayout.LayoutParams(0, -2, 1f));
+    private View buildHeader() {
+        HarpyPageHeader.Parts parts = HarpyPageHeader.build(
+                activity, theme,
+                HarpyI18n.t("settings.setup_guide", "setup guide"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        onBackPressed();
+                    }
+                });
+        parts.setEndActionWidthDp(72);
 
         TextView skip = new TextView(activity);
         skip.setText(HarpyI18n.t("setup.skip", "skip"));
-        skip.setTextSize(16);
+        skip.setTextSize(15);
         skip.setTypeface(Fonts.comfortaa(activity, false));
         skip.setTextColor(theme.accent);
-        skip.setPadding(dp(12), dp(8), dp(4), dp(8));
+        skip.setPadding(dp(10), dp(8), dp(8), dp(8));
         skip.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finishSetup();
             }
         });
-        row.addView(skip);
-        return row;
+        parts.endActions.addView(skip, new LinearLayout.LayoutParams(-2, -2));
+        return parts.root;
     }
 
     private void buildWelcomeStep() {
@@ -484,11 +490,24 @@ final class SetupPage implements HarpyPage {
     }
 
     private void goToStep(int next) {
+        boolean isPush = next >= step;
         step = next;
         if (content == null) return;
         content.removeAllViews();
         buildContent();
         if (rootView != null) rootView.scrollTo(0, 0);
+        if (!theme.performanceMode && rootView != null && rootView.getWidth() > 0) {
+            content.animate().cancel();
+            float dx = isPush ? rootView.getWidth() * 0.14f : -rootView.getWidth() * 0.08f;
+            content.setTranslationX(dx);
+            content.setAlpha(0f);
+            content.animate()
+                    .translationX(0f)
+                    .alpha(1f)
+                    .setDuration(isPush ? 220 : 180)
+                    .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+                    .start();
+        }
     }
 
     private void finishSetup() {

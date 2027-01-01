@@ -6,7 +6,6 @@ import android.content.Context;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
-import android.widget.Toast;
 
 /**
  * Silent re-login for the "Automatic re-login" patch.
@@ -42,10 +41,13 @@ public final class AutoRelogin {
             if (accountName == null || accountType == null) return false;
 
             long now = SystemClock.elapsedRealtime();
-            if (now - lastAttemptAt < MIN_INTERVAL_MS) return false;
+            if (now - lastAttemptAt < MIN_INTERVAL_MS) {
+                StatusMessages.show(StatusMessages.CHOOSE_ACCOUNT); // the picker opens next
+                return false;
+            }
             lastAttemptAt = now;
 
-            Toast.makeText(context, "Signing in again with microG", Toast.LENGTH_SHORT).show();
+            StatusMessages.show(StatusMessages.SIGNING_IN);
             AccountMemory.beginRestoreWindow();
             request(context, new Account(accountName, accountType), 0);
             return true;
@@ -85,6 +87,7 @@ public final class AutoRelogin {
 
     private static void fallBack(Context context, String reason) {
         Log.i(MicroGAuth.TAG, "automatic re-login fell back to the account picker: " + reason);
+        StatusMessages.show(StatusMessages.CHOOSE_ACCOUNT);
         MicroGAuth.startPicker(context);
     }
 }

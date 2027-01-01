@@ -15,6 +15,9 @@
 -keep class app.template.extension.strava.** {
   *;
 }
+-keep class app.template.extension.win.** {
+  *;
+}
 # Proguard can strip away kotlin intrinsics methods that are used by extension Kotlin code. Unclear why.
 -keep class kotlin.jvm.internal.Intrinsics {
     public static *;

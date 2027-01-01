@@ -5,7 +5,6 @@ import app.hagiahaya.patches.shared.requireExtensionMethods
 import app.hagiahaya.patches.slack.settings.addPatchedFeature
 import app.hagiahaya.patches.slack.settings.settingsPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.getFreeRegisterProvider
@@ -31,7 +30,7 @@ val blockTelemetryPatch = patch(
         // Drop the events before they are stored for upload.
         TrackTelemetryEventFingerprint.method.apply {
             val register = findFreeRegister(0)
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $EXTENSION_CLASS->skipEvent()Z
@@ -66,7 +65,7 @@ val blockTelemetryPatch = patch(
 
         ConditionallyInitializeSentryFingerprint.method.apply {
             val register = findFreeRegister(0)
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $EXTENSION_CLASS->skipSentry()Z

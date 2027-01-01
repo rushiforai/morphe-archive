@@ -118,9 +118,8 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
     last = { index, shown };
     return shown;
   };
-  const titles = new Map(
-    (await graph.collections()).map((collection) => [collection.id, collection.title]),
-  );
+  const collections = await graph.collections();
+  const titles = new Map(collections.map((collection) => [collection.id, collection.title]));
 
   // Message ranges and collection changes depend on what came before, so walk from the oldest.
   const learnedThrough = new Map<number, number>();
@@ -231,7 +230,7 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
     return item;
   }
 
-  return { steps, titles, viewAt, itemAt };
+  return { steps, collections, viewAt, itemAt };
 }
 
 /** The newest `limit` steps of the room's change history, or with `only` just the step of that checkpoint. */
@@ -265,14 +264,14 @@ export async function readChangelog(
 
 /** The steps a room's chat was already read for, by checkpoint, null for one the history leaves out. */
 export interface ReadSteps {
-  /** The collections there were, whose deletion or new name changes what a step says. */
+  /** The collections there were, whose deletion, new name, or new rules change what a step says. */
   collections: string;
   items: Map<number, LogItem | null>;
 }
 
 /**
  * Every step of the room's change history since `since` but the learning runs and reviews, newest first. A step
- * never changes, so those in `known` are not read again, and `known` takes the ones read now.
+ * changes only with the collections, so those in `known` are not read again, and `known` takes the ones read now.
  */
 export async function readUnlearned(
   deps: ChangelogDeps,
@@ -284,8 +283,8 @@ export async function readUnlearned(
   if (!history) {
     return [];
   }
-  const { steps, titles, itemAt } = history;
-  const collections = JSON.stringify([...titles]);
+  const { steps, itemAt } = history;
+  const collections = JSON.stringify(history.collections);
   if (known.collections !== collections) {
     known.collections = collections;
     known.items.clear();

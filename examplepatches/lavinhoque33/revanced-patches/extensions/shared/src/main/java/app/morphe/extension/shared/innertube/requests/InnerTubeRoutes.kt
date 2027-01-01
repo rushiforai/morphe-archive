@@ -83,6 +83,29 @@ object InnerTubeRoutes {
         ),
     )
 
+    private const val TRANSCRIPT_ITEMS = "playlistVideoRenderer(videoId,title,isPlayable),continuationItemRenderer"
+    private const val TRANSCRIPT_PAGE = "contents($TRANSCRIPT_ITEMS),continuations"
+    private const val TRANSCRIPT_LIST = "playlistVideoListRenderer($TRANSCRIPT_PAGE)"
+
+    // Preserve inline continuation tokens and both response containers, without widening playlist search.
+    @JvmField
+    val BROWSE_TRANSCRIPT_PLAYLIST = compileRoute(
+        endpoint = "browse",
+        params = arrayOf(
+            "fields=header.pageHeaderRenderer.pageTitle" +
+                    ",contents.singleColumnBrowseResultsRenderer.tabs.tabRenderer.content.sectionListRenderer" +
+                    ".contents($TRANSCRIPT_LIST,itemSectionRenderer.contents.$TRANSCRIPT_LIST)" +
+                    ",continuationContents.playlistVideoListContinuation($TRANSCRIPT_PAGE)" +
+                    ",onResponseReceivedActions,onResponseReceivedEndpoints"
+        ),
+    )
+
+    @JvmField
+    val PLAYLIST_CAPTIONS = compileRoute(
+        endpoint = "player",
+        params = arrayOf("fields=playabilityStatus.status,captions.playerCaptionsTracklistRenderer"),
+    )
+
     @JvmField
     val CREATE_PLAYLIST = compileRoute(
         endpoint = "playlist/create",

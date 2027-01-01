@@ -66,18 +66,13 @@ public final class GboardRoundedKeysSettings {
             SharedPreferences gboardPrefs = context.getSharedPreferences(
                     context.getPackageName() + "_preferences",
                     Context.MODE_PRIVATE);
-            if (enabled == gboardPrefs.getBoolean(GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS, false)) {
+            if (gboardPrefs.contains(GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS)
+                    && enabled == gboardPrefs.getBoolean(GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS, false)) {
                 return;
             }
-            if (enabled) {
-                gboardPrefs.edit()
-                        .putBoolean(GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS, true)
-                        .commit();
-            } else {
-                gboardPrefs.edit()
-                        .remove(GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS)
-                        .commit();
-            }
+            // Off is stored as well: without it the default of Gboard's flags would be used. At once, as
+            // Gboard may be restarted right after this.
+            gboardPrefs.edit().putBoolean(GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS, enabled).commit();
             Log.w(TAG, "[rounded-keys] gboard-pref=" + enabled);
         } catch (Throwable throwable) {
             Log.w(TAG, "[rounded-keys] failed to apply to Gboard preferences",

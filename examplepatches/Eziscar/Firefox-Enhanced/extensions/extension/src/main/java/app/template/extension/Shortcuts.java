@@ -61,7 +61,9 @@ public final class Shortcuts {
 
     /** The name under a shortcut; empty when labels are off. */
     public static String label(String title) {
-        return wants("shortcut_labels") ? title : "";
+        if (!wants("shortcut_labels")) return "";
+        // "Add shortcut" doesn't fit under its button.
+        return title.startsWith("Add short") ? "Add" : title;
     }
 
     /** The circle's color as Compose packs it; zero is fully clear. */
@@ -138,7 +140,21 @@ public final class Shortcuts {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
+            // An icon bigger than Firefox's box must be allowed to reach outside it.
+            android.view.ViewParent p = getParent();
+            for (int i = 0; i < 4 && p instanceof android.view.ViewGroup; i++, p = p.getParent()) {
+                ((android.view.ViewGroup) p).setClipChildren(false);
+            }
             // The size and corners may have changed in settings meanwhile.
+            requestLayout();
+            invalidate();
+        }
+
+        /** Coming back from settings: the size or corners may be different now. */
+        @Override
+        public void onWindowFocusChanged(boolean focused) {
+            super.onWindowFocusChanged(focused);
+            if (!focused) return;
             requestLayout();
             invalidate();
         }
@@ -160,8 +176,9 @@ public final class Shortcuts {
         protected void onDraw(Canvas canvas) {
             if (icon == null) return;
             Bitmap bitmap = icon.bitmap;
-            float scale = Math.min(getWidth(), getHeight())
-                    / (float) Math.max(bitmap.getWidth(), bitmap.getHeight());
+            float side = number(getContext(), "shortcut_size", Math.round(size))
+                    * getResources().getDisplayMetrics().density;
+            float scale = side / Math.max(bitmap.getWidth(), bitmap.getHeight());
             Matrix place = new Matrix();
             place.setScale(scale, scale);
             place.postTranslate((getWidth() - bitmap.getWidth() * scale) / 2,

@@ -1451,6 +1451,8 @@ private val rvxPreferenceKey = mapOf(
     "revanced_overlay_buttons_icon_type" to "morphe_player_icon_style",
     "revanced_overlay_buttons_margin" to "revanced_overlay_buttons_max_portrait",
     "revanced_overlay_buttons_order" to "revanced_navigation_bar_order",
+    "revanced_overlay_buttons_top_max_landscape" to "revanced_overlay_buttons_max_landscape",
+    "revanced_overlay_buttons_top_max_portrait" to "revanced_overlay_buttons_max_portrait",
     "revanced_overlay_buttons_wider_space" to "revanced_overlay_buttons_max_landscape",
     "revanced_override_video_download_button_queue_manager" to "morphe_local_queue",
     "revanced_playback_audio_time_stretching" to "revanced_default_playback_audio_pitch",

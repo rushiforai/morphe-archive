@@ -18,10 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Stock X backend implementation backed exclusively by StockHttpJsonEngine (signed OkHttpClient)
- * and TwitterJsonParser (lossless JSONObject parsing).
- */
+/** Stock X backend implementation over StockHttpJsonEngine and TwitterJsonParser. */
 public final class StockHarpyBackend implements HarpyBackend.Provider {
 
     public interface ActiveUserProvider {
@@ -30,7 +27,6 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
         boolean isHidePromotedEnabled();
     }
 
-    private static final String ACCOUNT_SETTINGS_URL = "https://api.x.com/1.1/account/settings.json";
     private static final String POLL_VOTE_URL = "https://caps.twitter.com/v2/capi/passthrough/1";
     static final String TAG = "F4TStockP0";
 
@@ -60,7 +56,7 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
         this.composeService = new StockComposeService(env);
         this.articleService = new StockArticleService(env);
         this.mediaService = new StockMediaService();
-        this.accountSettingsService = new StockAccountSettingsService();
+        this.accountSettingsService = new StockAccountSettingsService(env);
     }
 
     @Override
@@ -151,8 +147,7 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
                                 opKey = "homeTimeline";
                                 break;
                             case HOME_FOLLOWING:
-                                // 12.53 HomeTimelineLatest (home_latest_timeline) is the
-                                // chronological Following feed; HomeTimeline is For You.
+                                // home_latest_timeline is Following; HomeTimeline is For You.
                                 opKey = "homeTimelineLatest";
                                 break;
                             case BOOKMARKS:
@@ -172,6 +167,10 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
                                 break;
                             case USER_VIDEOS:
                                 opKey = "userProfileVideos";
+                                vars.put("rest_id", targetId);
+                                break;
+                            case USER_LIVE:
+                                opKey = "userProfileLive";
                                 vars.put("rest_id", targetId);
                                 break;
                             case USER_LIKES:
@@ -371,6 +370,14 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
             runTweetMutationChecked(highlighted ? "postHighlightsAdd" : "postHighlightsDelete",
                     tweetId, highlighted ? "tweet_highlights_put" : "tweet_highlights_delete",
                     callback);
+        }
+
+        @Override
+        public void setDisliked(long tweetId, boolean disliked,
+                                BackendTypes.Callback<Boolean> callback) {
+            // DislikePost/UndoDislikePost: data.create_downvote|delete_downvote { success }
+            runTweetMutationChecked(disliked ? "dislikePost" : "undoDislikePost", tweetId,
+                    disliked ? "create_downvote" : "delete_downvote", callback);
         }
 
         @Override
@@ -636,19 +643,26 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
         @Override
         public void translateText(final String text, final String destinationLang,
                                   final BackendTypes.Callback<BackendTypes.TranslationResult> callback) {
+            translateText(text, destinationLang, "google", callback);
+        }
+
+        @Override
+        public void translateText(final String text, final String destinationLang,
+                                  final String provider,
+                                  final BackendTypes.Callback<BackendTypes.TranslationResult> callback) {
             StockHttpJsonEngine.runBackground(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                    BackendTypes.TranslationResult tr =
-                            translateTextViaGoogle(text, destinationLang);
-                    if (tr == null) {
-                        StockHttpJsonEngine.postError(callback,
-                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
-                                        "translation unavailable"));
-                        return;
-                    }
-                    StockHttpJsonEngine.postSuccess(callback, tr);
+                        BackendTypes.TranslationResult tr =
+                                StockTextTranslator.translate(provider, text, destinationLang);
+                        if (tr == null) {
+                            StockHttpJsonEngine.postError(callback,
+                                    BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                            "translation unavailable"));
+                            return;
+                        }
+                        StockHttpJsonEngine.postSuccess(callback, tr);
                     } catch (Throwable t) {
                         Log.w(TAG, "backend task failed", t);
                         StockHttpJsonEngine.postError(callback,
@@ -1176,8 +1190,7 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
                         StockHttpJsonEngine.postError(callback, StockHttpJsonEngine.toBackendError(res));
                         return;
                     }
-                    // The Explore fragment (12.53) only selects page_body timeline ids,
-                    // not trend entries; those arrive via TimelineByIdQuery per segment.
+                    // Explore segment timelines load via TimelineByIdQuery.
                     List<BackendTypes.TrendItem> trends = TwitterJsonParser.parseTrends(res.json);
                     if (trends.isEmpty()) {
                         java.util.Set<String> seenIds = new java.util.HashSet<>();
@@ -1315,6 +1328,38 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
             StockExploreService.fetchTopicPage(env, timelineId, callback);
         }
 
+        @Override
+        public void fetchSportsLeagues(
+                final BackendTypes.Callback<java.util.List<app.ra1nify.f4t.extension.twitter.backend.ExploreTypes.SportsLeagueItem>> callback) {
+            StockExploreService.fetchSportsLeagues(env, callback);
+        }
+
+        @Override
+        public void fetchNotificationDetailTimeline(
+                final String notificationId, final String cursor,
+                final BackendTypes.Callback<app.ra1nify.f4t.extension.twitter.backend.ExploreTypes.ExploreFeed> callback) {
+            StockExploreService.fetchNotificationDetailTimeline(env, notificationId, cursor, callback);
+        }
+
+        @Override
+        public void fetchPinnableTimelines(
+                final BackendTypes.Callback<java.util.List<BackendTypes.PinnedTimelineItem>> callback) {
+            StockExploreService.fetchPinnableTimelines(env, callback);
+        }
+
+        @Override
+        public void fetchPinnedTimelines(
+                final BackendTypes.Callback<java.util.List<BackendTypes.PinnedTimelineItem>> callback) {
+            StockExploreService.fetchPinnedTimelines(env, callback);
+        }
+
+        @Override
+        public void updatePinnedTimelines(
+                final java.util.List<BackendTypes.PinnedTimelineItem> items,
+                final BackendTypes.Callback<Boolean> callback) {
+            StockExploreService.updatePinnedTimelines(env, items, callback);
+        }
+
         private JSONObject buildSearchVars(String query, BackendServices.SearchProduct product, String cursor) {
             JSONObject vars = new JSONObject();
             String type = "Latest";
@@ -1392,113 +1437,7 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
 
     // ---- Account Settings Service (/1.1/account/settings.json) ----
 
-    private final class StockAccountSettingsService implements BackendServices.AccountSettingsService {
-
-        @Override
-        public void fetchSettings(final BackendTypes.Callback<BackendTypes.AccountSettings> callback) {
-            final long uid = env.getActiveUserId();
-            StockHttpJsonEngine.runBackground(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                    StockHttpJsonEngine.HttpJsonResult res =
-                            StockHttpJsonEngine.executeRestGet(uid, ACCOUNT_SETTINGS_URL);
-                    if (!res.ok) {
-                        StockHttpJsonEngine.postError(callback, StockHttpJsonEngine.toBackendError(res));
-                        return;
-                    }
-                    StockHttpJsonEngine.postSuccess(callback,
-                            TwitterJsonParser.parseAccountSettings(res.json));
-                    } catch (Throwable t) {
-                        Log.w(TAG, "backend task failed", t);
-                        StockHttpJsonEngine.postError(callback,
-                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
-                                        t.getMessage()));
-                    }
-                }
-            });
-        }
-
-        @Override
-        public void updateBooleanSetting(String key, boolean value,
-                                         BackendTypes.Callback<BackendTypes.AccountSettings> callback) {
-            updateStringSetting(key, value ? "true" : "false", callback);
-        }
-
-        @Override
-        public void updateStringSetting(final String key, final String value,
-                                        final BackendTypes.Callback<BackendTypes.AccountSettings> callback) {
-            final long uid = env.getActiveUserId();
-            StockHttpJsonEngine.runBackground(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                    Map<String, String> params = new HashMap<>();
-                    params.put(key, value);
-                    StockHttpJsonEngine.HttpJsonResult res =
-                            StockHttpJsonEngine.executeRestPostForm(uid, ACCOUNT_SETTINGS_URL, params);
-                    if (!res.ok) {
-                        StockHttpJsonEngine.postError(callback, StockHttpJsonEngine.toBackendError(res));
-                        return;
-                    }
-                    StockHttpJsonEngine.postSuccess(callback,
-                            TwitterJsonParser.parseAccountSettings(res.json));
-                    } catch (Throwable t) {
-                        Log.w(TAG, "backend task failed", t);
-                        StockHttpJsonEngine.postError(callback,
-                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
-                                        t.getMessage()));
-                    }
-                }
-            });
-        }
-    }
-
     // ---- Helpers ----
-
-    private static BackendTypes.TranslationResult translateTextViaGoogle(String text,
-                                                                         String targetLang) {
-        if (text == null || text.trim().isEmpty()) return null;
-        try {
-            String tl = normalizeGoogleTargetLang(targetLang);
-            String urlStr = "https://translate.googleapis.com/translate_a/single"
-                    + "?client=gtx&sl=auto&tl=" + java.net.URLEncoder.encode(tl, "UTF-8")
-                    + "&dt=t&ie=UTF-8&oe=UTF-8&q=" + java.net.URLEncoder.encode(text, "UTF-8");
-            byte[] bytes = StockHttpJsonEngine.fetchUnsignedBytes(urlStr);
-            if (bytes == null) return null;
-            JSONArray root = new JSONArray(
-                    new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
-            JSONArray segments = root.optJSONArray(0);
-            if (segments == null || segments.length() == 0) return null;
-            StringBuilder translated = new StringBuilder();
-            for (int i = 0; i < segments.length(); i++) {
-                JSONArray seg = segments.optJSONArray(i);
-                if (seg != null) {
-                    String piece = seg.optString(0, "");
-                    if (!piece.isEmpty() && !"null".equals(piece)) translated.append(piece);
-                }
-            }
-            String finalText = translated.toString().trim();
-            if (finalText.isEmpty()) return null;
-            String src = root.optString(2, "");
-            return new BackendTypes.TranslationResult(
-                    finalText, "null".equals(src) ? "" : src);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    private static String normalizeGoogleTargetLang(String lang) {
-        if (lang == null || lang.trim().isEmpty()) return "en";
-        String l = lang.trim().replace('_', '-');
-        String lower = l.toLowerCase(java.util.Locale.ROOT);
-        if (lower.startsWith("zh-tw") || lower.startsWith("zh-hk") || lower.contains("hant")) {
-            return "zh-TW";
-        }
-        if (lower.startsWith("zh")) return "zh-CN";
-        int dash = l.indexOf('-');
-        return dash > 0 ? l.substring(0, dash) : l;
-    }
 
     static boolean hasGraphqlErrors(JSONObject json) {
         if (json == null) return false;
@@ -1544,7 +1483,7 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
                     return innerId;
                 }
             }
-            // A single segment is unambiguous; with several, never guess another tab.
+            // Select the only segment when unambiguous.
             return timelines.length() == 1 ? onlyId : "";
         }
         return pageBody.optString("id", "").trim();
@@ -1753,11 +1692,7 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
                 "", "", "", false);
     }
 
-    // Extended PostTweetRequestInput for draft/scheduled writes. The 12.53
-    // schema (PostTweetRequestInput) defines status/attachment_url/media_ids/
-    // possibly_sensitive; card/geo/control have no slot there, so they are
-    // accepted here for callers but only emitted when set (CreatePost-style
-    // keys) - verify server leniency before wiring StockComposeService.
+    // Build draft/scheduled request input.
     static JSONObject buildPostTweetRequestInput(String text, long replyToTweetId,
                                                          String quoteUrl, List<String> mediaIds,
                                                          String cardUri, String placeId,

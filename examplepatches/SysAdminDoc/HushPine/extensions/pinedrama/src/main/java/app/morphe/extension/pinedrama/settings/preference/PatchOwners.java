@@ -136,7 +136,7 @@ final class PatchOwners {
             {"Stop search autoplay", "stop_search_autoplay"},
             {"Stop video looping", "stop_video_looping"},
             {"Subtitle and dub preference", "subtitle_priority", "force_subtitle", "force_original_subtitle", "dub_priority", "force_dub", "force_original_dub", "original_sound_track", "hide_no_preferred_subtitle", "hide_no_preferred_dub"},
-            {"Subtitle tools", "caption_text_size", "caption_bottom_offset", "caption_landscape_offset", "caption_font_weight", "caption_background", "keep_captions_clear_display", "caption_clear_display_offset"},
+            {"Subtitle tools", "caption_text_size", "caption_bottom_offset", "caption_landscape_offset", "caption_font_weight", "caption_background", "caption_text_color", "caption_outline", "keep_captions_clear_display", "caption_clear_display_offset"},
             {"Swipe-left controls", "swipe_left_action"},
             {"Translate comments", "comment_batch_translation", "dont_auto_translate_languages", "no_video_auto_translate", "translate_into", "comment_translate_button", "show_translation_settings"},
             {"Translate one comment", "comment_translation_languages"},

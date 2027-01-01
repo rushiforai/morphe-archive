@@ -11,7 +11,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.indexOfFirstInstructionOrThrow
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
@@ -30,4 +33,14 @@ internal fun installOkHttpInterceptor(
         index + 1,
         "invoke-static {v$register}, $extensionClass->install(Lokhttp3/OkHttpClient\$Builder;)Lokhttp3/OkHttpClient\$Builder;",
     )
+}
+
+/** Captures Sync's client after the builder has applied the app's network settings. */
+internal fun captureOkHttpClient(extensionClass: String) = CreateOkHttpClientFingerprint.method.apply {
+    val store = indexOfFirstInstructionOrThrow {
+        opcode == Opcode.SPUT_OBJECT && getReference<FieldReference>()?.type == "Lokhttp3/OkHttpClient;"
+    }
+    val client = getInstruction<OneRegisterInstruction>(store).registerA
+    addInstructions(store,
+        "invoke-static/range {v$client .. v$client}, $extensionClass->setClient(Lokhttp3/OkHttpClient;)V")
 }

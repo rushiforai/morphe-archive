@@ -28,7 +28,7 @@ class RamblerEnhancementsPatchTest {
     @Test
     fun catalogPublishesEverySingleAppGboardRamblerPatch() {
         val patches = PatchCatalog.morpheRegistrations
-        assertEquals(22, patches.size)
+        assertEquals(24, patches.size)
         assertEquals(
             setOf(
                 "Rambler Bangla Lite Script Policy", "Rambler Bangla Phonetic & Multilingual Engine", "AMOLED Dark Keyboard",
@@ -37,7 +37,7 @@ class RamblerEnhancementsPatchTest {
                 "Rambler Personal Dictionary", "Rambler Contact Names", "Rambler Cursor-Aware Editing", "Rambler App Context",
                 "Rambler Productivity Tools", "Rambler Voice Toolbar", "Row Swipe Undo & Redo", "Unlimited Undo History",
                 "Unlimited Translate", "Inline Spell Checker Chips", "TalkBack Features Menu Fix", "Rambler Bangla Akkhor Keyboard Layout",
-                "Spoof Version",
+                "Rambler Bangla Avro & Ridmik Layouts", "Rambler Live Themes & Effects", "Spoof Version",
             ),
             patches.mapNotNull { it.name }.toSet(),
         )
@@ -1106,7 +1106,7 @@ class RamblerEnhancementsPatchTest {
 
     @Test
     fun offlineVoiceDevUnlockOptionDefaultsFalseAndRewritesDynamicConfigClinit() {
-        assertEquals(22, PatchCatalog.morpheRegistrations.size)
+        assertEquals(24, PatchCatalog.morpheRegistrations.size)
         assertEquals(false, ramblerWaveformAnimationPatch.options["offline_voice_dev_unlock"].default)
 
         fun assertOfflineVoiceDevBuildInsn(state: RamblerPatchRunState, expectedLiteral: Int) {
@@ -1136,6 +1136,10 @@ class RamblerEnhancementsPatchTest {
         assertTrue(
             "OFFLINE_NATIVE_ASSET_NAMES must include libhexllm.so.gz",
             "libhexllm.so.gz" in OFFLINE_NATIVE_ASSET_NAMES,
+        )
+        assertTrue(
+            "OFFLINE_NATIVE_ASSET_NAMES must include libtinyasr_jni.so.gz",
+            "libtinyasr_jni.so.gz" in OFFLINE_NATIVE_ASSET_NAMES,
         )
         val manifest = parseTestXml("""<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.google.android.inputmethod.latin"><application /></manifest>""")
         repeat(2) { registerBanglaAiContextServices(manifest) }

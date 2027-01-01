@@ -228,9 +228,36 @@ class HolidayLookFixtureTest {
             assertTrue("$name: telegramCenters reads what setCenterTitleAndGlass stores",
                 stub("telegramCenters").any { it.opcode == Opcode.IGET_BOOLEAN && it.reference() == stored })
             assertTrue("$name: textWidth asks the title view its whole width", stub("textWidth").any { it.reference() == "$text->getExactWidth()F" })
+            // And what it draws: its text with any picture spanned over it, and the paint it measures with.
+            assertTrue("$name: text asks the title view its text", stub("text").any { it.reference() == "$text->getText()Ljava/lang/CharSequence;" })
+            assertTrue("$name: textPaint asks the title view its paint", stub("textPaint").any { it.reference() == "$text->getPaint()Landroid/text/TextPaint;" })
+            // The icons beside the text, and the emoji status slot's first place, so an empty slot doesn't count.
+            for ((stubName, getter) in mapOf("leftDrawable" to "getLeftDrawable", "rightDrawable" to "getRightDrawable",
+                    "secondRightDrawable" to "getRightDrawable2")) {
+                assertTrue("$name: $stubName asks the title view's $getter",
+                    stub(stubName).any { it.reference() == "$text->$getter()Landroid/graphics/drawable/Drawable;" })
+            }
+            assertTrue("$name: rightDrawableWidth asks the title view the icon's share",
+                stub("rightDrawableWidth").any { it.reference() == "$text->getRightDrawableWidth()I" })
+            val status = statusSlot(context, site.bar)
+            val slots = context.tgMutableClassDefBy(status).fields.single { it.type == "[Landroid/graphics/drawable/Drawable;" }
+            val noStatus = stub("noStatus")
+            assertEquals("$name: noStatus checks for the slot's class", status,
+                noStatus.single { it.opcode == Opcode.INSTANCE_OF }.reference())
+            assertEquals("$name: noStatus reads what the slot shows", "$status->${slots.name}:${slots.type}",
+                noStatus.single { it.opcode == Opcode.IGET_OBJECT }.reference())
+            assertEquals("$name: from its first place", listOf(Opcode.CONST_4, Opcode.AGET_OBJECT, Opcode.IF_NEZ),
+                noStatus.dropWhile { it.opcode != Opcode.IGET_OBJECT }.drop(1).take(3).map { it.opcode })
             assertEquals("$name: centered titles build fact", 1, flag(context, "centeredTitles"))
         }
     }
+
+    /** The emoji status slot class: what the top bar's one title setter beside the text takes. */
+    private fun statusSlot(context: BytecodePatchContext, bar: String): String =
+        context.tgMutableClassDefBy(bar).methods.single { method ->
+            method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == "Ljava/lang/CharSequence;" &&
+                method.parameterTypes[1].toString().let { !it.startsWith("Landroid/") && !it.startsWith("Ljava/") && it.startsWith("L") }
+        }.parameterTypes[1].toString()
 
     @Test
     fun `a top bar layout that changed shape leaves Centered titles out and the rest of the look goes in`() {
@@ -251,6 +278,11 @@ class HolidayLookFixtureTest {
                 "the bar loses its subtitle getter" to { context ->
                     val site = centeredLayout(context)
                     context.tgMutableClassDefBy(site.bar).methods.removeIf { it.name == "getSubtitleTextView" }
+                },
+                "the emoji status slot loses its drawables" to { context ->
+                    val site = centeredLayout(context)
+                    context.tgMutableClassDefBy(statusSlot(context, site.bar)).fields
+                        .removeIf { it.type == "[Landroid/graphics/drawable/Drawable;" }
                 },
             )
             val cases = changes.map { (case, change) -> case to contextFor(build).also(change) } +
@@ -742,7 +774,11 @@ class HolidayLookFixtureTest {
         val drawables = readers.flatMap { it.methods }.filter { it.origName == "getTextStartX" }.flatMap { method ->
             method.instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.type } }
             .filter { it.startsWith("L") && !it.startsWith("Landroid/") && !it.startsWith("Ljava/") }.toSet()
-        return (check + readers + FixtureDex.classes(build, loaders + titles + drawables).values).distinctBy { it.type }
+        // Centered titles read the chat list's emoji status slot, which the top bar's title setter takes.
+        val statuses = readers.filter { reader -> reader.methods.any { it.origName == "drawChild" } }.flatMap { it.methods }.filter { method ->
+            method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == "Ljava/lang/CharSequence;" }
+            .map { it.parameterTypes[1].toString() }.filter { it.startsWith("L") && !it.startsWith("Landroid/") && !it.startsWith("Ljava/") }.toSet()
+        return (check + readers + FixtureDex.classes(build, loaders + titles + drawables + statuses).values).distinctBy { it.type }
     }
 
     private fun contextFor(build: java.io.File, runtime: Boolean = true, banner: Boolean = true, centered: Boolean = true): BytecodePatchContext {

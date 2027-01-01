@@ -3,7 +3,6 @@ package me.toidicakhia.patches.wifikey
 import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 
 @Suppress("unused")
@@ -14,8 +13,12 @@ val wifiKeyBlockAppListUploadPatch = patch(
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
-        WiFiKeyAppListUploadFingerprint.matchSingle().method.returnEarly()
+        WiFiKeyAppListUploadFingerprint.matchSingle().method.addVoidSwitchGate(
+            "blockAppListUpload",
+            "wifikey_extra_applist_continue",
+        )
     }
 }

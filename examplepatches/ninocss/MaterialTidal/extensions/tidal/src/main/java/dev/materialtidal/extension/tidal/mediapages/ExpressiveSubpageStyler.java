@@ -59,6 +59,16 @@ public final class ExpressiveSubpageStyler {
         }
 
         TRACKED_FRAGMENTS.put(fragment, new WeakReference<>(rootView));
+        rootView.post(() -> {
+            if (rootView.isAttachedToWindow()) {
+                MaterialYouColorEngine.adaptSubtreeForLightMode(rootView);
+            }
+        });
+        rootView.postDelayed(() -> {
+            if (rootView.isAttachedToWindow()) {
+                MaterialYouColorEngine.adaptSubtreeForLightMode(rootView);
+            }
+        }, 180L);
         if (Boolean.TRUE.equals(STYLED_ROOTS.get(rootView))) {
             return;
         }

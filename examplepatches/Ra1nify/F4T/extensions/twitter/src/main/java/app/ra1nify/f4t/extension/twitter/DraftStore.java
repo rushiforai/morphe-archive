@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Local-only draft storage backing the Drafts page and ComposePage draft actions. */
+/** Local draft storage. */
 final class DraftStore {
 
     static final class LocalDraft {

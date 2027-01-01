@@ -1,17 +1,18 @@
 # Semantic Search
 
-Hyperthymesia can find memories by semantic search (`의미 검색`) using one shared encoder model chosen on the shared settings screen, either running on the device or through a cloud provider.
+Hyperthymesia can find memories by semantic search (`의미 검색`) using one encoder model for every chat, either running on the device or through a cloud provider.
 
 ## Choosing and downloading models
 
-- The **"의미 검색 모델·연결"** page on the shared screen lists available encoder packs.
+- **"의미 검색"** on the shared settings screen opens the page with the encoder packs: "사용 안 함", those under "이 기기에서 찾기", and those under "클라우드에서 찾기". The player picks one for every chat. Without one, chats find memories by words only.
 - Each on-device pack is downloaded from `<encoderPacksUrl>/<pack>/<file>`, where the patch option `encoderPacksUrl` defaults to `https://assets.hyperthymesia.cc/models`. Downloads are verified by size and SHA-256. With the patch option empty, the page offers no download.
-- Under **"의미 검색"** on the shared screen, the player picks one model for every chat. Without one, chats find memories by words only.
+- Choosing a model that is not on the device downloads it and then switches to it. The one in use stays until then. Cancelling the download, or choosing another, keeps the one in use.
+- Choosing a cloud model without a connection asks for one below it, and switches once it is picked.
 - Deleting the on-device model currently in use turns semantic search off.
 
 ## How close a memory must be
 
-Once a model is chosen, **"기억을 떠올리는 기준"** under it sets how close a memory must be to be recalled, for every chat. It has five steps: "아주 느슨", "느슨", "기본" (the default), "엄격", and "아주 엄격". Looser recalls more often and brings unrelated memories more often. Stricter recalls only what is clearly close and misses more.
+Once a model is chosen, **"기억을 떠올리는 기준"** at the end of the page sets how close a memory must be to be recalled, for every chat. It has five steps: "아주 느슨", "느슨", "기본" (the default), "엄격", and "아주 엄격". Looser recalls more often and brings unrelated memories more often. Stricter recalls only what is clearly close and misses more.
 
 - **Per model:** models spread their scores differently, so a step is not one number. Each model has its own cutoff for each step, chosen for a like effect on the [test set](../scripts/eval/README.md#the-test-set). The step stays when the model changes.
 
@@ -26,20 +27,20 @@ Once a model is chosen, **"기억을 떠올리는 기준"** under it sets how cl
 
 - **What "기본" favors:** missing a memory is worse than recalling one that does not matter. On an on-device model it lets about 2.5 irrelevant memories through a draft in a room of 28, and more in a larger one, also for some everyday lines ([numbers](../../../../docs/hyperthymesia-testing.md#every-match-above-the-cutoff)).
 - **What follows it:** recall from the draft, from the message of a reroll, and from the AI's last replies, and the memories "답변을 기억과 대조" checks a reply against.
-- **What does not:** the ranking for "대화에서 배우기" and "기억에 대해 묻기", which has no cutoff, `@` search, the always-on list, and what the graph links to a recalled memory.
+- **What does not:** the ranking for "대화에서 배우기" and "기억에 대해 묻기", which has no cutoff, `@` search, the always-on list, what the graph links to a recalled memory, and [who is in the scene](recall.md#how-the-characters-of-the-scene-speak).
 - **When it applies:** at once. A draft on screen is searched again, and nothing recalled under the old step stays meanwhile. No memory is encoded again.
 
 ## How semantic search changes recall and checking
 
-While a model is turned on, semantic search replaces word matching in automatic recall and **never falls back to word matching**:
+While a model is turned on, semantic search replaces word matching in automatic recall and **never falls back to word matching**. The one exception is [how the characters of the scene speak](recall.md#how-the-characters-of-the-scene-speak), which goes by the names in the text and never by meaning:
 
-- Every entry above the [cutoff](#how-close-a-memory-must-be) among entries that have a vector is recalled, nearest first, through the same coverage/freshness checks and with what the graph links to them. Only the [budget](recall.md#preview-and-budget) limits how many go along. Nothing is recalled by the draft's words.
+- Every entry above the [cutoff](#how-close-a-memory-must-be) among entries that have a vector is recalled, nearest first, through the same coverage/freshness checks and with what the graph links to them. Only the [budget](recall.md#preview-and-budget) limits how many go along. Nothing else is recalled by the draft's words.
 - Entries without a vector yet are not recalled.
-- A draft or reroll message that cannot be encoded (because the model is paused, failed, or a cloud request failed) recalls nothing; the 의미 검색 row shows why.
+- A draft or reroll message that cannot be encoded (because the model is paused, failed, or a cloud request failed) recalls nothing else; the chat's page then has a 의미 검색 row that says why.
 - `@` search stays by words.
 - Rerolls search their message the same way, including on a cloud model.
-- With **"AI 답변으로도 기억 찾기"** on, the two newest replies are searched by semantic search the same way (cloud model included), bringing every entry above the cutoff that the draft did not recall, with nothing linked but [how the characters they find speak](recall.md#how-the-characters-of-the-scene-speak), and nothing when they cannot be encoded.
-- **"답변을 기억과 대조"** finds the memories to check by semantic search the same way (cloud model included), from each sentence of the finished reply, the message it answers, and with "AI 답변으로도 기억 찾기" on the two replies before that (see [Continuity check](continuity-check.md#finding-the-memories-to-check)).
+- The two newest replies are searched by semantic search the same way (cloud model included), bringing every entry above the cutoff that the draft did not recall, with nothing linked, and nothing when they cannot be encoded.
+- **"답변을 기억과 대조"** finds the memories to check by semantic search the same way (cloud model included), from each sentence of the finished reply, the message it answers, and the two replies before that (see [Continuity check](continuity-check.md#finding-the-memories-to-check)).
 - **"대화에서 배우기"** in a chat that knows more than 120 rows ranks every entry that has a vector against the batch it reads, without the cutoff (cloud model included; see [Learning](learning.md#which-known-rows-a-request-holds)). It encodes only the batch's lines, never a memory.
 
 ## Indexing, caching, and status
@@ -54,16 +55,16 @@ While a model is turned on, semantic search replaces word matching in automatic 
   - The cache survives switching models, turning semantic search off, and removing an on-device model's files, avoiding re-encoding costs. [Storage and backups](storage-and-backups.md#vector-retention) says when vectors are deleted.
 - The chat the player opens goes first: after the model changes, the chats opened before it pause after the text in hand, or a cloud model's requests on their way, keeping the vectors they have, until the opened chat's entries have theirs. Going back to a chat that stayed open under another screen opens it again.
 - While a room's entries are being encoded in the background, the composer shows a pill such as `"의미 검색 준비 12/80"`.
-- The room page's **"의미 검색"** row, and under the chosen model on the shared screen the line `"이 채팅:"` (when opened from a chat), show one state after the model's name:
+- The "의미 검색" page, opened from a chat, shows one of these states after "이 채팅:" under the chosen model. Opened from Crack's settings it says "사용 중" instead, or the paused state. The chat's page has a **"의미 검색"** row only for the paused and error states, and the shared screen's row names the model and where it runs, or the state "꺼짐 · 낱말로 찾음" or paused:
   - Off: `"꺼짐 · 낱말로 찾음"`
   - Building: `"준비 중 12/80 · 준비된 기억만 찾음"`
   - Ready: `"준비 완료 · 기억 80개를 의미 검색"`
   - Stale: `"기억 3개 준비 전 · 준비된 기억만 찾음"`
   - Changed model: `"모델이 바뀌어 다시 준비해야 함 · 채팅을 열면 준비"`
   - Unknown (not opened since app start): `"채팅을 열면 준비 상태를 확인"`
-  - Error (red, with `"다시 시도"` button): `"오류 · <error>"`
+  - Error (red): `"오류 · <error>"`. On the page, the error alone with `"다시 시도"`
   - Paused (red, such as a cloud model whose AI connection is gone, missing model files, or unavailable runtime; stays chosen meanwhile): `"멈춤 · <why>"`
-- The shared screen also counts other chats currently being encoded. A model that fails to encode retries when the player taps "다시 시도", opens the chat, comes back to it or to the app with the chat on screen, when the chat's memories change or a reply finishes, and when another model is chosen. When one of these happens while a request that then fails is still out, the chat is tried once more without an error shown. When it fails for a chat the player has left, the chat they opened meanwhile still gets a try of its own.
+- A model that fails to encode retries when the player taps "다시 시도", opens the chat, comes back to it or to the app with the chat on screen, when the chat's memories change or a reply finishes, and when another model is chosen. When one of these happens while a request that then fails is still out, the chat is tried once more without an error shown. When it fails for a chat the player has left, the chat they opened meanwhile still gets a try of its own.
 - Turning Hyperthymesia off in a chat stops encoding its memories. A cloud model's requests already on their way still finish.
 - One chat is encoded at a time. An on-device model encodes one text at a time, and a cloud model is sent up to four requests at once. Crack's OkHttp client runs at most five requests to a host at a time, so one stays free for a draft.
 - When a cloud provider answers HTTP 429, the refused memories wait 5 seconds and are sent again. Refusals in a row wait 10, 20, and then 40 seconds, 75 seconds in all, which outlasts a quota counted by the minute. From the first refusal on, one request is sent at a time until nothing is left to encode. The status stays "준비 중" meanwhile, and a fifth refusal in a row shows as the model's error. A draft that is refused is not sent again.

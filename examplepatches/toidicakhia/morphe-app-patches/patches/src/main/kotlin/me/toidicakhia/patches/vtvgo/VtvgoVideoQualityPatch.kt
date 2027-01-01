@@ -36,17 +36,20 @@ val vtvgoVideoQualityButtonPatch = patch(name = "Unlock 1080p quality",
         // Route every quality change through the helper so the 1080p choice
         // survives when the player re-applies its own limits. Auto keeps the
         // values requested by the app, so its own quality menu still works.
+        // 13.01.01 split the quality logic into applyQuality() and rewrote
+        // setTrackParameters with no locals, so the result array needs a
+        // temporary register (t0) that lets the patcher add a local when needed.
         SetTrackParametersFingerprint.matchSingle().method.addInstructions(
             0,
             """
                 invoke-static/range {p0 .. p3}, $QUALITY_CONTROL_CLASS->resolve(Ljava/lang/Object;III)[I
-                move-result-object v0
+                move-result-object t0
                 const/4 p1, 0x0
-                aget p1, v0, p1
+                aget p1, t0, p1
                 const/4 p2, 0x1
-                aget p2, v0, p2
+                aget p2, t0, p2
                 const/4 p3, 0x2
-                aget p3, v0, p3
+                aget p3, t0, p3
             """,
         )
 

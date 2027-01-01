@@ -9,7 +9,7 @@ import java.lang.reflect.Method;
  * Settings store for SwiftKey Mode. Every switch defaults to OFF so a fresh install behaves
  * exactly like stock Gboard. Only behaviours Gboard lacks are offered here.
  *
- * <p>Port of the Rambler Bangla SwiftKey settings, trimmed to the switches this suite ships: the
+ * <p>Port of the Rambler SwiftKey settings, trimmed to the switches this suite ships: the
  * text-expansion shortcuts already have their own store in the Rambler Enhancements module.</p>
  *
  * <p>The switches live in that module's own preferences file, not in this extension's, because

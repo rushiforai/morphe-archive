@@ -20,7 +20,7 @@ public final class Immersive {
     private static long looked;
     private static final Map<View, String> SIZED = new WeakHashMap<>();
 
-    private static View engine(View view) {
+    static View engine(View view) {
         for (Class<?> c = view.getClass(); c != null; c = c.getSuperclass()) {
             if (c.getName().equals("org.mozilla.geckoview.GeckoView")) return view;
         }
@@ -34,7 +34,7 @@ public final class Immersive {
     }
 
     /** The room the engine keeps free for toolbars. Web games size themselves by what is left. */
-    private static void room(View engine, int height) {
+    static void room(View engine, int height) {
         try {
             engine.getClass().getMethod("setDynamicToolbarMaxHeight", int.class)
                     .invoke(engine, height);

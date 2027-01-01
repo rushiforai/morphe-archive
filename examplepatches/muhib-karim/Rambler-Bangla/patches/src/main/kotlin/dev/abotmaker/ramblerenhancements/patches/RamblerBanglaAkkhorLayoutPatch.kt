@@ -366,7 +366,7 @@ internal fun parseRuLayoutRefs(ruMainDefDoc: Document): AkkhorRuLayoutRefs {
 
 internal fun isPkSimulatorBranch(el: Element): Boolean = (el.tagName == "if" || el.tagName == "else_if") && el.getAttribute("enable_pk_simulator") == "true"
 
-private fun extractNonPkKeyboardGroupRefs(groupDoc: Document): List<String> = buildList {
+internal fun extractNonPkKeyboardGroupRefs(groupDoc: Document): List<String> = buildList {
     val root = groupDoc.documentElement
     root.getAttribute("non_prime_def").takeIf { it.startsWith("@xml/") }?.let(::add)
     fun walk(el: Element) { if (isPkSimulatorBranch(el)) return; if (el.tagName == "include") el.getAttribute("href").takeIf { it.startsWith("@xml/") }?.let(::add); el.childElements().forEach(::walk) }

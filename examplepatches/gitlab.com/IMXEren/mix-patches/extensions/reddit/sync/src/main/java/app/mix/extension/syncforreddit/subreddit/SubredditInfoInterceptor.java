@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import app.mix.extension.syncforreddit.web.WebPages;
 import app.mix.extension.syncforreddit.web.WebSessionHealth;
 import app.mix.extension.syncforreddit.web.WebViewTransport;
 import com.android.volley.VolleyError;
@@ -39,6 +40,7 @@ public final class SubredditInfoInterceptor implements Interceptor {
     private static final String HOST = "oauth.reddit.com";
     private static final long JOIN_TIMEOUT_S = 30;
     private static final Map<String, Shared> LOADING = new HashMap<>();
+    private static volatile Request latest;
 
     public static OkHttpClient.Builder install(OkHttpClient.Builder builder) {
         return builder.addInterceptor(new SubredditInfoInterceptor());
@@ -68,6 +70,7 @@ public final class SubredditInfoInterceptor implements Interceptor {
         if (!"GET".equals(request.method()) || !HOST.equals(request.url().host())) {
             return chain.proceed(request);
         }
+        latest = request;
         // Paths are r/<name>/about.json and r/<name>/wiki/index.json.
         List<String> path = request.url().pathSegments();
         if (path.size() < 3 || !"r".equals(path.get(0))) return chain.proceed(request);
@@ -134,14 +137,10 @@ public final class SubredditInfoInterceptor implements Interceptor {
                 return Responses.replace(response, body);
             }
             String summary = data.optString("public_description").trim();
-            String sidebar = widgets(chain, request, subreddit);
-            String description = summary.isEmpty() ? sidebar
-                    : sidebar.isEmpty() ? summary : summary + "\n\n" + sidebar;
-            if (description.isEmpty()) return Responses.replace(response, body);
-            data.put("description", description);
+            data.put("description", summary + SubredditSidebar.MARKER);
             return Responses.replace(response, about.toString());
         } catch (Exception error) {
-            Log.w("MixSync", "Subreddit sidebar fallback failed for " + subreddit, error);
+            Log.w("MixSync", "Subreddit description failed for " + subreddit, error);
             return Responses.replace(response, body);
         }
     }
@@ -157,7 +156,7 @@ public final class SubredditInfoInterceptor implements Interceptor {
         response = Responses.replace(response, response.body() == null ? "" : response.body().string());
         try {
             String markdown = pages(chain, request, subreddit);
-            if (markdown.isEmpty()) markdown = widgets(chain, request, subreddit);
+            if (markdown.isEmpty()) markdown = sidebar(subreddit);
             if (markdown.isEmpty()) return response;
             String index = new JSONObject().put("kind", "wikipage")
                     .put("data", new JSONObject().put("content_md", markdown)).toString();
@@ -186,14 +185,16 @@ public final class SubredditInfoInterceptor implements Interceptor {
     }
 
     /** The sidebar widgets as markdown, read with the website's token, which can reach them. */
-    private static String widgets(Chain chain, Request request, String subreddit) throws Exception {
+    static String sidebar(String subreddit) throws Exception {
+        Request request = latest;
+        if (request == null) return "";
         String bearer = WebSessionHealth.ensureSignedIn() ? WebViewTransport.accountBearer() : null;
         if (bearer == null) {
             WebSessionHealth.suspect();
             return "";
         }
         Request website = request.newBuilder().header("Authorization", "Bearer " + bearer).build();
-        String widgets = Responses.get(chain, website, "/r/" + subreddit + "/api/widgets", "raw_json=1");
+        String widgets = WebPages.api(website, "/r/" + subreddit + "/api/widgets", "raw_json=1");
         if (widgets == null) WebSessionHealth.suspect();
         JSONObject root = widgets == null ? null : new JSONObject(widgets);
         JSONObject items = root == null ? null : root.optJSONObject("items");

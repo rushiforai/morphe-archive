@@ -32,7 +32,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
-import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
@@ -50,6 +49,8 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
 import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketHistoryBridgeTest {
 
@@ -423,12 +424,10 @@ class LocketHistoryBridgeTest {
             LocketHistoryBridge.setFilter(new LocketHistoryBridge.FilterState(
                     "", LocketHistoryBridge.MEDIA_ALL, 0L, true));
 
-            Field ioLockField = LocketBookmarksStore.class.getDeclaredField("IO_LOCK");
-            ioLockField.setAccessible(true);
+            ReflectField ioLockField = Reflect.declaredField(LocketBookmarksStore.class, "IO_LOCK");
             Object ioLock = ioLockField.get(null);
 
-            Field lockField = LocketBookmarksStore.class.getDeclaredField("LOCK");
-            lockField.setAccessible(true);
+            ReflectField lockField = Reflect.declaredField(LocketBookmarksStore.class, "LOCK");
             Object lock = lockField.get(null);
 
             CountDownLatch locksHeld = new CountDownLatch(1);
@@ -477,8 +476,7 @@ class LocketHistoryBridgeTest {
     }
 
     private static void setPrefs(SharedPreferences prefs) throws Exception {
-        Field f = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        f.setAccessible(true);
+        ReflectField f = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         f.set(null, prefs);
     }
 

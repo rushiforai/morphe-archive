@@ -67,12 +67,13 @@ httpclient = "4.5.14"
 # modules: 1.85.2 is a bcprov-only patch release, so forcing bcpkix and bcutil to it resolved
 # nothing and the dependency report said FAILED while the build still succeeded. 1.87
 # (2026-11-11) is the newest release and publishes bcprov, bcpkix and bcutil; GitHub's advisory
-# database listed nothing for any of the three at 1.87 on 2026-12-08. Like 1.86 it sits outside
-# six advisories on versions below 1.85: CVE-2025-8916 (1.44 to 1.78), CVE-2026-5588 (1.67 to
-# 1.83), CVE-2025-14813 and CVE-2026-0636 (both fixed in 1.84), CVE-2026-8763 and
-# CVE-2026-13506 (both fixed in 1.85). The patcher's own 1.77 is inside all six; the 1.80.2 that
-# AGP 9.5.3's build tools ask for is outside CVE-2025-8916, and GitHub's advisory database lists
-# its bcprov inside CVE-2026-8763 and CVE-2026-13506 and its bcpkix inside CVE-2026-5588.
+# database listed nothing for any of the three at 1.87 on 2026-12-31. Like 1.86 it sits outside
+# eight advisories on versions below 1.85: CVE-2025-8916 (1.44 to 1.78), CVE-2026-5588 (1.67 to
+# 1.83), CVE-2026-5598 (fixed in 1.80.2 and 1.84), CVE-2025-14813 and CVE-2026-0636 (both fixed
+# in 1.84), CVE-2026-8763, CVE-2026-13506 and CVE-2026-12860 (all three fixed in 1.85). The
+# patcher's own 1.77 is inside all eight; the 1.80.2 that AGP 9.5.3's build tools ask for is
+# outside CVE-2025-8916 and CVE-2026-5598, and GitHub's advisory database lists its bcprov inside
+# CVE-2026-8763, CVE-2026-13506 and CVE-2026-12860 and its bcpkix inside CVE-2026-5588.
 bouncycastle = "1.87"
 # Test-only pins for :patches and :extensions:tumblr.
 junit = "4.13.2"

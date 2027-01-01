@@ -1,3 +1,63 @@
+## [2.3.1](https://github.com/AJcubes/morphe-patches/compare/v2.3.0...v2.3.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* split patches (MacroDroid) ([9181d5a](https://github.com/AJcubes/morphe-patches/commit/9181d5adf8dfea3e63955bb63921e6575791c160))
+
+## [2.3.0](https://github.com/AJcubes/morphe-patches/compare/v2.2.12...v2.3.0) (2027-01-01)
+
+### ✨ New Features
+
+* no ads (MacroDroid) ([e981802](https://github.com/AJcubes/morphe-patches/commit/e981802983e7ba6a5b22507a0501ac0bac014b18))
+
+## [2.2.12](https://github.com/AJcubes/morphe-patches/compare/v2.2.11...v2.2.12) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* LimitFreeUseFingerprint WARN log (MacroDroid) ([6a66dc4](https://github.com/AJcubes/morphe-patches/commit/6a66dc4787f925689b129d9b3a8cc227fee1c3b0))
+
+## [2.2.11](https://github.com/AJcubes/morphe-patches/compare/v2.2.10...v2.2.11) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* upgrade logs (MacroDroid) ([097b1ee](https://github.com/AJcubes/morphe-patches/commit/097b1ee4251a4d2cffab3539c0e61f9e313ee3a2))
+
+## [2.2.10](https://github.com/AJcubes/morphe-patches/compare/v2.2.9...v2.2.10) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* change max macro upper limit (MacroDroid) ([061e2ac](https://github.com/AJcubes/morphe-patches/commit/061e2ac982c8aeb95dcec64a59c3033ca66f1ac9))
+
+## [2.2.9](https://github.com/AJcubes/morphe-patches/compare/v2.2.8...v2.2.9) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* add macro diagnosis (MacroDroid) ([fc33184](https://github.com/AJcubes/morphe-patches/commit/fc3318433ab7d8c78b4b28a1198f931c7f2cadb1))
+
+## [2.2.8](https://github.com/AJcubes/morphe-patches/compare/v2.2.7...v2.2.8) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* A/B test - part B (MacroDroid) ([ff1c325](https://github.com/AJcubes/morphe-patches/commit/ff1c3257730e215807b4bf354fbd0bf6f3744007))
+
+## [2.2.7](https://github.com/AJcubes/morphe-patches/compare/v2.2.6...v2.2.7) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* A/B test (MacroDroid) ([b3136e1](https://github.com/AJcubes/morphe-patches/commit/b3136e1c057dede5dca7bf21b2375e25f0667186))
+
+## [2.2.6](https://github.com/AJcubes/morphe-patches/compare/v2.2.5...v2.2.6) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* MacroLimitToastFingerprint fingerprint (MacroDroid) ([2ab9d32](https://github.com/AJcubes/morphe-patches/commit/2ab9d327ee86e1cd59b20138fb27dc5a0c36a6ea))
+
+## [2.2.5](https://github.com/AJcubes/morphe-patches/compare/v2.2.4...v2.2.5) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* add macro requiring pro (MacroDroid) ([633bc0b](https://github.com/AJcubes/morphe-patches/commit/633bc0be9dcb464428b66f57af060cd89e5be4c9))
+
 ## [2.2.4](https://github.com/AJcubes/morphe-patches/compare/v2.2.3...v2.2.4) (2026-12-31)
 
 ### 🐛 Bug Fixes

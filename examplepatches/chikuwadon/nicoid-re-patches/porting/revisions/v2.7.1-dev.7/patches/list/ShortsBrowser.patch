@@ -1,0 +1,33 @@
+--- e/e/a/ShortsBrowser.smali
++++ e/e/a/ShortsBrowser.smali
+@@ -538,7 +538,9 @@
+ 
+     iget-object v4, p2, Le/e/a/ModernShorts$Home;->message:Landroid/widget/TextView;
+ 
+-    invoke-static {v4, p1}, Le/e/a/ShortsChrome274;->status(Landroid/widget/TextView;Landroid/widget/TextView;)V
++    iget-object v5, p2, Le/e/a/ModernShorts$Home;->progress:Landroid/widget/ProgressBar;
++
++    invoke-static {v4, p1, v5}, Le/e/a/ShortsChrome274;->status(Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/ProgressBar;)V
+ 
+     .line 103
+     new-instance p1, Landroid/widget/LinearLayout$LayoutParams;
+@@ -1899,13 +1901,15 @@
+ .end method
+ 
+ .method private static showCounts(Landroid/widget/TextView;Le/e/a/ModernShorts$Item;)V
+-    .registers 4
++    .registers 5
+ 
+     iget v0, p1, Le/e/a/ModernShorts$Item;->views:I
+ 
+-    iget v1, p1, Le/e/a/ModernShorts$Item;->likes:I
+-
+-    invoke-static {p0, v0, v1}, Le/e/a/ShortsCard274;->counts(Landroid/widget/TextView;II)V
++    iget v1, p1, Le/e/a/ModernShorts$Item;->comments:I
++
++    iget v2, p1, Le/e/a/ModernShorts$Item;->likes:I
++
++    invoke-static {p0, v0, v1, v2}, Le/e/a/ShortsCard274;->counts(Landroid/widget/TextView;III)V
+ 
+     return-void
+ .end method

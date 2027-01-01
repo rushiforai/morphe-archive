@@ -83,6 +83,7 @@
 - `TextView.getCurrentTextColor()`도 안 됩니다. RN(Fabric)은 JS `color`를 텍스트 안의 `ForegroundColorSpan`으로 넣고, 뷰 자체 색은 AppCompat 기본값으로 남습니다(th2에서 앱 어두운 테마인데 밝게 판별).
 - 그래서 페이지의 "에피소드" 제목 텍스트의 `ForegroundColorSpan` 밝기로 판별합니다(매 업데이트, 비용은 span 조회 1회). span이 없을 때만 상태 표시줄로 대신하고(300 ms 제한), 한 번 텍스트로 읽은 값은 상태 표시줄이 덮지 않습니다. 바뀔 때 `Player overlay: page theme light|dark (page text|status bar)` 로그를 남깁니다.
 - 버전 갱신 때 확인: "에피소드" 제목에 색 span이 계속 있는지(없으면 상태 표시줄 대체로 떨어짐).
+  - 2026-12-31부터 대체 경로는 상태 표시줄이 아니라 내비게이션 바이고, 로그는 `(navigation bar)`입니다 ([2026-12-31-light-windows.md](2026-12-31-light-windows.md)).
 
 기기 검증(Sonnet 테스터 + 독립 검증자, 화소 샘플링, 앱 테마 설정은 매번 "기기 설정을 따름"으로 복원):
 - th: 상태 표시줄 판별 빌드. 통과로 보였지만 에뮬레이터의 시스템 테마와 앱 테마가 우연히 맞은 결과로 봅니다.

@@ -36,6 +36,7 @@ import app.showshin.extension.chesscom.UiKit;
 import app.showshin.extension.chesscom.Utils;
 import app.showshin.extension.chesscom.settings.Strings;
 import app.showshin.extension.chesscom.stockfish.BridgeSettings;
+import app.showshin.extension.chesscom.stockfish.FishnetSearch;
 import app.showshin.extension.chesscom.theme.Accent;
 
 /**
@@ -123,6 +124,10 @@ public final class ReviewChooser {
 
         GameReview.Mode[] modes = modes();
         if (modes.length == 0) return false;
+        if (GameReview.sourceEnabled(GameReview.Mode.STOCKFISH)) {
+            FishnetSearch.prewarmLocal(activity);
+            OpeningBook.prewarm();
+        }
         if (modes.length == 1) {
             dispatch(activity, modes[0], method, first, second, third);
             return true;

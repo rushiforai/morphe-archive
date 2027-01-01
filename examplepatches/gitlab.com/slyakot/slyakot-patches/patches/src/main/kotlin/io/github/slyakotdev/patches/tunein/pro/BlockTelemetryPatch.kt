@@ -2,8 +2,13 @@ package io.github.slyakotdev.patches.tunein.pro
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import io.github.slyakotdev.patches.tunein.shared.Constants.COMPATIBILITY_TUNEIN
 
 private val DISABLED_TELEMETRY_PROVIDERS = setOf(
@@ -47,7 +52,7 @@ val blockTelemetryPatch = patch(
         "attribution reporting; disables third-party analytics, crash, consent, attribution, " +
         "ad-verification, and ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics & " +
         "Sessions, Braze, Branch.io, Lotame, OneTrust CMP, OM SDK, AdSwizz, Amazon APS, " +
-        "AppLovin MAX, Google Mobile Ads, Facebook SDK, AdServices Measurement); and strips " +
+        "AppLovin MAX, MobileFuse, Google Mobile Ads, Facebook SDK, AdServices Measurement); and strips " +
         "Advertising ID and ad-targeting parameters while keeping location (latlon) intact " +
         "for Local Radio.",
     default = true,
@@ -55,9 +60,9 @@ val blockTelemetryPatch = patch(
     compatibleWith(COMPATIBILITY_TUNEIN)
 
     execute {
-        fun Fingerprint.returnVoid() = method.addInstructions(0, "return-void")
+        fun Fingerprint.returnVoid() = matchOrNull()?.method?.addInstructions(0, "return-void")
 
-        fun Fingerprint.returnBoolean(value: Boolean) = method.addInstructions(
+        fun Fingerprint.returnBoolean(value: Boolean) = matchOrNull()?.method?.addInstructions(
             0,
             """
                 const/4 t0, ${if (value) "0x1" else "0x0"}
@@ -65,7 +70,7 @@ val blockTelemetryPatch = patch(
             """,
         )
 
-        fun Fingerprint.returnEmptyString() = method.addInstructions(
+        fun Fingerprint.returnEmptyString() = matchOrNull()?.method?.addInstructions(
             0,
             """
                 const-string t0, ""
@@ -73,10 +78,26 @@ val blockTelemetryPatch = patch(
             """,
         )
 
-        fun Fingerprint.returnUnit() = method.addInstructions(
+        fun Fingerprint.returnUnit() = matchOrNull()?.method?.addInstructions(
             0,
             """
                 sget-object t0, LWl/K;->INSTANCE:LWl/K;
+                return-object t0
+            """,
+        )
+
+        fun Fingerprint.returnNullObject() = matchOrNull()?.method?.addInstructions(
+            0,
+            """
+                const/4 t0, 0x0
+                return-object t0
+            """,
+        )
+
+        fun Fingerprint.returnUnit43() = matchOrNull()?.method?.addInstructions(
+            0,
+            """
+                sget-object t0, Lepb;->a:Lepb;
                 return-object t0
             """,
         )
@@ -112,7 +133,7 @@ val blockTelemetryPatch = patch(
         CrashReporterInitFingerprint.returnVoid()
 
         // Braze — invoke official persistent opt-out and no-op identification/event paths.
-        BrazeInitSdkFingerprint.method.addInstructions(
+        BrazeInitSdkFingerprint.matchOrNull()?.method?.addInstructions(
             0,
             """
                 iget-object t0, p0, Ldp/k;->a:Landroid/content/Context;
@@ -127,7 +148,7 @@ val blockTelemetryPatch = patch(
         BrazeInitLocationAttributesFingerprint.returnVoid()
         BrazeSetLocationAttributesFingerprint.returnVoid()
         BrazeTriggerLoggerFingerprint.returnVoid()
-        BrazeConsentWorkerDoWorkFingerprint.method.addInstructions(
+        BrazeConsentWorkerDoWorkFingerprint.matchOrNull()?.method?.addInstructions(
             0,
             """
                 new-instance t0, Landroidx/work/c${'$'}a${'$'}c;
@@ -147,7 +168,7 @@ val blockTelemetryPatch = patch(
         LotameDataCollectionFingerprint.returnVoid()
 
         // AdSwizz SDK — still invoke onInitialized callback so callers never stall.
-        AdswizzInitFingerprint.method.addInstructions(
+        AdswizzInitFingerprint.matchOrNull()?.method?.addInstructions(
             0,
             """
                 if-eqz p1, :skip_callback
@@ -175,7 +196,7 @@ val blockTelemetryPatch = patch(
         OneTrustShouldShowBannerFingerprint.returnBoolean(false)
 
         // Privacy Sandbox AdServices measurement binding
-        AdServicesMeasurementObtainFingerprint.method.addInstructions(
+        AdServicesMeasurementObtainFingerprint.matchOrNull()?.method?.addInstructions(
             0,
             """
                 const/4 t0, 0x0
@@ -192,13 +213,140 @@ val blockTelemetryPatch = patch(
         AdsSettingsGetNonceFingerprint.returnEmptyString()
         AdsSettingsGetPpidFingerprint.returnEmptyString()
         AdsSettingsGetTargetingIdlFingerprint.returnEmptyString()
-        NonceControllerFetchFingerprint.method.addInstructions(
+        NonceControllerFetchFingerprint.matchOrNull()?.method?.addInstructions(
             0,
             """
                 const/4 t0, 0x0
                 return-object t0
             """,
         )
+
+        // ── TuneIn 43.0.1 equivalents ─────────────────────────────────────────────
+        // TuneIn's own reporting
+        UnifiedEventReporterStartFingerprint43.returnVoid()
+        UnifiedEventReporterQueueFingerprint43.returnVoid()
+        UnifiedEventReporterBatchFingerprint43.returnVoid()
+        UnifiedEventReporterSendFingerprint43.returnUnit43()
+        LegacyEventReporterFingerprint43.returnVoid()
+        ListeningReporterFingerprint43.returnVoid()
+        WorkManagerListeningReporterFingerprint43.returnVoid()
+        StreamBufferReporterFingerprint43.returnVoid()
+        StreamStatusReporterFingerprint43.returnVoid()
+        AttributionReporterFingerprint43.returnVoid()
+        BufferedMetricCollectFingerprint43.returnVoid()
+        MetricConsolidationShutdownFingerprint43.returnVoid()
+
+        // Metrics preference gates: force analytics.metrics.enabled false in the
+        // scheduler and worker lambda so consolidation never runs.
+        listOf(MetricsScheduleFlushFingerprint43, MetricsWorkerLambdaFingerprint43).forEach { fingerprint ->
+            fingerprint.matchOrNull()?.let { match ->
+                val method = match.method
+                val instructions = method.implementation!!.instructions.toList()
+                val prefIndex = instructions.indices.firstOrNull { index ->
+                    instructions[index].opcode == Opcode.CONST_STRING &&
+                        (instructions[index] as? ReferenceInstruction)?.reference?.toString() == "analytics.metrics.enabled"
+                } ?: -1
+                check(prefIndex >= 0) { "Could not locate analytics.metrics.enabled in ${match.originalMethod}" }
+                val getIndex = (prefIndex until instructions.size).firstOrNull { index ->
+                    instructions[index].opcode == Opcode.INVOKE_INTERFACE &&
+                        (instructions[index] as? ReferenceInstruction)?.reference?.toString() ==
+                        "Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z"
+                } ?: -1
+                check(getIndex >= 0) { "Could not locate analytics.metrics getBoolean in ${match.originalMethod}" }
+                val result = instructions[getIndex + 1]
+                check(result.opcode == Opcode.MOVE_RESULT) { "Unexpected instruction after metrics getBoolean" }
+                val reg = (result as OneRegisterInstruction).registerA
+                method.replaceInstructions(getIndex + 1, "const/4 v$reg, 0x0")
+            }
+        }
+
+        // Comscore
+        ComScoreInitFingerprint43.returnVoid()
+        ComScoreToggleFingerprint43.returnVoid()
+        ComScoreAnalyticsStartFingerprint43.returnVoid()
+
+        // Crash reporter engines
+        CrashReporterBugsnagInitFingerprint43.returnVoid()
+        CrashReporterCrashlyticsInitFingerprint43.returnVoid()
+
+        // Braze: disable outbound requests/SDK actions, skip login, trigger logging
+        // and consent upload. Keep the init coroutine intact so its listener fires.
+        BrazeSdkDisabledFingerprint43.returnBoolean(true)
+        BrazeLoginFingerprint43.returnVoid()
+        BrazeTriggerLoggerBFingerprint43.returnVoid()
+        BrazeTriggerLoggerCFingerprint43.returnVoid()
+        BrazeTriggerLoggerDFingerprint43.returnVoid()
+        BrazeConsentWorkerDoWorkFingerprint43.matchOrNull()?.method?.addInstructions(
+            0,
+            """
+                new-instance t0, Landroidx/work/c${'$'}a${'$'}c;
+                invoke-direct {t0}, Landroidx/work/c${'$'}a${'$'}c;-><init>()V
+                return-object t0
+            """,
+        )
+        // Branch.io: skip loader action and Branch HTTP posts / skip-list fetch.
+        BranchLoaderActionFingerprint43.returnVoid()
+        BranchPostDoInBackgroundFingerprint43.returnNullObject()
+        BranchPostOnPostExecuteFingerprint43.returnVoid()
+        BranchSkipListDoInBackgroundFingerprint43.returnNullObject()
+        BranchSkipListOnPostExecuteFingerprint43.returnVoid()
+
+        // AdSwizz init (suspend) and its OM SDK activation. Lle4 also hosts four
+        // Flow-operator lambdas (r != 4); only skip its AdSwizz init lambda (r == 4).
+        AdSwizzInitFingerprint43.matchOrNull()?.method?.addInstructions(
+            0,
+            """
+                iget-byte v0, p0, Lle4;->r:B
+                const/4 v1, 0x4
+                if-ne v0, v1, :adswizz_orig
+                sget-object v0, Lepb;->a:Lepb;
+                return-object v0
+            """,
+            ExternalLabel("adswizz_orig", 0),
+        )
+        AdSwizzOmActivateFingerprint43.returnVoid()
+        AdSwizzOmIsActiveFingerprint43.returnBoolean(false)
+
+        // Privacy Sandbox AdServices measurement
+        AdsServicesObtainFingerprint43.returnNullObject()
+
+        // Facebook App Events activation
+        FacebookActivateAppFingerprint43.returnVoid()
+
+        // Ad mediation SDKs
+        AmazonSdkInitFingerprint43.returnVoid()
+        MobileFusePrivacyFingerprint43.returnVoid()
+        MobileFuseTargetingFingerprint43.returnVoid()
+        MaxSdkInitializeFingerprint43.returnVoid()
+        GamMobileAdsInitializeFingerprint43.returnVoid()
+        GamMobileAdsInitializeListenerFingerprint43.returnVoid()
+
+        // OneTrust CMP
+        OneTrustDownloadFingerprint43.returnUnit43()
+        OneTrustOverrideFingerprint43.returnUnit43()
+        OneTrustShouldShowBannerFingerprint43.returnBoolean(false)
+        OneTrustShowBannerUiFingerprint43.returnVoid()
+
+        // Advertising ID / tracking IDs
+        AdsSettingsAdIdFingerprint43.returnEmptyString()
+        AdsSettingsLimitTrackingFingerprint43.returnBoolean(true)
+        AdsSettingsPpidFingerprint43.returnEmptyString()
+        listOf(
+            AdsSettingsIdlParamsPFingerprint43,
+            AdsSettingsIdlParamsQFingerprint43,
+        ).forEach { fingerprint ->
+            fingerprint.matchOrNull()?.let { match ->
+                val method = match.method
+                val instructions = method.implementation!!.instructions.toList()
+                val idlIndex = instructions.indices.firstOrNull { index ->
+                    instructions[index].opcode == Opcode.CONST_STRING &&
+                        (instructions[index] as? ReferenceInstruction)?.reference?.toString() == "ads.targeting.idl"
+                } ?: -1
+                check(idlIndex >= 0) { "Could not locate ads.targeting.idl in ${match.originalMethod}" }
+                val reg = (instructions[idlIndex] as OneRegisterInstruction).registerA
+                method.replaceInstructions(idlIndex, "const-string v$reg, \"\"")
+            }
+        }
 
         // ── 4. Manifest hardening: disable ad/crash/measurement components & opt out ──
         resourceXml("AndroidManifest.xml").use { manifest ->

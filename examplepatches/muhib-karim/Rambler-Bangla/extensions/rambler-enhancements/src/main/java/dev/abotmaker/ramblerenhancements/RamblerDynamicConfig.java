@@ -16,7 +16,8 @@ public final class RamblerDynamicConfig {
             FEATURE_VOICE_ORB = false, FEATURE_ROW_SWIPE_UNDO = false,
             FEATURE_UNLIMITED_UNDO = false, FEATURE_UNLIMITED_TRANSLATE = false,
             FEATURE_SPELL_CHECKER_CHIPS = false, FEATURE_ACCESSIBILITY_MENU_FIX = false,
-            FEATURE_PER_APP_AUTOCORRECT = false, FEATURE_BANGLA_AKKHOR_LAYOUT = false;
+            FEATURE_PER_APP_AUTOCORRECT = false, FEATURE_BANGLA_AKKHOR_LAYOUT = false,
+            FEATURE_BANGLA_RIDMIK_LAYOUTS = false, FEATURE_LIVE_THEMES = false;
     public static boolean OFFLINE_VOICE_DEV_BUILD = false;
     public static int AKKHOR_ZWNJ_VIEW_ID = 0x7F0B0006;
 
@@ -145,6 +146,23 @@ public final class RamblerDynamicConfig {
             VOICE_ICON_REFRESH_METHOD = "a",
             VOICE_ICON_CONTEXT_FIELD = "b",
             VOICE_ICON_STATE_FIELD = "d";
+
+    // Avro Phonetic & Ridmik Fixed Layouts (LatinIme / AbstractIme / IImeDelegate) bindings
+    public static String RIDMIK_IME_CONTEXT_FIELD = "C",
+            RIDMIK_IME_DELEGATE_FIELD = "D",
+            RIDMIK_IME_DEF_FIELD = "F",
+            RIDMIK_IME_EDITOR_INFO_FIELD = "H",
+            RIDMIK_IMEDEF_GROUP_FIELD = "h",
+            RIDMIK_KBDGROUP_VARIANT_FIELD = "c",
+            RIDMIK_KBDTYPE_NAME_FIELD = "m",
+            RIDMIK_DELEGATE_SET_COMPOSING_METHOD = "t",
+            RIDMIK_DELEGATE_COMMIT_TEXT_METHOD = "e",
+            RIDMIK_DELEGATE_FINISH_COMPOSING_METHOD = "j",
+            RIDMIK_DELEGATE_TEXT_CANDIDATES_UPDATED_METHOD = "w",
+            RIDMIK_DELEGATE_APPEND_CANDIDATES_METHOD = "a",
+            RIDMIK_DELEGATE_BEFORE_CURSOR_METHOD = "gh",
+            RIDMIK_DELEGATE_AFTER_CURSOR_METHOD = "gg",
+            RIDMIK_DELEGATE_REPLACE_TEXT_METHOD = "r";
 
     private RamblerDynamicConfig() {}
 }

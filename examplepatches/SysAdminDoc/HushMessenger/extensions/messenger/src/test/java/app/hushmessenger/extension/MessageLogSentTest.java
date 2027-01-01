@@ -69,6 +69,7 @@ public class MessageLogSentTest {
         Settings.activeAt.clear();
         CrashGuard.resetForTests();
         CrashGuard.onProcessStart(RuntimeEnvironment.getApplication());
+        MessageLogSent.resetForTests();
         retryLater = MessageLog.retryLater;
         MessageLog.retryLater = at -> { };
         drainSoon = MessageLog.drainSoon;
@@ -122,6 +123,20 @@ public class MessageLogSentTest {
 
         String saved = MessageLogExport.text(entries, new MessageLogExport.Labels("Unknown chat", "Unsent", "No text", "Attachment", "You"));
         assertTrue(saved, saved.contains("  You\nsee you at 7\n"));
+    }
+
+    // D29 on the S22: a chat holding only your messages read as "Unknown chat", since names came only from messages in.
+    @Test public void aMessageYouSendIsNamedTheWayTheChatListNamesItsChat() {
+        Settings.preferences.edit().putBoolean(MessageLogSent.KEY, true).commit();
+        MessageLogSent.remember("ONE_TO_ONE:100:200", "Sam Rivers");
+        send(TEXT, new TextMessage("on my way"), 0);
+
+        List<MessageLog.Entry> entries = MessageLog.entries();
+        assertEquals(1, entries.size());
+        assertEquals("Sam Rivers", entries.get(0).chat);
+        assertEquals("Sam Rivers", MessageLogSearch.chats(entries).get(0).name);
+        String saved = MessageLogExport.text(entries, new MessageLogExport.Labels("Unknown chat", "Unsent", "No text", "Attachment", "You"));
+        assertTrue(saved, saved.startsWith("== Sam Rivers ==\n"));
     }
 
     @Test public void offLogsNothing() {

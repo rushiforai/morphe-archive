@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "patches": [
     {
       "name": "Add link to read full article under paywalls",
-      "description": "Adds a button under the paywall of articles for subscribers that opens the article on archive.is.",
+      "description": "Adds a button under the paywall of articles that opens the full article on archive.is.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -756,6 +756,37 @@
       "options": []
     },
     {
+      "name": "In-game mods (Play Store)",
+      "description": "Adds a Mods tab to Settings with gameplay controls and optional content packs.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.playstack.balatro.android",
+          "name": "Balatro (Play Store)",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C0392B",
+          "signatures": [
+            "9d1204d01eee35e39765e31eb6e0bafce8218e13fd6df939c7ab10b0fcd6bf17"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8",
+              "versionCodes": {
+                "ARM64_V8A": 47
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Startup failed after re-signing on Android 14. Emulator testing only."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Keep the game connection in the background",
       "description": "Switching to another app for a few minutes, e.g. to read a message, no longer drops you from the table.",
       "default": true,
@@ -1004,7 +1035,7 @@
       "options": []
     },
     {
-      "name": "Pokermon (experimental)",
+      "name": "Pokermon",
       "description": "Downloads and verifies Pokermon and Steamodded from GitHub (55 MB) for the in-game Mods catalog.",
       "default": false,
       "category": null,
@@ -1029,6 +1060,37 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "AN1 or APKVision repack, build 48."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pokermon (Play Store)",
+      "description": "Downloads and verifies Pokermon and Steamodded from GitHub (55 MB) for the in-game Mods catalog.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.playstack.balatro.android",
+          "name": "Balatro (Play Store)",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C0392B",
+          "signatures": [
+            "9d1204d01eee35e39765e31eb6e0bafce8218e13fd6df939c7ab10b0fcd6bf17"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8",
+              "versionCodes": {
+                "ARM64_V8A": 47
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Startup failed after re-signing on Android 14. Emulator testing only."
             }
           ]
         }
@@ -1500,6 +1562,37 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "AN1 or APKVision repack, build 48."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip intro animation (Play Store)",
+      "description": "Opens the main menu directly at launch, without the animated logo and the menu's entrance animation.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.playstack.balatro.android",
+          "name": "Balatro (Play Store)",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C0392B",
+          "signatures": [
+            "9d1204d01eee35e39765e31eb6e0bafce8218e13fd6df939c7ab10b0fcd6bf17"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8",
+              "versionCodes": {
+                "ARM64_V8A": 47
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Startup failed after re-signing on Android 14. Emulator testing only."
             }
           ]
         }

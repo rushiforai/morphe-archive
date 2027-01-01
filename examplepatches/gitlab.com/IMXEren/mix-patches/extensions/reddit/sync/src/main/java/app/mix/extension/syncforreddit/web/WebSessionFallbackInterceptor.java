@@ -8,13 +8,12 @@ package app.mix.extension.syncforreddit.web;
 
 import app.mix.extension.reddit.Diagnostics;
 import android.util.Log;
+import android.webkit.CookieManager;
 
 import androidx.annotation.NonNull;
 
 import java.io.IOException;
 
-import org.json.JSONException;
-import org.json.JSONObject;
 
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
@@ -40,6 +39,9 @@ public final class WebSessionFallbackInterceptor implements Interceptor {
     @Override
     public Response intercept(@NonNull Chain chain) throws IOException {
         Request request = chain.request();
+        if (WebSessionPreparation.isOAuthIdentityLookup(request) || InboxRequests.isHandled(request))
+            return chain.proceed(request);
+        if (HOST.equals(request.url().host())) WebSessionPreparation.warmFirst(request);
         String form = "POST".equals(request.method())
                 ? RequestForms.peek(request.url().toString()) : null;
         if (HOST.equals(request.url().host())
@@ -53,7 +55,7 @@ public final class WebSessionFallbackInterceptor implements Interceptor {
             return chain.proceed(request);
         }
         Response response = chain.proceed(request);
-        if (isThread(request, response)) WebMoreChildren.prepare(request);
+        if (isThread(request, response)) WebSessionPreparation.warm(request);
         return fallback(chain, request, form, response);
     }
 
@@ -63,14 +65,17 @@ public final class WebSessionFallbackInterceptor implements Interceptor {
      */
     public static Response fallback(Chain chain, Request request, String form, Response response)
             throws IOException {
+        if (WebSessionPreparation.isOAuthIdentityLookup(request) || InboxRequests.isHandled(response.request()))
+            return response;
         WebFallbackRule rule = WebFallbackRule.of(request, response);
         if (rule == null) return response;
         // The account check makes another call on this chain, which needs this reply finished.
         response = buffered(response);
+        if (WebFallbackRule.isInboxListing(request)) return InboxRequests.fallback(chain, request, response);
         Response replayed;
         WebViewTransport.SESSION_LOCK.lock();
         try {
-            if (!sameAccount(chain, request)) return response;
+            if (!sameAccount(chain::proceed, request)) return response;
             replayed = replayThroughWebSession(request, form);
         } catch (IOException error) {
             Log.w(TAG, "web account check failed", error);
@@ -96,32 +101,21 @@ public final class WebSessionFallbackInterceptor implements Interceptor {
         return response.newBuilder().body(okhttp3.ResponseBody.create(bytes, type)).build();
     }
 
-    /** Sends the app's identity request, through the intercepted chain or a client of its own. */
-    public interface Caller {
-        Response call(Request request) throws IOException;
-    }
-
-    static boolean sameAccount(Chain chain, Request request) throws IOException {
-        return sameAccount((Caller) chain::proceed, request);
-    }
-
-    static boolean sameAccount(Caller caller, Request request) throws IOException {
+    private static boolean sameAccount(WebSessionPreparation.Caller caller, Request request) throws IOException {
         if (request.header("Authorization") == null) return false;
-        Request me = request.newBuilder().url(WebViewTransport.OAUTH_DOC).get()
-                .removeHeader("If-None-Match").removeHeader("If-Modified-Since").build();
-        String appName;
-        try (Response response = caller.call(me)) {
-            appName = name(response.code(), response.body() == null ? null : response.body().string());
-        }
+        String appName = WebSessionPreparation.appAccount(caller, request);
         if (appName == null || !appName.equalsIgnoreCase(WebCredentials.currentAccount())
                 || !WebSessions.activate(appName)) return false;
         boolean hasCookie = WebViewTransport.hasSession();
+        String cookies = hasCookie ? CookieManager.getInstance().getCookie(WebSessionIdentity.URL) : null;
         WebViewTransport.Result web = hasCookie ? WebViewTransport.fetch(WebSessionIdentity.URL,
                 "GET", null, null, null, TIMEOUT_MS) : null;
+
         String webName = web != null && web.status == 200
                 ? WebSessionIdentity.name(web.body) : null;
         if (!appName.equalsIgnoreCase(WebCredentials.currentAccount())) return false;
         if (appName.equalsIgnoreCase(webName)) {
+            WebSessionPreparation.rememberWebView(request, webName, cookies, web.body);
             WebSessionSettingsUi.verified(webName);
             return true;
         }
@@ -147,17 +141,6 @@ public final class WebSessionFallbackInterceptor implements Interceptor {
         return false;
     }
 
-    private static String name(int status, String body) {
-        if (status != 200 || body == null) return null;
-        try {
-            JSONObject json = new JSONObject(body);
-            JSONObject data = json.optJSONObject("data");
-            String name = (data == null ? json : data).optString("name", "");
-            return name.isEmpty() ? null : name;
-        } catch (JSONException error) {
-            return null;
-        }
-    }
 
     /** Any successful thread load, whatever form of thread path Sync used. */
     private static boolean isThread(Request request, Response response) {

@@ -22,7 +22,7 @@ class WiFiKeyMicroGPatchTest {
     fun `microG patch options expose defaults and enforce validators`() {
         @Suppress("UNCHECKED_CAST")
         val vendorOpt = wifiKeyMicroGSupportPatch.options["gmsCoreVendorGroupId"] as Option<String>
-        assertEquals("app.revanced", vendorOpt.default)
+        assertEquals("app.morphe", vendorOpt.default)
         try {
             vendorOpt.value = "org.microg"
             assertEquals("org.microg", vendorOpt.value)

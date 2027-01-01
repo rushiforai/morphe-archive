@@ -82,3 +82,37 @@ served as a model compatibility reference.
 - The [Liquid Glass shaders](extensions/extension/src/main/java/app/voidhack/extension/applemusic/glass/GlassShaders.java) port QuartzCore shader effects to Android. The reference files do not specify a license.
 - The settings page uses the [GitHub mark](https://github.com/logos) for links to GitHub.
 - External lyrics come from [LRCLIB](https://lrclib.net). Recommendations use [MusicBrainz data](https://musicbrainz.org/doc/About/Data_License) and optional release credits from Discogs. See the [Discogs attribution and API terms](DEVELOPMENT.md#music-recommendations).
+
+## apple-music-rust (reverb)
+
+- Project: apple-music-rust, https://github.com/cheditx/apple-music-rust
+- Author account: https://github.com/cheditx
+- Copyright (c) 2026 apple-music-rust contributors
+- Source file: `crates/am-audio/src/effect.rs`
+- Design credit given by that file: a feedback delay network after J. Stautner and M. Puckette
+- Changes: ported from Rust to Java (`effects/Reverb.java`) for Android
+- License: MIT OR Apache-2.0; used here under the MIT License:
+
+```
+MIT License
+
+Copyright (c) 2026 apple-music-rust contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

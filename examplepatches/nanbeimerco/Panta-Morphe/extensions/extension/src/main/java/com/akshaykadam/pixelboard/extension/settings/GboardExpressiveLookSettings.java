@@ -26,6 +26,7 @@ public final class GboardExpressiveLookSettings {
     private static final String PREF_KEY_JP_DEFAULT_MIGRATED = "expressive_look_jp_default_v133";
     public static final String PREF_KEY_KEY_BOUNCE_ENABLED = "expressive_key_bounce_enabled";
     public static final boolean DEFAULT_KEY_BOUNCE_ENABLED = true;
+    public static final String PREF_KEY_INVERT_TOP_CORNERS = "invert_top_corners";
 
     public static final String FLAG_TOP_ROUNDED_KEYBOARD = "top_rounded_keyboard";
     public static final String FLAG_ALWAYS_TOP_ROUNDED_KEYBOARD =
@@ -168,16 +169,13 @@ public final class GboardExpressiveLookSettings {
     }
 
     public static Object computeOverrideValue(String flagName, Object originalResult, boolean enabled) {
-        if (!enabled) {
-            return originalResult;
-        }
         if ((GboardRoundedKeysSettings.isRoundedKeyPhenotypeFlag(flagName)
                 || FLAG_TOP_ROUNDED_KEYBOARD.equals(flagName)
                 || FLAG_ALWAYS_TOP_ROUNDED_KEYBOARD.equals(flagName))
                 && originalResult instanceof Boolean) {
-            return Boolean.TRUE;
+            return Boolean.valueOf(enabled);
         }
-        if (FLAG_TOP_ROUNDED_KEYBOARD_RADIUS.equals(flagName) && originalResult instanceof Double) {
+        if (enabled && FLAG_TOP_ROUNDED_KEYBOARD_RADIUS.equals(flagName) && originalResult instanceof Double) {
             return Double.valueOf(TOP_CORNER_RADIUS_DP);
         }
         return originalResult;

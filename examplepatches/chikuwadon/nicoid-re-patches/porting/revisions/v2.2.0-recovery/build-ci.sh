@@ -7,7 +7,11 @@ python3 "$T/prepare-ci-inputs.py" --verify-only "$INPUT"
 cp "$T/bridge/rebuild_bridge.py" "$TMP/rebuild_bridge.py"
 cp "$T/bridge/bridge-lock.json" "$TMP/bridge-lock.json"
 cp "$T/locks/ci-fixed-lock.json" "$TMP/build-lock.json"
-ln -s "$T/bridge/overlays" "$TMP/overlays"
+if [[ -d "$T/bridge/overlays" ]]; then
+  ln -s "$T/bridge/overlays" "$TMP/overlays"
+else
+  python3 -B "$T/../../history/archive.py" tree porting/revisions/v2.2.0-recovery/bridge/overlays "$TMP/overlays"
+fi
 python3 "$TMP/rebuild_bridge.py" "$ROOT" "$INPUT/fixed" "$TMP/bridge"
 mkdir "$TMP/reconstructed"
 cp -a "$T/locks" "$T/metadata" "$T/source" "$TMP/reconstructed/"

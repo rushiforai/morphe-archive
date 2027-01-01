@@ -1,0 +1,33 @@
+--- a/e/e/a/SelectionSurface263.smali
++++ b/e/e/a/SelectionSurface263.smali
+@@ -1932,6 +1932,30 @@
+ .end method
+ 
+ 
++.method static wrapSource(Landroid/view/View;Landroid/graphics/drawable/Drawable;Landroid/view/View;)Landroid/graphics/drawable/Drawable;
++    .registers 5
++
++    if-eqz p0, :shorts_original
++
++    if-eqz p2, :shorts_original
++
++    if-eq p0, p2, :shorts_original
++
++    const v0, 0x7e026345
++
++    invoke-virtual {p0, v0, p2}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
++
++    new-instance v0, Le/e/a/SelectionSurface263;
++
++    invoke-direct {v0, p0, p1}, Le/e/a/SelectionSurface263;-><init>(Landroid/view/View;Landroid/graphics/drawable/Drawable;)V
++    iput-object p2, v0, Le/e/a/SelectionSurface263;->swipeSource:Landroid/view/View;
++
++    return-object v0
++
++    :shorts_original
++    return-object p1
++.end method
++
+ # virtual methods
+ .method public draw(Landroid/graphics/Canvas;)V
+     .registers 6

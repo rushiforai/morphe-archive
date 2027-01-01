@@ -25,11 +25,7 @@ import java.util.Map;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/**
- * Shared per-user request signing for the single HTTP wrapper (StockHttpJsonEngine).
- * Produces OAuth1.0a headers from the host account tokens (Bearer grant fallback) and
- * clones the host signed OkHttp client with an interceptor that replaces Authorization.
- */
+/** Per-user OAuth1 signing and signed client creation for StockHttpJsonEngine. */
 final class StockRequestAuth {
 
     static final String AUTH_HEADER = "X-F4T-Auth-Override";

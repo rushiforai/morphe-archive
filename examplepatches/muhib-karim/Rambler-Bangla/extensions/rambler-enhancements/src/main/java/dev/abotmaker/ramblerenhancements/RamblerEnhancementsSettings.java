@@ -20,6 +20,8 @@ public final class RamblerEnhancementsSettings {
     private static final String TAG = "RamblerEnhancements";
     public static final String PREF_FILE = "rambler_enhancements_prefs";
     public static final String GBOARD_PATCHES_PREF_FILE = "gboard_patches_settings";
+    public static final String PREF_KEY_DETAILED_MENU = "pref_detailed_menu_enabled";
+    public static final boolean DEFAULT_DETAILED_MENU = false;
     public static final String PREF_KEY_RAMBLER_AUTO_STOP_SECONDS = "pref_rambler_auto_stop_seconds";
     public static final int RAMBLER_AUTO_STOP_OFF = 0;
     public static final int MIN_RAMBLER_AUTO_STOP_SECONDS = 1;
@@ -493,6 +495,19 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeRamblerAutoStopSeconds(Context ctx, int seconds) {
         return isValidRamblerAutoStopSeconds(seconds)
                 && commitEdit(gboardPatchesPreferencesCredentialOnlyOrNull(ctx), ed -> ed.putInt(PREF_KEY_RAMBLER_AUTO_STOP_SECONDS, seconds), null);
+    }
+
+    /** Reads the unified Easy/Detailed menu preference synced with {@code GboardPatchesSettings}. */
+    public static boolean readDetailedMenuEnabled(Context ctx) {
+        SharedPreferences prefs = gboardPatchesPreferencesCredentialOnlyOrNull(ctx);
+        if (prefs == null) return DEFAULT_DETAILED_MENU;
+        try { return prefs.getBoolean(PREF_KEY_DETAILED_MENU, DEFAULT_DETAILED_MENU); }
+        catch (Throwable ignored) { return DEFAULT_DETAILED_MENU; }
+    }
+
+    /** Writes the unified Easy/Detailed menu preference synced with {@code GboardPatchesSettings}. */
+    public static boolean writeDetailedMenuEnabled(Context ctx, boolean enabled) {
+        return commitEdit(gboardPatchesPreferencesCredentialOnlyOrNull(ctx), ed -> ed.putBoolean(PREF_KEY_DETAILED_MENU, enabled), null);
     }
 
     public static boolean readStripTrailingPeriod(Context ctx) { return getBool(ctx, PREF_KEY_STRIP_TRAILING_PERIOD, DEFAULT_STRIP_TRAILING_PERIOD); }

@@ -27,10 +27,7 @@ import java.util.concurrent.Executors;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Edit profile page: updates display name, bio, location and website, plus
- * avatar / banner uploads and banner removal through the HarpyBackend facade.
- */
+/** Profile editor for name, bio, location, website, avatar, and banner. */
 final class ProfileEditPage implements HarpyPage {
 
     interface Host {

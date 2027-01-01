@@ -5,7 +5,7 @@
 //     changed is a new entry with an ID of its own, and the old entry stays in the list. Both have the
 //     same `crackerModel`, such as "hyperchat_2_0", so that is what names a mode here.
 //   - A chat names its mode by the entry's ID, as `chatModelId`. Crack's chat screens
-//     (modules 7090 and 6956) look the entry up in the list, then the one `replacementChatModelId`
+//     (modules 7121 and 6987) look the entry up in the list, then the one `replacementChatModelId`
 //     names, and else take the first of the list.
 //   - Both are in react-query's cache while the chat is open, under the keys of `chatQueryKeys`
 //     and `characterChatQueryKeys`. Crack reads the chat again before its mode picker closes.

@@ -139,7 +139,6 @@ private fun checkScheduleReflection() {
     requireMethod(MEDIA_ITEM, "e0", emptyList(), STRING)
     requireMethod(MEDIA_ITEM, "C1", emptyList(), "Z")
     requireFields(VIDEO_ITEM, "q1" to "Ljava/io/Serializable;")
-    requireInit("Ln34;", "I", "I", STRING, STRING)
     requireMethod("Lnr4;", "h", emptyList(), "Ln84;")
     requireMethod(MEDIA_PICKER, "i7", emptyList(), "Lv0g;")
     requireMethod("Lv0g;", "t", emptyList(), "Lwzf;")
@@ -150,12 +149,12 @@ private fun checkScheduleReflection() {
 private val Instruction.field get() = (this as? ReferenceInstruction)?.reference as? FieldReference
 
 /** Runs [before] and [hook] (with the returned object's register) at the only return of the method. */
-private fun MutableMethod.hookReturnedObject(before: String?, hook: (Int) -> String) {
+internal fun MutableMethod.hookReturnedObject(vararg before: String, hook: (Int) -> String) {
     val code = implementation!!.instructions.toList()
     val index = code.indices.single { code[it].opcode == Opcode.RETURN_OBJECT }
     val register = getInstruction<OneRegisterInstruction>(index).registerA
     check(register < 16)
-    val lines = listOfNotNull(before, hook(register), "return-object v$register")
+    val lines = listOf(*before, hook(register), "return-object v$register")
     // Replacing the return keeps the jumps to it on the first added instruction.
     replaceInstruction(index, lines.first())
     lines.drop(1).forEachIndexed { offset, line -> addInstruction(index + 1 + offset, line) }
@@ -178,7 +177,7 @@ val scheduleMessagesPatch = patch(
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
-    dependsOn(nativeSignaturePatch, scheduleManifestPatch, chatInfoRowsPatch, richTextFormattingPatch)
+    dependsOn(nativeSignaturePatch, scheduleManifestPatch, composerMenuPatch, chatInfoRowsPatch, richTextFormattingPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -186,26 +185,12 @@ val scheduleMessagesPatch = patch(
         checkScheduleReflection()
 
         // ---------- composer's more menu ----------
-        val items = scheduleMethod("Lm64;", "e", "Li64;", "Z", "Z", "Z", "I", "Lgb4;", "Z")
-        items.hookReturnedObject("move-object/from16 v0, p1") {
-            check(it != 0) { "m64.e returns v0" }
-            "invoke-static {v$it, v0}, $SCHEDULE_HOOKS->addItem(Ljava/util/ArrayList;Ljava/lang/Object;)V"
-        }
-        val click = scheduleMethod("Lg82;", "k", "I", "Ln34;")
-        check(click.implementation!!.registerCount >= 5)
-        click.addInstructionsWithLabels(0, """
-            move-object/from16 v0, p0
-            move/from16 v1, p1
-            invoke-static {v0, v1}, $SCHEDULE_HOOKS->onItem(Ljava/lang/Object;I)Z
-            move-result v0
-            if-eqz v0, :nezumi_original
-            return-void
-        """.trimIndent(), ExternalLabel("nezumi_original", click.getInstruction(0)))
+        hookComposerMenu(PatchId.SCHEDULE_MESSAGES, SCHEDULE_HOOKS)
 
         // ---------- long press on the photo and video Send buttons ----------
         // The chat's own bar, with the inline gallery open.
         val barButton = scheduleMethod(INPUT_BAR, "e", "I")
-        barButton.hookReturnedObject(null) { "invoke-static {v$it}, $SCHEDULE_HOOKS->onBarButton(Landroid/view/View;)V" }
+        barButton.hookReturnedObject { "invoke-static {v$it}, $SCHEDULE_HOOKS->onBarButton(Landroid/view/View;)V" }
 
         // The full-screen preview: `this.r2 = (RecyclingImageView) findViewById(landing_page_btn_send)`.
         val landing = mutableClassDefBy(LANDING_PAGE).methods.mapNotNull { method ->
@@ -267,8 +252,7 @@ val scheduleMessagesPatch = patch(
         check(attachReturn > attachBaseContextSuperIndex(attach))
         attach.addInstructions(attachReturn, "invoke-static {p0}, $SCHEDULE_MESSAGES->install(Landroid/content/Context;)V")
 
-        registerHooks(PatchId.SCHEDULE_MESSAGES, click)
-        listOf(items, barButton, landing.first, grid.first, send, state, deleteChannel, attach).forEach { registerTouched(PatchId.SCHEDULE_MESSAGES, it) }
+        listOf(barButton, landing.first, grid.first, send, state, deleteChannel, attach).forEach { registerTouched(PatchId.SCHEDULE_MESSAGES, it) }
         registerChatInfoRowFeature(PatchId.SCHEDULE_MESSAGES, SCHEDULE_CHAT_ROW)
         attachNezumiSettings("attachScheduleMessages")
     }

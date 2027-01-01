@@ -17,6 +17,7 @@ import java.util.WeakHashMap;
 
 import app.southstar21.extension.instagram.Crashes;
 import app.southstar21.extension.instagram.Health;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 
 /**
  * Keeps the glass from drawing itself.
@@ -51,6 +52,10 @@ final class RenderLoop {
     private static String noted;
 
     private RenderLoop() {
+    }
+
+    static {
+        Siblings.onChildDrawn = RenderLoop::recorded;
     }
 
     /** One glass part's recording of Instagram's views. */

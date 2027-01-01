@@ -1,9 +1,15 @@
 package com.ss.android.ugc.aweme.share.improve.pkg;
 
-/** Exact package class/field names reviewed on 47.1.4. Never shipped with the extension. */
-public final class AwemeSharePackage {
-    public String itemType = "aweme";
-    public Object aweme;
+import com.ss.android.ugc.aweme.feed.model.Aweme;
 
-    public AwemeSharePackage(Object aweme) { this.aweme = aweme; }
+/**
+ * PineDrama 48.3.4's names: the post sits in LLILLL and the item type ("aweme", or "aweme_photo"
+ * for a photo post) in BaseSharePackage.LL, so nothing here is named aweme or itemType. Never
+ * shipped with the extension.
+ */
+public final class AwemeSharePackage {
+    public String LL = "aweme";
+    public Aweme LLILLL;
+
+    public AwemeSharePackage(Aweme aweme) { this.LLILLL = aweme; }
 }

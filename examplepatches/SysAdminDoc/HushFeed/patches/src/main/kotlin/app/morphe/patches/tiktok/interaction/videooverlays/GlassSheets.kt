@@ -11,18 +11,25 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.misc.navigation.branchTargets
 import app.morphe.patches.tiktok.misc.commenttools.VIDEO_SHRINK_ABILITY
 import app.morphe.patches.tiktok.misc.inbox.IN_APP_ALERT_LAYOUT
+import app.morphe.patches.tiktok.shared.returnBooleanWhenOn
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.addInstruction
 import app.morphe.util.getReference
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
+/** The rounded card of a TUX dialog. */
+internal const val TUX_CARD = "Lcom/bytedance/tux/widget/RadiusLayout;"
 /** Every TUX sheet's base: the share sheet, a video's long-press menu and the rest. */
 internal const val TUX_BASE_SHEET = "Lcom/bytedance/tux/sheet/BaseSheet;"
 /** The comment sheet's base fragment, which the feed's and an opened video's both extend. */
@@ -169,6 +176,10 @@ private const val IMAGE = "Landroid/graphics/Bitmap;"
 private const val INBOX_MENU =
     "Lcom/ss/android/ugc/aweme/inbox/widget/multi/longclick/IInboxLongPressMenuPopoverHelperImpl;"
 private const val MOVING_MENU = "Lcom/ss/android/ugc/aweme/im/longpress/MovingLongPressFactoryImpl;"
+private const val HELD_BUBBLE = "Lcom/ss/android/ugc/aweme/im/longpress/LongPressBubbleAnimUtil;"
+private const val RECYCLER = "Landroidx/recyclerview/widget/RecyclerView;"
+private const val RECT = "Landroid/graphics/RectF;"
+private const val HELD_DIM = "$GLASS_SHEETS_EXTENSION->heldDim(F)F"
 
 internal object InlineMessageMenuFingerprint : Fingerprint(
     returnType = "V",
@@ -201,6 +212,67 @@ internal fun MutableMethod.hookMessagePopup(): Int {
     return count
 }
 
+/**
+ * The held message, on the branch where TikTok leaves it in the chat's list and animates it there
+ * (#866). On the other one it shows a copy of the message in the menu's own window, over the blur
+ * already, and never gets here.
+ */
+internal fun MutableMethod.hookHeldMessage(): Int {
+    val code = implementation?.instructions ?: return 0
+    val at = code.indices.filter {
+        val call = code[it].getReference<MethodReference>()
+        code[it].opcode == Opcode.INVOKE_INTERFACE && call?.definingClass == HELD_BUBBLE &&
+            call.returnType == "V" && call.parameterTypes.map(CharSequence::toString) == listOf(VIEW)
+    }
+    for (i in at.reversed()) {
+        val held = (code[i] as FiveRegisterInstruction).registerD
+        addInstruction(i, "invoke-static/range {v$held .. v$held}, $GLASS_SHEETS_EXTENSION->messageHeld($VIEW)V")
+    }
+    return at.size
+}
+
+/** The menu's own cover over the chat's bars, or over all of it: the one dim its opening animation reads. */
+internal fun MutableMethod.hookHeldMenuDim(): Int {
+    val code = implementation?.instructions ?: return 0
+    val at = code.indices.filter { code[it].opcode == Opcode.IGET && code[it].getReference<FieldReference>()?.type == "F" }
+    if (at.size != 1) return 0
+    val dim = (code[at.single()] as TwoRegisterInstruction).registerA
+    addInstructions(at.single() + 1, """
+        invoke-static/range { v$dim .. v$dim }, $HELD_DIM
+        move-result v$dim
+    """.trimIndent())
+    return 1
+}
+
+/** The chat list's cover over every message but the held one, animated between the two dims it puts in an array. */
+internal fun MutableMethod.hookHeldListDim(): Int {
+    val code = implementation?.instructions ?: return 0
+    val at = code.indices.filter { code[it].opcode == Opcode.APUT }
+    if (at.size != 2) return 0
+    for (i in at.reversed()) {
+        val dim = (code[i] as ThreeRegisterInstruction).registerA
+        addInstructions(i, """
+            invoke-static/range { v$dim .. v$dim }, $HELD_DIM
+            move-result v$dim
+        """.trimIndent())
+    }
+    return 2
+}
+
+/**
+ * The photo holder's method that says where its picture is in the window: of the three that answer
+ * a rectangle, the one another of them asks.
+ */
+internal fun photoPictureMethod(holder: ClassDef): String? {
+    val rects = holder.methods.filter { it.returnType == RECT && it.parameterTypes.isEmpty() }
+    return rects.firstNotNullOfOrNull { method ->
+        method.implementation?.instructions?.firstNotNullOfOrNull { instruction ->
+            instruction.getReference<MethodReference>()
+                ?.takeIf { it.definingClass == holder.type && it.returnType == RECT && it.name != method.name }?.name
+        }
+    }
+}
+
 /** TUX confirms blocking through a dialog wrapper. Both show overloads report that wrapper
  * and pass their own Dialog to a static show call. Leave cancellation and every listener alone. */
 internal fun MutableMethod.hookAlertDialog(): Int {
@@ -220,6 +292,22 @@ internal fun MutableMethod.hookAlertDialog(): Int {
     return 1
 }
 
+/**
+ * The card's answer to "drop this change?", asked with the change's name. TikTok 48.4.2 locks the
+ * look of its newest dialogs once they're painted, and dropped the glass with everything else.
+ */
+internal fun isCardLock(method: Method) = method.returnType == "Z" &&
+    method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") && !method.isStatic() &&
+    method.implementation?.instructions?.firstOrNull()?.let {
+        it.opcode == Opcode.IGET_BOOLEAN && it.getReference<FieldReference>()?.definingClass == method.definingClass
+    } == true
+
+private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
+
+/** Lets a background Hushfeed is putting on the card through its lock, and nothing else. */
+internal fun MutableMethod.letGlassOnCard() =
+    returnBooleanWhenOn("Glass sheets and menus", "$GLASS_SHEETS_EXTENSION->dressing()Z", false)
+
 /** The separate banner, TUX warning, photo holder and two long-press implementations are
  * independent. Builds without one keep the existing comment and share sheet hooks. */
 internal fun hookAdditionalGlass(inlineMenu: MutableMethod?, lookup: (String) -> MutableClass?) {
@@ -236,8 +324,25 @@ internal fun hookAdditionalGlass(inlineMenu: MutableMethod?, lookup: (String) ->
     lookup(INBOX_MENU)?.methods?.forEach { it.hookMessagePopup() }
     lookup(MOVING_MENU)?.methods?.singleOrNull {
         it.parameterTypes.lastOrNull() == "Ljava/lang/Enum;" && it.returnType.startsWith("LX/")
-    }?.returnType?.let { type -> lookup(type)?.methods?.forEach { it.hookMessagePopup() } }
-    inlineMenu?.addInstruction(0, "invoke-static/range {p0 .. p0}, $GLASS_SHEETS_EXTENSION->messageMenuShown($VIEW)V")
+    }?.returnType?.let { type ->
+        lookup(type)?.methods?.forEach { method ->
+            if (method.hookMessagePopup() == 0) return@forEach
+            method.hookHeldMessage()
+            // The menu's view, the one class here that holds the helper dimming the list.
+            val views = method.implementation?.instructions.orEmpty().filter { it.opcode == Opcode.CHECK_CAST }
+                .mapNotNull { it.getReference<TypeReference>()?.type }.distinct()
+            for (menu in views.mapNotNull(lookup)) {
+                val helper = menu.methods.singleOrNull { it.name == "getMessageLongPressDecorationHelper" } ?: continue
+                menu.methods.filter { it.returnType == "Landroid/animation/AnimatorSet;" && it.parameterTypes.isEmpty() }
+                    .forEach { it.hookHeldMenuDim() }
+                lookup(helper.returnType)?.methods?.singleOrNull {
+                    it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(RECYCLER, VIEW, VIEW)
+                }?.hookHeldListDim()
+            }
+        }
+    }
+    inlineMenu?.addInstruction(0,
+        "invoke-static/range {p0 .. p1}, $GLASS_SHEETS_EXTENSION->messageMenuShown($VIEW$VIEW)V")
 
     // The monitor's typed overload identifies the obfuscated TUX DialogInterface implementation.
     lookup(MONITOR)?.methods?.mapNotNull { it.parameterTypes.singleOrNull()?.toString() }
@@ -245,6 +350,8 @@ internal fun hookAdditionalGlass(inlineMenu: MutableMethod?, lookup: (String) ->
             lookup(type)?.takeIf { "Landroid/content/DialogInterface;" in it.interfaces }
                 ?.methods?.forEach { it.hookAlertDialog() }
         }
+
+    lookup(TUX_CARD)?.methods?.singleOrNull(::isCardLock)?.letGlassOnCard()
 
     val holder = lookup(PHOTOS) ?: return
     val page = holder.fields.singleOrNull { it.type == VIEW } ?: return
@@ -260,6 +367,14 @@ internal fun hookAdditionalGlass(inlineMenu: MutableMethod?, lookup: (String) ->
             move-object/from16 v0, p0
             iget-object v0, v0, $PHOTOS->${page.name}:$VIEW
             invoke-static {v0}, $GLASS_SHEETS_EXTENSION->photoBound($VIEW)V
+        """.trimIndent())
+        // Where the picture is on the page, for a square one the blur has to go on under (#866).
+        val picture = photoPictureMethod(holder) ?: return@apply
+        addInstructions(3, """
+            const-string v0, "$picture"
+            invoke-static {v0}, $GLASS_SHEETS_EXTENSION->photoPictureFrom(Ljava/lang/String;)V
+            move-object/from16 v0, p0
+            invoke-static {v0}, $GLASS_SHEETS_EXTENSION->photoHeldBy(Ljava/lang/Object;)V
         """.trimIndent())
     }
 }

@@ -1,0 +1,11 @@
+--- a/verify_feed.py
++++ b/verify_feed.py
+@@ -16,6 +16,8 @@
+ has('ModernShorts','lambda$9','->initialPages:I','->firstIndex277(','->fillInitialHome(')
+ initial=body('ModernShorts','lambda$9')
+ assert initial.index('->initialPages:I') < initial.index('->renderHome(') < initial.index('->launch(')
++assert re.search(r'const/4 p4, 0x5\s+iput p4, p2, Le/e/a/ModernShorts\$Home;->initialPages:I',initial)
++has('ModernShorts','fillInitialHome','0x64','->loadMoreHome(')
+ assert initial.count('->busy:Z')>=3 and body('ModernShorts','lambda$12').count('->busy:Z')>=3
+ has('ModernShorts','lambda$2','->scopeHome277(','->fillInitialHome(')
+ has('ModernShorts','loadMoreHome','->homeVisible:Z','->launching:Z','->busy:Z','->searching:Z','->nextAnchor(','->pendingInitial:Z','->prefetchDeadline:J','->request(')

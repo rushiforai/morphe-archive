@@ -109,7 +109,7 @@ final class LocketHistoryAnimationExporter {
             boolean saved = false;
             try {
                 saved = export(context, moment, format);
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 LocketLogger.w(TAG, "Could not export history animation", e);
             } finally {
                 EXPORTING.set(false);

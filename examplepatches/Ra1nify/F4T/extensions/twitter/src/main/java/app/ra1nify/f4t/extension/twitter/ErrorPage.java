@@ -1,6 +1,7 @@
 package app.ra1nify.f4t.extension.twitter;
 
 import android.app.Activity;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -8,13 +9,10 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
-/**
- * Harpy ErrorPage equivalent (lib/components/error/error_page.dart).
- * Shown when a route cannot be parsed or a transient page throws during creation/display,
- * offering a clean path back to the home timeline (and optional Open in X fallback).
- */
+/** Error page with retry and Open in X action. */
 final class ErrorPage implements HarpyPage {
 
     interface Host {
@@ -35,6 +33,9 @@ final class ErrorPage implements HarpyPage {
     private TextView titleView;
     private TextView messageView;
     private TextView detailView;
+    private GradientDrawable detailBg;
+    private TextView copyButton;
+    private GradientDrawable copyBg;
     private TextView homeButton;
     private GradientDrawable homeBg;
     private TextView openXButton;
@@ -103,17 +104,32 @@ final class ErrorPage implements HarpyPage {
         body.addView(messageView, new LinearLayout.LayoutParams(-2, -2));
 
         if (!detail.isEmpty()) {
+            ScrollView detailScroll = new ScrollView(activity);
+            detailBg = new GradientDrawable();
+            detailBg.setColor(theme.card);
+            detailBg.setCornerRadius(dp(10));
+            detailScroll.setBackground(detailBg);
+
             detailView = new TextView(activity);
             detailView.setText(detail);
-            detailView.setTextSize(13 + theme.fontDelta);
-            detailView.setTypeface(Fonts.openSans(activity, false));
+            detailView.setTextSize(11);
+            detailView.setTypeface(Typeface.MONOSPACE);
             detailView.setTextColor(theme.subtext);
-            detailView.setGravity(Gravity.CENTER);
-            detailView.setMaxLines(3);
-            detailView.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams dpParams = new LinearLayout.LayoutParams(-1, -2);
-            dpParams.topMargin = dp(8);
-            body.addView(detailView, dpParams);
+            detailView.setGravity(Gravity.START);
+            detailView.setTextIsSelectable(true);
+            detailView.setPadding(dp(14), dp(10), dp(14), dp(10));
+            detailScroll.addView(detailView, new ScrollView.LayoutParams(-1, -2));
+
+            int maxDetailH = dp(220);
+            detailScroll.measure(
+                    View.MeasureSpec.makeMeasureSpec(
+                            Math.max(dp(120), HarpyLayout.windowWidthPx(activity) - dp(48)),
+                            View.MeasureSpec.AT_MOST),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int h = detailScroll.getMeasuredHeight() > maxDetailH ? maxDetailH : -2;
+            LinearLayout.LayoutParams dpParams = new LinearLayout.LayoutParams(-1, h);
+            dpParams.topMargin = dp(12);
+            body.addView(detailScroll, dpParams);
         }
 
         homeButton = new TextView(activity);
@@ -137,6 +153,30 @@ final class ErrorPage implements HarpyPage {
         LinearLayout.LayoutParams homeParams = new LinearLayout.LayoutParams(-2, -2);
         homeParams.topMargin = dp(20);
         body.addView(homeButton, homeParams);
+
+        if (!detail.isEmpty()) {
+            copyButton = new TextView(activity);
+            copyButton.setText(HarpyI18n.t("action.copy_error", "copy error"));
+            copyButton.setTextSize(13 + theme.fontDelta);
+            copyButton.setTypeface(Fonts.comfortaa(activity, false));
+            copyButton.setTextColor(theme.primary);
+            copyButton.setGravity(Gravity.CENTER);
+            copyButton.setPadding(dp(18), dp(10), dp(18), dp(10));
+            copyBg = new GradientDrawable();
+            copyBg.setColor(theme.card);
+            copyBg.setCornerRadius(dp(18));
+            copyButton.setBackground(copyBg);
+            HarpyA11y.button(copyButton, HarpyI18n.t("action.copy_error", "copy error"));
+            copyButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    ErrorRetryView.copyErrorText(activity, theme, detail);
+                }
+            });
+            LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(-2, -2);
+            copyParams.topMargin = dp(10);
+            body.addView(copyButton, copyParams);
+        }
 
         if (!fallbackUrl.isEmpty()) {
             openXButton = new TextView(activity);
@@ -178,7 +218,16 @@ final class ErrorPage implements HarpyPage {
         }
         if (detailView != null) {
             detailView.setTextColor(theme.subtext);
-            detailView.setTextSize(13 + theme.fontDelta);
+        }
+        if (detailBg != null) {
+            detailBg.setColor(theme.card);
+        }
+        if (copyButton != null) {
+            copyButton.setTextColor(theme.primary);
+            copyButton.setTextSize(13 + theme.fontDelta);
+        }
+        if (copyBg != null) {
+            copyBg.setColor(theme.card);
         }
         if (homeButton != null) {
             homeButton.setTextColor(theme.onPrimary);

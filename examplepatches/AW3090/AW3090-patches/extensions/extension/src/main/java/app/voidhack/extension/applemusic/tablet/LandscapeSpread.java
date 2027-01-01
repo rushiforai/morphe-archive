@@ -9,11 +9,9 @@ import java.util.WeakHashMap;
 
 /**
  * Phone landscape player: spreads the title, seek bar and buttons up the right column, as on iOS,
- * instead of leaving them packed at the bottom. The lyrics preview keeps the space above the title.
+ * instead of leaving them packed at the bottom. The title lines up with the top of the artwork.
  */
 final class LandscapeSpread {
-    /** Where the song title starts, as a share of the page height. */
-    private static final float TITLE_TOP = 0.22f;
     private static final Map<View, Integer> BASE = new WeakHashMap<>();
     private static final Map<View, Integer> ADDED = new WeakHashMap<>();
 
@@ -47,13 +45,15 @@ final class LandscapeSpread {
         View subtitle = named(page, "subtitle");
         if (title == null || subtitle == null || page.getHeight() == 0 || title.getHeight() == 0
                 || page.getWidth() <= page.getHeight()) return;
+        View artwork = named(page, "artwork_container");
+        if (artwork == null || artwork.getHeight() == 0) return;
         int[] titleAt = new int[2];
-        int[] pageAt = new int[2];
+        int[] artworkAt = new int[2];
         title.getLocationInWindow(titleAt);
-        page.getLocationInWindow(pageAt);
+        artwork.getLocationInWindow(artworkAt);
         int previous = ADDED.getOrDefault(page, 0);
-        int free = titleAt[1] - pageAt[1] - Math.round(page.getHeight() * TITLE_TOP);
-        int extra = Math.max(0, Math.min(previous + free, Math.round(page.getHeight() * 0.35f)));
+        int free = titleAt[1] - artworkAt[1];
+        int extra = Math.max(0, Math.min(previous + free, Math.round(page.getHeight() * 0.6f)));
         if (Math.abs(extra - previous) <= 2) return;
         ADDED.put(page, extra);
         // Gaps: under the artist, above the transport buttons, above the bottom row.
@@ -101,11 +101,22 @@ final class LandscapeSpread {
                 text.setTranslationX(left - (x(text) + text.getPaddingLeft()));
             }
         }
+        lowerTitleRow(page);
 
         View translations = visible(page, "voidhack_translations_button", "translations_button");
         View sing = visible(page, "voidhack_sing_slot", "vocal_ctrl");
-        View[] row = {translations, named(page, "player_lyrics"), named(page, "media_route_button"),
-                named(page, "player_queue"), sing};
+        View cast = named(page, "media_route_button");
+        // The music effect patch adds FX, and a stand-in for the cast button while the app hides it.
+        View effects = page.findViewWithTag("voidhack_reverb");
+        View ghost = page.findViewWithTag("voidhack_cast_ghost");
+        if (ghost != null && (cast == null || cast.getVisibility() != View.VISIBLE || cast.getWidth() == 0)) {
+            cast = ghost;
+        }
+        View lyrics = named(page, "player_lyrics");
+        View queue = named(page, "player_queue");
+        View[] row = effects == null
+                ? new View[] {translations, lyrics, cast, queue, sing}
+                : new View[] {translations, lyrics, effects, cast, queue, sing};
         View anchor = translations != null ? translations : named(page, "player_lyrics");
         // The lyrics button is laid out below the transport buttons, so it sets the line.
         View line = named(page, "player_lyrics");
@@ -131,6 +142,35 @@ final class LandscapeSpread {
             }
             button.setTranslationX(first + step * i - (x(button) + centerX));
             button.setTranslationY(middle - (y(button) + centerY));
+        }
+    }
+
+    /** Tên bài, nghệ sĩ và hai nút cạnh đó được hạ thấp hơn thanh trạng thái. */
+    private static final float TITLE_DROP_DP = 16f;
+
+    private static void lowerTitleRow(ViewGroup page) {
+        View title = named(page, "title");
+        View subtitle = named(page, "subtitle");
+        if (title == null || subtitle == null || title.getHeight() == 0) return;
+        float d = page.getResources().getDisplayMetrics().density;
+        float top = y(title) - 12 * d;
+        float bottom = y(subtitle) + subtitle.getHeight() + 12 * d;
+        title.setTranslationY(TITLE_DROP_DP * d);
+        subtitle.setTranslationY(TITLE_DROP_DP * d);
+        lowerButtons(page, top, bottom, x(title) + title.getTranslationX(), TITLE_DROP_DP * d, 64 * d);
+    }
+
+    private static void lowerButtons(ViewGroup group, float top, float bottom, float left, float drop, float max) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            float center = y(child) + child.getHeight() / 2f;
+            boolean button = child.isClickable() || child instanceof android.widget.ImageView;
+            if (button && child.getWidth() > 0 && child.getWidth() <= max && child.getHeight() <= max
+                    && center >= top && center <= bottom && x(child) >= left) {
+                child.setTranslationY(drop);
+            } else if (child instanceof ViewGroup inner) {
+                lowerButtons(inner, top, bottom, left, drop, max);
+            }
         }
     }
 

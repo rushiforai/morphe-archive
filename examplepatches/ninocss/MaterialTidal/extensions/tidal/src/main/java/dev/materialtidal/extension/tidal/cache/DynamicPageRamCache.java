@@ -59,6 +59,20 @@ public final class DynamicPageRamCache {
                 || idOrPath.isEmpty()) {
             return originalObservable;
         }
+        if ("mix".equals(pageKind)) {
+            return originalObservable;
+        }
+        if ("page".equals(pageKind)) {
+            String lower = idOrPath.toLowerCase(Locale.ROOT);
+            if (lower.contains("mix")
+                    || lower.contains("history")
+                    || lower.contains("listening")
+                    || lower.contains("most-listened")
+                    || lower.contains("most_listened")
+                    || lower.contains("recent")) {
+                return originalObservable;
+            }
+        }
         try {
             ensureRx2Methods();
             if (rx2JustMethod == null || rx2DoOnNextMethod == null) {

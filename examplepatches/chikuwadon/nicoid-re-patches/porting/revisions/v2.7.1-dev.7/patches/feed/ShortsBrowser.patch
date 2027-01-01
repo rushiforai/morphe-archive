@@ -1,0 +1,81 @@
+--- a/e/e/a/ShortsBrowser.smali
++++ b/e/e/a/ShortsBrowser.smali
+@@ -643,6 +643,8 @@
+ 
+ .method static date(Le/e/a/ModernShorts$Item;Lorg/json/JSONObject;Lorg/json/JSONObject;)V
+     .registers 7
++
++    invoke-static {p0, p1, p2}, Le/e/a/ShortsBrowser;->commentCount277(Le/e/a/ModernShorts$Item;Lorg/json/JSONObject;Lorg/json/JSONObject;)V
+ 
+     .line 262
+     const-string v0, "count"
+@@ -2422,3 +2424,69 @@
+     .line 305
+     return-object v0
+ .end method
++
++.method private static commentCount277(Le/e/a/ModernShorts$Item;Lorg/json/JSONObject;Lorg/json/JSONObject;)V
++    .registers 7
++    const/4 v0, -0x1
++    const-string v1, "count"
++    const-string v2, "comment"
++    if-eqz p2, :row
++    invoke-virtual {p2, v1}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
++    move-result-object v3
++    if-eqz v3, :row
++    invoke-virtual {v3, v2, v0}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
++    move-result v3
++    if-gez v3, :save
++    :row
++    if-eqz p1, :legacy
++    invoke-virtual {p1, v1}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
++    move-result-object v3
++    if-eqz v3, :legacy
++    invoke-virtual {v3, v2, v0}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
++    move-result v3
++    if-gez v3, :save
++    :legacy
++    const-string v1, "commentCount"
++    if-eqz p2, :legacy_row
++    invoke-virtual {p2, v1, v0}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
++    move-result v3
++    if-gez v3, :save
++    :legacy_row
++    move v3, v0
++    if-eqz p1, :save
++    invoke-virtual {p1, v1, v0}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
++    move-result v3
++    if-gez v3, :save
++    move v3, v0
++    :save
++    iput v3, p0, Le/e/a/ModernShorts$Item;->comments:I
++    return-void
++.end method
++
++.method static firstIndex277(Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)I
++    .registers 5
++    const/4 v0, 0x0
++    iget v1, p1, Le/e/a/ModernShorts$Home;->order:I
++    const/4 v2, 0x5
++    if-ne v1, v2, :done
++    iget-object v1, p1, Le/e/a/ModernShorts$Home;->grid:Landroid/widget/GridView;
++    invoke-virtual {v1}, Landroid/widget/GridView;->getAdapter()Landroid/widget/ListAdapter;
++    move-result-object v1
++    instance-of v2, v1, Le/e/a/ShortsBrowser$Cards;
++    if-eqz v2, :done
++    check-cast v1, Le/e/a/ShortsBrowser$Cards;
++    iget-object v1, v1, Le/e/a/ShortsBrowser$Cards;->items:Ljava/util/List;
++    invoke-interface {v1}, Ljava/util/List;->isEmpty()Z
++    move-result v2
++    if-nez v2, :done
++    invoke-interface {v1,v0}, Ljava/util/List;->get(I)Ljava/lang/Object;
++    move-result-object v1
++    iget-object v2, p0, Le/e/a/ModernShorts$State;->feed:Le/e/a/ModernShorts$Feed;
++    iget-object v2, v2, Le/e/a/ModernShorts$Feed;->items:Ljava/util/ArrayList;
++    invoke-virtual {v2,v1}, Ljava/util/ArrayList;->indexOf(Ljava/lang/Object;)I
++    move-result v1
++    if-ltz v1, :done
++    return v1
++    :done
++    return v0
++.end method

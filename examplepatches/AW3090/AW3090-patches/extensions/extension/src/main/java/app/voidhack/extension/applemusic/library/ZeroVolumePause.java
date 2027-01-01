@@ -145,12 +145,12 @@ public final class ZeroVolumePause {
     }
 
     static String title() {
-        return "vi".equals(Locale.getDefault().getLanguage())
-                ? "Tạm dừng khi âm lượng bằng 0" : "Pause at zero volume";
+        return BackgroundPlayback.pick("Tạm dừng khi âm lượng bằng 0", "Pause at zero volume",
+                "音量が0になると一時停止", "음량이 0이면 일시정지", "音量为零时暂停", "音量為零時暫停");
     }
 
     static String summary() {
-        return "vi".equals(Locale.getDefault().getLanguage())
-                ? "Tăng âm lượng để phát tiếp" : "Raise the volume to resume";
+        return BackgroundPlayback.pick("Tăng âm lượng để phát tiếp", "Raise the volume to resume",
+                "音量を上げると再開します", "음량을 높이면 다시 재생됩니다", "调高音量后继续播放", "調高音量後繼續播放");
     }
 }

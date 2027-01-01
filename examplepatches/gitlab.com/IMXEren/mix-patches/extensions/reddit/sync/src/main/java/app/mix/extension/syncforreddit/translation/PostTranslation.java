@@ -26,6 +26,7 @@ import android.widget.TextView;
 public final class PostTranslation {
     private static final String TITLE = "title";
     private static final String BODY = "body";
+    private static final String PREVIEW = "preview";
     private static final String ICON = "outline_translate_24";
     // Relative to the title's text size, so the icon looks as large as its letters.
     private static final float ICON_SCALE = 1.15f;
@@ -42,7 +43,7 @@ public final class PostTranslation {
             return title;
         }
         // Bound either way, so translating from the menu can show the post again.
-        if (redrawTitleNative(view, post, false)) AutoTranslation.bind(view, id, () -> redrawTitleNative(view, post, true));
+        if (redrawTitleNative(view, post, false)) AutoTranslation.bind(view, id, shown -> redrawTitleNative(shown, post, true));
         if (!AutoTranslation.wanted(id)) return title;
         String translated = AutoTranslation.translatedPlain(id, TITLE, title);
         return translated == null ? title : translated;
@@ -52,7 +53,8 @@ public final class PostTranslation {
     public static void icon(Object builder, TextView view, Object post) {
         String id = CommentTranslation.idNative(post);
         if (id == null || !AutoTranslation.wanted(id)) return;
-        if (!AutoTranslation.hasTranslation(id, TITLE) && !AutoTranslation.hasTranslation(id, BODY)) return;
+        if (!AutoTranslation.hasTranslation(id, TITLE) && !AutoTranslation.hasTranslation(id, BODY)
+                && !AutoTranslation.hasTranslation(id, PREVIEW)) return;
         Drawable icon = icon(view.getContext(), AutoTranslation.showsOriginal(id), Math.round(view.getTextSize()));
         if (icon == null) return;
         appendNative(builder, " ");
@@ -63,7 +65,7 @@ public final class PostTranslation {
     public static void bindBody(View view, Object post, boolean expanded) {
         String id = CommentTranslation.idNative(post);
         if (id == null) AutoTranslation.unbind(view);
-        else AutoTranslation.bind(view, id, () -> redrawBodyNative(view, post, expanded));
+        else AutoTranslation.bind(view, id, shown -> redrawBodyNative(shown, post, expanded));
     }
 
     /** Replaces Sync reading the post text it shows. */
@@ -73,6 +75,29 @@ public final class PostTranslation {
         if (html == null || id == null || !AutoTranslation.wanted(id)) return html;
         String translated = AutoTranslation.translated(id, BODY, html);
         return translated == null ? html : translated;
+    }
+
+    /** As [body], for a view that only needs its text set again. */
+    public static String body(View view, Object post) {
+        String id = CommentTranslation.idNative(post);
+        if (id == null) AutoTranslation.unbind(view);
+        else AutoTranslation.bind(view, id, shown -> showBodyNative(shown, body(post)));
+        return body(post);
+    }
+
+    /** Replaces the start of a text post's text that Sync shows in lists, which has no formatting. */
+    public static String preview(View view, Object post) {
+        String text = previewNative(post);
+        String id = CommentTranslation.idNative(post);
+        if (text == null || id == null) {
+            AutoTranslation.unbind(view);
+            return text;
+        }
+        // Only the text is set again, as Sync's own way also shows a view hidden for reuse.
+        AutoTranslation.bind(view, id, shown -> showPreviewNative(shown, preview(shown, post)));
+        if (!AutoTranslation.wanted(id)) return text;
+        String translated = AutoTranslation.translatedPlain(id, PREVIEW, text);
+        return translated == null ? text : translated;
     }
 
     /** Replaces Sync's translate sheet for [post]: translates its title and text in place, like auto-translate. */
@@ -146,6 +171,18 @@ public final class PostTranslation {
     }
 
     public static String selftextNative(Object post) {
+        throw new UnsupportedOperationException();
+    }
+
+    public static String previewNative(Object post) {
+        throw new UnsupportedOperationException();
+    }
+
+    public static void showBodyNative(View view, String html) {
+        throw new UnsupportedOperationException();
+    }
+
+    public static void showPreviewNative(View view, String text) {
         throw new UnsupportedOperationException();
     }
 

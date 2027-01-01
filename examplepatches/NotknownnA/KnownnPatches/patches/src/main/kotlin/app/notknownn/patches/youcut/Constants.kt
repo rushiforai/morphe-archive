@@ -15,7 +15,7 @@ object Constants {
         appIconColor = 0xFE5722,
         targets = listOf(
             AppTarget(
-                version = "1.730.1226",
+                version = "1.731.1227",
                 // apktool.yml declares minSdkVersion 26, so this matches the APK.
                 minSdk = 26
             )

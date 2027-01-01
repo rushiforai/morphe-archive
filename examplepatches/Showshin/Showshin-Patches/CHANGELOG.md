@@ -1,3 +1,30 @@
+# [1.26.3](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.26.3) (2027-01-01)
+
+### Highlights
+
+* **Crash fixes for Local Stockfish Game Review on some devices:**
+  * **Memory/LMK safety:** live-analysis Stockfish is released before review starts and on `onTrimMemory`; worker count now respects free RAM/low-memory state (with headroom for both Lite and Full), Full warm pool is capped at 1, and prewarm drains stale engines before starting a new pool.
+  * **Safer Game Review bridge:** hardened app move-converter discovery so castling/unrecognized moves can't trigger the app's coroutine `NullPointerException`, and moved reflection setup inside the error handler so version mismatches show the review error state instead of crashing.
+  * **Concurrency fixes:** split `confirmBrilliants` and `probeTricky` into two serialized passes (removes data race), and fixed worker early-exit so post-pass latches always release (prevents deadlock/hang).
+  * **Null-safe defaults:** `defaultEngines(null)` and trim callback registration no longer crash on missing context.
+* **Local Stockfish review optimizations merged:**
+  * Work-stealing recovery when a worker dies mid-chunk, deferred 0 ms forced-move resolution at chunk boundaries, decided-position node scaling, irreversible-history truncation, Full Deep/Maximum 32/64 MB Hash tiers, CloudEval 4-field cache keys, and larger Lite pool up to 7 workers on high-RAM 8-core phones.
+* **Conditional Moves promo tooltip:** hidden on the daily game page while keeping the Conditional Moves feature itself intact.
+* **Found a crash anyway?** Please open an issue with the exact steps to reproduce and your device model/Android version (and device ID if available).
+
+# [1.26.2](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.26.2) (2026-12-31)
+
+### Highlights
+
+* **Faster & More Accurate Local Stockfish Game Review (Full & Lite):**
+  * **Two-stage `MultiPV=1` + hot-TT `searchmoves` probing (`FishnetSearch`, `LocalAnalysisFlow`, `San`):** searches Pass 1 at `MultiPV=1` (`4/7` node budget) for `+0.75–1.0 ply` deeper analysis, then immediately probes the exact 2nd-best move on the hot transposition table (`searchmoves` excluding the best move, `B/8` nodes) only for genuine `Great`/`Brilliant`/`Tricky` candidates — delivering **`1.34×–1.46×` faster offline CPU reviews** on both Stockfish 19 Full and Lite while improving evaluation accuracy against a 1.5M-node Oracle (`EP_RMSE -15.5%` on Lite, `-5.6%` on Full).
+  * **Monotone Bound Tightening (`Engine`):** when a node-capped search stops mid-fail-high or fail-low at a deeper ply (`lowerbound`/`upperbound`), clamps the evaluation monotonically toward the proven deeper bound at zero runtime cost.
+  * **Smarter `Brilliant (!!)` confirmation (`LocalAnalysisFlow`):** filters non-unique sacrifices cheaply (`B/8`) on the hot TT before Pass 2, confirms surviving candidates at `350k MultiPV=1` + `50k` hot-TT 2nd-line probe, and exits early after `rBefore` when disqualified.
+  * **Zero-risk infrastructure & startup wins:**
+    * **Persistent `CloudEval` disk cache + 3-way HTTP pipelining:** caches up to 512 Lichess Cloud Eval entries on disk (`morphe_cloudeval_v1.json`) for instant `0 ms` opening hits across app restarts.
+    * **`ReviewChooser` pre-warming:** pre-warms up to 2 `Stockfish Lite` workers and the offline `OpeningBook` in the background while choosing a reviewer (cancels automatically if review starts immediately).
+    * **Forced mate-ladder skips, `LOCAL_MAX_CHUNK = 8`, `32 MB` Hash on Lite Deep/Maximum, `UciOutput` reader-thread noise filtering, smooth progress cap, and `sharedSnapshot[0]` post-pass fix.**
+
 # [1.26.1](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.26.1) (2026-12-30)
 
 ### Highlights

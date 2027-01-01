@@ -1,0 +1,22 @@
+# Local references and unpublished working material
+/references/
+
+# Local build tools, credentials, and device artifacts
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+local.properties
+.env
+.env.*
+*.apk
+*.apks
+*.xapk
+*.mpp
+*.rve
+*.jks
+*.keystore
+*.p12
+*.pk8
+morphe-signing.key

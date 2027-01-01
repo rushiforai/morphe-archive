@@ -31,7 +31,12 @@ public class DramaCaptionTest {
     private static final int PICTURE_WIDTH = 1080, PICTURE_HEIGHT = 2067;
 
     /** PineDrama's caption view with the three hooks where Subtitle tools puts them. */
-    private static final class DramaView extends TextView {
+    private static final class DramaView extends TextView implements DramaCaption.OutlineForTests {
+        /** PineDrama's outline fields (X.0FjE's LL, LLIILII and LLIILZL on 48.3.4). */
+        boolean outlineOn;
+        int outlineColor;
+        float outlineWidth;
+
         DramaView(Context context) { super(context); }
 
         void style(float sp, Typeface face) {
@@ -39,9 +44,19 @@ public class DramaCaptionTest {
             setTextColor(Color.WHITE);
             setMaxLines(3);
             setTypeface(face);
+            // PineDrama's style turns its outline off every time.
+            outlineOn = false;
+            outlineColor = 0xFF000000;
+            outlineWidth = 0;
             setPadding(12, 6, 12, 6);
             setBackground(null);
             DramaCaption.onStyle(this);
+        }
+
+        @Override public void outline(boolean on, int color, float width) {
+            outlineOn = on;
+            outlineColor = color;
+            outlineWidth = width;
         }
 
         /** PineDrama centers the line this far up the picture. */
@@ -79,6 +94,8 @@ public class DramaCaptionTest {
         Settings.CAPTION_TEXT_SIZE.save(0);
         Settings.CAPTION_BACKGROUND.save("default");
         Settings.CAPTION_FONT_WEIGHT.save("default");
+        Settings.CAPTION_TEXT_COLOR.save("default");
+        Settings.CAPTION_OUTLINE.save(0);
         Settings.CAPTION_BOTTOM_OFFSET.save(0);
         Settings.CAPTION_LANDSCAPE_OFFSET.save(0);
         Settings.CAPTION_CLEAR_DISPLAY_OFFSET.save(0);
@@ -218,6 +235,51 @@ public class DramaCaptionTest {
         Settings.CAPTION_BOTTOM_OFFSET.save(0);
         view.setText("Back");
         assertEquals(-650, view.getTranslationY(), 0);
+    }
+
+    /** #19: below zero lowers the line, as far as the bottom of the player and no further. */
+    @Test public void aCaptionHeightBelowZeroLowersTheLineToTheBottomOfThePlayer() {
+        Settings.CAPTION_BOTTOM_OFFSET.save(-50);
+        view.setText("A line");
+        assertEquals(-700 + dp(50), view.getTranslationY(), 0.5f);
+        view.placeAt(-100);
+        Settings.CAPTION_BOTTOM_OFFSET.save(-300);
+        view.setText("Lowered past the edge");
+        assertEquals("the line stops at the player's bottom", 0, view.getTranslationY(), 0.5f);
+        Settings.CAPTION_BOTTOM_OFFSET.save(0);
+        view.setText("Back");
+        assertEquals(-100, view.getTranslationY(), 0);
+    }
+
+    /**
+     * #19: Caption color goes on the line, and Caption outline switches on the view's own outline
+     * pass in black at the chosen width. PineDrama's next style turns both back, and the choices go
+     * over it again; PineDrama default puts its own color and no outline back.
+     */
+    @Test public void captionColorAndOutlineReachADramasOwnCaptionView() {
+        Settings.CAPTION_TEXT_COLOR.save("yellow");
+        Settings.CAPTION_OUTLINE.save(3);
+        view.setText("A line");
+        assertEquals(0xFFFFE600, view.getCurrentTextColor());
+        assertTrue(view.outlineOn);
+        assertEquals(Color.BLACK, view.outlineColor);
+        assertEquals(dp(4.5f), view.outlineWidth, 0.01f);
+
+        view.style(24, Typeface.DEFAULT_BOLD);
+        assertEquals(0xFFFFE600, view.getCurrentTextColor());
+        assertTrue("the outline outlives a new style", view.outlineOn);
+        assertEquals(dp(4.5f), view.outlineWidth, 0.01f);
+
+        Settings.CAPTION_OUTLINE.save(1);
+        view.setText("Thinner");
+        assertEquals(dp(1.5f), view.outlineWidth, 0.01f);
+
+        Settings.CAPTION_TEXT_COLOR.save("default");
+        Settings.CAPTION_OUTLINE.save(0);
+        view.setText("PineDrama's own");
+        assertEquals(Color.WHITE, view.getCurrentTextColor());
+        assertFalse(view.outlineOn);
+        assertEquals(0, view.outlineWidth, 0);
     }
 
     @Test @Config(qualifiers = "land") public void sidewaysTheLandscapeHeightCounts() {

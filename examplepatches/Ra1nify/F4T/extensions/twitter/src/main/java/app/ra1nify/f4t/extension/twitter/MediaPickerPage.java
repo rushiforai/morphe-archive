@@ -39,10 +39,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * In-app media picker backed by MediaStore with permission gating, recent-first ordering,
- * type tabs, album filters, and multi-select limits matching the composer.
- */
+/** MediaStore picker with permission gating, filters, and multi-select. */
 final class MediaPickerPage implements HarpyPage {
 
     interface Host {
@@ -53,6 +50,8 @@ final class MediaPickerPage implements HarpyPage {
 
     private static final String TAG = "F4THarpyMediaPicker";
     private static final int REQUEST_PERMISSION = 4310;
+    private static final int REQUEST_CAPTURE_PHOTO = 4311;
+    private static final int REQUEST_CAPTURE_VIDEO = 4312;
     private static final int FILTER_ALL = 0;
     private static final int FILTER_IMAGES = 1;
     private static final int FILTER_VIDEOS = 2;
@@ -108,6 +107,7 @@ final class MediaPickerPage implements HarpyPage {
     private boolean loading;
     private boolean destroyed;
     private int thumbSizePx;
+    private Uri pendingCaptureUri;
 
     MediaPickerPage(Activity activity, Host host, HarpyTheme theme, int topInsetPx,
                     int targetThreadIndex) {
@@ -172,6 +172,21 @@ final class MediaPickerPage implements HarpyPage {
         titleLp.leftMargin = dp(8);
         header.addView(titleView, titleLp);
 
+        ImageView cameraButton = HarpyIcons.create(activity,
+                HarpyIcons.Icon.VIDEO, dp(20), theme.text);
+        cameraButton.setPadding(pad, pad, pad, pad);
+        cameraButton.setBackground(HarpyButtons.transparentRipple(activity, theme, 20));
+        HarpyA11y.button(cameraButton, HarpyI18n.t("media_picker.camera", "camera"));
+        cameraButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showCameraDialog();
+            }
+        });
+        LinearLayout.LayoutParams camLp = new LinearLayout.LayoutParams(size, size);
+        camLp.rightMargin = dp(4);
+        header.addView(cameraButton, camLp);
+
         confirmButton = new TextView(activity);
         confirmButton.setTextSize(13 + theme.fontDelta);
         confirmButton.setTypeface(Fonts.comfortaa(activity, true));
@@ -192,6 +207,128 @@ final class MediaPickerPage implements HarpyPage {
         });
         header.addView(confirmButton, new LinearLayout.LayoutParams(-2, -2));
         return header;
+    }
+
+    private void showCameraDialog() {
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        final HarpyDialog[] holder = new HarpyDialog[1];
+
+        TextView photoRow = new TextView(activity);
+        photoRow.setText(HarpyI18n.t("media_picker.take_photo", "take photo"));
+        photoRow.setTextSize(15);
+        photoRow.setTypeface(Fonts.openSans(activity, false));
+        photoRow.setTextColor(theme.text);
+        photoRow.setPadding(dp(12), dp(14), dp(12), dp(14));
+        photoRow.setBackground(HarpyButtons.transparentRipple(activity, theme, 10));
+        photoRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (holder[0] != null) holder[0].dismiss();
+                launchCameraPhoto();
+            }
+        });
+        list.addView(photoRow, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView videoRow = new TextView(activity);
+        videoRow.setText(HarpyI18n.t("media_picker.record_video", "record video"));
+        videoRow.setTextSize(15);
+        videoRow.setTypeface(Fonts.openSans(activity, false));
+        videoRow.setTextColor(theme.text);
+        videoRow.setPadding(dp(12), dp(14), dp(12), dp(14));
+        videoRow.setBackground(HarpyButtons.transparentRipple(activity, theme, 10));
+        videoRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (holder[0] != null) holder[0].dismiss();
+                launchCameraVideo();
+            }
+        });
+        list.addView(videoRow, new LinearLayout.LayoutParams(-1, -2));
+
+        holder[0] = new HarpyDialog.Builder(activity, theme)
+                .tag("f4t_camera_picker_dialog")
+                .title(HarpyI18n.t("media_picker.camera", "camera"))
+                .view(list)
+                .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
+                .show();
+    }
+
+    private void launchCameraPhoto() {
+        try {
+            android.content.ContentValues values = new android.content.ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME,
+                    "harpy_" + System.currentTimeMillis() + ".jpg");
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            Uri out = activity.getContentResolver().insert(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (out == null) {
+                HarpyToast.show(activity, theme,
+                        HarpyI18n.t("media_picker.camera_unavailable", "camera unavailable"), true);
+                return;
+            }
+            pendingCaptureUri = out;
+            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, out);
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivityForResult(intent, REQUEST_CAPTURE_PHOTO);
+        } catch (Throwable t) {
+            cleanupPendingCapture();
+            HarpyToast.show(activity, theme,
+                    HarpyI18n.t("media_picker.camera_unavailable", "camera unavailable"), true);
+        }
+    }
+
+    private void launchCameraVideo() {
+        try {
+            android.content.ContentValues values = new android.content.ContentValues();
+            values.put(MediaStore.Video.Media.DISPLAY_NAME,
+                    "harpy_" + System.currentTimeMillis() + ".mp4");
+            values.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+            Uri out = activity.getContentResolver().insert(
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+            Intent intent = new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
+            if (out != null) {
+                pendingCaptureUri = out;
+                intent.putExtra(MediaStore.EXTRA_OUTPUT, out);
+                intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            }
+            activity.startActivityForResult(intent, REQUEST_CAPTURE_VIDEO);
+        } catch (Throwable t) {
+            cleanupPendingCapture();
+            HarpyToast.show(activity, theme,
+                    HarpyI18n.t("media_picker.camera_unavailable", "camera unavailable"), true);
+        }
+    }
+
+    private void cleanupPendingCapture() {
+        if (pendingCaptureUri != null) {
+            try {
+                activity.getContentResolver().delete(pendingCaptureUri, null, null);
+            } catch (Throwable ignored) {
+            }
+            pendingCaptureUri = null;
+        }
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_CAPTURE_PHOTO && requestCode != REQUEST_CAPTURE_VIDEO) {
+            return;
+        }
+        if (resultCode == Activity.RESULT_OK) {
+            Uri out = (data != null && data.getData() != null)
+                    ? data.getData() : pendingCaptureUri;
+            pendingCaptureUri = null;
+            if (out != null && host != null) {
+                host.onMediaPickerPicked(
+                        java.util.Collections.singletonList(out), targetThreadIndex);
+            }
+        } else {
+            cleanupPendingCapture();
+        }
     }
 
     private View buildTabStrip() {

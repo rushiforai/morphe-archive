@@ -144,6 +144,7 @@ public final class RamblerRowSwipeRuntime {
             return false;
         }
         if (RamblerMicWheelRuntime.onKeyboardTouchEvent(keyboardView, event)) return true;
+        RamblerLiveThemesRuntime.onKeyboardTouchEvent(keyboardView, event);
         int topRowOutcome = invokeTopRowTouch(keyboardView, event);
         if (topRowOutcome == TOP_ROW_SWIPE_SWALLOW) return true;
         if (topRowOutcome == TOP_ROW_SWIPE_TRIGGER_FLIP) {

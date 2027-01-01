@@ -806,12 +806,19 @@ class LocketBytecodeHelpersTest {
     @Test
     fun `widget draws the post timestamp before publishing and includes it in accessibility text`() {
         val method = buildMutableMethod(registerCount = 67, smaliBody = """
+            move-object/from16 v66, v1
+            move-object/from16 v66, v1
+            move-object/from16 v1, v66
+            move-object/from16 v66, v1
+            move-object/from16 v3, v66
             invoke-virtual {v1, v0, v12}, Landroid/widget/RemoteViews;->setImageViewBitmap(ILandroid/graphics/Bitmap;)V
             goto :description
             :description
             invoke-virtual {v1, v0, v6}, Landroid/widget/RemoteViews;->setContentDescription(ILjava/lang/CharSequence;)V
             return-void
-        """.trimIndent())
+        """.trimIndent(), definingClass = "Lkug;", accessFlags = AccessFlags.STATIC.value,
+            parameters = listOf("Lkug;", "I", "Lptg;", "Lctg;", "Landroid/app/PendingIntent;", "Landroid/util/SizeF;")
+                .map { ImmutableMethodParameter(it, emptySet(), null) })
 
         patchWidgetTimestamp(method)
 
@@ -821,7 +828,10 @@ class LocketBytecodeHelpersTest {
         }
         val draw = instructions[image - 3] as FiveRegisterInstruction
         assertTrue((draw as ReferenceInstruction).reference.toString().contains("LocketWidgetTimestamp;->draw("))
-        assertEquals(listOf(3, 12, 2), listOf(draw.registerC, draw.registerD, draw.registerE))
+        assertEquals(listOf(3, 12, 2, 4, 6), listOf(draw.registerC, draw.registerD, draw.registerE, draw.registerF, draw.registerG))
+        assertEquals(listOf(64 to 1, 64 to 1, 1 to 64, 64 to 1, 3 to 64), instructions.take(5).map {
+            (it as TwoRegisterInstruction).let { move -> move.registerA to move.registerB }
+        })
         assertTrue(instructions.take(image).any {
             (it as? ReferenceInstruction)?.reference?.toString() == "Liwg;->k:Ljava/lang/Long;"
         })

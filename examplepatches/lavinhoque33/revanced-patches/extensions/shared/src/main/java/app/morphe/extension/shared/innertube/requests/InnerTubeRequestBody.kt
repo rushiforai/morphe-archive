@@ -253,6 +253,13 @@ object InnerTubeRequestBody {
         androidInnerTubeBody(clientVersion = PLAYLIST_CLIENT_VERSION)
 
     @JvmStatic
+    fun playlistCaptionRequestBody(videoId: String): ByteArray =
+        JSONObject()
+            .put("context", playlistInnerTubeBody().getJSONObject("context"))
+            .put("videoId", videoId)
+            .toString().toByteArray(StandardCharsets.UTF_8)
+
+    @JvmStatic
     fun createPlaylistRequestBody(
         videoId: String,
     ): ByteArray = createPlaylistRequestBody(listOf(videoId))

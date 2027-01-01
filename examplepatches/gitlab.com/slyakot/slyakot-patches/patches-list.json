@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (.gitlab-ci.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "patches": [
     {
       "name": "Allow screen rotation",
@@ -220,7 +220,7 @@
     },
     {
       "name": "Block telemetry & tracking",
-      "description": "Disables TuneIn's event, metric, listening-time, stream-status, and attribution reporting; disables third-party analytics, crash, consent, attribution, ad-verification, and ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics & Sessions, Braze, Branch.io, Lotame, OneTrust CMP, OM SDK, AdSwizz, Amazon APS, AppLovin MAX, Google Mobile Ads, Facebook SDK, AdServices Measurement); and strips Advertising ID and ad-targeting parameters while keeping location (latlon) intact for Local Radio.",
+      "description": "Disables TuneIn's event, metric, listening-time, stream-status, and attribution reporting; disables third-party analytics, crash, consent, attribution, ad-verification, and ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics & Sessions, Braze, Branch.io, Lotame, OneTrust CMP, OM SDK, AdSwizz, Amazon APS, AppLovin MAX, MobileFuse, Google Mobile Ads, Facebook SDK, AdServices Measurement); and strips Advertising ID and ad-targeting parameters while keeping location (latlon) intact for Local Radio.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -233,6 +233,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "43.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "40.0",
               "versionCodes": null,
@@ -713,6 +720,40 @@
       "options": []
     },
     {
+      "name": "Hide Home rows",
+      "description": "Adds a \"Hide Home rows\" list to Settings → Patch settings. Tick any row seen on the Home tabs (banners, collections, recommendations) to remove it from Home.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tunein.player",
+          "name": "TuneIn Radio: Music & Sports",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#84BD00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "43.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Premium promotions",
       "description": "Hides CBC Gem's promo banners and the Premium buttons in home screen rows and the carousel. Premium programmes keep their Premium label, and you can still subscribe from My Gem.",
       "default": true,
@@ -988,6 +1029,40 @@
           "targets": [
             {
               "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep screen on in player",
+      "description": "Adds a \"Keep screen on in player\" switch (off by default) to Settings → Patch settings. It stops the screen from turning off while the full-screen player is open.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tunein.player",
+          "name": "TuneIn Radio: Music & Sports",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#84BD00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "43.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "40.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2728,7 +2803,7 @@
     },
     {
       "name": "Skip walls & prompts",
-      "description": "Skips unprompted sign-in registration walls (startup, play, and favorite prompts) while keeping Profile → LOGIN / SIGN UP working, disables TuneIn's in-app update prompts so this older version keeps working, never shows the rate-this-app prompt, removes the splash delay, and auto-plays the last station immediately in the background on launch with no continue-listening card (respects the Autoplay toggle in Settings).",
+      "description": "Skips unprompted sign-in registration walls (startup, play, and favorite prompts) while keeping Profile → LOGIN / SIGN UP working, disables TuneIn's in-app update prompts so the supported versions keep working, never shows the rate-this-app prompt, removes the splash delay, and auto-plays the last station immediately in the background on launch with no continue-listening card (respects the Autoplay toggle in Settings).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2741,6 +2816,81 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "43.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sleep timer options",
+      "description": "Adds a \"Custom…\" length to the sleep timer list, and a \"Sleep timer fade-out\" switch (off by default) to Settings → Patch settings that lowers the volume gradually over the timer's last minute.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tunein.player",
+          "name": "TuneIn Radio: Music & Sports",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#84BD00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "43.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Start tab",
+      "description": "Adds a \"Start tab\" option to Settings → Patch settings that opens TuneIn on Library, Radio or Search instead of Home.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tunein.player",
+          "name": "TuneIn Radio: Music & Sports",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#84BD00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "43.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "40.0",
               "versionCodes": null,
@@ -2768,6 +2918,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "43.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "40.0",
               "versionCodes": null,
@@ -3030,7 +3187,7 @@
     },
     {
       "name": "True black OLED",
-      "description": "Uses pure black (#000000) for TuneIn's dark-theme background, toolbar, bottom navigation bar, surfaces and splash screen instead of dark navy, and defaults Display to follow the device's Light/Dark setting (still configurable in Settings).",
+      "description": "Uses pure black (#000000) for TuneIn's dark-theme background, toolbar, bottom navigation bar, surfaces and splash screen instead of dark navy, and defaults Display to follow the device's Light/Dark setting (still configurable in Settings). Settings → Patch settings has a switch back to the original dark navy.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -3043,6 +3200,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "43.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "40.0",
               "versionCodes": null,
@@ -3129,7 +3293,7 @@
     },
     {
       "name": "Unlock Premium",
-      "description": "Unlocks TuneIn Premium on 40.0 (ad-free listening and premium content/features the app gates with its subscription check) by making the app report an active subscription, hides premium upsell screens, the Home premium banner, the PREMIUM tab and premium-only browse sections, strips TuneIn's server-side pre-roll streams, and avoids broadcaster AdSwizz AIS / SSAI pre-rolls on Leanstream and related relays. Newer TuneIn versions (41+) are not supported: their native PairIP check prevents re-signed builds from starting. Premium streams verified by TuneIn's servers and live on-air commercial breaks remain controlled server-side.",
+      "description": "Unlocks TuneIn Premium on 43.0.1 and 40.0 (ad-free listening and premium content/features the app gates with its subscription check) by making the app report an active subscription, hides premium upsell screens, the Home premium banner, the PREMIUM tab and premium-only browse sections, strips TuneIn's server-side pre-roll streams, and avoids broadcaster AdSwizz AIS / SSAI pre-rolls on Leanstream and related relays. Premium streams verified by TuneIn's servers and live on-air commercial breaks remain controlled server-side.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -3142,6 +3306,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "43.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "40.0",
               "versionCodes": null,
@@ -3210,8 +3381,8 @@
     },
     {
       "name": "Unlock developer settings",
-      "description": "Unlocks TuneIn's hidden Developer Settings section at the bottom of Settings (AB Test Settings, Scrollable Now Playing toggle, on-device HTTP API monitor, partner-setting overrides, and stream/device diagnostics).",
-      "default": false,
+      "description": "Adds a \"Developer settings\" switch (off by default) to Settings → Patch settings. It shows TuneIn's hidden Developer Settings section at the bottom of Settings (AB Test Settings, Scrollable Now Playing toggle, on-device HTTP API monitor, partner-setting overrides, and stream/device diagnostics).",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -3223,6 +3394,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "43.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "40.0",
               "versionCodes": null,

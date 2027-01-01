@@ -36,6 +36,9 @@ private const val VIEWS = "Lcom/laurencedawson/reddit_sync/ui/views/"
 private const val TITLE_VIEW = "${VIEWS}text/spannable/children/posts/PostTitleTextView;"
 private const val SIMPLE_SELFTEXT = "${VIEWS}posts/simple/SimpleSelftextPreviewTextView;"
 private const val CARD_SELFTEXT = "${VIEWS}posts/cards/CardSelftextPreviewTextView;"
+private const val HTML_VIEW = "${VIEWS}text/spannable/children/HtmlTextView;"
+private const val TABLE_VIEW = "${VIEWS}text/spannable/children/HtmlTableView;"
+private const val SWIPE_HOLDER = "Lcom/laurencedawson/reddit_sync/ui/viewholders/posts/simple_swipe/SimpleSwipeHolder;"
 private const val TEXT_VIEW = "Lcom/laurencedawson/reddit_sync/ui/views/comments/CommentsHtmlTextView;"
 private const val LIST_COMMENT_HOLDER = "Lcom/laurencedawson/reddit_sync/ui/viewholders/posts/PostCommentHolder;"
 private const val TASK = "Lcom/google/android/gms/tasks/Task;"
@@ -198,6 +201,7 @@ private fun installCommentHooks() {
 
     installListCommentHook(comment, html)
     installPostHooks(comment, postGetter("title"), postGetter("selftext_processed"))
+    installTextPostHooks(comment, postGetter("selftext_processed"), postGetter("selftext_processed_preview"))
 }
 
 /** Comments in lists such as a profile are shown by another holder, which reads the HTML the same way. */
@@ -308,6 +312,66 @@ private fun installPostHooks(post: String, title: MethodReference, selftext: Met
             }
             appendLine("return-void")
         }, STATIC)
+    }
+}
+
+/** Text posts show their text in other views: whole in threads and the swipe layout, and its start in lists. */
+private fun installTextPostHooks(post: String, selftext: MethodReference, preview: MethodReference) {
+    val table = mutableClassDefBy(TABLE_VIEW).methods.single { it.parameterTypes == listOf(post) && it.returnType == "V" }
+    val showTable = table.references().single { it.definingClass == TABLE_VIEW }
+    table.replaceGetter(selftext.name, "invoke-static {p0, p1}, $POSTS->body(Landroid/view/View;Ljava/lang/Object;)Ljava/lang/String;")
+
+    // The swipe layout reads the text twice, first to check for any, then to show it.
+    val swipe = mutableClassDefBy(SWIPE_HOLDER).methods.single { method ->
+        method.references().any { it.definingClass == post && it.name == selftext.name }
+    }
+    val instructions = swipe.implementation!!.instructions.toList()
+    val show = instructions.indexOfFirst {
+        it.getReference<MethodReference>()?.let { call ->
+            call.definingClass == HTML_VIEW && call.parameterTypes == listOf("Ljava/lang/String;")
+        } == true
+    }
+    val read = show - 2
+    check(read > 0 && instructions[read].getReference<MethodReference>()?.name == selftext.name)
+    val viewRegister = (instructions[show] as FiveRegisterInstruction).registerC
+    val postRegister = (instructions[read] as FiveRegisterInstruction).registerC
+    val showHtml = instructions[show].getReference<MethodReference>()!!
+    swipe.replaceInstruction(
+        read,
+        "invoke-static {v$viewRegister, v$postRegister}, $POSTS->body(Landroid/view/View;Ljava/lang/Object;)Ljava/lang/String;",
+    )
+
+    val showPreview = listOf(SIMPLE_SELFTEXT, CARD_SELFTEXT).map { type ->
+        val method = mutableClassDefBy(type).methods.single { method ->
+            method.references().any { it.definingClass == post && it.name == preview.name }
+        }
+        method.replaceGetter(preview.name, "invoke-static {p0, p1}, $POSTS->preview(Landroid/view/View;Ljava/lang/Object;)Ljava/lang/String;")
+        method.references().last { it.parameterTypes == listOf("Ljava/lang/String;") && it.returnType == "V" }
+    }.first()
+
+    mutableClassDefBy(POSTS).apply {
+        define("previewNative", listOf("Ljava/lang/Object;"), "Ljava/lang/String;", """
+            check-cast p0, $post
+            invoke-virtual {p0}, $post->${preview.name}()Ljava/lang/String;
+            move-result-object p0
+            return-object p0
+        """.trimIndent(), STATIC)
+        define("showBodyNative", listOf("Landroid/view/View;", "Ljava/lang/String;"), "V", """
+            instance-of v0, p0, $TABLE_VIEW
+            if-eqz v0, :html
+            check-cast p0, $TABLE_VIEW
+            invoke-virtual {p0, p1}, $TABLE_VIEW->${showTable.name}(Ljava/lang/String;)V
+            return-void
+            :html
+            check-cast p0, $HTML_VIEW
+            invoke-virtual {p0, p1}, $HTML_VIEW->${showHtml.name}(Ljava/lang/String;)V
+            return-void
+        """.trimIndent(), STATIC)
+        define("showPreviewNative", listOf("Landroid/view/View;", "Ljava/lang/String;"), "V", """
+            check-cast p0, ${showPreview.definingClass}
+            invoke-virtual {p0, p1}, ${showPreview.definingClass}->${showPreview.name}(Ljava/lang/String;)V
+            return-void
+        """.trimIndent(), STATIC)
     }
 }
 

@@ -23,12 +23,7 @@ import java.util.List;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 
-/**
- * Full Harpy tab customization page (vol 02 section 4.2):
- * Reset to default, per-tab icon picker, editable name (empty allowed for icon-only),
- * up/down reordering, hide toggle for default tabs, delete for list tabs, and
- * "add list" card supporting up to 10 custom Twitter List tabs.
- */
+/** Tab customization page: icon, name, order, visibility, and list tabs. */
 final class TabCustomizationPage implements HarpyPage {
 
     interface Host {
@@ -228,7 +223,7 @@ final class TabCustomizationPage implements HarpyPage {
         });
         card.addView(iconSlot);
 
-        // Editable name field (empty allowed -> icon-only capsule)
+        // Editable name field.
         LinearLayout nameWrap = new LinearLayout(activity);
         nameWrap.setOrientation(LinearLayout.VERTICAL);
         EditText nameField = new EditText(activity);
@@ -538,7 +533,7 @@ final class TabCustomizationPage implements HarpyPage {
         holder.removeAllViews();
         TextView empty = new TextView(activity);
         empty.setText(HarpyI18n.t("tabs.no_lists_captured",
-                "no lists captured yet\nopen Lists in X, then try again"));
+                "no lists yet\nopen Lists to create or follow one"));
         empty.setTextSize(14);
         empty.setTypeface(Fonts.openSans(activity, false));
         empty.setTextColor(theme.subtext);
@@ -547,7 +542,7 @@ final class TabCustomizationPage implements HarpyPage {
         holder.addView(empty, new LinearLayout.LayoutParams(-1, -2));
 
         TextView openBtn = new TextView(activity);
-        openBtn.setText(HarpyI18n.t("common.open_in_x", "open in X"));
+        openBtn.setText(HarpyI18n.t("tabs.open_lists", "open lists"));
         openBtn.setTextSize(15);
         openBtn.setTypeface(Fonts.comfortaa(activity, false));
         openBtn.setTextColor(theme.onPrimary);
@@ -561,7 +556,9 @@ final class TabCustomizationPage implements HarpyPage {
             @Override
             public void onClick(View v) {
                 removeOverlay(overlay);
-                NavIntents.openUrl(activity, "https://x.com/lists");
+                if (activity instanceof HarpyActivity) {
+                    ((HarpyActivity) activity).openListsPage();
+                }
             }
         });
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);

@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.shared.requests.proxy;
@@ -18,10 +19,26 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import app.morphe.extension.shared.requests.Requester.GuardedConnection;
+
 /**
  * Base class for an {@link HttpURLConnection} that forwards operations to another connection.
  */
-abstract class DelegatingHttpURLConnection extends HttpURLConnection {
+abstract class DelegatingHttpURLConnection extends HttpURLConnection implements GuardedConnection {
+    private Runnable requestGuard;
+
+    /** Recheck a scoped request after waiting for a route or switching to another engine. */
+    @Override
+    public final void setRequestGuard(Runnable guard) {
+        requestGuard = guard;
+    }
+
+    final void checkRequest() {
+        if (requestGuard == null) return;
+        if (delegate instanceof GuardedConnection nested) nested.setRequestGuard(requestGuard);
+        requestGuard.run();
+    }
+
     /**
      * Current connection delegate. A subclass may replace it before request I/O starts.
      */

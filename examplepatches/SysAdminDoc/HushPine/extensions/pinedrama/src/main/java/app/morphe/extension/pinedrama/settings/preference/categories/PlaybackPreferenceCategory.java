@@ -103,7 +103,9 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     .withNameKeyboard());
             addPreference(new TogglePreference(context, "Force dub",
                     "Always use the first dub on your list that a video has, even with dubbing "
-                            + "off. A video with none of them plays as usual.",
+                            + "off. A video with none of them plays as usual. With a language first on "
+                            + "your list, dramas come in that language, voice and subtitles, starting "
+                            + "with the next ones to load.",
                     Settings.FORCE_DUB));
             addPreference(new TogglePreference(context, "Force original dub",
                     "Always play the video's own audio, never an AI dub.",

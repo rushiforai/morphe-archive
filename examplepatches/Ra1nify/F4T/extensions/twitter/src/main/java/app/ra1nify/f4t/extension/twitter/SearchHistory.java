@@ -14,10 +14,7 @@ import org.json.JSONArray;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Local recent search history (SharedPreferences), shown on the search landing
- * page and search input pages. Supports add, single delete and clear all.
- */
+/** Local recent search history storage. */
 final class SearchHistory {
 
     interface Listener {
@@ -129,7 +126,7 @@ final class SearchHistory {
         }
     }
 
-    /** Builds a self-refreshing recent-searches section; hidden when empty. */
+    /** Builds the recent-searches section. */
     static LinearLayout buildRecentSection(final Activity activity, final HarpyTheme theme,
                                            final String kind, final Listener listener) {
         final LinearLayout box = new LinearLayout(activity);

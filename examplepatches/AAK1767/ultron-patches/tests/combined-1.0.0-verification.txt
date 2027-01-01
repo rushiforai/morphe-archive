@@ -1,0 +1,9 @@
+PASS: Both app patch sets compiled against Morphe Patcher 2.9.2 using Kotlin 2.4.21.
+PASS: D8 built classes.dex with min API 26.
+PASS: Morphe official patch list generator loaded six patches and exactly two app package names from MPP.
+PASS: Instagram extension MPE is byte-identical to the v1.4.0 published SaveInstants extension.
+PASS: Instagram source wiring: all 11 bridges and stubs resolved.
+PASS: Morphe Desktop applied all five game patches to v7.22.3 multi-ABI XAPK.
+PASS: Patched ARM64 libil2cpp.so and AndroidManifest.xml byte-identical to the validated standalone game bundle output.
+PASS: All 23 other-ABI libraries unchanged.
+NOT TESTED: Running Instagram on an actual supported APK/device, Android gameplay, Gradle/CI end-to-end.

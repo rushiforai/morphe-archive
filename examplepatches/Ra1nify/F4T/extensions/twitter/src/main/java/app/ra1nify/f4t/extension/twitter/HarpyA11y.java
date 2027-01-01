@@ -3,11 +3,7 @@ package app.ra1nify.f4t.extension.twitter;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
-/**
- * Lightweight accessibility helper for custom Canvas/LinearLayout controls.
- * Sets content descriptions, keyboard/screen-reader focusability, and Button semantics
- * without depending on androidx.
- */
+/** Accessibility helpers for custom views. */
 final class HarpyA11y {
 
     private static final String BUTTON_CLASS = "android.widget.Button";
@@ -57,7 +53,7 @@ final class HarpyA11y {
         });
     }
 
-    /** Marks a purely decorative child icon so TalkBack does not double-read it. */
+    /** Marks a decorative child icon. */
     static void decorative(View view) {
         if (view == null) return;
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);

@@ -22,17 +22,21 @@ The **Remove download option** patch:
 - Removes all image, GIF, gallery, and video download buttons across the Reddit app
   (fullscreen media player overflow menu, share sheet, and legacy lightbox menus).
 
+The **Remove search bar** patch:
+
+- Removes the search bar and search icon from the home and main feed top app bar.
+
 ## Supported versions
 
 | App | Package | Version |
 |-----|---------|---------|
-| Reddit | `com.reddit.frontpage` | `2026.39.0`, `2026.42.0`, `2026.44.0`, `2026.51.0` |
+| Reddit | `com.reddit.frontpage` | `2026.39.0`, `2026.42.0`, `2026.44.0`, `2026.51.0`, `2026.52.0` |
 
 ## How to use
 
 1. In [Morphe Manager](https://morphe.software), add this repository as a patch source:
    `https://github.com/warleysr/reddit-nsfw-blocker`
-2. Patch Reddit and select **Block NSFW content** and/or **Remove download option**.
+2. Patch Reddit and select **Block NSFW content**, **Remove download option**, and/or **Remove search bar**.
 
 The patches use their own extension, so they can be applied together with the official Morphe Reddit patches.
 Apply them together with them: patching Reddit with only this bundle has not been tested.

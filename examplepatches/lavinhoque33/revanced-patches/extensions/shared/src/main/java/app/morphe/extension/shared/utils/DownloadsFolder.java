@@ -19,11 +19,12 @@ import android.provider.MediaStore;
 
 import androidx.annotation.Nullable;
 
+import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Saves text files to the Downloads folder of the device, which needs no storage permission.
+ * Saves files to the Downloads folder of the device, which needs no storage permission.
  */
 public final class DownloadsFolder {
 
@@ -49,9 +50,37 @@ public final class DownloadsFolder {
     @Nullable
     public static String save(Context context, String directoryName, String fileName,
                               String mimeType, String content) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        try {
+            return saveStream(context, directoryName, fileName, mimeType,
+                    out -> out.write(content.getBytes(StandardCharsets.UTF_8)), null);
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "Could not save file", ex);
             return null;
         }
+    }
+
+    public interface Writer {
+        void write(OutputStream stream) throws Exception;
+    }
+
+    interface Pending {
+        OutputStream open() throws IOException;
+        int publish();
+        void delete();
+
+        default void discard() {
+            try {
+                delete();
+            } catch (RuntimeException ex) {
+                Logger.printDebug(() -> "Could not remove incomplete download", ex);
+            }
+        }
+    }
+
+    /** A failed or cancelled writer must never publish a partial download. */
+    public static String saveStream(Context context, String directoryName, String fileName, String mimeType,
+                                    Writer writer, @Nullable ExportGuard guard) throws Exception {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) throw new IOException("Downloads unavailable");
 
         ContentResolver resolver = context.getContentResolver();
         ContentValues values = new ContentValues();
@@ -61,42 +90,45 @@ public final class DownloadsFolder {
                 Environment.DIRECTORY_DOWNLOADS + "/" + directoryName);
         values.put(MediaStore.Downloads.IS_PENDING, 1);
 
-        Uri insertUri;
-        try {
-            insertUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-        } catch (Throwable ignored) {
-            return null;
-        }
-        if (insertUri == null) {
-            return null;
-        }
+        Uri insertUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+        if (insertUri == null) throw new IOException("Could not create download");
 
-        boolean written = false;
-        try (OutputStream out = resolver.openOutputStream(insertUri)) {
-            if (out == null) {
-                resolver.delete(insertUri, null, null);
-                return null;
+        writePending(new Pending() {
+            @Override
+            public OutputStream open() throws IOException {
+                return resolver.openOutputStream(insertUri);
             }
-            out.write(content.getBytes(StandardCharsets.UTF_8));
-            out.flush();
-            written = true;
-            return Environment.DIRECTORY_DOWNLOADS + "/" + directoryName + "/" + fileName;
-        } catch (Exception ex) {
-            Logger.printDebug(() -> "Could not save file", ex);
-            try {
-                resolver.delete(insertUri, null, null);
-            } catch (Throwable ignored) {
+
+            @Override
+            public int publish() {
+                values.clear();
+                values.put(MediaStore.Downloads.IS_PENDING, 0);
+                return resolver.update(insertUri, values, null, null);
             }
-            return null;
+
+            @Override
+            public void delete() {
+                resolver.delete(insertUri, null, null);
+            }
+        }, writer, guard);
+        return Environment.DIRECTORY_DOWNLOADS + "/" + directoryName + "/" + fileName;
+    }
+
+    static void writePending(Pending pending, Writer writer, @Nullable ExportGuard guard) throws Exception {
+        boolean handedOff = false;
+        try {
+            try (OutputStream out = pending.open()) {
+                if (out == null) throw new IOException("Could not open download");
+                writer.write(out);
+            }
+            // Closing the provider stream may block. Authorization during the last write is not sufficient.
+            if (guard != null) guard.check();
+            if (pending.publish() != 1) throw new IOException("Could not publish download");
+            // Recheck after the provider call and hand this exact URI to the still-cancellable job.
+            if (guard != null) guard.retain(pending::discard);
+            handedOff = true;
         } finally {
-            if (written) {
-                try {
-                    values.clear();
-                    values.put(MediaStore.Downloads.IS_PENDING, 0);
-                    resolver.update(insertUri, values, null, null);
-                } catch (Throwable ignored) {
-                }
-            }
+            if (!handedOff) pending.discard();
         }
     }
 }

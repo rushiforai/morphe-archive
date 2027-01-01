@@ -2,6 +2,7 @@ package me.toidicakhia.patches.shopee
 
 import app.morphe.patcher.patch.*
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
@@ -62,5 +63,30 @@ val shopeeDisableAnalyticsPatch = patch(
             ShopeeFirebaseAdPersonalizationFingerprint).forEach { fingerprint ->
             fingerprint.matchSingle().method.returnEarly()
         }
+
+        // Residual senders that bypass ShopeeTracker/EventLogger: the home
+        // UBT/ad tracker posting /__t__, the adstracking SDK posting /__t__,
+        // the SZ tracking kit (reportPB),
+        // the xlog/Patronus log uploader, and Facebook's deferred app link.
+        ShopeeHomeTrackingApiPostFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                invoke-static {}, Lio/reactivex/l;->empty()Lio/reactivex/l;
+                move-result-object v0
+                return-object v0
+            """.trimIndent(),
+        )
+        ShopeeHomeTrackerSendFingerprint.matchSingle().method.returnEarly()
+        ShopeeAdsTrackingSendFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                new-instance v0, Lcom/shopee/adstracking/b${"$"}a${"$"}b;
+                invoke-direct {v0, p1}, Lcom/shopee/adstracking/b${"$"}a${"$"}b;-><init>(Lcom/shopee/adstracking/models/AdsTrackingConfig;)V
+                return-object v0
+            """.trimIndent(),
+        )
+        ShopeeSztrackingReportFingerprint.matchSingle().method.returnEarly()
+        ShopeeLogUploaderInitFingerprint.matchSingle().method.returnEarly()
+        ShopeeFacebookDeferredAppLinkFingerprint.matchSingle().method.returnEarly()
     }
 }

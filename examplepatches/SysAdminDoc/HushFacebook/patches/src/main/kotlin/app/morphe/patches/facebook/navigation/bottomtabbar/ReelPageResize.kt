@@ -15,6 +15,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
+import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -35,6 +36,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 private const val REEL_ITEMS = "watch_items"
 private const val RESIZED = "hushfacebookReelsResized"
 private const val LIST = "Ljava/util/List;"
+private const val CONTEXT = "Landroid/content/Context;"
 
 private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference
 private fun Method.code() = implementation?.instructions?.toList().orEmpty()
@@ -260,6 +262,12 @@ private fun hookReelLayout(height: FieldReference, parent: FieldReference, warn:
             it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;", "I")
     } ?: return warn("no requestReelResize stub")
 
+    if (!fillSectionContext(context)) {
+        warn("no Android context read from $context, reels opened over a tab keep their height as a tablet turns")
+    }
+    if (!fillPlayerCheck()) {
+        warn("no check for Facebook's full-screen player, a reel's page can come out short once a tablet is turned back upright")
+    }
     val request = resizeRequest(height, scope, factory, queue)
     root.methods.add(request)
     root.directMethods.add(request)
@@ -306,6 +314,97 @@ private fun hookReelLayout(height: FieldReference, parent: FieldReference, warn:
             invoke-static { v0, v1 }, $TAB_BAR_SCROLL_AWAY->bindReelSection(Ljava/lang/Object;I)V
         """,
     )
+}
+
+internal const val SECTION_CONTEXT_STUB = "sectionContext"
+
+/**
+ * The one Android context [type] or a parent keeps, which is the screen a list is made for, when the
+ * extension can read it. The class's own getter answers the application's context instead (591:
+ * LX/01To;->A01).
+ */
+internal fun androidContextOf(type: String): FieldReference? {
+    val classes = generateSequence(classDefByOrNull(type)) { made -> made.superclass?.let { classDefByOrNull(it) } }.toList()
+    val field = classes.flatMap { it.instanceFields }.singleOrNull { it.type == CONTEXT } ?: return null
+    val readable = AccessFlags.PUBLIC.isSet(field.accessFlags) &&
+        classes.all { it.type !in listOf(type, field.definingClass) || AccessFlags.PUBLIC.isSet(it.accessFlags) }
+    return field.takeIf { readable }
+}
+
+/**
+ * Reels opened from the feed run in a screen of their own, with the same root section. The context
+ * tells its section from the Reels tab's. False, with nothing changed, when it can't be read.
+ */
+private fun fillSectionContext(type: String): Boolean {
+    val field = androidContextOf(type) ?: return false
+    val stub = mutableClassDefByOrNull(TAB_BAR_SCROLL_AWAY)?.methods?.singleOrNull {
+        it.name == SECTION_CONTEXT_STUB && it.returnType == CONTEXT && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;")
+    } ?: return false
+    stub.addInstructions(
+        0,
+        """
+            check-cast p0, $type
+            iget-object p0, p0, $field
+            return-object p0
+        """,
+    )
+    return true
+}
+
+internal const val PLAYER_SHOWS = "isFullScreenVideoPlayerVisible"
+internal const val PLAYER_STUB = "fullScreenPlayerShows"
+
+/**
+ * How Facebook asks a screen for its full-screen players, by the one name Redex leaves alone there:
+ * the static that finds the screen's holder from a context, and the holder's own question. Null
+ * unless there's exactly one of each that the extension can call.
+ */
+internal fun playerCheck(): Pair<MethodReference, MethodReference>? {
+    val asks = mutableSetOf<String>()
+    var ask: MethodReference? = null
+    classDefForEachReferencing(names = listOf(PLAYER_SHOWS)) { owner ->
+        owner.methods.flatMap { it.code() }.filter { it.opcode == Opcode.INVOKE_INTERFACE }.forEach { call ->
+            val ref = call.ref() as? MethodReference ?: return@forEach
+            if (ref.name == PLAYER_SHOWS && ref.returnType == "Z" && ref.parameterTypes.isEmpty() && asks.add(ref.definingClass)) ask = ref
+        }
+    }
+    val shows = ask?.takeIf { asks.size == 1 } ?: return null
+    if (classDefByOrNull(shows.definingClass)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } != true) return null
+    val finders = mutableListOf<MethodReference>()
+    classDefForEachReferencing(types = listOf(shows.definingClass)) { owner ->
+        if (!AccessFlags.PUBLIC.isSet(owner.accessFlags)) return@classDefForEachReferencing
+        owner.methods.filterTo(finders) {
+            AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+                it.returnType == shows.definingClass && it.parameterTypes.map(Any::toString) == listOf(CONTEXT)
+        }
+    }
+    return finders.singleOrNull()?.let { it to shows }
+}
+
+/**
+ * Turned on its side, a tablet gets Facebook's sideways player over the reel (591). The extension
+ * asks before it fits any row under it. False, with nothing changed, when it can't.
+ */
+private fun fillPlayerCheck(): Boolean {
+    val (finder, shows) = playerCheck() ?: return false
+    val stub = mutableClassDefByOrNull(TAB_BAR_SCROLL_AWAY)?.methods?.singleOrNull {
+        it.name == PLAYER_STUB && it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(Any::toString) == listOf(CONTEXT)
+    } ?: return false
+    stub.addInstructions(
+        0,
+        """
+            invoke-static { p0 }, $finder
+            move-result-object p0
+            if-eqz p0, :none
+            invoke-interface { p0 }, $shows
+            move-result p0
+            return p0
+        """,
+        ExternalLabel("none", stub.getInstruction(0)),
+    )
+    return true
 }
 
 /** Reject a stale scope and a duplicate size before allocating an event. */

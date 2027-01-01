@@ -8,9 +8,12 @@
 package app.mix.patches.trakt
 
 import app.mix.patches.trakt.shared.Constants.COMPATIBILITY_TRAKT
+import app.mix.patches.trakt.shared.Constants.isSupportedVersion
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
@@ -22,6 +25,12 @@ val unlockProPatch = patch(
     compatibleWith(COMPATIBILITY_TRAKT)
 
     execute {
+        val versionName = packageMetadata.versionName
+        val versionCode = packageMetadata.versionCode.toLong()
+        if (!isSupportedVersion(versionName, versionCode)) {
+            throw PatchException("Unsupported Trakt version: $versionName ($versionCode)")
+        }
+
         // Set the User members isVip, isVipEp, isVipOg as true
         val setTrueForVipInstruction = { match: Match.InstructionMatch, fingerprint: Fingerprint ->
             var instruction = match.getInstruction<TwoRegisterInstruction>()

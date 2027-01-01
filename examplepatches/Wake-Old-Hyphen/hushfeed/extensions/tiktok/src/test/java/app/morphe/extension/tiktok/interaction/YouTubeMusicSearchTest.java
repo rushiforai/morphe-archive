@@ -59,8 +59,11 @@ public class YouTubeMusicSearchTest {
 
     /** YouTube Music as the phone would carry it: one activity that takes its search links. */
     private static void installYouTubeMusic(Activity activity) {
-        ComponentName search = new ComponentName(YouTubeMusicSearch.PACKAGE,
-                YouTubeMusicSearch.PACKAGE + ".SearchActivity");
+        installYouTubeMusic(activity, YouTubeMusicSearch.PACKAGE);
+    }
+
+    private static void installYouTubeMusic(Activity activity, String packageName) {
+        ComponentName search = new ComponentName(packageName, packageName + ".SearchActivity");
         ShadowPackageManager packages = Shadows.shadowOf(activity.getPackageManager());
         packages.addActivityIfNotPresent(search);
         IntentFilter filter = new IntentFilter(Intent.ACTION_VIEW);
@@ -92,6 +95,49 @@ public class YouTubeMusicSearchTest {
             assertTrue(YouTubeMusicSearch.open(new Video(new Sound("Espresso", null)), activity));
             assertEquals("https://music.youtube.com/search?q=Espresso",
                     Shadows.shadowOf(activity).getNextStartedActivity().getDataString());
+        }
+    }
+
+    /** #865: Morphe's YouTube Music has its own package, and Google's still wins when both are in. */
+    @Test
+    public void morphesYouTubeMusicOpensWhenGooglesIsntInstalled() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            Utils.setContext(activity);
+            Shadows.shadowOf(activity.getApplication()).checkActivities(true);
+            installYouTubeMusic(activity, "app.morphe.android.apps.youtube.music");
+            ShadowToast.reset();
+
+            assertTrue(YouTubeMusicSearch.open(new Video(new Sound("Espresso", "Sabrina Carpenter")), activity));
+            Intent sent = Shadows.shadowOf(activity).getNextStartedActivity();
+            assertNotNull(sent);
+            assertEquals("app.morphe.android.apps.youtube.music", sent.getPackage());
+            assertEquals("https://music.youtube.com/search?q=Espresso%20Sabrina%20Carpenter", sent.getDataString());
+            assertNull(ShadowToast.getTextOfLatestToast());
+
+            installYouTubeMusic(activity);
+            assertTrue(YouTubeMusicSearch.open(new Video(new Sound("Espresso", null)), activity));
+            assertEquals(YouTubeMusicSearch.PACKAGE, Shadows.shadowOf(activity).getNextStartedActivity().getPackage());
+        }
+    }
+
+    /** #865: TikTok's own "Add to music app" looks for Google's app by name and nothing else. */
+    @Test
+    public void tikToksMusicAppCheckFindsMorphesYouTubeMusicWhenGooglesIsMissing() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            var packages = activity.getPackageManager();
+            String google = YouTubeMusicSearch.PACKAGE;
+            assertEquals("neither is installed", google, YouTubeMusicSearch.installedName(packages, google));
+
+            installYouTubeMusic(activity, YouTubeMusicSearch.MORPHE_PACKAGE);
+            assertEquals(YouTubeMusicSearch.MORPHE_PACKAGE, YouTubeMusicSearch.installedName(packages, google));
+            for (String other : new String[]{"com.spotify.music", activity.getPackageName(), "", null}) {
+                assertEquals(other, YouTubeMusicSearch.installedName(packages, other));
+            }
+
+            installYouTubeMusic(activity);
+            assertEquals("Google's still wins", google, YouTubeMusicSearch.installedName(packages, google));
         }
     }
 

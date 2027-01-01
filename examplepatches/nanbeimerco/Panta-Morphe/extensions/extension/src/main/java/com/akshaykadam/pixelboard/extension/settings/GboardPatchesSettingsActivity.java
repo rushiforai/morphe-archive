@@ -82,6 +82,7 @@ import android.widget.TextView;
 import android.widget.VideoView;
 import com.akshaykadam.pixelboard.extension.advancedvoice.GboardAdvancedVoiceSettings;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerSettings;
+import com.akshaykadam.pixelboard.extension.translate.GboardTranslateClipboardRuntime;
 import com.akshaykadam.pixelboard.extension.writingtools.GboardAiWritingToolsSettings;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -233,8 +234,9 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        boolean useLegacyThemeResources = !"18.8.3.1022711984-release-arm64-v8a"
-                .equals(targetPackageVersionName(getPackageName()));
+        String targetVersion = targetPackageVersionName(getPackageName());
+        boolean useLegacyThemeResources = !"18.8.3.1022711984-release-arm64-v8a".equals(targetVersion)
+                && !"18.8.4.1022711984-release-arm64-v8a".equals(targetVersion);
         setTheme(resolveActivityTheme(useLegacyThemeResources));
         try {
             int dynamicAttr = getResources().getIdentifier("dynamicColorThemeOverlay", "attr", getPackageName());
@@ -3183,6 +3185,18 @@ public final class GboardPatchesSettingsActivity extends Activity
                     }
                 }));
 
+        writingToolsRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                GboardSettingsText.get(context, R.string.gboard_patches_translate_clipboard_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_translate_clipboard_summary),
+                patchesPrefs != null,
+                GboardTranslateClipboardRuntime.isPreviewEnabled(patchesPrefs),
+                enabled -> {
+                    if (patchesPrefs != null) {
+                        patchesPrefs.edit().putBoolean(
+                                GboardTranslateClipboardRuntime.PREF_KEY_PREVIEW_ENABLED, enabled).apply();
+                    }
+                }));
+
         List<GboardPatchesSettingsContract.Row> ramblerRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
 
@@ -3231,6 +3245,19 @@ public final class GboardPatchesSettingsActivity extends Activity
                 keyBounceEnabled,
                 value -> {
                     if (GboardExpressiveLookSettings.writeKeyBounceEnabled(patchesPrefs, value)) {
+                        renderCurrentScreenSafely();
+                    }
+                }));
+
+        uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_invert_top_corners_title),
+                text(R.string.gboard_patches_invert_top_corners_summary),
+                expressiveLookEnabled && patchesPrefs != null,
+                patchesPrefs != null && patchesPrefs.getBoolean(
+                        GboardExpressiveLookSettings.PREF_KEY_INVERT_TOP_CORNERS, false),
+                value -> {
+                    if (patchesPrefs != null && patchesPrefs.edit().putBoolean(
+                            GboardExpressiveLookSettings.PREF_KEY_INVERT_TOP_CORNERS, value).commit()) {
                         renderCurrentScreenSafely();
                     }
                 }));

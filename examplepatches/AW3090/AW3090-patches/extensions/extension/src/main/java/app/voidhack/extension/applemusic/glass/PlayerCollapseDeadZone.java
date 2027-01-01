@@ -23,6 +23,8 @@ public final class PlayerCollapseDeadZone {
 
     static boolean protects(View page, View controls, int x, int y) {
         if (page == null) return false;
+        // Immersive and landscape players ask here before starting their own drag.
+        if (app.voidhack.extension.applemusic.effects.ReverbUi.blocksAt(page, x, y)) return true;
         Rect hit = new Rect();
         boolean sing = visibleBounds(page.findViewWithTag(SING_TAG), hit) && hit.contains(x, y);
         Configuration config = page.getResources().getConfiguration();

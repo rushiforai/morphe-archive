@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.40.2** (`main`) · **140 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.42.1** (`main`) · **131 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -85,6 +85,20 @@
 
 ---
 
+## PandaVPN (com.pandavpn.androidproxy)
+
+**Supported versions:** `10.3.1`
+
+| Patch | Details |
+|---|---|
+| **PandaVPN: AMOLED black resources** | Changes the home and dark-theme backgrounds to pure black. |
+| **PandaVPN: AMOLED dark mode** | Forces dark mode so the AMOLED color resources are used. |
+| **PandaVPN: VIP home layout** | Hides purchase prompts and collapses the promotional banner. |
+| **PandaVPN: VIP interface without promotions** | Keeps a VIP home screen and hides the free-trial capsule, crown and promotional banners. |
+| **PandaVPN: VIP/Premium (no VIP+/Premium+ nativo)** | VIP/Premium: sí. VIP+/Premium+: no hay autorización nativa; GAME/SVIP/IPLC solo usan un fallback híbrido VIP/FREE. Conserva la configuración nativa, reenvía el reward y omite los diálogos de expiración. |
+
+---
+
 ## TV Colombia Play (colombia.tv.plus)
 
 **Supported versions:** `1016`
@@ -156,29 +170,6 @@
 | **SponsorBlock** | Automatically skips sponsored segments, self-promotions, and optional intro/outro sections using SponsorBlock, configurable in PatchLab settings. |
 | **Spoof video streams** | Spoofs player streaming requests via ANDROID_VR / IOS / VISIONOS clients and disables SABR/Onesie enforcement so non-root playback works reliably without Play Integrity tokens. |
 | **Stability and startup fixes** | Fixes ContentProvider null-map startup crashes, prevents Litho layout-loop crashes (2026 Recap and animated Shorts), skips the launch splash animation, bypasses forced app updates, and fixes empty Elements video quality sheets. |
-
----
-
-## YouTube for Android TV (com.google.android.youtube.tv)
-
-**Supported versions:** `experimental 8.08.300` `experimental 8.05.300`
-
-| Patch | Details |
-|---|---|
-| **Allow install on phones and tablets** | [Experimental] Marks android.software.leanback as optional (required="false") in AndroidManifest.xml so YouTube for Android TV can also be installed on Android phones, tablets, DeX setups, and non-TV emulators. |
-| **Allow screenshots and screen recording** | [Experimental] Forces VideoSurfaceView secure mode off when enabled in PatchLab TV Settings so screenshots and screen recordings work on non-DRM streams. |
-| **Background playback** | [Experimental] Prevents Chrobalt from freezing WebContents and dispatching background blur/hidden events when switching apps or turning off the screen, keeping audio playback alive (toggleable in PatchLab TV Settings). |
-| **Change package name** | [Experimental] Installs patched YouTube for Android TV side-by-side under a distinct package name alongside the preinstalled system YouTube TV app, updating permissions, taskAffinity, and dedicated process names.<br><sub>Options: Package name</sub> |
-| **Disable analytics and telemetry** | [Experimental] Blocks Cobalt AdvertisingId collection, suppresses first-party crash annotations, strips the AD_ID permission, disables Cronet/HTTP telemetry metadata, and disables Primes Lifeboat and Phenotype background broadcast receivers. |
-| **Hide Shorts and promos** | [Experimental] Hides YouTube Premium upsell banners, mealbar promos, and survey dialogs, and adds a PatchLab TV settings toggle to hide Shorts shelves and the Shorts navigation entry. |
-| **Optimize performance and memory** | [Experimental] Tunes YouTube for Android TV (Chrobalt) with verified cobalt.ENABLE_FEATURES (QUIC, mmap font cache, deferred startup tasks, GPU shader &amp; V8 code cache, V8/decoder memory eviction, hidden media-control skipping) and adaptive Low-RAM vs Standard Java switches (32 MB / 64 MB HTTP cache). |
-| **PatchLab TV core &amp; settings** | [Experimental] Core runtime (v3), native Android TV D-Pad settings menu (press MENU, SETTINGS, INFO, Blue key, or long-press BACK), crash-guarded Chrobalt WebContents JS bridge (window.PatchLabTV), automatic low-RAM tuning, and debounced navigation lifecycle hooks required by PatchLab YouTube for Android TV patches. |
-| **Prevent GMS SecurityException crash** | [Experimental] Replaces the SecurityException rethrow in GmsClient's IGmsServiceBroker.getService call with a warning log and GMS's permanent INTERNAL_ERROR connection-failure path (avoiding 5-second DeadObjectException reconnect loops on low-RAM TVs; falls back to the disconnect callback if needed), so failed GMS package verification on re-signed APKs no longer crashes YouTube TV. |
-| **Remove ads** | [Experimental] Blocks YouTube for Android TV video preroll/midroll/postroll ads, ad breaks, sponsored mastheads, brand shelves, paid-content overlays, and upsells across JSON.parse, fetch/Response, XHR, and initial SSR data using a fast-path scanner with adaptive low-RAM polling and ad-mute restore. |
-| **Return YouTube Dislike** | [Experimental] Displays estimated dislike counts directly on YouTube for Android TV's Dislike button via Return YouTube Dislike (https://returnyoutubedislikeapi.com) with local caching and zero account telemetry. |
-| **Skip startup splash screen** | [Experimental] Skips Cobalt's startup splash screen WebContents, sets cobalt.ENABLE_SPLASH_SCREEN=false, and merges DisableSplashScreen into cobalt.ENABLE_FEATURES for faster YouTube for Android TV launch. |
-| **SponsorBlock** | [Experimental] Automatically skips sponsored segments, self-promotions, intros, outros, interaction reminders, previews, and off-topic music segments on YouTube for Android TV (plus optional DeArrow clean titles) via PatchLab's native CORS-free bridge with TV HUD notifications. |
-| **Video codec &amp; HDR override** | [Experimental] Hooks Chrobalt's HTMLMediaElementExtension.canPlayType to let you prefer VP9 (disable software AV1), prefer H.264/AVC, or disable HDR (SDR-only) directly from PatchLab TV Settings. |
 
 ---
 

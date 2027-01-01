@@ -1,4 +1,6 @@
 import json
+import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 import stat
 import tempfile
@@ -135,6 +137,33 @@ class HealthTests(unittest.TestCase):
                              ["adb", "install-multiple", "base.apk", "config.apk"])
             self.assertEqual(run.call_args_list[-1].args[0], ["adb", "uninstall", health.PACKAGE])
 
+    def test_all_selectable_patches_and_probe_markers_are_covered(self):
+        definitions = (health.ROOT / "patches/src/main/kotlin/com/rov3r/patches/vsco/"
+                       "DownloadPostsPatch.kt").read_text()
+        direct_names = re.findall(r'^    name = "([^"]+)"', definitions, re.M)
+        optional = re.findall(
+            r'val \w+Patch = preferencePatch\(\n    "([^"]+)",\n    "[^"]+",\n    "([^"]+)"',
+            definitions)
+        names = direct_names + [name for name, _ in optional]
+        keys = re.findall(r'featureMarker\("([^"]+)"\)', definitions)
+        keys += [key for _, key in optional]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(set(names), set(health.PATCHES))
+        self.assertEqual(set(keys), health.FEATURE_KEYS)
+        markers = ET.parse(health.ROOT / ".github/patch-health/probe/res/values/features.xml")
+        self.assertEqual({node.get("name") for node in markers.getroot()},
+                         {"rov3r_vsco_feature_" + key for key in keys})
+
+    def test_installed_feature_markers_only_reads_owned_bools(self):
+        sample = ("spec resource 0x7f010001 com.vsco.cam:bool/rov3r_vsco_feature_download_tools: flags=0x0\n"
+                  "resource 0x7f010001 com.vsco.cam:bool/rov3r_vsco_feature_download_tools: t=0x12\n"
+                  "resource 0x7f010002 com.vsco.cam:bool/rov3r_vsco_feature_hide_action_favorite: t=0x12\n"
+                  "resource 0x7f010003 com.vsco.cam:string/rov3r_vsco_feature_share_link_button: t=0x03\n")
+        with patch.object(health, "require", return_value=sample):
+            self.assertEqual(health.installed_feature_keys(Path("patched.apk")),
+                             {"download_tools", "hide_action_favorite"})
+
     def test_morphe_receives_archive_not_extracted_apk(self):
         with tempfile.TemporaryDirectory(dir=".") as directory:
             work = Path(directory)
@@ -142,7 +171,11 @@ class HealthTests(unittest.TestCase):
             with patch.object(health, "run", return_value=(1, "CLI setup failed")) as run:
                 self.assertEqual(health.patch_once(work, record, Path("bundle.mpp"), 1),
                                  ("blocked", None))
-                self.assertEqual(run.call_args.args[0][-1], str(work / "vsco-508.apks"))
+                args = run.call_args.args[0]
+                self.assertEqual(args[-1], str(work / "vsco-508.apks"))
+                self.assertEqual([args[i + 1] for i, arg in enumerate(args) if arg == "-e"],
+                                 list(health.PATCHES))
+                self.assertEqual(len(health.PATCHES), 18)
 
     def test_pin_validation(self):
         self.assertEqual(health.pin("AA:" * 31 + "AA", "test"), "aa" * 32)

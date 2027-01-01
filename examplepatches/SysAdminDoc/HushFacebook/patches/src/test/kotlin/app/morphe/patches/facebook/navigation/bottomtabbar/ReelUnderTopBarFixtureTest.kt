@@ -214,13 +214,20 @@ class ReelUnderTopBarFixtureTest {
                         it.parameterTypes.takeLast(2) == listOf("Ljava/util/List;", "Ljava/util/List;") }.definingClass
                 val callback = FixtureDex.classes(bundle, setOf(callbackType)).values.single()
                 val checks = FixtureDex.classes(bundle, setOf(callback.superclass!!)).values.single()
+                val sectionContext = FixtureDex.classes(bundle, setOf(children.parameterTypes.single().toString())).values.single()
+                val litho = FixtureDex.classes(bundle, setOf(sectionContext.superclass!!)).values.single()
+                val players = FixtureDex.methodsNamed(bundle, PLAYER_SHOWS)
+                    .single { AccessFlags.ABSTRACT.isSet(it.accessFlags) }.definingClass
                 PatchContexts.of(
-                    listOf(holder, owner, helperClass, extension, root, section, state, list, callback, checks).distinctBy { it.type },
+                    (listOf(holder, owner, helperClass, extension, root, section, state, list, callback, checks, sectionContext, litho) +
+                        FixtureDex.classes(bundle, setOf(players, "Lcom/facebook/katana/activity/FbMainTabActivity;")).values + FixtureDex.classesNaming(bundle, players))
+                        .distinctBy { it.type },
                 )
                 hookReelRow { why -> throw AssertionError("$name: $why") }
                 checkReelResize(name, field, list, mutableClassDefBy(list.type), mutableClassDefBy(callback.type),
                     checks, mutableClassDefBy(checks.type))
                 checkReelUpdate(name, field, root, children, state)
+                checkPlayerAsked(name, players)
                 val after = mutableClassDefBy(owner.type).methods.single { it.name == maker.name &&
                     it.parameterTypes.map(Any::toString) == maker.parameterTypes.map(Any::toString) }
                     .implementation!!.instructions.toList().toMutableList()
@@ -267,6 +274,23 @@ class ReelUnderTopBarFixtureTest {
     private fun Method.body() = implementation?.instructions?.toList().orEmpty()
     private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference
 
+    /** #531: a turned tablet's sideways player covers the reels, and the rows under it stay as they were. */
+    private fun checkPlayerAsked(name: String, players: String) {
+        val stub = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == PLAYER_STUB }.body()
+        assertEquals("$name: the stub asks the screen for its player",
+            listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.RETURN),
+            stub.take(6).opcodes())
+        val finder = stub[0].ref() as MethodReference
+        assertEquals("$name: found from a context", listOf("Landroid/content/Context;") to players,
+            finder.parameterTypes.map(Any::toString) to finder.returnType)
+        assertEquals("$players->$PLAYER_SHOWS()Z", stub[3].ref().toString())
+        // Positive control: the viewer's screen answers that question itself, and the main screen hands over who does.
+        assertTrue("$name: the reels viewer's screen asks its own player",
+            players in mutableClassDefBy("Lcom/facebook/chrome/FbChromeDelegatingActivity;").interfaces)
+        assertTrue("$name: the main screen has a player to ask",
+            mutableClassDefBy("Lcom/facebook/katana/activity/FbMainTabActivity;").methods.any { it.returnType == players })
+    }
+
     /** A turn can resize the list without another call to the maker. Request one local section update. */
     private fun checkReelUpdate(name: String, height: FieldReference, root: ClassDef, children: Method, state: ClassDef) {
         val patched = mutableClassDefBy(root.type)
@@ -291,6 +315,18 @@ class ReelUnderTopBarFixtureTest {
         assertTrue("$name: queue on Facebook's scoped context", request.any { it.ref().toString() == queue.toString() })
         assertTrue("$name: never mutate the displayed root", request.none { it.opcode == Opcode.IPUT })
         assertTrue("$name: respect Pause and phone layouts", request.any { it.ref().toString() == "$TAB_BAR_SCROLL_AWAY->refreshReels(II)Z" })
+
+        // #531: the viewer a reel in the feed opens has the same root, in a screen of its own.
+        val screen = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == SECTION_CONTEXT_STUB }.body()
+        assertEquals("$name: the stub reads the section's Android context",
+            listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), screen.take(3).opcodes())
+        assertEquals(children.parameterTypes.single().toString(), screen[0].ref().toString())
+        // Its getter unwraps that to the application's context, which belongs to no screen.
+        val held = screen[1].ref() as FieldReference
+        assertEquals("Landroid/content/Context;", held.type)
+        assertTrue("$name: ${held.name} is what the class was made with", mutableClassDefBy(held.definingClass).directMethods.any { made ->
+            made.name == "<init>" && made.body().any { it.opcode == Opcode.IPUT_OBJECT && it.ref().toString() == held.toString() }
+        })
 
         val next = mutableClassDefBy(state.type)
         val pending = next.instanceFields.single { field -> state.fields.none { it.name == field.name } }
@@ -380,6 +416,16 @@ class ReelUnderTopBarFixtureTest {
             it.name == REELS_LIST_ID_STUB && it.returnType == "I" && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty()
         }
         assertNotNull("the extension has no static int $REELS_LIST_ID_STUB() stub", idStub)
+        val contextStub = ExtensionDex.classDef(type).methods.singleOrNull {
+            it.name == SECTION_CONTEXT_STUB && it.returnType == "Landroid/content/Context;" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+        }
+        assertNotNull("the extension has no static Context $SECTION_CONTEXT_STUB(Object) stub", contextStub)
+        val playerStub = ExtensionDex.classDef(type).methods.singleOrNull {
+            it.name == PLAYER_STUB && it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
+        }
+        assertNotNull("the extension has no static boolean $PLAYER_STUB(Context) stub", playerStub)
     }
 
     @Test

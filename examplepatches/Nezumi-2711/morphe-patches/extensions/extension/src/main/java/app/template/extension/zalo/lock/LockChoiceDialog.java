@@ -8,6 +8,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.LinearLayout;
@@ -17,7 +18,7 @@ import android.widget.TextView;
 
 import app.template.extension.zalo.ui.ZaloUi;
 
-/** A small single-choice dialog in Zalo's look: a heading, an optional note and one radio row per choice. Picking a row closes it. */
+/** A small single-choice dialog in Zalo's look: a heading, an optional note and one radio row per choice, at most half the screen high. Picking a row closes it. */
 public final class LockChoiceDialog {
     private LockChoiceDialog() { }
 
@@ -54,7 +55,18 @@ public final class LockChoiceDialog {
 
         LinearLayout rows = new LinearLayout(context);
         rows.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll = new ScrollView(context);
+        int maxListHeight = context.getResources().getDisplayMetrics().heightPixels / 2;
+        ScrollView scroll = new ScrollView(context) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                int limit = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED ? maxListHeight
+                    : Math.min(maxListHeight, MeasureSpec.getSize(heightSpec));
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST));
+            }
+        };
+        // Shows that a long list goes on.
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(dp(context, 32));
         scroll.addView(rows);
         // The weight lets a long list shrink to the screen and scroll.
         box.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -99,6 +111,10 @@ public final class LockChoiceDialog {
         dialog.show();
         int width = Math.min(context.getResources().getDisplayMetrics().widthPixels - dp(context, 48), dp(context, 320));
         window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (selected >= 0 && selected < rows.getChildCount()) {
+            View row = rows.getChildAt(selected);
+            scroll.post(() -> scroll.scrollTo(0, row.getTop() - (scroll.getHeight() - row.getHeight()) / 2));
+        }
     }
 
     private static LinearLayout.LayoutParams matchWrap() {

@@ -13,14 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Disk cache of the last converted timeline models.
- *
- * The host timeline only constructs a fresh Success after its network fetch lands,
- * which leaves the Harpy surface empty on cold starts. Rendering the previous
- * session's models instantly (then replacing them on capture) matches the stock
- * app's cached-first behavior.
- */
+/** Disk cache of converted timeline models. */
 final class TweetCache {
 
     private static final String FILE_PREFIX = "harpy-timeline-cache-";

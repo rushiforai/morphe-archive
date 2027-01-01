@@ -1,3 +1,9 @@
+## [1.4.2](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.4.1...v1.4.2) (2026-12-31)
+
+### ✨ Improvements
+
+* **ui:** redesign Mod Settings as a full-screen native Yoosee settings page with custom blue pill switches and `@longhangoc` GitHub credits
+
 ## [1.4.1](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.4.0...v1.4.1) (2026-12-30)
 
 ### 🐛 Bug Fixes

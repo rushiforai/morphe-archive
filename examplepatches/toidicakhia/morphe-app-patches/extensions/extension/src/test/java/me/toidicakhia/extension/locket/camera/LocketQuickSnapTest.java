@@ -27,7 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,6 +37,9 @@ import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectionException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,7 +50,7 @@ class LocketQuickSnapTest {
 
     enum VideoPhase { NONE, STARTING }
 
-    enum Stage { PREPARED, UPLOADING, PUBLISHED, RETRY_WAIT, FAILED }
+    enum Stage { PREPARED, UPLOADING, MEDIA_UPLOADED, PUBLISHING, PUBLISHED, RETRY_WAIT, PAUSED_AUTH, REJECTED, OUTCOME_UNKNOWN, FAILED }
 
     static final class Draft {
         final UUID a = UUID.randomUUID();
@@ -203,11 +205,19 @@ class LocketQuickSnapTest {
 
     static final class QueuedUpload {
         final String a;
-        final Stage m;
+        Stage m;
+        final boolean H;
+        final int r;
 
         QueuedUpload(String a, Stage m) {
+            this(a, m, false, 0);
+        }
+
+        QueuedUpload(String a, Stage m, boolean maybePublished, int attempts) {
             this.a = a;
             this.m = m;
+            this.H = maybePublished;
+            this.r = attempts;
         }
     }
 
@@ -222,8 +232,7 @@ class LocketQuickSnapTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        Field cached = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cached.setAccessible(true);
+        ReflectField cached = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         cached.set(null, prefs);
         LocketSettings.markQuickSnapPatchApplied();
         LocketSettings.QUICK_SNAP.set(prefs, true);
@@ -239,8 +248,7 @@ class LocketQuickSnapTest {
     void tearDown() throws Exception {
         LocketQuickSnap.resetForTest();
         LocketSettings.unmarkApplied("quickSnap");
-        Field cached = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cached.setAccessible(true);
+        ReflectField cached = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         cached.set(null, null);
     }
 
@@ -331,7 +339,7 @@ class LocketQuickSnapTest {
             stock = new SendLambda(null, new SendAction(null), model, "me", "pending", LocketQuickSnap.SEND_KIND);
         });
         Object other = new Object[] {null, "action"};
-        assertGivesUp("exception java.lang.NoSuchFieldException", () -> {
+        assertGivesUp("exception me.toidicakhia.extension.shared.reflect.ReflectionException", () -> {
             LocketQuickSnap.captureDraftReporter(page, null, null, LocketQuickSnap.DRAFT_REPORT_KIND);
             LocketQuickSnap.captureSendReactor(other, null, null, null, null, null, LocketQuickSnap.SEND_KIND);
         });
@@ -408,5 +416,73 @@ class LocketQuickSnapTest {
         assertEquals(Boolean.FALSE, LocketUploadStage.outcome("REJECTED"));
         assertNull(LocketUploadStage.outcome("PUBLISHING"));
         assertNull(LocketUploadStage.outcome("RETRY_WAIT"));
+    }
+
+    @Test
+    void logsEveryUploadStageSoStalledUploadsShowWhereTheyStopped() {
+        String draftId = "dcebb1ef-3b58-46d5-8b0d-e5efdd9c1afa";
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.UPLOADING));
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.MEDIA_UPLOADED));
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.PUBLISHING));
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.PAUSED_AUTH));
+
+        String text = log();
+        assertTrue(text.contains("Upload dcebb1ef -> UPLOADING"), text);
+        assertTrue(text.contains("Upload dcebb1ef UPLOADING -> MEDIA_UPLOADED"), text);
+        assertTrue(text.contains("Upload dcebb1ef MEDIA_UPLOADED -> PUBLISHING"), text);
+        assertTrue(text.contains("Upload dcebb1ef PUBLISHING -> PAUSED_AUTH"), text);
+        assertTrue(text.contains("Upload dcebb1ef failed at PAUSED_AUTH"), text);
+    }
+
+    @Test
+    void pausesRetryWaitUploadsAfterTheAutomaticAttemptBudget() {
+        assertSame(Stage.RETRY_WAIT, LocketUploadStage.limitRetries(Stage.RETRY_WAIT,
+                LocketUploadStage.MAX_AUTO_ATTEMPTS - 1));
+        assertSame(Stage.PAUSED_AUTH, LocketUploadStage.limitRetries(Stage.RETRY_WAIT,
+                LocketUploadStage.MAX_AUTO_ATTEMPTS));
+        assertSame(Stage.PAUSED_AUTH, LocketUploadStage.limitRetriesFromConstructor(
+                Stage.RETRY_WAIT, Stage.UPLOADING, null, null, null,
+                LocketUploadStage.MAX_AUTO_ATTEMPTS));
+        assertSame(Stage.UPLOADING, LocketUploadStage.limitRetries(Stage.UPLOADING, 99));
+        assertSame(Stage.PUBLISHED, LocketUploadStage.limitRetries(Stage.PUBLISHED, 99));
+        assertSame(Stage.RETRY_WAIT, LocketUploadStage.limitRetries(Stage.OUTCOME_UNKNOWN, 1));
+        assertSame(Stage.PAUSED_AUTH, LocketUploadStage.limitRetries(
+                Stage.OUTCOME_UNKNOWN, LocketUploadStage.MAX_AUTO_ATTEMPTS));
+    }
+
+    @Test
+    void recoveryNormalizesLegacyOutcomeUnknownUploads() {
+        String draftId = "6c7d8e9f-0011-4222-8333-444455556666";
+        QueuedUpload legacy = new QueuedUpload(draftId, Stage.OUTCOME_UNKNOWN, false, 2);
+        assertSame(legacy, LocketUploadStage.normalizeRecoveredUpload(legacy));
+        assertSame(Stage.RETRY_WAIT, legacy.m);
+        QueuedUpload exhausted = new QueuedUpload(draftId, Stage.OUTCOME_UNKNOWN, false,
+                LocketUploadStage.MAX_AUTO_ATTEMPTS);
+        LocketUploadStage.normalizeRecoveredUpload(exhausted);
+        assertSame(Stage.PAUSED_AUTH, exhausted.m);
+    }
+
+    @Test
+    void startupRecoveryPausesExhaustedUploadsButKeepsMaybePublishedBehaviour() {
+        String draftId = "5b6c7d8e-9f00-4111-8222-333344445555";
+        assertFalse(LocketUploadStage.shouldPauseRecovery(
+                new QueuedUpload(draftId, Stage.UPLOADING, false, LocketUploadStage.MAX_AUTO_ATTEMPTS - 1)));
+        assertTrue(LocketUploadStage.shouldPauseRecovery(
+                new QueuedUpload(draftId, Stage.UPLOADING, false, LocketUploadStage.MAX_AUTO_ATTEMPTS)));
+        assertTrue(LocketUploadStage.shouldPauseRecovery(
+                new QueuedUpload(draftId, Stage.RETRY_WAIT, true, 1)));
+    }
+
+    @Test
+    void logsPublishedUploadsAndIgnoresRepeatedStages() {
+        String draftId = "881e425a-750b-4e11-ae13-b5f2a2785e14";
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.UPLOADING));
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.UPLOADING));
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.PUBLISHED));
+
+        String text = log();
+        assertTrue(text.contains("Upload 881e425a -> UPLOADING"), text);
+        assertTrue(text.contains("Upload 881e425a UPLOADING -> PUBLISHED"), text);
+        assertFalse(text.contains("Upload 881e425a failed"), text);
     }
 }

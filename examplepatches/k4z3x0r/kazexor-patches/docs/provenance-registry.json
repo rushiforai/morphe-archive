@@ -18459,7 +18459,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt",
-        "line": 451,
+        "line": 450,
         "commit": "8353fbf8b11d2c48bb12565ba778dedefe46a207",
         "anchor": "name = \"Maps Custom App Name & Vector Adaptive Icon Studio\",",
         "originalLine": 451
@@ -18467,7 +18467,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt",
-          "line": 463,
+          "line": 462,
           "commit": "8353fbf8b11d2c48bb12565ba778dedefe46a207",
           "anchor": "ensureMapsLifecycleHooked()",
           "originalLine": 463
@@ -18482,7 +18482,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt",
-        "line": 274,
+        "line": 273,
         "commit": "8353fbf8b11d2c48bb12565ba778dedefe46a207",
         "anchor": "name = \"Maps GmsCore / MicroG-RE Compatibility Bridge\",",
         "originalLine": 274
@@ -18490,7 +18490,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt",
-          "line": 285,
+          "line": 284,
           "commit": "8353fbf8b11d2c48bb12565ba778dedefe46a207",
           "anchor": "ensureMapsLifecycleHooked()",
           "originalLine": 285
@@ -18505,7 +18505,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt",
-        "line": 579,
+        "line": 578,
         "commit": "8353fbf8b11d2c48bb12565ba778dedefe46a207",
         "anchor": "name = \"Maps HTTPS Proxy & User CA Certificate Trust\",",
         "originalLine": 579
@@ -18513,7 +18513,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt",
-          "line": 589,
+          "line": 588,
           "commit": "8353fbf8b11d2c48bb12565ba778dedefe46a207",
           "anchor": "ensureMapsLifecycleHooked()",
           "originalLine": 589
@@ -18551,7 +18551,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt",
-        "line": 554,
+        "line": 553,
         "commit": "8353fbf8b11d2c48bb12565ba778dedefe46a207",
         "anchor": "name = \"Maps Play Store Auto-Update Version Lock\",",
         "originalLine": 554
@@ -18559,7 +18559,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt",
-          "line": 565,
+          "line": 564,
           "commit": "8353fbf8b11d2c48bb12565ba778dedefe46a207",
           "anchor": "ensureMapsLifecycleHooked()",
           "originalLine": 565

@@ -30,10 +30,53 @@ final class LocketChatTranscript {
         }
     }
 
-    record Reaction(String senderId, String emoji, Instant sentAt) {}
+    static final class Reaction {
+        final String senderId;
+        final String emoji;
+        final Instant sentAt;
 
-    record Message(String id, String senderId, Instant sentAt, String text, String kind,
-                   String momentId, String caption, List<Reaction> reactions) {}
+        Reaction(String senderId, String emoji, Instant sentAt) {
+            this.senderId = senderId;
+            this.emoji = emoji;
+            this.sentAt = sentAt;
+        }
+
+        String senderId() { return senderId; }
+        String emoji() { return emoji; }
+        Instant sentAt() { return sentAt; }
+    }
+
+    static final class Message {
+        final String id;
+        final String senderId;
+        final Instant sentAt;
+        final String text;
+        final String kind;
+        final String momentId;
+        final String caption;
+        final List<Reaction> reactions;
+
+        Message(String id, String senderId, Instant sentAt, String text, String kind,
+                String momentId, String caption, List<Reaction> reactions) {
+            this.id = id;
+            this.senderId = senderId;
+            this.sentAt = sentAt;
+            this.text = text;
+            this.kind = kind;
+            this.momentId = momentId;
+            this.caption = caption;
+            this.reactions = reactions;
+        }
+
+        String id() { return id; }
+        String senderId() { return senderId; }
+        Instant sentAt() { return sentAt; }
+        String text() { return text; }
+        String kind() { return kind; }
+        String momentId() { return momentId; }
+        String caption() { return caption; }
+        List<Reaction> reactions() { return reactions; }
+    }
 
     final String conversationId;
     final String type;

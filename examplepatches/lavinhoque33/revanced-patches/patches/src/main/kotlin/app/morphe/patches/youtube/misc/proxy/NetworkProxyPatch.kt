@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.misc.proxy
@@ -27,7 +28,6 @@ import app.morphe.util.Utils.printWarn
 val networkProxyPatch = bytecodePatch(
     NETWORK_PROXY.title,
     NETWORK_PROXY.summary,
-    default = false
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE)
 

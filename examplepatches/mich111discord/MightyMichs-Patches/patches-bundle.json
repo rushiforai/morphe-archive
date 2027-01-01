@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-27T13:03:55",
-  "description": "## [1.25.1](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.25.0...v1.25.1) (2026-12-27)\n\n### 🐛 Bug Fixes\n\n* **knowunity:** Bypass Play installer / force-update gate ([#96](https://github.com/mich111discord/MightyMichs-Patches/issues/96)) ([ee4d887](https://github.com/mich111discord/MightyMichs-Patches/commit/ee4d8877f0125a7f285ed18a54bac18904940db1))",
-  "download_url": "https://github.com/mich111discord/MightyMichs-Patches/releases/download/v1.25.1/patches-1.25.1.mpp",
+  "created_at": "2027-01-01T00:48:35",
+  "description": "## [1.25.2](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.25.1...v1.25.2) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* **whatsapp:** expand Bypass software expired + add Fix registration OTP ([#118](https://github.com/mich111discord/MightyMichs-Patches/issues/118)) ([e432a48](https://github.com/mich111discord/MightyMichs-Patches/commit/e432a48fadee5d39f59a9a336c5de9a674452e29)), closes [#79](https://github.com/mich111discord/MightyMichs-Patches/issues/79) [#74](https://github.com/mich111discord/MightyMichs-Patches/issues/74)\n* **whatsapp:** strengthen software-expired + Fix registration/OTP ([#118](https://github.com/mich111discord/MightyMichs-Patches/issues/118)) ([b1fc0e8](https://github.com/mich111discord/MightyMichs-Patches/commit/b1fc0e8ed37b7469910db0131f11dc52322b82fa)), closes [#79](https://github.com/mich111discord/MightyMichs-Patches/issues/79) [#74](https://github.com/mich111discord/MightyMichs-Patches/issues/74)",
+  "download_url": "https://github.com/mich111discord/MightyMichs-Patches/releases/download/v1.25.2/patches-1.25.2.mpp",
   "signature_download_url": "",
-  "version": "1.25.1"
+  "version": "1.25.2"
 }

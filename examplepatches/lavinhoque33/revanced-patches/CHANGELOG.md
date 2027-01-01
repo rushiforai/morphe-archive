@@ -2,6 +2,15 @@
 
 ### Features
 
+* **YouTube and YouTube Music – Default patches:** Include Settings assistant and Network proxy on supported
+  versions. YouTube Music also includes Custom font. No model, proxy or font file is selected for you.
+* **YouTube – Player buttons:** Drag enabled overlay buttons between rows and set separate top-row limits
+  for portrait and landscape. Find the YouTube Music and Previous & Next switches with the other hide controls.
+* **YouTube – Custom video shape:** Preview the picture in portrait and landscape as you select a shape or
+  adjust the width and height.
+* **YouTube – Transcript tools:** Save the available transcripts from a playlist as a ZIP of numbered TXT,
+  SRT or WebVTT files. Start from the player menu or the transcript’s Save dialog.
+
 * **YouTube – Player buttons:** Optionally add backgrounds to the top buttons. Adjust their opacity with
   **Other overlay background opacity**.
 * **YouTube – Playback speed:** Show the current speed in bold without the trailing “x” on the overlay button.

@@ -6,7 +6,6 @@ import app.hagiahaya.patches.slack.settings.addPatchedFeature
 import app.hagiahaya.patches.slack.settings.settingsPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addFreeRegisters
 import app.morphe.patcher.util.findFreeRegister
@@ -76,7 +75,7 @@ val standardMarkdownPatch = patch(
         // p0 (this), p1 (text), p2 (cursor) and p3 (text view) are passed on.
         MarkdownTagResultFingerprint.method.apply {
             val register = findFreeRegister(0)
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static/range { p0 .. p3 }, $EXTENSION_CLASS->tagResult(Lslack/services/autotag/inline/MarkdownAutoInlineTagProvider;Landroid/text/Editable;ILslack/services/slacktextview/SlackTextView${'$'}autoInlineTagView${'$'}1;)I

@@ -8,10 +8,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewParent;
 
-/**
- * Self-drawn slider replacing stock MD2 SeekBar for both continuous playback scrubbing
- * and discrete stepped settings (e.g. font size scale).
- */
+/** Custom slider for continuous and stepped values. */
 final class HarpySlider extends View {
 
     interface OnChangeListener {

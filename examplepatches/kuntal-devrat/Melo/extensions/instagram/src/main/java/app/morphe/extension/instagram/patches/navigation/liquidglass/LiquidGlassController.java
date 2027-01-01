@@ -171,19 +171,32 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         if (window != null && !preview) TouchRouter.install(window, lens);
 
         if (!preview) REAL.add(this);
-        bar.getViewTreeObserver().addOnPreDrawListener(this);
+        if (bar.isAttachedToWindow()) registerPreDrawListener(bar);
         bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
-                v.getViewTreeObserver().addOnPreDrawListener(LiquidGlassController.this);
+                registerPreDrawListener(v);
             }
 
             @Override
             public void onViewDetachedFromWindow(View v) {
-                v.getViewTreeObserver().removeOnPreDrawListener(LiquidGlassController.this);
+                unregisterPreDrawListener(v);
             }
         });
         enforce();
+    }
+
+    private void registerPreDrawListener(View v) {
+        ViewTreeObserver vto = v.getViewTreeObserver();
+        if (!vto.isAlive()) return;
+        vto.removeOnPreDrawListener(this);
+        vto.addOnPreDrawListener(this);
+    }
+
+    private void unregisterPreDrawListener(View v) {
+        ViewTreeObserver vto = v.getViewTreeObserver();
+        if (!vto.isAlive()) return;
+        vto.removeOnPreDrawListener(this);
     }
 
     /** Layout params matching the bar's position, taller by {@code extraTop} (the lens centers itself). */
@@ -448,7 +461,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 if (relaidOut && relaidStreak <= MAX_RELAID_STREAK) forceFrames(WAKE_FRAMES);
             }
         } catch (Throwable t) {
-            bar.getViewTreeObserver().removeOnPreDrawListener(this);
+            unregisterPreDrawListener(bar);
             android.util.Log.e(LiquidGlassNavBar.TAG, "Disabling liquid glass", t);
         }
         // A frame drawn now would still show the old layout: the reel's video blanks and the

@@ -79,6 +79,22 @@ public final class RamblerFlagRuntime {
     public static final String PRESERVE_REWRITTEN_TEXT_ON_REVERT_FLAG =
             "rambler_preserve_rewritten_text_on_revert";
 
+    // Unlimited undo history & proactive undo
+    public static final String UNDO_PROACTIVE_POST_CORRECTION_FLAG =
+            "undo_proactive_post_correction";
+    public static final String UNDO_PROACTIVE_AUTO_CORRECTION_COOPERATIVE_FLAG =
+            "undo_proactive_auto_correction_cooperative";
+    public static final String UNDO_ENABLE_CHUNK_FUSION_FLAG = "undo_enable_chunk_fusion";
+    public static final String NGA_ENABLE_UNDO_DELETE_FLAG = "nga_enable_undo_delete";
+    public static final String UNDO_STOP_DEFERRED_RANGE_NOTIFICATION_FLAG =
+            "undo_stop_deferred_range_notification";
+    public static final String UNDO_STOP_PK_HANDLING_FLAG = "undo_stop_pk_handling";
+    public static final String UNDO_PROMOTION_BANNER_THRESHOLD_FLAG =
+            "undo_promotion_banner_threshold";
+    public static final String UNDO_MAX_CHUNK_FLAG = "undo_max_chunk";
+    public static final String UNDO_TRUNCATE_SUFFIX_LEN_FLAG = "undo_truncate_suffix_len";
+    public static final String UNDO_SUPPRESS_APP_PATTERN_FLAG = "undo_suppress_app_pattern";
+
     // App context
     public static final String APP_CONTEXT_FLAG = "agentic_dictation_enable_app_info_context";
 
@@ -425,6 +441,22 @@ public final class RamblerFlagRuntime {
             return override.booleanValue();
         }
         return RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(resolveContext());
+    }
+
+    public static boolean isUnlimitedUndoEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_UNLIMITED_UNDO) {
+            return false;
+        }
+        return RamblerEnhancementsSettings.readUnlimitedUndoEnabled(resolveContext());
+    }
+
+    public static boolean isProactiveUndoEnabled() {
+        return hasUndoFeature()
+                && RamblerEnhancementsSettings.readProactiveUndoEnabled(resolveContext());
+    }
+
+    private static boolean hasUndoFeature() {
+        return RamblerDynamicConfig.FEATURE_UNLIMITED_UNDO;
     }
 
     public static boolean isStrictBiasingGuardEnabled() {
@@ -821,6 +853,61 @@ public final class RamblerFlagRuntime {
                     return Long.valueOf(Long.MAX_VALUE);
                 }
                 return rawValue;
+
+            case UNDO_PROACTIVE_POST_CORRECTION_FLAG:
+            case UNDO_PROACTIVE_AUTO_CORRECTION_COOPERATIVE_FLAG:
+            case UNDO_ENABLE_CHUNK_FUSION_FLAG:
+            case NGA_ENABLE_UNDO_DELETE_FLAG:
+                if (!hasUndoFeature()) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                return isProactiveUndoEnabled() ? enableBoolean(rawValue) : rawValue;
+
+            case UNDO_STOP_DEFERRED_RANGE_NOTIFICATION_FLAG:
+            case UNDO_STOP_PK_HANDLING_FLAG:
+                if (!hasUndoFeature()) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                return isProactiveUndoEnabled() && rawValue instanceof Boolean
+                        ? Boolean.FALSE
+                        : rawValue;
+
+            case UNDO_PROMOTION_BANNER_THRESHOLD_FLAG:
+                if (!hasUndoFeature()) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                return isProactiveUndoEnabled() && rawValue instanceof Long
+                        ? Long.valueOf(1L)
+                        : rawValue;
+
+            case UNDO_MAX_CHUNK_FLAG:
+                if (!hasUndoFeature()) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                return (isUnlimitedUndoEnabled() || isProactiveUndoEnabled())
+                                && rawValue instanceof Long
+                        ? Long.valueOf(1_000_000L)
+                        : rawValue;
+
+            case UNDO_TRUNCATE_SUFFIX_LEN_FLAG:
+                if (!hasUndoFeature()) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                return isProactiveUndoEnabled() && rawValue instanceof Long
+                        ? Long.valueOf(64L)
+                        : rawValue;
+
+            case UNDO_SUPPRESS_APP_PATTERN_FLAG:
+                if (!hasUndoFeature()) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                return isProactiveUndoEnabled() && rawValue instanceof String ? "" : rawValue;
 
             default:
                 if (!RamblerBaseFeatures.isBaseFlag(flagName)) {

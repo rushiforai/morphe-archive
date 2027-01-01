@@ -1,3 +1,41 @@
+## [2.2.0-dev.4](https://github.com/Nezumi-2711/morphe-patches/compare/v2.2.0-dev.3...v2.2.0-dev.4) (2027-01-01)
+
+### ✨ New Features
+
+* **Zalo:** add a floating glass chat composer ([cd108ca](https://github.com/Nezumi-2711/morphe-patches/commit/cd108ca11535fe8930799b6164c9a4f4de42dbc1))
+* **Zalo:** collapse the composer buttons behind an arrow ([5015b3d](https://github.com/Nezumi-2711/morphe-patches/commit/5015b3d8e2e40f810cebe8497021efcc6add8f84)), closes [#150](https://github.com/Nezumi-2711/morphe-patches/issues/150)
+* **Zalo:** give the pinned message bar the floating header's glass ([5f9c15f](https://github.com/Nezumi-2711/morphe-patches/commit/5f9c15f371dfc4d49f71a58a8f1fbf77b1ef630e))
+* **Zalo:** group the rows of Nezumi's Settings under headings ([4845b2d](https://github.com/Nezumi-2711/morphe-patches/commit/4845b2d2c01df826378a2054a7a6d28afa4322e1))
+
+### 🔧 Improvements
+
+* **Zalo:** show the caller's name for missed calls in Live Updates ([0981a1b](https://github.com/Nezumi-2711/morphe-patches/commit/0981a1b90ba4b15dee9429261781106741d097c8)), closes [#136](https://github.com/Nezumi-2711/morphe-patches/issues/136)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** faint hint text and glass edges in chats ([5eb9ad4](https://github.com/Nezumi-2711/morphe-patches/commit/5eb9ad42bc362649cb76e91f7f9704073bba3665))
+* **Zalo:** keep the sticky date off the floating header and pinned bar ([4a70644](https://github.com/Nezumi-2711/morphe-patches/commit/4a70644f28f00dceddfe559c957d740822e95b30))
+* **Zalo:** zStyle came back on the Me tab after a theme change ([561f331](https://github.com/Nezumi-2711/morphe-patches/commit/561f331ceac21599bf855015f9dc1a320cfc0052))
+
+## [2.2.0-dev.3](https://github.com/Nezumi-2711/morphe-patches/compare/v2.2.0-dev.2...v2.2.0-dev.3) (2026-12-31)
+
+### ✨ New Features
+
+* **Zalo:** add an option to never collapse chat header buttons ([28d3ae3](https://github.com/Nezumi-2711/morphe-patches/commit/28d3ae30f8e6bf210a5417a930663b9f98dec339)), closes [#138](https://github.com/Nezumi-2711/morphe-patches/issues/138)
+* **Zalo:** choose the default reaction for all chats again ([a0ebf7e](https://github.com/Nezumi-2711/morphe-patches/commit/a0ebf7ef28dc0e07223b81ba0b052a251cb1521c)), closes [#119](https://github.com/Nezumi-2711/morphe-patches/issues/119)
+* **Zalo:** choose the translation language of each chat ([f63b392](https://github.com/Nezumi-2711/morphe-patches/commit/f63b3926269e61b6382d8bde0fbb8294590fbbe1)), closes [#135](https://github.com/Nezumi-2711/morphe-patches/issues/135)
+* **Zalo:** hide music suggestions on the profile page with zStyle ([ca135c1](https://github.com/Nezumi-2711/morphe-patches/commit/ca135c1ad2a8ef0800cab4fa5906826dce0beee6)), closes [#141](https://github.com/Nezumi-2711/morphe-patches/issues/141)
+* **Zalo:** react with a short text, and send a reaction several times ([c9b4e48](https://github.com/Nezumi-2711/morphe-patches/commit/c9b4e484613c779368cd5839936cba2be9f71486)), closes [#132](https://github.com/Nezumi-2711/morphe-patches/issues/132)
+* **Zalo:** show calls and missed calls in Live Updates ([19ccbf7](https://github.com/Nezumi-2711/morphe-patches/commit/19ccbf7b2fe1246ec6f0f786db4dcf2bd4814a41)), closes [#136](https://github.com/Nezumi-2711/morphe-patches/issues/136)
+* **Zalo:** show the language of a chat's auto-translation ([293e379](https://github.com/Nezumi-2711/morphe-patches/commit/293e3793ab20c82c14e90c4fe3d3b64e8cd10fae)), closes [#135](https://github.com/Nezumi-2711/morphe-patches/issues/135)
+* **Zalo:** zoom and swipe through photos kept on S3 ([bcbb89e](https://github.com/Nezumi-2711/morphe-patches/commit/bcbb89e9e78bcfff0271ed3dbc33b2d3f474e622)), closes [#133](https://github.com/Nezumi-2711/morphe-patches/issues/133)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** long choice lists filled the whole screen ([2dacbe2](https://github.com/Nezumi-2711/morphe-patches/commit/2dacbe2880f500291e66bb9f24899ca3a338fba3)), closes [#135](https://github.com/Nezumi-2711/morphe-patches/issues/135)
+* **Zalo:** open and save JPEG XL photos kept on S3 ([b1e0591](https://github.com/Nezumi-2711/morphe-patches/commit/b1e0591cda9fe4a3b2c27bb90ff1c3ef7dcdf072)), closes [#133](https://github.com/Nezumi-2711/morphe-patches/issues/133)
+* **Zalo:** zStyle icon and gap stayed on the Me tab ([ace7868](https://github.com/Nezumi-2711/morphe-patches/commit/ace7868ada7f61fe5b8a0427b47a396dac6de5fd)), closes [#141](https://github.com/Nezumi-2711/morphe-patches/issues/141)
+
 ## [2.2.0-dev.2](https://github.com/Nezumi-2711/morphe-patches/compare/v2.2.0-dev.1...v2.2.0-dev.2) (2026-12-30)
 
 ### ✨ New Features

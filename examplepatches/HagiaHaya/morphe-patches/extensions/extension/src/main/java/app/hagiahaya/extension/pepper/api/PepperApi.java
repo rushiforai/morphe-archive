@@ -118,7 +118,7 @@ public final class PepperApi {
                 : clientInterface.patch_newRequest(restApiUrl + pathAndQuery, JSON_FORMAT_HEADER, jsonFormat);
         final Object response = clientInterface.patch_execute(request);
         try {
-            final PepperApiInterface responseInterface = (PepperApiInterface) response;
+            final PepperResponseInterface responseInterface = (PepperResponseInterface) response;
             final int code = responseInterface.patch_getResponseCode();
             final String body = responseInterface.patch_getResponseBody();
             if (code < HTTP_OK_RANGE_START || code >= HTTP_OK_RANGE_END) {

@@ -1,8 +1,8 @@
 // Hides the button at the bottom of a story's page that asks Crack to open a Kuji for the story.
 //
-// In Crack, KujiStoryButton (module 5799) draws a story's Kuji button and the bubble above it. With a
+// In Crack, KujiStoryButton (module 5801) draws a story's Kuji button and the bubble above it. With a
 // `kujiId` the button opens the story's Kuji, and without one it asks for a Kuji. While the banner of
-// a new user's free day shows, the page (StoryInfoTabs, module 7557) draws the bubble itself, with
+// a new user's free day shows, the page (StoryInfoTabs, module 7588) draws the bubble itself, with
 // KujiStoryTooltip of the same module. The feature takes away only what asks for a Kuji.
 import { h } from '../../lib/react.ts';
 import type { Component } from '../../lib/react.ts';

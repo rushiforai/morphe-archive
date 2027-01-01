@@ -18,7 +18,7 @@
 //
 // updateBundle downloads nothing but the pinned bundle, in case anything calls it directly.
 //
-// It also stops the forced update from Google Play. MinVersionControlProvider (module 11254) wraps the
+// It also stops the forced update from Google Play. MinVersionControlProvider (module 11314) wraps the
 // app, watches the minimum version in Crack's Firestore, and covers everything with a screen that only
 // opens the store when the app is older. Its module's export checkStoreForceUpdateRequired has
 // HotUpdaterProvider skip a forced hot update, which the pinned bundle is, while that screen is due.

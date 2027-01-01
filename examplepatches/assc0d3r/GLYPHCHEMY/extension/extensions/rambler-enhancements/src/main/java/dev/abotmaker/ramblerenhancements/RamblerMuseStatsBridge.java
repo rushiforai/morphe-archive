@@ -161,11 +161,25 @@ public final class RamblerMuseStatsBridge {
         return builder.toString();
     }
 
-    /** Encodes a single MuseWord protobuf message containing field 1 (string spelling). */
+    private static final byte[] USER_ADDED_SOURCE_UTF8 =
+            "USER_ADDED".getBytes(StandardCharsets.UTF_8);
+
+    /**
+     * Encodes a single MuseWord protobuf message containing field 1 (string spelling) and field 4
+     * ({@code "USER_ADDED"} source tag, recognized by Gboard's Voice corrections UI and
+     * {@code PunctuationCaseP13nSkill} on both 18.5.4 and 18.8+).
+     */
     static byte[] encodeWordProto(String word) {
         byte[] utf8 = word.getBytes(StandardCharsets.UTF_8);
-        ByteArrayOutputStream out = new ByteArrayOutputStream(utf8.length + 6);
-        out.write(0x0A); // field 1, wire type 2 (length-delimited)
+        ByteArrayOutputStream out = new ByteArrayOutputStream(
+                utf8.length + USER_ADDED_SOURCE_UTF8.length + 10);
+        writeProtoStringField(out, 0x0A, utf8); // field 1, wire type 2 (spelling)
+        writeProtoStringField(out, 0x22, USER_ADDED_SOURCE_UTF8); // field 4, wire type 2 (source)
+        return out.toByteArray();
+    }
+
+    private static void writeProtoStringField(ByteArrayOutputStream out, int tag, byte[] utf8) {
+        out.write(tag);
         int length = utf8.length;
         while ((length & ~0x7F) != 0) {
             out.write((length & 0x7F) | 0x80);
@@ -173,7 +187,6 @@ public final class RamblerMuseStatsBridge {
         }
         out.write(length);
         out.write(utf8, 0, utf8.length);
-        return out.toByteArray();
     }
 
     private static String normalizeWord(String raw) {
@@ -198,6 +211,7 @@ public final class RamblerMuseStatsBridge {
         final Object museStatsEnum;
         final Object museStatsDefault;
         final Field museStatsWordsField;
+        final List<Field> museStatsExtraDeleteFields;
         final Object museWordDefault;
         final Field museWordTextField;
         final Method protoParseBytes;
@@ -243,6 +257,25 @@ public final class RamblerMuseStatsBridge {
                     .getField(RamblerDynamicConfig.MUSE_STATS_DEFAULT_FIELD).get(null);
             museStatsWordsField = museStatsClass
                     .getField(RamblerDynamicConfig.MUSE_STATS_WORDS_FIELD);
+            List<Field> extraDelete = new ArrayList<Field>();
+            String extraSpec = RamblerDynamicConfig.MUSE_STATS_EXTRA_DELETE_FIELDS;
+            if (extraSpec != null && !extraSpec.trim().isEmpty()) {
+                for (String rawName : extraSpec.split(",")) {
+                    String name = rawName.trim();
+                    if (name.isEmpty() || name.equals(RamblerDynamicConfig.MUSE_STATS_WORDS_FIELD)) {
+                        continue;
+                    }
+                    try {
+                        Field extraField = museStatsClass.getField(name);
+                        if (protoListClass.isAssignableFrom(extraField.getType())) {
+                            extraDelete.add(extraField);
+                        }
+                    } catch (Throwable ignored) {
+                        // Best-effort sync with sibling VoiceCorrectionListFragment lists.
+                    }
+                }
+            }
+            museStatsExtraDeleteFields = Collections.unmodifiableList(extraDelete);
             museWordDefault = wordClass
                     .getField(RamblerDynamicConfig.MUSE_WORD_DEFAULT_FIELD).get(null);
             museWordTextField = wordClass
@@ -397,15 +430,11 @@ public final class RamblerMuseStatsBridge {
         public boolean removeWord(Context context, String word) {
             final String targetLower = word.toLowerCase(Locale.ROOT);
             return runUpdate(context, (handles, draft, list) -> {
-                for (int index = list.size() - 1; index >= 0; index--) {
-                    Object item = list.get(index);
-                    if (item != null) {
-                        Object text = handles.museWordTextField.get(item);
-                        if (text instanceof String
-                                && targetLower.equals(
-                                ((String) text).trim().toLowerCase(Locale.ROOT))) {
-                            list.remove(index);
-                        }
+                removeMatchingFromList(handles, list, targetLower);
+                for (Field extraField : handles.museStatsExtraDeleteFields) {
+                    List<Object> extraList = ensureMutableProtoList(handles, draft, extraField);
+                    if (extraList != null) {
+                        removeMatchingFromList(handles, extraList, targetLower);
                     }
                 }
             });
@@ -413,7 +442,45 @@ public final class RamblerMuseStatsBridge {
 
         @Override
         public boolean clearAllWords(Context context) {
-            return runUpdate(context, (handles, draft, list) -> list.clear());
+            return runUpdate(context, (handles, draft, list) -> {
+                list.clear();
+                for (Field extraField : handles.museStatsExtraDeleteFields) {
+                    List<Object> extraList = ensureMutableProtoList(handles, draft, extraField);
+                    if (extraList != null) {
+                        extraList.clear();
+                    }
+                }
+            });
+        }
+
+        private static void removeMatchingFromList(
+                Handles handles, List<Object> list, String targetLower) throws Exception {
+            for (int index = list.size() - 1; index >= 0; index--) {
+                Object item = list.get(index);
+                if (item != null) {
+                    Object text = handles.museWordTextField.get(item);
+                    if (text instanceof String
+                            && targetLower.equals(
+                            ((String) text).trim().toLowerCase(Locale.ROOT))) {
+                        list.remove(index);
+                    }
+                }
+            }
+        }
+
+        @SuppressWarnings("unchecked")
+        private static List<Object> ensureMutableProtoList(
+                Handles handles, Object draft, Field listField) throws Exception {
+            Object rawList = listField.get(draft);
+            if (rawList == null) {
+                return null;
+            }
+            boolean modifiable = Boolean.TRUE.equals(handles.listIsModifiable.invoke(rawList));
+            if (!modifiable) {
+                rawList = handles.protoMutableCopyList.invoke(null, rawList);
+                listField.set(draft, rawList);
+            }
+            return (List<Object>) rawList;
         }
 
         @Override

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.5** (`main`) · **385 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`main`) · **403 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -53,7 +53,7 @@
 
 ## 📦 Claude (com.anthropic.claude)
 
-**Supported versions:** `1.261228.19`
+**Supported versions:** `1.261229.19`
 
 | Patch | Details |
 |---|---|
@@ -98,7 +98,7 @@
 
 ## <img src="../.github/assets/apps/com.gnavigation.mobile.png" alt="" width="24" height="24"> G Navigation (com.gnavigation.mobile)
 
-**Supported versions:** `3.2`
+**Supported versions:** `3.3`
 
 | Patch | Details |
 |---|---|
@@ -107,10 +107,11 @@
 | **Disable app & watch update prompts** | Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working. |
 | **Disable signature & license verification** | Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists, and pairs GT/FIT Huawei watches through the HarmonyOS Next watch app.<br><sub>Options: Use Direct BLE/SPP for Xiaomi transport</sub> |
 | **Disable telemetry & traffic traces** | Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs. |
-| **Fallback to OSRM when routing returns 401** | Routes calculations through public OpenStreetMap OSRM when G Navigation's routing gateway rejects a route request with HTTP 401 (for example after a single-device sign-out or an unverified session), so initial route calculation and Recalculate route still work. |
+| **Fallback to OSRM when routing returns 401** | Routes calculations through public OpenStreetMap OSRM when G Navigation's routing gateway or routing endpoint rejects a route request (HTTP 401, a ticket rejected with HTTP 403 for a free account, or an upstream error), so initial route calculation and Recalculate route still work. Routes produced by the fallback skip the account-only traffic-rules check, and a failed traffic-rules validation no longer blocks starting navigation or sending the route to the watch. |
 | **Ignore single-device forced sign-out** | Prevents forced sign-out banners and local session wipes when using the same account across multiple devices. |
 | **MicroG-RE support** | Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Navigation & UX tweaks** | Optional navigation and UX tweaks: preserve unpaved road routing preference, auto-accept privacy consent checks, and force both road sign display sources.<br><sub>Options: Preserve unpaved road setting, Auto-accept privacy consent, Force road sign display</sub> |
+| **Offline maps without Premium** | Lets G Navigation download offline map regions without a Premium account. The app asks /v1/offline/ticket for a download ticket, which returns HTTP 403 PREMIUM_REQUIRED for a free account; the patch returns a local ticket instead. The tile server does not validate the ticket value, so offline region downloads and updates work as before. |
 | **Unlock G Navigation Premium** | Unlocks all client-side premium features (phone & watch navigation, route preview, voice reply, voice notes, account sync, and Zepp tickets) and preserves entitlement across restarts and sign-outs. |
 | **Unlock Huawei Health host** | Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks. |
 | **Unlock Mi Fitness host & watch models** | Allows modded or alternate-signed Mi Fitness hosts, removes the Xiaomi/Redmi watch model blocklist, and optionally defaults hidden Mi Fitness tools to enabled.<br><sub>Options: Enable hidden Mi Fitness tools</sub> |
@@ -153,8 +154,8 @@
 | **Auto-save sent moments** | Copies every photo moment you send into DCIM/Locket. Controlled by a Locket Extra switch (off by default). |
 | **Battery caption** | Adds a battery level caption card, and {battery} for custom captions. |
 | **Bypass Play Integrity** | Skips the doomed Play Integrity exchange on modified builds by answering App Check token requests with the placeholder token, and resolves friendship status through fetchUserV2 when no App Check token is available. Server-enforced endpoints such as sending friend requests still require a valid verdict. |
-| **Bypass Play Integrity for username search** | When App Check is unavailable, resolves username search through Locket's public profile page and fetchUserV2 instead of the gated search callable. Search results still appear on modified builds; adding the friend still uses the normal App Check protected endpoint. |
-| **Bypass reCAPTCHA gates** | Skips client-side reCAPTCHA for signup, friend requests, group membership, username actions and account export. Server-side verification may still apply. Applies after restart. |
+| **Bypass Play Integrity for username search** | When App Check is unavailable, resolves username search through Locket's public profile page and fetchUserV2 instead of the gated search callable. Search results still appear on modified builds; adding the friend goes through Locket's reCAPTCHA-backed sendFriendRequestV2 callable, which the server may still reject on modified builds. |
+| **Bypass reCAPTCHA gates** | Skips client-side reCAPTCHA for signup, group membership, username actions and account export. Friend requests keep reCAPTCHA because Locket 2.6.2 only uses the reCAPTCHA-backed sendFriendRequestV2 callable when it has a token; skipping it falls back to the App Check-gated sendFriendRequest callable. Server-side verification may still apply. Applies after restart. |
 | **Bypass SSL pinning** | Trusts user certificates and disables OkHttp certificate pinning for TLS inspection. |
 | **Camera EXIF watermark badge** | Burns a compact camera model, exposure and date badge from source JPEG EXIF into new photo drafts. Controlled in Locket Extra; off by default. |
 | **Camera grid overlay** | Draws a rule-of-thirds composition grid over the camera viewfinder. A Locket Extra switch controls it. |
@@ -178,7 +179,7 @@
 | **Custom captions studio** | Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.<br><sub>Options: Initial custom caption cards</sub> |
 | **Custom font** | Replaces Locket's text with a system font or imported .ttf/.otf font file chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart. |
 | **Custom friend nicknames** | Lets you set custom display nicknames for friends in Locket Extra. |
-| **Custom home screen widget** | Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget. Locket Extra also offers timestamp formatting, frosted privacy blur, and scheduled photo dimming. |
+| **Custom home screen widget** | Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget. Locket Extra also offers timestamp visibility and formatting, frosted privacy blur, and scheduled photo dimming. |
 | **Custom quick reactions** | Replaces the quick-reaction row with your own emojis, chosen in Locket Extra. Applies after restart. |
 | **Custom send-confirmation whoosh SFX** | Plays a short custom whoosh when a Locket finishes sending. Toggleable in Locket Extra. |
 | **Custom Theme Studio** | Native palette editor with saved palettes, native window gradients/fades and selected Compose colors. Not whole-app/server theming. Opt in from Theme Studio; recomposition/restart may be needed. Other stock native controls stay original. |
@@ -223,6 +224,7 @@
 | **Hide UI clutter & prompts** | Hides Gold upsell prompts and History friend-suggestion cards. |
 | **High refresh rate (120Hz)** | Uses the highest display refresh rate while Locket is open. A Locket Extra switch controls it. |
 | **High-quality JPEG thumbnails** | Uploads 1440px JPEG thumbnails at 92% quality instead of WebP. Applies after restart. |
+| **History photo pan & zoom** | Allows panning around zoomed photos in History instead of locking zoom to the center. |
 | **History search, filters & bookmarks** | Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), Jump to Date in the History viewer, an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills. |
 | **Hold shutter for video** | In Photo mode, tap the shutter for a photo or hold to record video and release to stop. Toggle in Locket Extra. Requires video to be available in the camera. |
 | **Keep deleted Lockets** | Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load. |
@@ -281,7 +283,7 @@
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
 | **Unmute video playback** | Plays Locket videos with sound instead of muting them. |
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
-| **Upload failure notifications** | Notifies you when a moment upload fails. Applies after restart. |
+| **Upload failure notifications** | Notifies you when a moment upload fails and records every upload stage (uploading, published, failed) in the Locket Extra log. Applies after restart. |
 | **Upload motion photos as still photos** | Optional toggle that always sends the still picture of a gallery motion (live) photo, never its video. It turns off "Upload motion photos as videos". |
 | **Upload motion photos as videos** | Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated. |
 | **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. Off by default; enable it in Locket Extra. |
@@ -300,7 +302,7 @@
 
 ## <img src="../.github/assets/apps/ht.nct.png" alt="" width="24" height="24"> NCT (ht.nct)
 
-**Supported versions:** `8.5.05`
+**Supported versions:** `8.5.06`
 
 | Patch | Details |
 |---|---|
@@ -333,11 +335,19 @@
 
 ## <img src="../.github/assets/apps/com.proxyman.proxymanandroid.png" alt="" width="24" height="24"> Proxyman (com.proxyman.proxymanandroid)
 
-**Supported versions:** `1.35.0`
+**Supported versions:** `1.36.0`
 
 | Patch | Details |
 |---|---|
-| **Unlock Pro** | Unlocks all Pro features and bypasses the PairIP license check. |
+| **Bypass PairIP** | Bypasses the PairIP license check so re-signed builds start without its signature, installer and Play redirect checks. |
+| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics and Sentry telemetry. |
+| **Disable auto paywall** | Stops Proxyman's automatic Pro paywall and Black Friday sheet from appearing on foreground. |
+| **Hide Pro upsell & billing dialog** | Hides the Proxyman PRO and Manage Subscription rows and suppresses Play Billing error dialogs. |
+| **Hide rate prompt** | Removes the "Enjoy using Proxyman?" rating row from the More tab. |
+| **Proxyman Extra** | Adds a Proxyman Extra entry to the More tab that opens an App Settings-style screen with the app's bottom navigation bar and runtime switches for telemetry, onboarding, Pro upsell, billing dialogs, auto paywall and rating prompt. |
+| **Skip onboarding** | Skips the first-launch welcome tour and opens the capture screen directly. |
+| **Trust user certificates** | Trusts user-installed certificates for Proxyman's own and SDK traffic so HTTPS can be inspected. |
+| **Unlock Pro** | Unlocks all Pro features. |
 
 ---
 
@@ -345,12 +355,14 @@
 
 ## 📦 QuickEdit Text Editor (com.rhmsoft.edit)
 
-**Supported versions:** `1.12.13`
+**Supported versions:** `1.12.14`
 
 | Patch | Details |
 |---|---|
-| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics and Facebook event collection. |
-| **Remove ads** | Removes the banner, native, interstitial and app-open ads along with the Google consent prompt. |
+| **Disable analytics / telemetry** | Removes Firebase initialization and its Analytics, Crashlytics, Sessions and legacy measurement components, skips the app's FirebaseAnalytics.getInstance() call, and disables Firebase/Facebook collection flags. |
+| **Disable rate prompt** | Disables the free-version Play Store rating prompt and stops the launch/hit tracker that triggers it. |
+| **Remove ads** | Removes the banner, native, interstitial and app-open ads along with the Google consent prompt, the Google Mobile Ads and Meta Audience Network SDK components, ad-ID permissions and SDK startup. |
+| **Unlock Pro** | Shows QuickEdit as the Pro build: uses the QuickEdit Pro title and hides the Remove Ads menu item and Settings upsell. |
 
 ---
 
@@ -363,7 +375,13 @@
 | Patch | Details |
 |---|---|
 | **Bypass PairIP** | Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks. |
+| **Disable ad SDK components** | Removes AppLovin, Google Ads, InMobi, Vungle and Fyber/FairBid manifest components and metadata, and stops their runtime startup: AppLovin is never initialized and the AdMob setters the app calls on launch become no-ops. |
+| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics, Sessions and Google Analytics collection, removes the AppMeasurement upload services and drops every queued Firebase Analytics event before it reaches the measurement SDK. Remote Config, Firebase Auth and Firestore stay available. |
 | **Disable AppLovin crash reporter** | Prevents the AppLovin native crash reporter library and its signal handlers from being installed. |
+| **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Scientific Calculator 991+, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Disable rate app prompt** | Stops the RateThisApp prompt from appearing on launch and makes the "Rate the app" drawer action a no-op; no RateThisApp preferences are written. |
+| **Hide rate and feedback rows** | Hides the "Rate the app" and "Feedback" buttons in the calculator drawer header while keeping the views in the layout so other screens that bind them keep working. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and Play install-referrer permissions. |
 | **Unlock Premium** | Unlocks all premium features and removes ads. |
 
 ---
@@ -431,11 +449,11 @@
 | **Disable in-app update check** | Skips the GitHub-hosted latest-version check and hides the update-available prompt. |
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
 | **Fix speech engine initialization loop** | Prevents T2S from staying stuck on "Speech engine initializing…" forever. If the speech engine does not finish initializing within T2S's 5-second watchdog plus a 10-second grace period, the stuck engine is torn down and T2S is moved to its normal initialization-failed state instead of hanging. |
-| **Fix text rule conflicts** | Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Reports conflicting rules and previews the result in the rule edit test area. |
+| **Fix text rule conflicts** | Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Previews conflicts and the result in the rule edit test area, without popup warnings when rules are added. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove ads** | Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens. |
 | **Remove legacy storage permissions** | Removes READ_EXTERNAL_STORAGE and WRITE_EXTERNAL_STORAGE, which are not needed on Android 10+. |
-| **Search rules** | Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. |
+| **Search rules** | Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. The search box spans the Custom rules header row, between the section title and the 3-dot menu, as a slim single-line bar without a floating label. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Trust user certificates** | Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected. |
 | **Unlock Pro** | Treats T2S Pro as purchased and disables the Google Play billing checks, unlocking the Pro features and hiding upgrade prompts. |
@@ -534,7 +552,7 @@
 
 ## <img src="../.github/assets/apps/vn.vtv.vtvgotv.png" alt="" width="24" height="24"> VTV Go for Smart TV (Android TV) (vn.vtv.vtvgotv)
 
-**Supported versions:** `12.12.28`
+**Supported versions:** `13.01.01`
 
 | Patch | Details |
 |---|---|
@@ -555,7 +573,7 @@
 
 ## <img src="../.github/assets/apps/vn.vtv.vtvgo.png" alt="" width="24" height="24"> VTVGo (vn.vtv.vtvgo)
 
-**Supported versions:** `12.12.27`
+**Supported versions:** `13.01.01`
 
 | Patch | Details |
 |---|---|
@@ -641,7 +659,7 @@
 |---|---|
 | **Block installed-app list upload** | Stops the background task that enumerates installed packages, hashes them and uploads the inventory through analytics event 005022. |
 | **Block Wi-Fi password upload** | Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint. |
-| **Bypass signature check** | Skips the signature check that closes the repacked app on startup. |
+| **Bypass signature check** | Skips the signature check that closes the repacked app on startup and feeds the native request crypto the original signing certificate so Wi-Fi hotspot key queries keep working in re-signed builds. |
 | **Bypass SSL pinning** | Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection. |
 | **Disable ad SDK components** | Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions, skips FairBid mediation startup so the bundled ad SDKs do not initialize at runtime, and makes the app's ad request engines fail fast instead of crashing on the unstarted SDKs. |
 | **Disable analytics / telemetry** | Disables the app's analytics agent and Firebase data collection. |

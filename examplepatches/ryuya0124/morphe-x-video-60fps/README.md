@@ -54,3 +54,9 @@ JDK 21、Kotlin CLI 2.4.21、Android Build Tools 36.0.0、Morphe Desktop 2.2.0�
 ビルド結果は `dist/` に出力されます。GitHub Actionsでも同じスクリプトを使い、配布ファイルのSHA-256は各リリースの `SHA256SUMS` で確認できます。
 
 ライセンスは [GPL-3.0-only](LICENSE) です。
+
+## 開発を応援する
+
+このプロジェクトが役に立ったら、[GitHub Sponsors](https://github.com/sponsors/ryuya0124) で開発を応援していただけるとうれしいです。
+
+[![開発を応援する](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

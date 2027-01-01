@@ -20,8 +20,6 @@ package me.toidicakhia.extension.locket.history;
 
 import android.os.Handler;
 import android.os.Looper;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -36,6 +34,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Native 2.5.2 History feed bridge hooked into {@code Lhq7.<init>(List<Lqi7>)},
@@ -570,7 +571,7 @@ public final class LocketHistoryBridge {
                 return "";
             }
             StringBuilder sb = new StringBuilder();
-            for (Field sf : h4aAcc.stringFields) {
+            for (ReflectField sf : h4aAcc.stringFields) {
                 String val = asString(sf.get(h4a));
                 if (!val.isEmpty()) {
                     if (sb.length() > 0) {
@@ -589,83 +590,64 @@ public final class LocketHistoryBridge {
         return obj instanceof String ? ((String) obj).trim() : "";
     }
 
-    private static Field findField(Class<?> cls, String name) {
-        try {
-            Field f = cls.getField(name);
-            f.setAccessible(true);
-            return f;
-        } catch (NoSuchFieldException | SecurityException ignored) {
-        }
-        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            try {
-                Field f = cur.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (NoSuchFieldException | SecurityException ignored) {
-            }
-        }
-        return null;
-    }
-
     private static final class KeyMethodAccessor {
-        final Method method;
+        final ReflectMethod method;
 
-        private KeyMethodAccessor(Method method) {
+        private KeyMethodAccessor(ReflectMethod method) {
             this.method = method;
         }
 
         static KeyMethodAccessor create(Class<?> cls) {
             try {
-                Method m = cls.getMethod("a");
-                m.setAccessible(true);
+                ReflectMethod m = Reflect.method(cls, "a");
                 return new KeyMethodAccessor(m);
-            } catch (NoSuchMethodException | SecurityException ignored) {
+            } catch (Throwable ignored) {
                 return new KeyMethodAccessor(null);
             }
         }
     }
 
     private static final class WydAccessor {
-        final Field bField;
+        final ReflectField bField;
 
-        private WydAccessor(Field bField) {
+        private WydAccessor(ReflectField bField) {
             this.bField = bField;
         }
 
         static WydAccessor create(Class<?> cls) {
-            return new WydAccessor(findField(cls, "b"));
+            return new WydAccessor(Reflect.findField(cls, "b"));
         }
     }
 
     private static final class H4aAccessor {
         private static final String[] OVERLAY_FIELD_NAMES = {"b", "f", "i", "l"};
-        final Field[] stringFields;
+        final ReflectField[] stringFields;
 
-        private H4aAccessor(Field[] stringFields) {
+        private H4aAccessor(ReflectField[] stringFields) {
             this.stringFields = stringFields;
         }
 
         static H4aAccessor create(Class<?> cls) {
-            List<Field> found = new ArrayList<>(OVERLAY_FIELD_NAMES.length);
+            List<ReflectField> found = new ArrayList<>(OVERLAY_FIELD_NAMES.length);
             for (String fn : OVERLAY_FIELD_NAMES) {
-                Field sf = findField(cls, fn);
+                ReflectField sf = Reflect.findField(cls, fn);
                 if (sf != null && sf.getType() == String.class) {
                     found.add(sf);
                 }
             }
-            return new H4aAccessor(found.toArray(new Field[0]));
+            return new H4aAccessor(found.toArray(new ReflectField[0]));
         }
     }
 
     private static final class Pi7Accessor {
-        final Field photoField;
+        final ReflectField photoField;
 
-        private Pi7Accessor(Field photoField) {
+        private Pi7Accessor(ReflectField photoField) {
             this.photoField = photoField;
         }
 
         static Pi7Accessor create(Class<?> cls) {
-            Field f = findField(cls, "b");
+            ReflectField f = Reflect.findField(cls, "b");
             // Ensure b is an object reference (not primitive int like Lni7.b:I).
             if (f != null && !f.getType().isPrimitive()) {
                 return new Pi7Accessor(f);
@@ -675,20 +657,20 @@ public final class LocketHistoryBridge {
     }
 
     private static final class Wl7Accessor {
-        final Field uidField;
-        final Field authorUidField;
-        final Field thumbUrlField;
-        final Field captionField;
-        final Field dateSecondsField;
-        final Field senderNameField;
-        final Field isOwnField;
-        final Field isVideoField;
-        final Field videoUrlField;
-        final Field overlaysField;
+        final ReflectField uidField;
+        final ReflectField authorUidField;
+        final ReflectField thumbUrlField;
+        final ReflectField captionField;
+        final ReflectField dateSecondsField;
+        final ReflectField senderNameField;
+        final ReflectField isOwnField;
+        final ReflectField isVideoField;
+        final ReflectField videoUrlField;
+        final ReflectField overlaysField;
 
-        private Wl7Accessor(Field uidField, Field authorUidField, Field thumbUrlField, Field captionField,
-                Field dateSecondsField, Field senderNameField, Field isOwnField, Field isVideoField,
-                Field videoUrlField, Field overlaysField) {
+        private Wl7Accessor(ReflectField uidField, ReflectField authorUidField, ReflectField thumbUrlField, ReflectField captionField,
+                ReflectField dateSecondsField, ReflectField senderNameField, ReflectField isOwnField, ReflectField isVideoField,
+                ReflectField videoUrlField, ReflectField overlaysField) {
             this.uidField = uidField;
             this.authorUidField = authorUidField;
             this.thumbUrlField = thumbUrlField;
@@ -702,17 +684,17 @@ public final class LocketHistoryBridge {
         }
 
         static Wl7Accessor create(Class<?> cls) {
-            Field a = findField(cls, "a");
-            Field b = findField(cls, "b");
-            Field c = findField(cls, "c");
-            Field d = findField(cls, "d");
-            Field e = findField(cls, "e");
+            ReflectField a = Reflect.findField(cls, "a");
+            ReflectField b = Reflect.findField(cls, "b");
+            ReflectField c = Reflect.findField(cls, "c");
+            ReflectField d = Reflect.findField(cls, "d");
+            ReflectField e = Reflect.findField(cls, "e");
             // 2.6.2 hm7: g repeats the moment identity; the sender name is h (null in the main feed).
-            Field h = findField(cls, "h");
-            Field i = findField(cls, "i");
-            Field j = findField(cls, "j");
-            Field n = findField(cls, "n");
-            Field p = findField(cls, "p");
+            ReflectField h = Reflect.findField(cls, "h");
+            ReflectField i = Reflect.findField(cls, "i");
+            ReflectField j = Reflect.findField(cls, "j");
+            ReflectField n = Reflect.findField(cls, "n");
+            ReflectField p = Reflect.findField(cls, "p");
             if (a == null || a.getType() != String.class || e == null || e.getType() != long.class) {
                 return new Wl7Accessor(null, null, null, null, null, null, null, null, null, null);
             }

@@ -1112,6 +1112,7 @@ public final class ChatThreadActivity extends Activity {
                 if (!previous.body.equals(message.body)
                         || !previous.senderName.equals(message.senderName)
                         || !java.util.Objects.equals(previous.html, message.html)
+                        || !java.util.Objects.equals(previous.richText, message.richText)
                         || !previous.reactions.equals(message.reactions)
                         || !previous.myReactions.equals(message.myReactions)
                         || previous.threadReplies != message.threadReplies) {

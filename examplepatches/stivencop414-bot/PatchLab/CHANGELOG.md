@@ -1,3 +1,21 @@
+## [0.42.1](https://github.com/stivencop-lab/PatchLab/compare/v0.42.0...v0.42.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* retire YouTube for Android TV patches due to lack of a test environment ([e91a5d3](https://github.com/stivencop-lab/PatchLab/commit/e91a5d396923dc0aebcb6a2fadccda692ebb1924))
+
+## [0.42.0](https://github.com/stivencop-lab/PatchLab/compare/v0.41.0...v0.42.0) (2027-01-01)
+
+### ✨ New Features
+
+* add PandaVPN AMOLED and hide promotions ([b561a67](https://github.com/stivencop-lab/PatchLab/commit/b561a67768067e8cd6322a4a03a46685eaea3b7c))
+
+## [0.41.0](https://github.com/stivencop-lab/PatchLab/compare/v0.40.2...v0.41.0) (2027-01-01)
+
+### ✨ New Features
+
+* add PandaVPN VIP/Premium patch ([0da47b7](https://github.com/stivencop-lab/PatchLab/commit/0da47b755f2072821339335e08e01fe8e9031af8))
+
 ## [0.40.2](https://github.com/stivencop-lab/PatchLab/compare/v0.40.1...v0.40.2) (2026-12-26)
 
 ### 🐛 Bug Fixes

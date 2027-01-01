@@ -13,6 +13,7 @@ import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
+import app.morphe.extension.tiktok.settings.preference.ColorPickPreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
@@ -330,6 +331,12 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                     "The comment button also opens a video's comments with its caption at the top. The caption over the video goes away while this is on.",
                     Settings.CAPTION_ABOVE_COMMENTS
             ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Caption labels above comments",
+                    "Photo or Live Photo, effects and templates like CapCut, and See translation, even when they're hidden on the feed.",
+                    Settings.CAPTION_ROW_LABELS
+            ));
         }
         if (SettingsStatus.copyCommentsWithoutUsernameEnabled) {
             addPreference(new TogglePreference(
@@ -362,6 +369,9 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                             + "that account, so a long thread is easier to follow.",
                     Settings.COLOR_COMMENTER_NAMES
             ));
+            addPreference(ColorPickPreference.own(context, "Commenter name color",
+                    "One color for every commenter's name. Goes before Color commenter names.",
+                    Settings.COLOR_COMMENT_NAMES));
         }
         if (SettingsStatus.commentToolsEnabled) {
             addPreference(new TogglePreference(
@@ -385,6 +395,13 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                     "Separate usernames with commas. Their comments and replies get a colored edge on every video.",
                     Settings.HIGHLIGHTED_COMMENTERS
             ).withNameKeyboard());
+            addPreference(new TogglePreference(
+                    context,
+                    "Open every reply at once",
+                    "Press and hold a comment with replies, then tap Show all replies. The rest of the "
+                            + "thread opens page by page, up to 2,000 loaded comments.",
+                    Settings.OPEN_ALL_REPLIES
+            ));
             addPreference(new TogglePreference(
                     context,
                     "Share any comment",
@@ -695,6 +712,9 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
             labels[index] = index == 0 ? names[index]
                     : names[index] + "\n" + CommentFonts.convert(styles[index], "Abc 123");
         }
+        addPreference(ColorPickPreference.own(context, "Comment text color",
+                "Colors the words of comments and replies. Links and @names keep their own color.",
+                Settings.COLOR_COMMENT_TEXT));
         addPreference(new ChoicePreference(context, "Comment font", Settings.COMMENT_FONT, labels, values)
                 .withNote("Letters and numbers you type in a comment change to this style as you write, "
                         + "and everyone sees them that way. @mentions, #hashtags and links stay as typed. "

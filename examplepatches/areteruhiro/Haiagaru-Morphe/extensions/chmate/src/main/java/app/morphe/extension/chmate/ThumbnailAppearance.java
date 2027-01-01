@@ -81,7 +81,7 @@ public final class ThumbnailAppearance {
         }
         canvas.drawBitmap(image,matrix,nativePaint);
     }
-    private static Bitmap sourceFrame(Object view){
+    static Bitmap sourceFrame(Object view){
         String name=view.getClass().getName();
         boolean old=name.equals("o.qaf"),middle=name.equals("o.TTRewardExpressVideoActivity");
         try{
@@ -92,6 +92,15 @@ public final class ThumbnailAppearance {
             return frame==null||frame.isRecycled()?null:frame;
         }catch(ReflectiveOperationException|RuntimeException ignored){return null;}
     }
+    static boolean hasGoreVerdict(Object view) {
+        Bitmap bitmap = sourceFrame(view);
+        if (bitmap == null) return false;
+        Verdict verdict = VERDICTS.get(bitmap);
+        return verdict != null && verdict.generation == bitmap.getGenerationId()
+                && verdict.flags != ImageModeration.UNKNOWN
+                && (verdict.flags & ImageModeration.GORE_BIT) != 0;
+    }
+
     public static void moderateNative(Canvas canvas,Matrix matrix,Object owner){
         if(!(owner instanceof View))return;
         View view=(View)owner;

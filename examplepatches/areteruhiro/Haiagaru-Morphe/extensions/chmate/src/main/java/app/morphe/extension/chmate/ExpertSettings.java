@@ -1,6 +1,7 @@
 package app.morphe.extension.chmate;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.widget.LinearLayout;
 
@@ -46,7 +47,7 @@ final class ExpertSettings {
         mode.setChecked(prefs.getBoolean(KEY, false));
         root.addView(mode);
         android.widget.TextView help = new android.widget.TextView(activity);
-        help.setText("詳細な設定項目の表示を切り替えます。各機能の動作は、表示される個別スイッチで変更してください。設定値は表示を閉じても保持されます。通常の各カテゴリと重複しない追加動作を表示します。クラッシュ防止に必要な処理は常時有効です。パッチ時に導入していない機能は追加できません。");
+        help.setText("詳細な設定項目の表示を切り替えます。各機能の動作は、表示される個別スイッチで変更してください。設定値は表示を閉じても保持されます。通常の各カテゴリと重複しない追加動作を表示します。クラッシュ防止に必要な処理は常時有効です。追加ライブラリは基本設定または各機能の設定から導入できます。");
         root.addView(help);
         LinearLayout options = new LinearLayout(activity);
         options.setOrientation(LinearLayout.VERTICAL);
@@ -57,6 +58,11 @@ final class ExpertSettings {
                 "更新日時による取得判定", true);
         LinearLayout performance = SettingsSection.add(options, "処理の最適化",
                 "起動、履歴、NG判定、通知、Cookie", true);
+        Context app = activity.getApplicationContext();
+        if (!EmojiFontFallback.bundledFont(app)) {
+            OptionalRuntimeAssets.addDownload(activity, behavior, EmojiFontFallback.DOWNLOAD_BYTES,
+                    EmojiFontFallback.downloadedFont(app), () -> EmojiFontFallback.downloadFont(app), () -> {});
+        }
         LiveSettings.Toggle emoji = new LiveSettings.Toggle(activity);
         emoji.setText("端末にない絵文字の表示を補完");
         emoji.setChecked(prefs.getBoolean(EmojiFontFallback.ENABLED,true));

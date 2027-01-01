@@ -35,14 +35,69 @@ public final class BreakTimerForTests {
         return onABreak(BreakTimer::covering);
     }
 
-    /** Whether a break, put up as {@link #aBreakCovers} puts one, offers 5 more minutes. */
+    /**
+     * Whether a break, put up as {@link #aBreakCovers} puts one, offers 5 more minutes. Lock breaks
+     * is held off for it, since a locked break never offers one.
+     */
     public static boolean aBreakOffersASnooze() {
-        return onABreak(() -> BreakTimer.covering() && BreakTimer.snoozeOffered());
+        boolean lock = Settings.BREAK_LOCK.savedValue();
+        Settings.BREAK_LOCK.save(false);
+        try {
+            return onABreak(() -> BreakTimer.covering() && BreakTimer.snoozeOffered());
+        } finally {
+            Settings.BREAK_LOCK.save(lock);
+        }
+    }
+
+    /** Whether a break, put up as {@link #aBreakCovers} puts one, is locked and says until when. */
+    public static boolean aBreakIsLocked() {
+        return browsed(Duration.ofSeconds(1), activity -> BreakTimer.covering() && BreakTimer.lockedUntil(activity) != null);
+    }
+
+    /**
+     * Whether a screen that isn't a feed gets the cover when [reelStarts] on it, during a break that's
+     * locked or not, after Take breaks went off.
+     */
+    public static boolean aReelIsCoveredAfterTakeBreaksWentOff(boolean locked, Runnable reelStarts) {
+        Settings.TAKE_BREAKS.save(true);
+        Settings.BREAK_LOCK.save(locked);
+        try {
+            return browsed(Duration.ofSeconds(1), feed -> {
+                Settings.TAKE_BREAKS.save(false);
+                BreakTimer.switched();
+                BreakTimer.feedScreen = activity -> activity == feed;
+                BreakTimer.paused(feed);
+                try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                    BreakTimer.resumed(controller.get());
+                    BreakTimer.destroyed(feed);
+                    reelStarts.run();
+                    shadowOf(Looper.getMainLooper()).idle();
+                    return BreakTimer.covering();
+                }
+            });
+        } finally {
+            Settings.TAKE_BREAKS.resetToDefault();
+            Settings.BREAK_LOCK.resetToDefault();
+        }
+    }
+
+    /** Runs [body] while a locked break, put up as {@link #aBreakCovers} puts one, is under way. */
+    public static void whileABreakIsLocked(Runnable body) {
+        if (!browsed(Duration.ofSeconds(1), activity -> {
+            if (BreakTimer.lockedUntil(activity) == null) return false;
+            body.run();
+            return true;
+        })) throw new IllegalStateException("no locked break came up");
     }
 
     /** Whether a feed screen browsed as {@link #aBreakCovers} browses one, but 30 seconds short of its break, is faded. */
     public static boolean aBreakFades() {
         return browsed(Duration.ofSeconds(-30), activity -> BreakFade.shown(activity) > 0);
+    }
+
+    /** Whether a feed screen browsed as {@link #aBreakFades} browses one shows today's time. */
+    public static boolean todaysTimeShows() {
+        return browsed(Duration.ofSeconds(-30), activity -> TodayReadout.shown(activity) != null);
     }
 
     /**

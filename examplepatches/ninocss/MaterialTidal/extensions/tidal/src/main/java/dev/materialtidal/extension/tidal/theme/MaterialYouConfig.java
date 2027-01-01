@@ -21,6 +21,10 @@ public final class MaterialYouConfig {
     public static final int PLAYER_STYLE_DARK_BLUR = 1;
     public static final int PLAYER_STYLE_RAW_COVER_BLUR = 2;
 
+    public static final int APPLE_BLUR_SUBTLE = 0;
+    public static final int APPLE_BLUR_BALANCED = 1;
+    public static final int APPLE_BLUR_STRONG = 2;
+
     public static final int MONET_STYLE_EXPRESSIVE = 0;
     public static final int MONET_STYLE_VIBRANT = 1;
     public static final int MONET_STYLE_SUBTLE = 2;
@@ -119,6 +123,10 @@ public final class MaterialYouConfig {
     }
 
     public static boolean isExpressivePlayerPatchInstalled() {
+        return false;
+    }
+
+    public static boolean isAppleLikeNowPlayingPatchInstalled() {
         return false;
     }
 
@@ -411,6 +419,39 @@ public final class MaterialYouConfig {
 
     public static boolean isPlayerTabletDesktopLayoutEnabled() {
         return PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_PLAYER_TABLET_DESKTOP_LAYOUT, defaultPlayerTabletDesktopLayoutEnabled());
+    }
+
+    // ---- Apple-like Now Playing ----
+
+    public static boolean defaultAppleLikeNowPlayingEnabled() {
+        return false;
+    }
+
+    public static boolean isAppleLikeNowPlayingEnabled() {
+        return isAppleLikeNowPlayingPatchInstalled()
+                && PatchSettingsPrefs.getBoolean(
+                        PatchSettingsPrefs.OPT_APPLE_NOW_PLAYING_ENABLED,
+                        defaultAppleLikeNowPlayingEnabled());
+    }
+
+    public static int defaultAppleBlurStrength() {
+        return APPLE_BLUR_BALANCED;
+    }
+
+    public static int getAppleBlurStrength() {
+        return PatchSettingsPrefs.getInt(
+                PatchSettingsPrefs.OPT_APPLE_NOW_PLAYING_BLUR_STRENGTH,
+                defaultAppleBlurStrength());
+    }
+
+    public static boolean defaultAppleBackdropDimEnabled() {
+        return true;
+    }
+
+    public static boolean isAppleBackdropDimEnabled() {
+        return PatchSettingsPrefs.getBoolean(
+                PatchSettingsPrefs.OPT_APPLE_NOW_PLAYING_CONTRAST_SCRIM,
+                defaultAppleBackdropDimEnabled());
     }
 
     // ---- Waveform Seekbar ----

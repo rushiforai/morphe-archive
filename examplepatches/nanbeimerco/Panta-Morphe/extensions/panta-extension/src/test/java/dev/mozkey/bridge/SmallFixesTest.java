@@ -178,12 +178,73 @@ public class SmallFixesTest {
             {"", "漢n", "漢ん"}, {"", "Python", "Python"}, {"", "Pantan", "Pantan"}, {"", "3n", "3n"}, {"C#", "n", "C#n"},
             {"Pytho", "n", "Python"}, {"らーめ", "n", "らーめん"}, {"", "らーめ", "らーめ"}, {"", "", ""}};
         for (String[] a : all) {
-            String kept = WordMaker.settled(a[0], a[1], false);
+            String kept = WordMaker.settled(a[0], a[1]);
             assertEquals(a[2], a[0].isEmpty() || !a[1].equals("n") ? kept : a[0] + kept);
         }
-        assertEquals("ん", WordMaker.settled("こ", "n", true));
-        assertEquals("こん", WordMaker.settled("", "こn", true));
-        assertEquals("こk", WordMaker.settled("", "こk", true));
+        assertEquals("ん", WordMaker.settled("こ", "n"));
+        assertEquals("こん", WordMaker.settled("", "こn"));
+        assertEquals("こk", WordMaker.settled("", "こk"));
+    }
+
+    @Test public void aReadingInLetters() throws Exception {
+        String[][] all = {{"Obsidian", "obsidian"}, {"obsidian", "obsidian"}, {"win11", "win11"},
+            {"こn", "こん"}, {"n", "ん"}, {"ラーメn", "らーめん"}, {"らーめん", "らーめん"}};
+        for (String[] a : all) {
+            assertEquals(a[1], WordMaker.reading(a[0]));
+            assertTrue(a[0], WordMaker.isReading(a[1]));
+        }
+        for (String bad : new String[] {"", "きょうa", "おbしぢあん", "3d", "a b", "漢字", "c++"}) {
+            assertFalse(bad, WordMaker.isReading(WordMaker.reading(bad)));
+        }
+        assertEquals("Obsidian", WordMaker.pasted(" Obsidian ", true, 40));
+        assertEquals("こもれび", WordMaker.pasted("木洩日(こもれび)", true, 40));
+
+        // Typed with Shift, or in English: the n at the end stays, with Enter and with ✓.
+        open("Obsidian", "", WordOffer.READING);
+        WordOffer.captureComposing("Obsidian");
+        WordOffer.captureCommit("Obsidian", false, false);
+        assertEquals("Obsidian|", typed(WordOffer.READING));
+        open("Obsidian", "", WordOffer.READING);
+        WordOffer.captureComposing("Obsidian");
+        WordOffer.tapField(WordOffer.WORD, 0);
+        assertEquals("Obsidian|", typed(WordOffer.READING));
+        open("Windows 11", "", WordOffer.READING);
+        WordOffer.captureCommit("win", false, false);
+        WordOffer.captureCommit("11", false, false);
+        WordOffer.captureCommit("、", false, false);
+        assertEquals("win11|", typed(WordOffer.READING));
+    }
+
+    /** Registered with letters: the letters are English, whatever they would read as. */
+    @Test public void lettersRegisteredAreEnglish() throws Exception {
+        dev.mozkey.bridge.meltype.CompositionDetector d;
+        try (java.io.InputStream in = new java.io.FileInputStream("../../patches/src/main/resources/panta/meltype/meltype_dict.zip")) {
+            d = new dev.mozkey.bridge.meltype.CompositionDetector(
+                dev.mozkey.bridge.meltype.DictionaryLoader.fromZipStream(in));
+        }
+        assertEquals("ja", language(d, "panta"));
+        d.words.updateUserDictionary(java.util.Arrays.asList("masa"), java.util.Arrays.asList("panta", "obsidian"));
+        assertEquals("en", language(d, "panta"));
+        assertEquals("en", language(d, "Panta"));
+        assertEquals("en", language(d, "obsidian"));
+        assertEquals("ja en", language(d, "kyouhaobsidian"));
+        assertEquals("en ja", language(d, "obsidianwotukau"));
+        assertEquals("ja", language(d, "pant"));
+        assertEquals("ja", language(d, "pantagurafu"));
+        assertEquals("ja", language(d, "masa"));  // Gboard's own shortcuts stay kana
+        d.words.updateUserDictionary(java.util.Collections.emptyList(), java.util.Collections.emptyList());
+        assertEquals("ja", language(d, "panta"));
+    }
+
+    private static String language(dev.mozkey.bridge.meltype.CompositionDetector d, String raw) {
+        StringBuilder b = new StringBuilder();
+        for (dev.mozkey.bridge.meltype.ReadingLattice.CompositionSegment s : d.segmentForBridge(
+                new dev.mozkey.bridge.meltype.LanguageMemory.View(
+                    new dev.mozkey.bridge.meltype.LanguageMemory(null), null), raw, false, null, null,
+                false, false, false, true)) {
+            b.append(b.length() == 0 ? "" : " ").append(s.isEnglish ? "en" : "ja");
+        }
+        return b.toString();
     }
 
     @Test public void theFieldsKeepTheN() throws Exception {

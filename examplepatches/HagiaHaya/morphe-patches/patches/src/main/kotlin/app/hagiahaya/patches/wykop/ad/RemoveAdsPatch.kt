@@ -3,7 +3,7 @@ package app.hagiahaya.patches.wykop.ad
 import app.hagiahaya.patches.shared.Constants.COMPATIBILITY_WYKOP
 import app.hagiahaya.patches.shared.requireExtensionMethods
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.p0Register
@@ -30,7 +30,7 @@ val removeAdsPatch = patch(
                 // p2 is the request, which the added code reads.
                 val register = findFreeRegister(0, p0Register + 2)
 
-                addInstructionsWithLabels(
+                addInstructions(
                     0,
                     """
                         invoke-virtual/range { p2 .. p2 }, $WEB_RESOURCE_REQUEST_EXT_CLASS->getUrl()Ljava/lang/String;

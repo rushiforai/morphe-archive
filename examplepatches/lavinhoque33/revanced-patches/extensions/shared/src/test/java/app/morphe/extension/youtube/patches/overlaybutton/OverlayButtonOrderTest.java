@@ -18,7 +18,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.pm.PackageInfo;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 
@@ -26,6 +28,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
@@ -35,8 +39,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.morphe.extension.shared.utils.Utils;
+
 @RunWith(RobolectricTestRunner.class)
-@Config(manifest = Config.NONE, sdk = 28)
+@Config(manifest = Config.NONE, sdk = 28,
+        instrumentedPackages = "app.morphe.extension.youtube.patches.overlaybutton.OverlayButtonOrderTest")
 public class OverlayButtonOrderTest {
     private static final List<OverlayButton> BUILD = List.of(SPEED_DIALOG, COPY_VIDEO_URL, LOOP_SEGMENT,
             MUTE_VOLUME, ALWAYS_REPEAT);
@@ -127,7 +134,7 @@ public class OverlayButtonOrderTest {
     private final Map<View, String> idNames = new HashMap<>();
 
     private View view(String idName) {
-        View view = new View(context);
+        View view = OverlayButton.fromViewIdName(idName) == null ? new View(context) : new ImageView(context);
         idNames.put(view, idName);
         return view;
     }
@@ -161,8 +168,18 @@ public class OverlayButtonOrderTest {
         assertEquals(before, idNamesOf(row));
     }
 
+    private void bindSettings() {
+        PackageInfo info = new PackageInfo();
+        info.packageName = context.getPackageName();
+        info.applicationInfo = context.getApplicationInfo();
+        info.versionName = "21.45.90";
+        Shadows.shadowOf(context.getPackageManager()).installPackage(info);
+        ReflectionHelpers.setStaticField(Utils.class, "context", context);
+    }
+
     @Test
     public void topButtonsAlreadyResolvedInEitherDirectionStillMoveBelowThePlayer() {
+        bindSettings();
         for (int rule : new int[]{RelativeLayout.START_OF, RelativeLayout.LEFT_OF, RelativeLayout.RIGHT_OF}) {
             RelativeLayout parent = new RelativeLayout(context);
             View start = view("music_app_deeplink_button");
@@ -178,6 +195,10 @@ public class OverlayButtonOrderTest {
                 else params.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
                 parent.addView(child, params);
             }
+            View heading = view("player_video_heading");
+            var titleParams = new RelativeLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 48);
+            titleParams.addRule(RelativeLayout.START_OF, nativeButton.getId());
+            parent.addView(heading, titleParams);
             LinearLayout top = OverlayButtonsLayout.groupTopButtons(parent, start, idNames::get);
             LinearLayout bottom = row(MUTE, MUTE_PLACEHOLDER);
             OverlayButtonsLayout.arrangeRows(top, bottom, idNames::get, "mute_volume|watch_later,reload", 0);
@@ -195,11 +216,35 @@ public class OverlayButtonOrderTest {
             assertEquals(nativeButton.getLeft(), scroll.getRight());
             assertEquals(scroll.getLeft(), start.getRight());
             assertEquals(parent, nativeButton.getParent());
+            assertTrue(heading.getRight() <= start.getLeft());
+            parent.measure(View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY));
+            parent.layout(0, 0, 640, 64);
+            assertTrue(heading.getRight() <= start.getLeft());
+
+            // The native heading can be rebound without any change to the parent's bounds.
+            titleParams.addRule(RelativeLayout.START_OF, nativeButton.getId());
+            heading.setLayoutParams(titleParams);
+            heading.layout(0, 0, nativeButton.getLeft(), 48);
+            assertTrue(heading.getRight() <= start.getLeft());
+            parent.requestLayout();
+            parent.measure(View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY));
+            parent.layout(0, 0, 640, 64);
+            assertTrue(heading.getMeasuredWidth() <= start.getLeft());
+            assertTrue(heading.getRight() <= start.getLeft());
+
+            titleParams.addRule(RelativeLayout.BELOW, nativeButton.getId());
+            titleParams.addRule(RelativeLayout.START_OF, nativeButton.getId());
+            heading.setLayoutParams(titleParams);
+            heading.layout(0, 48, nativeButton.getLeft(), 96);
+            assertEquals(nativeButton.getLeft(), heading.getRight());
         }
     }
 
     @Test
     public void moveBetweenRowsKeepsButtonIdentityAndPlaceholderAndReset() {
+        bindSettings();
         String reload = OverlayButton.RELOAD.getViewIdName();
         String later = OverlayButton.WATCH_LATER.getViewIdName();
         LinearLayout top = row(later, reload);

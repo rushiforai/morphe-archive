@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONObject;
 
 /**
@@ -40,6 +41,7 @@ public final class Archive {
     private static final String[] HOSTS = {"https://api.russianmusicarchive.xyz/v1", "https://api-g.russianmusicarchive.xyz/v1"};
     private static final long NET_MS = 10000;
     private static final long RETRY_MS = 15000;
+    private static final long FRESH_MS = 600000;
     private static final long DRIFT_MS = 700;
     private static final long LAG_MS = 150;
     private static final int ALIGNS = 3;
@@ -47,12 +49,13 @@ public final class Archive {
     private static final double TARGET_LUFS = -14;
     private static final double USUAL_LUFS = -10;
 
+    /** Ответ архива; id 0 — песни нет. Помним 10 минут: архив пополняется, а Spotify живёт в памяти днями. */
     private static final class Track {
+        final long at = SystemClock.elapsedRealtime();
         long id;
         double lufs;
     }
 
-    private static final Track NONE = new Track();
     private static final ConcurrentHashMap<String, Track> CACHE = new ConcurrentHashMap<>();
     private static final ExecutorService NET = Executors.newCachedThreadPool();
     private static final Handler HANDLER;
@@ -74,6 +77,8 @@ public final class Archive {
     private static Song song;
     private static double loudness;
     private static volatile boolean active;
+    /** Песня, которую сейчас играет архив, для знака в плеере. */
+    static volatile String playing;
     private static boolean seeking;
     private static int run, aligns;
     private static long seekStarted, seekCost;
@@ -250,12 +255,12 @@ public final class Archive {
         NET.execute(() -> {
             try {
                 Track track = CACHE.get(k);
-                if (track == null) {
+                if (track == null || SystemClock.elapsedRealtime() - track.at > FRESH_MS) {
                     track = find(hosts, query);
                     CACHE.put(k, track);
                 }
-                Log.i(TAG, track == NONE ? "в архиве нет" : "в архиве " + track.id);
-                if (track == NONE) return;
+                Log.i(TAG, track.id == 0 ? "в архиве нет" : "в архиве " + track.id);
+                if (track.id == 0) return;
                 Song ready = fastest(route != null ? new String[] {route} : hosts, track.id);
                 double lufs = track.lufs;
                 post(() -> {
@@ -302,6 +307,8 @@ public final class Archive {
                 }
                 mute();
                 active = true;
+                playing = title;
+                Settings.MAIN.post(Badge.UPDATE);
                 Log.i(TAG, "играет архив с " + position());
             }
             sync();
@@ -356,6 +363,10 @@ public final class Archive {
         aligns = 0;
         seekCost = 0;
         active = false;
+        if (playing != null) {
+            playing = null;
+            Settings.MAIN.post(Badge.UPDATE);
+        }
         seeking = false;
         stalledAt = 0;
         unmute();
@@ -381,8 +392,8 @@ public final class Archive {
         for (String host : hosts) {
             asks.add(() -> {
                 JSONObject found = new JSONObject(new String(Song.get(host + "/match?" + query, 0, 0, null), StandardCharsets.UTF_8)).optJSONObject("track");
-                if (found == null) return NONE;
                 Track track = new Track();
+                if (found == null) return track;
                 track.id = found.getLong("id");
                 track.lufs = found.optDouble("loudness", USUAL_LUFS);
                 return track;
@@ -393,10 +404,17 @@ public final class Archive {
 
     private static Song fastest(String[] hosts, long id) throws Exception {
         List<Callable<Song>> asks = new ArrayList<>();
+        AtomicBoolean won = new AtomicBoolean();
         for (String host : hosts) {
             asks.add(() -> {
                 Song ready = Song.open(host + "/tracks/" + id + "/audio");
+                // Опоздавший не должен стать адресом для следующих песен и зря качать.
+                if (!won.compareAndSet(false, true)) {
+                    ready.close();
+                    throw new IllegalStateException("второй");
+                }
                 route = host;
+                ready.warm();
                 return ready;
             });
         }

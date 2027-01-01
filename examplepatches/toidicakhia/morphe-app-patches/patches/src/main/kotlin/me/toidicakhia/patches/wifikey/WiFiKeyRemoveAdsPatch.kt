@@ -4,7 +4,6 @@ import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 
 @Suppress("unused")
@@ -13,6 +12,7 @@ val wifiKeyRemoveAdsPatch = patch(name = "Remove ads",
     default = true) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         // Native slots: force every AdManagerConfig switch off so the app
@@ -22,7 +22,11 @@ val wifiKeyRemoveAdsPatch = patch(name = "Remove ads",
             WiFiKeyShowDialogAdFingerprint, WiFiKeyShowHotAdFingerprint, WiFiKeyShowMineBannerAdFingerprint,
             WiFiKeyShowPointsBannerAdFingerprint,
             WiFiKeyShowToolTabAdFingerprint, WiFiKeyShowToolTabAd2Fingerprint).forEach { fingerprint ->
-            fingerprint.matchSingle().method.returnEarly(false)
+            fingerprint.matchSingle().method.addBoolSwitchGate(
+                "removeAds",
+                false,
+                "wifikey_extra_ads_continue",
+            )
         }
 
         // WebView/JS-bridge ads load through BaseView.d without consulting
@@ -32,14 +36,18 @@ val wifiKeyRemoveAdsPatch = patch(name = "Remove ads",
         // waiting for an ad that will never arrive.
         WiFiKeyAdLoadFingerprint.matchSingle().method.addInstructions(
             0,
-            """
-            if-eqz p3, :wifikey_skip_fail
-            const/16 v0, -0x9
-            const-string v1, "adview is null"
-            invoke-virtual {p3, v0, v1}, Lcom/halo/wk/ad/listener/WkAdListener;->onAdFailedToLoad(ILjava/lang/String;)V
-            :wifikey_skip_fail
-            return-void
-            """.trimIndent(),
+            wrapEarlyReturnBlock(
+                "removeAds",
+                """
+                if-eqz p3, :wifikey_skip_fail
+                const/16 v0, -0x9
+                const-string v1, "adview is null"
+                invoke-virtual {p3, v0, v1}, Lcom/halo/wk/ad/listener/WkAdListener;->onAdFailedToLoad(ILjava/lang/String;)V
+                :wifikey_skip_fail
+                return-void
+                """.trimIndent(),
+                "wifikey_extra_ads_continue",
+            ),
         )
     }
 }

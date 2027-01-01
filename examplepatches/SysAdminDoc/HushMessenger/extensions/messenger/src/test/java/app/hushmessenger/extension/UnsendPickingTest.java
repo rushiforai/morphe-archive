@@ -244,9 +244,24 @@ public class UnsendPickingTest {
         messengerPicks(a, true);
         assertEquals(1, chips(activity).size());
         UnsendPicking.bulkDelete(bar, null, null, null, new ExitBulkDeleteEvent());
+        pass(0);
         assertNull(chip(activity));
         assertNull(UnsendPicking.last);
         assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /** #454: the window detaching the whole chat walks content's children, the chat first, so the chip can't go mid-walk. */
+    @Test public void leavingTheWholeScreenTakesTheChipAfterTheDetachWalk() {
+        on();
+        Activity activity = showing(new Row(a), new Row(b));
+        messengerPicks(a, true);
+        TextView chip = chip(activity);
+        assertNotNull(chip);
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        ((ViewGroup) content.getParent()).removeView(content);
+        pass(0);
+        assertNull(chip.getParent());
+        assertNull(UnsendPicking.last);
     }
 
     /**

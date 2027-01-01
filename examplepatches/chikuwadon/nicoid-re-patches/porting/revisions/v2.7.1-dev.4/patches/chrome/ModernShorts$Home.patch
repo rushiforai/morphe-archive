@@ -1,0 +1,11 @@
+--- a/e/e/a/ModernShorts$Home.smali
++++ b/e/e/a/ModernShorts$Home.smali
+@@ -30,6 +30,8 @@
+ .field progress:Landroid/widget/ProgressBar;
+ 
+ .field query:Landroid/widget/EditText;
++
++.field recommendationAnchor:Le/e/a/ShortsChrome274$Anchor;
+ 
+ .field recommendations:Le/e/a/ModernShorts$Feed;
+ 

@@ -5,10 +5,7 @@ import app.ra1nify.f4t.extension.twitter.UserModel;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Pure, host-agnostic DTOs and callback contracts shared between the Harpy UI shell
- * and any backend implementation (Stock X wrapper, mock, or future API backend).
- */
+/** Host-agnostic DTOs and callback contracts. */
 public final class BackendTypes {
 
     private BackendTypes() {
@@ -77,6 +74,7 @@ public final class BackendTypes {
     public static final class AccountSettings {
         public String screenName = "";
         public String language = "";
+        public String countryCode = "";
         public boolean isProtected;
         public boolean displaySensitiveMedia;
         public boolean discoverableByEmail;
@@ -86,15 +84,78 @@ public final class BackendTypes {
         public String allowDmsFrom = "";
         public String dmReceiptSetting = "";
         public String allowMediaTagging = "";
+        public boolean universalQualityFiltering;
+        public boolean nsfwUser;
+        public boolean allowSharingDataForThirdParty;
+        public boolean allowLoggedOutDevicePersonalization;
+        public boolean altTextComposeEnabled;
+        public boolean protectPasswordReset;
+        public final java.util.List<SsoConnectionItem> ssoConnections =
+                new java.util.ArrayList<SsoConnectionItem>();
+    }
+
+    /** Connected SSO provider entry from /1.1/account/settings.json ext_sso_connections. */
+    public static final class SsoConnectionItem {
+        public String provider = "";
+        public String idHash = "";
+
+        public SsoConnectionItem() {
+        }
+
+        public SsoConnectionItem(String provider, String idHash) {
+            this.provider = provider != null ? provider : "";
+            this.idHash = idHash != null ? idHash : "";
+        }
+    }
+
+    /** Email and phone summary returned by /1.1/users/email_phone_info.json. */
+    public static final class AccountEmailPhoneInfo {
+        public String email = "";
+        public boolean emailVerified;
+        public String phoneNumber = "";
+        public boolean phoneVerified;
+
+        public AccountEmailPhoneInfo() {
+        }
+    }
+
+    /** Two-factor authentication status returned by TwoFactorAuthSettingsQuery. */
+    public static final class TwoFactorAuthStatus {
+        public boolean enabled;
+        public final java.util.List<String> enabledMethods =
+                new java.util.ArrayList<String>();
+
+        public TwoFactorAuthStatus() {
+        }
+    }
+
+    /** Registered passkey entry returned by GetPasskeysQuery. */
+    public static final class PasskeyItem {
+        public String id = "";
+        public String clientType = "";
+        public long createdAtMs;
+
+        public PasskeyItem() {
+        }
     }
 
     public static final class TranslationResult {
         public final String text;
         public final String sourceLanguage;
+        public final boolean handledExternally;
 
         public TranslationResult(String text, String sourceLanguage) {
+            this(text, sourceLanguage, false);
+        }
+
+        public TranslationResult(String text, String sourceLanguage, boolean handledExternally) {
             this.text = text != null ? text : "";
             this.sourceLanguage = sourceLanguage != null ? sourceLanguage : "";
+            this.handledExternally = handledExternally;
+        }
+
+        public static TranslationResult external() {
+            return new TranslationResult("", "", true);
         }
     }
 
@@ -103,11 +164,11 @@ public final class BackendTypes {
         public final String query;
         public final String domainContext;
         public final String metaDescription;
-        /** True when the host marks this as an AI trend (TimelineTrendFragment). */
+        /** Whether the trend is an AI trend. */
         public boolean aiTrend;
-        /** Host trend rest id when available. */
+        /** Trend rest id. */
         public String trendId = "";
-        /** Landing timeline id for topic/AI trend pages, when available. */
+        /** Landing timeline id. */
         public String landingTimelineId = "";
 
         public TrendItem(String name, String query, String domainContext, String metaDescription) {
@@ -234,7 +295,7 @@ public final class BackendTypes {
         public boolean possiblySensitive;
     }
 
-    /** Per-media metadata sent with CreatePost/CreateNotePost. */
+    /** Per-media metadata for post creation. */
     public static final class MediaEntitySpec {
         public String mediaId = "";
         public java.util.List<String> taggedUserIds = new java.util.ArrayList<String>();
@@ -371,6 +432,22 @@ public final class BackendTypes {
                 new java.util.ArrayList<AnalyticsMetric>();
     }
 
+    /** One pinnable/pinned timeline entry (kind is the host pinned_timeline_type). */
+    public static final class PinnedTimelineItem {
+        public String kind = "";
+        public String id = "";
+        public String name = "";
+
+        public PinnedTimelineItem() {
+        }
+
+        public PinnedTimelineItem(String kind, String id, String name) {
+            this.kind = kind != null ? kind : "";
+            this.id = id != null ? id : "";
+            this.name = name != null ? name : "";
+        }
+    }
+
     /** Group read receipt entry returned by GetMessageReadTimestampsQuery. */
     public static final class DmReadReceipt {
         public String userId = "";
@@ -395,6 +472,129 @@ public final class BackendTypes {
         public String tintColor = "";
 
         public ChatThemeItem() {
+        }
+    }
+
+    /** Link safety warning for DM URLs. */
+    public static final class DmLinkWarning {
+        public static final String REASON_LISTED = "listed_domain";
+        public static final String REASON_UNRECOGNIZED = "unrecognized_host";
+        public static final String REASON_NEW_CONV = "new_conversation";
+        public final String reason;
+        public final String host;
+
+        public DmLinkWarning(String reason, String host) {
+            this.reason = reason != null ? reason : "";
+            this.host = host != null ? host : "";
+        }
+    }
+
+    /** Preview metadata returned by GroupInviteDetailsQuery. */
+    public static final class GroupInviteDetails {
+        public String conversationId = "";
+        public String token = "";
+        public String groupName = "";
+        public int memberCount;
+        public String joinState = "";
+        public String welcomeMessage = "";
+        public String inviteUrl = "";
+        public String groupAvatarUrl = "";
+        public boolean ok;
+        public String error = "";
+    }
+
+    /** Result of RequestToJoinGroupMutation or RedeemXChatInviteLinkMutation. */
+    public static final class RedeemInviteResult {
+        public boolean ok;
+        public String conversationId = "";
+        public String inviterUserId = "";
+        public String errorCode = "";
+        public String error = "";
+    }
+
+    /** XChat Number metadata returned by Get/Update/Rotate XChat Number GraphQL ops. */
+    public static final class XChatNumberInfo {
+        public static final String VIS_TRUSTED = "VISIBLE_FOR_TRUSTED";
+        public static final String VIS_NONE = "VISIBLE_FOR_NONE";
+
+        public String number = "";
+        public boolean enabled;
+        public String privilege = "";
+        public String visibility = "";
+
+        public XChatNumberInfo() {
+        }
+    }
+
+    /** Email notification preference flags returned by EmailNotificationSettingsQuery. */
+    public static final class EmailNotificationSettings {
+        public boolean sendTwitterEmails = true;
+        public boolean sendNewDirectTextEmail;
+        public boolean sendNetworkActivityEmail;
+        public boolean sendSharedTweetEmail;
+        public boolean sendLoginNotificationEmail;
+        public boolean sendAccountUpdatesEmail;
+        public boolean sendFollowRecsEmail;
+        public boolean sendEmailNewsletter;
+        public boolean sendPartnerEmail;
+
+        public EmailNotificationSettings() {
+        }
+    }
+
+    /** Advanced muted notification filter flags from /1.1/mutes/advanced_filters.json. */
+    public static final class MutedNotificationFilters {
+        public boolean filterNotFollowing;
+        public boolean filterNotFollowedBy;
+        public boolean filterNewUsers;
+        public boolean filterDefaultProfileImage;
+        public boolean filterNoConfirmedEmail;
+        public boolean filterNoConfirmedPhone;
+
+        public MutedNotificationFilters() {
+        }
+    }
+
+    /** Single entry inside a server-driven push/SMS notification settings section. */
+    public static final class NotificationSettingEntry {
+        public String id = "";
+        public String name = "";
+        public String description = "";
+        public String offDescription = "";
+        public String disabledDescription = "";
+        public String controlType = "";
+        public boolean allowMultipleSelections;
+        public final java.util.List<String> selectionKeys = new java.util.ArrayList<String>();
+        public final java.util.List<String> selectionLabels = new java.util.ArrayList<String>();
+        public final java.util.List<String> defaultSelections = new java.util.ArrayList<String>();
+
+        public NotificationSettingEntry() {
+        }
+    }
+
+    /** Section grouping server-driven push/SMS notification setting entries. */
+    public static final class NotificationSettingSection {
+        public String header = "";
+        public String type = "";
+        public final java.util.List<NotificationSettingEntry> entries =
+                new java.util.ArrayList<NotificationSettingEntry>();
+
+        public NotificationSettingSection() {
+        }
+    }
+
+    /** Server-driven template + current value map for push or SMS notifications. */
+    public static final class NotificationChannelSettings {
+        public boolean isSms;
+        public boolean available = true;
+        public String unavailableReason = "";
+        public String checksum = "";
+        public final java.util.List<NotificationSettingSection> sections =
+                new java.util.ArrayList<NotificationSettingSection>();
+        public final java.util.Map<String, String> values =
+                new java.util.LinkedHashMap<String, String>();
+
+        public NotificationChannelSettings() {
         }
     }
 }

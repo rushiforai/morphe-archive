@@ -16,12 +16,7 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-/**
- * Font family picker for Settings -> Display (body font / display font).
- * Structure follows vol 26 section 3: info row, search filter, then the
- * built-in families, each rendered in its own typeface. Offline build only
- * ships the bundled families; no Google Fonts download happens here.
- */
+/** Font family picker for body and display fonts. */
 final class FontSelectionPage implements HarpyPage {
 
     interface Host {
@@ -76,8 +71,8 @@ final class FontSelectionPage implements HarpyPage {
         content.addView(topSpacer);
 
         String title = MODE_DISPLAY.equals(mode)
-                ? HarpyI18n.t("fonts.title_display", "select a display font")
-                : HarpyI18n.t("fonts.title_body", "select a body font");
+                ? HarpyI18n.t("settings.display_font", "display font")
+                : HarpyI18n.t("settings.body_font", "body font");
         content.addView(buildHeader(title), topMarginParams(16));
 
         LinearLayout info = new LinearLayout(activity);
@@ -202,32 +197,14 @@ final class FontSelectionPage implements HarpyPage {
     }
 
     private View buildHeader(String titleText) {
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-
-        ImageView back = HarpyIcons.create(activity,
-                HarpyIcons.Icon.BACK_CHEVRON, dp(20), theme.accent);
-        back.setPadding(dp(10), dp(10), dp(10), dp(10));
-        back.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                host.onFontSelectionBack();
-            }
-        });
-        header.addView(back);
-
-        TextView title = new TextView(activity);
-        title.setText(titleText);
-        title.setTextSize(20);
-        title.setTypeface(Fonts.comfortaaLight(activity));
-        title.setTextColor(theme.text);
-        title.setGravity(Gravity.CENTER);
-        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        View headerSpacer = new View(activity);
-        header.addView(headerSpacer, new LinearLayout.LayoutParams(dp(40), 1));
-        return header;
+        return HarpyPageHeader.build(
+                activity, theme, titleText, true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        host.onFontSelectionBack();
+                    }
+                }).root;
     }
 
     private View buildFontRow(final String family) {

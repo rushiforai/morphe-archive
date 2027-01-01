@@ -26,6 +26,9 @@ public final class ZBoardMotionRuntime {
                 // Guaranteed release of every pressed key & neighbor glow the instant touch ends
                 DampedSpringEngine.get().releaseAllPressed();
             }
+            // Route every InputView touch through Z Rambler's spacebar hold detector
+            // (bypasses Gboard ignoring View.OnLongClickListener on SoftKeyView).
+            com.zboard.extension.rambler.ZBoardRamblerRuntime.onInputViewTouch(inputView, event);
         } catch (Throwable ignored) {
         }
     }
@@ -56,7 +59,8 @@ public final class ZBoardMotionRuntime {
             boolean neighborGlow = cfg.effectiveNeighborGlow(context);
             if (spring || spotlight || neighborGlow) {
                 DampedSpringEngine.get().onKeyPress(
-                        keyView, pressed, spring, spotlight, neighborGlow, cfg.springStrength);
+                        keyView, pressed, spring, spotlight, neighborGlow,
+                        cfg.springStrength, cfg.neighborGlowIntensity);
             }
 
             if (pressed && cfg.oplusHapticsEnabled) {

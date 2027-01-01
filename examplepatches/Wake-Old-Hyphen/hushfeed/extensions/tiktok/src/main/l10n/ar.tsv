@@ -746,7 +746,7 @@ Hide the "Search this image" prompt shown over videos. The feed search button an
 The Activity row of likes and comments on your posts leaves the Inbox. Notifications about them still arrive.	يغادر صف النشاط الخاص بالإعجابات والتعليقات على منشوراتك صندوق الوارد. وما زالت الإشعارات المتعلقة بها تصل.
 The Archive row leaves the Inbox. Archived chats are kept.	يختفي صف الأرشيف من صندوق الوارد. تبقى الدردشات المؤرشفة.
 Hide the LIVE button	إخفاء زر LIVE
-Hide the LIVE button in the top left corner of the feed.	إخفاء زر LIVE في الزاوية العلوية اليسرى من الخلاصة.
+Hide the LIVE button at the top of the feed.	إخفاء زر LIVE أعلى الخلاصة.
 Hide the side menu button	إخفاء زر القائمة الجانبية
 Hide the button at the top left of the feed that opens TikTok's side menu, with Your orders, TikTok Minis and more.	إخفاء الزر أعلى يسار الخلاصة الذي يفتح القائمة الجانبية في TikTok، مع «طلباتك» و«TikTok Minis» والمزيد.
 Hide LIVE videos from the feed.	إخفاء فيديوهات LIVE من الخلاصة.
@@ -3503,7 +3503,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	إخفاء علامات تبويب الملف الشخصي أو إعادة ترتيبها
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	اختر علامات التبويب التي تريد إخفاءها من الشريط فوق فيديوهات الملف الشخصي، مثل إعادات النشر أو الفيديوهات التي أعجبتك، واستخدم الأسهم لترتيب البقية كما تريد. تبقى علامة تبويب واحدة دائمًا. أعد تشغيل TikTok لتطبيق هذا.
 Hide tips on your profile	إخفاء التلميحات في ملفك الشخصي
-Hide the Add bio and Add college prompts, the post ideas above your videos and the tip bubbles TikTok points at things on your own profile. You can still add a bio or college from Edit profile.	إخفاء مطالبتي إضافة نبذة وإضافة كلية وأفكار المنشورات فوق فيديوهاتك وفقاعات التلميحات التي يوجّهها TikTok إلى عناصر في ملفك الشخصي. يمكنك إضافة النبذة أو الكلية من تعديل الملف الشخصي.
+Hide the Add bio and Add college prompts, the post ideas above your videos, the pop-up by the bottom bar that asks for a photo, name or bio, and the tip bubbles TikTok points at things on your own profile. You can still add a bio or college from Edit profile.	إخفاء مطالبتي إضافة نبذة وإضافة كلية وأفكار المنشورات فوق فيديوهاتك والنافذة المنبثقة قرب الشريط السفلي التي تطلب صورة أو اسمًا أو نبذة وفقاعات التلميحات التي يوجّهها TikTok إلى عناصر في ملفك الشخصي. يمكنك إضافة النبذة أو الكلية من تعديل الملف الشخصي.
 Show the picture before saving	عرض الصورة قبل حفظها
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	مع تشغيل الحفظ بالضغط المطوّل، يفتح الضغط المطوّل على صورة الملف الشخصي الصورة بملء الشاشة وبحجمها الكامل، وتحتها زر حفظ.
 The profile picture couldn't be loaded. Try again.	تعذر تحميل صورة الملف الشخصي. حاول مرة أخرى.
@@ -3598,7 +3598,7 @@ The buttons, caption and tabs fade away instead of vanishing at once, and a touc
 Date instead of age	التاريخ بدل العمر
 Recent videos show the date they were posted by the creator's name, like 10-12, in place of an age like 2d ago. Day before month and Write the month as a word change it the same way.	تعرض الفيديوهات الحديثة تاريخ نشرها بجانب اسم صانع المحتوى، مثل 10-12، بدلًا من عمر مثل منذ يومين. يغيّر «اليوم قبل الشهر» و«اكتب الشهر بالاسم» شكله بالطريقة نفسها.
 Use this date format everywhere	استخدم تنسيق التاريخ هذا في كل مكان
-Writes the dates on comments, the date headers in chats and the dates on search results the way the three rows above write the date by the creator's name.	يكتب تواريخ التعليقات وعناوين التاريخ في الدردشات وتواريخ نتائج البحث بالطريقة التي تكتب بها الصفوف الثلاثة أعلاه التاريخ بجانب اسم صانع المحتوى.
+Writes the dates on comments, reposts, your Activity, search results and chat headers the way the rows above write the date by the creator's name. Show the time to the second adds the time there too.	يكتب تواريخ التعليقات وإعادات النشر والنشاط ونتائج البحث وعناوين الدردشات بالطريقة التي تكتب بها الصفوف أعلاه التاريخ بجانب اسم صانع المحتوى. ويضيف خيار إظهار الوقت بدقة الثانية الوقت هناك أيضًا.
 # context: #503 Keep your place in chats, an Inbox switch under Show message times; the down arrow is the button that jumps a chat to its newest message
 Keep your place in chats	الحفاظ على موضعك في الدردشات
 A chat you've scrolled up in stays where you were when you come back from a video or send a reply. Sending a regular message or tapping the down arrow still takes you to the newest.	تبقى الدردشة التي مررت فيها للأعلى حيث كنت عند عودتك من فيديو أو عند إرسال رد. إرسال رسالة عادية أو النقر على سهم الأسفل لا يزال ينقلك إلى الأحدث.
@@ -4219,7 +4219,7 @@ The ring around a story you haven't watched yet. Rings around stories you've see
 # context: Inbox page: switch that hides the Thoughts circles (accounts' note bubbles) in the stories tray at the top of the Inbox (#449). Thoughts is TikTok's feature name; follow the existing 'Hide Thoughts on profiles' entry
 Hide Thoughts in the Inbox	إخفاء Thoughts في صندوق الوارد
 # context: Inbox page: note under 'Hide Thoughts in the Inbox' (#449). 'Hide Thoughts on profiles' is another Hushfeed switch's title; use its translation
-The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.	تختفي دوائر Thoughts في شريط القصص مع فقاعات ملاحظاتها. أما الفقاعة فوق صورة الملف الشخصي فيخفيها خيار «إخفاء Thoughts في الملفات الشخصية».
+The Thoughts circles in the stories tray go, note bubbles and all. The note bubbles in the chat list go too, once you restart TikTok. Hide Thoughts on profiles covers the bubble above a profile picture.	تختفي دوائر Thoughts في شريط القصص مع فقاعات ملاحظاتها. وتختفي أيضًا فقاعات الملاحظات في قائمة المحادثات بعد إعادة تشغيل TikTok. أما الفقاعة فوق صورة الملف الشخصي فيخفيها خيار «إخفاء Thoughts في الملفات الشخصية».
 Count my likes and follows	عدّ إعجاباتي ومتابعاتي
 After each like or follow you send, a short note says how many you've sent in the last 24 hours. Unlikes and unfollows don't count. The count stays on this phone.	بعد كل إعجاب أو متابعة ترسلها، تظهر ملاحظة قصيرة بعدد ما أرسلته خلال آخر 24 ساعة. إلغاء الإعجاب وإلغاء المتابعة لا يُحتسبان. يبقى العدد على هذا الهاتف.
 Daily like limit	حد الإعجابات اليومي
@@ -4613,7 +4613,7 @@ Long-press actions in view	الإجراءات الظاهرة عند الضغط �
 Share actions in view	إجراءات المشاركة الظاهرة
 Choose how many actions to show at first. Zero keeps TikTok's layout. Full height takes priority.	اختر عدد الإجراءات التي تظهر أولاً. يحافظ الصفر على ترتيب TikTok. للارتفاع الكامل الأولوية.
 Separate download buttons	زرا تنزيل منفصلان
-Replace Download in Share with two choices for this video. Your usual watermark setting stays the same.	استبدل زر التنزيل في قائمة المشاركة بخيارين لهذا الفيديو. يبقى إعداد العلامة المائية كما هو.
+Replace Download in Share with two choices, with and without the watermark, for videos and photo posts. Your usual watermark setting stays the same.	استبدل زر التنزيل في قائمة المشاركة بخيارين، بالعلامة المائية ومن دونها، للفيديوهات ومنشورات الصور. يبقى إعداد العلامة المائية كما هو.
 Download with watermark	تنزيل بعلامة مائية
 Download without watermark	تنزيل بلا علامة مائية
 Create a streak card	إنشاء بطاقة للسلسلة
@@ -4678,7 +4678,7 @@ Show the country under the @username. If TikTok only gives a posting location, y
 Hide the floating Inbox count	إخفاء عدّاد الوارد العائم
 Hide the bubble above Inbox and keep the count on the tab.	أخفِ الفقاعة فوق الوارد وأبقِ العدّاد على علامة التبويب.
 Show full Activity text	عرض النص الكامل في النشاط
-Read long notifications in Activity without opening them.	اقرأ الإشعارات الطويلة في النشاط دون فتحها.
+Read long notifications in Activity without opening them. The notification rows in the Inbox list get a second line.	اقرأ الإشعارات الطويلة في النشاط دون فتحها. وتحصل صفوف الإشعارات في قائمة صندوق الوارد على سطر ثانٍ.
 Delay video covers	تأخير ظهور أغلفة الفيديو
 Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.	امنع وميض صور الغلاف عند التمرير. ستظهر إذا استغرق تحميل الفيديو بعض الوقت.
 Saved collections	المجموعات المحفوظة
@@ -4693,7 +4693,7 @@ Separate names with | to show them first in both lists. Other collections keep t
 Hide Create new collection	إخفاء إنشاء مجموعة جديدة
 Remove the create button from the full list and from Collections on your profile.	أزل زر الإنشاء من القائمة الكاملة ومن المجموعات في ملفك الشخصي.
 Glass feed tabs	علامات تبويب زجاجية للخلاصة
-Show glass behind Following, For You and the other tabs at the top of the feed.	أظهر خلفية زجاجية خلف أتابعه ولك وعلامات التبويب الأخرى أعلى الخلاصة.
+Show glass behind Following, For You and the other tabs at the top of the feed, and round glass behind LIVE and Search.	أظهر خلفية زجاجية خلف أتابعه ولك وعلامات التبويب الأخرى أعلى الخلاصة، وزجاجًا دائريًا خلف LIVE والبحث.
 Choose streak friends	اختيار أصدقاء السلسلة
 Saved sticker	ملصق محفوظ
 Choose a saved sticker for your streaks.	اختر ملصقًا محفوظًا لسلاسل المحادثات.
@@ -4710,7 +4710,7 @@ No one to unfollow in the scanned list.	لا يوجد حساب لإلغاء مت
 Show inactive or restricted accounts (%1$d)	عرض الحسابات غير النشطة أو المقيّدة (%1$d)
 Inactive or restricted (%1$s)	حساب غير نشط أو مقيّد (%1$s)
 Allow hardware decoding at startup	السماح بفك الترميز بالأجهزة عند بدء التشغيل
-Lets TikTok use your phone's video decoder from the first video. It can still switch to software when needed.	يتيح لـ TikTok استخدام وحدة فك ترميز الفيديو في هاتفك من أول فيديو. ويمكنه الرجوع إلى فك الترميز بالبرامج عند الحاجة.
+Lets TikTok use your phone's video decoder from the first video, even where its server picks software. It can still switch to software when needed.	يتيح لـ TikTok استخدام وحدة فك ترميز الفيديو في هاتفك من أول فيديو، حتى عندما يختار خادمه البرامج. ويمكنه الرجوع إلى فك الترميز بالبرامج عند الحاجة.
 Decode videos at low priority	فك ترميز الفيديو بأولوية منخفضة
 Opens your phone's video decoder without real-time priority. Try it if videos keep freezing for a moment on a phone with a new Snapdragon chip. If playback gets worse, turn it off.	يفتح وحدة فك ترميز الفيديو في هاتفك من دون أولوية الوقت الفعلي. جرّبه إذا كانت الفيديوهات تتجمّد للحظات مرارًا على هاتف بشريحة Snapdragon جديدة. وإذا ساء التشغيل، فأوقفه.
 Disable QUIC	تعطيل QUIC
@@ -5055,14 +5055,14 @@ Couldn't open the default photo. Try again.	تعذر فتح الصورة. حاو
 Keep your LIVE going in a small window	أبقِ بثك المباشر LIVE مستمرًا في نافذة صغيرة
 Before you go LIVE, turn on the small window in TikTok's LIVE settings and let TikTok show over other apps. Your camera LIVE then keeps going in a small window while you use another app. It doesn't work with guests, a co-host or Shop LIVEs.	قبل أن تبدأ البث المباشر LIVE، فعّل النافذة الصغيرة في إعدادات LIVE في TikTok واسمح لـ TikTok بالظهور فوق التطبيقات الأخرى. بعد ذلك يستمر بث الكاميرا في نافذة صغيرة أثناء استخدامك تطبيقًا آخر. لا يعمل ذلك مع الضيوف أو المضيف المشارك أو بث Shop المباشر.
 Mark with a bin instead	التعليم بسلة مهملات بدلًا من ذلك
-A kept message ends with a small bin instead of the word (unsent), so it takes less room.	تنتهي الرسالة المحفوظة بسلة مهملات صغيرة بدلًا من كلمة (لم يرسل)، فتأخذ مساحة أقل.
+A small red bin sits under a kept message instead, photos and stickers included, and its text stays as it was sent.	تظهر سلة مهملات حمراء صغيرة تحت الرسالة المحفوظة بدلًا من ذلك، بما في ذلك الصور والملصقات، ويبقى نصها كما أُرسل.
 My profile photo on this phone	صورة ملفي الشخصي على هذا الهاتف
 Pick a picture to show as your profile photo, only on this phone. It's never uploaded, so everyone else still sees your real one.	اختر صورة لتظهر كصورة ملفك الشخصي على هذا الهاتف فقط. لا تُرفع أبدًا، لذا يظل الآخرون يرون صورتك الحقيقية.
 Remove my photo on this phone	إزالة صورتي على هذا الهاتف
 Your real profile photo shows again on this phone.	تظهر صورة ملفك الشخصي الحقيقية مجددًا على هذا الهاتف.
 Your real photo is back	عادت صورتك الحقيقية
 Keep a notification log	الاحتفاظ بسجل الإشعارات
-Keeps the time, title and text of each notification TikTok shows, on this phone only. A like or follow request that's taken back stays in the log after TikTok removes its notification. Uploads, LIVEs and other ongoing ones are left out.	يحتفظ بوقت كل إشعار يعرضه TikTok وعنوانه ونصه، على هذا الهاتف فقط. يبقى الإعجاب أو طلب المتابعة الذي تم التراجع عنه في السجل بعد أن يزيل TikTok إشعاره. لا تُحفظ عمليات الرفع والبث المباشر LIVE والإشعارات الجارية الأخرى.
+Keeps what TikTok tells you about on this phone only, with its time: notifications, the alerts that slide in while TikTok is open, and what your Activity list shows. A like or follow request that's taken back stays in the log, unless it was taken back before this phone heard of it.	يحتفظ بما يخبرك به TikTok مع وقته، على هذا الهاتف فقط: الإشعارات، والتنبيهات التي تظهر أثناء فتح TikTok، وما تعرضه قائمة النشاط. يبقى الإعجاب أو طلب المتابعة الذي تم التراجع عنه في السجل، إلا إذا تم التراجع عنه قبل أن يصل إلى هذا الهاتف.
 Show the notification log	عرض سجل الإشعارات
 Lists the notifications kept, newest first.	يعرض الإشعارات المحفوظة، الأحدث أولًا.
 The notification log is empty	سجل الإشعارات فارغ
@@ -5350,3 +5350,170 @@ Glass	زجاج
 Size and names	الحجم والأسماء
 Highlight	التمييز
 Behind the bar	خلف الشريط
+Export your account lists	تصدير قوائم حسابك
+Saves your reposts, likes, Favorites, comments, following and blocked accounts as CSV files in Download/Hushfeed, one per list. Nothing is removed.	يحفظ إعادات النشر والإعجابات والمفضلة والتعليقات والمتابَعين والحسابات المحظورة كملفات CSV داخل Download/Hushfeed، ملف لكل قائمة. لا يُحذف أي شيء.
+Pick the lists to export	اختر القوائم المراد تصديرها
+Export (%1$d)	تصدير (%1$d)
+Exporting: %1$s (%2$s)	جارٍ التصدير: %1$s (%2$s)
+Saved to %1$s	حُفظ في %1$s
+%1$s couldn't be read. Try again in a moment.	تعذّرت قراءة %1$s. حاول مرة أخرى بعد لحظة.
+Only the first %1$s rows are in the file.	الملف يضم أول %1$s صف فقط.
+Import creators to hide	استيراد صانعي محتوى لإخفائهم
+Adds the accounts in a file to Creators hidden on this phone: a following or blocked list Hushfeed saved, a text file with one @username or profile link per line, or your TikTok data export in JSON format, whose block list is read. Nothing is sent to TikTok.	يضيف الحسابات الموجودة في ملف إلى صانعو المحتوى المخفيون على هذا الهاتف: قائمة متابَعين أو حسابات محظورة حفظها Hushfeed، أو ملف نصي فيه @username أو رابط ملف شخصي في كل سطر، أو تصدير بيانات TikTok بصيغة JSON وتُقرأ منه قائمة الحظر. لا يُرسل أي شيء إلى TikTok.
+No accounts found in that file. Choose another one.	لم يُعثر على حسابات في هذا الملف. اختر ملفًا آخر.
+Creators added: %1$d. Already hidden: %2$d.	صانعو المحتوى المضافون: %1$d. المخفيون من قبل: %2$d.
+The list is full, so %1$d weren't added.	القائمة ممتلئة، لذا لم يُضف %1$d.
+Reading the file	جارٍ قراءة الملف
+# context: Backup and restore page: title of the switch that gives the signed-in TikTok account (its @handle) its own copy of Hushfeed's settings
+Separate settings for @%1$s	إعدادات منفصلة لـ @%1$s
+# context: The same switch's title when the account's handle can't be read
+Separate settings for this account	إعدادات منفصلة لهذا الحساب
+# context: That switch's description. The shared settings are the ones every account without its own uses
+Keeps a copy of Hushfeed's settings just for this account, starting from what's set now. Other accounts keep the shared settings.	يحتفظ بنسخة من إعدادات Hushfeed لهذا الحساب وحده، بدءًا من الإعدادات الحالية. تبقى الحسابات الأخرى على الإعدادات المشتركة.
+# context: That switch's description while it's greyed out because nobody is signed in to TikTok
+Sign in to TikTok to give an account its own settings.	سجّل الدخول إلى TikTok لتمنح حسابًا إعداداته الخاصة.
+# context: Banner when turning that switch on or off couldn't be saved
+Couldn't save this account's settings. Try again.	تعذر حفظ إعدادات هذا الحساب. حاول مرة أخرى.
+# context: The green restart button at the bottom of a settings page, when the restart loads that account's own settings
+Restart to use @%1$s's settings	أعد التشغيل لاستخدام إعدادات @%1$s
+# context: The same button when the account's handle can't be read
+Restart to use this account's settings	أعد التشغيل لاستخدام إعدادات هذا الحساب
+# context: The same button when the restart loads the shared settings
+Restart to use the shared settings	أعد التشغيل لاستخدام الإعدادات المشتركة
+# context: Note under Sort loaded videos on profile grids in TikTok Lite, whose grid has no automatic loading or grid button
+Sorts the videos a profile grid has loaded, with pinned videos first. Videos that load as you scroll are sorted in with the rest.	يرتب الفيديوهات التي حمّلتها شبكة الملف الشخصي، مع الفيديوهات المثبتة أولا. الفيديوهات التي تُحمَّل أثناء التمرير تُرتَّب مع البقية.
+audio delay, audio drift, out of sync, lip sync	تأخر الصوت، انحراف الصوت، عدم التزامن، مزامنة الشفاه
+Start every launch muted	ابدأ كل تشغيل بدون صوت
+Each time TikTok starts, the feed starts muted, even if you turned the sound on last time.	في كل مرة يبدأ فيها TikTok، تبدأ الخلاصة بدون صوت، حتى لو شغّلت الصوت في المرة السابقة.
+Taken back at %1$s	تم التراجع عنه في %1$s
+Heart for the likes count	قلب لعدد الإعجابات
+On a profile, a heart goes with the likes count instead of the word Likes.	في الملف الشخصي، يظهر قلب مع عدد الإعجابات بدلاً من كلمة الإعجابات.
+Keep a video zoomed	إبقاء الفيديو مكبّراً
+Pinch a video bigger and it stays that way when you let go, until you pinch it back or move to another one. Restart TikTok to apply this.	كبّر الفيديو بإصبعين فيبقى كذلك عند رفع أصابعك، حتى تصغّره مجدداً أو تنتقل إلى فيديو آخر. أعد تشغيل TikTok لتطبيق هذا.
+Hide age-restricted LIVEs	إخفاء بثوث LIVE المقيدة بالعمر
+Skip LIVEs TikTok marks as only for adults. One without the mark stays in the feed.	يتخطى بثوث LIVE التي يضع عليها TikTok علامة للبالغين فقط. البث الذي لا يحمل العلامة يبقى في الخلاصة.
+Hide the PineDrama button	إخفاء زر PineDrama
+In a mini drama's episode list, TikTok's own Add to Favorites comes back in place of the button that opens the PineDrama app.	في قائمة حلقات المسلسل القصير، يعود زر الإضافة إلى المفضلة الخاص بـ TikTok بدلاً من الزر الذي يفتح تطبيق PineDrama.
+Hold Like to repost	اضغط مطولاً على الإعجاب لإعادة النشر
+Press and hold Like and TikTok reposts the video without asking, as it does for some accounts. Let go early to stop it. Accounts with a Repost button in the right column keep using that.	اضغط مطولاً على الإعجاب ليعيد TikTok نشر الفيديو دون سؤال، كما يفعل لبعض الحسابات. ارفع إصبعك مبكراً لإيقاف ذلك. الحسابات التي لديها زر إعادة نشر في العمود الأيمن تستمر في استخدامه.
+Move them on opened videos too	نقلها في مقاطع الفيديو المفتوحة أيضا
+A video you open from a profile, your favorites or a message has its buttons in the same place as on the feed.	الفيديو الذي تفتحه من ملف شخصي أو من المفضلة أو من رسالة تكون أزراره في نفس المكان كما في الخلاصة.
+Hide the publish date	إخفاء تاريخ النشر
+No date by the creator's name anywhere, also on videos opened from a profile or search. Wins over Always show publish date.	لا يظهر التاريخ بجانب اسم صانع المحتوى في أي مكان، حتى في مقاطع الفيديو المفتوحة من ملف شخصي أو من البحث. له الأولوية على إظهار تاريخ النشر دائما.
+Photo or Live Photo, effects and templates like CapCut, and See translation, even when they're hidden on the feed.	صورة أو صورة حية، والتأثيرات والقوالب مثل CapCut، و«عرض الترجمة»، حتى عندما تكون مخفية في الخلاصة.
+Live Photo	صورة حية
+See translation	عرض الترجمة
+Caption labels above comments	تسميات الوصف فوق التعليقات
+Compact Share sheet	قائمة مشاركة مضغوطة
+Hides the bar above the rows, with the title, the search and the close button. Use Back or swipe down to close Share.	يخفي الشريط الموجود فوق الصفوف، بما فيه العنوان والبحث وزر الإغلاق. استخدم رجوع أو اسحب لأسفل لإغلاق المشاركة.
+Show the suggested search on paused videos	إظهار البحث المقترح على الفيديوهات المتوقفة
+Put the words TikTok suggests searching for under the play icon while a video is paused. Tap them to search. They show even with the search bar below videos hidden.	يضع الكلمات التي يقترح TikTok البحث عنها أسفل أيقونة التشغيل أثناء توقف الفيديو. انقر عليها للبحث. تظهر حتى عند إخفاء شريط البحث أسفل الفيديوهات.
+Clear display for stories	عرض نظيف للقصص
+Watch stories without the progress bars, name, Close button and bottom row, one after another. Tapping still moves on, and Back leaves the story.	شاهد القصص واحدة تلو الأخرى بدون أشرطة التقدم والاسم وزر الإغلاق والصف السفلي. النقر ما زال ينقلك إلى التالية، وزر الرجوع يخرجك من القصة.
+Hide the reply box on stories	إخفاء مربع الرد في القصص
+Hide the message box under a story. The like and share buttons beside it stay.	إخفاء مربع الرسالة أسفل القصة. يبقى زرا الإعجاب والمشاركة بجانبه.
+Message every chat with a streak	مراسلة كل محادثة فيها سلسلة
+Adds every friend you have a streak with, so you don't have to pick them. It checks who that is once a day, right before the first message goes out.	يضيف كل صديق لديك معه سلسلة، فلا تحتاج إلى اختيارهم. يتحقق من هؤلاء مرة واحدة يوميًا، قبل إرسال أول رسالة مباشرة.
+Chats with a streak at the last look: %1$d.	المحادثات التي فيها سلسلة عند آخر تحقق: %1$d.
+No chat has a streak right now. It looks again at %1$s.	لا توجد محادثة فيها سلسلة الآن. سيتم التحقق مجددًا عند %1$s.
+Hide the time lines between messages	إخفاء أسطر الوقت بين الرسائل
+Takes out the dates and times TikTok writes in the middle of a chat. Open the chat again to see it. Show message times still puts a time under each message.	يزيل التواريخ والأوقات التي يكتبها TikTok وسط المحادثة. افتح المحادثة مجددًا لترى التغيير. ويظل خيار إظهار أوقات الرسائل يضع الوقت تحت كل رسالة.
+Hide the forward button beside messages	إخفاء زر إعادة التوجيه بجانب الرسائل
+Hides the small arrow next to photos, videos and other messages. Hold a message to forward it.	يزيل السهم الصغير بجانب الصور ومقاطع الفيديو والرسائل الأخرى. اضغط مطولًا على الرسالة لإعادة توجيهها.
+Visit profile	زيارة الملف الشخصي
+Visit profile in the story ring menu	زيارة الملف الشخصي في قائمة دائرة القصة
+Hold a story circle at the top of the Inbox and the menu with Mute starts with Visit profile, which opens that account's profile.	اضغط مطولًا على دائرة قصة أعلى البريد الوارد لتبدأ قائمة الكتم بخيار زيارة الملف الشخصي الذي يفتح الملف الشخصي لذلك الحساب.
+Glass title bar and message box	شريط عنوان ومربع رسائل زجاجيان
+Your messages and the wallpaper show through the bar at the top of a chat and the box you type in, blurred on Android 12 and up. Glass opacity on the Feed screen page sets how much. Open the chat again to see it.	تظهر رسائلك والخلفية من وراء الشريط أعلى المحادثة ومربع الكتابة، مموّهة على Android 12 والإصدارات الأحدث. يحدد خيار شفافية الزجاج في صفحة شاشة الخلاصة مقدار ما يظهر. افتح المحادثة مجددًا لترى التغيير.
+Favorites or Save	المفضلة أو الحفظ
+Favorites in place of Save	المفضلة بدلًا من الحفظ
+TikTok Lite gives some accounts a Save button in the right column, for watching offline, where others have Favorites. With this on you get Favorites there, and Save moves to the share menu. Restart TikTok to see the change.	يعطي TikTok Lite بعض الحسابات زر حفظ في العمود الأيمن للمشاهدة دون اتصال، بينما لدى حسابات أخرى المفضلة. عند التشغيل تظهر المفضلة هناك وينتقل الحفظ إلى قائمة المشاركة. أعد تشغيل TikTok لرؤية التغيير.
+Hide the Add comment bar under videos you open from a profile, its reposts or a chat. The video keeps its size, so the strip under it stays empty. The comment button on the right still opens comments.	أخفِ شريط إضافة التعليق أسفل الفيديوهات التي تفتحها من ملف شخصي أو إعادات نشره أو من دردشة. يحتفظ الفيديو بحجمه، لذلك يبقى الشريط أسفله فارغًا. زر التعليقات على اليمين ما زال يفتح التعليقات.
+Search in place of Explore	البحث بدلًا من استكشاف
+The Explore tab in the bottom bar turns into Search, and a tap opens the same page as the magnifier at the top.	يتحول تبويب استكشاف في الشريط السفلي إلى البحث، والنقر عليه يفتح الصفحة نفسها التي تفتحها العدسة المكبرة في الأعلى.
+No dimming behind glass	بدون تعتيم خلف الزجاج
+Keep the screen behind a glass sheet, menu or dialog as bright as it was. The blur stays. Needs Glass sheets and menus.	تبقى الشاشة خلف اللوحة أو القائمة أو النافذة الزجاجية بنفس سطوعها. يبقى التمويه. يتطلب تفعيل لوحات وقوائم زجاجية.
+Smoother glass blur	تمويه زجاجي أنعم
+Draw the blur in glass bars, buttons and sheets finer, with the colors behind the glass a little stronger. Needs Android 12 or newer and uses a bit more power.	يرسم التمويه في الأشرطة والأزرار واللوحات الزجاجية بدقة أعلى، مع ألوان أقوى قليلًا خلف الزجاج. يتطلب Android 12 أو أحدث ويستهلك طاقة أكثر قليلًا.
+Glass progress bar	شريط تقدم زجاجي
+Run the progress bar through a round strip of glass. Android 12 and up blurs the video behind it.	يمر شريط التقدم عبر شريط زجاجي مستدير. على Android 12 والأحدث يتم تمويه الفيديو خلفه.
+Community in the top tabs	المجتمع في التبويبات العلوية
+Shop in the top tabs	المتجر في التبويبات العلوية
+STEM in the top tabs	STEM في التبويبات العلوية
+Drama and Series in the top tabs	الدراما والمسلسلات في التبويبات العلوية
+Nearby in the top tabs	«بالقرب مني» في التبويبات العلوية
+Adds this tab above the feed. If it's in your bottom bar, it stays there.	يضيف هذا التبويب فوق الموجز. إذا كان في الشريط السفلي فسيبقى هناك.
+Adds this tab above the feed. What it shows depends on your region.	يضيف هذا التبويب فوق الموجز. ما يعرضه يعتمد على منطقتك.
+Preview gifts	معاينة الهدايا
+Sending a gift in a LIVE plays it on your phone only. Nothing is sent and no coins are spent. Turn it off to send gifts for real.	عند إرسال هدية في بث LIVE، تظهر على هاتفك فقط. لا يُرسل شيء ولا تُنفق أي عملات. أوقفه لإرسال الهدايا فعليًا.
+Preview only. Nothing was sent.	معاينة فقط. لم يُرسل شيء.
+This gift can't be previewed. Nothing was sent.	تتعذر معاينة هذه الهدية. لم يُرسل شيء.
+Hide your coin balance	إخفاء رصيد عملاتك
+Shows dots instead of your coin count when you open the gifts in a LIVE.	يعرض نقاطًا بدلًا من عدد عملاتك عند فتح الهدايا في بث LIVE.
+Coin balance hidden	رصيد العملات مخفي
+These dots are Vehicle motion cues	هذه النقاط هي إشارات حركة المركبة
+Repeat a section	تكرار مقطع
+Repeat a section from the hold menu	تكرار مقطع من قائمة الضغط المطوّل
+Press and hold a video to pick a start and an end. The video loops between them until you scroll away.	اضغط مطوّلًا على فيديو لاختيار بداية ونهاية. يتكرر الفيديو بينهما إلى أن تمرّر بعيدًا عنه.
+Section start	بداية المقطع
+Section end	نهاية المقطع
+Start earlier	بداية أبكر
+Start later	بداية متأخرة أكثر
+End earlier	نهاية أبكر
+End later	نهاية متأخرة أكثر
+Repeat	تكرار
+Stop repeating	إيقاف التكرار
+Repeating %1$s to %2$s	يتكرر من %1$s إلى %2$s
+That video isn't playing anymore	لم يعد هذا الفيديو قيد التشغيل
+Only lock the Inbox	قفل صندوق الوارد فقط
+The feed opens without asking. The Inbox, chats, notification pages and Hushfeed settings ask for the unlock, and again once you've been away from them for the time above. Calls still ring and can be answered.	يفتح الموجز دون سؤال. ويُطلب فتح القفل عند صندوق الوارد والدردشات وصفحات الإشعارات وإعدادات Hushfeed، ثم مجددًا بعد ابتعادك عنها للمدة المحددة أعلاه. تظل المكالمات ترنّ ويمكن الرد عليها.
+Your Inbox is locked	صندوق الوارد مقفل
+Hushfeed settings are locked	إعدادات Hushfeed مقفلة
+Not now	ليس الآن
+That file made App lock cover only the Inbox	جعل ذلك الملف قفل التطبيق يغطي صندوق الوارد فقط
+Open every reply at once	فتح كل الردود دفعة واحدة
+Press and hold a comment with replies, then tap Show all replies. The rest of the thread opens page by page, up to 2,000 loaded comments.	اضغط مطولاً على تعليق له ردود، ثم اضغط على إظهار كل الردود. تُفتح بقية الردود صفحةً تلو الأخرى، حتى 2000 تعليق محمّل.
+Show all replies	إظهار كل الردود
+Stop opening replies	إيقاف فتح الردود
+All replies are open	كل الردود مفتوحة
+TikTok didn't send the rest of the replies	لم يرسل TikTok بقية الردود
+Stopped at %1$s loaded comments	تم التوقف عند %1$s تعليق محمّل
+Turn them off in Hushfeed settings > App	أوقفها من إعدادات Hushfeed > التطبيق
+Recently hidden posts	المنشورات المخفية مؤخرًا
+Posts your feed filters hide show up here	المنشورات التي تخفيها مرشحات الخلاصة تظهر هنا
+List cleared	تم مسح القائمة
+See which rule hid a post, and open it once without changing the rule. The list empties when TikTok closes and leaves out ads and LIVEs.	اعرف القاعدة التي أخفت المنشور، وافتحه مرة واحدة دون تغيير القاعدة. تفرغ القائمة عند إغلاق TikTok ولا تشمل الإعلانات وبثوث LIVE.
+Loaded posts these words would hide: %1$s of %2$s	المنشورات المحمّلة التي ستخفيها هذه الكلمات: %1$s من %2$s
+Loaded For You posts these words would keep: %1$s of %2$s	منشورات «لك» المحمّلة التي ستُبقيها هذه الكلمات: %1$s من %2$s
+Adding TikTok's watermark	إضافة علامة TikTok المائية
+Adding TikTok's watermark: %1$s	إضافة علامة TikTok المائية: %1$s
+No watermark added. Saved TikTok's copy to %1$s	لم تُضف العلامة المائية. حُفظت نسخة TikTok في %1$s
+TikTok has no watermarked copy of these photos	لا توجد في TikTok نسخة من هذه الصور بعلامة مائية
+My name on this phone	اسمي على هذا الهاتف
+Show another display name or username on your own profile, only on this phone. Nothing is sent to TikTok, so everyone else still sees your real ones.	اعرض اسم عرض أو اسم مستخدم آخر في ملفك الشخصي على هذا الهاتف فقط. لا يُرسل أي شيء إلى TikTok، لذا يظل الآخرون يرون اسميك الحقيقيين.
+Smaller bar while you scroll	شريط أصغر أثناء التمرير
+The whole bar gets smaller while you swipe through videos or scroll a page, then springs back to full size when it stops.	يصغر الشريط كله أثناء التنقل بين الفيديوهات أو تمرير صفحة، ثم يرتد إلى حجمه الكامل عند التوقف.
+Like button color	لون زر الإعجاب
+Comments button color	لون زر التعليقات
+Favorites button color	لون زر المفضلة
+Share button color	لون زر المشاركة
+Like count color	لون عدد الإعجابات
+Comment count color	لون عدد التعليقات
+Favorites count color	لون عدد المفضلة
+Share count color	لون عدد المشاركات
+Glass behind the video buttons	زجاج خلف أزرار الفيديو
+LIVE button color	لون زر LIVE
+Feed tab name color	لون أسماء تبويبات الصفحة الرئيسية
+Bottom bar color	لون الشريط السفلي
+Progress bar color	لون شريط التقدم
+Commenter name color	لون أسماء المعلقين
+Comment text color	لون نص التعليق
+Colors this button beside a video. A video you've liked or saved keeps its usual color.	يلوّن هذا الزر بجانب الفيديو. الفيديو الذي أعجبك أو حفظته يحتفظ بلونه المعتاد.
+Colors the number under this button.	يلوّن الرقم تحت هذا الزر.
+Puts a strip of glass behind the buttons beside a video, so they stand out on a bright one. Glass opacity sets how dark it is. Android 12 and up blurs the video behind it.	يضع شريطًا زجاجيًا خلف الأزرار بجانب الفيديو، فتبرز فوق الفيديو الساطع. تحدد «شفافية الزجاج» مدى قتامته. على أندرويد 12 والأحدث يُطمس الفيديو خلفه.
+Colors the LIVE icon above the feed.	يلوّن أيقونة LIVE أعلى الصفحة الرئيسية.
+Colors Following, For You and the other names above the feed. The open tab stays brighter.	يلوّن Following وFor You والأسماء الأخرى أعلى الصفحة الرئيسية. يبقى التبويب المفتوح أكثر سطوعًا.
+Colors the icons and names in the bottom bar. The create button keeps its look.	يلوّن الأيقونات والأسماء في الشريط السفلي. يحتفظ زر الإنشاء بشكله.
+Colors the played part of the progress bar and its handle, from the next video on.	يلوّن الجزء الذي تم تشغيله من شريط التقدم ومقبضه، بدءًا من الفيديو التالي.
+One color for every commenter's name. Goes before Color commenter names.	لون واحد لأسماء كل المعلقين. يسبق «تلوين أسماء المعلقين».
+Colors the words of comments and replies. Links and @names keep their own color.	يلوّن كلمات التعليقات والردود. تحتفظ الروابط وأسماء @ بألوانها.

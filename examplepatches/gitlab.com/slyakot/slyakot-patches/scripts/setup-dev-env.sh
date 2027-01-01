@@ -13,6 +13,7 @@ set -euo pipefail
 
 TOOLS="${ANDROID_TOOLS_HOME:-$HOME/.local/share/android-tools}"
 BIN="$HOME/.local/bin"
+PYTOOLS="$TOOLS/pytools"
 SEED=/tmp/tools # legacy, non-persistent location used by early threads
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CRED="$HOME/.config/git/slyakot-gitlab-credentials"
@@ -27,6 +28,8 @@ APKEEP_VERSION=1.1.0
 BUILD_TOOLS=35.0.0
 PLATFORM=android-35
 CMDLINE_TOOLS_ZIP=commandlinetools-linux-11076708_latest.zip
+FRIDA_VERSION=17.32.3
+FRIDA_TOOLS_VERSION=14.13.2
 
 JDK="$TOOLS/jdk-21"
 SDK="$TOOLS/android-sdk"
@@ -156,6 +159,15 @@ install_tools() {
     tar -xJf "$tmp/ffmpeg.tar.xz" -C "$TOOLS/ffmpeg" --strip-components=1
     chmod +x "$TOOLS/ffmpeg/ffmpeg" "$TOOLS/ffmpeg/ffprobe"
   fi
+
+  # Frida bindings + frida-tools' Java bridge, used by scripts/pairip-capture.py.
+  if [[ ! -f "$PYTOOLS/frida_tools/bridges/java.js" ]]; then
+    log "Installing frida $FRIDA_VERSION and frida-tools $FRIDA_TOOLS_VERSION into $PYTOOLS"
+    if ! python3 -m pip install --quiet --disable-pip-version-check --target "$PYTOOLS" \
+      "frida==$FRIDA_VERSION" "frida-tools==$FRIDA_TOOLS_VERSION"; then
+      log "WARNING: could not install frida/frida-tools; pairip-capture.py needs them"
+    fi
+  fi
 }
 
 # Writes a wrapper to ~/.local/bin, never replacing a command this script did not write.
@@ -226,6 +238,11 @@ status() {
     printf '  %-15s ok\n' "local.properties"
   else
     printf '  %-15s MISSING\n' "local.properties"; missing=1
+  fi
+  if [[ -f "$PYTOOLS/frida_tools/bridges/java.js" ]]; then
+    printf '  %-15s ok\n' "frida-capture"
+  else
+    printf '  %-15s MISSING (only needed for PairIP capture)\n' "frida-capture"
   fi
   printf '\nGitLab access:\n'
   if [[ -f "$CRED" ]] && timeout 20 git -C "$REPO" ls-remote origin HEAD >/dev/null 2>&1; then

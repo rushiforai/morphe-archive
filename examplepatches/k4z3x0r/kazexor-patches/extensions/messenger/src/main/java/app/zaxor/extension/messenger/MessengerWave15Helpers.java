@@ -427,7 +427,7 @@ public final class MessengerWave15Helpers {
 
     public static boolean isGmsCoreOrMicrogAvailable(Context ctx) {
         if (ctx == null) return false;
-        String[] pkgs = {"org.microg.gms", "app.revanced.android.gms", "com.mgoogle.android.gms", "com.google.android.gms"};
+        String[] pkgs = {"org.microg.gms", "app.morphe.android.gms", "com.mgoogle.android.gms", "com.google.android.gms"};
         for (String p : pkgs) {
             try {
                 ctx.getPackageManager().getPackageInfo(p, 0);

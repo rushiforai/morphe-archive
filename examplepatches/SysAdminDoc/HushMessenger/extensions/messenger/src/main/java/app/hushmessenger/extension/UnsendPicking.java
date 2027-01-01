@@ -268,7 +268,8 @@ public final class UnsendPicking {
             if (content == null) return;
             content.getViewTreeObserver().removeOnGlobalLayoutListener(this);
             root.removeOnAttachStateChangeListener(this);
-            content.removeView(button);
+            // A detach of the chat reaches here while the window walks content's children, so the chip leaves after it.
+            ChatJump.takeOut(content, button);
             content = null;
         }
 

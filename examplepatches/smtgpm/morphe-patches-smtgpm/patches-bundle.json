@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T11:11:18",
-  "description": "## [1.14.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.13.0...v1.14.0) (2026-12-28)\n\n### ✨ New Features\n\n* **Exoty Belote:** automate rewards and add ad, privacy and Unity patches ([baff749](https://github.com/smtgpm/morphe-patches-smtgpm/commit/baff7497b7ab559597126045fd8529909c719b31))\n* **Exoty Belote:** skip onboarding and hide purchase promotions ([8432579](https://github.com/smtgpm/morphe-patches-smtgpm/commit/843257937754b665021cec5e17d032c519029f0a))\n* **Le Monde:** Support 9.31.1 (910020242) ([ec82cbe](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ec82cbe0c8b715f2dfa4781cbe3e30d71d695489))\n* support Morphe MicroG 8 and legacy MicroG-RE in both Belote games ([573a16c](https://github.com/smtgpm/morphe-patches-smtgpm/commit/573a16c507eab831fd2caa3ffa200d6b892fbf72))",
-  "download_url": "https://github.com/smtgpm/morphe-patches-smtgpm/releases/download/v1.14.0/patches-1.14.0.mpp",
+  "created_at": "2026-12-31T09:27:42",
+  "description": "## [1.15.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.14.0...v1.15.0) (2026-12-31)\n\n### ✨ New Features\n\n* **Balatro:** Add opt-in Play Store 1.8 patching experiment ([07c115f](https://github.com/smtgpm/morphe-patches-smtgpm/commit/07c115f11e6ac9a29d0ee52c84fe7d17a5a50525))\n* **Balatro:** Undo the last play or discard after drawing a new hand ([e81ea47](https://github.com/smtgpm/morphe-patches-smtgpm/commit/e81ea470d5a801640ade5d40b2baa23c98c13f7b))\n\n### 🐛 Bug Fixes\n\n* **Balatro:** Apply Houndoom permanent Mult when scoring cards in Pokermon ([b1031ca](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b1031ca6e143918d94a3f9d35c0bdb992a689e7f))\n* **Balatro:** Restore Pokermon collection flags before saving progress ([05b0f33](https://github.com/smtgpm/morphe-patches-smtgpm/commit/05b0f337a4fdfb378bc792ec23caf710fce1ecb3))\n* **Balatro:** Shorten the patch name to Pokermon ([632a5c1](https://github.com/smtgpm/morphe-patches-smtgpm/commit/632a5c121b3070cf7ce93a00411ea0006559bc38))",
+  "download_url": "https://github.com/smtgpm/morphe-patches-smtgpm/releases/download/v1.15.0/patches-1.15.0.mpp",
   "signature_download_url": "",
-  "version": "1.14.0"
+  "version": "1.15.0"
 }

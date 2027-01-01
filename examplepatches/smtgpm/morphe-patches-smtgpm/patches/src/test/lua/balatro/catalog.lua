@@ -32,6 +32,8 @@ local filters = detail().nodes[1].nodes
 local covered = {}
 for i = 2, #filters do
     F.morphe_filter{config = filters[i]}
+    local category = filters[i].ref_table[1]
+    assert(listed('undo') == (category == 'Quality of life' or category == 'Cheats'))
     for _, row in ipairs(detail().nodes) do
         for _, button in ipairs(row.nodes) do
             if button.id then covered[button.id] = true end

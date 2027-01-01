@@ -166,7 +166,7 @@ public final class MapsApiIdentityBridge {
         try {
             PackageManager pm = ctx.getPackageManager();
             if (pm == null) return null;
-            String[] candidates = {"app.revanced.android.gms", "app.morphe.android.gms"};
+            String[] candidates = {"app.morphe.android.gms"};
             for (String gmsPkg : candidates) {
                 try {
                     PackageInfo pi = pm.getPackageInfo(gmsPkg, 0);

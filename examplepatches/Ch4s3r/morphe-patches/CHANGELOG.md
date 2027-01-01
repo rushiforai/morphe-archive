@@ -1,3 +1,13 @@
+## [1.4.0](https://github.com/Ch4s3r/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-31)
+
+### ✨ New Features
+
+* **beeper:** interleave merged chat timelines locally via relatedChatId ([ef74a4d](https://github.com/Ch4s3r/morphe-patches/commit/ef74a4d11ead4bd97f4c6fd5e04b3267cf676335))
+
+### 🐛 Bug Fixes
+
+* **recipekeeper:** unlock the add-recipe gate via the head licence getter ([7d3ea30](https://github.com/Ch4s3r/morphe-patches/commit/7d3ea3010c9d1978c7ecbbc1d01bd343240680b7))
+
 ## [1.3.0](https://github.com/Ch4s3r/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-30)
 
 ### ✨ New Features

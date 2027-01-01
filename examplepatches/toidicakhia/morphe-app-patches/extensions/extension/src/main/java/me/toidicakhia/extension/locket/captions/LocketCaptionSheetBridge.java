@@ -26,13 +26,6 @@ package me.toidicakhia.extension.locket.captions;
 import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
@@ -47,6 +40,11 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.extra.LocketExtraEntry;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofDialogs;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 /**
  * Injects quick-access shortcut cards (Custom Captions Studio + Location/Streak/Time Spoofers)
@@ -74,23 +72,24 @@ public final class LocketCaptionSheetBridge {
     private static final String[] OVERLAY_ID_FIELD_CANDIDATES = {"overlay_id", "overlayId", "id", "a"};
     private static final String[] SECTION_TITLE_FIELD_CANDIDATES = {"a", "title", "section"};
 
-    private static final Field NO_FIELD_SENTINEL;
-    private static final ConcurrentHashMap<Class<?>, Field> OVERLAY_ID_FIELD_CACHE = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Field> SECTION_TITLE_FIELD_CACHE = new ConcurrentHashMap<>();
+    private static final ReflectField NO_FIELD_SENTINEL;
+    private static final ConcurrentHashMap<Class<?>, ReflectField> OVERLAY_ID_FIELD_CACHE =
+            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, ReflectField> SECTION_TITLE_FIELD_CACHE =
+            new ConcurrentHashMap<>();
 
     private static volatile boolean nativeBuildersResolved;
-    private static volatile Method cachedCaptionFactoryMethod;
-    private static volatile Constructor<?> cachedSectionCtor;
+    private static volatile ReflectMethod cachedCaptionFactoryMethod;
+    private static volatile ReflectConstructor cachedSectionCtor;
 
     private static volatile Object cachedKotlinUnit;
     private static volatile Handler cachedMainHandler;
 
     static {
-        Field sentinel;
-        try {
-            sentinel = LocketCaptionSheetBridge.class.getDeclaredField("LOG_TAG");
-        } catch (NoSuchFieldException e) {
-            throw new ExceptionInInitializerError(e);
+        ReflectField sentinel =
+                Reflect.findDeclaredField(LocketCaptionSheetBridge.class, "LOG_TAG");
+        if (sentinel == null) {
+            throw new ExceptionInInitializerError("LOG_TAG field missing");
         }
         NO_FIELD_SENTINEL = sentinel;
     }
@@ -177,8 +176,8 @@ public final class LocketCaptionSheetBridge {
         }
         try {
             ensureNativeBuildersResolved();
-            Method captionFactory = cachedCaptionFactoryMethod;
-            Constructor<?> sectionCtor = cachedSectionCtor;
+            ReflectMethod captionFactory = cachedCaptionFactoryMethod;
+            ReflectConstructor sectionCtor = cachedSectionCtor;
             if (captionFactory == null || sectionCtor == null) {
                 return null;
             }
@@ -244,7 +243,7 @@ public final class LocketCaptionSheetBridge {
         }
     }
 
-    private static Object buildNativeShortcutItem(Method captionFactory, String fullOverlayId, String label,
+    private static Object buildNativeShortcutItem(ReflectMethod captionFactory, String fullOverlayId, String label,
             String emoji, List<String> gradientColors, String textColorHex)
             throws Exception {
         // Lmn9.Z(String idSuffix, String text, String emoji, List<String> gradientColors,
@@ -269,13 +268,11 @@ public final class LocketCaptionSheetBridge {
                 return;
             }
             try {
-                Class<?> factoryClass = Class.forName("jo9");
-                Method factoryMethod = factoryClass.getDeclaredMethod("Z", String.class, String.class, String.class,
-                        List.class, String.class);
-                factoryMethod.setAccessible(true);
-                Class<?> sectionClass = Class.forName("qf2");
-                Constructor<?> ctor = sectionClass.getDeclaredConstructor(String.class, List.class);
-                ctor.setAccessible(true);
+                Class<?> factoryClass = Reflect.loadClass("jo9");
+                ReflectMethod factoryMethod = Reflect.declaredMethod(factoryClass, "Z",
+                        String.class, String.class, String.class, List.class, String.class);
+                Class<?> sectionClass = Reflect.loadClass("qf2");
+                ReflectConstructor ctor = Reflect.constructor(sectionClass, String.class, List.class);
                 cachedCaptionFactoryMethod = factoryMethod;
                 cachedSectionCtor = ctor;
             } catch (Throwable error) {
@@ -290,7 +287,7 @@ public final class LocketCaptionSheetBridge {
             return null;
         }
         Class<?> type = section.getClass();
-        Field field = SECTION_TITLE_FIELD_CACHE.get(type);
+        ReflectField field = SECTION_TITLE_FIELD_CACHE.get(type);
         if (field == null) {
             field = resolveStringField(type, SECTION_TITLE_FIELD_CANDIDATES);
             SECTION_TITLE_FIELD_CACHE.put(type, field);
@@ -301,7 +298,7 @@ public final class LocketCaptionSheetBridge {
         try {
             Object value = field.get(section);
             return value instanceof String ? (String) value : null;
-        } catch (IllegalAccessException ignored) {
+        } catch (Throwable ignored) {
             return null;
         }
     }
@@ -332,7 +329,7 @@ public final class LocketCaptionSheetBridge {
             return captionItem.toString();
         }
         Class<?> type = captionItem.getClass();
-        Field field = OVERLAY_ID_FIELD_CACHE.get(type);
+        ReflectField field = OVERLAY_ID_FIELD_CACHE.get(type);
         if (field == null) {
             field = resolveOverlayIdField(type);
             OVERLAY_ID_FIELD_CACHE.put(type, field);
@@ -343,27 +340,23 @@ public final class LocketCaptionSheetBridge {
         try {
             Object value = field.get(captionItem);
             return value instanceof String ? (String) value : null;
-        } catch (IllegalAccessException ignored) {
+        } catch (Throwable ignored) {
             return null;
         }
     }
 
-    private static Field resolveOverlayIdField(Class<?> type) {
+    private static ReflectField resolveOverlayIdField(Class<?> type) {
         return resolveStringField(type, OVERLAY_ID_FIELD_CANDIDATES);
     }
 
-    private static Field resolveStringField(Class<?> type, String[] candidates) {
+    private static ReflectField resolveStringField(Class<?> type, String[] candidates) {
         for (String name : candidates) {
             for (Class<?> current = type;
                     current != null && current != Object.class;
                     current = current.getSuperclass()) {
-                try {
-                    Field candidate = current.getDeclaredField(name);
-                    if (!Modifier.isStatic(candidate.getModifiers()) && candidate.getType() == String.class) {
-                        candidate.setAccessible(true);
-                        return candidate;
-                    }
-                } catch (NoSuchFieldException ignored) {
+                ReflectField candidate = Reflect.findDeclaredField(current, name);
+                if (candidate != null && !candidate.isStatic() && candidate.getType() == String.class) {
+                    return candidate;
                 }
             }
         }
@@ -402,16 +395,14 @@ public final class LocketCaptionSheetBridge {
         // Compose recompositions pass the already-wrapped Function1 back into Lst2.h via Lme2.
         // Update onDismiss in place and return the same proxy to avoid nested proxies and
         // preserve Compose reference stability.
-        if (Proxy.isProxyClass(onSelectFunction1.getClass())) {
-            InvocationHandler existing = Proxy.getInvocationHandler(onSelectFunction1);
-            if (existing instanceof OnSelectHandler) {
-                OnSelectHandler handler = (OnSelectHandler) existing;
-                handler.onDismiss = onDismissFunction0;
-                if (actionDispatcher != null) {
-                    handler.actionDispatcher = actionDispatcher;
-                }
-                return onSelectFunction1;
+        Object existing = ReflectProxy.handlerOf(onSelectFunction1);
+        if (existing instanceof OnSelectHandler) {
+            OnSelectHandler handler = (OnSelectHandler) existing;
+            handler.onDismiss = onDismissFunction0;
+            if (actionDispatcher != null) {
+                handler.actionDispatcher = actionDispatcher;
             }
+            return onSelectFunction1;
         }
         try {
             Class<?>[] interfaces = collectInterfaces(onSelectFunction1.getClass());
@@ -419,7 +410,8 @@ public final class LocketCaptionSheetBridge {
                 return onSelectFunction1;
             }
             OnSelectHandler handler = new OnSelectHandler(onSelectFunction1, onDismissFunction0, actionDispatcher);
-            return Proxy.newProxyInstance(onSelectFunction1.getClass().getClassLoader(), interfaces, handler);
+            return ReflectProxy.newProxy(
+                    onSelectFunction1.getClass().getClassLoader(), interfaces, handler);
         } catch (Throwable error) {
             LocketLogger.w(LOG_TAG, "Failed to wrap caption sheet onSelect", error);
             return onSelectFunction1;
@@ -441,8 +433,7 @@ public final class LocketCaptionSheetBridge {
             return;
         }
         try {
-            Method invoke = onDismiss.getClass().getMethod("invoke");
-            invoke.setAccessible(true);
+            ReflectMethod invoke = Reflect.method(onDismiss.getClass(), "invoke");
             invoke.invoke(onDismiss);
         } catch (Throwable ignored) {
         }
@@ -505,25 +496,20 @@ public final class LocketCaptionSheetBridge {
             }
             Object resolved = null;
             try {
-                Class<?> unitClass = Class.forName("kotlin.Unit");
+                Class<?> unitClass = Reflect.loadClass("kotlin.Unit");
                 for (String fieldName : new String[] {"INSTANCE", "a"}) {
-                    try {
-                        Field f = unitClass.getDeclaredField(fieldName);
-                        if (Modifier.isStatic(f.getModifiers()) && unitClass.isAssignableFrom(f.getType())) {
-                            f.setAccessible(true);
-                            resolved = f.get(null);
-                            if (resolved != null) {
-                                break;
-                            }
+                    ReflectField f = Reflect.findDeclaredField(unitClass, fieldName);
+                    if (f != null && f.isStatic() && unitClass.isAssignableFrom(f.getType())) {
+                        resolved = f.getStatic();
+                        if (resolved != null) {
+                            break;
                         }
-                    } catch (NoSuchFieldException ignored) {
                     }
                 }
                 if (resolved == null) {
-                    for (Field f : unitClass.getDeclaredFields()) {
-                        if (Modifier.isStatic(f.getModifiers()) && unitClass.isAssignableFrom(f.getType())) {
-                            f.setAccessible(true);
-                            resolved = f.get(null);
+                    for (ReflectField f : Reflect.declaredFields(unitClass)) {
+                        if (f.isStatic() && unitClass.isAssignableFrom(f.getType())) {
+                            resolved = f.getStatic();
                             if (resolved != null) {
                                 break;
                             }
@@ -539,7 +525,7 @@ public final class LocketCaptionSheetBridge {
         }
     }
 
-    private static final class OnSelectHandler implements InvocationHandler {
+    private static final class OnSelectHandler implements ReflectProxy.Handler {
         final Object delegate;
         volatile Object onDismiss;
         volatile Consumer<String> actionDispatcher;
@@ -551,7 +537,7 @@ public final class LocketCaptionSheetBridge {
         }
 
         @Override
-        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        public Object invoke(Object proxy, ReflectMethod method, Object[] args) {
             String name = method.getName();
             if ("equals".equals(name) && method.getParameterCount() == 1) {
                 Object other = args == null ? null : args[0];
@@ -561,12 +547,10 @@ public final class LocketCaptionSheetBridge {
                 if (other == null) {
                     return false;
                 }
-                if (Proxy.isProxyClass(other.getClass())) {
-                    InvocationHandler otherHandler = Proxy.getInvocationHandler(other);
-                    if (otherHandler instanceof OnSelectHandler) {
-                        OnSelectHandler that = (OnSelectHandler) otherHandler;
-                        return delegate.equals(that.delegate) && Objects.equals(onDismiss, that.onDismiss);
-                    }
+                Object otherHandler = ReflectProxy.handlerOf(other);
+                if (otherHandler instanceof OnSelectHandler) {
+                    OnSelectHandler that = (OnSelectHandler) otherHandler;
+                    return delegate.equals(that.delegate) && Objects.equals(onDismiss, that.onDismiss);
                 }
                 return false;
             }
@@ -582,11 +566,7 @@ public final class LocketCaptionSheetBridge {
                     return resolveKotlinUnit();
                 }
             }
-            try {
-                return method.invoke(delegate, args);
-            } catch (InvocationTargetException error) {
-                throw error.getTargetException();
-            }
+            return method.invoke(delegate, args);
         }
     }
 }

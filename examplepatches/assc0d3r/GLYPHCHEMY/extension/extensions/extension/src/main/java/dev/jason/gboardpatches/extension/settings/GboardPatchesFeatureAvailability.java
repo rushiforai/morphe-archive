@@ -126,6 +126,8 @@ public final class GboardPatchesFeatureAvailability {
     public static final String FEATURE_CUSTOM_STICKERS =
             "dev.jason.gboardpatches.feature.custom_stickers";
 
+    public static final String FEATURE_TEXT_SHORTCUTS =
+            "dev.jason.gboardpatches.feature.text_shortcuts";
     public static final String FEATURE_TYPING_STATS =
             "dev.jason.gboardpatches.feature.typing_stats";
     public static final String FEATURE_AUTOFILL_TOOLBAR_BUTTON =
@@ -162,6 +164,8 @@ public final class GboardPatchesFeatureAvailability {
 
     public static final String FEATURE_CUSTOM_SETTINGS =
             "dev.jason.gboardpatches.feature.custom_settings";
+    public static final String FEATURE_LIQUID_GLASS =
+            "dev.jason.gboardpatches.feature.liquid_glass";
 
     private static final String TAG = "GboardPatches";
 

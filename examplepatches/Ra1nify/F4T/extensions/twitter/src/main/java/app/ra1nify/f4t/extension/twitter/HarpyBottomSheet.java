@@ -15,11 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/**
- * Shared Harpy bottom sheet container aligned with rby RbyBottomSheet:
- * 12dp top corners, centered 50x4dp drag handle, centered primary header,
- * RbyListTile rows (no dividers), and drag-down dismiss gesture.
- */
+/** Bottom sheet container with drag handle and drag-to-dismiss. */
 final class HarpyBottomSheet {
 
     private final Activity activity;

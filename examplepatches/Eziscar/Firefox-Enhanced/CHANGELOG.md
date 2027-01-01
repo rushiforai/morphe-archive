@@ -1,3 +1,21 @@
+## [1.2.4](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.2.3...v1.2.4) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* patch fix ([ac604b8](https://github.com/Eziscar/Firefox-Enhanced/commit/ac604b859ce7273a4a7d0d23cf5168f13848f636))
+
+## [1.2.3](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.2.2...v1.2.3) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* bugs ([777070a](https://github.com/Eziscar/Firefox-Enhanced/commit/777070a02fe71b90df610ad604ea104b42b84e34))
+
+## [1.2.2](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.2.1...v1.2.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* sliders ([d8f1b32](https://github.com/Eziscar/Firefox-Enhanced/commit/d8f1b32f1ac96e73b59d91bca044eea6b8ca4533))
+
 ## [1.2.1](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.2.0...v1.2.1) (2026-12-31)
 
 ### 🐛 Bug Fixes

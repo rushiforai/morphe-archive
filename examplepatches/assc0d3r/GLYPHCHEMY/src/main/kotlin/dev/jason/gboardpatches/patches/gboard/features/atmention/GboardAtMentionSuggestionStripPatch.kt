@@ -37,7 +37,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
  * front of us and every lookup is fail-closed, so a build whose suggestion-strip plumbing moved
  * aborts the patch instead of installing hooks that cannot resolve at runtime.
  *
- * Ported from Rambler Bangla (MIT) `installAtMentionLifecycleHooks` and
+ * Ported from Rambler (MIT) `installAtMentionLifecycleHooks` and
  * `rewriteDynamicConfigClinit`.
  */
 
@@ -69,7 +69,7 @@ internal val gboardAtMentionSuggestionStripPatch = bytecodePatch(
 val gboardAtMentionSuggestionsPatch = bytecodePatch(
     name = "At-mention suggestions",
     description = "Learn the @handles and email domains you type and offer them in Gboard's own " +
-        "suggestion strip. Ported from Rambler Bangla (MIT).",
+        "suggestion strip. Ported from Rambler (MIT).",
     default = true,
 ) {
     compatibleWith(gboardCompatibility18_8Release())

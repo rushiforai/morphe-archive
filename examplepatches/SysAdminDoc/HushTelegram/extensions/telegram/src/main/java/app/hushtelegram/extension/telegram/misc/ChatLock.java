@@ -17,8 +17,18 @@ import android.os.CancellationSignal;
 import android.view.View;
 import androidx.annotation.Nullable;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -98,6 +108,58 @@ public final class ChatLock {
 
         /** The account slot a message search found belongs to. */
         int foundAccount(Object message);
+
+        /** The message an entry of the attach menu's music search holds, or null. */
+        @Nullable
+        Object foundEntry(Object entry);
+
+        /** How many messages the server has for the search a page of results answers. */
+        int pageCount(Object page);
+
+        /** A page of search results' messages, as Telegram's list, or null. */
+        @Nullable
+        List<?> pageMessages(Object page);
+
+        /** The rate a page of search results says the next page starts after, 0 with none. */
+        int pageNextRate(Object page);
+
+        /** The chat a message as the server sent it is in. */
+        long rawChat(Object message);
+
+        /** A message's ID as the server sent it. */
+        int rawId(Object message);
+
+        /** How many messages [request] asks for when it's a search the lock pages (one across chats), or 0. */
+        int requestLimit(Object request);
+
+        /** Where a paged search [request] asks from. */
+        Offsets offsets(Object request);
+
+        /** Makes a paged search [request] ask from [offsets]. */
+        void setOffsets(Object request, Offsets offsets);
+
+        /** The chat [dialog] as [account] sends it in a request. */
+        @Nullable
+        Object inputPeer(int account, long dialog);
+
+        /** The account a connection manager sends for, or -1 when it can't be read. */
+        int connectionsAccount(Object connections);
+
+        /** Sends [request] again through [connections] with [callback]. */
+        void resend(Object connections, Object request, Object callback);
+
+        /** The type of Telegram's request callback. */
+        @Nullable
+        Class<?> callbackType();
+
+        /** Sets how many messages the server has for the search a page answers. */
+        void setPageCount(Object page, int count);
+
+        /** Whether a page holds every result of its search and no count (messages.messages). */
+        boolean wholeAnswer(Object page);
+
+        /** What a paged search [request] searches for, the same on each of its pages. */
+        String searchKey(Object request);
     }
 
     static Telegram telegram = new Stubs();
@@ -172,7 +234,8 @@ public final class ChatLock {
      * Called in place of Telegram's add of a message search found in every chat to the list it shows:
      * the Chats tab's Messages and the Channels and Apps tabs on the main thread, and the media tabs'
      * list on Telegram's network thread. The Posts tab, the public posts a hashtag finds (the Chats
-     * tab's few and Show more's list) and the search a hashtag in a chat opens go the same way. A
+     * tab's few and Show more's list) and the search a hashtag in a chat opens go the same way, and so
+     * do the music search sheet and the attach menu's file search. A
      * message of a locked chat that hasn't been unlocked since
      * Telegram came to the front stays out, and every other message goes in as stock. The chat's own
      * row in the Chats tab stays, and opening it asks as always.
@@ -183,6 +246,307 @@ public final class ChatLock {
             return false;
         }
         return results.add(message);
+    }
+
+    /**
+     * {@link #keepFound} for the attach menu's music search, whose list takes an entry holding the
+     * message rather than the message.
+     */
+    public static boolean keepFoundEntry(ArrayList<Object> results, Object entry) {
+        Object message = null;
+        try {
+            message = telegram.foundEntry(entry);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "chat lock search entry", failure);
+        }
+        if (leavesOut(message)) {
+            HookStatus.counted(FAMILY, "locked chat search results left out");
+            return false;
+        }
+        return results.add(entry);
+    }
+
+    /**
+     * {@link #keepFound} for the music player's next page of a playlist search made, which puts each
+     * message at {@code index}: a locked chat's track isn't queued.
+     */
+    public static void keepFoundAt(ArrayList<Object> results, int index, Object message) {
+        if (leavesOut(message)) {
+            HookStatus.counted(FAMILY, "locked chat search results left out");
+            return;
+        }
+        results.add(index, message);
+    }
+
+    /**
+     * Called in place of the media tabs' read of how many messages the server has for a search, which
+     * their list ends by once it holds that many, with the page of results and what it added to the
+     * list. A list the lock left messages out of never holds that many, and the next page starts after
+     * the last message the list holds, so a page that added nothing would come back the same on every
+     * scroll to the end. While the lock is on, such a page ends the list: 0 here. Otherwise the server's
+     * count, as stock.
+     */
+    public static int foundCount(Object page, @Nullable ArrayList<?> added) {
+        int count = telegram.pageCount(page);
+        try {
+            if (added != null && added.isEmpty() && active()) {
+                HookStatus.counted(FAMILY, "search list ended on a page with nothing to show");
+                return 0;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "chat lock search end", failure);
+        }
+        return count;
+    }
+
+    /** How many pages in a row with nothing but locked chats' messages a search goes past before it stops. */
+    static final int SKIPPED_PAGES = 5;
+
+    /** The searches going past a page of locked chats' messages right now, by the token the app holds. */
+    private static final Map<Integer, Pager> PAGERS = new ConcurrentHashMap<>();
+
+    /**
+     * Called at the start of ConnectionsManager's one request send with the manager, the request, its
+     * callback and the token the app holds for it, in place of that callback. Every list the lock
+     * filters pages through messages.searchGlobal, messages.search or channels.searchPosts, each page
+     * asked for after the last message the list holds. A page whose messages are all from locked chats
+     * adds nothing, so the next page would start from the same message: an empty first page while
+     * other chats have matches, or the list stopping early. While the lock is on such a search's
+     * callback is the lock's: when a page is all locked chats and the server has more, it asks for the
+     * page after it right away, from that page's last message, and the list only sees a page with
+     * something to show or the server's last. After {@link #SKIPPED_PAGES} such pages in a row it hands
+     * the list an empty page, which ends it. Anything else gets its own callback.
+     */
+    public static Object foundSend(Object connections, Object request, @Nullable Object callback, int token) {
+        try {
+            if (callback == null || telegram.requestLimit(request) <= 0 || pager(callback) != null || !active()) return callback;
+            Class<?> type = telegram.callbackType();
+            if (type == null || !type.isInstance(callback)) return callback;
+            Pager pager = new Pager(connections, request, callback, token);
+            pager.proxy = Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, pager);
+            return pager.proxy;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "chat lock search pages", failure);
+            return callback;
+        }
+    }
+
+    /**
+     * Called at the start of ConnectionsManager's cancelRequest with the token the app holds. A search
+     * going past locked pages under that token stops there, and its list never hears back, as stock.
+     */
+    public static void foundCancel(int token) {
+        Pager pager = PAGERS.remove(token);
+        if (pager != null) pager.cancelled = true;
+    }
+
+    /**
+     * Called before the music player decides whether a playlist search made has ended, which stock
+     * does once the playlist holds as many tracks as the search found ([total]). One the lock left
+     * tracks out of never does, so the player asked for more every time. While the lock is on, a page
+     * with nothing to add (empty, or only locked chats' tracks, which the server sends only as its
+     * last now) ends it: the answer is the playlist's [size]. Otherwise [total], as stock.
+     */
+    public static int foundTotal(Object page, int account, int size, int total) {
+        try {
+            if (size < total && active()) {
+                List<?> messages = telegram.pageMessages(page);
+                boolean nothing = true;
+                if (messages != null) {
+                    for (Object message : messages) {
+                        if (!lockedNow(account, telegram.rawChat(message))) {
+                            nothing = false;
+                            break;
+                        }
+                    }
+                }
+                if (nothing) {
+                    HookStatus.counted(FAMILY, "search list ended on a page with nothing to show");
+                    return size;
+                }
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "chat lock playlist end", failure);
+        }
+        return total;
+    }
+
+    /** The lock's side of [callback] when it's one {@link #foundSend} made, or null. */
+    @Nullable
+    private static Pager pager(Object callback) {
+        if (!Proxy.isProxyClass(callback.getClass())) return null;
+        InvocationHandler handler = Proxy.getInvocationHandler(callback);
+        return handler instanceof Pager ? (Pager) handler : null;
+    }
+
+    /** Where a paged search asks from: the last message's ID, the server's rate and the last message's chat. */
+    static final class Offsets {
+        final int id;
+        final int rate;
+        @Nullable final Object peer;
+
+        Offsets(int id, int rate, @Nullable Object peer) {
+            this.id = id;
+            this.rate = rate;
+            this.peer = peer;
+        }
+    }
+
+    /** One search's callback while the lock is on, which can ask for the next page before the list hears. */
+    static final class Pager implements InvocationHandler {
+        final Object connections;
+        final Object request;
+        final Object callback;
+        final int token;
+        Object proxy;
+        int skipped;
+        /** The locked chats' messages on the pages this request went past or emptied. */
+        int dropped;
+        @Nullable Offsets asked;
+        volatile boolean cancelled;
+
+        Pager(Object connections, Object request, Object callback, int token) {
+            this.connections = connections;
+            this.request = request;
+            this.callback = callback;
+            this.token = token;
+        }
+
+        @Override
+        public Object invoke(Object self, Method method, Object[] args) throws Throwable {
+            if (method.getDeclaringClass() == Object.class) {
+                switch (method.getName()) {
+                    case "equals": return self == args[0];
+                    case "hashCode": return System.identityHashCode(self);
+                    default: return "HushTelegram search pages";
+                }
+            }
+            if (cancelled) return null;
+            if (args != null && args.length == 2 && skips(this, args[0], args[1])) return null;
+            PAGERS.remove(token, this);
+            if (asked != null) {
+                try {
+                    telegram.setOffsets(request, asked);
+                } catch (Throwable failure) {
+                    HookStatus.threw(FAMILY, "chat lock search pages", failure);
+                }
+            }
+            if (args != null && args.length == 2 && args[1] == null) settle(this, args[0]);
+            try {
+                return method.invoke(callback, args);
+            } catch (InvocationTargetException thrown) {
+                throw thrown.getCause();
+            }
+        }
+    }
+
+    /**
+     * Whether [pager] asked for the next page in place of handing [response] to the list: a page of
+     * only locked chats' messages the server has more after, up to {@link #SKIPPED_PAGES} in a row.
+     * Past that the page is emptied, so the list ends. The request keeps the offsets it asked with
+     * ([Pager.asked]) for the list to read once it hears back.
+     */
+    static boolean skips(Pager pager, @Nullable Object response, @Nullable Object error) {
+        try {
+            if (error != null || response == null || !active()) return false;
+            List<?> messages = telegram.pageMessages(response);
+            if (messages == null || messages.isEmpty()) return false;
+            int account = telegram.connectionsAccount(pager.connections);
+            if (account < 0) return false;
+            for (Object message : messages) {
+                if (!lockedNow(account, telegram.rawChat(message))) return false;
+            }
+            int rate = telegram.pageNextRate(response);
+            if (messages.size() < telegram.requestLimit(pager.request) && rate == 0) return false;
+            if (pager.skipped >= SKIPPED_PAGES) {
+                pager.dropped += messages.size();
+                messages.clear();
+                HookStatus.counted(FAMILY, "search stopped after pages of locked chats only");
+                return false;
+            }
+            Object last = messages.get(messages.size() - 1);
+            if (pager.asked == null) pager.asked = telegram.offsets(pager.request);
+            long chat = telegram.rawChat(last);
+            telegram.setOffsets(pager.request, new Offsets(telegram.rawId(last), rate, telegram.inputPeer(account, chat)));
+            pager.skipped++;
+            PAGERS.put(pager.token, pager);
+            HookStatus.counted(FAMILY, "search page of locked chats gone past");
+            // Counted before the next page can come back; a send that fails hands this page over instead.
+            int gone = messages.size();
+            pager.dropped += gone;
+            try {
+                telegram.resend(pager.connections, pager.request, pager.proxy);
+            } catch (Throwable failure) {
+                pager.dropped -= gone;
+                throw failure;
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "chat lock search pages", failure);
+            return false;
+        }
+    }
+
+    /** How many locked chats' messages each recent search has left out so far, by what it searches for. */
+    private static final Map<String, Integer> DROPPED = Collections.synchronizedMap(new LinkedHashMap<String, Integer>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
+            return size() > 32;
+        }
+    });
+
+    /**
+     * Makes what a page tells its list about the search leave out what the lock leaves out, right
+     * before the list hears: the counter in a chat's hashtag search, the Chats tab's public posts and
+     * the total a list ends by all come from it. A page with every result in it (messages.messages,
+     * which has no count) loses its locked chats' messages, since the lists count it by its size. Any
+     * other page's count goes down by the locked chats' messages the same search has met so far: on
+     * its pages before, from the one asked from the start on, on the pages the lock went past, and on
+     * this one. Nothing changes with the lock off.
+     */
+    static void settle(Pager pager, @Nullable Object response) {
+        try {
+            if (response == null || !active()) return;
+            List<?> messages = telegram.pageMessages(response);
+            int account = telegram.connectionsAccount(pager.connections);
+            if (messages == null || account < 0) return;
+            boolean whole = telegram.wholeAnswer(response);
+            int locked = 0;
+            for (Iterator<?> each = messages.iterator(); each.hasNext(); ) {
+                if (!lockedNow(account, telegram.rawChat(each.next()))) continue;
+                locked++;
+                if (whole) each.remove();
+            }
+            if (whole) {
+                if (locked > 0) HookStatus.counted(FAMILY, "search answer left locked chats' messages out");
+                return;
+            }
+            Offsets asked = telegram.offsets(pager.request);
+            String key = telegram.searchKey(pager.request);
+            Integer before = asked.id == 0 && asked.rate == 0 ? null : DROPPED.get(key);
+            int dropped = (before == null ? 0 : before) + pager.dropped + locked;
+            DROPPED.put(key, dropped);
+            if (dropped == 0) return;
+            telegram.setPageCount(response, Math.max(0, telegram.pageCount(response) - dropped));
+            HookStatus.counted(FAMILY, "search count left locked chats' messages out");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "chat lock search count", failure);
+        }
+    }
+
+    /**
+     * Called in place of {@code Math.max(count, size)} where a chat's hashtag search counts what a page
+     * found, the counter its search bar shows. The page's size takes in the locked chats' messages the
+     * lock leaves out, so while the lock is on the count goes, which {@link #settle} already brought
+     * down. A page with every result in it has no count; its size, which lost them, goes instead.
+     */
+    public static int foundMax(int count, int size) {
+        try {
+            if (count > 0 && active()) return count;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "chat lock search count", failure);
+        }
+        return Math.max(count, size);
     }
 
     /** Whether [message] is in a locked chat that isn't unlocked now. One it can't read goes in. */
@@ -199,6 +563,12 @@ public final class ChatLock {
             HookStatus.threw(FAMILY, "chat lock search", failure);
             return false;
         }
+        return lockedNow(account, dialog);
+    }
+
+    /** Whether [account]'s chat [dialog] is locked and not unlocked now, with the lock on. */
+    static boolean lockedNow(int account, long dialog) {
+        if (dialog == 0) return false;
         long user = 0;
         Set<Long> locked = null;
         try {
@@ -657,6 +1027,8 @@ public final class ChatLock {
         OPEN.clear();
         LOCK_ITEMS.clear();
         UNLOCK_ITEMS.clear();
+        PAGERS.clear();
+        DROPPED.clear();
         ended();
         front = new WeakReference<>(null);
         started = 0;
@@ -672,7 +1044,117 @@ public final class ChatLock {
         @Override public Object freshTopics(Object topics) { return ChatLock.freshTopics(topics); }
         @Override public long foundChat(Object message) { return ChatLock.foundChat(message); }
         @Override public int foundAccount(Object message) { return ChatLock.foundAccount(message); }
+        @Override public Object foundEntry(Object entry) { return ChatLock.foundEntry(entry); }
+        @Override public int pageCount(Object page) { return ChatLock.pageCount(page); }
+        @Override public List<?> pageMessages(Object page) { return (List<?>) field(page, "messages"); }
+        @Override public int pageNextRate(Object page) { return ((Number) field(page, "next_rate")).intValue(); }
+        @Override public int rawId(Object message) { return ((Number) field(message, "id")).intValue(); }
+        @Override public Object inputPeer(int account, long dialog) { return ChatLock.inputPeer(account, dialog); }
+        @Override public int connectionsAccount(Object connections) { return Accounts.indexOf(connections); }
+        @Override public void resend(Object connections, Object request, Object callback) { ChatLock.resend(connections, request, callback); }
+        @Override public Class<?> callbackType() { return ChatLock.callbackType(); }
+
+        /** TLRPC's own MessageObject.getDialogId(Message), on the fields the server filled in. */
+        @Override
+        public long rawChat(Object message) {
+            long dialog = ((Number) field(message, "dialog_id")).longValue();
+            if (dialog != 0) return dialog;
+            Object peer = field(message, "peer_id");
+            if (peer == null) return 0;
+            long chat = ((Number) field(peer, "chat_id")).longValue();
+            if (chat != 0) return -chat;
+            long channel = ((Number) field(peer, "channel_id")).longValue();
+            if (channel != 0) return -channel;
+            Object from = field(message, "from_id");
+            if (from == null || Boolean.TRUE.equals(field(message, "out"))) return ((Number) field(peer, "user_id")).longValue();
+            return ((Number) field(from, "user_id")).longValue();
+        }
+
+        @Override
+        public int requestLimit(Object request) {
+            String name = request.getClass().getName();
+            if (!PAGED_SEARCHES.contains(name)) return 0;
+            if (name.endsWith("TL_messages_search")) {
+                // One chat's search finds only that chat's messages, so there's nothing past a locked one to page to.
+                Object peer = field(request, "peer");
+                if (peer == null || !peer.getClass().getName().endsWith("TL_inputPeerEmpty")) return 0;
+            }
+            return ((Number) field(request, "limit")).intValue();
+        }
+
+        @Override
+        public Offsets offsets(Object request) {
+            boolean global = !request.getClass().getName().endsWith("TL_messages_search");
+            return new Offsets(((Number) field(request, "offset_id")).intValue(),
+                global ? ((Number) field(request, "offset_rate")).intValue() : 0, global ? field(request, "offset_peer") : null);
+        }
+
+        @Override
+        public void setOffsets(Object request, Offsets offsets) {
+            try {
+                request.getClass().getField("offset_id").setInt(request, offsets.id);
+                if (request.getClass().getName().endsWith("TL_messages_search")) return;
+                request.getClass().getField("offset_rate").setInt(request, offsets.rate);
+                if (offsets.peer != null) request.getClass().getField("offset_peer").set(request, offsets.peer);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException(failure);
+            }
+        }
+
+        @Override
+        public void setPageCount(Object page, int count) {
+            try {
+                page.getClass().getField("count").setInt(page, count);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException(failure);
+            }
+        }
+
+        @Override
+        public boolean wholeAnswer(Object page) {
+            return page.getClass().getName().equals("org.telegram.tgnet.TLRPC$TL_messages_messages");
+        }
+
+        /** The request's class and every field but where it pages from, an object field by its class. */
+        @Override
+        public String searchKey(Object request) {
+            Field[] fields = request.getClass().getFields();
+            Arrays.sort(fields, (a, b) -> a.getName().compareTo(b.getName()));
+            StringBuilder key = new StringBuilder(request.getClass().getName());
+            try {
+                for (Field field : fields) {
+                    if (Modifier.isStatic(field.getModifiers()) || PAGING_FIELDS.contains(field.getName())) continue;
+                    Object value = field.get(request);
+                    key.append(';').append(field.getName()).append('=');
+                    if (value == null || value instanceof Number || value instanceof Boolean || value instanceof CharSequence) key.append(value);
+                    else key.append(value.getClass().getName());
+                }
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException(failure);
+            }
+            return key.toString();
+        }
+
+        @Nullable
+        private static Object field(Object owner, String name) {
+            try {
+                return owner.getClass().getField(name).get(owner);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException(name, failure);
+            }
+        }
     }
+
+    /** The requests whose pages the lock can go past: TLRPC keeps these names and their fields. */
+    private static final Set<String> PAGED_SEARCHES = new HashSet<>(Arrays.asList(
+        "org.telegram.tgnet.TLRPC$TL_messages_searchGlobal",
+        "org.telegram.tgnet.TLRPC$TL_messages_search",
+        "org.telegram.tgnet.TLRPC$TL_channels_searchPosts"));
+
+    /** The fields of those requests that say where a page starts or how it goes out, left out of what a search searches for. */
+    private static final Set<String> PAGING_FIELDS = new HashSet<>(Arrays.asList(
+        "offset_id", "offset_rate", "offset_peer", "add_offset", "limit", "max_id", "min_id", "hash", "flags",
+        "networkType", "disableFree", "forceTryIpV6"));
 
     // Stubs. The patch gives each one Telegram's code; until then they do nothing.
 
@@ -704,4 +1186,22 @@ public final class ChatLock {
 
     /** {@code ((MessageObject) message).currentAccount}. */
     public static int foundAccount(Object message) { return 0; }
+
+    /** {@code ((AudioEntry) entry).messageObject}, the attach menu's music search entry. */
+    @Nullable
+    public static Object foundEntry(Object entry) { return null; }
+
+    /** {@code ((TLRPC.messages_Messages) page).count}. */
+    public static int pageCount(Object page) { return 0; }
+
+    /** {@code MessagesController.getInstance(account).getInputPeer(dialog)}. */
+    @Nullable
+    public static Object inputPeer(int account, long dialog) { return null; }
+
+    /** {@code ((ConnectionsManager) connections).sendRequest((TLObject) request, (RequestDelegate) callback)}. */
+    public static void resend(Object connections, Object request, Object callback) {}
+
+    /** {@code RequestDelegate.class}. */
+    @Nullable
+    public static Class<?> callbackType() { return null; }
 }

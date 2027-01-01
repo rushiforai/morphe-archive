@@ -8,7 +8,7 @@ This repository provides custom patches for **Morphe Manager** and **Morphe Desk
 
 ### 🩹 Available Patches
 
-- **Satellite Data Optimization (Universal)**: Automatically injects `<meta-data android:name="android.telephony.PROPERTY_SATELLITE_DATA_OPTIMIZED" android:value="PACKAGE_NAME" />` into `AndroidManifest.xml` for any selected application (WireGuard, Lichess, YouTube ReVanced, browsers, etc.), enabling data usage over T-Mobile / SpaceX Direct-To-Cell satellite connections per [Google's Android Satellite Connectivity Guidance](https://developer.android.com/develop/connectivity/satellite/constrained-networks).
+- **Satellite Data Optimization (Universal)**: Automatically injects `<meta-data android:name="android.telephony.PROPERTY_SATELLITE_DATA_OPTIMIZED" android:value="PACKAGE_NAME" />` into `AndroidManifest.xml` for any selected application (WireGuard, Lichess, YouTube, browsers, etc.), enabling data usage over T-Mobile / SpaceX Direct-To-Cell satellite connections per [Google's Android Satellite Connectivity Guidance](https://developer.android.com/develop/connectivity/satellite/constrained-networks).
 
 ---
 

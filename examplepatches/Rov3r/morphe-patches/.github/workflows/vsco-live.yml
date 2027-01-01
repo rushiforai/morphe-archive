@@ -1,0 +1,103 @@
+name: VSCO live feature tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      authorized:
+        description: 'Use only the dedicated test account and its owned test media'
+        required: true
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: vsco-live-feature-tests
+  cancel-in-progress: false
+
+jobs:
+  live:
+    if: github.repository == 'Rov3r/morphe-patches' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') && inputs.authorized == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: patch-health-live
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Validate private test configuration
+        env:
+          VSCO_LIVE_CONFIG: ${{ secrets.VSCO_LIVE_CONFIG }}
+          VSCO_LIVE_LOGIN_UI: ${{ secrets.VSCO_LIVE_LOGIN_UI }}
+        run: python3 -B .github/patch-health/live_features.py --validate-config
+      - name: Test automation helpers
+        run: python3 -m unittest discover -s .github/patch-health -p 'test_*.py'
+      - name: Build current patch bundle
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./gradlew :patches:buildAndroid --no-daemon
+      - name: Install Android tools
+        shell: bash
+        run: |
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          cmdline_bin="$sdk_root/cmdline-tools/latest/bin"
+          build_tools="$sdk_root/build-tools/36.0.0"
+          platform_tools="$sdk_root/platform-tools"
+          # Hosted runner SDK tools may exist without being on PATH.
+          if [[ ! -x "$cmdline_bin/sdkmanager" || ! -x "$cmdline_bin/apkanalyzer" ]]; then
+            echo "::error::Android SDK command-line tools are missing at $cmdline_bin"
+            exit 1
+          fi
+          if [[ ! -x "$build_tools/aapt" || ! -x "$build_tools/apksigner" || ! -x "$platform_tools/adb" ]]; then
+            "$cmdline_bin/sdkmanager" --sdk_root="$sdk_root" 'build-tools;36.0.0' 'platform-tools' >/dev/null
+          fi
+          for executable in "$build_tools/aapt" "$build_tools/apksigner" "$platform_tools/adb"; do
+            if [[ ! -x "$executable" ]]; then
+              echo "::error::Required Android tool missing: $executable"
+              exit 1
+            fi
+          done
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk_root" "$sdk_root" >> "$GITHUB_ENV"
+          printf '%s\n' "$cmdline_bin" "$build_tools" "$platform_tools" >> "$GITHUB_PATH"
+      - name: Obtain pinned Morphe CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MORPHE_CLI_SHA256: ${{ vars.MORPHE_CLI_SHA256 }}
+        run: python3 .github/patch-health/health.py cli
+      - name: Retrieve authorized fixtures
+        env:
+          GH_TOKEN: ${{ secrets.APK_FIXTURES_TOKEN }}
+        run: python3 .github/patch-health/health.py fetch
+      - name: Start disposable offline emulator
+        id: emulator
+        shell: bash
+        run: bash .github/patch-health/start-emulator.sh
+      - name: Verify patch application and launch
+        id: check
+        env:
+          VSCO_SIGNER_SHA256: ${{ vars.VSCO_SIGNER_SHA256 }}
+          EMULATOR_READY: ${{ steps.emulator.outputs.ready }}
+        run: python3 .github/patch-health/health.py check
+      - name: Test authenticated navigation and live downloads
+        env:
+          EMULATOR_READY: ${{ steps.emulator.outputs.ready }}
+          VSCO_LIVE_CONFIG: ${{ secrets.VSCO_LIVE_CONFIG }}
+          VSCO_LIVE_LOGIN_UI: ${{ secrets.VSCO_LIVE_LOGIN_UI }}
+          VSCO_LIVE_EMAIL: ${{ secrets.VSCO_LIVE_EMAIL }}
+          VSCO_LIVE_PASSWORD: ${{ secrets.VSCO_LIVE_PASSWORD }}
+        run: python3 -B .github/patch-health/live_features.py --hosted
+      - name: Clean up private test data
+        if: always()
+        shell: bash
+        run: |
+          adb emu kill >/dev/null 2>&1 || true
+          rm -rf -- "$RUNNER_TEMP/patch-health"
+          rm -rf -- "$HOME/.android/avd/patch-health.avd" "$HOME/.android/avd/patch-health.ini"
+

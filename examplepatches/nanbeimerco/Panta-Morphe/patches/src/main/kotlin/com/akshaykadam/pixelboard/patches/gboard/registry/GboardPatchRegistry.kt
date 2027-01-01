@@ -138,7 +138,7 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
     val signingCertificate = stringOption(
         key = SIGNING_CERTIFICATE_SHA256_OPTION,
         title = "署名証明書の SHA-256",
-        description = "任意。Gboard 18.6.10・18.8.3 向けに署名する証明書の SHA-256 ダイジェストです。",
+        description = "任意。Gboard 18.6.10・18.8.3・18.8.4 向けに署名する証明書の SHA-256 ダイジェストです。",
     ) { value ->
         isValidSigningCertificateSha256(value)
     }

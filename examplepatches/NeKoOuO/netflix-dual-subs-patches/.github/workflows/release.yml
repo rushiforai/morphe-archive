@@ -1,0 +1,54 @@
+# [INPUT]: main 的推送、手動執行與 PR
+# [OUTPUT]: Android 建置驗證與 main 的 GitHub Release
+# [POS]: semantic-release 的 CI 入口
+# [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install Android SDK components
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"'
+
+      - name: Test and verify Android bundle
+        run: ./gradlew clean test :patches:buildAndroid :patches:generatePatchesList --no-daemon
+
+      - uses: actions/setup-node@v7
+        if: github.ref == 'refs/heads/main'
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install release dependencies
+        if: github.ref == 'refs/heads/main'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Publish Android release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm exec -- semantic-release

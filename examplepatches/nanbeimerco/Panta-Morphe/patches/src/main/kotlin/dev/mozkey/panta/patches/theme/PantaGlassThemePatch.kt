@@ -1,11 +1,11 @@
 package dev.mozkey.panta.patches.theme
 
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.PANTA_FULL_RELEASES
 import com.akshaykadam.pixelboard.patches.shared.ResourcePatchContext
 import com.akshaykadam.pixelboard.patches.shared.resourcePatch
 import java.io.ByteArrayOutputStream
 
-private const val GBOARD_1883 = "18.8.3"
 private val GLASS_PICTURES = listOf("citrus", "waves", "night", "petals", "dusk")
 
 /**
@@ -86,7 +86,7 @@ internal val pantaGlassThemeResourcePatch = resourcePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     execute {
-        if (packageMetadata.versionName.startsWith(GBOARD_1883)) {
+        if (packageMetadata.versionName in PANTA_FULL_RELEASES) {
             GLASS_THEMES.forEach { writeGlassTheme(it) }
             GLASS_THEMES.distinctBy { it.darkLetters }.forEach { theme ->
                 GLASS_ACCENTS.forEach {

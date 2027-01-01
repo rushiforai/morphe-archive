@@ -78,11 +78,13 @@ jobs:
 
           base_core = prop_ver.split("-", 1)[0]
           existing_tags = set(run(["git", "tag", "-l"]).splitlines())
-          if "-" not in prop_ver and f"v{base_core}" in existing_tags:
+          while f"v{base_core}" in existing_tags:
               parts = base_core.split(".")
               if len(parts) == 3 and all(p.isdigit() for p in parts):
                   parts[2] = str(int(parts[2]) + 1)
                   base_core = ".".join(parts)
+              else:
+                  break
 
           max_dev = 0
           prefix = f"v{base_core}-dev."

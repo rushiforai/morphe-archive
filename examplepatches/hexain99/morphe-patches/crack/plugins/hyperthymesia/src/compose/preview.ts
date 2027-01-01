@@ -5,8 +5,8 @@
 // standing list, the memories the story must not forget, goes with every text
 // whatever it says, within a budget of its own: it gets only the space the reminders leave in the
 // message, and lines that do not fit are left out. How the characters of the scene speak to each other
-// has another space, which it gets after the automatic reminders and before the list, and only what
-// recall found of it goes. Crack's model forgets how someone spoke once they left the story for a while,
+// has another space, which it gets after the automatic reminders and before the list, and
+// whose lines go is for speech.ts. Crack's model forgets how someone spoke once they left the story for a while,
 // so it is needed while they are there or come back, and it is no use while they are away.
 import type { Entry, RoomView } from '../store/view.ts';
 import type { PromptEdit } from '../prompts.ts';
@@ -119,9 +119,9 @@ export const isListed = (chip: Chip): boolean => chip.why?.by === 'standing';
  * out, and the ones after it are still tried. The standing list goes with any text but an empty one,
  * without the memories whose node IDs `without` holds, or not at all when it holds `LIST_ID`. With
  * `inReply` the reply before the draft's message holds the addition, so it takes no space of the draft's message
- * and the budgets are doubled. Of how the characters speak only what is among `automatic` goes, or none
- * when `without` holds `SPEECH_ID`, as far as the automatic reminders leave the message space and within
- * `SPEECH_BUDGET`. One that gets no space there goes as any other reminder.
+ * and the budgets are doubled. `speech` is how the characters of the scene speak, which goes unless
+ * `without` holds `SPEECH_ID`, as far as the automatic reminders leave the message space and within
+ * `SPEECH_BUDGET`. A line that gets no space there takes what the reminders left of theirs.
  * Whatever gets no space at all has a chip that is 'over'.
  */
 export function preview(
@@ -129,6 +129,7 @@ export function preview(
   draft: string,
   picks: ReadonlyArray<Pick>,
   automatic: ReadonlyArray<Recalled>,
+  speech: ReadonlyArray<Recalled>,
   note: string,
   without: ReadonlyArray<string> = [],
   inReply = false,
@@ -137,7 +138,7 @@ export function preview(
   const held = new Map(view.entries.map((entry) => [entry.revision, entry]));
   const included: Array<Entry> = [];
   const claims = new Set<string>();
-  const speech: Array<string> = [];
+  const spoken: Array<string> = [];
   /** What the budget holds so far, with a line break after each statement. */
   let used = 0;
   const include = (entry: Entry) => {
@@ -148,7 +149,7 @@ export function preview(
   const repeats = (entry: Entry) => claims.has(claim(entry));
   const fits = (entry: Entry) =>
     used + size(statement(entry)) <= limitOf(ADDITION_BUDGET, inReply) &&
-    hasRoom(render([...included, entry].map(statement), note, [], speech));
+    hasRoom(render([...included, entry].map(statement), note, [], spoken));
 
   const chips: Array<Chip> = [];
   for (const pick of picks) {
@@ -183,38 +184,21 @@ export function preview(
       }
     }
   };
-  const called = recalled.flatMap(
-    ({ entry }) => view.speech.find((each) => each.revision === entry.revision) ?? [],
-  );
-  const spoken =
-    goes && !without.includes(SPEECH_ID)
-      ? called.filter((entry) => !repeats(entry) && !without.includes(entry.nodeId))
-      : [];
-  const inSpeechBudget = (entry: Entry, before: ReadonlyArray<string>) =>
-    size([...before, statement(entry)].join('\n')) <= limitOf(SPEECH_BUDGET, inReply);
-  /** The revisions of the lines the space of speech holds, which take none of the reminders'. */
-  const own = new Set<number>();
-  const planned: Array<string> = [];
-  for (const entry of spoken) {
-    if (inSpeechBudget(entry, planned)) {
-      planned.push(statement(entry));
-      own.add(entry.revision);
-    }
-  }
-  remind(recalled.filter(({ entry }) => !own.has(entry.revision)));
-  for (const entry of spoken) {
+  remind(recalled);
+  const speaking = goes && !without.includes(SPEECH_ID) ? speech : [];
+  for (const { entry } of speaking) {
+    const next = [...spoken, statement(entry)];
     if (
       !repeats(entry) &&
-      inSpeechBudget(entry, speech) &&
-      hasRoom(render(included.map(statement), note, [], [...speech, statement(entry)]))
+      size(next.join('\n')) <= limitOf(SPEECH_BUDGET, inReply) &&
+      hasRoom(render(included.map(statement), note, [], next))
     ) {
-      speech.push(statement(entry));
+      spoken.push(statement(entry));
       claims.add(claim(entry));
       chips.push(chip(entry, { by: 'speech' }, 'in'));
     }
   }
-  // A recalled line whose own space the message had no room for may still fit without that space's note.
-  remind(recalled);
+  remind(speaking);
   const lines: Array<string> = [];
   const listed =
     goes && !without.includes(LIST_ID)
@@ -225,7 +209,7 @@ export function preview(
     if (
       !repeats(entry) &&
       size(next.join('\n')) <= limitOf(LIST_BUDGET, inReply) &&
-      hasRoom(render(included.map(statement), note, next, speech))
+      hasRoom(render(included.map(statement), note, next, spoken))
     ) {
       lines.push(statement(entry));
       claims.add(claim(entry));
@@ -234,6 +218,7 @@ export function preview(
   }
   for (const { entry, why } of [
     ...recalled,
+    ...speaking,
     ...listed.map((entry): Recalled => ({ entry, why: { by: 'standing' } })),
   ]) {
     if (!repeats(entry)) {
@@ -241,6 +226,6 @@ export function preview(
       chips.push(chip(entry, why, 'over'));
     }
   }
-  const addition = problem ? '' : render(included.map(statement), note, lines, speech);
+  const addition = problem ? '' : render(included.map(statement), note, lines, spoken);
   return { draft, chips, addition, problem };
 }

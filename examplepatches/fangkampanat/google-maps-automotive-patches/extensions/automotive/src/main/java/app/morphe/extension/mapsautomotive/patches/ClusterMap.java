@@ -146,6 +146,22 @@ public final class ClusterMap {
         }
     }
 
+    /**
+     * Whether [display] is a launcher's frame for Maps: one an installed app made. From Android 11 a display no longer says
+     * who made it: there one that is not for presentations, as the car's cluster is. Android's developer option for a second
+     * screen counts too, so a frame can be tried without a launcher.
+     */
+    static boolean launcherFrame(Context context, Display display) {
+        String kind = find(KIND, display);
+        if (kind == null) return (display.getFlags() & Display.FLAG_PRESENTATION) == 0;
+        return kind.equals("OVERLAY") || installedAppMade(context, display);
+    }
+
+    /** The package that made [display], null for the car's own displays and from Android 11. */
+    static String maker(Display display) {
+        return find(OWNER, display);
+    }
+
     private static String find(Pattern pattern, Display display) {
         Matcher matcher = pattern.matcher(String.valueOf(display));
         return matcher.find() ? matcher.group(1) : null;

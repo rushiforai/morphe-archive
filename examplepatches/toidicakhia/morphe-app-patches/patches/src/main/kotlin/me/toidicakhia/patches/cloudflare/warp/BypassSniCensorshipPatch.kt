@@ -266,6 +266,7 @@ val bypassSniCensorshipPatch = patch(
 ) {
     compatibleWith(WARP_COMPATIBILITY)
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
     dependsOn(warpSniUiPatch)
 
     val sniHostname by textOption(

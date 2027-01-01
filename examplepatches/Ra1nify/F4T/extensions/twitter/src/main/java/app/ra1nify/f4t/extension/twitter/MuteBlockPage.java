@@ -25,10 +25,7 @@ import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Settings page listing the active account's blocked accounts, muted accounts
- * or muted keywords. Tabs: Blocked / Muted / Keywords.
- */
+/** Blocked accounts, muted accounts, and muted keywords settings page. */
 final class MuteBlockPage implements HarpyPage {
 
     interface Host {
@@ -60,8 +57,7 @@ final class MuteBlockPage implements HarpyPage {
     private static final String DEFAULT_MUTE_OPTIONS = "none";
     private static final String DEFAULT_DURATION = "";
 
-    // Wire values mirror com.x.models.p5 (surfaces), n5 (options) and
-    // com.x.settings.privacy.muteandblock.mutedwords.b0 (duration millis).
+    // Mute API wire values for surfaces, options, and duration.
     private static final String SURFACE_HOME = "home_timeline";
     private static final String SURFACE_NOTIFICATIONS = "notifications";
     private static final String SURFACE_REPLIES = "tweet_replies";
@@ -78,6 +74,7 @@ final class MuteBlockPage implements HarpyPage {
     private int activeTab = 0;
     private boolean loading = true;
     private boolean loadError;
+    private String lastErrorDetail = "";
     private boolean loadingMore;
     private int generation;
     private String nextCursor = "";
@@ -163,30 +160,16 @@ final class MuteBlockPage implements HarpyPage {
     }
 
     private View buildHeader() {
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), 0, dp(16), 0);
-        ImageView back = HarpyIcons.create(activity, HarpyIcons.Icon.BACK_CHEVRON,
-                dp(20), theme.text);
-        back.setPadding(dp(10), dp(10), dp(10), dp(10));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                host.onMuteBlockBack();
-            }
-        });
-        header.addView(back, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        TextView title = new TextView(activity);
-        title.setText(HarpyI18n.t("settings.mute_block", "blocked & muted accounts"));
-        title.setTextSize(19 + theme.fontDelta);
-        title.setTypeface(Fonts.comfortaaLight(activity));
-        title.setTextColor(theme.text);
-        title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tp.leftMargin = dp(8);
-        header.addView(title, tp);
+        HarpyPageHeader.Parts parts = HarpyPageHeader.build(
+                activity, theme,
+                HarpyI18n.t("settings.mute_block", "blocked, muted & keywords"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        host.onMuteBlockBack();
+                    }
+                });
 
         addKeywordBtn = HarpyIcons.create(activity, HarpyIcons.Icon.PLUS,
                 dp(20), theme.primary);
@@ -200,8 +183,8 @@ final class MuteBlockPage implements HarpyPage {
                 if (activeTab == 2) showCreateKeywordDialog();
             }
         });
-        header.addView(addKeywordBtn, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        return header;
+        parts.endActions.addView(addKeywordBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        return parts.root;
     }
 
     private View buildTabs() {
@@ -328,7 +311,7 @@ final class MuteBlockPage implements HarpyPage {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
@@ -339,6 +322,7 @@ final class MuteBlockPage implements HarpyPage {
                                 if (!loadMore) {
                                     users.clear();
                                     loadError = true;
+                                    lastErrorDetail = ErrorRetryView.formatError("MuteBlockPage", err);
                                 }
                                 rendering();
                             }
@@ -391,7 +375,7 @@ final class MuteBlockPage implements HarpyPage {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
@@ -400,6 +384,7 @@ final class MuteBlockPage implements HarpyPage {
                                 loading = false;
                                 keywords.clear();
                                 loadError = true;
+                                lastErrorDetail = ErrorRetryView.formatError("MuteBlockPage", err);
                                 rendering();
                             }
                         });
@@ -442,8 +427,9 @@ final class MuteBlockPage implements HarpyPage {
             }
         }
         if (errorView != null) {
-            errorView.setVisibility(count == 0 && !loading && loadError
-                    ? View.VISIBLE : View.GONE);
+            boolean showErr = count == 0 && !loading && loadError;
+            if (showErr) errorView.setDetail(lastErrorDetail);
+            errorView.setVisibility(showErr ? View.VISIBLE : View.GONE);
         }
     }
 

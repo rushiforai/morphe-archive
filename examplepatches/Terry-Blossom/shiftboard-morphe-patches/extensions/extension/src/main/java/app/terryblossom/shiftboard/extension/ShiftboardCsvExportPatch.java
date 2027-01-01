@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.drawable.Drawable;
@@ -25,17 +26,25 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * Runtime part of the ShiftBoard CSV export patch.
@@ -71,6 +80,19 @@ public final class ShiftboardCsvExportPatch {
     private static final String SOURCE_GROUP_DTO = "GroupDto";
     private static final String SOURCE_SHIFT_HISTORY = "TS_SHIFT_DATA";
     private static final String SOURCE_EMPTY = "empty";
+
+    // 勤務先の給与設定スナップショット（ShiftboardApplication.h の GroupDto を保存する）。
+    // アプリ本体の SharedPreferences とは別の専用ファイルにし、本体の設定・ログインには触れない。
+    private static final String PREFS_NAME = "shiftboard_csv_export_prefs";
+    private static final String SNAPSHOT_KEY = "workplace_settings";
+    /** 最後にスナップショット処理が走ったときの診断情報（トースト表示用の短い文字列）。 */
+    private static final String SNAPSHOT_STATUS_KEY = "last_snapshot_status";
+    private static final String ORIGIN_MEMORY = "memory";
+    private static final String ORIGIN_SNAPSHOT = "snapshot";
+
+    private static final String[] SNAPSHOT_FIELDS = {
+        "groupId", "shopNm", "groupNm", "salary", "salCtgry", "nightSalary", "transp", "cutOffDate"
+    };
 
     private static final String[] COLUMNS = {
         "_id",
@@ -141,6 +163,259 @@ public final class ShiftboardCsvExportPatch {
         } catch (Throwable ignored) {
             // Never crash the Settings screen if the layout differs in another app version.
         }
+    }
+
+    /**
+     * Called from the patched SalaryCalculatorActivity$c.onSuccess, right after the GroupDto list
+     * was copied into ShiftboardApplication.h (addAll). Saves the salary settings held by those
+     * GroupDto objects into the app-private SharedPreferences as JSON, so a later CSV export can
+     * still emit base_hourly_rate / night_premium_percent / transport_allowance /
+     * pay_period_close_day / group_name after a restart when h is empty again.
+     *
+     * Never throws: the salary calculator must keep working even if snapshotting fails.
+     */
+    public static void snapshotWorkplaceSettings(Context context) {
+        if (context == null) {
+            return;
+        }
+        Context appContext = null;
+        int dtoCount = 0;
+        int savedCount = 0;
+        try {
+            appContext = context.getApplicationContext();
+            if (appContext == null) {
+                appContext = context;
+            }
+            JSONArray fresh = new JSONArray();
+            for (Object dto : snapshotGroupDtoList(context)) {
+                dtoCount++;
+                try {
+                    if (dto == null) {
+                        continue;
+                    }
+                    String groupId = readStringMember(dto, "groupId", "getGroupId");
+                    String shopNm = readStringMember(dto, "shopNm", "getShopNm");
+                    if (trimToEmpty(groupId).isEmpty() && trimToEmpty(shopNm).isEmpty()) {
+                        continue;
+                    }
+                    // v1.0.5: 給与設定は現在適用中の期間（groupSalaryTermList）の値を優先する。
+                    // アプリ本体の getDisplaySalary / getDisplaySalaryCategory と同じ解決順。
+                    String[] effective = resolveEffectiveSalaryFields(dto);
+                    JSONObject entry = new JSONObject();
+                    entry.put("groupId", valueOrEmpty(groupId));
+                    entry.put("shopNm", valueOrEmpty(shopNm));
+                    entry.put("groupNm", valueOrEmpty(readStringMember(dto, "groupNm", "getGroupNm")));
+                    entry.put("salary", valueOrEmpty(effective[0]));
+                    entry.put("salCtgry", valueOrEmpty(effective[1]));
+                    entry.put("nightSalary", valueOrEmpty(effective[2]));
+                    entry.put("transp", valueOrEmpty(effective[3]));
+                    entry.put("cutOffDate", valueOrEmpty(effective[4]));
+                    fresh.put(entry);
+                    savedCount++;
+                } catch (Throwable ignored) {
+                    // 1 件の GroupDto が読めなくても、他の勤務先の保存は続ける。
+                }
+            }
+            if (fresh.length() == 0) {
+                // 空リストでは既存スナップショットを上書きしない（診断情報だけ残す）。
+                writeSnapshotStatus(appContext, dtoCount, 0, null);
+                return;
+            }
+            SharedPreferences prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            JSONArray merged = mergeSnapshot(fresh, prefs.getString(SNAPSHOT_KEY, null));
+            prefs.edit().putString(SNAPSHOT_KEY, merged.toString()).apply();
+            writeSnapshotStatus(appContext, dtoCount, savedCount, null);
+        } catch (Throwable t) {
+            // スナップショットはあくまで補助。給与計算画面をクラッシュさせない。
+            if (appContext != null) {
+                writeSnapshotStatus(appContext, dtoCount, 0, describeShort(t));
+            }
+        }
+    }
+
+    /**
+     * GroupDto 1 件分の給与設定を「いま画面に表示される実効値」として解決する。
+     * アプリ本体（GroupDto.getDisplaySalary 等）と同じく、groupSalaryTermList のうち
+     * 期間開始日が現在より前の最初の term を優先し、空なら GroupDto 本体の値を使う。
+     * 戻り値: { salary, salCtgry, nightSalary, transp, cutOffDate }
+     */
+    private static String[] resolveEffectiveSalaryFields(Object dto) {
+        String salary = readStringMember(dto, "salary", "getSalary");
+        String category = readStringMember(dto, "salCtgry", "getSalaryCategory");
+        String nightSalary = readStringMember(dto, "nightSalary", "getNightSalaryInt");
+        String transp = readStringMember(dto, "transp", "getTransp");
+        String cutOffDate = readStringMember(dto, "cutOffDate", "getCutOffDate");
+        try {
+            Object term = findCurrentTerm(dto);
+            if (term != null) {
+                salary = preferNonEmpty(readStringMember(term, "termSalary", null), salary);
+                category = preferNonEmpty(readStringMember(term, "termSalCtgry", null), category);
+                nightSalary = preferNonEmpty(readStringMember(term, "termNightSalary", null), nightSalary);
+                transp = preferNonEmpty(readStringMember(term, "termTransp", null), transp);
+            }
+        } catch (Throwable ignored) {
+            // term が読めなくても本体の値だけで続行する。
+        }
+        return new String[]{salary, category, nightSalary, transp, cutOffDate};
+    }
+
+    /**
+     * GroupDto.getCurrentTermDto() と同じ判定: groupSalaryTermList を先頭から見て、
+     * termSalaryStartDate（yyyyMMdd）が入っていて開始日時が現在より前の最初の要素を返す。
+     */
+    private static Object findCurrentTerm(Object dto) {
+        try {
+            Field listField = findField(dto.getClass(), "groupSalaryTermList");
+            if (listField == null) {
+                return null;
+            }
+            listField.setAccessible(true);
+            Object raw = listField.get(dto);
+            if (!(raw instanceof List)) {
+                return null;
+            }
+            Calendar now = Calendar.getInstance();
+            SimpleDateFormat format = new SimpleDateFormat("yyyyMMdd", Locale.US);
+            format.setLenient(false);
+            for (Object item : (List<?>) raw) {
+                if (item == null) {
+                    continue;
+                }
+                String start = readStringMember(item, "termSalaryStartDate", null);
+                if (start == null) {
+                    continue;
+                }
+                String digits = start.trim();
+                if (digits.length() < 8) {
+                    continue;
+                }
+                try {
+                    Date startDate = format.parse(digits.substring(0, 8));
+                    if (startDate != null && now.getTime().after(startDate)) {
+                        return item;
+                    }
+                } catch (ParseException ignored) {
+                    // 日付として読めない term は飛ばす。
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** 診断用: 最後のスナップショット処理の結果を 1 行で残す（失敗しても無視）。 */
+    private static void writeSnapshotStatus(Context appContext, int dtoCount, int savedCount, String error) {
+        try {
+            String time = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());
+            String value = "dto=" + dtoCount + ";saved=" + savedCount + ";at=" + time
+                    + ";err=" + (error == null ? "" : error);
+            appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .putString(SNAPSHOT_STATUS_KEY, value).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String describeShort(Throwable t) {
+        if (t == null) {
+            return "unknown";
+        }
+        String name = t.getClass().getSimpleName();
+        if (name == null || name.isEmpty()) {
+            name = t.getClass().getName();
+        }
+        String detail = t.getMessage();
+        String value = detail == null || detail.trim().isEmpty() ? name : name + ": " + detail;
+        value = value.replace(';', ',').replace('\n', ' ').trim();
+        return value.length() > 100 ? value.substring(0, 100) : value;
+    }
+
+    private static String snapshotStatusValue(String status, String key) {
+        if (status == null) {
+            return "";
+        }
+        String prefix = key + "=";
+        for (String part : status.split(";", -1)) {
+            if (part.startsWith(prefix)) {
+                return part.substring(prefix.length());
+            }
+        }
+        return "";
+    }
+
+    /** トースト用の短い診断文: 最後のスナップショット処理で GroupDto を何件読み何件保存したか。 */
+    private static String snapshotDiagnostic(Context context) {
+        try {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String status = prefs.getString(SNAPSHOT_STATUS_KEY, null);
+            if (status == null || status.trim().isEmpty()) {
+                return "GroupDtoスナップショット未実行";
+            }
+            String dto = snapshotStatusValue(status, "dto");
+            String saved = snapshotStatusValue(status, "saved");
+            String err = snapshotStatusValue(status, "err");
+            StringBuilder out = new StringBuilder("GroupDto読込");
+            out.append(dto.isEmpty() ? "?" : dto).append("件/保存");
+            out.append(saved.isEmpty() ? "?" : saved).append("件");
+            if (!err.isEmpty()) {
+                out.append(" エラー:").append(err);
+            }
+            return out.toString();
+        } catch (Throwable ignored) {
+            return "GroupDtoスナップショット不明";
+        }
+    }
+
+    private static String valueOrEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    /** 既存スナップショットへ新しい GroupDto スナップショットを重ねる（同じ勤務先は新しい値で置換）。 */
+    private static JSONArray mergeSnapshot(JSONArray fresh, String existingJson) {
+        LinkedHashMap<String, JSONObject> merged = new LinkedHashMap<>();
+        try {
+            if (existingJson != null && !existingJson.trim().isEmpty()) {
+                JSONArray old = new JSONArray(existingJson);
+                for (int i = 0; i < old.length(); i++) {
+                    JSONObject entry = old.optJSONObject(i);
+                    if (entry == null) {
+                        continue;
+                    }
+                    String key = snapshotKey(entry);
+                    if (!key.isEmpty()) {
+                        merged.put(key, entry);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // 破損した旧スナップショットは捨てて、今回の内容から作り直す。
+        }
+        for (int i = 0; i < fresh.length(); i++) {
+            JSONObject entry = fresh.optJSONObject(i);
+            if (entry == null) {
+                continue;
+            }
+            String key = snapshotKey(entry);
+            if (!key.isEmpty()) {
+                merged.put(key, entry);
+            }
+        }
+        JSONArray result = new JSONArray();
+        for (JSONObject entry : merged.values()) {
+            result.put(entry);
+        }
+        return result;
+    }
+
+    private static String snapshotKey(JSONObject entry) {
+        if (entry == null) {
+            return "";
+        }
+        String groupId = trimToEmpty(entry.optString("groupId", ""));
+        if (!groupId.isEmpty()) {
+            return "id:" + groupId;
+        }
+        String shopNm = trimToEmpty(entry.optString("shopNm", ""));
+        return shopNm.isEmpty() ? "" : "name:" + shopNm;
     }
 
     private static View createRow(final Activity activity, View licenseRow) {
@@ -252,11 +527,18 @@ public final class ShiftboardCsvExportPatch {
         String workplaceError = null;
         int workplaceCount = 0;
         String workplaceSource = null;
+        int settingsMatched = 0;
+        int settingsMatchedFromMemory = 0;
+        int settingsMatchedFromSnapshot = 0;
+        String snapshotDiag = snapshotDiagnostic(context);
         try {
             WorkplaceCsv workplaces = buildWorkplaceCsv(context);
             writeBytes(context, workplaceFileName, workplaces.csv.getBytes(StandardCharsets.UTF_8));
             workplaceCount = workplaces.rows;
             workplaceSource = workplaces.source;
+            settingsMatched = workplaces.settingsMatched;
+            settingsMatchedFromMemory = workplaces.settingsMatchedFromMemory;
+            settingsMatchedFromSnapshot = workplaces.settingsMatchedFromSnapshot;
         } catch (Throwable t) {
             workplaceError = describe(t);
         }
@@ -281,6 +563,10 @@ public final class ShiftboardCsvExportPatch {
             } else if (SOURCE_SHIFT_HISTORY.equals(workplaceSource)) {
                 message.append("（シフト履歴の職場名から復元）");
             }
+            message.append("（給与設定").append(settingsMatched).append("件一致: メモリ")
+                    .append(settingsMatchedFromMemory).append("件/保存済み")
+                    .append(settingsMatchedFromSnapshot).append("件・")
+                    .append(snapshotDiag).append("）");
             message.append(" (Downloads/").append(EXPORT_DIR_NAME).append("/)");
         }
         return message.toString();
@@ -313,16 +599,23 @@ public final class ShiftboardCsvExportPatch {
         }
     }
 
-    /** 勤務先 CSV の本文・行数・取得経路（shop.db / GroupDto / TS_SHIFT_DATA / empty）。 */
+    /** 勤務先 CSV の本文・行数・取得経路（shop.db / GroupDto / TS_SHIFT_DATA / empty）と給与設定の一致数。 */
     private static final class WorkplaceCsv {
         final String csv;
         final int rows;
         final String source;
+        final int settingsMatched;
+        final int settingsMatchedFromMemory;
+        final int settingsMatchedFromSnapshot;
 
-        WorkplaceCsv(String csv, int rows, String source) {
+        WorkplaceCsv(String csv, int rows, String source, int settingsMatched,
+                     int settingsMatchedFromMemory, int settingsMatchedFromSnapshot) {
             this.csv = csv;
             this.rows = rows;
             this.source = source;
+            this.settingsMatched = settingsMatched;
+            this.settingsMatchedFromMemory = settingsMatchedFromMemory;
+            this.settingsMatchedFromSnapshot = settingsMatchedFromSnapshot;
         }
     }
 
@@ -335,6 +628,29 @@ public final class ShiftboardCsvExportPatch {
         String transportAllowance = "";
         String payPeriodCloseDay = "";
         String groupName = "";
+        /** 給与設定の出所: ORIGIN_MEMORY（ShiftboardApplication.h）または ORIGIN_SNAPSHOT（保存済み）。 */
+        String origin = "";
+
+        boolean hasSalarySettings() {
+            return !baseHourlyRate.isEmpty()
+                    || !nightPremiumPercent.isEmpty()
+                    || !transportAllowance.isEmpty()
+                    || !payPeriodCloseDay.isEmpty()
+                    || !groupName.isEmpty();
+        }
+    }
+
+    /** 出力する勤務先 1 行分。settings は照合できた給与設定（無ければ null）。 */
+    private static final class WorkplaceRow {
+        final String shopId;
+        final String shopName;
+        final WorkplaceInfo settings;
+
+        WorkplaceRow(String shopId, String shopName, WorkplaceInfo settings) {
+            this.shopId = shopId;
+            this.shopName = shopName;
+            this.settings = settings;
+        }
     }
 
     /**
@@ -350,39 +666,21 @@ public final class ShiftboardCsvExportPatch {
      * ライブの ArrayList はメインスレッドの同期処理が更新しているため、スナップショットを取ってから
      * 反復する。取得できない・空・構造が異なる場合は空リストを返し、例外は投げない。
      */
-    private static List<WorkplaceInfo> loadWorkplaceInfos(Context context) {
+    private static List<WorkplaceInfo> loadMemoryWorkplaceInfos(Context context) {
         List<WorkplaceInfo> infos = new ArrayList<>();
         for (Object dto : snapshotGroupDtoList(context)) {
             try {
-                WorkplaceInfo ws = new WorkplaceInfo();
-                ws.shopId = trimToEmpty(readStringMember(dto, "groupId", "getGroupId"));
-                ws.shopName = trimToEmpty(readStringMember(dto, "shopNm", "getShopNm"));
-                ws.groupName = trimToEmpty(readStringMember(dto, "groupNm", "getGroupNm"));
-
-                // 基本時給: 給与区分が時給（isSalaryHour）のときだけ salary を時給として採用する。
-                // 日給・月給の金額を時給として書き込まないよう、それ以外は空欄にする。
-                if (isHourlySalary(dto)) {
-                    Integer salary = parseWholeNumber(readStringMember(dto, "salary", "getSalary"));
-                    if (salary != null && salary >= 0) {
-                        ws.baseHourlyRate = String.valueOf(salary);
-                    }
-                }
-                // 深夜割増率（%）: 0〜100 の整数のときだけ採用する。
-                Integer night = parseWholeNumber(readStringMember(dto, "nightSalary", "getNightSalaryInt"));
-                if (night != null && night >= 0 && night <= 100) {
-                    ws.nightPremiumPercent = String.valueOf(night);
-                }
-                Integer transp = parseWholeNumber(readStringMember(dto, "transp", "getTransp"));
-                if (transp != null && transp >= 0) {
-                    ws.transportAllowance = String.valueOf(transp);
-                }
-                // 締め日: 1〜31 の整数のときだけ採用する（それ以外の表現は空欄）。
-                Integer closeDay = parseWholeNumber(readStringMember(dto, "cutOffDate", "getCutOffDate"));
-                if (closeDay != null && closeDay >= 1 && closeDay <= 31) {
-                    ws.payPeriodCloseDay = String.valueOf(closeDay);
-                }
-
-                if (!ws.shopId.isEmpty() || !ws.shopName.isEmpty()) {
+                WorkplaceInfo ws = buildWorkplaceInfo(
+                        readStringMember(dto, "groupId", "getGroupId"),
+                        readStringMember(dto, "shopNm", "getShopNm"),
+                        readStringMember(dto, "groupNm", "getGroupNm"),
+                        readStringMember(dto, "salary", "getSalary"),
+                        readStringMember(dto, "salCtgry", "getSalaryCategory"),
+                        readStringMember(dto, "nightSalary", "getNightSalaryInt"),
+                        readStringMember(dto, "transp", "getTransp"),
+                        readStringMember(dto, "cutOffDate", "getCutOffDate"));
+                if (ws != null) {
+                    ws.origin = ORIGIN_MEMORY;
                     infos.add(ws);
                 }
             } catch (Throwable ignored) {
@@ -392,26 +690,128 @@ public final class ShiftboardCsvExportPatch {
         return infos;
     }
 
-    private static String trimToEmpty(String value) {
-        return value == null ? "" : value.trim();
-    }
-
-    /** GroupDto が時給区分（salCtgry が "01" または未設定）か。getter が無い場合はフィールドで判定する。 */
-    private static boolean isHourlySalary(Object dto) {
+    /**
+     * 保存済みスナップショット（SharedPreferences: shiftboard_csv_export_prefs / workplace_settings）から
+     * 給与設定を読み出す。壊れた JSON・型違い・空欄は空リストとして扱い、例外は投げない。
+     */
+    private static List<WorkplaceInfo> loadSnapshotWorkplaceInfos(Context context) {
+        List<WorkplaceInfo> infos = new ArrayList<>();
         try {
-            Method method = dto.getClass().getMethod("isSalaryHour");
-            Object value = method.invoke(dto);
-            if (value instanceof Boolean) {
-                return (Boolean) value;
+            if (context == null) {
+                return infos;
+            }
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String json = prefs.getString(SNAPSHOT_KEY, null);
+            if (json == null || json.trim().isEmpty()) {
+                return infos;
+            }
+            JSONArray array = new JSONArray(json);
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject entry = array.optJSONObject(i);
+                if (entry == null) {
+                    continue;
+                }
+                WorkplaceInfo ws = buildWorkplaceInfo(
+                        entry.optString("groupId", ""),
+                        entry.optString("shopNm", ""),
+                        entry.optString("groupNm", ""),
+                        entry.optString("salary", ""),
+                        entry.optString("salCtgry", ""),
+                        entry.optString("nightSalary", ""),
+                        entry.optString("transp", ""),
+                        entry.optString("cutOffDate", ""));
+                if (ws != null) {
+                    ws.origin = ORIGIN_SNAPSHOT;
+                    infos.add(ws);
+                }
             }
         } catch (Throwable ignored) {
+            // 保存済みスナップショットが読めない場合は「無し」としてメモリ／DB にフォールバックする。
         }
-        String category = readStringMember(dto, "salCtgry", "getSalaryCategory");
+        return infos;
+    }
+
+    /**
+     * 生の文字列（GroupDto の public フィールド、または保存済み JSON の値）から 1 件分の
+     * WorkplaceInfo を作る。CSV への変換規則は dto 経路・スナップショット経路で共通:
+     * - salary は時給区分（salCtgry が空または "01"）のときだけ base_hourly_rate に採用
+     * - nightSalary は「深夜の賃金額（円）」なので、salary との比から深夜割増率（%）を求める
+     * - transp は 0 以上の整数のときだけ採用
+     * - cutOffDate は 1〜31 の整数のときだけ採用（"99" は月末扱いとして 31 に寄せる）
+     * shop_id も shop_name も空の要素は null を返す（出力しない）。
+     */
+    private static WorkplaceInfo buildWorkplaceInfo(String groupId, String shopNm, String groupNm,
+            String salary, String salCtgry, String nightSalary, String transp, String cutOffDate) {
+        WorkplaceInfo ws = new WorkplaceInfo();
+        ws.shopId = trimToEmpty(groupId);
+        ws.shopName = trimToEmpty(shopNm);
+        ws.groupName = trimToEmpty(groupNm);
+
+        // 金額系は "1200" のほか "1200.0" / "1,200" / 全角数字も整数に正規化して読む。
+        Integer salaryValue = parseWholeNumber(salary);
+        // 基本時給: 給与区分が時給（GroupDto.isSalaryHour と同じ salCtgry 判定）のときだけ採用する。
+        // 日給の金額を時給として書き込まないよう、それ以外は空欄にする。
+        if (isHourlyCategory(salCtgry) && salaryValue != null && salaryValue >= 0) {
+            ws.baseHourlyRate = String.valueOf(salaryValue);
+        }
+        // 深夜割増率: GroupDto.nightSalary は「深夜時給／深夜日給の金額（円）」であり、
+        // 率そのものではない（6.4.1 の表示文字列は 時給 %s円 / 日給 %s円）。
+        // 給与額と同じ通貨単位の金額が入っているので、(nightSalary - salary) / salary から率を求める。
+        ws.nightPremiumPercent = deriveNightPremiumPercent(salaryValue, nightSalary);
+        Integer transpValue = parseWholeNumber(transp);
+        if (transpValue != null && transpValue >= 0) {
+            ws.transportAllowance = String.valueOf(transpValue);
+        }
+        // 締め日: 1〜31 の整数のときだけ採用する。"99" は Shiftboard の月末（締め日なし既定）表現なので 31 とする。
+        Integer closeDay = parseWholeNumber(cutOffDate);
+        if (closeDay != null && closeDay == 99) {
+            closeDay = 31;
+        }
+        if (closeDay != null && closeDay >= 1 && closeDay <= 31) {
+            ws.payPeriodCloseDay = String.valueOf(closeDay);
+        }
+        if (ws.shopId.isEmpty() && ws.shopName.isEmpty()) {
+            return null;
+        }
+        return ws;
+    }
+
+    /**
+     * nightSalary（円）と salary（円）から深夜割増率（%）を求める。
+     * 例: 時給 1200 円・深夜時給 1500 円 → 25%。差が 0 以下・比が範囲外・金額が読めない場合は空欄。
+     * salary が無い場合のみ、nightSalary 自体が 0〜100 の率として入っている旧形式も許容する。
+     */
+    private static String deriveNightPremiumPercent(Integer salaryAmount, String nightSalaryText) {
+        Integer nightAmount = parseWholeNumber(nightSalaryText);
+        if (nightAmount == null || nightAmount < 0) {
+            return "";
+        }
+        if (salaryAmount == null) {
+            if (nightAmount <= 100) {
+                return String.valueOf(nightAmount);
+            }
+            return "";
+        }
+        if (salaryAmount > 0 && nightAmount > salaryAmount) {
+            long percent = Math.round((nightAmount - salaryAmount) * 100.0 / salaryAmount);
+            if (percent >= 0 && percent <= 100) {
+                return String.valueOf(percent);
+            }
+        }
+        return "";
+    }
+
+    /** GroupDto.isSalaryHour() と同じ判定: salCtgry が空（未設定）または "01"（時給）なら時給区分。 */
+    private static boolean isHourlyCategory(String category) {
         if (category == null) {
             return true;
         }
         String trimmed = category.trim();
         return trimmed.isEmpty() || "01".equals(trimmed);
+    }
+
+    private static String trimToEmpty(String value) {
+        return value == null ? "" : value.trim();
     }
 
     /**
@@ -421,6 +821,29 @@ public final class ShiftboardCsvExportPatch {
     private static List<Object> snapshotGroupDtoList(Context context) {
         List<Object> empty = new ArrayList<>();
         try {
+            // v1.0.5: 給与計算画面（Activity）から呼ばれたときは、その Activity が今まさに API から
+            // 受け取った GroupDto リスト（フィールド a0）を最優先で読む。SalaryCalculatorActivity$c.onSuccess
+            // は targetFigureList の応答で、グループ一覧の応答（y6.j.onSuccess）より先に走ることがあり、
+            // その場合 ShiftboardApplication.h はまだ空のままなので、h だけを見ると取りこぼす。
+            if (context != null && !(context instanceof android.app.Application)) {
+                try {
+                    Field activityListField = findField(context.getClass(), "a0");
+                    if (activityListField != null
+                            && !Modifier.isStatic(activityListField.getModifiers())
+                            && List.class.isAssignableFrom(activityListField.getType())) {
+                        activityListField.setAccessible(true);
+                        Object value = activityListField.get(context);
+                        if (value instanceof List) {
+                            List<Object> copy = copyListSafely((List<?>) value);
+                            if (containsGroupDto(copy)) {
+                                return copy;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // a0 が無い／読めない Activity では静的フィールドへフォールバックする。
+                }
+            }
             Context appContext = context != null ? context.getApplicationContext() : null;
             Class<?> appClass = appContext != null
                     ? appContext.getClass()
@@ -436,17 +859,7 @@ public final class ShiftboardCsvExportPatch {
                         continue;
                     }
                     List<Object> copy = copyListSafely((List<?>) value);
-                    if (copy == null || copy.isEmpty()) {
-                        continue;
-                    }
-                    boolean hasGroupDto = false;
-                    for (Object item : copy) {
-                        if (item != null && GROUP_DTO_CLASS.equals(item.getClass().getName())) {
-                            hasGroupDto = true;
-                            break;
-                        }
-                    }
-                    if (hasGroupDto) {
+                    if (containsGroupDto(copy)) {
                         return copy;
                     }
                 } catch (Throwable ignored) {
@@ -456,6 +869,18 @@ public final class ShiftboardCsvExportPatch {
         } catch (Throwable ignored) {
         }
         return empty;
+    }
+
+    private static boolean containsGroupDto(List<Object> copy) {
+        if (copy == null || copy.isEmpty()) {
+            return false;
+        }
+        for (Object item : copy) {
+            if (item != null && GROUP_DTO_CLASS.equals(item.getClass().getName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** ライブの List をコピーする。並行更新でコピーに失敗した場合は数回まで再試行する。 */
@@ -519,20 +944,60 @@ public final class ShiftboardCsvExportPatch {
         }
     }
 
-    /** 整数文字列だけを受け付ける（小数・記号・空欄は null）。 */
+    /**
+     * 整数を表す文字列を整数に読む。"1200" のほか、API/JSON 由来の "1200.0"（小数部が 0）、
+     * "1,200"、"1 200"、全角数字、"¥1,200"・"1200円"・"25%" のような単位付き表記も受け付ける。
+     * 整数にならない値（"1200.5"、文字列、空欄）は null。
+     */
     private static Integer parseWholeNumber(String text) {
         if (text == null) {
             return null;
         }
-        String trimmed = text.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
         try {
-            return Integer.valueOf(trimmed);
-        } catch (NumberFormatException ignored) {
+            String value = normalizeNumberText(text);
+            if (value.isEmpty()) {
+                return null;
+            }
+            BigDecimal number = new BigDecimal(value).stripTrailingZeros();
+            if (number.scale() > 0) {
+                return null;
+            }
+            return number.intValueExact();
+        } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    private static String normalizeNumberText(String text) {
+        StringBuilder builder = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= '０' && c <= '９') {
+                c = (char) (c - '０' + '0');
+            } else if (c == '．') {
+                c = '.';
+            } else if (c == '，') {
+                c = ',';
+            } else if (c == '％') {
+                c = '%';
+            } else if (c == '－' || c == 'ー' || c == '−') {
+                c = '-';
+            }
+            builder.append(c);
+        }
+        String value = builder.toString().trim();
+        // 桁区切り・空白・通貨記号・単位を落とす。
+        value = value.replace(",", "").replace(" ", "").replace("\u3000", "");
+        if (value.startsWith("¥")) {
+            value = value.substring(1);
+        } else if (value.startsWith("￥")) {
+            value = value.substring(1);
+        }
+        while (value.endsWith("円") || value.endsWith("日") || value.endsWith("%")
+                || value.endsWith("％")) {
+            value = value.substring(0, value.length() - 1).trim();
+        }
+        return value;
     }
 
     private static String writeBytes(Context context, String fileName, byte[] bytes) throws IOException {
@@ -591,44 +1056,44 @@ public final class ShiftboardCsvExportPatch {
 
     /**
      * 勤務先 CSV（shiftboard_workplaces_*.csv）。UTF-8 BOM あり・CRLF・RFC 4180 エスケープ。
+     * ヘッダーは OpenShiftBoard 互換の 8 列固定。
      *
-     * 取得は 3 段フォールバック:
-     *  1. ShopContentProvider（content://jp.co.recruit.shiftboard.ds.shop/WorkPlace）。
-     *     実バイトコードで確認した WorkPlace 実カラム（work_place_id / name ほか）を
-     *     projection=null・sortOrder=null で全列安全に読む。
-     *  2. 1 が失敗・null・0 件なら ShiftboardApplication の GroupDto スナップショットから
-     *     shop_id=groupId / shop_name=shopNm と給与設定で勤務先行を作る。
-     *  3. それでも 0 件なら TS_SHIFT_DATA の SHOP_NAME / GROUP_NAME から重複を除いて
-     *     最低限の勤務先（shop_id 空・group_name は GROUP_NAME）を作る。
+     * 給与設定・勤務先の読み出し優先順:
+     *  1. ShiftboardApplication.h の GroupDto（現在のメモリ）
+     *  2. 保存済みスナップショット（SharedPreferences: shiftboard_csv_export_prefs / workplace_settings）
+     *     … 1 を優先しつつ、1 に無い勤務先だけ 2 で補完する（マージ）。
+     *  3. ShopContentProvider（content://jp.co.recruit.shiftboard.ds.shop/WorkPlace）。
+     *     projection=null・sortOrder=null で work_place_id / name だけを安全に読む。
+     *     1・2 に無い勤務先も id/name のみで出力し、1・2 と id → name の順で照合して給与設定を付ける。
+     *  4. TS_SHIFT_DATA の SHOP_NAME / GROUP_NAME から重複を除いた最低限の勤務先（shop_id 空）。
      *
-     * 列:
-     * - shop_id   : work_place_id（GroupDto.groupId と同一）
-     * - shop_name : name（GroupDto.shopNm と同一）
-     * - base_hourly_rate / night_premium_percent / transport_allowance / pay_period_close_day / group_name
-     *   : GroupDto の salary（時給区分のときのみ）/ nightSalary / transp / cutOffDate / groupNm
-     * - color_argb: 空欄（WorkPlace.color_id は ARGB ではなくシフトボード独自のカラー区分コードのため）
+     * 行の並びは shop.db が取れれば shop.db の順を優先し、その後に 1・2 にしか無い勤務先を続ける。
+     * 全経路 0 件で provider の取得自体は成功していた場合は見出し行だけの CSV を返し、
+     * provider 失敗＋フォールバック 0 件のときだけ IOException を投げる。
      *
-     * 全経路が 0 件で、かつ shop.db の取得自体が成功していた場合は見出し行だけの CSV を返す。
-     * shop.db の取得に失敗し、フォールバックでも 1 件も作れなかった場合だけ IOException を投げる。
+     * トースト用に、給与設定が何件一致したか（メモリ由来 / 保存済み由来の内訳）も返す。
      */
     private static WorkplaceCsv buildWorkplaceCsv(Context context) throws IOException {
         StringBuilder sb = new StringBuilder();
         sb.append('\uFEFF');
         sb.append(WORKPLACE_HEADER).append("\r\n");
 
-        List<WorkplaceInfo> infos = loadWorkplaceInfos(context);
+        // --- 第1優先: ShiftboardApplication.h の GroupDto（現在のメモリ）
+        List<WorkplaceInfo> memoryInfos = loadMemoryWorkplaceInfos(context);
+        // --- 第2優先: 保存済みスナップショット。メモリに無い勤務先だけ補完する。
+        List<WorkplaceInfo> snapshotInfos = loadSnapshotWorkplaceInfos(context);
+
+        List<WorkplaceInfo> merged = new ArrayList<>();
         Map<String, WorkplaceInfo> byId = new HashMap<>();
         Map<String, WorkplaceInfo> byName = new HashMap<>();
-        for (WorkplaceInfo info : infos) {
-            if (!info.shopId.isEmpty() && !byId.containsKey(info.shopId)) {
-                byId.put(info.shopId, info);
-            }
-            if (!info.shopName.isEmpty() && !byName.containsKey(info.shopName)) {
-                byName.put(info.shopName, info);
-            }
+        for (WorkplaceInfo info : memoryInfos) {
+            addMergedInfo(merged, byId, byName, info, false);
+        }
+        for (WorkplaceInfo info : snapshotInfos) {
+            addMergedInfo(merged, byId, byName, info, true);
         }
 
-        // --- 第1優先: ShopContentProvider（projection=null, sortOrder=null の安全な読み方）
+        // --- 第3優先: ShopContentProvider（projection=null, sortOrder=null の安全な読み方）
         List<String[]> providerRows = new ArrayList<>();
         String providerError = null;
         Cursor cursor = null;
@@ -660,33 +1125,53 @@ public final class ShiftboardCsvExportPatch {
             }
         }
 
+        List<WorkplaceRow> rows = new ArrayList<>();
+        Set<WorkplaceInfo> usedSettings = new HashSet<>();
         if (!providerRows.isEmpty()) {
+            // shop.db の行を先頭に。給与設定は メモリ → 保存済み の順で照合する。
             for (String[] row : providerRows) {
-                WorkplaceInfo ws = byId.get(row[0]);
-                if (ws == null) {
+                WorkplaceInfo ws = !row[0].isEmpty() ? byId.get(row[0]) : null;
+                if (ws == null && !row[1].isEmpty()) {
                     ws = byName.get(row[1]);
                 }
-                appendWorkplaceRow(sb, row[0], row[1], ws);
+                if (ws != null) {
+                    usedSettings.add(ws);
+                }
+                rows.add(new WorkplaceRow(row[0], row[1], ws));
             }
-            return new WorkplaceCsv(sb.toString(), providerRows.size(), SOURCE_PROVIDER);
+            // メモリ・保存済みにしか無い勤務先も取りこぼさない。
+            for (WorkplaceInfo info : merged) {
+                if (!usedSettings.contains(info)) {
+                    rows.add(new WorkplaceRow(info.shopId, info.shopName, info));
+                }
+            }
+        } else {
+            // shop.db が空・失敗のときは メモリ → 保存済み の勤務先で出力する。
+            for (WorkplaceInfo info : merged) {
+                rows.add(new WorkplaceRow(info.shopId, info.shopName, info));
+            }
         }
 
-        // --- 第2優先: ShiftboardApplication の GroupDto スナップショット
-        LinkedHashMap<String, WorkplaceInfo> groupRows = new LinkedHashMap<>();
-        for (WorkplaceInfo info : infos) {
-            String key = !info.shopId.isEmpty() ? "id:" + info.shopId : "name:" + info.shopName;
-            if (!groupRows.containsKey(key)) {
-                groupRows.put(key, info);
+        if (!rows.isEmpty()) {
+            int matched = 0;
+            int matchedFromMemory = 0;
+            int matchedFromSnapshot = 0;
+            for (WorkplaceRow row : rows) {
+                appendWorkplaceRow(sb, row.shopId, row.shopName, row.settings);
+                if (row.settings != null && row.settings.hasSalarySettings()) {
+                    matched++;
+                    if (ORIGIN_MEMORY.equals(row.settings.origin)) {
+                        matchedFromMemory++;
+                    } else if (ORIGIN_SNAPSHOT.equals(row.settings.origin)) {
+                        matchedFromSnapshot++;
+                    }
+                }
             }
-        }
-        if (!groupRows.isEmpty()) {
-            for (WorkplaceInfo info : groupRows.values()) {
-                appendWorkplaceRow(sb, info.shopId, info.shopName, info);
-            }
-            return new WorkplaceCsv(sb.toString(), groupRows.size(), SOURCE_GROUP_DTO);
+            String source = providerRows.isEmpty() ? SOURCE_GROUP_DTO : SOURCE_PROVIDER;
+            return new WorkplaceCsv(sb.toString(), rows.size(), source, matched, matchedFromMemory, matchedFromSnapshot);
         }
 
-        // --- 第3優先: TS_SHIFT_DATA の SHOP_NAME / GROUP_NAME から最低限の勤務先を作る
+        // --- 第4優先: TS_SHIFT_DATA の SHOP_NAME / GROUP_NAME から最低限の勤務先を作る
         List<String[]> shiftRows = new ArrayList<>();
         String shiftError = null;
         Cursor shiftCursor = null;
@@ -734,18 +1219,19 @@ public final class ShiftboardCsvExportPatch {
         }
 
         if (!shiftRows.isEmpty()) {
+            int matched = 0;
+            int matchedFromMemory = 0;
+            int matchedFromSnapshot = 0;
             for (String[] row : shiftRows) {
                 WorkplaceInfo ws = byName.get(row[0]);
                 String shopId = "";
                 String groupName = row[1];
+                WorkplaceInfo rowInfo;
                 if (ws != null) {
                     shopId = ws.shopId;
                     if (!ws.groupName.isEmpty()) {
                         groupName = ws.groupName;
                     }
-                }
-                WorkplaceInfo rowInfo;
-                if (ws != null) {
                     rowInfo = new WorkplaceInfo();
                     rowInfo.shopId = ws.shopId;
                     rowInfo.shopName = row[0];
@@ -754,6 +1240,15 @@ public final class ShiftboardCsvExportPatch {
                     rowInfo.transportAllowance = ws.transportAllowance;
                     rowInfo.payPeriodCloseDay = ws.payPeriodCloseDay;
                     rowInfo.groupName = groupName;
+                    rowInfo.origin = ws.origin;
+                    if (ws.hasSalarySettings()) {
+                        matched++;
+                        if (ORIGIN_MEMORY.equals(ws.origin)) {
+                            matchedFromMemory++;
+                        } else if (ORIGIN_SNAPSHOT.equals(ws.origin)) {
+                            matchedFromSnapshot++;
+                        }
+                    }
                 } else {
                     rowInfo = new WorkplaceInfo();
                     rowInfo.shopName = row[0];
@@ -761,11 +1256,12 @@ public final class ShiftboardCsvExportPatch {
                 }
                 appendWorkplaceRow(sb, shopId, row[0], rowInfo);
             }
-            return new WorkplaceCsv(sb.toString(), shiftRows.size(), SOURCE_SHIFT_HISTORY);
+            return new WorkplaceCsv(sb.toString(), shiftRows.size(), SOURCE_SHIFT_HISTORY,
+                    matched, matchedFromMemory, matchedFromSnapshot);
         }
 
         if (providerError == null) {
-            return new WorkplaceCsv(sb.toString(), 0, SOURCE_EMPTY);
+            return new WorkplaceCsv(sb.toString(), 0, SOURCE_EMPTY, 0, 0, 0);
         }
         StringBuilder failure = new StringBuilder("shop.db の取得に失敗し、フォールバックでも勤務先を作れませんでした: ")
                 .append(providerError);
@@ -773,6 +1269,37 @@ public final class ShiftboardCsvExportPatch {
             failure.append(" / シフト履歴からの抽出にも失敗: ").append(shiftError);
         }
         throw new IOException(failure.toString());
+    }
+
+    /**
+     * メモリ（GroupDto）→ 保存済みスナップショットの順で勤務先をマージする。
+     *
+     * - shop_id が非空の要素は shop_id を同一性の基準にする。同じ店舗名でも shop_id が違う
+     *   勤務先（チェーン店の別店舗など）は別行として残す（メモリ側のみ。v1.0.3 と同じ挙動）。
+     * - スナップショット側（isSnapshot=true）はメモリに無い勤務先の補完専用なので、
+     *   同じ shop_id または同じ shop_name が既にあればスキップする。
+     */
+    private static void addMergedInfo(List<WorkplaceInfo> merged, Map<String, WorkplaceInfo> byId,
+            Map<String, WorkplaceInfo> byName, WorkplaceInfo info, boolean isSnapshot) {
+        if (info == null || (info.shopId.isEmpty() && info.shopName.isEmpty())) {
+            return;
+        }
+        if (!info.shopId.isEmpty() && byId.containsKey(info.shopId)) {
+            return;
+        }
+        if (isSnapshot && !info.shopName.isEmpty() && byName.containsKey(info.shopName)) {
+            return;
+        }
+        if (info.shopId.isEmpty() && !info.shopName.isEmpty() && byName.containsKey(info.shopName)) {
+            return;
+        }
+        merged.add(info);
+        if (!info.shopId.isEmpty()) {
+            byId.put(info.shopId, info);
+        }
+        if (!info.shopName.isEmpty() && !byName.containsKey(info.shopName)) {
+            byName.put(info.shopName, info);
+        }
     }
 
     private static void appendWorkplaceRow(StringBuilder sb, String shopId, String shopName, WorkplaceInfo ws) {

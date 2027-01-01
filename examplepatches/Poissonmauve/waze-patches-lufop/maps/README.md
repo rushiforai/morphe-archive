@@ -17,7 +17,7 @@ carte et en navigation. Ce dossier y ajoute ce que notre Waze a en plus :
 
 1. Morphe Manager → Sources → **+** → Remote, et coller :
    `https://raw.githubusercontent.com/Poissonmauve/waze-patches-lufop/main/maps/patches-bundle.json`
-2. Patcher Google Maps, version **26.36.04.973607363**, celle qui est marquée « universal, Android 12L+ ». Elle s'installe à côté
+2. Patcher Google Maps, version **26.44.06.1006895251**, celle qui est marquée « universal, Android 12L+ ». Elle s'installe à côté
    du Google Maps d'origine.
 3. Dans l'appli : photo de profil → **Waze & external data source** → activer **Enable live speed traps**. Plus bas, sous *Data
    sources* : une ligne **Radarbot** et une ligne **Lufop** (la toucher pour choisir le fichier).
@@ -29,7 +29,7 @@ Avertir des contrôles de vitesse est interdit dans certains pays, dont la Suiss
 ## In English
 
 v1rtu0s' Google Maps patches (live Blitzer.de), plus Radarbot, Lufop and the alerts of our Waze. Tried on an Android 15 emulator, not on a phone yet. With Maps in the background, the beeps play and a notification shows the camera: Android keeps Maps from opening by itself. Add the
-address above to Morphe Manager as a remote source, patch Google Maps 26.36.04.973607363, then switch on *Enable live speed traps*
+address above to Morphe Manager as a remote source, patch Google Maps 26.44.06.1006895251, then switch on *Enable live speed traps*
 in the app's *Waze & external data source* page.
 
 ## Upkeep

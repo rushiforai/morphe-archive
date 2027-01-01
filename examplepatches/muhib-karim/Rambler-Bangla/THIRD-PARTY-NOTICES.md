@@ -279,7 +279,9 @@ limitations under the License.
 > `Offline Voice Studio` include `muhib-karim/humming-keyboard` (Apache-2.0), `muhib-karim/shobdo`
 > (Apache-2.0), `k2-fsa/sherpa-onnx` (`v1.13.8`, Apache-2.0), `microsoft/onnxruntime` (`v1.28.2`
 > C/C++ runtime + `rambler_ort_abi.h` ABI v26 subset, MIT), `ggml-org/llama.cpp` (`b13510`, MIT),
-> `jbzip2` (`org.itadaki:bzip2:0.9.1`, MIT), user-downloaded speech model packs (`snakers4/silero-vad` MIT;
+> `jbzip2` (`org.itadaki:bzip2:0.9.1`, MIT), `OpenBangla/OpenBangla-Keyboard` (GPL-3.0:
+> `avrophonetic.json`, `autocorrect.json`, `Probhat.json`, `National_Jatiya.json`, and `riti`
+> fixed-layout transforms), `m17n-db` `bn-unijoy.mim` (LGPL-2.1+: classic UniJoy layout reference), user-downloaded speech model packs (`snakers4/silero-vad` MIT;
 > NVIDIA Parakeet TDT CC-BY-4.0; FunAudioLLM SenseVoice Apache-2.0; OpenAI Whisper MIT;
 `SayedShaun/bangla-zipformer-onnx` CC-BY-SA-4.0, icefall/k2 Zipformer2 trained on IndicVoices,
 OpenSLR-53, OpenSLR-37, Vaani, Kathbath, Common Voice, Shrutilipi, and FLEURS — on-demand download only,
@@ -326,3 +328,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+## 12. Telegram TinyASR (`dkaraush/tinyasr` & `TelegramMessenger/TinyASR`)
+
+- **Runtime:** https://github.com/dkaraush/tinyasr — commit `c2e03f26442ab2e4b9e14c3919a85eede2f86d84` — **Apache License 2.0**.
+  Pure-Rust INT4 speech recognition library statically linked into `libtinyasr_jni.so.gz` inside `:offline_voice`.
+- **Weights:** https://huggingface.co/TelegramMessenger/TinyASR — revision `0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239` — **Apache License 2.0**.
+  Optional user-downloaded `models/bn.tzf.gz` (Bangla + English Mix, SHA-256 `acf676cdf33b97072f83224a5af7af105f1a4d86d7e448b6a4afc5d387cba791`)
+  and `models/silero_vad.onnx.gz` (Silero VAD v5/v6, SHA-256 `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13`).
+  Never bundled in git or APK; verified by pinned revision and SHA-256 checksum on download.

@@ -2,6 +2,7 @@ package app.showshin.extension.chesscom.lichesspuzzle;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Lichess gives a puzzle's moves in UCI; chess.com reads them as PGN movetext. This turns UCI
@@ -98,6 +99,29 @@ public final class San {
         } catch (RuntimeException ignored) {
         }
         return line;
+    }
+
+    /** Space-separated legal UCI moves at {@code fen} excluding {@code excludedUci}, or empty if none. */
+    public static String legalMovesExcept(String fen, String excludedUci) {
+        if (fen == null || fen.isEmpty()) return "";
+        String excl = excludedUci == null ? "" : excludedUci.trim().toLowerCase(Locale.ROOT);
+        StringBuilder sb = new StringBuilder();
+        try {
+            San position = new San(fen);
+            for (int move : position.legalMoves(position.whiteToMove)) {
+                int from = move / 64, to = move % 64;
+                boolean promotes = Character.toLowerCase(position.board[from]) == 'p' && (to / 8 == 0 || to / 8 == 7);
+                for (char promotion : promotes ? new char[]{'q', 'r', 'b', 'n'} : new char[]{0}) {
+                    String candidate = name(from) + name(to) + (promotion != 0 ? String.valueOf(promotion) : "");
+                    if (candidate.equals(excl)) continue;
+                    if (sb.length() > 0) sb.append(' ');
+                    sb.append(candidate);
+                }
+            }
+        } catch (RuntimeException ignored) {
+            return "";
+        }
+        return sb.toString();
     }
 
     /** Terminal status of a FEN, without generating the rest of the moves once one is legal. */

@@ -90,7 +90,7 @@ const NOTICE_TITLE = '기억 배우는 중';
 
 export interface LearnStatus {
   /**
-   * 'off' without permission or a model, 'idle' with nothing to ask yet, 'working' while a request
+   * 'off' in a room that does not use the plugin or without a model, 'idle' with nothing to ask yet, 'working' while a request
    * is out, 'paused' after repeated failures or without the connection, and 'blocked' when one turn
    * is too long to ask about.
    */
@@ -143,7 +143,7 @@ export type ReviewReport =
 export interface Learner {
   /** The chat's composer shows: wakes the room once. */
   enter(chatId: string): void;
-  /** Something may be waiting: a reply finished, or the permission changed. Resolves when the wake's work is done. */
+  /** Something may be waiting: a reply finished, or a setting changed. Resolves when the wake's work is done. */
   wake(chatId: string): Promise<void>;
   /**
    * The player edited a stored message, which may be older than a wake reads again: the room holds
@@ -196,7 +196,7 @@ export interface LearnerDeps {
   ready: Promise<void>;
   /** A check that stays true while the room has used this plugin without a break. */
   uses(chatId: string): boolean;
-  choice(chatId: string): LearnChoice | undefined;
+  choice(): LearnChoice | undefined;
   /** The player's edit of what a model is told to learn. */
   prompt(): PromptEdit;
   ai?: Pick<Ai, 'ready' | 'connections' | 'generate'>;
@@ -620,7 +620,7 @@ export function createLearner(deps: LearnerDeps): Learner {
   async function open(chatId: string, held: Room): Promise<Opened | null> {
     const { ai, history } = deps;
     const ours = () => deps.uses(chatId);
-    const choice = deps.choice(chatId);
+    const choice = deps.choice();
     if (!ours() || !choice || !ai || !history) {
       if (ours() && history) {
         await link(chatId, held, history, ours);
@@ -735,11 +735,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       return false;
     }
     const { ai, history, choice, lines, head, covered, turns, reached } = opened;
-    const waiting = everything
-      ? turns.slice(0, Math.max(0, turns.length - choice.holdBack))
-      : choice.auto
-        ? turns.filter((turn) => turn.settled)
-        : [];
+    const waiting = everything ? turns : choice.auto ? turns.filter((turn) => turn.settled) : [];
     const size = everything ? BATCH_TURNS : choice.turns;
     if (waiting.length < (everything ? 1 : size)) {
       report(held, { ...reached, state: 'idle' });

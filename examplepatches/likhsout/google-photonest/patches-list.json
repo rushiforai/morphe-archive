@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -1816,10 +1816,10 @@
           "description": "Select the default spoofing profile used by Google Photos when Morphe Settings is omitted or unchanged.",
           "required": false,
           "type": "kotlin.String",
-          "default": "auto",
+          "default": "hybrid-4k-ai",
           "values": {
+            "Hybrid (Dynamic Backup + Pixel 10 Pro XL AI) [Recommended]": "hybrid-4k-ai",
             "Auto (Follows backup quality)": "auto",
-            "Hybrid (Pixel XL 4K + Pixel 10 AI)": "hybrid-4k-ai",
             "Pixel XL (Original quality)": "pixel-xl",
             "Pixel 5 (Storage saver)": "pixel-5",
             "Original device (Disabled)": "original"

@@ -78,8 +78,10 @@ public final class Analysis {
     /** The position the board shows now; older searches stop and their results are dropped. */
     private static volatile String wanted;
     private static WeakReference<View> wantedScreen = new WeakReference<>(null);
+    private static final long FAILED_COOLDOWN_MS = 45_000L;
     private static volatile boolean searching;
-    private static boolean failed;
+    private static volatile long failedUntil;
+    private static boolean startErrorToasted;
     private static Method fenGetter;
     private static Method botVmGetter;
     private static boolean botVmLookedUp;
@@ -93,6 +95,14 @@ public final class Analysis {
 
     public static boolean enabled() {
         return Features.stockfishPatched() && Features.isEnabled(Features.STOCKFISH);
+    }
+
+    /** Frees the live-analysis Full engine before Game Review or under memory pressure. */
+    public static void releaseForReview() {
+        wanted = null;
+        MAIN.removeCallbacks(IDLE);
+        if (searching) ENGINE.stopSearch();
+        WORKER.execute(ENGINE::quit);
     }
 
     /** The 4.10.23 board state keeps the position in its first field. */
@@ -155,11 +165,17 @@ public final class Analysis {
         Context context = Utils.context();
         if (context == null) return;
         if (!ENGINE.ready()) {
-            if (failed || !ENGINE.start(context)) {
-                if (!failed) MAIN.post(() -> Utils.toast("Stockfish could not start on this phone"));
-                failed = true;
+            long now = System.currentTimeMillis();
+            if (now < failedUntil) return;
+            if (!ENGINE.start(context)) {
+                failedUntil = System.currentTimeMillis() + FAILED_COOLDOWN_MS;
+                if (!startErrorToasted) {
+                    startErrorToasted = true;
+                    MAIN.post(() -> Utils.toast("Stockfish could not start on this phone"));
+                }
                 return;
             }
+            failedUntil = 0;
         }
         searching = true;
         Engine.Result result;

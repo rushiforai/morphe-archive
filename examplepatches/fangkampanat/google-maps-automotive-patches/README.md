@@ -19,9 +19,10 @@ Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [Morphe Mic
 - **Home and Work** replace the third and fourth icons under the search box. Tap one to start the route to the place saved in your Google account.
 - **Search card starts collapsed**, off by default (choose it in Morphe Desktop): The search card opens with only the search box.
 - **Vehicle icon**: A 3D car on the map instead of the arrow: a BYD Dolphin, Atto 3, Seal or Sealion 7, or Google's car, SUV or truck. The one you choose is downloaded once (up to 0.3 MB): BYD cars from this project's server, the others from Google. The arrow is the default.
+- **Your zoom stays**: When you come back to Maps from another app or the car's camera, the map keeps the zoom you set, until you tap the recenter button or start guidance.
 - **Floating window**: During guidance, when the camera, another app or Home covers Maps, a small window shows the next turn, the map and the arrival time. On BYD it shows only in D, and after P, R or N only once the car has been in D for 30 seconds, so it never covers the rear camera. After you start guidance, keep Maps open for about 10 seconds, or about 30 while driving, so the window can get ready. It needs "Display over other apps", which the Floating window row in Maps' Settings opens. If the window doesn't show on Android 12 or newer, turn on "Use picture-in-picture" in that row.
 - **Cluster map**: If Maps also draws a map on the instrument cluster, it uses the main map's colors and layers.
-- **Music card**, off by default: The song that plays, with its cover and buttons, in one of three corners of the full-screen map. When you turn it on in Settings, tap **Do it now** to let Maps see what plays. After you start the car, the card's play button starts the music app you choose, or the one that played last.
+- **Music card**, off by default: The song that plays, with its cover and buttons, in one of three corners of the map, when Maps is full screen or in a launcher's frame. When you turn it on in Settings, tap **Do it now** to let Maps see what plays. After you start the car, the card's play button starts the music app you choose, or the one that played last.
 - **HUD and instrument cluster**, off by default: During guidance, the next turn on the head-up display, and BYD's turn card or Google's map on the instrument cluster. Its row in Settings shows only on BYD cars that let apps do this. Made for the Sealion 7, where the HUD, the turn card and both maps on the cluster work.
 
 ### BYD battery (EV)
@@ -109,7 +110,7 @@ Reports leave out your location, e-mail, VIN and push tokens, and are deleted af
 ## Patches list
 
 <!-- PATCHES_START -->
-[v0.3.2](https://github.com/fangkampanat/google-maps-automotive-patches/releases/tag/v0.3.2) · 28 patches
+[v0.3.3](https://github.com/fangkampanat/google-maps-automotive-patches/releases/tag/v0.3.3) · 28 patches
 
 Eligible versions: 26.11.300005.E.
 
@@ -130,7 +131,7 @@ Eligible versions: 26.11.300005.E.
 | HUD and instrument cluster | For BYD cars with a head-up display or an instrument cluster that takes navigation from apps (known from a Sealion 7, where the HUD, the turn card and both maps on the cluster work). During guidance: the next turn on the HUD, and BYD's turn card or Google's map on the cluster. Off by default: choose in the HUD and instrument cluster row in Settings, which other cars do not show. |  |
 | Home and Work shortcuts | Turns the third and fourth icons under the search box into Home and Work, but keeps a charging or gas station icon there. Tap Home or Work to start the route to the place saved in your Google account. |  |
 | Location in the background | On Android 10, keeps Maps' GPS working while another app covers Maps during guidance or with Maps in a launcher's frame, with a notification. A switch in the Position and arrow row in Settings. |  |
-| Music card | Shows the song that plays in one of three corners of the map while Maps is full screen: its cover, name and artist, with previous, play or pause, and next. After the car starts, its play button starts the music app you choose, or the one that played last. Works with music apps as they are. Off by default: turn it on in the Music card row in Settings, which asks for Android's permission. |  |
+| Music card | Shows the song that plays in one of three corners of the map while Maps is full screen or in a launcher's frame: its cover, name and artist, with previous, play or pause, and next. After the car starts, its play button starts the music app you choose, or the one that played last. Works with music apps as they are. Off by default: turn it on in the Music card row in Settings, which asks for Android's permission. |  |
 | Navigation speech | Lets Maps use the head unit's text-to-speech voice for spoken directions when Google's online voice has none ready, so you hear street names instead of short canned prompts. |  |
 | Position priority | Starts Maps' position and guidance threads at a higher CPU priority, so the arrow doesn't fall behind while another app keeps the head unit busy. A switch in the Position and arrow row in Settings. |  |
 | Search card starts collapsed | The home screen's search card opens collapsed to the search box; the chevron expands it. |  |
@@ -142,7 +143,7 @@ Eligible versions: 26.11.300005.E.
 | Tunnel arrow | In tunnels, keeps the arrow normal (no grey arrow, no "Searching for GPS") for up to 3 minutes while Maps gets the car's speed from BYD motion sensors. A switch in the Position and arrow row in Settings. |  |
 | Tunnel rhythm | Without GPS (tunnels), Maps places the arrow about every second instead of every 1.5-2 s. A switch in the Position and arrow row in Settings. |  |
 | Vehicle icon | Adds a Vehicle icon row to Settings: a BYD car, or Google's 3D car, SUV or truck, on the map instead of the arrow. The arrow stays until you choose one, and whenever Maps can't show the icon. |  |
-| Zoom buttons | Hides the + and - buttons beside the map and moves the arrival time card to the edge, so more of the map shows. The Zoom buttons row in Settings brings the buttons back or leaves the card where it was. |  |
+| Zoom buttons | Hides the + and - buttons beside the map and moves the arrival time card to the edge, so more of the map shows. The Zoom buttons row in Settings brings the buttons back or leaves the card where it was. The zoom you set also stays when you come back to Maps, until you tap the recenter button or start guidance. |  |
 
 <!-- PATCHES_END -->
 

@@ -1,0 +1,90 @@
+--- e/e/a/NicoliveUi.smali
++++ e/e/a/NicoliveUi.smali
+@@ -167,7 +167,7 @@
+ 
+     invoke-direct {v1, p1, v2}, Le/e/a/NicoliveUi$Glyph;-><init>(Ljava/lang/String;I)V
+ 
+-    invoke-virtual {v0, v1}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    invoke-static {v0, v1}, Le/e/a/NicoliveUi;->actionGlyph272(Landroid/widget/ImageButton;Le/e/a/NicoliveUi$Glyph;)V
+ 
+     invoke-static {p2}, Le/e/a/UiStrings;->translate(Ljava/lang/String;)Ljava/lang/String;
+ 
+@@ -916,3 +916,78 @@
+ 
+     return p0
+ .end method
++
++.method static actionGlyph272(Landroid/widget/ImageButton;Le/e/a/NicoliveUi$Glyph;)V
++    .locals 3
++    iget-object v0, p1, Le/e/a/NicoliveUi$Glyph;->name:Ljava/lang/String;
++    const-string v1, "back"
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v2
++    if-eqz v2, :next_0
++    sget v2, Le/e/a/IconMotion265;->PREVIOUS:I
++    goto :bind
++    :next_0
++    const-string v1, "more"
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v2
++    if-eqz v2, :next_1
++    sget v2, Le/e/a/IconMotion265;->OVERFLOW:I
++    goto :bind
++    :next_1
++    const-string v1, "search"
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v2
++    if-eqz v2, :next_2
++    sget v2, Le/e/a/IconMotion265;->SEARCH:I
++    goto :bind
++    :next_2
++    const-string v1, "close"
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v2
++    if-eqz v2, :next_3
++    sget v2, Le/e/a/IconMotion265;->CLOSE_ICON:I
++    goto :bind
++    :next_3
++    const-string v1, "popup"
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v2
++    if-eqz v2, :next_4
++    sget v2, Le/e/a/IconMotion265;->POPUP:I
++    goto :bind
++    :next_4
++    const-string v1, "expand"
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v2
++    if-eqz v2, :next_5
++    sget v2, Le/e/a/IconMotion265;->FULLSCREEN:I
++    goto :bind
++    :next_5
++    const-string v1, "send"
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v2
++    if-eqz v2, :next_6
++    sget v2, Le/e/a/IconMotion265;->SEND:I
++    goto :bind
++    :next_6
++    const-string v1, "comments"
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v2
++    if-eqz v2, :next_7
++    sget v2, Le/e/a/IconMotion265;->COMMENTS:I
++    goto :bind
++    :next_7
++    const-string v1, "comments-off"
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v2
++    if-eqz v2, :next_8
++    sget v2, Le/e/a/IconMotion265;->COMMENTS:I
++    goto :bind
++    :next_8
++    invoke-virtual {p0, p1}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    return-void
++    :bind
++    invoke-static {p0, p1, v2}, Le/e/a/IconMotion265;->wrap(Landroid/view/View;Landroid/graphics/drawable/Drawable;I)Landroid/graphics/drawable/Drawable;
++    move-result-object v1
++    invoke-virtual {p0, v1}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    return-void
++.end method

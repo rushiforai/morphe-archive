@@ -16,6 +16,7 @@ import java.util.List;
 
 import app.mix.extension.syncforreddit.CurrentAccount;
 import app.mix.extension.syncforreddit.chat.data.ChatAvatars;
+import app.mix.extension.syncforreddit.media.SnooAvatars;
 import app.mix.extension.syncforreddit.chat.data.ChatRepository;
 import app.mix.extension.syncforreddit.media.apng.Avatars;
 import app.mix.extension.syncforreddit.ui.Shimmer;
@@ -64,7 +65,7 @@ final class ChatAvatar extends FrameLayout {
         binding = token;
         showSingle(true);
         String plain = name == null ? "" : name.replaceFirst("(?i)^u/", "");
-        String fallback = ChatAvatars.defaultFor(plain);
+        String fallback = SnooAvatars.defaultFor(plain);
         String account = CurrentAccount.name();
         if ((avatar == null || avatar.isEmpty()) && (userId != null || nameIsUser) && account != null) {
             boolean[] answered = {false};

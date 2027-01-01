@@ -282,7 +282,7 @@ public final class LastFmClient {
         conn.setRequestMethod("POST");
         conn.setDoOutput(true);
         conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
-        conn.setRequestProperty("User-Agent", "MaterialTidal/0.7.1");
+        conn.setRequestProperty("User-Agent", "MaterialTidal/0.8.0");
         conn.setFixedLengthStreamingMode(payload.length);
 
         try (OutputStream out = conn.getOutputStream()) {

@@ -126,7 +126,7 @@ object HaiagaruUi {
             if (base === host) break
             host = base
         }
-        val native = try { NativeThemeColors.colors(host)?.takeIf { it.size == 7 } }
+        val native = try { MaterialYouAppearance.screenPalette(host) ?: NativeThemeColors.colors(host)?.takeIf { it.size == 7 } }
             catch (_: RuntimeException) { null }
         val colors = native?.let(::chMateColorScheme) ?: fallback
         CompositionLocalProvider(LocalNativeColors provides native) {

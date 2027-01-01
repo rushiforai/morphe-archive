@@ -10,10 +10,7 @@ import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Checkable;
 
-/**
- * Self-drawn Harpy toggle switch replacing stock MD2 android.widget.Switch.
- * Styled after rby SwitchTheme: pill track (primary@50% when checked), smooth animated thumb.
- */
+/** Toggle switch control. */
 final class HarpySwitch extends View implements Checkable {
 
     interface OnCheckedChangeListener {

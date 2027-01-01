@@ -1,0 +1,21 @@
+{
+  "effective_changed": [
+    "Le/e/a/ModernShorts;"
+  ],
+  "helper_add": [],
+  "helper_remove": [],
+  "patches": [
+    {
+      "after": "9ca8cfe39cf1e4d409b68f7f5e7fa681bca24a26afe9a5ce5a21ee6e39f40451",
+      "before": "d3ed8a9adec4035bb6e22e3d3bf876f591b94403cacce3100d4814f076c1b071",
+      "member": "helper",
+      "methods": [
+        ".method private static fillInitialHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V",
+        ".method static synthetic lambda$9(Le/e/a/ModernShorts$State;Landroid/app/Activity;Le/e/a/ModernShorts$Home;ZLjava/util/ArrayList;Ljava/lang/Exception;)V"
+      ],
+      "owner": "Le/e/a/ModernShorts;",
+      "path": "patches/ModernShorts.patch"
+    }
+  ],
+  "source_sha256": {}
+}

@@ -54,10 +54,6 @@ public final class SortOption {
         return new SortOption(name, secondary.time);
     }
 
-    public String stateKey() {
-        return name + '|' + (time == null ? "" : time);
-    }
-
     private static int firstSeparator(String value) {
         int result = -1;
         for (char separator : new char[]{' ', '_', '-'}) {

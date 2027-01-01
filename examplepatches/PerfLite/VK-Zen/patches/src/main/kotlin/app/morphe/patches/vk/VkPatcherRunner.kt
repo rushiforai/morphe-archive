@@ -9,6 +9,7 @@ import app.morphe.patcher.dex.BytecodeMode
 import app.morphe.patches.vk.ad.clipsAdsPatch
 import app.morphe.patches.vk.ad.feedAdsPatch
 import app.morphe.patches.vk.ad.videoAdsPatch
+import app.morphe.patches.vk.im.imPrivacyPatch
 import app.morphe.patches.vk.video.videoQualityPatch
 import app.morphe.patches.vk.layout.hideDonutPatch
 import app.morphe.patches.vk.layout.navigationPatch
@@ -100,6 +101,7 @@ fun main(args: Array<String>) {
             videoQualityPatch,
             navigationPatch,
             hideDonutPatch,
+            imPrivacyPatch,
             backgroundPlaybackPatch,
             audioAdsPatch,
             nativePatch,

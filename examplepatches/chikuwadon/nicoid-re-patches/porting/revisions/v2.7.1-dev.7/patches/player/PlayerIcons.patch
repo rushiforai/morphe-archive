@@ -1,0 +1,50 @@
+--- a/e/e/a/PlayerIcons.smali
++++ b/e/e/a/PlayerIcons.smali
+@@ -176,7 +176,17 @@
+ .end method
+ 
+ .method private static apply(Landroid/view/View;Ljava/lang/String;)V
+-    .registers 9
++    .registers 3
++
++    const/4 v0, 0x0
++
++    invoke-static {p0, p1, v0}, Le/e/a/PlayerIcons;->apply(Landroid/view/View;Ljava/lang/String;Z)V
++
++    return-void
++.end method
++
++.method private static apply(Landroid/view/View;Ljava/lang/String;Z)V
++    .registers 10
+ 
+     invoke-static/range {p0 .. p1}, Le/e/a/PlayerOverlayMotion265;->legacyFeedback(Landroid/view/View;Ljava/lang/String;)V
+ 
+@@ -202,6 +212,11 @@
+ 
+     xor-int/2addr v2, v3
+ 
++    if-eqz p2, :native_surface_277
++
++    const/4 v2, 0x0
++
++    :native_surface_277
+     invoke-direct {v1, p1, v2}, Le/e/a/PlayerIcons$Icon;-><init>(Ljava/lang/String;Z)V
+ 
+     new-instance v2, Ljava/lang/ref/WeakReference;
+@@ -1376,6 +1391,16 @@
+     return p0
+ .end method
+ 
++.method static symbolFlat(Landroid/view/View;Ljava/lang/String;)V
++    .registers 3
++
++    const/4 v0, 0x1
++
++    invoke-static {p0, p1, v0}, Le/e/a/PlayerIcons;->apply(Landroid/view/View;Ljava/lang/String;Z)V
++
++    return-void
++.end method
++
+ .method public static symbol(Landroid/view/View;Ljava/lang/String;)V
+     .registers 2
+ 

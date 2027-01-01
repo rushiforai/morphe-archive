@@ -3102,8 +3102,15 @@ RVX &gt; Загальне &gt; Заміна кнопок &gt; Вбудовани
 
 Проведіть пальцем по горизонталі, щоб відобразити кнопки, кількість яких перевищує цей ліміт"</string>
     <string name="revanced_overlay_buttons_max_portrait_title">Макс. кнопок у портретному режимі</string>
-    <string name="revanced_overlay_buttons_order_drag_handle">Перетягніть, щоб перемістити: %s</string>
-    <string name="revanced_overlay_buttons_order_instructions">Перетягніть маркер, щоб перемістити кнопку. Кнопки, вимкнені у власних налаштуваннях, залишаються прихованими, але зберігають своє місце в цьому порядку на випадок їх увімкнення</string>
+    <string name="revanced_overlay_buttons_top_max_portrait_title">Максимум кнопок угорі в портретному режимі</string>
+    <string name="revanced_overlay_buttons_top_max_landscape_title">Максимум кнопок угорі в альбомному режимі</string>
+    <string name="revanced_overlay_buttons_top_max_summary">Проведіть для перегляду інших. 0 приховує рядок.</string>
+    <string name="revanced_overlay_buttons_order_instructions">Перетягніть кнопку або торкніться для зміни<!--
+    --> ряду.</string>
+    <string name="revanced_overlay_buttons_order_empty">Увімкніть кнопки програвача для перегляду.</string>
+    <string name="revanced_overlay_buttons_order_legacy">У старому стилі позиції кнопок фіксовані.</string>
+    <string name="revanced_overlay_buttons_order_overflow">Проведіть для перегляду інших (ліміт: %d)</string>
+    <string name="revanced_overlay_buttons_order_hidden">Приховано в програвачі</string>
     <string name="revanced_overlay_buttons_order_item_always_repeat">Постійне повторення</string>
     <string name="revanced_overlay_buttons_order_item_copy_video_url">Копіювати URL відео</string>
     <string name="revanced_overlay_buttons_order_item_copy_video_url_timestamp">Копіювати URL із міткою часу</string>
@@ -3120,7 +3127,7 @@ RVX &gt; Загальне &gt; Заміна кнопок &gt; Вбудовани
     <string name="revanced_overlay_buttons_order_item_video_quality">Якість відео</string>
     <string name="revanced_overlay_buttons_order_item_vot">Голосовий переклад</string>
     <string name="revanced_overlay_buttons_order_item_whitelist">Білий список</string>
-    <string name="revanced_overlay_buttons_order_summary">Перетягніть для зміни порядку кнопок під плеєром</string>
+    <string name="revanced_overlay_buttons_order_summary">Змінити порядок кнопок угорі й унизу програвача</string>
     <string name="revanced_overlay_buttons_order_title">Порядок кнопок</string>
     <string name="revanced_overlay_buttons_wider_space_summary">Додає більше простору між кнопками накладання, щоб уникнути випадкових натискань</string>
     <string name="revanced_overlay_buttons_wider_space_title">Збільшити відступ між кнопками</string>

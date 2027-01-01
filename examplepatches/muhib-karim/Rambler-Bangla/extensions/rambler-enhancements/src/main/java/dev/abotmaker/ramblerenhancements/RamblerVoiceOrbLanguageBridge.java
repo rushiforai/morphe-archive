@@ -147,6 +147,9 @@ public final class RamblerVoiceOrbLanguageBridge {
 
     public static String computeBadge(String languageTag, String layoutId, String displayName) {
         String loc = languageTag == null ? "" : languageTag.trim().toLowerCase(Locale.US).replace('_', '-'), lay = layoutId == null ? "" : layoutId.trim().toLowerCase(Locale.US), disp = displayName == null ? "" : displayName.trim();
+        if (lay.contains("bengali_avro")) return "\u0985\u09ad\u09cd\u09b0";
+        if (lay.contains("bengali_probhat")) return "\u09aa\u09cd\u09b0\u09ad\u09be\u09a4";
+        if (lay.contains("bengali_jatiya")) return "\u099c\u09be\u09a4\u09c0\u09af\u09bc";
         boolean isBn = loc.equals("bn") || loc.startsWith("bn-") || lay.contains("bengali") || lay.contains("bangla");
         boolean isTr = lay.contains("transliteration") || lay.contains("translit") || lay.contains("bengali_latin") || lay.contains("bangla_latin") || lay.contains("phonetic")
                 || loc.equals("bn-xu") || loc.startsWith("bn-xu-") || loc.equals("bn-xa") || loc.startsWith("bn-xa-") || (isBn && (loc.contains("-latn") || lay.equals("qwerty") || lay.contains("|qwerty") || lay.contains("qwerty|")));

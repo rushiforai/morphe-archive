@@ -46,6 +46,11 @@ public final class ArchiveResponseCache {
 
     public static void initialize(Context appContext) {
         context = appContext.getApplicationContext();
+        ArchiveRecords.initialize(context);
+    }
+
+    static Context appContext() {
+        return context;
     }
 
     public int maxEntryBytes() {

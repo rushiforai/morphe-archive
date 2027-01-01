@@ -30,12 +30,17 @@ final class EmojiFontFallback {
     static final String ENABLED = "emojiFontFallbackEnabled";
     private static volatile boolean enabled = true;
     private static final String FONT_ASSET = "haiagaru/NotoColorEmoji.ttf";
+    static final long DOWNLOAD_BYTES = 10730124;
+    private static final String DOWNLOAD_URL = "https://raw.githubusercontent.com/areteruhiro/Haiagaru-Morphe/79759fb0ab0fa30a6755be13a53546b06d2cdf8d/patches/src/main/resources/chmate/emoji/NotoColorEmoji.ttf";
+    private static final String DOWNLOAD_SHA256 = "15671215ab769fdc7162a045d56fd7d7e477c51b04e6b3c761d914d8fdd6cc44";
+
     private static volatile Typeface emojiTypeface;
     private static volatile boolean fontLoadFailed;
     private static final java.util.concurrent.atomic.AtomicBoolean fontLoadStarted=new java.util.concurrent.atomic.AtomicBoolean();
     private static volatile Context applicationContext;
     /** missing = only clusters absent from the device, all = every emoji cluster. */
-    private static volatile String renderMode = "missing";
+    private static volatile String configuredMode = "missing";
+    private static volatile String renderMode = "off";
     private static boolean lifecycleRegistered;
     private static final WeakHashMap<View, Boolean> threadRoots = new WeakHashMap<>();
     private static final WeakHashMap<View, LayoutRefresh> pendingRefreshes = new WeakHashMap<>();
@@ -82,13 +87,14 @@ final class EmojiFontFallback {
         Context app = resolved == null ? context : resolved;
         if (applicationContext != app) {
             loadConfiguration(app);
+            renderMode = downloadedFont(app) || bundledFont(app) ? configuredMode : "off";
             applicationContext = app;
         }
     }
 
     static synchronized void register(Application application) {
         initialize(application);
-        if (!enabled || lifecycleRegistered) return;
+        if (lifecycleRegistered || (!enabled&&!MaterialYouThemes.available(application))) return;
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(Activity activity, Bundle state) {
@@ -142,12 +148,14 @@ final class EmojiFontFallback {
     }
 
     static void applyToRow(View view) {
-        if (view == null || !enabled) return;
+        if (view == null || (!enabled&&!MaterialYouThemes.available(view.getContext()))) return;
         if (view instanceof TextView) {
-            DirectBodySelection.prepare(view);
-            XPostPreview.apply((TextView) view);
+            if(enabled){
+                DirectBodySelection.prepare(view);
+                XPostPreview.apply((TextView) view);
+            }
             PosterHighlight.apply((TextView) view);
-            applyToTextView((TextView) view);
+            if(enabled)applyToTextView((TextView) view);
         } else if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int index = 0; index < group.getChildCount(); index++) {
@@ -437,6 +445,37 @@ final class EmojiFontFallback {
         return value == 0xfe0e || value == 0xfe0f;
     }
 
+    private static java.io.File fontFile(Context app) {
+        return new java.io.File(app.getFilesDir(), "NotoColorEmoji.ttf");
+    }
+
+    static boolean downloadedFont(Context app) {
+        return fontFile(app).isFile();
+    }
+
+    static boolean bundledFont(Context app) {
+        return OptionalRuntimeAssets.marker(app, FONT_ASSET);
+    }
+
+    static synchronized void downloadFont(Context app) throws Exception {
+        if (downloadedFont(app)) return;
+        android.util.AtomicFile file = new android.util.AtomicFile(fontFile(app));
+        java.io.FileOutputStream output = file.startWrite();
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            OptionalRuntimeAssets.fetch(DOWNLOAD_URL, new java.security.DigestOutputStream(output, digest), DOWNLOAD_BYTES);
+            if (!DOWNLOAD_SHA256.equals(OptionalRuntimeAssets.hex(digest.digest())))
+                throw new java.io.IOException("絵文字フォントを検証できませんでした");
+            file.finishWrite(output);
+        } catch (Exception error) {
+            file.failWrite(output);
+            throw error;
+        }
+        emojiTypeface = Typeface.createFromFile(fontFile(app));
+        renderMode = configuredMode;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(EmojiFontFallback::refreshVisibleRows);
+    }
+
     private static Typeface getTypeface(Context context) {
         if (emojiTypeface != null || fontLoadFailed) return emojiTypeface;
         if(fontLoadStarted.compareAndSet(false,true)){
@@ -445,7 +484,10 @@ final class EmojiFontFallback {
             // Font mapping/parsing can take seconds on a cold start. Never hold the
             // UI thread (or a monitor it needs) while reading the bundled asset.
             Thread loader=new Thread(()->{
-                try{emojiTypeface=Typeface.createFromAsset(fontContext.getAssets(),FONT_ASSET);}
+                try {
+                    if (downloadedFont(fontContext)) emojiTypeface = Typeface.createFromFile(fontFile(fontContext));
+                    else if (bundledFont(fontContext)) emojiTypeface = Typeface.createFromAsset(fontContext.getAssets(),FONT_ASSET);
+                }
                 catch(Throwable error){fontLoadFailed=true;Log.w("Haiagaru","Unable to load bundled emoji font",error);}
                 if(emojiTypeface!=null)new android.os.Handler(android.os.Looper.getMainLooper()).post(EmojiFontFallback::refreshVisibleRows);
             },"Haiagaru-emoji-font");
@@ -462,11 +504,11 @@ final class EmojiFontFallback {
             properties.load(reader);
             String mode = properties.getProperty("mode", "missing").trim().toLowerCase();
             if ("all".equals(mode) || "off".equals(mode) || "missing".equals(mode)) {
-                renderMode = mode;
+                configuredMode = mode;
             }
         } catch (Throwable ignored) {
             // Older patched APKs do not contain the optional configuration.
-            renderMode = "missing";
+            configuredMode = "missing";
         }
     }
 

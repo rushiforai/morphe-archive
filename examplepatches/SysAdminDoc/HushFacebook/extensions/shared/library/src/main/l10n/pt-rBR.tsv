@@ -315,8 +315,8 @@ Only reels from accounts I follow	Só reels de contas que eu sigo
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	A aba Reels só mostra reels de pessoas e Páginas que você segue, a partir do próximo lote que o Facebook carregar. A aba pode demorar mais para encher. Desligado por padrão.
 Filters ran out of reels, so these aren't filtered.	Os filtros não acham mais reels. Estes vêm sem filtro.
 Home ends here. Suggested posts past it are hidden.	A Página inicial termina aqui. Sugestões ocultas.
-Home ends here. Posts past it are ones you've seen.	A Página inicial termina aqui. Você já viu as publicações seguintes.
-Home ends here. Suggested and seen posts past it are hidden.	A Página inicial termina aqui. Sugestões e publicações vistas ocultas.
+Home ends here. Posts past it are ones you've seen.	A Página inicial termina aqui. O resto você já viu.
+Home ends here. Suggested and seen posts are hidden.	A Página inicial termina aqui. O resto está oculto.
 Download quality	Qualidade do download
 Choose quality on each save	Escolher a qualidade a cada download
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	O botão Baixar de um reel e o "Baixar no celular" de um vídeo mostram as qualidades primeiro, e é salva a que você escolher. A qualidade do download continua a mesma.
@@ -579,6 +579,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	Ícones quando os botões não cabem
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Quando os botões abaixo de uma publicação não têm espaço para os ícones e as palavras juntos, eles mantêm os ícones em vez das palavras. A mudança aparece nas publicações carregadas depois dela.
+Icons only on post buttons	Só ícones nos botões das publicações
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	Os botões abaixo de uma publicação mostram ícones sem palavras, mesmo quando os dois caberiam. As contagens ficam. A mudança aparece nas publicações carregadas depois dela.
 Can't open here. Long-press the Facebook logo instead.	Não abre aqui. Segure o logo do Facebook.
 Hide suggested groups	Ocultar grupos sugeridos
 Hides the row of groups to join between posts. Posts from groups you're in stay.	Oculta a fileira de grupos para participar entre as publicações. As publicações dos grupos dos quais você participa continuam.
@@ -2394,8 +2396,8 @@ Shows when a reel or a video you open full screen was posted, at the end of its 
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	Mantém o botão Comentar nos reels com comentários desativados, para você ainda ler os que já estão lá. A mudança aparece a partir do próximo reel.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	Botões laterais em vídeos longos
-# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names
-Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.	Traz de volta Curtir, Comentar, Compartilhar e Salvar na lateral de um vídeo longo no visualizador de Reels, onde o Facebook os deixa de fora. A mudança aparece a partir do próximo vídeo.
+# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names, and Saved is its list of saved videos. On some accounts the first reel opened from there plays with no buttons, name or caption until it ends
+Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.	Traz de volta Curtir, Comentar, Compartilhar e Salvar em vídeos longos e mostra esses botões desde o início no primeiro reel que você abre em Salvos, onde o Facebook pode escondê-los até o reel terminar. A mudança aparece a partir do próximo vídeo.
 Select part of a post's text	Selecionar parte do texto de uma publicação
 Holding a post's text opens it in a box where you can select just the part you want and copy that, or copy all of it. The hold itself copies nothing.	Segurar o texto de uma publicação abre o texto em uma caixa onde você pode selecionar só a parte que quiser e copiá-la, ou copiar tudo. Segurar sozinho não copia nada.
 Hold a feed photo to react	Segurar uma foto do feed para reagir
@@ -2699,7 +2701,10 @@ Couldn't open Block for this comment.	Não deu para abrir Bloquear neste coment�
 Block button on reaction lists	Botão de bloquear nas listas de reações
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Na lista de pessoas que reagiram a uma publicação, o botão de cada linha, como Adicionar amigo ou Mensagem, vira Bloquear. Um toque abre a tela de bloqueio do Facebook.
 Hold a profile picture to see it bigger	Segure uma foto do perfil para vê-la maior
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Na lista de pessoas que reagiram a uma publicação, segure a foto de alguém para vê-la grande. Um toque ou Voltar a fecha, e um toque normal ainda abre o perfil. Enquanto isso estiver ativado, a lista carrega fotos maiores.
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Na lista de pessoas que reagiram a uma publicação, segure a foto de alguém para vê-la grande. Anterior e Próxima passam pelas fotos de todos na ordem da lista. Um toque ou Voltar a fecha, e um toque normal ainda abre o perfil. Enquanto isso estiver ativado, a lista carrega fotos maiores.
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	Anterior
+Next	Próxima
 Open the picture with a tap	Abrir a foto com um toque
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Com Segure uma foto do perfil para vê-la maior ativado, um único toque na foto de uma pessoa também a abre em tamanho grande. Um toque no nome ou em qualquer outro lugar da linha continua abrindo o perfil.
 Couldn't open Block for this person.	Não foi possível abrir Bloquear para esta pessoa.
@@ -3751,11 +3756,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	Apagar suas publicações em massa
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Guarda uma lista das suas publicações que o seu próprio perfil mostra enquanto você rola, para você escolher algumas e apagá-las. Nada é apagado até você tocar em Apagar embaixo da lista.
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	Guarda uma lista das suas publicações que o seu próprio perfil mostra enquanto você rola, para você escolher algumas e apagá-las ou mudar quem pode vê-las. Nada acontece até você tocar em um botão embaixo da lista.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Publicações apagadas por dia
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	As publicações e as revisões de comentários compartilham um limite diário de %1$s a %2$s. Deixe em branco para usar %3$s.
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	As publicações que você apaga ou muda e as revisões de comentários compartilham um limite diário de %1$s a %2$s. Deixe em branco para usar %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	Até %1$s por dia, a cada 3 a 6 segundos. Após uma falha, no máximo 25 por dia, a cada 5 a 9 segundos.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3770,7 +3775,7 @@ Daily limit reached.	Limite diário atingido.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Suas publicações para apagar
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	Escolha suas publicações por tipo e data, leia a lista e depois apague.
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	Escolha publicações suas por tipo e data, leia a lista e depois apague-as ou mude quem pode vê-las.
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	Publicações
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3801,6 +3806,13 @@ This build can't delete posts from here.	Esta versão não consegue apagar publi
 Deleted %1$d of %2$d, %3$d failed	%1$d de %2$d apagadas, %3$d falharam
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	Publicações apagadas: %1$d
+Change who can see %1$d	Mudar quem pode ver %1$d
+Changed %1$d of %2$d, %3$d failed	%1$d de %2$d alteradas, %3$d falharam
+Posts changed: %1$d	Publicações alteradas: %1$d
+Stopped. Posts changed: %1$d	Parado. Publicações alteradas: %1$d
+Daily limit reached. Posts changed: %1$d	Limite diário atingido. Alteradas: %1$d
+Only me	Somente eu
+Public	Público
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	Parado. Publicações apagadas: %1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
@@ -4035,7 +4047,7 @@ How big the reaction faces under posts, at the top of comments and on comments a
 Reaction faces show at %1$s percent of Facebook's size.	Os ícones de reação aparecem com %1$s por cento do tamanho do Facebook.
 Full-screen videos and reels lose the count under their Like icon too.	Os vídeos em tela cheia e os reels também perdem o número embaixo do ícone Curtir.
 Mark as read	Marcar como lido
-Marked as read. Home won't show it again.	Marcado como lido. A Página inicial não vai mostrar de novo.
+Marked as read. Home won't show it again.	Marcado como lido. Não vai aparecer de novo.
 Show seen posts until Facebook restarts	Mostrar publicações vistas até o Facebook reiniciar
 Seen posts are hidden again.	As publicações vistas estão ocultas de novo.
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	As publicações vistas aparecem na Página inicial até o Facebook reiniciar. Puxe a Página inicial para baixo para carregá-las.
@@ -4045,3 +4057,57 @@ This phone doesn't have it. Install it, then restart Facebook.	Este celular não
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Este celular tem o %1$s no lugar. Instale o citado acima ou aplique o patch no Facebook de novo com o %1$s escolhido em %2$s.
 Ambient mode behind reels	Modo ambiente atrás dos reels
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	As barras pretas ao redor de um reel ou vídeo em tela cheia que não preenche a tela mostram uma cópia suave e escurecida das cores dele. A imagem inteira continua.
+Lock breaks	Bloquear pausas
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Quando uma pausa pelo seu tempo, pelos seus reels ou pelas suas publicações começa, ela não pode ser encurtada. A tela de pausa perde Mais 5 minutos e Configurações de pausa, e estas linhas, Pausar o Hushfacebook e Importar configurações esperam até ela acabar. Total diário e Horário noturno não são bloqueados.
+Your break is locked until %1$s.	Sua pausa está bloqueada até %1$s.
+Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Fazer pausas e as linhas esmaecidas abaixo dele são desbloqueadas nesse momento, assim como Pausar o Hushfacebook e Importar configurações.
+Pausing waits until your locked break ends at %1$s.	Pausar espera até sua pausa bloqueada acabar às %1$s.
+Importing settings waits until your locked break ends at %1$s.	Importar configurações espera até sua pausa bloqueada acabar às %1$s.
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	Pausa também após publicações
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	Uma pausa também começa quando você rolar pelo número de publicações que escolher em Página inicial ou Feeds, se isso vier primeiro. Cada publicação conta uma vez, e reels e stories não contam.
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	Publicações antes de uma pausa
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d publicações
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	Uma pausa começa quando você rolar por %1$d publicações diferentes.
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	Com Pausa também após publicações ativado, uma pausa vai começar depois de %1$d publicações.
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	Qualidade nos dados móveis
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	Nos dados móveis, os vídeos seguem a linha Qualidade padrão.
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	%1$s nos dados móveis. No Wi-Fi vale a Qualidade padrão, e a qualidade dos reels ou dos stories tem prioridade quando definida.
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	Nos dados móveis, os vídeos vão usar a Qualidade padrão.
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	A qualidade nos dados móveis será %1$s.
+# context: a switch under Take breaks; with it on, a small line on Home, Feeds, Video and Reels shows how long they've been browsed today
+Show today's time	Mostrar o tempo de hoje
+# context: summary of Show today's time
+A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	Uma linha pequena em Página inicial, Feeds, Vídeo e Reels mostra quanto tempo você navegou neles hoje. É a mesma contagem que o Total diário usa, e ela recomeça à meia-noite.
+# context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
+%1$d h %2$d min	%1$d h %2$d min
+# context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min
+%1$s today	%1$s hoje
+# context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
+Time on Facebook today, %1$s	Tempo no Facebook hoje, %1$s
+Fix dark text in dark mode	Corrigir texto escuro no modo escuro
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	Alguns filtros, como a faixa de idade em Encontros, mantêm o texto escuro nas páginas escuras do Facebook. Isto deixa o texto claro. O modo claro continua igual.
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	Remover metadados das fotos
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	As fotos que você envia vão sem local, data, câmera e outros dados ocultos. Uma foto que não pode ser limpa não é enviada. Os vídeos mantêm os deles.
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	Foto não enviada. Não deu para tirar os metadados.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	Assistir a vídeos ao vivo sem ser contado
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Deixa os vídeos ao vivo fora da mensagem com que o Facebook conta os espectadores, então o número de espectadores pode não aparecer nos que você assistir. Comentar ou reagir ainda mostra você. A lista de espectadores de quem transmite ainda não foi verificada, então você pode continuar nela.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Lembrar os filtros do Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	O preço, a ordem, a condição, a data do anúncio e a disponibilidade que você escolhe nos Filtros do Marketplace continuam valendo na próxima pesquisa. Redefinir tudo ali limpa esses filtros.

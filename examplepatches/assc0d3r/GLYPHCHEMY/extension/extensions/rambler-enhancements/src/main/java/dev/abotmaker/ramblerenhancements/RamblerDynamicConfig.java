@@ -13,6 +13,7 @@ public final class RamblerDynamicConfig {
     // Feature selection flags (rewritten in <clinit> by selected patches)
     public static boolean FEATURE_WAVEFORM = false;
     public static boolean FEATURE_CUSTOM_INSTRUCTIONS = false;
+    public static boolean FEATURE_SCRIPT_OUTPUT = false;
     public static boolean FEATURE_PERSONAL_DICTIONARY = false;
     public static boolean FEATURE_CONTACT_NAMES = false;
     public static boolean FEATURE_CURSOR_EDITING = false;
@@ -30,8 +31,24 @@ public final class RamblerDynamicConfig {
     public static boolean FEATURE_PAUSE_RESUME = false;
     public static boolean FEATURE_FULL_TRANSCRIPT_CHIP = false;
     public static boolean FEATURE_VERBATIM_MODE = false;
+    public static boolean FEATURE_UNLIMITED_UNDO = false;
+    public static boolean FEATURE_ROW_SWIPE_UNDO = false;
+    public static boolean FEATURE_ACCESSIBILITY_MENU_FIX = false;
+    public static boolean FEATURE_SCRIPT_POLICY = false;
+    public static boolean FEATURE_PHONETIC_ENGINE = false;
+    public static boolean FEATURE_HINGLISH_LAYOUT = false;
+    public static int HINGLISH_ZWNJ_VIEW_ID = 0x7f0b0006;
 
     // Patch targets that could not be fingerprinted and fell back to defaults or stayed off
+    public static String UNDO_EXTENSION_CLASS = "ryr";
+    public static String UNDO_EXTENSION_STACK_FIELD = "c";
+    public static String UNDO_EXTENSION_SUSPENDED_FIELD = "f";
+    public static String UNDO_EXTENSION_STEP_METHOD = "u";
+    public static String UNDO_STACK_GET_RANGE_METHOD = "b";
+    public static String UNDO_RANGE_OLDER_FIELD = "b";
+    public static String UNDO_RANGE_NEWER_FIELD = "c";
+    public static String UNDO_RANGE_CURRENT_ID_FIELD = "d";
+
     public static String DEFAULTED_BINDINGS = "";
 
     // Who makes this Gboard startable: "gboardwu", "other", "standalone" or "none"

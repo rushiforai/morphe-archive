@@ -36,7 +36,8 @@ public final class GigaFilePosting {
         int id = toolbar.getId();
         if (id != 0x7f0a00c3 && id != 0x7f090087 && id != 0x7f0900a9) return state;
         Activity activity = NativeToolTabs.activity(toolbar.getContext());
-        if (!isDialog(activity) || !buttonEnabled(activity)) return state;
+        if (!isDialog(activity)) return state;
+        if (!buttonEnabled(activity)) return state;
         try {
             Class<?> type = state.getClass();
             boolean legacy = state instanceof List;

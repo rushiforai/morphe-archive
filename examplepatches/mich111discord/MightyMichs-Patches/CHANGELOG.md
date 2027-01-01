@@ -1,3 +1,10 @@
+## [1.25.2](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.25.1...v1.25.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **whatsapp:** expand Bypass software expired + add Fix registration OTP ([#118](https://github.com/mich111discord/MightyMichs-Patches/issues/118)) ([e432a48](https://github.com/mich111discord/MightyMichs-Patches/commit/e432a48fadee5d39f59a9a336c5de9a674452e29)), closes [#79](https://github.com/mich111discord/MightyMichs-Patches/issues/79) [#74](https://github.com/mich111discord/MightyMichs-Patches/issues/74)
+* **whatsapp:** strengthen software-expired + Fix registration/OTP ([#118](https://github.com/mich111discord/MightyMichs-Patches/issues/118)) ([b1fc0e8](https://github.com/mich111discord/MightyMichs-Patches/commit/b1fc0e8ed37b7469910db0131f11dc52322b82fa)), closes [#79](https://github.com/mich111discord/MightyMichs-Patches/issues/79) [#74](https://github.com/mich111discord/MightyMichs-Patches/issues/74)
+
 ## [1.25.1](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.25.0...v1.25.1) (2026-12-27)
 
 ### 🐛 Bug Fixes

@@ -1,15 +1,15 @@
 // Hides chat sets (대화 세트), which Crack shows to one group of an experiment: all of them, or only the
 // ones Crack made, which it marks 기본.
 //
-// In Crack, useChatModeUiFlags (module 7826) turns the group of the experiment 26-11-story-chat-mode-ui
+// In Crack, useChatModeUiFlags (module 7855) turns the group of the experiment 26-11-story-chat-mode-ui
 // into what the chat mode picker and the chat settings under MY show: 'A' gets the older picker, 'B' the
 // newer one with pinned modes, and 'C' chat sets as well. Hiding all takes only the sets away, so
 // group C sees what group B does, and the other groups see no change.
 //
 // A set of Crack's has the type 'operator', and one of the user's 'user'. The picker (StoryChatModelSheet,
-// module 8250) gets the sets as a prop, and the screen 대화 세트 관리 (module 10440) reads them with
-// useGetChatModelSets (module 10430). That screen saves an order as the IDs of all the sets it shows, so
-// the hidden ones are put back into what putChatModelSetOrder (module 10442) sends.
+// module 8301) gets the sets as a prop, and the screen 대화 세트 관리 (module 10500) reads them with
+// useGetChatModelSets (module 10490). That screen saves an order as the IDs of all the sets it shows, so
+// the hidden ones are put back into what putChatModelSetOrder (module 10502) sends.
 import { hookFunction } from '../../lib/modules.ts';
 import { h, useMemo } from '../../lib/react.ts';
 import type { Component } from '../../lib/react.ts';

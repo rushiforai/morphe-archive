@@ -11,7 +11,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,11 +25,7 @@ import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.ExploreTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Self-drawn Explore page backed by the existing Explore + TimelineById GraphQL ops.
- * Server-side segmented timelines render as tabs; each tab timeline renders trends
- * and tweet cards, with honest loading/error/empty states and an X fallback.
- */
+/** Explore page with segmented tabs, trends, topics, and sports leagues. */
 final class ExplorePage implements HarpyPage, TweetCardView.Listener {
 
     interface Host {
@@ -75,13 +73,18 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
     private int feedGeneration;
     private String tabsError = "";
     private String feedError = "";
-    // AI trend / topic landing overlay (null title = inactive).
+    // AI trend or topic landing overlay.
     private BackendTypes.TrendItem landingTrend;
     private String landingTitle = "";
     private ExploreTypes.ExploreFeed landingFeed;
     private String landingError = "";
     private boolean landingLoading;
+    private boolean landingIsSports;
     private int landingGeneration;
+    // Sports leagues row.
+    private final List<ExploreTypes.SportsLeagueItem> sportsLeagues = new ArrayList<>();
+    private boolean sportsLoading;
+    private int sportsGeneration;
     private volatile boolean destroyed;
 
     ExplorePage(Activity activity, Host host, HarpyTheme theme, int topInsetPx) {
@@ -315,6 +318,7 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
             render();
             return;
         }
+        loadSportsLeagues();
         HarpyBackend.get().search().fetchExploreTabs(
                 new BackendTypes.Callback<List<ExploreTypes.ExploreTab>>() {
                     @Override
@@ -351,10 +355,7 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
                     @Override
                     public void onError(BackendTypes.Error err) {
                         if (destroyed) return;
-                        final String message = err != null && err.message != null
-                                && !err.message.isEmpty()
-                                ? err.message : HarpyI18n.t("common.load_failed",
-                                "something went wrong");
+                        final String message = ErrorRetryView.formatError("ExplorePage", err);
                         activity.runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
@@ -414,7 +415,7 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
             render();
             return;
         }
-        HarpyBackend.get().search().fetchExploreTimeline(tab.timelineId, null,
+        BackendTypes.Callback<ExploreTypes.ExploreFeed> callback =
                 new BackendTypes.Callback<ExploreTypes.ExploreFeed>() {
                     @Override
                     public void onSuccess(final ExploreTypes.ExploreFeed feed) {
@@ -437,10 +438,7 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
                     @Override
                     public void onError(BackendTypes.Error err) {
                         if (destroyed) return;
-                        final String message = err != null && err.message != null
-                                && !err.message.isEmpty()
-                                ? err.message : HarpyI18n.t("common.load_failed",
-                                "something went wrong");
+                        final String message = ErrorRetryView.formatError("ExplorePage", err);
                         activity.runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
@@ -452,12 +450,51 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
                             }
                         });
                     }
-                });
+                };
+        // Try timeline id first, then GetTopicPage.
+        if (isNewsTab(tab)) {
+            HarpyBackend.get().search().fetchExploreTimeline(tab.timelineId, null,
+                    new BackendTypes.Callback<ExploreTypes.ExploreFeed>() {
+                        @Override
+                        public void onSuccess(ExploreTypes.ExploreFeed feed) {
+                            boolean empty = feed == null
+                                    || (feed.tweets.isEmpty() && feed.trends.isEmpty()
+                                            && feed.users.isEmpty() && feed.lists.isEmpty());
+                            if (empty) {
+                                HarpyBackend.get().search().fetchTopicPage(
+                                        tab.timelineId, callback);
+                            } else {
+                                callback.onSuccess(feed);
+                            }
+                        }
+
+                        @Override
+                        public void onError(BackendTypes.Error err) {
+                            HarpyBackend.get().search().fetchTopicPage(
+                                    tab.timelineId, callback);
+                        }
+                    });
+        } else {
+            HarpyBackend.get().search().fetchExploreTimeline(tab.timelineId, null, callback);
+        }
+    }
+
+    private boolean isNewsTab(ExploreTypes.ExploreTab tab) {
+        if (tab == null) return false;
+        String[] fields = new String[]{tab.title, tab.section, tab.id};
+        for (String field : fields) {
+            if (field != null && field.toLowerCase(Locale.US).contains("news")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void loadMore() {
         final ExploreTypes.ExploreTab tab = activeTab();
         if (tab == null || loadingMore || loadingFeed || destroyed) return;
+        // Topic page has no cursor pagination.
+        if (isNewsTab(tab)) return;
         final ExploreTypes.ExploreFeed current = feedByTab.get(tab.id);
         if (current == null || current.bottomCursor == null || current.bottomCursor.isEmpty()) {
             return;
@@ -577,7 +614,9 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
             return;
         }
         if (!tabsError.isEmpty() && tabs.isEmpty()) {
-            feedBox.addView(new ErrorRetryView(activity, theme, tabsError,
+            feedBox.addView(new ErrorRetryView(activity, theme,
+                    HarpyI18n.t("common.load_failed", "something went wrong"),
+                    tabsError,
                     new Runnable() {
                         @Override
                         public void run() {
@@ -597,7 +636,9 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
         }
         ExploreTypes.ExploreFeed feed = feedByTab.get(tab.id);
         if (!feedError.isEmpty() && feed == null) {
-            feedBox.addView(new ErrorRetryView(activity, theme, feedError,
+            feedBox.addView(new ErrorRetryView(activity, theme,
+                    HarpyI18n.t("common.load_failed", "something went wrong"),
+                    feedError,
                     new Runnable() {
                         @Override
                         public void run() {
@@ -614,13 +655,20 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
             addSkeleton();
             return;
         }
-        if (feed.trends.isEmpty() && feed.tweets.isEmpty()
-                && feed.users.isEmpty() && feed.lists.isEmpty()) {
+        boolean feedEmpty = feed.trends.isEmpty() && feed.tweets.isEmpty()
+                && feed.users.isEmpty() && feed.lists.isEmpty();
+        if (feedEmpty && sportsLeagues.isEmpty()) {
             addEmptyState();
             return;
         }
         if (!feed.trends.isEmpty()) {
             addTrendsSection(feed);
+        }
+        if (!sportsLeagues.isEmpty()) {
+            addSportsSection();
+        }
+        if (feedEmpty) {
+            addEmptyState();
         }
         if (!feed.users.isEmpty()) {
             addUsersSection(feed);
@@ -839,11 +887,220 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
         landingFeed = null;
         landingError = "";
         landingLoading = false;
+        landingIsSports = false;
     }
 
     private void closeLanding() {
         clearLanding();
         render();
+    }
+
+    private void loadSportsLeagues() {
+        if (destroyed || sportsLoading || !HarpyBackend.isInstalled()) return;
+        sportsLoading = true;
+        final int gen = ++sportsGeneration;
+        HarpyBackend.get().search().fetchSportsLeagues(
+                new BackendTypes.Callback<List<ExploreTypes.SportsLeagueItem>>() {
+                    @Override
+                    public void onSuccess(final List<ExploreTypes.SportsLeagueItem> result) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed || gen != sportsGeneration) return;
+                                sportsLoading = false;
+                                sportsLeagues.clear();
+                                if (result != null) {
+                                    for (ExploreTypes.SportsLeagueItem item : result) {
+                                        if (item != null) sportsLeagues.add(item);
+                                    }
+                                }
+                                render();
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed || gen != sportsGeneration) return;
+                                sportsLoading = false;
+                                // Hide sports row on failure.
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void addSportsSection() {
+        feedBox.addView(sectionHeading(HarpyI18n.t("explore.sports", "sports")),
+                new LinearLayout.LayoutParams(-1, -2));
+
+        HorizontalScrollView scroll = new HorizontalScrollView(activity);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(2), dp(2), dp(2), dp(8));
+        for (int i = 0; i < sportsLeagues.size(); i++) {
+            final ExploreTypes.SportsLeagueItem item = sportsLeagues.get(i);
+            if (item == null) continue;
+            View card = buildSportsCard(item);
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(dp(132), -2);
+            if (i > 0) lp.leftMargin = dp(10);
+            row.addView(card, lp);
+        }
+        scroll.addView(row, new FrameLayout.LayoutParams(-2, -2));
+        feedBox.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private View buildSportsCard(final ExploreTypes.SportsLeagueItem item) {
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(12), dp(12), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(theme.card);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(Math.max(1, dp(1)), HarpyTheme.withAlpha(theme.divider, 0x26));
+        card.setBackground(bg);
+
+        String abbr = item.abbreviation != null ? item.abbreviation.trim() : "";
+        String label = !abbr.isEmpty() ? abbr
+                : (item.leagueKey != null ? item.leagueKey.trim() : "");
+
+        ImageView logo = new ImageView(activity);
+        logo.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        LinearLayout.LayoutParams logoLp =
+                new LinearLayout.LayoutParams(dp(40), dp(40));
+        card.addView(logo, logoLp);
+        if (item.logoUrl != null && !item.logoUrl.trim().isEmpty()) {
+            ImageLoader.load(item.logoUrl.trim(), logo);
+        }
+
+        TextView title = new TextView(activity);
+        title.setText(label);
+        title.setTextSize(16 + theme.fontDelta);
+        title.setTypeface(Fonts.comfortaa(activity, true));
+        title.setTextColor(theme.text);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-1, -2);
+        titleLp.topMargin = dp(8);
+        card.addView(title, titleLp);
+
+        TextView status = new TextView(activity);
+        status.setTextSize(12.5f);
+        status.setTypeface(Fonts.openSans(activity, false));
+        status.setSingleLine(true);
+        status.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(-1, -2);
+        statusLp.topMargin = dp(2);
+        card.addView(status, statusLp);
+
+        String eventName = item.liveEventName != null ? item.liveEventName.trim() : "";
+        if (item.isLive()) {
+            status.setText(HarpyI18n.t("explore.sports_live", "Live"));
+            status.setTextColor(theme.error);
+        } else if (item.startsAtMs > System.currentTimeMillis()) {
+            String when = new SimpleDateFormat("MMM d HH:mm", Locale.US)
+                    .format(new Date(item.startsAtMs));
+            status.setText(HarpyI18n.tf("explore.sports_starts", "Starts %s", when));
+            status.setTextColor(theme.subtext);
+        } else if (!eventName.isEmpty()) {
+            status.setText(eventName);
+            status.setTextColor(theme.subtext);
+        } else {
+            status.setText(HarpyI18n.t("explore.sports", "sports"));
+            status.setTextColor(theme.subtext);
+        }
+
+        if (!eventName.isEmpty() && (item.isLive()
+                || item.startsAtMs > System.currentTimeMillis())) {
+            TextView event = new TextView(activity);
+            event.setText(eventName);
+            event.setTextSize(12.5f);
+            event.setTypeface(Fonts.openSans(activity, false));
+            event.setTextColor(theme.text);
+            event.setSingleLine(true);
+            event.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams eventLp = new LinearLayout.LayoutParams(-1, -2);
+            eventLp.topMargin = dp(2);
+            card.addView(event, eventLp);
+        }
+
+        HarpyA11y.button(card, label);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openSportsLanding(item);
+            }
+        });
+        return card;
+    }
+
+    private void openSportsLanding(final ExploreTypes.SportsLeagueItem item) {
+        if (item == null) return;
+        final String timelineId = item.timelineId != null ? item.timelineId.trim() : "";
+        if (timelineId.isEmpty()) {
+            String query = item.liveEventName != null ? item.liveEventName.trim() : "";
+            if (!query.isEmpty()) host.onOpenTweetSearch(query);
+            return;
+        }
+        String display = item.abbreviation != null && !item.abbreviation.trim().isEmpty()
+                ? item.abbreviation.trim()
+                : (item.leagueKey != null && !item.leagueKey.trim().isEmpty()
+                        ? item.leagueKey.trim()
+                        : HarpyI18n.t("explore.sports", "sports"));
+        landingTrend = new BackendTypes.TrendItem(display, "", "", "");
+        landingTitle = display;
+        landingIsSports = true;
+        landingFeed = null;
+        landingError = "";
+        landingLoading = true;
+        final int gen = ++landingGeneration;
+        render();
+        if (destroyed || !HarpyBackend.isInstalled()) {
+            landingLoading = false;
+            landingError = HarpyI18n.t("common.load_failed", "something went wrong");
+            render();
+            return;
+        }
+        HarpyBackend.get().search().fetchExploreTimeline(timelineId, null,
+                new BackendTypes.Callback<ExploreTypes.ExploreFeed>() {
+                    @Override
+                    public void onSuccess(final ExploreTypes.ExploreFeed feed) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed || gen != landingGeneration) return;
+                                landingLoading = false;
+                                landingFeed = feed;
+                                landingError = "";
+                                render();
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        if (destroyed) return;
+                        final String message = ErrorRetryView.formatError("ExplorePage", err);
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed || gen != landingGeneration) return;
+                                landingLoading = false;
+                                landingError = message;
+                                render();
+                            }
+                        });
+                    }
+                });
     }
 
     private void openTrendLandingIfAvailable(BackendTypes.TrendItem trend) {
@@ -864,6 +1121,7 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
 
     private void openTrendLanding(final BackendTypes.TrendItem trend, final boolean ai) {
         landingTrend = trend;
+        landingIsSports = false;
         landingTitle = trend.name != null && !trend.name.trim().isEmpty()
                 ? trend.name.trim()
                 : HarpyI18n.t("explore.trends", "trends");
@@ -898,10 +1156,7 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
                     @Override
                     public void onError(BackendTypes.Error err) {
                         if (destroyed) return;
-                        final String message = err != null && err.message != null
-                                && !err.message.isEmpty()
-                                ? err.message : HarpyI18n.t("common.load_failed",
-                                "something went wrong");
+                        final String message = ErrorRetryView.formatError("ExplorePage", err);
                         activity.runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
@@ -929,7 +1184,9 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
             return;
         }
         if (!landingError.isEmpty() && landingFeed == null) {
-            feedBox.addView(new ErrorRetryView(activity, theme, landingError,
+            feedBox.addView(new ErrorRetryView(activity, theme,
+                    HarpyI18n.t("common.load_failed", "something went wrong"),
+                    landingError,
                     new Runnable() {
                         @Override
                         public void run() {
@@ -948,7 +1205,8 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
             addSkeleton();
             return;
         }
-        if (feed.tweets.isEmpty() && feed.users.isEmpty() && feed.lists.isEmpty()) {
+        if (feed.tweets.isEmpty() && feed.users.isEmpty() && feed.lists.isEmpty()
+                && feed.trends.isEmpty()) {
             TextView empty = new TextView(activity);
             empty.setText(HarpyI18n.t("explore.empty", "nothing here yet"));
             empty.setTextSize(13 + theme.fontDelta);
@@ -957,7 +1215,36 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(0, dp(16), 0, dp(8));
             feedBox.addView(empty, new LinearLayout.LayoutParams(-1, -2));
+            if (landingIsSports) {
+                TextView searchBtn = new TextView(activity);
+                searchBtn.setText(HarpyI18n.t("explore.search_sports", "search related posts"));
+                searchBtn.setTextSize(14 + theme.fontDelta);
+                searchBtn.setTypeface(Fonts.comfortaa(activity, false));
+                searchBtn.setTextColor(theme.primary);
+                searchBtn.setGravity(Gravity.CENTER);
+                searchBtn.setPadding(dp(16), dp(12), dp(16), dp(12));
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(theme.card);
+                bg.setCornerRadius(dp(14));
+                searchBtn.setBackground(bg);
+                searchBtn.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (host != null) {
+                            String q = (landingTitle != null && !landingTitle.isEmpty())
+                                    ? landingTitle : "sports";
+                            host.onOpenTweetSearch(q);
+                        }
+                    }
+                });
+                LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(-1, -2);
+                openLp.topMargin = dp(12);
+                feedBox.addView(searchBtn, openLp);
+            }
             return;
+        }
+        if (!feed.trends.isEmpty()) {
+            addTrendsSection(feed);
         }
         if (!feed.users.isEmpty()) {
             addUsersSection(feed);
@@ -1019,9 +1306,37 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
         return card;
     }
 
-    private void addUsersSection(ExploreTypes.ExploreFeed feed) {
-        feedBox.addView(sectionHeading(HarpyI18n.t("search.users", "users")),
-                new LinearLayout.LayoutParams(-1, -2));
+    private void addUsersSection(final ExploreTypes.ExploreFeed feed) {
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(2), dp(4), dp(2), dp(8));
+        TextView heading = sectionHeading(HarpyI18n.t("search.users", "users"));
+        heading.setPadding(0, 0, 0, 0);
+        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView seeAll = new TextView(activity);
+        seeAll.setText(HarpyI18n.t("people_discovery.see_all", "See all"));
+        seeAll.setTextSize(13 + theme.fontDelta);
+        seeAll.setTypeface(Fonts.comfortaa(activity, false));
+        seeAll.setTextColor(theme.primary);
+        seeAll.setPadding(dp(10), dp(6), dp(10), dp(6));
+        seeAll.setBackground(HarpyButtons.transparentRipple(activity, theme, 999));
+        HarpyA11y.button(seeAll, HarpyI18n.t("people_discovery.title", "Who to follow"));
+        seeAll.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                PeopleDiscoverySheet.show(activity, theme,
+                        new ArrayList<UserModel>(feed.users),
+                        new PeopleDiscoverySheet.Callbacks() {
+                            @Override
+                            public void onOpenUser(UserModel user) {
+                                if (user != null) onOpenAuthor(user.toSeedTweet());
+                            }
+                        });
+            }
+        });
+        header.addView(seeAll, new LinearLayout.LayoutParams(-2, -2));
+        feedBox.addView(header, new LinearLayout.LayoutParams(-1, -2));
         for (int i = 0; i < feed.users.size(); i++) {
             final UserModel user = feed.users.get(i);
             if (user == null) continue;
@@ -1081,8 +1396,12 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
         if (list == null) return;
         if (host instanceof ListShowPage.Host && list.id != null && !list.id.isEmpty()) {
             ((ListShowPage.Host) host).onListClick(list.id, list.name != null ? list.name : "");
-        } else if (list.id != null && !list.id.isEmpty()) {
-            NavIntents.openUrl(activity, "https://twitter.com/i/lists/" + list.id);
+        } else if (activity instanceof HarpyActivity && list.id != null && !list.id.isEmpty()) {
+            ((HarpyActivity) activity).openListById(list.id);
+        } else {
+            HarpyToast.show(activity, theme,
+                    HarpyI18n.t("tweet_search.list_open_unavailable", "list unavailable"),
+                    false);
         }
     }
 
@@ -1106,27 +1425,27 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
         tp.topMargin = dp(12);
         empty.addView(text, tp);
 
-        TextView open = new TextView(activity);
-        open.setText(HarpyI18n.t("explore.open_in_x", "open explore in X"));
-        open.setTextSize(14 + theme.fontDelta);
-        open.setTypeface(Fonts.comfortaa(activity, false));
-        open.setTextColor(theme.onPrimary);
-        open.setGravity(Gravity.CENTER);
-        open.setPadding(dp(20), dp(10), dp(20), dp(10));
+        TextView retryBtn = new TextView(activity);
+        retryBtn.setText(HarpyI18n.t("common.retry", "retry"));
+        retryBtn.setTextSize(14 + theme.fontDelta);
+        retryBtn.setTypeface(Fonts.comfortaa(activity, false));
+        retryBtn.setTextColor(theme.onPrimary);
+        retryBtn.setGravity(Gravity.CENTER);
+        retryBtn.setPadding(dp(20), dp(10), dp(20), dp(10));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(theme.accent);
         bg.setCornerRadius(dp(18));
-        open.setBackground(bg);
-        open.setOnClickListener(new View.OnClickListener() {
+        retryBtn.setBackground(bg);
+        retryBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                NavIntents.openUrl(activity, "https://x.com/explore");
+                loadTabs(true);
             }
         });
-        HarpyA11y.button(open, HarpyI18n.t("explore.open_in_x", "open explore in X"));
+        HarpyA11y.button(retryBtn, HarpyI18n.t("common.retry", "retry"));
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, -2);
         op.topMargin = dp(16);
-        empty.addView(open, op);
+        empty.addView(retryBtn, op);
         feedBox.addView(empty, new LinearLayout.LayoutParams(-1, -2));
     }
 
@@ -1299,6 +1618,7 @@ final class ExplorePage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;

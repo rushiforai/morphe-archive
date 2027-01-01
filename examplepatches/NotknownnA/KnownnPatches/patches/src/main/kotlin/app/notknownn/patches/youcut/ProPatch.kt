@@ -12,13 +12,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-// Resource ids from res/values/public.xml in YouCut 1.730.1226. They are the only stable anchor
+// Resource ids from res/values/public.xml in YouCut 1.731.1227 (unchanged from 1.730.1226). They are the only stable anchor
 // for the two hidden items: the title const is unique inside each list-building method, while the
 // item ids are not (see below).
 private const val STRING_ENHANCE = 0x7f1301d1 // string/enhance  ("Enhance" / "Mejorar")
 private const val STRING_AI_TRIM = 0x7f13004f // string/ai_trim  ("AI Trim" / "Recorte IA")
 
-// LC9/z.a is the dispatch key, and it differs per list. It is used only to confirm the right
+// LD9/z.a is the dispatch key, and it differs per list. It is used only to confirm the right
 // construction was found, never to filter a dispatcher: 0x22 is AI Trim in the primary strip but
 // Rotate in the secondary menu, so an id-level filter would break Rotate/crop.
 private const val ID_ENHANCE_PRIMARY = 0x124
@@ -27,15 +27,15 @@ private const val ID_ENHANCE_SECONDARY = 0x124
 private const val ID_AI_TRIM_SECONDARY = 0x225
 private const val ID_ENHANCE_PIP = 0x157
 
-// Every item is built as `const <id>` ... `const <title>` `LC9/z.<init>(IZZII)V` `ArrayList.add`.
+// Every item is built as `const <id>` ... `const <title>` `LD9/z.<init>(IZZII)V` `ArrayList.add`.
 // Only a handful of consts (badge flag, icon, title) sit between the id and the title, so the id
 // search is bounded to keep an unrelated literal further up from matching.
 private const val CONSTRUCTION_LOOKBEHIND = 12
 
-// Parameter list of the LC9/z constructor used by every item built in these lists.
+// Parameter list of the LD9/z constructor used by every item built in these lists.
 private val LC9_Z_ITEM_PARAMETERS = listOf("I", "Z", "Z", "I", "I")
 
-private const val YOUCUT_VERSION_HINT = "This patch was written for YouCut 1.730.1226."
+private const val YOUCUT_VERSION_HINT = "This patch was written for YouCut 1.731.1227."
 
 @Suppress("unused")
 val youcutProPatch = patch(
@@ -68,7 +68,7 @@ val youcutProPatch = patch(
         // AdDeploy.e() nor billing/c.d, so the pro hook alone leaves them alive.
         val bannerLoadMethod = BannerLoadFingerprint.methodOrNull
             ?: BannerLoadFallbackFingerprint.methodOrNull
-            ?: throw PatchException("Could not find the YouCut banner entry point (mobileads/c.b).")
+            ?: throw PatchException("Could not find the YouCut banner entry point (mobileads/d.b in 1.731.1227).")
 
         bannerLoadMethod.addInstructions(0, "return-void")
 
@@ -80,8 +80,8 @@ val youcutProPatch = patch(
 
         // 1. Editor primary tool strip. VideoToolsMenuLayout is inflated from
         //    res/layout/video_edit_tools_layout.xml (@id/video_menu_rv) and builds its OWN
-        //    ArrayList<LC9/z> in <init>, which it hands to VideoToolsMenuAdapter. It is not fed
-        //    by the C9/w model, so it has to be patched independently.
+        //    ArrayList<LD9/z> in <init>, which it hands to VideoToolsMenuAdapter. It is not fed
+        //    by the D9/w model, so it has to be patched independently.
         val primaryMenu = VideoToolsMenuLayoutCtorFingerprint.methodOrNull
             ?: throw PatchException(
                 "Could not find VideoToolsMenuLayout.<init>(Context, AttributeSet), which builds " +
@@ -101,12 +101,12 @@ val youcutProPatch = patch(
             site = "VideoToolsMenuLayout.<init>"
         )
 
-        // 2. Editor secondary tool menu (shown when a clip is selected). C9/w.getMenuList()
+        // 2. Editor secondary tool menu (shown when a clip is selected). D9/w.getMenuList()
         //    rebuilds VideoSecondaryMenuDelegate.p/q on every selection (it clears both lists
         //    first), so dropping the item here is re-evaluated every time and carries no state.
         val secondaryMenu = SecondaryToolsMenuListFingerprint.methodOrNull
             ?: throw PatchException(
-                "Could not find C9/w.getMenuList(), which builds the editor secondary tool menu. " +
+                "Could not find D9/w.getMenuList(), which builds the editor secondary tool menu. " +
                     YOUCUT_VERSION_HINT
             )
 
@@ -114,20 +114,20 @@ val youcutProPatch = patch(
             itemId = ID_ENHANCE_SECONDARY,
             titleRes = STRING_ENHANCE,
             toolName = "Enhance",
-            site = "C9/w.getMenuList"
+            site = "D9/w.getMenuList"
         )
         secondaryMenu.dropToolItem(
             itemId = ID_AI_TRIM_SECONDARY,
             titleRes = STRING_AI_TRIM,
             toolName = "AI Trim",
-            site = "C9/w.getMenuList"
+            site = "D9/w.getMenuList"
         )
 
-        // 3. PIP secondary tool menu. C9/h.getMenuList() builds the list for the T delegate.
+        // 3. PIP secondary tool menu. D9/h.getMenuList() builds the list for the T delegate.
         //    Only Enhance exists there; AI Trim is not offered in the PIP menu.
         val pipMenu = PipToolsMenuListFingerprint.methodOrNull
             ?: throw PatchException(
-                "Could not find C9/h.getMenuList(), which builds the PIP secondary tool menu. " +
+                "Could not find D9/h.getMenuList(), which builds the PIP secondary tool menu. " +
                     YOUCUT_VERSION_HINT
             )
 
@@ -135,7 +135,7 @@ val youcutProPatch = patch(
             itemId = ID_ENHANCE_PIP,
             titleRes = STRING_ENHANCE,
             toolName = "Enhance",
-            site = "C9/h.getMenuList"
+            site = "D9/h.getMenuList"
         )
     }
 }
@@ -144,7 +144,7 @@ val youcutProPatch = patch(
  * NOPs the `ArrayList.add` that appends the [toolName] item to the list built in this method.
  *
  * The item is located at patch time, never by a hard-coded index:
- * `const <itemId>` ... `const <titleRes>` `LC9/z.<init>(IZZII)V` `ArrayList.add`.
+ * `const <itemId>` ... `const <titleRes>` `LD9/z.<init>(IZZII)V` `ArrayList.add`.
  * The add result is unused, so replacing that single instruction with `nop` only drops the
  * entry; the item construction and every neighbouring item are left untouched.
  *
@@ -185,16 +185,16 @@ private fun MutableMethod.dropToolItem(
         )
     }
 
-    // The item is constructed with LC9/z.<init>(IZZII)V right after its title const. The other
-    // LC9/z constructors ((III)V) are used by different items and are skipped by the filter.
+    // The item is constructed with LD9/z.<init>(IZZII)V right after its title const. The other
+    // LD9/z constructors ((III)V) are used by different items and are skipped by the filter.
     val constructorIndex = (titleIndex until instructions.size).firstOrNull { index ->
         val reference = instructions[index].methodReferenceOrNull
         reference != null &&
-            reference.definingClass == "LC9/z;" &&
+            reference.definingClass == "LD9/z;" &&
             reference.name == "<init>" &&
             reference.parameterTypes.map { it.toString() } == LC9_Z_ITEM_PARAMETERS
     } ?: throw PatchException(
-        "Could not find the LC9/z.<init>(IZZII)V construction of the $toolName item in $site. " +
+        "Could not find the LD9/z.<init>(IZZII)V construction of the $toolName item in $site. " +
             YOUCUT_VERSION_HINT
     )
 

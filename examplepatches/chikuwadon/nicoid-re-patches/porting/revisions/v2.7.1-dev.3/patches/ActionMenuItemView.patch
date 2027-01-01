@@ -1,0 +1,27 @@
+--- androidx/appcompat/view/menu/ActionMenuItemView.smali
++++ androidx/appcompat/view/menu/ActionMenuItemView.smali
+@@ -470,6 +470,8 @@
+ 
+     if-eqz p1, :cond_9
+ 
++    invoke-static {p0}, Le/e/a/AppBarMotion273;->searchClick(Landroid/widget/TextView;)V
++
+     iget-object v0, p0, Landroidx/appcompat/view/menu/ActionMenuItemView;->e:Ld/b/p/i/j;
+ 
+     invoke-interface {p1, v0}, Ld/b/p/i/g$b;->a(Ld/b/p/i/j;)Z
+@@ -691,6 +693,15 @@
+ .method public setIcon(Landroid/graphics/drawable/Drawable;)V
+     .registers 6
+ 
++    iget-object v0, p0, Landroidx/appcompat/view/menu/ActionMenuItemView;->e:Ld/b/p/i/j;
++    const/4 v1, 0x0
++    if-eqz v0, :search_sprite_273
++    invoke-virtual {v0}, Ld/b/p/i/j;->getItemId()I
++    move-result v1
++    :search_sprite_273
++    invoke-static {p0, p1, v1}, Le/e/a/AppBarMotion273;->searchIcon(Landroid/view/View;Landroid/graphics/drawable/Drawable;I)Landroid/graphics/drawable/Drawable;
++    move-result-object p1
++
+     iput-object p1, p0, Landroidx/appcompat/view/menu/ActionMenuItemView;->g:Landroid/graphics/drawable/Drawable;
+ 
+     if-eqz p1, :cond_28

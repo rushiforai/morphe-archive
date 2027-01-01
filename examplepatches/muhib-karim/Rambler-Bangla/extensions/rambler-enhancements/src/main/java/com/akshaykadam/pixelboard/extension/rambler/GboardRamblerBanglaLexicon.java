@@ -141,6 +141,10 @@ public final class GboardRamblerBanglaLexicon {
             for (int f = 0, idx; (idx = clean.indexOf("\u09cd\u09af\u09be", f)) >= 0; f = idx + 3)
                 if ((hit = matchValidOrSameLenL1(s, clean.substring(0, idx + 2) + clean.substring(idx + 3))) != null) return hit;
         }
+        if (clean.contains("\u09bf\u0986")) {
+            String cand = clean.replace("\u09bf\u0986", "\u09bf\u09af\u09bc\u09be");
+            if (containsWord(s, cand)) return cand;
+        }
         if (clean.contains("চছ")) { String cand = clean.replace("চছ", "চ্ছ"); if (containsWord(s, cand)) return cand; clean = cand; }
         else if (clean.contains("চচ")) { String cand = clean.replace("চচ", "চ্চ"); if (containsWord(s, cand)) return cand; }
         for (int i = 0; i < NASAL_CONJUNCT_PAIRS.length; i += 2) if (clean.contains(NASAL_CONJUNCT_PAIRS[i])) {

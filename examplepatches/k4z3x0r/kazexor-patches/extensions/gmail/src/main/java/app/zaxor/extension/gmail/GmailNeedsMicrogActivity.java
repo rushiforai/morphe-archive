@@ -22,8 +22,8 @@ import android.view.Window;
 @SuppressWarnings("unused")
 public final class GmailNeedsMicrogActivity extends Activity {
 
-    private static final String PACKAGE = "app.revanced.android.gms";
-    private static final String DOWNLOAD = "https://github.com/MorpheApp/MicroG-RE/releases";
+    private static final String PACKAGE = "app.morphe.android.gms";
+    private static final String DOWNLOAD = "https://morphe.software/microg";
 
     private static volatile Application app;
 
@@ -59,12 +59,12 @@ public final class GmailNeedsMicrogActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         super.onCreate(savedInstanceState);
         new AlertDialog.Builder(this)
-                .setTitle(GmailI18n.t("microG-RE is not installed", "Chưa cài đặt microG-RE"))
+                .setTitle(GmailI18n.t("Morphe MicroG is not installed", "Chưa cài đặt Morphe MicroG"))
                 .setMessage(GmailI18n.t(
-                        "Gmail X0R (MicroG-RE mode) requires MicroG-RE or ReVanced GmsCore to sign in and manage accounts. Install it, then reopen Gmail X0R.",
-                        "Gmail X0R (chế độ MicroG-RE) cần MicroG-RE hoặc ReVanced GmsCore để đăng nhập và quản lý tài khoản. Hãy cài đặt rồi mở lại Gmail X0R."
+                        "Gmail X0R (Morphe MicroG mode) requires Morphe MicroG to sign in and manage accounts. Install it, then reopen Gmail X0R.",
+                        "Gmail X0R (chế độ Morphe MicroG) cần Morphe MicroG để đăng nhập và quản lý tài khoản. Hãy cài đặt rồi mở lại Gmail X0R."
                 ))
-                .setPositiveButton(GmailI18n.t("Get MicroG-RE", "Tải MicroG-RE"), (d, w) -> {
+                .setPositiveButton(GmailI18n.t("Get Morphe MicroG", "Tải Morphe MicroG"), (d, w) -> {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD))
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

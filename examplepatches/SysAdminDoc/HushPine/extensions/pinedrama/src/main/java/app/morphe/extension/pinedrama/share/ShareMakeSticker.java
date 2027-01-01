@@ -122,9 +122,10 @@ public final class ShareMakeSticker {
     }
 
     private static Object post(Object sharePackage) {
-        if (sharePackage == null || !POST_PACKAGE.equals(sharePackage.getClass().getName())
-                || !"aweme".equals(Reflect.string(sharePackage, "getItemType", "itemType"))) return null;
-        Object aweme = Reflect.readField(sharePackage, "aweme");
+        if (sharePackage == null || !POST_PACKAGE.equals(sharePackage.getClass().getName())) return null;
+        // The post is read by its type: 48.3.4 renames the field (LLILLL) and the item type
+        // (BaseSharePackage.LL). A photo post ("aweme_photo") has no still cover for hasCover.
+        Object aweme = Reflect.readFieldOfType(sharePackage, Aweme.class);
         return aweme instanceof Aweme ? aweme : null;
     }
 

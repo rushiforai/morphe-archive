@@ -65,6 +65,8 @@ public final class FeedFilter {
      */
     static final String GROUPS_PROMOTION_ID = "625620278343662";
     private static final int TRACKING_KEY = "tracking".hashCode();
+    /** What the type names of Facebook's quick promotion units start with. */
+    private static final String PROMOTION_TYPES = "QuickPromotion";
     private static final String PROMOTION_ID_FIELD = "\"quick_promotion_id\":\"";
 
     /**
@@ -131,7 +133,7 @@ public final class FeedFilter {
      * ad (581's AdValidator.checkValidity vets it), so it goes with the sponsored posts switch by its
      * type name, whatever category the edge carries.
      */
-    static final String MULTI_ADS_TYPE = "FBMultiAdsFeedUnit";
+    public static final String MULTI_ADS_TYPE = "FBMultiAdsFeedUnit";
 
     /**
      * The GraphQL type of the feed's rows of Stories between posts, a literal of the shared showcase
@@ -184,6 +186,15 @@ public final class FeedFilter {
     /** The diagnostic counter routes. Each news feed edge counts as a list of one post. */
     static final String FEED_ROUTE = "News feed posts";
     static final String STORY_ROUTE = "Story ad sources";
+
+    /**
+     * Facebook's own cards in the feed, its quick promotions, each by the campaign id Facebook gave
+     * it. A card can carry a real notice about the account, and nothing in its model says so, but
+     * the id is the same for everyone who gets it: a report that names it is how one can be let
+     * through. Counted whether the card went or stayed.
+     */
+    static final String PROMOTIONS_ROUTE = "Facebook's own cards";
+    static final String NO_PROMOTION_ID = "no id";
     /**
      * The edges the GenAI rule read, counted only while its switch is on. Its kinds say what each
      * read found, so a report shows why the posts it kept were kept.
@@ -522,7 +533,8 @@ public final class FeedFilter {
                         + (aiPatched ? " genai=" + flagValue(GenAiLabel.FLAG, feedUnit, aiAccessor)
                                 + " ailabel=" + flagValue(GenAiLabel.SELF_LABEL, feedUnit, aiLabelAccessor)
                                 + sharedFlags(feedUnit, attachedAccessor, aiAccessor, aiLabelAccessor) : "")
-                        + (ENGAGEMENT_PROMO.equals(categoryName) ? " qp=" + promotionId(feedUnit) : "")
+                        + (ownCard(categoryName, type)
+                                ? " qp=" + campaign(promotionId(feedUnit)) : "")
                         + (wordsPatched ? " author=" + PostSources.authorKind(feedUnit, PostSources.ACTORS)
                                 + " friend=" + PostSources.friendKind(feedUnit, PostSources.ACTORS) : "")
                         + (id != null ? " id=" + id : "");
@@ -664,7 +676,9 @@ public final class FeedFilter {
             // for it, so whatever rule would hide it stands aside, the ad rules too. Facebook serves
             // a boosted page post the link opens as a sponsored edge, so holding ads back hid the
             // linked post and spent the link on the suggested post after it.
-            if (LinkedPost.isPost(feedUnit) && LinkedPost.takeFirst()) {
+            boolean linked = LinkedPost.isPost(feedUnit) && LinkedPost.takeFirst();
+            if (suggestedPatched && ownCard(categoryName, unitType.get())) countPromotion(feedUnit, reason != null && !linked);
+            if (linked) {
                 FeedEndHint.kept();
                 if (reason == null) return false;
                 FeedFilterCounters.sawKind(FEED_ROUTE, LinkedPost.KEPT_KIND);
@@ -872,6 +886,34 @@ public final class FeedFilter {
     }
 
     /**
+     * A campaign id as the report writes it, in two halves (977392048680404 is 9773920-48680404).
+     * An exported report drops every number of 15 digits or more, since accounts and posts have ids
+     * like that. A campaign is Meta's own and the same for everyone, and its number is what the line
+     * is for. Facebook's ids are plain numbers, so anything else is counted without being written down.
+     */
+    static String campaign(@Nullable String id) {
+        if (id == null || id.length() < 2 || id.length() > 20) return NO_PROMOTION_ID;
+        for (int at = 0; at < id.length(); at++) {
+            if (id.charAt(at) < '0' || id.charAt(at) > '9') return NO_PROMOTION_ID;
+        }
+        int half = id.length() / 2;
+        return id.substring(0, half) + "-" + id.substring(half);
+    }
+
+    /** Whether an edge is one of Facebook's own cards, by its category or its type. */
+    private static boolean ownCard(@Nullable String categoryName, @Nullable String type) {
+        return ENGAGEMENT_PROMO.equals(categoryName) || type != null && type.startsWith(PROMOTION_TYPES);
+    }
+
+    /** Counts one of Facebook's own cards under its campaign id, and as hidden when it [went], whatever rule took it. */
+    private static void countPromotion(Object feedUnit, boolean went) {
+        String kind = campaign(promotionId(feedUnit));
+        FeedFilterCounters.sawList(PROMOTIONS_ROUTE, 1);
+        FeedFilterCounters.sawKind(PROMOTIONS_ROUTE, kind);
+        if (went) FeedFilterCounters.removed(PROMOTIONS_ROUTE, 1, kind);
+    }
+
+    /**
      * The quick promotion an engagement card's {@code tracking} JSON names, or null when it names
      * none or can't be read. It goes through {@code BaseModelWithTree.getCachedString}, the reader
      * Facebook's own code reads a model's tracking with in 577 and 580, which checks the native
@@ -993,7 +1035,7 @@ public final class FeedFilter {
      * while Only friends' posts is on. The switch's saved value doesn't change, so turning Only
      * friends' posts off puts back what was picked.
      */
-    static boolean withFriendsOnly(BooleanSetting setting) {
+    public static boolean withFriendsOnly(BooleanSetting setting) {
         return setting.get() || Settings.ONLY_FRIENDS_POSTS.get();
     }
 

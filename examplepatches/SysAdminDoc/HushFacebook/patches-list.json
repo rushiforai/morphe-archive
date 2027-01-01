@@ -894,7 +894,7 @@
     },
     {
       "name": "Default playback quality",
-      "description": "Plays videos, reels and video stories at the quality you choose, such as Data saver or up to 720p, instead of what Facebook picks. Lower saves data, higher looks sharper. Starts off. Turn it on and pick a quality in Hushfacebook settings > Video and audio.",
+      "description": "Plays videos, reels and video stories at the quality you choose, such as Data saver or up to 720p, instead of what Facebook picks. Lower saves data, higher looks sharper. Reels and stories can each have their own, and so can mobile data, where videos start at the Quality on mobile data pick while Wi-Fi keeps the usual one. Starts off. Turn it on and pick a quality in Hushfacebook settings > Video and audio.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -931,7 +931,7 @@
     },
     {
       "name": "Delete your posts",
-      "description": "Keeps a list of the posts and shares of yours that your own profile shows while you scroll it, and deletes the ones you pick through Facebook's own Delete, 3 to 6 seconds apart, up to a daily limit you set. Nothing is deleted until you read the list and tap Delete under it, unless you also turn on Delete old posts on a schedule, which once a day deletes those older than the days you set, at the same pace. Both start off. Turn them on in Hushfacebook settings > News feed, where the list is.",
+      "description": "Keeps a list of the posts and shares of yours that your own profile shows while you scroll it, and deletes the ones you pick through Facebook's own Delete or changes who can see them, 3 to 6 seconds apart, up to a daily limit you set. Nothing happens until you read the list and tap a button under it, unless you also turn on Delete old posts on a schedule, which once a day deletes those older than the days you set, at the same pace. Both start off. Turn them on in Hushfacebook settings > News feed, where the list is.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -1083,7 +1083,7 @@
     },
     {
       "name": "Don't send reel watch history",
-      "description": "Stops sending Facebook the reels and videos you've watched, where you stopped in a video and how long you watched it, so they stay out of Videos you've watched in your activity log and Facebook learns less about what you watch. Videos you've already seen may come back. With Hide seen posts and Clean up Reels, Hide reels you've already watched keeps the ones you played out of Reels. Starts off. Turn it on in Hushfacebook settings > Reels and Watch.",
+      "description": "Stops sending Facebook the reels and videos you've watched, where you stopped in a video and how long you watched it, so they stay out of Videos you've watched in your activity log and Facebook learns less about what you watch. Videos you've already seen may come back. With Hide seen posts and Clean up Reels, Hide reels you've already watched keeps the ones you played out of Reels. A second switch leaves live videos out of the message Facebook counts viewers with. Both start off. Turn them on in Hushfacebook settings > Reels and Watch.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -1430,7 +1430,7 @@
     },
     {
       "name": "Force dark mode",
-      "description": "Keeps Facebook in dark mode whatever its own setting says. Useful on tablets, where Facebook's settings have no Dark mode. Starts off. Turn it on in Hushfacebook settings > Appearance, then restart Facebook.",
+      "description": "Keeps Facebook in dark mode whatever its own setting says. Useful on tablets, where Facebook's settings have no Dark mode. Another switch turns dark text light where Facebook forgets to in dark mode, like the age range in Dating's filters. Both start off. Turn them on in Hushfacebook settings > Appearance, then restart Facebook.",
       "category": "Theme",
       "use": true,
       "dependencies": [
@@ -2236,7 +2236,7 @@
     },
     {
       "name": "Hide sponsored Marketplace listings",
-      "description": "Removes ads and boosted listings from Marketplace's feed and search results, so you see more of what people are selling. Listings people post stay. It also reads rules typed into Marketplace search: \"word\" keeps titles with the word, -word hides titles with it and in:place keeps listings in that place, and an Adv. Filters button writes them for you. The search rules, the button and the switches that hide the whole feed, listings that only ship, eBay listings, made-up prices, free listings or titles with your words are off until you turn them on in Hushfacebook settings > Marketplace, where you can also pick sellers whose listings you don't want to see.",
+      "description": "Removes ads and boosted listings from Marketplace's feed and search results, so you see more of what people are selling. Listings people post stay. It also reads rules typed into Marketplace search: \"word\" keeps titles with the word, -word hides titles with it and in:place keeps listings in that place, and an Adv. Filters button writes them for you. Remember Marketplace filters keeps the price, sort order, condition and other filters you pick for your next search. The search rules, the button, the remembered filters and the switches that hide the whole feed, listings that only ship, eBay listings, made-up prices, free listings or titles with your words are off until you turn them on in Hushfacebook settings > Marketplace, where you can also pick sellers whose listings you don't want to see.",
       "category": "Ads",
       "use": true,
       "dependencies": [
@@ -2809,6 +2809,50 @@
       "options": []
     },
     {
+      "name": "Hide the Reels tab and tab badges in Lite",
+      "description": "Two switches for Facebook Lite's tab bar. Hide the Reels tab takes Reels out of it, and Hide tab badges takes the red counts off the tabs. Both start off, and you turn them on from Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook. If Facebook sends your account a finished tab bar, neither can change it, and the page says so.",
+      "category": "Reels",
+      "use": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "545.0.0.8.109",
+          "544.0.0.11.106"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "545.0.0.8.109",
+              "experimental": false,
+              "versionCodes": {
+                "ARMEABI_V7A": 518102752
+              }
+            },
+            {
+              "version": "544.0.0.11.106",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 518102723
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide the Reels tab dot",
       "description": "Takes the new-item dot and count off the Reels tab, called Video on some accounts, so it stops calling for your attention. Other tabs keep theirs. On by default. Turn it off in Hushfacebook settings > Reels and Watch.",
       "category": "Navigation",
@@ -2924,7 +2968,7 @@
     },
     {
       "name": "Hold back analytics uploads",
-      "description": "Stops Facebook sending its usage reports in the background and skips the learning jobs it runs on your phone, so less about how you use the app leaves it. A second switch holds back the camera roll processing that uploads your photos and details about them for sharing suggestions. A third stops Facebook keeping the motion sensor busy the whole time it's open, so phone gestures like a flashlight shake keep working. All three start off. Turn them on in Hushfacebook settings > Privacy, then restart Facebook.",
+      "description": "Stops Facebook sending its usage reports in the background and skips the learning jobs it runs on your phone, so less about how you use the app leaves it. A second switch holds back the camera roll processing that uploads your photos and details about them for sharing suggestions. A third stops Facebook keeping the motion sensor busy the whole time it's open, so phone gestures like a flashlight shake keep working. A fourth takes the location, date, camera and other hidden details out of photos before they're uploaded. All four start off. Turn them on in Hushfacebook settings > Privacy, then restart Facebook.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -3972,7 +4016,7 @@
     },
     {
       "name": "Post action buttons",
-      "description": "Adds Facebook's own Save button next to Like, Comment and Share under posts, and a Download button on posts with a video or photos that saves them the way the post's menu does. It can also take Like, Comment, Share, Send, Save or the Stars and gifts button out of that row, hide the Messenger Send message bar some posts get, keep a tap on the row's empty part from opening the comments, and keep the buttons' icons instead of their words when there's no room for both. Each has its own switch, and they all start off. Find them in Hushfacebook settings > News feed.",
+      "description": "Adds Facebook's own Save button next to Like, Comment and Share under posts, and a Download button on posts with a video or photos that saves them the way the post's menu does. It can also take Like, Comment, Share, Send, Save or the Stars and gifts button out of that row, hide the Messenger Send message bar some posts get, keep a tap on the row's empty part from opening the comments, and keep the buttons' icons instead of their words, always or only when there's no room for both. Each has its own switch, and they all start off. Find them in Hushfacebook settings > News feed.",
       "category": "Feed",
       "use": true,
       "dependencies": [

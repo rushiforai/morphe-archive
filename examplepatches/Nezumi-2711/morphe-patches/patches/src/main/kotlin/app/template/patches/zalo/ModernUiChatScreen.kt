@@ -27,6 +27,7 @@ internal fun hookChatScreen(): List<MutableMethod> {
     edited += hookChatHeader()
     edited += addExtraListSpace()
     edited += hookComposer()
+    edited += hookFloatingComposer()
     edited += hookChatBackground()
 
     // Group call card: accent "Join" button on a neutral card.
@@ -172,6 +173,23 @@ private fun hookComposer(): MutableMethod {
         invoke-static {v0, v1}, $MODERN_COMPOSER->style(Landroid/view/ViewGroup;$VIEW)V
     """.trimIndent())
     return constructor
+}
+
+/**
+ * The floating composer arranges the bar before every measure. `ChatInputBar.Q` is the input mode in 26.12.01
+ * (0 buttons, 1 Send, 2 close, 3 dictation). v0 and v1 are the locals of the method [inputBarOnMeasure] adds.
+ */
+private fun hookFloatingComposer(): MutableMethod {
+    check(mutableClassDefBy(CHAT_INPUT_BAR).fields.any { it.name == "Q" && it.type == "I" }) { "ChatInputBar.Q not found" }
+    val method = inputBarOnMeasure()
+    // Last before super, after the other patches' calls: it sums the widths of the buttons they show.
+    val beforeSuper = method.instructionList().indexOfFirst { it.opcode == Opcode.INVOKE_SUPER }
+    check(beforeSuper >= 0) { "ChatInputBar.onMeasure does not call super" }
+    method.addInstructions(beforeSuper, """
+        iget v0, p0, $CHAT_INPUT_BAR->Q:I
+        invoke-static {p0, v0}, $FLOATING_COMPOSER->beforeMeasure(Landroid/view/ViewGroup;I)V
+    """.trimIndent())
+    return method
 }
 
 /**

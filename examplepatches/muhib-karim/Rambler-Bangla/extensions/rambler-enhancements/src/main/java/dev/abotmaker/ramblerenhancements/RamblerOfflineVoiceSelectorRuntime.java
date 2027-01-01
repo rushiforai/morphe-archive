@@ -376,6 +376,82 @@ public final class RamblerOfflineVoiceSelectorRuntime {
     private static void onModeSelected(Object frag, Context uiCtx, Context ctx, Object jetson, Object trad, Object off, String mode) {
         RamblerEnhancementsSettings.writeVoiceTypingMode(ctx, mode); applyExclusiveCheckedState(jetson, trad, off, mode);
         updateOfflineSummary(ctx, off); refreshVoiceMicIcon(); RamblerVoiceTranslateRuntime.notifySettingsChanged(); scheduleVoiceSettingsA11yPolish(frag, uiCtx);
+        if (RamblerEnhancementsSettings.VOICE_MODE_OFFLINE.equals(mode) && !hasAnyInstalledOfflineAsrPack(ctx)) {
+            showFirstTimeOfflineDownloadDialog(uiCtx != null ? uiCtx : ctx, ctx, off);
+        }
+    }
+
+    static boolean hasAnyInstalledOfflineAsrPack(Context ctx) {
+        if (ctx == null) return false;
+        for (RamblerDirectAsrModelManager.ModelPackDescriptor p : RamblerOfflineModelCatalog.getOfflineVoicePacks()) {
+            if (!RamblerOfflineModelCatalog.isAutoManagedPack(p.id) && RamblerDirectAsrModelManager.isPackInstalled(ctx, p)) return true;
+        }
+        return false;
+    }
+
+    private static void showFirstTimeOfflineDownloadDialog(Context uiCtx, Context appCtx, Object offlinePref) {
+        if (!(uiCtx instanceof Activity act) || act.isFinishing() || act.isDestroyed()) return;
+        RamblerDirectAsrModelManager.ModelPackDescriptor rec = RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_TINYASR_BN);
+        if (rec == null || RamblerDirectAsrModelManager.isDownloadInProgress()) return;
+        try {
+            android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(act)
+                    .setTitle("Download TinyASR Bangla?")
+                    .setMessage("Offline mode runs 100% on your phone and needs a one-time download:\n\n"
+                            + "\u2022 TinyASR Bangla (34.2 MB + 1.9 MB VAD) \u2014 Bangla dictation.\n"
+                            + "\u2022 Parakeet English (99.5 MB + 0.2 MB VAD) \u2014 add via Open Studio for English & accurate Latin-script Mix.\n"
+                            + "\u2022 Whisper Small (181.3 MB) \u2014 optional, for 99+ other languages.")
+                    .setNegativeButton("Later", null)
+                    .setNeutralButton("Open Studio", (d, w) -> HexInlineMenuView.openOfflineStudio(act));
+            b.setPositiveButton("Download (34.2 MB)", (d, w) -> startDialogDownloadWithProgress(act, appCtx, rec, offlinePref));
+            b.show();
+        } catch (Throwable err) { Log.w(TAG, "Failed to show offline download prompt", err); }
+    }
+
+    private static void startDialogDownloadWithProgress(Activity act, Context appCtx,
+            RamblerDirectAsrModelManager.ModelPackDescriptor pack, Object offlinePref) {
+        LinearLayout box = new LinearLayout(act); box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(20 * act.getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, pad / 2);
+        TextView msg = new TextView(act); msg.setText("Starting download..."); box.addView(msg);
+        ProgressBar bar = new ProgressBar(act, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100); bar.setPadding(0, pad / 2, 0, 0); box.addView(bar);
+        android.app.AlertDialog[] dlgRef = new android.app.AlertDialog[1];
+        RamblerDirectAsrModelManager.ProgressListener[] listenerRef = new RamblerDirectAsrModelManager.ProgressListener[1];
+        Handler main = new Handler(Looper.getMainLooper());
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(act)
+                .setTitle("Downloading " + pack.displayName)
+                .setView(box)
+                .setCancelable(true)
+                .setNegativeButton("Run in background", (d, w) -> {})
+                .setNeutralButton("Cancel", (d, w) -> RamblerDirectAsrModelManager.cancelDownload())
+                .create();
+        dlgRef[0] = dlg;
+        listenerRef[0] = s -> main.post(() -> {
+            if (s == null || !pack.id.equals(s.packId)) return;
+            updateOfflineSummary(appCtx, offlinePref);
+            if (!act.isFinishing() && !act.isDestroyed() && dlgRef[0] != null && dlgRef[0].isShowing()) {
+                msg.setText(RamblerDirectAsrModelManager.formatProgressSummary(s));
+                boolean ind = s.verifying && s.percent <= 0;
+                bar.setIndeterminate(ind);
+                if (!ind) bar.setProgress(s.percent);
+                if (!s.inProgress) {
+                    RamblerDirectAsrModelManager.removeProgressListener(listenerRef[0]);
+                    try { dlgRef[0].dismiss(); } catch (Throwable ignored) {}
+                    if (s.completed) Toast.makeText(act, pack.displayName + " ready for offline dictation!", Toast.LENGTH_SHORT).show();
+                    else if (s.errorMessage != null && !s.errorMessage.isEmpty() && !"Download cancelled.".equals(s.statusMessage)) {
+                        Toast.makeText(act, "Download failed: " + s.errorMessage, Toast.LENGTH_LONG).show();
+                    }
+                }
+            }
+        });
+        dlg.setOnDismissListener(d -> { if (listenerRef[0] != null) RamblerDirectAsrModelManager.removeProgressListener(listenerRef[0]); });
+        RamblerDirectAsrModelManager.addProgressListener(listenerRef[0]);
+        dlg.show();
+        RamblerDirectAsrModelManager.downloadPackAsync(appCtx, pack, new RamblerDirectAsrModelManager.DownloadCallback() {
+            @Override public void onProgress(RamblerDirectAsrModelManager.DownloadProgressSnapshot s) {}
+            @Override public void onCompleted(RamblerDirectAsrModelManager.ModelPackDescriptor p, java.io.File dir, String sha) { updateOfflineSummary(appCtx, offlinePref); }
+            @Override public void onError(String id, String err) { updateOfflineSummary(appCtx, offlinePref); }
+        });
     }
 
     static void applyExclusiveCheckedState(Object jetson, Object trad, Object off, String mode) {
@@ -388,9 +464,30 @@ public final class RamblerOfflineVoiceSelectorRuntime {
             invokeAny(pref, CharSequence.class, "Coming soon \u2014 on-device voice typing", RamblerDynamicConfig.PREF_SET_SUMMARY_METHOD, "setSummary"); return;
         }
         try {
+            RamblerDirectAsrModelManager.DownloadProgressSnapshot dl = RamblerDirectAsrModelManager.getProgressSnapshot();
+            if (dl != null && dl.inProgress) {
+                RamblerDirectAsrModelManager.ModelPackDescriptor dp = RamblerDirectAsrModelManager.findPackById(dl.packId);
+                String name = dp != null ? dp.displayName : "model";
+                invokeAny(pref, CharSequence.class, "Downloading " + name + "\u2026 " + RamblerDirectAsrModelManager.formatProgressSummary(dl),
+                        RamblerDynamicConfig.PREF_SET_SUMMARY_METHOD, "setSummary");
+                return;
+            }
+            int installed = 0; String firstName = null;
+            for (RamblerDirectAsrModelManager.ModelPackDescriptor p : RamblerOfflineModelCatalog.getOfflineVoicePacks()) {
+                if (!RamblerOfflineModelCatalog.isAutoManagedPack(p.id) && RamblerDirectAsrModelManager.isPackInstalled(ctx, p)) {
+                    installed++;
+                    if (firstName == null) firstName = p.displayName;
+                }
+            }
+            if (installed == 0) {
+                invokeAny(pref, CharSequence.class, "Setup needed \u00B7 Tap gear to download TinyASR Bangla (34.2 MB)",
+                        RamblerDynamicConfig.PREF_SET_SUMMARY_METHOD, "setSummary");
+                return;
+            }
             HexOfflineSettings.Snapshot hex = HexOfflineSettings.snapshot(ctx);
             String tStatus = RamblerVoiceTranslateSettings.snapshot(ctx).enabled ? (" \u00B7 " + RamblerVoiceTranslateSettings.formatCompactBadge(ctx)) : "";
-            invokeAny(pref, CharSequence.class, "Beta (may have errors) \u00B7 On-device Hex \u00D7 Humming \u00D7 Shobdo \u00B7 " + HexOfflineSettings.displayStyleName(hex.style) + tStatus,
+            String readyLabel = installed == 1 ? firstName : (installed + " models");
+            invokeAny(pref, CharSequence.class, "Ready \u00B7 " + readyLabel + " \u00B7 " + HexOfflineSettings.displayStyleName(hex.style) + tStatus,
                     RamblerDynamicConfig.PREF_SET_SUMMARY_METHOD, "setSummary");
         } catch (Throwable ignored) {}
     }

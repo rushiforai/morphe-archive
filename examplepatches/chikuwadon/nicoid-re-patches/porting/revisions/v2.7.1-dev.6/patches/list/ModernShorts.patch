@@ -1,0 +1,11 @@
+--- e/e/a/ModernShorts.smali
++++ e/e/a/ModernShorts.smali
+@@ -1475,7 +1475,7 @@
+     :cond_1c3
+     new-instance v3, Landroid/widget/FrameLayout$LayoutParams;
+ 
+-    const/16 v4, 0x38
++    const/16 v4, 0x30
+ 
+     invoke-static {p0, v4}, Le/e/a/ModernShorts;->dp(Landroid/content/Context;I)I
+ 

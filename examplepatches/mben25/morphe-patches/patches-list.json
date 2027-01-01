@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.29.0",
+  "version": "1.32.2",
   "patches": [
     {
       "name": "AMOLED Dark Theme",
@@ -720,6 +720,34 @@
       "options": []
     },
     {
+      "name": "Disable All Telemetry",
+      "description": "Stops Smartlook session recording, Adjust attribution, Facebook app events and Salesforce Marketing Cloud analytics, location and beacon tracking. Facebook login and push notifications keep working.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ma.inwi.win",
+          "name": "WIN by inwi",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00E696",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable App Rating Prompt",
       "description": "Removes the Play In-App Review (\"rate this app\") prompt launched from MainActivity.onCreate, so the review dialog is never requested.",
       "default": false,
@@ -744,6 +772,34 @@
             },
             {
               "version": "6.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Google Telemetry",
+      "description": "Blocks Firebase / Google Analytics events, Crashlytics, Performance Monitoring, Sessions and FCM delivery metrics, and removes the Advertising ID and AdServices attribution permissions. Push notifications and Remote Config keep working.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ma.inwi.win",
+          "name": "WIN by inwi",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00E696",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.2.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1091,6 +1147,58 @@
       "options": []
     },
     {
+      "name": "Hide Promotions",
+      "description": "Hides the Wheel of Fortune (banner and pop-up), the stories row on Home and the What's New pop-up.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ma.inwi.win",
+          "name": "WIN by inwi",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00E696",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Rate App Popup",
+      "description": "Stops the \"Do you like the win app?\" rating pop-up from showing.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ma.inwi.win",
+          "name": "WIN by inwi",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00E696",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Remove Ads Button",
       "description": "Removes the \"Remove Ads\" entry from the main overflow menu and the \"Remove Ads\" / \"Donate\" button from the About screen.",
       "default": false,
@@ -1309,6 +1417,34 @@
           "targets": [
             {
               "version": "20.20.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mben Patches Settings",
+      "description": "Adds a \"Mben patches\" section to Settings with switches for a pure black (AMOLED) theme and for using the system font instead of the app's fonts. Open it from the \"Mben patches\" card at the bottom of the Menu tab or by long-pressing the app icon.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ma.inwi.win",
+          "name": "WIN by inwi",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00E696",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.2.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2100,6 +2236,34 @@
       "options": []
     },
     {
+      "name": "Remove Social Login",
+      "description": "Removes Facebook and Google sign-in: hides their buttons on the login, register and profile screens and strips the Facebook SDK and Google Sign-In components. Email login keeps working.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ma.inwi.win",
+          "name": "WIN by inwi",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00E696",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove Tell us about yourself",
       "description": "Never shows the \"Tell us about yourself\" screen (gender, social media fan, student, gamer, …) that asks for demographic information.",
       "default": true,
@@ -2256,6 +2420,32 @@
           "targets": [
             {
               "version": "491.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip Update & Maintenance Screens",
+      "description": "Stops the app from locking you out behind the forced update screen or the maintenance screen that WIN turns on remotely.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ma.inwi.win",
+          "name": "WIN by inwi",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00E696",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.2.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

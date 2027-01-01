@@ -46,6 +46,17 @@ public final class ChatEntry {
         if (context instanceof Activity) context.startActivity(new Intent(context, ChatRoomsActivity.class));
     }
 
+    /** Builds the notification route without using Sync's no-history launcher activity as a parent. */
+    public static Intent[] notificationStack(Context context, Intent screen, boolean switchedAccount) {
+        Intent home = new Intent().setClassName(context,
+                "com.laurencedawson.reddit_sync.ui.activities.MainActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | (switchedAccount ? Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        : Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        if (ChatRoomsActivity.class.getName().equals(screen.getComponent().getClassName()))
+            return new Intent[]{home, screen};
+        return new Intent[]{home, new Intent(context, ChatRoomsActivity.class), screen};
+    }
+
     /** Sets a chip's icon the way Sync sets its section chip's. Filled in by the patch. */
     public static void chipIcon(View chip, int icon) {
         throw new UnsupportedOperationException();

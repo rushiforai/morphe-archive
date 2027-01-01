@@ -583,6 +583,13 @@ final class SettingsRows {
         }
     }
 
+    static boolean allOn(BooleanSetting... parents) {
+        for (BooleanSetting parent : parents) {
+            if (!parent.savedValue()) return false;
+        }
+        return true;
+    }
+
     /** The first of [parents] that's off, which a greyed-out row names; the last when all are on. */
     static BooleanSetting firstOff(BooleanSetting... parents) {
         for (BooleanSetting parent : parents) {
@@ -621,14 +628,18 @@ final class SettingsRows {
 
         private void showSummary() {
             if (needs == null) return;
-            String note = L10n.f("Turn on %1$s to use this.", L10n.isolate(SwitchLabels.title(firstOff(needs))));
-            setSummary(isEnabled() ? plain : plain + " " + note);
+            // Greyed out with every switch it needs on, a locked break's doing, it names none.
+            if (isEnabled() || allOn(needs)) {
+                setSummary(plain);
+                return;
+            }
+            setSummary(plain + " " + L10n.f("Turn on %1$s to use this.", L10n.isolate(SwitchLabels.title(firstOff(needs)))));
         }
 
         @Nullable
         @Override
         public BooleanSetting waitsOn() {
-            return isEnabled() || needs == null ? null : firstOff(needs);
+            return isEnabled() || needs == null || allOn(needs) ? null : firstOff(needs);
         }
 
         /** Its own description, without the line a greyed-out row adds to it for search. */

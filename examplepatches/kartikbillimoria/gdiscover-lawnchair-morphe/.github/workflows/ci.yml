@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Verify preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
+
+      - name: Build .mpp patch bundle and verify API 26 + patch list
+        run: ./gradlew --no-daemon :patches:buildAndroid :patches:generatePatchesList
+
+      - name: Verify bundle with morphe-desktop CLI
+        run: |
+          MORPHE_CLI_VERSION="2.9.0"
+          CLI_JAR="$RUNNER_TEMP/morphe-desktop-${MORPHE_CLI_VERSION}-all.jar"
+          curl -fsSL -o "$CLI_JAR" \
+            "https://github.com/MorpheApp/morphe-cli/releases/download/v${MORPHE_CLI_VERSION}/morphe-desktop-${MORPHE_CLI_VERSION}-all.jar"
+          java -jar "$CLI_JAR" list-patches \
+            --patches patches/build/libs/gdiscover-lawnchair-morphe-*.mpp \
+            --with-options --with-packages
+
+      - name: Upload patches-list.json artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: patches-list
+          path: patches-list.json

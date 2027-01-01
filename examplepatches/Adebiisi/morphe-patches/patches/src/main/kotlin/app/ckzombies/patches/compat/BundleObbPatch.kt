@@ -68,7 +68,7 @@ internal object MovieGpkSetDataSourceFingerprint : Fingerprint(
  *
  * Patching an APK that has no OBB leaves the copy out. The bytecode hooks still run; they
  * no-op when the asset is missing. [obbMessagePatch] is then the leftover folder message,
- * not the path a Morphe 2.4 bundle patch takes.
+ * not the path a Morphe bundle patch takes.
  */
 internal val bundleObbPatch = patch {
     extendWith("extensions/extension.mpe")

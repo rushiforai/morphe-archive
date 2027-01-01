@@ -42,7 +42,7 @@ internal object PatchId {
     const val BYPASS_CONVERSATION_PROTECTION = "bypass-conversation-protection"
     const val CALL_RECORDING = "call-recording"
     const val CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES = "chat-heads-instead-of-android-bubbles"
-    const val CHAT_REACTION_PICKER = "chat-reaction-picker"
+    const val CUSTOM_REACTIONS = "custom-reactions"
     const val CLONE_PACKAGE = "clone-package"
     const val CUSTOM_ACCENT_COLOR = "custom-accent-color"
     const val CUSTOM_AUTO_REPLIES = "custom-auto-replies"
@@ -76,6 +76,7 @@ internal object PatchId {
     const val LIQUID_GLASS_NAVIGATION_BAR = "liquid-glass-navigation-bar"
     const val MARK_AS_READ_FROM_NOTIFICATIONS = "mark-as-read-from-notifications"
     const val MESSAGE_INPUT_LINES = "message-input-lines"
+    const val COLLAPSE_COMPOSER_BUTTONS = "collapse-composer-buttons"
     const val MODERN_UI = "modern-ui"
     const val MUTE_ALL_NOTIFICATIONS = "mute-all-notifications"
     const val NATIVE_SIGNATURE_FIX = "native-signature-fix"
@@ -108,6 +109,7 @@ internal object PatchId {
     const val TRANSLATE_MESSAGES_WITH_GOOGLE = "translate-messages-with-google"
     const val SCHEDULE_MESSAGES = "schedule-messages"
     const val INSTALL_APK_FILES_FROM_CHATS = "install-apk-files-from-chats"
+    const val SHOW_CALLS_IN_LIVE_UPDATES = "show-calls-in-live-updates"
 }
 
 private class BugLogRegistry {

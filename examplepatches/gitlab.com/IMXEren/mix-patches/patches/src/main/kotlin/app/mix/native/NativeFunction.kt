@@ -79,6 +79,36 @@ class NativeFunction(
         refs
     }
 
+    fun referencedStrings(decoder: (ByteArray) -> String?): List<String> {
+        val refs = mutableListOf<String>()
+        val pages = HashMap<Int, Long>()
+        fun record(va: Long) {
+            val bytes = library.readStringBytes(va) ?: return
+            decoder(bytes)?.let(refs::add)
+        }
+        for (instruction in instructions) {
+            when (instruction.mnemonic) {
+                "adr" -> {
+                    instruction.branchTarget?.let(::record)
+                    pages.remove(instruction.rd)
+                }
+                "adrp" -> instruction.branchTarget?.let { pages[instruction.rd] = it }
+                "add" -> {
+                    val page = pages[instruction.rn]
+                    val offset = instruction.immediateOffset
+                    if (page != null && offset != null) record(page + offset)
+                    pages.remove(instruction.rd)
+                }
+                "bl", "blr" -> {
+                    (0..18).forEach(pages::remove)
+                    pages.remove(30)
+                }
+                else -> writtenRegisters(instruction).forEach(pages::remove)
+            }
+        }
+        return refs
+    }
+
     /**
      * All 32/64-bit constants materialized by movz/movk chains in this function.
      * Tracks each destination register across the whole body.
@@ -132,9 +162,10 @@ class NativeFunction(
     }
 
     private fun writtenRegisters(instruction: NativeInstruction): IntArray = when (instruction.mnemonic) {
-        "adr", "adrp", "add", "sub", "mov", "ldr" -> intArrayOf(instruction.rd)
+        "adr", "adrp", "add", "sub", "mov", "movz", "movk", "movn", "udiv" -> intArrayOf(instruction.rd)
+        "ldr", "ldar", "ldarb", "cas" -> intArrayOf(instruction.rt)
         "ldp" -> intArrayOf(instruction.rt, instruction.rt2)
-        "bl", "blr" -> IntArray(19) { it }
+        "bl", "blr" -> IntArray(20) { if (it == 19) 30 else it }
         else -> IntArray(0)
     }
 

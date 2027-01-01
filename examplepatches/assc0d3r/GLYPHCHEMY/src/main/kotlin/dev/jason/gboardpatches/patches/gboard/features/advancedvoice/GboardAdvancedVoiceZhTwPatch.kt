@@ -3,148 +3,91 @@ package dev.jason.gboardpatches.patches.gboard.features.advancedvoice
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
+import dev.jason.gboardpatches.patches.gboard.shared.GboardFieldTarget
 import dev.jason.gboardpatches.patches.gboard.shared.addHelperMethodIfMissing
+import dev.jason.gboardpatches.patches.gboard.shared.addInstructionsBeforeReturnOnAllPaths
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
-import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardVersionBindings
-import dev.jason.gboardpatches.patches.gboard.shared.isOpcode
 import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
+import dev.jason.gboardpatches.patches.gboard.shared.isOpcode
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
-// 18.8.1 renamed the whole Advanced Voice chain again. Every target below comes from the generated
-// bindings instead of being repeated as a literal, so a future release only needs a binding
-// update. The bindings now carry the 18.8.1 classes, which were reached by shape: ProposeRetarget
-// only offers same-name candidates and every one of these classes was renamed. Old -> 18.6.3:
-//   readiness holder          Lssi;->a()Z              -> Lsmi;->a()Z   (flag field Lsmi;->b:Lwbb;)
-//   eligibility constructor   Lssx;(...,Set)           -> Lsmz;(...,Set)
-//   formatter constructor     Lsmo;(Locale,Letg;,...)  -> Lsgm;(Locale,Leqn;,...)
-//   model download            Lsjt;(Context,...)       -> Lsdx;(Context,Lsdy;,Lsdr;,Lacdy;)
-//   download journal          Lacbw;->ak(Laclu;ILachc;I) -> Labue;->bJ(Lacdy;ILabzl;I)
-//   zh-TW callback            Lsjs;(Lsjt;,Locale,...)  -> Lsdw;(Lsdx;,Locale,Labxm;)
-//   settings/config gate      Letg;->c:Leta; / Leta;->H -> Leqn;->c:Leqh; / Leqh;->H
-private const val VOICE_CALLBACK_INTERFACE = "Lbeld;"
-
-private const val NATIVE_READINESS_HELPER = "morpheNativeSplitReady"
-private const val MDD_REQUEST_HELPER = "morpheRequestZhTwMdd"
-private const val ZH_TW_FORMATTER_HELPER = "morpheZhTwFormatter"
-
 internal val gboardAdvancedVoiceZhTwPatch = bytecodePatch(
-    description = "18.6.3精確的繁中標點、MDD與真實native payload檢查。",
+    description = "精確的繁中標點、MDD與真實native payload檢查。",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)
     execute {
-        if (GboardVersionBindings.voiceNativeReadiness.resolveOrNull(this) == null) return@execute
-        // Resolve everything up front: a renamed class fails here with the binding name in the
-        // message instead of producing an injected call that only breaks at runtime.
-        val readiness = GboardVersionBindings.voiceNativeReadiness.resolve(this)
-        GboardVersionBindings.voiceFlagHolderField.resolve(this)
-        GboardVersionBindings.voiceFlagGetter.resolve(this)
-        val eligibility = GboardVersionBindings.voiceEligibilityConstructor.resolve(this)
-        val mdd = GboardVersionBindings.voiceMddConstructor.resolve(this)
-        GboardVersionBindings.voiceMddManagerField.resolve(this)
-        GboardVersionBindings.voiceMddRequest.resolve(this)
-        GboardVersionBindings.voiceZhTwCallbackConstructor.resolve(this)
-        val formatter = GboardVersionBindings.voiceFormatterConstructor.resolve(this)
-        GboardVersionBindings.voiceConfigField.resolve(this)
-        GboardVersionBindings.voiceConfigSingleton.resolve(this)
-        GboardVersionBindings.voiceConfigGate.resolve(this)
-        check(VOICE_CALLBACK_INTERFACE in mutableClass(
-            GboardVersionBindings.voiceZhTwCallbackConstructor.ownerDescriptor
-        ).interfaces) {
-            "Zh-TW callback no longer implements $VOICE_CALLBACK_INTERFACE"
+        val readiness = GboardMethodTarget("Lsye;", "a", emptyList(), "Z").resolve(this)
+        val eligibility = GboardMethodTarget("Lsyv;", "<init>", listOf(
+            "Landroid/content/Context;", "Llhc;", "Lvet;", "Labso;", "Lucg;", "Lucg;", "Ltip;",
+            "Lucg;", "Labso;", "Labso;", "Llhc;", "Labso;", "Labso;", "Lvki;", "Ltfc;", "Ltjc;",
+            "Labso;", "Labso;", "Lszj;", "Lsyi;", "Labso;", "Ladci;", "Ljava/util/Set;"), "V").resolve(this)
+        val mdd = GboardMethodTarget("Lspq;", "<init>",
+            listOf("Landroid/content/Context;", "Lspr;", "Lspl;", "Ladci;"), "V").resolve(this)
+        val formatter = GboardMethodTarget("Lssm;", "<init>", listOf("Ljava/util/Locale;", "Letd;",
+            "Ltev;", "I", "Z", "Lssp;", "Ltkn;", "Lvki;", "Ljava/util/concurrent/Executor;"), "V").resolve(this)
+        val voiceSoundPlay = GboardMethodTarget("Lsmz;", "c", listOf("I"), "V").resolve(this)
+        listOf(GboardFieldTarget("Lsye;", "b", "Lwsj;"), GboardFieldTarget("Lspq;", "d", "Ladci;"),
+            GboardFieldTarget("Letd;", "c", "Lesx;"), GboardFieldTarget("Lesx;", "a", "Lesx;"),
+            GboardFieldTarget("Lesx;", "H", "Z")).forEach { it.resolve(this) }
+        listOf(GboardMethodTarget("Lwsj;", "get", emptyList(), "Ljava/lang/Object;"),
+            GboardMethodTarget("Lspp;", "<init>", listOf("Lspq;", "Ljava/util/Locale;", "Lacvx;"), "V"),
+            GboardMethodTarget("Lacyz;", "t", listOf("Ladci;", "I", "Lacxw;", "I"), "Lycb;")
+        ).forEach { it.resolve(this) }
+        check("Lacxw;" in mutableClass("Lspp;").interfaces)
+        mutableClass("Lsye;").addHelperMethodIfMissing("morpheNativeSplitReady", listOf("Z"), "Z", 0x1a, 3,
+            advancedVoiceNativeBody())
+        mutableClass("Lspq;").addHelperMethodIfMissing("morpheRequestZhTwMdd", emptyList(), "V", 0x12, 6,
+            advancedVoiceMddBody())
+        mutableClass("Lssm;").addHelperMethodIfMissing("morpheZhTwFormatter", listOf("Ljava/util/Locale;", "Letd;", "Z"),
+            "Z", 0x1a, 5, advancedVoiceFormatterBody())
+        val normalReadinessReturns = readiness.implementation!!.instructions.indices.filter {
+            readiness.implementation!!.instructions[it].isOpcode("RETURN")
         }
-
-        val readinessOwner = GboardVersionBindings.voiceNativeReadiness.ownerDescriptor
-        mutableClass(readinessOwner).addHelperMethodIfMissing(
-            name = NATIVE_READINESS_HELPER,
-            parameterTypes = listOf("Z"),
-            returnType = "Z",
-            accessFlags = 0x1a,
-            registerCount = 3,
-            body = advancedVoiceZhTwNativeBody(),
-        )
-        val readinessReturns = readiness.implementation!!.instructions.indices.filter { index ->
-            readiness.implementation!!.instructions[index].isOpcode("RETURN")
+        check(normalReadinessReturns.size == 1)
+        normalReadinessReturns.asReversed().forEach { i ->
+            val r = (readiness.implementation!!.instructions[i] as OneRegisterInstruction).registerA
+            // The true branch jumps to the merged return; route it through the helper too.
+            readiness.addInstructionsBeforeReturnOnAllPaths(i, """
+                invoke-static {v$r}, Lsye;->morpheNativeSplitReady(Z)Z
+                move-result v$r
+            """.trimIndent())
         }
-        check(readinessReturns.isNotEmpty()) { "Gboard native readiness has no return" }
-        readinessReturns.asReversed().forEach { index ->
-            val register = (readiness.implementation!!.instructions[index] as OneRegisterInstruction)
-                .registerA
-            readiness.addInstructions(
-                index,
-                """
-                invoke-static {v$register}, $readinessOwner->$NATIVE_READINESS_HELPER(Z)Z
-                move-result v$register
-                """.trimIndent(),
-            )
-        }
-
-        val mddOwner = GboardVersionBindings.voiceMddConstructor.ownerDescriptor
-        mutableClass(mddOwner).addHelperMethodIfMissing(
-            name = MDD_REQUEST_HELPER,
-            parameterTypes = emptyList(),
-            returnType = "V",
-            accessFlags = 0x12,
-            registerCount = 6,
-            body = advancedVoiceZhTwMddBody(),
-        )
-        val mddReturns = mdd.implementation!!.instructions.indices.filter { index ->
-            mdd.implementation!!.instructions[index].isOpcode("RETURN_VOID")
-        }
-        check(mddReturns.isNotEmpty()) { "Gboard model download constructor has no return" }
-        mddReturns.asReversed().forEach { index ->
-            mdd.addInstructions(index, "invoke-direct {p0}, $mddOwner->$MDD_REQUEST_HELPER()V")
-        }
-        mdd.addInstructions(
-            0,
-            RuntimeCallEmitter.invoke(
-                RuntimeCallId.ADVANCED_VOICE_RUNTIME_SEED_APPLICATION_CONTEXT,
-                "p1 .. p1",
-            ),
-        )
-
-        val formatterOwner = GboardVersionBindings.voiceFormatterConstructor.ownerDescriptor
-        mutableClass(formatterOwner).addHelperMethodIfMissing(
-            name = ZH_TW_FORMATTER_HELPER,
-            parameterTypes = listOf(
-                "Ljava/util/Locale;",
-                GboardVersionBindings.voiceConfigField.ownerDescriptor,
-                "Z",
-            ),
-            returnType = "Z",
-            accessFlags = 0x1a,
-            registerCount = 5,
-            body = advancedVoiceZhTwFormatterBody(),
-        )
-        formatter.addInstructions(
-            0,
-            """
-            invoke-static {p1, p2, p5}, $formatterOwner->$ZH_TW_FORMATTER_HELPER(Ljava/util/Locale;${GboardVersionBindings.voiceConfigField.ownerDescriptor}Z)Z
-            move-result p5
-            """.trimIndent(),
-        )
-
-        eligibility.addInstructions(
-            0,
-            """
+        eligibility.addInstructions(0, """
             ${RuntimeCallEmitter.invoke(RuntimeCallId.ADVANCED_VOICE_RUNTIME_SEED_APPLICATION_CONTEXT, "p1 .. p1")}
             ${RuntimeCallEmitter.invoke(RuntimeCallId.ADVANCED_VOICE_RUNTIME_INCLUDE_EXACT_ZH_TW_SUPPORTED_LOCALE, "p23 .. p23")}
             move-result-object p23
             check-cast p23, Ljava/util/Set;
-            """.trimIndent(),
-        )
+        """)
+        val mddReturns = mdd.implementation!!.instructions.indices.filter {
+            mdd.implementation!!.instructions[it].isOpcode("RETURN_VOID")
+        }
+        mddReturns.asReversed().forEach { mdd.addInstructions(it, "invoke-direct {p0}, Lspq;->morpheRequestZhTwMdd()V") }
+        mdd.addInstructions(0, RuntimeCallEmitter.invoke(RuntimeCallId.ADVANCED_VOICE_RUNTIME_SEED_APPLICATION_CONTEXT, "p1 .. p1"))
+        formatter.addInstructions(0, """
+            invoke-static {p1, p2, p5}, Lssm;->morpheZhTwFormatter(Ljava/util/Locale;Letd;Z)Z
+            move-result p5
+        """)
+        voiceSoundPlay.addInstructions(0, """
+            ${RuntimeCallEmitter.invoke(RuntimeCallId.ADVANCED_VOICE_RUNTIME_SHOULD_SUPPRESS_VOICE_BEEP, "")}
+            move-result v0
+            if-eqz v0, :gboard_voice_sound_continue
+            return-void
+            :gboard_voice_sound_continue
+        """)
     }
 }
 
-internal fun advancedVoiceZhTwNativeBody(): String = """
+internal fun advancedVoiceNativeBody() = """
     :start
     ${RuntimeCallEmitter.invoke(RuntimeCallId.ADVANCED_VOICE_RUNTIME_SHOULD_CHECK_NATIVE, "p0")}
     move-result v0
     if-eqz v0, :done
-    sget-object v0, ${GboardVersionBindings.voiceFlagHolderField.reference}
-    invoke-interface {v0}, ${GboardVersionBindings.voiceFlagGetter.reference}
+    sget-object v0, Lsye;->b:Lwsj;
+    invoke-interface {v0}, Lwsj;->get()Ljava/lang/Object;
     move-result-object v0
     check-cast v0, Ljava/lang/Boolean;
     invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
@@ -160,21 +103,21 @@ internal fun advancedVoiceZhTwNativeBody(): String = """
     return p0
 """.trimIndent()
 
-internal fun advancedVoiceZhTwMddBody(): String = """
+internal fun advancedVoiceMddBody() = """
     ${RuntimeCallEmitter.invoke(RuntimeCallId.ADVANCED_VOICE_RUNTIME_CLAIM_MDD, "")}
     move-result v0
     if-eqz v0, :done
     :start
-    iget-object v0, p0, ${GboardVersionBindings.voiceMddManagerField.reference}
+    iget-object v0, p0, Lspq;->d:Ladci;
     if-eqz v0, :reset
     const-string v1, "zh-TW"
     invoke-static {v1}, Ljava/util/Locale;->forLanguageTag(Ljava/lang/String;)Ljava/util/Locale;
     move-result-object v1
-    new-instance v2, ${GboardVersionBindings.voiceZhTwCallbackConstructor.ownerDescriptor}
+    new-instance v2, Lspp;
     const/4 v3, 0x0
-    invoke-direct {v2, p0, v1, v3}, ${GboardVersionBindings.voiceZhTwCallbackConstructor.reference}
+    invoke-direct {v2, p0, v1, v3}, Lspp;-><init>(Lspq;Ljava/util/Locale;Lacvx;)V
     const/4 v4, 0x3
-    invoke-static {v0, v3, v2, v4}, ${GboardVersionBindings.voiceMddRequest.reference}
+    invoke-static {v0, v3, v2, v4}, Lacyz;->t(Ladci;ILacxw;I)Lycb;
     move-result-object v0
     if-eqz v0, :reset
     :done
@@ -188,14 +131,14 @@ internal fun advancedVoiceZhTwMddBody(): String = """
     return-void
 """.trimIndent()
 
-internal fun advancedVoiceZhTwFormatterBody(): String = """
+internal fun advancedVoiceFormatterBody() = """
     if-eqz p1, :stock
-    iget-object v0, p1, ${GboardVersionBindings.voiceConfigField.reference}
+    iget-object v0, p1, Letd;->c:Lesx;
     if-nez v0, :config
-    sget-object v0, ${GboardVersionBindings.voiceConfigSingleton.reference}
+    sget-object v0, Lesx;->a:Lesx;
     :config
     if-eqz v0, :stock
-    iget-boolean v0, v0, ${GboardVersionBindings.voiceConfigGate.reference}
+    iget-boolean v0, v0, Lesx;->H:Z
     ${RuntimeCallEmitter.invoke(RuntimeCallId.ADVANCED_VOICE_RUNTIME_FORMATTER_GATE, "p0, v0, p2")}
     move-result p2
     :stock

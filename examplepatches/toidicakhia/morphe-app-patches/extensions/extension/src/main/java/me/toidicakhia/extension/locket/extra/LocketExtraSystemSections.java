@@ -526,16 +526,20 @@ final class LocketExtraSystemSections {
                 "home screen widget like react yellow heart", enabled -> LocketWidgetTap.refresh(host));
 
         if (LocketSettings.CUSTOM_WIDGET.isApplied()) {
-            self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_EXACT_TIMESTAMP, "ic_clock", false,
-                    LocketStrings.t("locket.widget_exact_timestamp"), ToggleMode.LIVE,
-                    LocketExtraDialog.FilterCategory.SYSTEM, "home screen widget relative exact timestamp date time",
-                    enabled -> self.fmt.notifyWidgetChanged(host));
             self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_HIDE_CAPTIONS, "ic_text", false, LocketStrings.t("locket.widget_hide_captions"),
                     ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
                     "home screen widget text overlay", enabled -> self.fmt.notifyWidgetChanged(host));
             self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_HIDE_SENDER_AVATAR, "ic_eye_slash", false,
                     LocketStrings.t("locket.widget_hide_sender_avatar"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
                     "home screen widget profile picture", enabled -> self.fmt.notifyWidgetChanged(host));
+            self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_HIDE_TIMESTAMP, "ic_clock", false,
+                    LocketStrings.t("locket.widget_hide_timestamp"), ToggleMode.LIVE,
+                    LocketExtraDialog.FilterCategory.SYSTEM, "home screen widget hide timestamp date time age",
+                    enabled -> self.fmt.notifyWidgetChanged(host));
+            self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_EXACT_TIMESTAMP, "ic_clock", false,
+                    LocketStrings.t("locket.widget_exact_timestamp"), ToggleMode.LIVE,
+                    LocketExtraDialog.FilterCategory.SYSTEM, "home screen widget relative exact timestamp date time",
+                    enabled -> self.fmt.notifyWidgetChanged(host));
             self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_HIDE_BADGES, "ic_sparkle", false,
                     LocketStrings.t("locket.widget_hide_badges_streak"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
                     "home screen widget badge", enabled -> self.fmt.notifyWidgetChanged(host));

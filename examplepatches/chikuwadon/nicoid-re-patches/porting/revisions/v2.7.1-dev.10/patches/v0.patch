@@ -1,0 +1,13 @@
+--- a/v0.smali
++++ b/v0.smali
+@@ -982,6 +982,10 @@
+ 
+     invoke-virtual {v0, v1}, Landroid/widget/ImageButton;->setImageResource(I)V
+ 
++    const/16 v1, 0x6
++
++    invoke-static {v0, v1}, Le/e/a/ControlChrome270;->bindImage(Landroid/widget/ImageView;I)Z
++
+     new-instance v1, Le/e/a/v0$j;
+ 
+     invoke-direct {v1, v6, p0, v11, v10}, Le/e/a/v0$j;-><init>(Landroid/content/SharedPreferences;Landroid/content/Context;Landroid/widget/EditText;Landroid/content/SharedPreferences$Editor;)V

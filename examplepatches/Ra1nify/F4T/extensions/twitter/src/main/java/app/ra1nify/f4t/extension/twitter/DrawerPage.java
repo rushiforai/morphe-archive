@@ -22,27 +22,17 @@ import java.util.List;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 
-/**
- * Full-screen drawer page (Harpy tab 0): grouped account, create/library, social/safety,
- * settings and about destinations driven by typed routes. Cards stagger in on show.
- */
+/** Drawer page with grouped navigation destinations. */
 final class DrawerPage implements HarpyPage {
 
     enum Destination {
         PROFILE,
-        FOLLOWING,
-        FOLLOWERS,
-        COMPOSE,
-        DRAFTS,
-        ARTICLES,
-        LISTS,
+        MUTUALS,
         BOOKMARKS,
-        OFFLINE_CENTER,
-        FOLLOW_REQUESTS,
-        MUTE_BLOCK,
-        PRIVACY_CENTER,
-        SETTINGS,
-        ABOUT
+        LISTS,
+        ARTICLES,
+        DRAFTS,
+        SETTINGS
     }
 
     interface Host {
@@ -72,8 +62,10 @@ final class DrawerPage implements HarpyPage {
     private TextView avatarView;
     private TextView userNameView;
     private TextView userSubView;
-    private TextView followingView;
-    private TextView followersView;
+    private LinearLayout mutualsCard;
+    private ImageView mutualsIconView;
+    private TextView mutualsTitleView;
+    private TextView mutualsSubView;
     private final List<LinearLayout> navCards = new ArrayList<>();
     private final List<android.widget.ImageView> navIcons = new ArrayList<>();
     private final List<TextView> navLabels = new ArrayList<>();
@@ -118,39 +110,22 @@ final class DrawerPage implements HarpyPage {
 
         addSectionHeader(HarpyI18n.t("drawer.section_account", "account"));
         column.addView(buildUserCard(), topMarginParams(12));
-        column.addView(buildConnectionsRow(), topMarginParams(12));
+        column.addView(buildMutualsCard(), topMarginParams(12));
 
-        addSectionHeader(HarpyI18n.t("drawer.section_create", "create & library"));
-        addNavRow(HarpyIcons.Icon.FEATHER,
-                HarpyI18n.t("drawer.compose", "compose"), Destination.COMPOSE);
+        addSectionHeader(HarpyI18n.t("drawer.section_library", "library"));
+        addNavRow(HarpyIcons.Icon.BOOKMARK,
+                HarpyI18n.t("drawer.bookmarks", "bookmarks & likes"), Destination.BOOKMARKS);
+        addNavRow(HarpyIcons.Icon.LIST_BULLET,
+                HarpyI18n.t("drawer.lists", "lists"), Destination.LISTS);
+        addNavRow(HarpyIcons.Icon.TEXTFORMAT,
+                HarpyI18n.t("drawer.articles", "articles"), Destination.ARTICLES);
         addNavRow(HarpyIcons.Icon.EDIT,
                 HarpyI18n.t("drawer.drafts_scheduled", "Drafts & scheduled"),
                 Destination.DRAFTS);
-        addNavRow(HarpyIcons.Icon.TEXTFORMAT,
-                HarpyI18n.t("drawer.articles", "articles"), Destination.ARTICLES);
-        addNavRow(HarpyIcons.Icon.LIST_BULLET,
-                HarpyI18n.t("drawer.lists", "lists"), Destination.LISTS);
-        addNavRow(HarpyIcons.Icon.BOOKMARK,
-                HarpyI18n.t("drawer.bookmarks", "bookmarks & likes"), Destination.BOOKMARKS);
-        addNavRow(HarpyIcons.Icon.DOWNLOAD,
-                HarpyI18n.t("offline.title", "offline center"), Destination.OFFLINE_CENTER);
-
-        addSectionHeader(HarpyI18n.t("drawer.section_social", "social & safety"));
-        addNavRow(HarpyIcons.Icon.PERSON,
-                HarpyI18n.t("drawer.follow_requests", "Follow requests"),
-                Destination.FOLLOW_REQUESTS);
-        addNavRow(HarpyIcons.Icon.SHIELD,
-                HarpyI18n.t("settings.mute_block", "blocked, muted & keywords"),
-                Destination.MUTE_BLOCK);
-        addNavRow(HarpyIcons.Icon.LOCK,
-                HarpyI18n.t("drawer.privacy_safety", "privacy & safety"),
-                Destination.PRIVACY_CENTER);
 
         addSectionHeader(HarpyI18n.t("drawer.section_settings", "settings"));
         addNavRow(HarpyIcons.Icon.SETTINGS,
                 HarpyI18n.t("drawer.settings", "settings"), Destination.SETTINGS);
-        addNavRow(HarpyIcons.Icon.INFO,
-                HarpyI18n.t("drawer.about", "about"), Destination.ABOUT);
         column.addView(spacer(16));
 
         HarpyAccount.addCurrentUserListener(currentUserListener);
@@ -294,15 +269,17 @@ final class DrawerPage implements HarpyPage {
             if (avatarView != null) avatarView.setVisibility(View.VISIBLE);
         }
 
-        if (followingView != null) {
+        if (mutualsSubView != null) {
+            long fg = user != null ? user.followingCount : -1;
+            long fr = user != null ? user.followersCount : -1;
             String followingLabel = HarpyI18n.t("drawer.following", "following");
-            followingView.setText(formatConnectionLabel(
-                    followingLabel, user != null ? user.followingCount : -1));
-        }
-        if (followersView != null) {
             String followersLabel = HarpyI18n.t("drawer.followers", "followers");
-            followersView.setText(formatConnectionLabel(
-                    followersLabel, user != null ? user.followersCount : -1));
+            if (fg >= 0 && fr >= 0) {
+                mutualsSubView.setText(HarpyI18n.tf("drawer.mutuals_counts",
+                        "following %s · followers %s", compactCount(fg), compactCount(fr)));
+            } else {
+                mutualsSubView.setText(followingLabel + " · " + followersLabel);
+            }
         }
     }
 
@@ -370,37 +347,48 @@ final class DrawerPage implements HarpyPage {
         return String.format(java.util.Locale.US, "%.1fM", count / 1000000.0);
     }
 
-    private View buildConnectionsRow() {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        followingView = connectionCard(
-                HarpyI18n.t("drawer.following", "following"), Destination.FOLLOWING);
-        row.addView(followingView, new LinearLayout.LayoutParams(0, -2, 1f));
-        followersView = connectionCard(
-                HarpyI18n.t("drawer.followers", "followers"), Destination.FOLLOWERS);
-        LinearLayout.LayoutParams right =
-                new LinearLayout.LayoutParams(0, -2, 1f);
-        right.leftMargin = dp(16);
-        row.addView(followersView, right);
-        return row;
-    }
-
-    private TextView connectionCard(String label, final Destination destination) {
-        TextView view = new TextView(activity);
-        view.setText(label);
-        view.setTextSize(16);
-        view.setTypeface(Fonts.comfortaa(activity, false));
-        view.setTextColor(theme.text);
-        view.setGravity(Gravity.CENTER);
-        view.setPadding(dp(16), dp(16), dp(16), dp(16));
-        view.setBackground(HarpyButtons.cardRipple(activity, theme));
-        view.setOnClickListener(new View.OnClickListener() {
+    private View buildMutualsCard() {
+        mutualsCard = new LinearLayout(activity);
+        mutualsCard.setOrientation(LinearLayout.HORIZONTAL);
+        mutualsCard.setGravity(Gravity.CENTER_VERTICAL);
+        mutualsCard.setPadding(dp(16), dp(14), dp(16), dp(14));
+        mutualsCard.setBackground(HarpyButtons.cardRipple(activity, theme));
+        mutualsCard.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                host.navigate(destination);
+                host.navigate(Destination.MUTUALS);
             }
         });
-        return view;
+
+        mutualsIconView = HarpyIcons.create(activity, HarpyIcons.Icon.PERSON_2,
+                dp(20), theme.primary);
+        mutualsCard.addView(mutualsIconView, new LinearLayout.LayoutParams(dp(20), dp(20)));
+
+        LinearLayout texts = new LinearLayout(activity);
+        texts.setOrientation(LinearLayout.VERTICAL);
+
+        mutualsTitleView = new TextView(activity);
+        mutualsTitleView.setText(HarpyI18n.t("drawer.mutuals", "mutuals & connections"));
+        mutualsTitleView.setTextSize(15.5f);
+        mutualsTitleView.setTypeface(Fonts.comfortaa(activity, false));
+        mutualsTitleView.setTextColor(theme.text);
+        texts.addView(mutualsTitleView);
+
+        mutualsSubView = new TextView(activity);
+        mutualsSubView.setText(HarpyI18n.t("drawer.following", "following")
+                + " · " + HarpyI18n.t("drawer.followers", "followers"));
+        mutualsSubView.setTextSize(12.5f);
+        mutualsSubView.setTypeface(Fonts.openSans(activity, false));
+        mutualsSubView.setTextColor(theme.subtext);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
+        subLp.topMargin = dp(2);
+        texts.addView(mutualsSubView, subLp);
+
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = dp(14);
+        mutualsCard.addView(texts, tp);
+        HarpyA11y.button(mutualsCard, HarpyI18n.t("drawer.mutuals", "mutuals & connections"));
+        return mutualsCard;
     }
 
     private void addNavRow(HarpyIcons.Icon iconKind, String label,
@@ -535,16 +523,12 @@ final class DrawerPage implements HarpyPage {
         if (avatarView != null) avatarView.setTextColor(theme.onPrimary);
         if (userNameView != null) userNameView.setTextColor(theme.text);
         if (userSubView != null) userSubView.setTextColor(theme.subtext);
-        if (theme.card != 0) {
-            if (followingView != null) {
-                followingView.setBackground(HarpyButtons.cardRipple(activity, theme));
-            }
-            if (followersView != null) {
-                followersView.setBackground(HarpyButtons.cardRipple(activity, theme));
-            }
+        if (theme.card != 0 && mutualsCard != null) {
+            mutualsCard.setBackground(HarpyButtons.cardRipple(activity, theme));
         }
-        if (followingView != null) followingView.setTextColor(theme.text);
-        if (followersView != null) followersView.setTextColor(theme.text);
+        if (mutualsIconView != null) HarpyIcons.setColor(mutualsIconView, theme.primary);
+        if (mutualsTitleView != null) mutualsTitleView.setTextColor(theme.text);
+        if (mutualsSubView != null) mutualsSubView.setTextColor(theme.subtext);
         for (LinearLayout card : navCards) {
             card.setBackground(HarpyButtons.cardRipple(activity, theme));
         }

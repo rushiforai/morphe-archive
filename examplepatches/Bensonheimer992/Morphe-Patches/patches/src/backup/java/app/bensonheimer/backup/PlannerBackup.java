@@ -182,6 +182,8 @@ public final class PlannerBackup {
             form.addView(field);
         }
 
+        String text() { return input.getText().toString(); }
+
         void error(String detail) {
             host.backupFieldError(box, detail);
             if (detail != null) input.requestFocus();
@@ -232,23 +234,174 @@ public final class PlannerBackup {
         return spinner;
     }
 
+    private final class Destination {
+        final Field server, user, password, folder, file;
+        final SyncSettings current;
+        WebDavPath original;
+
+        Destination(LinearLayout options, SyncSettings current) {
+            this.current = current;
+            server = new Field(options, "WebDAV root URL", InputType.TYPE_TEXT_VARIATION_URI,
+                    "https://cloud.example.org/remote.php/dav/files/anna/");
+            user = new Field(options, "Username", InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, null);
+            password = new Field(options, "App password", InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                    OFF.equals(current.role()) ? "Saved securely on this device" : "Leave blank to keep the saved password");
+            folder = new Field(options, "Folder", InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, "Use / for the WebDAV root");
+            folderRow(options, "Browse folders", v -> browse());
+            file = new Field(options, "File name", InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, null);
+
+            // Before v1.5 only the address and username were saved.
+            SharedPreferences legacy = activity.getSharedPreferences("planner-webdav", 0);
+            user.input.setText(legacy.getString("user", current.user()));
+            folder.input.setText("/");
+            file.input.setText(WebDavPath.DEFAULT_FILE);
+            if (!OFF.equals(current.role())) fill(current.path());
+            else {
+                String url = legacy.getString("url", "");
+                if (!url.isEmpty()) {
+                    try {
+                        fill(WebDavPath.saved(null, url));
+                    } catch (IllegalArgumentException ignored) {
+                        server.input.setText(url);
+                    }
+                }
+            }
+        }
+
+        private void fill(WebDavPath path) {
+            original = path;
+            server.input.setText(path.root);
+            folder.input.setText("/" + path.folder);
+            file.input.setText(path.name);
+        }
+
+        WebDavPath read() {
+            server.error(null);
+            user.error(null);
+            password.error(null);
+            folder.error(null);
+            file.error(null);
+            String address = server.text().trim();
+            try {
+                WebDavPath.root(address);
+                // Accept a complete .realm URL pasted from an existing device.
+                if (address.endsWith(".realm") && folder.text().matches("/*")
+                        && WebDavPath.DEFAULT_FILE.equals(file.text())) {
+                    fill(WebDavPath.saved(null, address));
+                    address = original.root;
+                }
+            } catch (IllegalArgumentException e) {
+                server.error("Enter an HTTPS WebDAV URL without credentials, query or fragment.");
+                return null;
+            }
+            String name = user.text().trim();
+            if (name.isEmpty() || name.contains(":")) {
+                user.error("Enter a username without a colon.");
+                return null;
+            }
+            if (password.text().isEmpty() && !current.canReuse(WebDavPath.root(address), name)) {
+                password.error("Enter the app password for this WebDAV root and username.");
+                return null;
+            }
+            try {
+                WebDavPath.validName(file.text());
+            } catch (IllegalArgumentException e) {
+                file.error("Enter a file name without slashes.");
+                return null;
+            }
+            try {
+                WebDavPath path = new WebDavPath(address, folder.text(), file.text());
+                // Keep the exact URL (including escape spelling) on an unchanged account.
+                if (original != null && original.root.equals(path.root) && original.folder.equals(path.folder)
+                        && original.name.equals(path.name)) return original;
+                return path;
+            } catch (IllegalArgumentException e) {
+                folder.error("Choose a folder or enter a path such as School/Planner.");
+                return null;
+            }
+        }
+
+        private void browse() {
+            WebDavPath path = read();
+            if (path == null) return;
+            String name = user.text().trim();
+            String secret = password.text();
+            LinearLayout rows = new LinearLayout(activity);
+            rows.setOrientation(LinearLayout.VERTICAL);
+            Dialog picker = host.backupSheet("WebDAV folder", null, rows, "Use folder");
+            show(picker);
+            class Browser {
+                void open(String relative) {
+                    WebDavPath location = new WebDavPath(path.root, relative, path.name);
+                    View choose = picker.findViewById(POSITIVE);
+                    choose.setEnabled(false);
+                    rows.removeAllViews();
+                    folderRow(rows, "/" + relative, null);
+                    TextView status = folderRow(rows, "Loading folders…", null);
+                    WebDavFolders request = new WebDavFolders(location, (folders, error) -> activity.runOnUiThread(() -> {
+                        if (!picker.isShowing() || !visible()) return;
+                        rows.removeView(status);
+                        if (!relative.isEmpty()) {
+                            int slash = relative.lastIndexOf('/');
+                            folderRow(rows, "Up one level", v -> open(slash < 0 ? "" : relative.substring(0, slash)));
+                        }
+                        if (folders == null) {
+                            folderRow(rows, error + " You can also enter the folder manually.", null);
+                            return;
+                        }
+                        if (folders.isEmpty()) folderRow(rows, "No subfolders", null);
+                        for (String child : folders) {
+                            folderRow(rows, child, v -> open(relative.isEmpty() ? child : relative + "/" + child));
+                        }
+                        choose.setEnabled(true);
+                        choose.setOnClickListener(v -> {
+                            folder.input.setText("/" + relative);
+                            picker.dismiss();
+                        });
+                    }));
+                    new Thread(() -> {
+                        try {
+                            request.load(PlannerSync.authorization(path.root, name, secret));
+                        } catch (IOException | RuntimeException e) {
+                            request.failed();
+                        }
+                    }, "WebDAV folders").start();
+                }
+            }
+            new Browser().open(path.folder);
+        }
+    }
+
+    private TextView folderRow(LinearLayout rows, String label, View.OnClickListener action) {
+        TextView row = new TextView(activity);
+        float density = activity.getResources().getDisplayMetrics().density;
+        int pad = (int) (20 * density);
+        row.setPadding(pad, pad / 2, pad, pad / 2);
+        row.setMinHeight((int) (48 * density));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setText(label);
+        if (action != null) {
+            android.util.TypedValue ripple = new android.util.TypedValue();
+            activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+            row.setBackgroundResource(ripple.resourceId);
+            row.setTextSize(16);
+            row.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0x7f080123, 0);
+            row.setFocusable(true);
+            row.setOnClickListener(action);
+        }
+        rows.addView(row, -1, -2);
+        return row;
+    }
+
     private void webDav() {
         SyncSettings current = PlannerSync.settings();
-        // Before v1.5 only the address and username were saved.
-        SharedPreferences legacy = activity.getSharedPreferences("planner-webdav", 0);
         LinearLayout form = new LinearLayout(activity);
         form.setOrientation(LinearLayout.VERTICAL);
         Spinner role = choice(form, "This device", OFF, SENDER, RECEIVER);
         LinearLayout options = new LinearLayout(activity);
         options.setOrientation(LinearLayout.VERTICAL);
         form.addView(options);
-        Field url = new Field(options, "WebDAV URL", InputType.TYPE_TEXT_VARIATION_URI,
-                "https://cloud.example.org/Planner/sync.realm");
-        Field user = new Field(options, "Username", InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, null);
-        Field password = new Field(options, "App password", InputType.TYPE_TEXT_VARIATION_PASSWORD,
-                OFF.equals(current.role()) ? "Saved securely on this device" : "Leave blank to keep the saved password");
-        url.input.setText(legacy.getString("url", current.url()));
-        user.input.setText(legacy.getString("user", current.user()));
+        Destination destination = new Destination(options, current);
         Spinner interval = choice(options, "Background sync", "Off", "Every 15 minutes", "Every 30 minutes",
                 "Every hour", "Every 3 hours", "Every 6 hours", "Every 12 hours", "Every day");
         for (int i = 0; i < INTERVALS.length; i++) {
@@ -277,58 +430,43 @@ public final class PlannerBackup {
         update.run();
         Dialog dialog = host.backupSheet("WebDAV sync", null, form, "Save");
         show(dialog);
-        keepFieldVisible(dialog, form, url, user, password);
+        keepFieldVisible(dialog, form, destination.server, destination.user, destination.password,
+                destination.folder, destination.file);
         dialog.findViewById(POSITIVE).setOnClickListener(v -> {
             String mode = (String) role.getSelectedItem();
             if (OFF.equals(mode)) {
                 dialog.dismiss();
-                if (!OFF.equals(current.role())) PlannerSync.configure(OFF, "", "", "", 0, false, null);
+                if (!OFF.equals(current.role())) PlannerSync.configure(OFF, null, "", "", 0, false, null);
                 return;
             }
-            String address = url.input.getText().toString().trim();
-            String name = user.input.getText().toString().trim();
-            String secret = password.input.getText().toString();
-            url.error(null);
-            user.error(null);
-            password.error(null);
-            try {
-                new WebDav(address, "");
-            } catch (IllegalArgumentException e) {
-                url.error("Enter a direct HTTPS file URL without credentials, query or fragment.");
-                return;
-            }
-            if (name.isEmpty() || name.contains(":")) {
-                user.error("Enter a username without a colon.");
-                return;
-            }
-            if (secret.isEmpty() && !current.sameAccount(address, name)) {
-                password.error("Enter an app password for this account.");
-                return;
-            }
+            WebDavPath path = destination.read();
+            if (path == null) return;
+            String name = destination.user.text().trim();
+            String secret = destination.password.text();
             int minutes = INTERVALS[interval.getSelectedItemPosition()];
             boolean afterEdit = edits.isChecked();
-            password.input.setText("");
+            destination.password.input.setText("");
             dialog.dismiss();
-            boolean same = current.sameAccount(address, name) && mode.equals(current.role());
-            if (current.timingOnly(mode, address, name, secret, minutes, afterEdit)) {
+            boolean same = current.sameFile(path, name) && mode.equals(current.role());
+            if (current.timingOnly(mode, path, name, secret, minutes, afterEdit)) {
                 // Changing the timer or turning off edit uploads must also work offline.
-                PlannerSync.configure(mode, address, name, "", minutes, afterEdit, current.tag());
+                PlannerSync.configure(mode, path, name, "", minutes, afterEdit, current.tag());
                 return;
             }
             message("Checking server…");
             run(null, () -> {
-                String tag = PlannerSync.client(address, name, secret).currentVersion();
+                String tag = PlannerSync.client(path, name, secret).currentVersion();
                 boolean sender = SENDER.equals(mode);
                 if (!sender && tag == null) throw new IOException("Sync the sender first.");
-                Runnable save = () -> PlannerSync.configure(mode, address, name, secret, minutes, afterEdit, tag);
+                Runnable save = () -> PlannerSync.configure(mode, path, name, secret, minutes, afterEdit, tag);
                 if (same && (!sender || Objects.equals(tag, current.tag()))) return save;
                 String title = sender ? (tag == null ? "Start sending?" : "Replace the server file?")
                         : "Replace this device’s planner?";
                 String detail = sender
-                        ? "Automatically upload your full planner to " + address
+                        ? "Automatically upload your full planner to " + path.url
                             + ". Use only one sender. The server file is not encrypted by this patch."
                         : "This device will be read-only. Each sync replaces all local planner data with the file at "
-                            + address + ". Export anything you want to keep first. Only use a trusted server.";
+                            + path.url + ". Export anything you want to keep first. Only use a trusted server.";
                 return () -> confirm(title, detail, CONTINUE, save);
             });
         });

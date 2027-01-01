@@ -20,7 +20,6 @@ package me.toidicakhia.extension.locket.friends;
 
 import android.app.Activity;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -32,6 +31,8 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Adds the "username - UID:..." line, tap-to-copy and the long-press menu to Locket's own friend
@@ -195,10 +196,10 @@ public final class LocketFriendRows {
 
     static String readString(Object target, String name) {
         try {
-            Field field = target.getClass().getField(name);
+            ReflectField field = Reflect.field(target.getClass(), name);
             Object value = field.get(target);
             return value instanceof String ? (String) value : null;
-        } catch (ReflectiveOperationException error) {
+        } catch (Throwable error) {
             return null;
         }
     }

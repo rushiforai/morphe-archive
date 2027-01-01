@@ -136,58 +136,62 @@ public final class DownloadPostsPatch {
         }
 
         ViewGroup actionRow = (ViewGroup) favoriteButton.getParent();
-        int iconId = resourceId(context, "drawable", "morphe_vsco_download");
-        if (iconId == 0) {
-            return;
-        }
+        int forwardId = resourceId(context, "id", "detail_view_forward_button");
+        View forwardButton = detailView.findViewById(forwardId);
+        int insertAt = forwardButton == null
+            ? actionRow.indexOfChild(favoriteButton) + 1
+            : actionRow.indexOfChild(forwardButton) + 1;
 
-        View existingDownload = actionRow.findViewWithTag(DOWNLOAD_BUTTON_TAG);
-        if (existingDownload == null) {
-            int inflatedId = resourceId(context, "id", "morphe_vsco_detail_download_button");
-            if (inflatedId != 0) {
-                existingDownload = detailView.findViewById(inflatedId);
+        if (PatchSettings.available(context, PatchSettings.DOWNLOAD_TOOLS)) {
+            int iconId = resourceId(context, "drawable", "morphe_vsco_download");
+            if (iconId != 0) {
+                View existingDownload = actionRow.findViewWithTag(DOWNLOAD_BUTTON_TAG);
+                if (existingDownload == null) {
+                    int inflatedId = resourceId(context, "id", "morphe_vsco_detail_download_button");
+                    if (inflatedId != 0) {
+                        existingDownload = detailView.findViewById(inflatedId);
+                    }
+                }
+                ImageButton button;
+                if (existingDownload instanceof ImageButton) {
+                    button = (ImageButton) existingDownload;
+                    bindInflatedDownloadButton(button);
+                } else {
+                    button = createActionButton(context, favoriteButton, iconId);
+                    button.setTag(DOWNLOAD_BUTTON_TAG);
+                    button.setContentDescription("Download post. Long press to change save folder.");
+                    configureDownloadButton(button, null);
+                    actionRow.addView(button, insertAt);
+                }
+                insertAt = actionRow.indexOfChild(button) + 1;
             }
         }
 
-        ImageButton button;
-        if (existingDownload instanceof ImageButton) {
-            button = (ImageButton) existingDownload;
-            bindInflatedDownloadButton(button);
-        } else {
-            button = createActionButton(context, favoriteButton, iconId);
-            button.setTag(DOWNLOAD_BUTTON_TAG);
-            button.setContentDescription("Download post. Long press to change save folder.");
-            configureDownloadButton(button, null);
-            int forwardId = resourceId(context, "id", "detail_view_forward_button");
-            View forwardButton = detailView.findViewById(forwardId);
-            int insertAt = forwardButton == null
-                ? actionRow.indexOfChild(favoriteButton) + 1
-                : actionRow.indexOfChild(forwardButton) + 1;
-            actionRow.addView(button, insertAt);
+        if (PatchSettings.available(context, PatchSettings.COPY_LINK_BUTTON)) {
+            View existingCopy = actionRow.findViewWithTag(COPY_BUTTON_TAG);
+            int iconId = resourceId(context, "drawable", "morphe_vsco_copy");
+            if (existingCopy == null && iconId != 0) {
+                ImageButton copyButton = createActionButton(context, favoriteButton, iconId);
+                copyButton.setTag(COPY_BUTTON_TAG);
+                copyButton.setContentDescription("Copy original media link");
+                copyButton.setOnClickListener(view -> copyOriginalLink(view.getContext()));
+                actionRow.addView(copyButton, insertAt);
+                existingCopy = copyButton;
+            }
+            if (existingCopy != null) {
+                insertAt = actionRow.indexOfChild(existingCopy) + 1;
+            }
         }
-
-        int insertAt = actionRow.indexOfChild(button) + 1;
-        if (actionRow.findViewWithTag(COPY_BUTTON_TAG) == null) {
-            ImageButton copyButton = createActionButton(
-                context,
-                favoriteButton,
-                resourceId(context, "drawable", "morphe_vsco_copy")
-            );
-            copyButton.setTag(COPY_BUTTON_TAG);
-            copyButton.setContentDescription("Copy original media link");
-            copyButton.setOnClickListener(view -> copyOriginalLink(view.getContext()));
-            actionRow.addView(copyButton, insertAt++);
-        }
-        if (actionRow.findViewWithTag(SHARE_BUTTON_TAG) == null) {
-            ImageButton shareButton = createActionButton(
-                context,
-                favoriteButton,
-                resourceId(context, "drawable", "morphe_vsco_share")
-            );
-            shareButton.setTag(SHARE_BUTTON_TAG);
-            shareButton.setContentDescription("Share original media");
-            shareButton.setOnClickListener(view -> shareOriginal(view.getContext()));
-            actionRow.addView(shareButton, insertAt);
+        if (PatchSettings.available(context, PatchSettings.SHARE_LINK_BUTTON)
+            && actionRow.findViewWithTag(SHARE_BUTTON_TAG) == null) {
+            int iconId = resourceId(context, "drawable", "morphe_vsco_share");
+            if (iconId != 0) {
+                ImageButton shareButton = createActionButton(context, favoriteButton, iconId);
+                shareButton.setTag(SHARE_BUTTON_TAG);
+                shareButton.setContentDescription("Share original media");
+                shareButton.setOnClickListener(view -> shareOriginal(view.getContext()));
+                actionRow.addView(shareButton, insertAt);
+            }
         }
         applyButtonPreferences(actionRow);
     }
@@ -271,17 +275,12 @@ public final class DownloadPostsPatch {
     public static void applyButtonPreferences(View root) {
         Object tag = root.getTag();
         Context context = root.getContext();
-        boolean toolsEnabled = PatchSettings.enabled(
-            context,
-            PatchSettings.DOWNLOAD_TOOLS,
-            true
-        );
-        if (DOWNLOAD_BUTTON_TAG.equals(tag)) {
-            root.setVisibility(toolsEnabled ? View.VISIBLE : View.GONE);
+        if (DOWNLOAD_BUTTON_TAG.equals(tag) || FEED_DOWNLOAD_BUTTON_TAG.equals(tag)) {
+            root.setVisibility(PatchSettings.enabled(context, PatchSettings.DOWNLOAD_TOOLS, true)
+                ? View.VISIBLE : View.GONE);
         } else if (COPY_BUTTON_TAG.equals(tag)) {
             int slots = hiddenNativeActionSlots(context);
-            root.setVisibility(toolsEnabled
-                && slots > 0
+            root.setVisibility(slots > 0
                 && PatchSettings.enabled(context, PatchSettings.COPY_LINK_BUTTON, false)
                 ? View.VISIBLE : View.GONE);
         } else if (SHARE_BUTTON_TAG.equals(tag)) {
@@ -289,12 +288,9 @@ public final class DownloadPostsPatch {
             if (PatchSettings.enabled(context, PatchSettings.COPY_LINK_BUTTON, false)) {
                 slots--;
             }
-            root.setVisibility(toolsEnabled
-                && slots > 0
+            root.setVisibility(slots > 0
                 && PatchSettings.enabled(context, PatchSettings.SHARE_LINK_BUTTON, false)
                 ? View.VISIBLE : View.GONE);
-        } else if (FEED_DOWNLOAD_BUTTON_TAG.equals(tag)) {
-            root.setVisibility(toolsEnabled ? View.VISIBLE : View.GONE);
         }
         if (root instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) root;
@@ -315,6 +311,9 @@ public final class DownloadPostsPatch {
     /** Adds one native-sized download action to image and video cards in scrolling feeds. */
     public static void attachFeedButtons(View root) {
         Context context = root.getContext();
+        if (!PatchSettings.available(context, PatchSettings.DOWNLOAD_TOOLS)) {
+            return;
+        }
         int imageFavorite = resourceId(context, "id", "image_item_favorite_button");
         int videoFavorite = resourceId(context, "id", "video_item_favorite_button");
         attachFeedButtons(root, imageFavorite, videoFavorite);
@@ -511,7 +510,9 @@ public final class DownloadPostsPatch {
         String title,
         boolean copy
     ) {
-        if (list.findViewWithTag(tag) != null) {
+        if (!PatchSettings.available(list.getContext(),
+            copy ? PatchSettings.COPY_LINK_BUTTON : PatchSettings.SHARE_LINK_BUTTON)
+            || list.findViewWithTag(tag) != null) {
             return;
         }
         TextView template = null;
@@ -785,7 +786,7 @@ public final class DownloadPostsPatch {
         ) + extension;
     }
 
-    public static void saveExternalUrl(
+    static void saveCachedProfilePhoto(
         Context context,
         Uri destination,
         String url,
@@ -793,12 +794,14 @@ public final class DownloadPostsPatch {
         String fileName,
         String mimeType
     ) {
-        DownloadInfo info = new DownloadInfo(url, safeFilePart(username), fileName, mimeType);
+        DownloadInfo info = new DownloadInfo(
+            url, safeFilePart(username), fileName, mimeType, url, url, true
+        );
         Context appContext = context.getApplicationContext();
         showToast(appContext, "Downloading " + fileName);
         new Thread(() -> {
-            boolean saved = downloadToFolder(appContext, destination, info);
-            showToast(appContext, saved ? "Saved " + fileName : "Couldn't download " + fileName);
+            boolean saved = downloadToFolder(appContext, destination, info, DownloadDiagnostics.Source.PROFILE);
+            showToast(appContext, saved ? "Saved " + fileName : "Couldn't download " + fileName + " — reopen profile photo");
         }, "Morphe-VSCO-External-Download").start();
     }
 
@@ -812,7 +815,7 @@ public final class DownloadPostsPatch {
         final Context appContext = context.getApplicationContext();
         showToast(appContext, "Downloading " + info.fileName);
         new Thread(() -> {
-            boolean saved = downloadToFolder(appContext, destination, info);
+            boolean saved = downloadToFolder(appContext, destination, info, DownloadDiagnostics.Source.POST);
             showToast(
                 appContext,
                 saved ? "Saved " + info.fileName : "Couldn't download " + info.fileName
@@ -856,39 +859,88 @@ public final class DownloadPostsPatch {
                 isVideo ? "video" : "image",
                 extension
             );
-            return new DownloadInfo(downloadUrl, username, fileName, mimeType);
+            String cachedUrl = isVideo ? null : NativePhotoCache.boundUrl(context, model, downloadUrl);
+            return new DownloadInfo(downloadUrl, username, fileName, mimeType, sourceUrl, cachedUrl);
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             return null;
         }
     }
 
-    private static boolean downloadToFolder(Context context, Uri treeUri, DownloadInfo info) {
+    private static boolean downloadToFolder(
+        Context context, Uri treeUri, DownloadInfo info, DownloadDiagnostics.Source source
+    ) {
+        DownloadDiagnostics trace = new DownloadDiagnostics(
+            source, info.mimeType.startsWith("video/"),
+            PatchSettings.enabled(context, PatchSettings.ORGANIZE_BY_USERNAME, true)
+        );
+        trace.urlFacts(info.urlFacts);
+        boolean saved = false;
+        try {
+            saved = transferToFolder(context, treeUri, info, trace);
+            return saved;
+        } catch (RuntimeException failure) {
+            trace.failure(failure);
+            return false;
+        } finally {
+            trace.record(context, saved);
+        }
+    }
+
+    private static boolean transferToFolder(
+        Context context, Uri treeUri, DownloadInfo info, DownloadDiagnostics trace
+    ) {
         ContentResolver resolver = context.getContentResolver();
         Uri outputUri = null;
         HttpURLConnection connection = null;
+        boolean saved = false;
         try {
+            trace.stage(DownloadDiagnostics.Stage.DESTINATION);
             Uri root = DocumentsContract.buildDocumentUriUsingTree(
                 treeUri,
                 DocumentsContract.getTreeDocumentId(treeUri)
             );
             Uri outputFolder = root;
-            if (PatchSettings.enabled(context, PatchSettings.ORGANIZE_BY_USERNAME, true)) {
+            if (trace.organizeByUsername) {
+                trace.stage(DownloadDiagnostics.Stage.USER_FOLDER);
                 outputFolder = findOrCreateDirectory(resolver, root, info.username);
                 if (outputFolder == null) {
                     return false;
                 }
             }
 
-            if (HlsDownloader.isHls(info.url)) {
-                return saveHls(context, resolver, outputFolder, info);
+            if (!info.cacheOnly && HlsDownloader.isHls(info.url)) {
+                return saveHls(context, resolver, outputFolder, info, trace);
             }
 
+            if (info.cachedUrl != null) {
+                trace.stage(DownloadDiagnostics.Stage.NATIVE_CACHE);
+                try (InputStream cached = NativePhotoCache.open(context, info.cachedUrl, info.mimeType)) {
+                    trace.nativeCache(cached != null);
+                    if (cached != null) {
+                        trace.stage(DownloadDiagnostics.Stage.CREATE_DOCUMENT);
+                        outputUri = DocumentsContract.createDocument(
+                            resolver, outputFolder, info.mimeType, info.fileName
+                        );
+                        if (outputUri == null) return false;
+                        saved = writeDocument(resolver, outputUri, cached, trace);
+                        return saved;
+                    }
+                }
+            }
+
+            // The profile viewer already fetched the original through VSCO. If
+            // its cache entry was evicted, never issue a second CDN request here.
+            if (info.cacheOnly) return false;
+
+            trace.stage(DownloadDiagnostics.Stage.HTTP_RESPONSE);
             connection = (HttpURLConnection) new URL(info.url).openConnection();
             connection.setConnectTimeout(20000);
             connection.setReadTimeout(60000);
             connection.setInstanceFollowRedirects(true);
             connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) VSCO");
             int responseCode = connection.getResponseCode();
+            trace.httpStatus(responseCode);
+            trace.inspectHttpResponse(connection, info.url, responseCode);
             if (responseCode < 200 || responseCode >= 300) {
                 return false;
             }
@@ -896,45 +948,30 @@ public final class DownloadPostsPatch {
             if (contentType != null && contentType.toLowerCase(java.util.Locale.US).contains("mpegurl")) {
                 connection.disconnect();
                 connection = null;
-                return saveHls(context, resolver, outputFolder, info);
+                return saveHls(context, resolver, outputFolder, info, trace);
             }
 
+            trace.stage(DownloadDiagnostics.Stage.CREATE_DOCUMENT);
             outputUri = DocumentsContract.createDocument(
-                resolver,
-                outputFolder,
-                info.mimeType,
-                info.fileName
+                resolver, outputFolder, info.mimeType, info.fileName
             );
             if (outputUri == null) {
                 return false;
             }
 
-            try (
-                InputStream input = new BufferedInputStream(connection.getInputStream());
-                OutputStream rawOutput = resolver.openOutputStream(outputUri, "w");
-                OutputStream output = rawOutput == null ? null : new BufferedOutputStream(rawOutput)
-            ) {
-                if (output == null) {
-                    DocumentsContract.deleteDocument(resolver, outputUri);
-                    return false;
-                }
-                byte[] buffer = new byte[32768];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    output.write(buffer, 0, count);
-                }
+            trace.stage(DownloadDiagnostics.Stage.OPEN_INPUT);
+            try (InputStream input = new BufferedInputStream(connection.getInputStream())) {
+                saved = writeDocument(resolver, outputUri, input, trace);
             }
-            return true;
-        } catch (IOException | RuntimeException ignored) {
-            if (outputUri != null) {
-                try {
-                    DocumentsContract.deleteDocument(resolver, outputUri);
-                } catch (Exception ignoredDeleteFailure) {
-                    // The provider may already have removed an incomplete document.
-                }
-            }
+            return saved;
+        } catch (IOException | RuntimeException failure) {
+            saved = false;
+            trace.failure(failure);
             return false;
         } finally {
+            if (!saved) {
+                deleteIncompleteDocument(resolver, outputUri);
+            }
             if (connection != null) {
                 connection.disconnect();
             }
@@ -946,11 +983,15 @@ public final class DownloadPostsPatch {
         Context context,
         ContentResolver resolver,
         Uri outputFolder,
-        DownloadInfo info
+        DownloadInfo info,
+        DownloadDiagnostics trace
     ) {
         HlsDownloader.Result result = null;
         Uri outputUri = null;
+        boolean saved = false;
         try {
+            trace.stage(DownloadDiagnostics.Stage.HLS_DOWNLOAD);
+            trace.httpStatus(0);
             result = HlsDownloader.download(context, info.url);
             if (result == null) {
                 return false;
@@ -961,40 +1002,67 @@ public final class DownloadPostsPatch {
                 fileName = fileName.substring(0, dot);
             }
             fileName += result.extension;
+            trace.stage(DownloadDiagnostics.Stage.CREATE_DOCUMENT);
             outputUri = DocumentsContract.createDocument(
                 resolver, outputFolder, result.mimeType, fileName
             );
             if (outputUri == null) {
                 return false;
             }
-            try (
-                InputStream input = new BufferedInputStream(new java.io.FileInputStream(result.file));
-                OutputStream rawOutput = resolver.openOutputStream(outputUri, "w");
-                OutputStream output = rawOutput == null ? null : new BufferedOutputStream(rawOutput)
-            ) {
-                if (output == null) {
-                    DocumentsContract.deleteDocument(resolver, outputUri);
-                    return false;
-                }
-                byte[] buffer = new byte[32768];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    output.write(buffer, 0, count);
-                }
+            trace.stage(DownloadDiagnostics.Stage.OPEN_INPUT);
+            try (InputStream input = new BufferedInputStream(new java.io.FileInputStream(result.file))) {
+                saved = writeDocument(resolver, outputUri, input, trace);
             }
-            return true;
-        } catch (IOException | RuntimeException ignored) {
-            if (outputUri != null) {
-                try {
-                    DocumentsContract.deleteDocument(resolver, outputUri);
-                } catch (Exception ignoredDeleteFailure) {
-                    // The provider may already have removed an incomplete document.
-                }
-            }
+            return saved;
+        } catch (IOException | RuntimeException failure) {
+            saved = false;
+            trace.failure(failure);
             return false;
         } finally {
+            if (!saved) {
+                deleteIncompleteDocument(resolver, outputUri);
+            }
             if (result != null) {
                 result.file.delete();
+            }
+        }
+    }
+
+    private static boolean writeDocument(
+        ContentResolver resolver, Uri outputUri, InputStream input, DownloadDiagnostics trace
+    ) throws IOException {
+        trace.stage(DownloadDiagnostics.Stage.OPEN_OUTPUT);
+        OutputStream rawOutput = resolver.openOutputStream(outputUri, "w");
+        if (rawOutput == null) {
+            return false;
+        }
+        try (OutputStream output = new BufferedOutputStream(rawOutput)) {
+            byte[] buffer = new byte[32768];
+            while (true) {
+                trace.stage(DownloadDiagnostics.Stage.READ_MEDIA);
+                int count = input.read(buffer);
+                if (count == -1) {
+                    break;
+                }
+                trace.stage(DownloadDiagnostics.Stage.WRITE_DOCUMENT);
+                output.write(buffer, 0, count);
+                trace.bytesWritten(count);
+            }
+            trace.stage(DownloadDiagnostics.Stage.CLOSE_DOCUMENT);
+        }
+        if (!trace.hasBytes()) {
+            trace.stage(DownloadDiagnostics.Stage.EMPTY_MEDIA);
+            return false;
+        }
+        return true;
+    }
+
+    private static void deleteIncompleteDocument(ContentResolver resolver, Uri outputUri) {
+        if (outputUri != null) {
+            try {
+                DocumentsContract.deleteDocument(resolver, outputUri);
+            } catch (Exception ignoredDeleteFailure) {
+                // The provider may already have removed an incomplete document.
             }
         }
     }
@@ -1274,12 +1342,34 @@ public final class DownloadPostsPatch {
         private final String username;
         private final String fileName;
         private final String mimeType;
+        private final DownloadDiagnostics.UrlFacts urlFacts;
+        private final String cachedUrl;
+        private final boolean cacheOnly;
 
-        private DownloadInfo(String url, String username, String fileName, String mimeType) {
+        private DownloadInfo(
+            String url, String username, String fileName, String mimeType, String originalUrl
+        ) {
+            this(url, username, fileName, mimeType, originalUrl, null);
+        }
+
+        private DownloadInfo(
+            String url, String username, String fileName, String mimeType, String originalUrl,
+            String cachedUrl
+        ) {
+            this(url, username, fileName, mimeType, originalUrl, cachedUrl, false);
+        }
+
+        private DownloadInfo(
+            String url, String username, String fileName, String mimeType, String originalUrl,
+            String cachedUrl, boolean cacheOnly
+        ) {
+            this.cacheOnly = cacheOnly;
+            this.cachedUrl = cachedUrl;
             this.url = url;
             this.username = username;
             this.fileName = fileName;
             this.mimeType = mimeType;
+            this.urlFacts = DownloadDiagnostics.UrlFacts.compare(originalUrl, url);
         }
     }
 

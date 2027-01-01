@@ -1,3 +1,90 @@
+## [1.5.0](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.4.0...v1.5.0) (2027-01-01)
+
+### ✨ New Features
+
+* **AdAway, Aegis, WiFiAnalyzer, BCR-GUI:** color picker with hex input ([31cd279](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/31cd279f3154cd425db794b86d515aaa445a44f4))
+
+### 🐛 Bug Fixes
+
+* **AdAway, Aegis Authenticator, Amaze File Manager, BCR-GUI, Key Mapper, WiFiAnalyzer:** refresh all apps ([f15b6e6](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/f15b6e630a2cb44224927938df2a89f44292af3d))
+
+## [1.5.0-dev.2](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **AdAway, Aegis Authenticator, Amaze File Manager, BCR-GUI, Key Mapper, WiFiAnalyzer:** refresh all apps ([f15b6e6](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/f15b6e630a2cb44224927938df2a89f44292af3d))
+
+## [1.5.0-dev.1](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.4.0...v1.5.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* **AdAway, Aegis, WiFiAnalyzer, BCR-GUI:** color picker with hex input ([31cd279](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/31cd279f3154cd425db794b86d515aaa445a44f4))
+
+## [1.4.0](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.3.0...v1.4.0) (2027-01-01)
+
+### ✨ New Features
+
+* Aegis accent color patch ([8e591d3](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/8e591d3a8b616f485816989110a32ce15773d2c3))
+* Key Mapper AMOLED black theme and accent color patches ([e7557a9](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/e7557a93b61709677dcce2d9006199a334efd8b5))
+
+### 🐛 Bug Fixes
+
+* rename Morphe branding to KH Patches ([75d2e77](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/75d2e77be42baedf694fb8e4229e46cfa5d5ffda))
+
+## [1.4.0-dev.3](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.4.0-dev.2...v1.4.0-dev.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* rename Morphe branding to KH Patches ([75d2e77](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/75d2e77be42baedf694fb8e4229e46cfa5d5ffda))
+
+## [1.4.0-dev.2](https://github.com/KoenHHH/Morphe-Patches/compare/v1.4.0-dev.1...v1.4.0-dev.2) (2027-01-01)
+
+### ✨ New Features
+
+* Key Mapper AMOLED black theme and accent color patches ([e7557a9](https://github.com/KoenHHH/Morphe-Patches/commit/e7557a93b61709677dcce2d9006199a334efd8b5))
+
+## [1.4.0-dev.1](https://github.com/KoenHHH/Morphe-Patches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-31)
+
+### ✨ New Features
+
+* Aegis accent color patch ([8e591d3](https://github.com/KoenHHH/Morphe-Patches/commit/8e591d3a8b616f485816989110a32ce15773d2c3))
+
+## [1.3.0](https://github.com/KoenHHH/Morphe-Patches/compare/v1.2.0...v1.3.0) (2026-12-31)
+
+### ✨ New Features
+
+* Amaze AMOLED black theme patch ([7f57a3f](https://github.com/KoenHHH/Morphe-Patches/commit/7f57a3ffa8aee3ff59f26e0bab17f27789e6306a))
+* WiFiAnalyzer AMOLED black theme and accent color patches ([a4aa81e](https://github.com/KoenHHH/Morphe-Patches/commit/a4aa81e59a4fdb80b0b1a945e48c83f2cb5dc5f9))
+
+### 🐛 Bug Fixes
+
+* revert stay in settings change ([f66be74](https://github.com/KoenHHH/Morphe-Patches/commit/f66be74ca85bca110e8c3064b21e60f05ce2aa2d))
+* stay in settings after changing a Morphe option ([ce4de2a](https://github.com/KoenHHH/Morphe-Patches/commit/ce4de2a7941d49799179f8e4bb574c0bdae9d0f1))
+
+## [1.3.0-dev.4](https://github.com/KoenHHH/Morphe-Patches/compare/v1.3.0-dev.3...v1.3.0-dev.4) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* revert stay in settings change ([f66be74](https://github.com/KoenHHH/Morphe-Patches/commit/f66be74ca85bca110e8c3064b21e60f05ce2aa2d))
+
+## [1.3.0-dev.3](https://github.com/KoenHHH/Morphe-Patches/compare/v1.3.0-dev.2...v1.3.0-dev.3) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* stay in settings after changing a Morphe option ([ce4de2a](https://github.com/KoenHHH/Morphe-Patches/commit/ce4de2a7941d49799179f8e4bb574c0bdae9d0f1))
+
+## [1.3.0-dev.2](https://github.com/KoenHHH/Morphe-Patches/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2026-12-31)
+
+### ✨ New Features
+
+* Amaze AMOLED black theme patch ([7f57a3f](https://github.com/KoenHHH/Morphe-Patches/commit/7f57a3ffa8aee3ff59f26e0bab17f27789e6306a))
+
+## [1.3.0-dev.1](https://github.com/KoenHHH/Morphe-Patches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-31)
+
+### ✨ New Features
+
+* WiFiAnalyzer AMOLED black theme and accent color patches ([a4aa81e](https://github.com/KoenHHH/Morphe-Patches/commit/a4aa81e59a4fdb80b0b1a945e48c83f2cb5dc5f9))
+
 ## [1.2.0](https://github.com/KoenHHH/Morphe-Patches/compare/v1.1.0...v1.2.0) (2026-12-30)
 
 ### ✨ New Features

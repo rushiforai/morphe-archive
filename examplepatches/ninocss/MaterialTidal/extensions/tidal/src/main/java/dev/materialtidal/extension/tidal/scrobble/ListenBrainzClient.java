@@ -74,7 +74,7 @@ public final class ListenBrainzClient {
             conn.setReadTimeout(READ_TIMEOUT_MS);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Authorization", "Token " + cleanToken);
-            conn.setRequestProperty("User-Agent", "MaterialTidal/0.7.1");
+            conn.setRequestProperty("User-Agent", "MaterialTidal/0.8.0");
 
             int code = conn.getResponseCode();
             String body = readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
@@ -158,7 +158,7 @@ public final class ListenBrainzClient {
             conn.setDoOutput(true);
             conn.setRequestProperty("Authorization", "Token " + (token == null ? "" : token.trim()));
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            conn.setRequestProperty("User-Agent", "MaterialTidal/0.7.1");
+            conn.setRequestProperty("User-Agent", "MaterialTidal/0.8.0");
             conn.setFixedLengthStreamingMode(bytes.length);
 
             try (OutputStream out = conn.getOutputStream()) {

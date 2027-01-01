@@ -1,6 +1,6 @@
 package app.ra1nify.f4t.extension.twitter;
 
-/** One page-level top action rendered inline in the header or in the floating action menu. */
+/** Page-level top action definition. */
 final class PageAction {
 
     final HarpyIcons.Icon icon;

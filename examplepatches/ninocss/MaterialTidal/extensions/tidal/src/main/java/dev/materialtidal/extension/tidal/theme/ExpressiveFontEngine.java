@@ -33,6 +33,7 @@ import java.util.Map;
 public final class ExpressiveFontEngine {
 
     public static final String BUNDLED_ROUNDED_ASSET_PATH = "fonts/google_sans_rounded.ttf";
+    private static final int GOOGLE_SANS_GRADE = 25;
 
     private static final int TAG_APPLIED_FONT_KEY = 0x7A4D54F1;
 
@@ -136,8 +137,8 @@ public final class ExpressiveFontEngine {
         if (Build.VERSION.SDK_INT >= 29) {
             try {
                 String variation = italic
-                        ? ("'wght' " + clampedWeight + ", 'slnt' -10")
-                        : ("'wght' " + clampedWeight);
+                        ? ("'wght' " + clampedWeight + ", 'GRAD' " + GOOGLE_SANS_GRADE + ", 'slnt' -10")
+                        : ("'wght' " + clampedWeight + ", 'GRAD' " + GOOGLE_SANS_GRADE);
                 Font font = new Font.Builder(am, BUNDLED_ROUNDED_ASSET_PATH)
                         .setWeight(clampedWeight)
                         .setSlant(italic ? FontStyle.FONT_SLANT_ITALIC : FontStyle.FONT_SLANT_UPRIGHT)
@@ -156,8 +157,8 @@ public final class ExpressiveFontEngine {
         if (Build.VERSION.SDK_INT >= 26) {
             try {
                 String variation = italic
-                        ? ("'wght' " + clampedWeight + ", 'slnt' -10")
-                        : ("'wght' " + clampedWeight);
+                        ? ("'wght' " + clampedWeight + ", 'GRAD' " + GOOGLE_SANS_GRADE + ", 'slnt' -10")
+                        : ("'wght' " + clampedWeight + ", 'GRAD' " + GOOGLE_SANS_GRADE);
                 Typeface tf = new Typeface.Builder(am, BUNDLED_ROUNDED_ASSET_PATH)
                         .setWeight(clampedWeight)
                         .setItalic(italic)

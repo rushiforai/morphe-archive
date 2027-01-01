@@ -40,6 +40,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
 
 /**
  * Runtime bridge between Locket 2.6.2's native capture/composer state ({@code CaptureViewModel},
@@ -338,11 +339,7 @@ public final class LocketDraftController {
     }
 
     private static Object readCaptureState(Object captureVm) throws Exception {
-        Class<?> captureStateClass = null;
-        try {
-            captureStateClass = Class.forName("um2");
-        } catch (ClassNotFoundException ignored) {
-        }
+        Class<?> captureStateClass = Reflect.findClass("um2");
         return LocketDraftReflect.findStateFlow(captureVm, captureStateClass)[1];
     }
 

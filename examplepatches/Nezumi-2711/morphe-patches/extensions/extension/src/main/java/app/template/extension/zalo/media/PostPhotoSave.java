@@ -9,7 +9,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.lang.reflect.Method;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -20,6 +19,7 @@ import java.util.Set;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.photo.JxlImage;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
@@ -154,14 +154,12 @@ final class PostPhotoSave {
             if ("image/jxl".equals(format[0])) {
                 // Zalo serves feed photos as JPEG XL, which Android galleries cannot open: decode with Zalo's own
                 // JXL decoder and re-encode as JPEG (same as the app's own JXL -> JPEG conversion).
-                final Bitmap bitmap = decodeJxl(temp);
+                final Bitmap bitmap = JxlImage.decode(temp, 0);
                 String name = base + ".jpg";
                 try {
                     MediaStoreWriter.saveImage(context, name, "image/jpeg", new MediaStoreWriter.Source() {
                         @Override public void writeTo(OutputStream out) throws IOException {
-                            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) {
-                                throw new IOException("JPEG encode failed");
-                            }
+                            JxlImage.writeJpeg(bitmap, out);
                         }
                     });
                 } finally {
@@ -190,40 +188,6 @@ final class PostPhotoSave {
             //noinspection ResultOfMethodCallIgnored
             if (temp != null) temp.delete();
         }
-    }
-
-    private static final int JPEG_QUALITY = 95;
-    private static final String JXL_DECODER = "com.zing.zalo.zimage.ZJXLDecoder";
-
-    /**
-     * Decodes a JPEG XL file with Zalo's bundled native decoder (26.12.01 names: package moved zmedia.zjxl -> zimage, same c/d/e methods):
-     * e(path, Options) = read info, d(handle) = error code (0 ok), c(path, 1, bitmap) = decode into bitmap.
-     */
-    private static Bitmap decodeJxl(File file) throws Exception {
-        ClassLoader loader = PostPhotoSave.class.getClassLoader();
-        Class<?> decoder = Class.forName(JXL_DECODER, true, loader);
-        Class<?> optionsClass = Class.forName(JXL_DECODER + "$Options", true, loader);
-        Method info = decoder.getMethod("e", String.class, optionsClass);
-        Method error = decoder.getMethod("d", double.class);
-        Method decode = decoder.getMethod("c", String.class, int.class, Bitmap.class);
-        String path = file.getAbsolutePath();
-
-        Object options = optionsClass.getDeclaredConstructor().newInstance();
-        int code = (Integer) error.invoke(null, info.invoke(null, path, options));
-        int width = optionsClass.getField("bmPreviewWidth").getInt(options);
-        int height = optionsClass.getField("bmPreviewHeight").getInt(options);
-        if (code != 0 || width <= 0 || height <= 0) {
-            throw new IOException("JXL info failed: code=" + code + ", size=" + width + "x" + height);
-        }
-        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        code = (Integer) error.invoke(null, decode.invoke(null, path, 1, bitmap));
-        if (code != 0) {
-            bitmap.recycle();
-            throw new IOException("JXL decode failed: code=" + code);
-        }
-        int orientation = optionsClass.getField("bmOrientation").getInt(options);
-        if (orientation != 0) NezumiLog.d(Patch.SAVE_MEDIA, TAG, "save photo: JXL orientation " + orientation + " (not applied, as in the app)");
-        return bitmap;
     }
 
     /** {mime, extension} from the first bytes: JPEG, PNG, GIF, WebP, HEIC/HEIF, JPEG XL; anything else is treated as JPEG. */

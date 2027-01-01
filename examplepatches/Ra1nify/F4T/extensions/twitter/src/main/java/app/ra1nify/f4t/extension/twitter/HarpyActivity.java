@@ -26,13 +26,7 @@ import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 
-/**
- * Harpy shell shown over the host main activity.
- *
- * Structure mirrors Harpy's HomePage: a full-screen page container (drawer page, timeline
- * pages, fallbacks and transient detail pages) with a floating capsule tab bar on top.
- * Items arrive through {@link HarpyEntry} captures of the host timeline state.
- */
+/** Main Harpy activity: page shell, navigation, and host wiring. */
 public final class HarpyActivity extends Activity
         implements TimelinePage.Host, TweetDetailPage.Host, DrawerPage.Host,
         UserProfilePage.Host, SettingsPage.Host, ComposePage.Host,
@@ -225,7 +219,198 @@ public final class HarpyActivity extends Activity
     private MediaTimelinePage mediaPage;
     private final List<HarpyPage> createdPages = new ArrayList<>();
     private HarpyPage currentPage;
-    private final java.util.Deque<HarpyPage> transientStack = new java.util.ArrayDeque<>();
+    private final HarpyRouter router = new HarpyRouter();
+    private final HarpyDeepLinkHandler deepLinkHandler =
+            new HarpyDeepLinkHandler(this, new HarpyDeepLinkHandler.Host() {
+                @Override
+                public boolean showsLoginOverlay() {
+                    return showsLoginOverlay;
+                }
+
+                @Override
+                public HarpyTheme getTheme() {
+                    return theme;
+                }
+
+                @Override
+                public int getTransientTopInsetPx() {
+                    return HarpyActivity.this.getTransientTopInsetPx();
+                }
+
+                @Override
+                public View getRootView() {
+                    return rootView;
+                }
+
+                @Override
+                public void openTransient(HarpyPage page) {
+                    HarpyActivity.this.openTransient(page);
+                }
+
+                @Override
+                public void showTimeline() {
+                    showPage(PAGE_TIMELINE);
+                }
+
+                @Override
+                public void showSearch() {
+                    showPage(PAGE_SEARCH);
+                }
+
+                @Override
+                public void showCommunities() {
+                    showPage(PAGE_COMMUNITIES);
+                }
+
+                @Override
+                public void showMentions() {
+                    showPage(PAGE_MENTIONS);
+                }
+
+                @Override
+                public void showMessages() {
+                    showPage(PAGE_MESSAGES);
+                }
+
+                @Override
+                public void clearTransientsAndShowMessages() {
+                    showPage(PAGE_MESSAGES);
+                }
+
+                @Override
+                public void openTweetDetail(TweetModel model) {
+                    HarpyActivity.this.openTweetDetail(model);
+                }
+
+                @Override
+                public void openRetweeters(TweetModel model) {
+                    HarpyActivity.this.openRetweeters(model);
+                }
+
+                @Override
+                public void openLikers(TweetModel model) {
+                    HarpyActivity.this.openLikers(model);
+                }
+
+                @Override
+                public void openAuthor(TweetModel seed) {
+                    HarpyActivity.this.openAuthor(seed);
+                }
+
+                @Override
+                public void openAuthorWithTab(TweetModel seed, int tabId) {
+                    HarpyActivity.this.openAuthorWithTab(seed, tabId);
+                }
+
+                @Override
+                public void openUserFollowing(String handle) {
+                    HarpyActivity.this.openUserFollowing(handle);
+                }
+
+                @Override
+                public void openUserFollowers(String handle) {
+                    HarpyActivity.this.openUserFollowers(handle);
+                }
+
+                @Override
+                public void openUserLists(String handle) {
+                    HarpyActivity.this.openUserLists(handle);
+                }
+
+                @Override
+                public void openListById(String listId) {
+                    HarpyActivity.this.openListById(listId);
+                }
+
+                @Override
+                public void openCommunityById(String communityId) {
+                    HarpyActivity.this.openCommunityById(communityId);
+                }
+
+                @Override
+                public void openArticle(String articleId) {
+                    HarpyActivity.this.openArticle(articleId);
+                }
+
+                @Override
+                public void openExplorePage(String tab) {
+                    HarpyActivity.this.openExplorePage(tab);
+                }
+
+                @Override
+                public void openComposeWithText(String text, long replyToTweetId,
+                                                String replyAuthorHandle, String replyAuthorName) {
+                    HarpyActivity.this.openComposeWithText(
+                            text, replyToTweetId, replyAuthorHandle, replyAuthorName);
+                }
+
+                @Override
+                public void openComposer() {
+                    HarpyActivity.this.openComposer();
+                }
+
+                @Override
+                public void openSettings() {
+                    HarpyActivity.this.openSettings();
+                }
+
+                @Override
+                public void openTweetSearch(String query) {
+                    HarpyActivity.this.onOpenTweetSearch(query);
+                }
+
+                @Override
+                public void openUserSearch(String query) {
+                    HarpyActivity.this.onOpenUserSearch(query);
+                }
+
+                @Override
+                public void openErrorPage(String detail, String fallbackUrl) {
+                    HarpyActivity.this.openErrorPage(detail, fallbackUrl);
+                }
+
+                @Override
+                public void openConversation(MessagesModel.Conversation conv) {
+                    HarpyActivity.this.onOpenConversation(conv);
+                }
+
+                @Override
+                public TweetModel findTweetById(long tweetId) {
+                    return HarpyActivity.this.findTweetById(tweetId);
+                }
+
+                @Override
+                public HarpyPage createWebviewPage(String url) {
+                    return new WebviewPage(HarpyActivity.this, HarpyActivity.this,
+                            theme, HarpyActivity.this.getTransientTopInsetPx(), url);
+                }
+
+                @Override
+                public HarpyPage createComposePage() {
+                    return new ComposePage(HarpyActivity.this, HarpyActivity.this,
+                            theme, HarpyActivity.this.getTransientTopInsetPx(), null, false);
+                }
+
+                @Override
+                public HarpyPage createTweetSearchPage(String query, String suffix,
+                                                       boolean showTabs) {
+                    return new TweetSearchPage(HarpyActivity.this, HarpyActivity.this,
+                            theme, HarpyActivity.this.getTransientTopInsetPx(),
+                            query, suffix, showTabs);
+                }
+
+                @Override
+                public HarpyPage createListShowPage() {
+                    return new ListShowPage(HarpyActivity.this, HarpyActivity.this,
+                            theme, HarpyActivity.this.getTransientTopInsetPx());
+                }
+
+                @Override
+                public HarpyPage createBookmarksPage() {
+                    return new BookmarksPage(HarpyActivity.this, HarpyActivity.this,
+                            theme, HarpyActivity.this.getTransientTopInsetPx());
+                }
+            });
     private int currentIndex = PAGE_TIMELINE;
     private String pendingRestoreSettingsSection;
     private int transitionGen;
@@ -265,6 +450,8 @@ public final class HarpyActivity extends Activity
 
         rootView = new FrameLayout(this);
         rootView.setBackground(backgroundDrawable());
+        HarpyI18n.applyLayoutDirection(getWindow() != null ? getWindow().getDecorView() : null);
+        HarpyI18n.applyLayoutDirection(rootView);
 
         int statusBarHeight = resourceDimen("status_bar_height");
         statusBarHeightPx = statusBarHeight;
@@ -272,7 +459,7 @@ public final class HarpyActivity extends Activity
         navBarHeightPx = navBarHeight;
 
         pageHost = new FrameLayout(this);
-        // Capsule bar (top or bottom) floats over scroll content so hiding it leaves zero dead gap.
+        // Floating capsule tab bar.
         pageHost.setPadding(0, 0, 0, navBarHeight);
         contentSplitHost = new LinearLayout(this);
         contentSplitHost.setOrientation(LinearLayout.HORIZONTAL);
@@ -496,19 +683,16 @@ public final class HarpyActivity extends Activity
         loginOverlayInitialAccountCount = HarpyAccount.listAccounts(this).size();
         loginPage = new LoginPage(this, new LoginPage.Host() {
             @Override
-            public void onLoginSuccess(StockLoginClient.LoginAccount account) {
-                final long savedUid = account != null ? account.userId : 0L;
-                activateAndFinishLogin(savedUid, 0);
-            }
-
-            @Override
             public void onCancel() {
                 dismissAddAccountOverlay();
             }
 
             @Override
             public void onOpenStockLogin() {
-                Intent stockIntent = new Intent();
+                Intent stockIntent = addMode
+                        ? new Intent(Intent.ACTION_VIEW,
+                                android.net.Uri.parse("https://x.com/i/flow/login"))
+                        : new Intent();
                 stockIntent.setComponent(new android.content.ComponentName(
                         getPackageName(), "com.x.android.main.MainActivity"));
                 try {
@@ -520,45 +704,6 @@ public final class HarpyActivity extends Activity
                 addMode, addMode);
         rootView.addView(loginPage.getView(), new FrameLayout.LayoutParams(-1, -1));
         showsLoginOverlay = true;
-        loginPage.startFlow();
-    }
-
-    private void activateAndFinishLogin(final long savedUid, final int attempt) {
-        if (savedUid <= 0L || HarpyAccount.readActiveUserId(this) == savedUid) {
-            handleLoginSuccess();
-            return;
-        }
-        HarpyAccount.switchAccount(savedUid, new Runnable() {
-            @Override
-            public void run() {
-                if (isFinishing() || isDestroyed()) return;
-                if (!showsLoginOverlay || loginPage == null) return;
-                if (HarpyAccount.readActiveUserId(HarpyActivity.this) == savedUid) {
-                    handleLoginSuccess();
-                    return;
-                }
-                if (attempt < 1) {
-                    activateAndFinishLogin(savedUid, attempt + 1);
-                    return;
-                }
-                android.util.Log.w("F4THarpy",
-                        "new account activation not confirmed uid=" + savedUid);
-                if (loginPage != null) {
-                    loginPage.showActivationFailure(
-                            HarpyI18n.t("login.account_not_ready",
-                                    "account session is not ready yet"),
-                            new Runnable() {
-                                @Override
-                                public void run() {
-                                    if (!isFinishing() && !isDestroyed()
-                                            && showsLoginOverlay) {
-                                        activateAndFinishLogin(savedUid, 0);
-                                    }
-                                }
-                            });
-                }
-            }
-        });
     }
 
     private void dismissAddAccountOverlay() {
@@ -618,52 +763,6 @@ public final class HarpyActivity extends Activity
     private long lastPauseTimeMs;
     private String lastBannerMentionKey = "";
 
-    @SuppressWarnings("deprecation")
-    private List<android.net.Uri> extractSharedMediaUris(Intent intent) {
-        List<android.net.Uri> result = new ArrayList<>();
-        if (intent == null) return result;
-        String action = intent.getAction();
-        try {
-            if (Intent.ACTION_SEND.equals(action)) {
-                android.net.Uri uri;
-                if (android.os.Build.VERSION.SDK_INT >= 33) {
-                    uri = intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri.class);
-                } else {
-                    android.os.Parcelable extra = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-                    uri = extra instanceof android.net.Uri ? (android.net.Uri) extra : null;
-                }
-                if (uri != null) {
-                    result.add(uri);
-                }
-            } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
-                if (android.os.Build.VERSION.SDK_INT >= 33) {
-                    ArrayList<android.net.Uri> list = intent.getParcelableArrayListExtra(
-                            Intent.EXTRA_STREAM, android.net.Uri.class);
-                    if (list != null) {
-                        for (int i = 0; i < list.size(); i++) {
-                            android.net.Uri uri = list.get(i);
-                            if (uri != null) result.add(uri);
-                        }
-                    }
-                } else {
-                    ArrayList<android.os.Parcelable> raw =
-                            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-                    if (raw != null) {
-                        for (int i = 0; i < raw.size(); i++) {
-                            android.os.Parcelable extra = raw.get(i);
-                            if (extra instanceof android.net.Uri) {
-                                result.add((android.net.Uri) extra);
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-            // Malformed or unexpected EXTRA_STREAM payloads are ignored safely.
-        }
-        return result;
-    }
-
     private void applyShellGeometry() {
         if (currentLayout == null) {
             currentLayout = HarpyLayout.resolve(this, layoutMode);
@@ -707,7 +806,7 @@ public final class HarpyActivity extends Activity
         if (shellLayout == null || currentLayout == null) return;
         shellLayout.rebuildSidebar(currentLayout, theme, tabSpecs, currentIndex,
                 activeListTabId, hasUnreadMentions(),
-                currentIndex == PAGE_DRAWER && transientStack.isEmpty());
+                currentIndex == PAGE_DRAWER && router.isEmpty());
     }
 
     private void notifyPagesWindowSizeChanged() {
@@ -719,18 +818,14 @@ public final class HarpyActivity extends Activity
         }
     }
 
-    /**
-     * When a transcript ChatPage opened from the Messages tab (e.g. tablet rail width)
-     * widens into two-pane, move it into the Messages detail pane instead of leaving a
-     * full-content transient above the list.
-     */
+    /** Moves a transient chat page into the two-pane detail pane. */
     private boolean adoptTransientChatIntoTwoPane() {
         if (currentLayout == null || !currentLayout.canUseTwoPane()) return false;
         if (currentIndex != PAGE_MESSAGES
                 || (activeListTabId != null && !activeListTabId.isEmpty())) {
             return false;
         }
-        if (transientStack.size() != 1 || transientStack.peek() != currentPage
+        if (router.size() != 1 || router.peek() != currentPage
                 || !(currentPage instanceof ChatPage)) {
             return false;
         }
@@ -750,7 +845,7 @@ public final class HarpyActivity extends Activity
         boolean show = detailHost.hasContent()
                 && currentLayout != null
                 && currentLayout.canUseTwoPane()
-                && transientStack.isEmpty()
+                && router.isEmpty()
                 && !showsLoginOverlay
                 && underlyingPageSupportsDetail();
         detailHost.setPaneVisible(show);
@@ -778,7 +873,7 @@ public final class HarpyActivity extends Activity
     }
 
     private boolean underlyingPageSupportsDetail() {
-        if (transientStack.isEmpty()) {
+        if (router.isEmpty()) {
             return currentPage != null && currentPage.supportsDetail();
         }
         HarpyPage primary = underlyingPrimaryPage();
@@ -789,9 +884,9 @@ public final class HarpyActivity extends Activity
         if (detailHost != null && detailHost.hasContent()) {
             return detailHost.getModels();
         }
-        if (transientStack.isEmpty() || !underlyingPageSupportsDetail()) return null;
+        if (router.isEmpty() || !underlyingPageSupportsDetail()) return null;
         List<TweetModel> models = new ArrayList<>();
-        java.util.Iterator<HarpyPage> it = transientStack.descendingIterator();
+        java.util.Iterator<HarpyPage> it = router.descendingIterator();
         while (it.hasNext()) {
             HarpyPage page = it.next();
             if (!(page instanceof TweetDetailPage)) return null;
@@ -950,7 +1045,7 @@ public final class HarpyActivity extends Activity
     private void promoteDetailIfNeeded() {
         if (detailHost == null || !detailHost.hasContent()) return;
         if (currentLayout == null || currentLayout.canUseTwoPane()) return;
-        if (!transientStack.isEmpty()) return;
+        if (!router.isEmpty()) return;
         if (!underlyingPageSupportsDetail()) {
             detailHost.clear();
             return;
@@ -967,9 +1062,9 @@ public final class HarpyActivity extends Activity
                 || !currentLayout.canUseTwoPane() || detailHost.hasContent()) {
             return false;
         }
-        if (transientStack.isEmpty() || !underlyingPageSupportsDetail()) return false;
+        if (router.isEmpty() || !underlyingPageSupportsDetail()) return false;
         List<TweetDetailPage> pages = new ArrayList<>();
-        java.util.Iterator<HarpyPage> it = transientStack.descendingIterator();
+        java.util.Iterator<HarpyPage> it = router.descendingIterator();
         while (it.hasNext()) {
             HarpyPage page = it.next();
             if (!(page instanceof TweetDetailPage)) return false;
@@ -977,10 +1072,7 @@ public final class HarpyActivity extends Activity
         }
         HarpyPage primary = underlyingPrimaryPage();
         if (primary == null) return false;
-        while (!transientStack.isEmpty()) {
-            HarpyPage page = transientStack.pop();
-            createdPages.remove(page);
-        }
+        router.clearWithoutDestroy(createdPages);
         if (currentPage != null) currentPage.onHide();
         currentPage = primary;
         currentPage.onTopActionsModeChanged(floatingCompose);
@@ -1065,93 +1157,8 @@ public final class HarpyActivity extends Activity
         }
     }
 
-    private static final String EXTRA_DEEPLINK_CONSUMED = "f4t_deeplink_consumed";
-    private static final String EXTRA_HOST_DEEP_LINK_INTENT = "com.x.deeplink.EXTRA_DEEP_LINK_INTENT";
-
-    @SuppressWarnings("deprecation")
-    private Intent unwrapIncomingIntent(Intent raw) {
-        if (raw == null) return null;
-        if ((raw.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
-            return null;
-        }
-        try {
-            Intent nested;
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
-                nested = raw.getParcelableExtra(EXTRA_HOST_DEEP_LINK_INTENT, Intent.class);
-            } else {
-                android.os.Parcelable extra = raw.getParcelableExtra(EXTRA_HOST_DEEP_LINK_INTENT);
-                nested = extra instanceof Intent ? (Intent) extra : null;
-            }
-            if (nested != null) return nested;
-        } catch (Throwable ignored) {
-        }
-        try {
-            android.content.ClipData clip = raw.getClipData();
-            if (clip != null && clip.getItemCount() > 0) {
-                Intent clipIntent = clip.getItemAt(0).getIntent();
-                if (clipIntent != null) return clipIntent;
-            }
-        } catch (Throwable ignored) {
-        }
-        return raw;
-    }
-
     private void routeLaunchDeepLink(Intent intent) {
-        if (intent == null) return;
-        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
-        if (intent.getBooleanExtra(EXTRA_DEEPLINK_CONSUMED, false)) return;
-        if (showsLoginOverlay) return;
-        Intent effective = unwrapIncomingIntent(intent);
-        if (effective == null) return;
-        String action = effective.getAction();
-        if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)) {
-            intent.putExtra(EXTRA_DEEPLINK_CONSUMED, true);
-            final String sharedText = effective.getStringExtra(Intent.EXTRA_TEXT);
-            final String trimmedText = sharedText != null ? sharedText.trim() : "";
-            final List<android.net.Uri> sharedUris = extractSharedMediaUris(effective);
-            if (!trimmedText.isEmpty() || !sharedUris.isEmpty()) {
-                rootView.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (isFinishing() || isDestroyed()) return;
-                        ComposePage cp = new ComposePage(HarpyActivity.this,
-                                HarpyActivity.this, theme, getTransientTopInsetPx(), null, false);
-                        if (!trimmedText.isEmpty()) {
-                            cp.applyExternalDraft(trimmedText, 0L, "", "");
-                        }
-                        if (!sharedUris.isEmpty()) {
-                            cp.addSharedMediaUris(sharedUris);
-                        }
-                        openTransient(cp);
-                    }
-                });
-            }
-            return;
-        }
-        if (!Intent.ACTION_VIEW.equals(action) || effective.getData() == null) {
-            return;
-        }
-        final String url = effective.getDataString();
-        if (url == null || url.isEmpty()) return;
-        intent.putExtra(EXTRA_DEEPLINK_CONSUMED, true);
-        rootView.post(new Runnable() {
-            @Override
-            public void run() {
-                if (isFinishing() || isDestroyed()) return;
-                if (!openXUrlInternally(url)) {
-                    android.net.Uri parsed = null;
-                    try {
-                        parsed = android.net.Uri.parse(url);
-                    } catch (Throwable ignored) {
-                    }
-                    String sch = parsed != null ? parsed.getScheme() : null;
-                    if ("http".equalsIgnoreCase(sch) || "https".equalsIgnoreCase(sch)) {
-                        openTransient(new WebviewPage(HarpyActivity.this, HarpyActivity.this,
-                                theme, getTransientTopInsetPx(), url));
-                    }
-                }
-            }
-        });
+        deepLinkHandler.routeLaunchDeepLink(intent);
     }
 
     @Override
@@ -1232,6 +1239,9 @@ public final class HarpyActivity extends Activity
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         if (newConfig == null || isFinishing() || isDestroyed()) return;
+        HarpyI18n.init(this, appLanguage);
+        HarpyI18n.applyLayoutDirection(getWindow() != null ? getWindow().getDecorView() : null);
+        HarpyI18n.applyLayoutDirection(rootView);
         int statusBarHeight = resourceDimen("status_bar_height");
         int navBarHeight = resourceDimen("navigation_bar_height");
         statusBarHeightPx = statusBarHeight;
@@ -1244,8 +1254,7 @@ public final class HarpyActivity extends Activity
                     + next.heightDp + " tier=" + next.tier);
         }
         if (currentLayout != null && next.isTablet() != currentLayout.isTablet()) {
-            // Mobile/tablet shell trees differ (capsule bar vs sidebar, page top insets),
-            // so rebuild once while keeping the current page/settings section state.
+            // Rebuild shell for new layout while keeping page state.
             dismissTabletDrawer();
             recreate();
             overridePendingTransition(0, 0);
@@ -1326,14 +1335,14 @@ public final class HarpyActivity extends Activity
         if (requestCode == 4301) {
             refreshVisibleNotificationsSettings();
         }
-        HarpyPage visible = !transientStack.isEmpty() ? transientStack.peek() : currentPage;
+        HarpyPage visible = !router.isEmpty() ? router.peek() : currentPage;
         if (visible != null) {
             visible.onRequestPermissionsResult(requestCode, permissions, grantResults);
         }
     }
 
     private void refreshVisibleNotificationsSettings() {
-        HarpyPage visible = !transientStack.isEmpty() ? transientStack.peek() : currentPage;
+        HarpyPage visible = !router.isEmpty() ? router.peek() : currentPage;
         if (visible instanceof NotificationsSettingsPage) {
             visible.onShow();
         }
@@ -1344,7 +1353,7 @@ public final class HarpyActivity extends Activity
         long awayMs = System.currentTimeMillis() - lastPauseTimeMs;
         if (awayMs < 30_000L) return;
         if (!InAppNotifBanner.isDmReturnBannerEnabled(this)) return;
-        if (currentIndex == PAGE_MESSAGES && transientStack.isEmpty()) return;
+        if (currentIndex == PAGE_MESSAGES && router.isEmpty()) return;
         try {
             List<MessagesModel.Conversation> convs = HarpyBackend.get().dm().getConversations();
             int unread = 0;
@@ -1366,7 +1375,6 @@ public final class HarpyActivity extends Activity
                         new Runnable() {
                             @Override
                             public void run() {
-                                while (!transientStack.isEmpty()) closeTransient();
                                 showPage(PAGE_MESSAGES);
                             }
                         });
@@ -1378,10 +1386,6 @@ public final class HarpyActivity extends Activity
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (showsLoginOverlay && loginPage != null
-                && loginPage.onActivityResult(requestCode, resultCode, data)) {
-            return;
-        }
         if (currentPage != null) {
             currentPage.onActivityResult(requestCode, resultCode, data);
         }
@@ -1521,32 +1525,55 @@ public final class HarpyActivity extends Activity
         imeLayoutListener = null;
     }
 
-    /** Dismisses the topmost f4t_* decor overlay (sheet/dialog/popup), if any. */
+    /** Dismisses the topmost overlay. */
     private boolean dismissTopOverlay() {
         return HarpyOverlays.dismissTop(this);
     }
 
     private void handleBack() {
-        if (dismissTopOverlay()) return;
-        if (currentPage != null && currentPage.onBackPressed()) return;
-        if (!transientStack.isEmpty()) {
-            closeTransient();
-            return;
-        }
-        if (detailHost != null && detailHost.handleBack()) return;
-        int homeTarget = isTabVisible(PAGE_TIMELINE) ? PAGE_TIMELINE
-                : firstVisiblePage();
-        if (currentIndex != homeTarget) {
-            showPage(homeTarget);
-            return;
-        }
-        long now = System.currentTimeMillis();
-        if (now - lastBackAt < 5000) {
-            finish();
-            return;
-        }
-        lastBackAt = now;
-        showExitSnackBar();
+        router.handleBack(new HarpyRouter.BackHost() {
+            @Override
+            public boolean dismissTopOverlay() {
+                return HarpyActivity.this.dismissTopOverlay();
+            }
+
+            @Override
+            public boolean currentPageHandlesBack() {
+                return currentPage != null && currentPage.onBackPressed();
+            }
+
+            @Override
+            public void closeTransient() {
+                HarpyActivity.this.closeTransient();
+            }
+
+            @Override
+            public boolean detailHostHandlesBack() {
+                return detailHost != null && detailHost.handleBack();
+            }
+
+            @Override
+            public boolean returnToHomeTabIfNeeded() {
+                int homeTarget = isTabVisible(PAGE_TIMELINE) ? PAGE_TIMELINE
+                        : firstVisiblePage();
+                if (currentIndex != homeTarget) {
+                    showPage(homeTarget);
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void onExitBackPressed() {
+                long now = System.currentTimeMillis();
+                if (now - lastBackAt < 5000) {
+                    finish();
+                    return;
+                }
+                lastBackAt = now;
+                showExitSnackBar();
+            }
+        });
     }
 
     private void showExitSnackBar() {
@@ -1609,7 +1636,7 @@ public final class HarpyActivity extends Activity
             topBar.setVisibility(View.GONE);
             return;
         }
-        boolean show = transientStack.isEmpty();
+        boolean show = router.isEmpty();
         if (show) {
             topBar.setVisibility(View.VISIBLE);
             topBar.setTranslationY(0f);
@@ -1629,17 +1656,10 @@ public final class HarpyActivity extends Activity
         if (detailHost != null) detailHost.clear();
         int prevOrder = tabVisualOrder(currentIndex, activeListTabId);
         int nextOrder = tabVisualOrder(index, "");
-        int kind = (primaryHost.getChildCount() > 0 && (index != currentIndex || !activeListTabId.isEmpty() || !transientStack.isEmpty()))
+        int kind = (primaryHost.getChildCount() > 0 && (index != currentIndex || !activeListTabId.isEmpty() || !router.isEmpty()))
                 ? TRANSITION_TAB : TRANSITION_NONE;
         if (currentPage != null) currentPage.onHide();
-        while (!transientStack.isEmpty()) {
-            HarpyPage transientToClose = transientStack.pop();
-            createdPages.remove(transientToClose);
-            try {
-                transientToClose.onDestroy();
-            } catch (Throwable ignored) {
-            }
-        }
+        router.clear(createdPages);
         activeListTabId = "";
         currentIndex = index;
         if (index == PAGE_MENTIONS && !latestMentionKey.isEmpty()
@@ -1665,17 +1685,10 @@ public final class HarpyActivity extends Activity
         if (detailHost != null) detailHost.clear();
         int prevOrder = tabVisualOrder(currentIndex, activeListTabId);
         int nextOrder = tabVisualOrder(-1, spec.id);
-        int kind = (primaryHost.getChildCount() > 0 && (!spec.id.equals(activeListTabId) || !transientStack.isEmpty()))
+        int kind = (primaryHost.getChildCount() > 0 && (!spec.id.equals(activeListTabId) || !router.isEmpty()))
                 ? TRANSITION_TAB : TRANSITION_NONE;
         if (currentPage != null) currentPage.onHide();
-        while (!transientStack.isEmpty()) {
-            HarpyPage transientToClose = transientStack.pop();
-            createdPages.remove(transientToClose);
-            try {
-                transientToClose.onDestroy();
-            } catch (Throwable ignored) {
-            }
-        }
+        router.clear(createdPages);
         activeListTabId = spec.id;
         currentIndex = -1;
         pendingListId = spec.listId;
@@ -1713,10 +1726,11 @@ public final class HarpyActivity extends Activity
         InlineMediaPlayer.pauseAll();
         dismissTabletDrawer();
         HarpyOverlays.dismissAll(this, false);
+        if (!router.push(page, createdPages)) {
+            return;
+        }
         if (currentPage != null) currentPage.onHide();
-        transientStack.push(page);
         currentPage = page;
-        createdPages.add(page);
         try {
             page.onTopActionsModeChanged(floatingCompose);
             swapPageView(page.onCreateView(), transitionKind, 1);
@@ -1725,18 +1739,18 @@ public final class HarpyActivity extends Activity
         } catch (Throwable t) {
             android.util.Log.e("F4T.HarpyActivity",
                     "transient page failed: " + page.getClass().getSimpleName(), t);
-            transientStack.remove(page);
-            createdPages.remove(page);
+            router.remove(page, createdPages);
             try {
                 page.onDestroy();
             } catch (Throwable ignored) {
             }
             if (!(page instanceof ErrorPage)) {
                 ErrorPage err = new ErrorPage(this, this, theme,
-                        getTransientTopInsetPx(), t.getMessage(), null);
-                transientStack.push(err);
+                        getTransientTopInsetPx(),
+                        ErrorRetryView.formatThrowable(page.getClass().getSimpleName(), t),
+                        null);
+                router.push(err, createdPages);
                 currentPage = err;
-                createdPages.add(err);
                 swapPageView(err.onCreateView(), TRANSITION_NONE, 1);
                 err.onShow();
                 syncPageActionFab();
@@ -1754,17 +1768,17 @@ public final class HarpyActivity extends Activity
     }
 
     private void closeTransient() {
-        if (transientStack.isEmpty()) return;
+        if (router.isEmpty()) return;
         dismissTabletDrawer();
         HarpyOverlays.dismissAll(this, false);
-        HarpyPage closing = transientStack.pop();
+        HarpyPage closing = router.pop();
         closing.onHide();
         try {
             closing.onDestroy();
         } catch (Throwable ignored) {
         }
         createdPages.remove(closing);
-        if (transientStack.isEmpty()) {
+        if (router.isEmpty()) {
             if (!activeListTabId.isEmpty()) {
                 currentPage = listTabPages.get(activeListTabId);
                 if (currentPage == null) {
@@ -1781,7 +1795,7 @@ public final class HarpyActivity extends Activity
             }
             rebuildTabs();
         } else {
-            currentPage = transientStack.peek();
+            currentPage = router.peek();
         }
         swapPageView(currentPage.onCreateView(), TRANSITION_POP, -1);
         currentPage.onShow();
@@ -1843,9 +1857,10 @@ public final class HarpyActivity extends Activity
 
         oldView.animate().cancel();
         final PathInterpolator easing = new PathInterpolator(0.2f, 0f, 0f, 1f);
+        float rtlSign = HarpyI18n.isRtl() ? -1f : 1f;
         if (kind == TRANSITION_POP) {
             primaryHost.addView(nextView, 0, new FrameLayout.LayoutParams(-1, -1));
-            nextView.setTranslationX(-hostWidth * 0.05f);
+            nextView.setTranslationX(-hostWidth * 0.05f * rtlSign);
             nextView.setAlpha(0.85f);
             nextView.animate()
                     .translationX(0f)
@@ -1854,7 +1869,7 @@ public final class HarpyActivity extends Activity
                     .setInterpolator(easing)
                     .start();
             oldView.animate()
-                    .translationX(hostWidth * 0.20f)
+                    .translationX(hostWidth * 0.20f * rtlSign)
                     .alpha(0f)
                     .setDuration(180)
                     .setInterpolator(easing)
@@ -1874,7 +1889,7 @@ public final class HarpyActivity extends Activity
 
         primaryHost.addView(nextView, new FrameLayout.LayoutParams(-1, -1));
         if (kind == TRANSITION_PUSH) {
-            nextView.setTranslationX(hostWidth * 0.16f);
+            nextView.setTranslationX(hostWidth * 0.16f * rtlSign);
             nextView.setAlpha(0f);
             nextView.animate()
                     .translationX(0f)
@@ -1883,7 +1898,7 @@ public final class HarpyActivity extends Activity
                     .setInterpolator(easing)
                     .start();
             oldView.animate()
-                    .translationX(-hostWidth * 0.05f)
+                    .translationX(-hostWidth * 0.05f * rtlSign)
                     .alpha(0f)
                     .setDuration(160)
                     .setInterpolator(easing)
@@ -1902,7 +1917,7 @@ public final class HarpyActivity extends Activity
         }
 
         // TRANSITION_TAB
-        float shift = dp(28) * (direction >= 0 ? 1f : -1f);
+        float shift = dp(28) * (direction >= 0 ? 1f : -1f) * rtlSign;
         float startShift = (currentIndex == PAGE_DRAWER && activeListTabId.isEmpty()) ? 0f : shift;
         nextView.setTranslationX(startShift);
         nextView.setAlpha(0f);
@@ -1959,7 +1974,7 @@ public final class HarpyActivity extends Activity
 
         // Fixed tab 0: Drawer
         boolean drawerSelected = activeListTabId.isEmpty()
-                && currentIndex == PAGE_DRAWER && transientStack.isEmpty();
+                && currentIndex == PAGE_DRAWER && router.isEmpty();
         View drawerTab = buildTab(PAGE_DRAWER, drawerSelected);
         HarpyA11y.tab(drawerTab, HarpyI18n.t("tab.menu", "menu"), drawerSelected);
         tabsRow.addView(drawerTab);
@@ -1970,10 +1985,10 @@ public final class HarpyActivity extends Activity
             if (spec.hidden) continue;
             boolean selected;
             if (spec.isList()) {
-                selected = spec.id.equals(activeListTabId) && transientStack.isEmpty();
+                selected = spec.id.equals(activeListTabId) && router.isEmpty();
             } else {
                 selected = activeListTabId.isEmpty() && currentIndex == spec.pageIndex
-                        && transientStack.isEmpty();
+                        && router.isEmpty();
             }
             View tab = buildDynamicTab(spec, selected);
             tabsRow.addView(tab);
@@ -2032,14 +2047,14 @@ public final class HarpyActivity extends Activity
             label.setTextColor(fg);
             label.setVisibility(selected ? View.VISIBLE : View.GONE);
             LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
-            labelParams.leftMargin = dp(8);
+            labelParams.setMarginStart(dp(8));
             label.setLayoutParams(labelParams);
             tab.addView(label);
         }
 
         int tabHeight = dp(compactMode ? 44 : 52);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, tabHeight);
-        params.leftMargin = dp(8);
+        params.setMarginStart(dp(8));
         HarpyA11y.tab(tab, dynamicLabel.isEmpty() ? spec.displayName() : dynamicLabel, selected);
         tab.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2142,7 +2157,7 @@ public final class HarpyActivity extends Activity
                 label.setVisibility(selected ? View.VISIBLE : View.GONE);
                 LinearLayout.LayoutParams labelParams =
                         new LinearLayout.LayoutParams(-2, -2);
-                labelParams.leftMargin = dp(8);
+                labelParams.setMarginStart(dp(8));
                 label.setLayoutParams(labelParams);
                 tab.addView(label);
             }
@@ -2150,7 +2165,7 @@ public final class HarpyActivity extends Activity
 
         int tabHeight = dp(compactMode ? 44 : 52);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, tabHeight);
-        if (index > 0) params.leftMargin = dp(8);
+        if (index > 0) params.setMarginStart(dp(8));
         tab.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -2225,7 +2240,7 @@ public final class HarpyActivity extends Activity
         });
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-2, -2);
         params.gravity = Gravity.BOTTOM | Gravity.END;
-        params.rightMargin = dp(16);
+        params.setMarginEnd(dp(16));
         params.bottomMargin = navBarHeight
                 + (bottomAppBar ? dp((compactMode ? 50 : 60) + 16) : dp(16));
         fab.setLayoutParams(params);
@@ -2238,7 +2253,7 @@ public final class HarpyActivity extends Activity
         boolean onFeed = !activeListTabId.isEmpty()
                 || (currentIndex >= PAGE_TIMELINE && currentIndex <= PAGE_SEARCH);
         boolean detailOpen = detailHost != null && detailHost.isPaneVisible();
-        boolean show = floatingCompose && transientStack.isEmpty() && onFeed && !appBarHidden
+        boolean show = floatingCompose && router.isEmpty() && onFeed && !appBarHidden
                 && !detailOpen
                 && (pageActionFab == null || !pageActionFab.hasActions());
         if (show == fabVisible && (show ? composeFab.getVisibility() == View.VISIBLE
@@ -2370,7 +2385,7 @@ public final class HarpyActivity extends Activity
                 && !key.equals(latestMentionKey)
                 && !key.equals(lastBannerMentionKey);
         latestMentionKey = key;
-        if (currentIndex == PAGE_MENTIONS && transientStack.isEmpty()) {
+        if (currentIndex == PAGE_MENTIONS && router.isEmpty()) {
             lastViewedMention = key;
             savePreferences();
         } else if (isFresh && InAppNotifBanner.isBannerEnabled(this)) {
@@ -2381,7 +2396,6 @@ public final class HarpyActivity extends Activity
                     new Runnable() {
                         @Override
                         public void run() {
-                            while (!transientStack.isEmpty()) closeTransient();
                             showPage(PAGE_MENTIONS);
                         }
                     });
@@ -2394,7 +2408,7 @@ public final class HarpyActivity extends Activity
         if (model == null) return;
         if (detailHost != null && currentLayout != null
                 && currentLayout.canUseTwoPane()
-                && transientStack.isEmpty()
+                && router.isEmpty()
                 && underlyingPageSupportsDetail()) {
             detailHost.showRoot(model);
             syncDetailHostState();
@@ -2511,7 +2525,7 @@ public final class HarpyActivity extends Activity
         for (ListTimelinePage lp : listTabPages.values()) {
             if (lp != null) lp.setFilterState(filterState);
         }
-        for (HarpyPage page : transientStack) {
+        for (HarpyPage page : router.snapshot()) {
             if (page instanceof ListTimelinePage) {
                 ((ListTimelinePage) page).setFilterState(filterState);
             }
@@ -2548,12 +2562,6 @@ public final class HarpyActivity extends Activity
     @Override
     public void onArticleReaderBack() {
         closeTransient();
-    }
-
-    @Override
-    public void openArticleWebFallback(String url) {
-        if (url == null || url.trim().isEmpty()) return;
-        openTransient(new WebviewPage(this, this, theme, getTransientTopInsetPx(), url));
     }
 
     public void openLikers(TweetModel model) {
@@ -2821,6 +2829,13 @@ public final class HarpyActivity extends Activity
         }
     }
 
+    @Override
+    public void openNotificationDetail(NotificationModel notification) {
+        if (notification == null) return;
+        openTransient(new NotificationDetailPage(
+                this, this, theme, getTransientTopInsetPx(), notification));
+    }
+
     // ---- TweetDetailPage.Host ----
 
     @Override
@@ -2834,7 +2849,11 @@ public final class HarpyActivity extends Activity
         closeTransient();
     }
 
-    private void openListById(final String listId) {
+    void openListsPage() {
+        openTransient(new ListShowPage(this, this, theme, getTransientTopInsetPx()));
+    }
+
+    void openListById(final String listId) {
         if (!app.ra1nify.f4t.extension.twitter.backend.HarpyBackend.isReady()) {
             openTransient(new ListShowPage(this, this, theme, getTransientTopInsetPx()));
             return;
@@ -2889,10 +2908,19 @@ public final class HarpyActivity extends Activity
     }
 
     private void openUserConnections(BackendServices.ConnectionKind kind, String handle) {
+        openUserConnections(kind, handle, null);
+    }
+
+    private void openUserConnections(BackendServices.ConnectionKind kind, String handle,
+                                     String titleOverride) {
         String clean = handle != null ? handle.trim() : "";
         if (clean.startsWith("@")) clean = clean.substring(1);
-        openTransient(new UserListPage(this, this, theme, getTransientTopInsetPx(),
-                clean, kind));
+        UserListPage page = new UserListPage(this, this, theme, getTransientTopInsetPx(),
+                clean, kind);
+        if (titleOverride != null && !titleOverride.isEmpty()) {
+            page.setHeaderTitleOverride(titleOverride);
+        }
+        openTransient(page);
     }
 
     @Override
@@ -3011,7 +3039,7 @@ public final class HarpyActivity extends Activity
 
     private SettingsPage findActiveSettingsPage() {
         if (currentPage instanceof SettingsPage) return (SettingsPage) currentPage;
-        for (HarpyPage page : transientStack) {
+        for (HarpyPage page : router.snapshot()) {
             if (page instanceof SettingsPage) return (SettingsPage) page;
         }
         return null;
@@ -3110,20 +3138,6 @@ public final class HarpyActivity extends Activity
     }
 
     @Override
-    public void onOpenSettingsSection(String section, String anchor) {
-        closeTransient();
-        String target = section != null && !section.isEmpty() ? section : "HUB";
-        SettingsPage active = findActiveSettingsPage();
-        if (active != null) {
-            active.openSection(target, anchor);
-            return;
-        }
-        SettingsPage page = buildSettingsPage();
-        page.openSection(target, anchor);
-        openTransient(page);
-    }
-
-    @Override
     public void onCropImageChanged(boolean crop) {
         cropTweetImage = crop;
         theme.cropTweetImage = crop;
@@ -3212,10 +3226,7 @@ public final class HarpyActivity extends Activity
         return floatingCompose;
     }
 
-    /**
-     * Sole owner of PageActionFab state. Recomputes actions from the currently
-     * visible page only; pages provide pure getters and never touch the fab.
-     */
+    /** Updates the page action FAB for the visible page. */
     void syncPageActionFab() {
         PageActionFab fab = pageActionFab;
         if (fab == null) return;
@@ -3383,7 +3394,7 @@ public final class HarpyActivity extends Activity
         return openLinksExternally;
     }
 
-    /** Routes clicked web links inside Harpy when X-native, or via WebView / external browser. */
+    /** Opens web links internally or externally. */
     void openWebLink(String url) {
         if (url == null || url.isEmpty()) return;
         if (openXUrlInternally(url)) return;
@@ -3394,416 +3405,12 @@ public final class HarpyActivity extends Activity
         }
     }
 
+    static String normalizeCallLinkUrl(String rawUrl) {
+        return HarpyDeepLinkHandler.normalizeCallLinkUrl(rawUrl);
+    }
+
     boolean openXUrlInternally(String rawUrl) {
-        if (rawUrl == null || rawUrl.isEmpty()) return false;
-        android.net.Uri uri;
-        try {
-            uri = android.net.Uri.parse(rawUrl);
-        } catch (Throwable ignored) {
-            return false;
-        }
-        String scheme = uri.getScheme();
-        if ("twitter".equalsIgnoreCase(scheme) || "x".equalsIgnoreCase(scheme)) {
-            return openCustomSchemeUrl(uri);
-        }
-        String hostName = uri.getHost();
-        if (hostName == null) return false;
-        String lowerHost = hostName.toLowerCase(java.util.Locale.ROOT);
-        if (!"x.com".equals(lowerHost) && !"www.x.com".equals(lowerHost)
-                && !"mobile.x.com".equals(lowerHost) && !"m.x.com".equals(lowerHost)
-                && !"twitter.com".equals(lowerHost) && !"www.twitter.com".equals(lowerHost)
-                && !"mobile.twitter.com".equals(lowerHost) && !"m.twitter.com".equals(lowerHost)) {
-            return false;
-        }
-        List<String> segs = uri.getPathSegments();
-        if (segs == null || segs.isEmpty()) {
-            showPage(PAGE_TIMELINE);
-            return true;
-        }
-
-        // Tweet status URL: /<user>/status/<id>, /<user>/statuses/<id>, or /i/status/<id>
-        for (int i = 0; i < segs.size() - 1; i++) {
-            String seg = segs.get(i);
-            if ("status".equalsIgnoreCase(seg) || "statuses".equalsIgnoreCase(seg)) {
-                try {
-                    final long tweetId = Long.parseLong(segs.get(i + 1));
-                    if (tweetId > 0) {
-                        TweetModel found = findTweetById(tweetId);
-                        if (found == null) {
-                            found = new TweetModel();
-                            found.tweetId = tweetId;
-                            if (i > 0 && !"i".equals(segs.get(0))) {
-                                found.authorHandle = stripAt(segs.get(0));
-                            }
-                        }
-                        if (i + 2 < segs.size()
-                                && "retweets".equalsIgnoreCase(segs.get(i + 2))) {
-                            openRetweeters(found);
-                            return true;
-                        }
-                        if (i + 2 < segs.size()
-                                && "likes".equalsIgnoreCase(segs.get(i + 2))) {
-                            openLikers(found);
-                            return true;
-                        }
-                        openTweetDetail(found);
-                        return true;
-                    }
-                } catch (NumberFormatException ignored) {
-                    openErrorPage(null, rawUrl);
-                    return true;
-                }
-                openErrorPage(null, rawUrl);
-                return true;
-            }
-        }
-
-        String first = segs.get(0).toLowerCase(java.util.Locale.ROOT);
-        if ("hashtag".equals(first) && segs.size() >= 2) {
-            onOpenTweetSearch("#" + segs.get(1));
-            return true;
-        }
-        if ("search".equals(first)) {
-            String q = uri.getQueryParameter("q");
-            String f = uri.getQueryParameter("f");
-            if (q != null && !q.isEmpty()) {
-                if ("user".equals(f)) {
-                    onOpenUserSearch(q);
-                } else {
-                    String suffix = "live".equals(f) ? "&f=live" : "";
-                    openTransient(new TweetSearchPage(this, this, theme,
-                            getTransientTopInsetPx(), q, suffix, true));
-                }
-                return true;
-            }
-            showPage(PAGE_SEARCH);
-            return true;
-        }
-        if ("lists".equals(first) || ("i".equals(first) && segs.size() >= 2
-                && "lists".equals(segs.get(1)))) {
-            String listId = null;
-            if ("lists".equals(first) && segs.size() >= 2) listId = segs.get(1);
-            if ("i".equals(first) && segs.size() >= 3) listId = segs.get(2);
-            if (listId != null && !listId.isEmpty()) {
-                openListById(listId);
-            } else {
-                openTransient(new ListShowPage(this, this, theme, getTransientTopInsetPx()));
-            }
-            return true;
-        }
-        if ("i".equals(first) && segs.size() >= 3 && "article".equals(segs.get(1))) {
-            openArticle(segs.get(2));
-            return true;
-        }
-        if ("i".equals(first) && segs.size() >= 2 && "communities".equals(segs.get(1))) {
-            if (segs.size() >= 3 && !segs.get(2).isEmpty()
-                    && !"explore".equalsIgnoreCase(segs.get(2))) {
-                openCommunityById(segs.get(2));
-            } else {
-                showPage(PAGE_COMMUNITIES);
-            }
-            return true;
-        }
-        if ("i".equals(first) && segs.size() >= 2 && "bookmarks".equals(segs.get(1))) {
-            openTransient(new BookmarksPage(this, this, theme, getTransientTopInsetPx()));
-            return true;
-        }
-        if ("home".equals(first)) {
-            showPage(PAGE_TIMELINE);
-            return true;
-        }
-        if ("intent".equals(first) && segs.size() >= 2) {
-            String intentKind = segs.get(1).toLowerCase(java.util.Locale.ROOT);
-            String screenName = uri.getQueryParameter("screen_name");
-            if (screenName != null && screenName.isEmpty()) screenName = null;
-            if ("user".equals(intentKind) || "follow".equals(intentKind)) {
-                if (screenName != null) {
-                    TweetModel seed = new TweetModel();
-                    seed.authorHandle = stripAt(screenName);
-                    openAuthor(seed);
-                    return true;
-                }
-                return false;
-            }
-            if ("tweet".equals(intentKind) || "post".equals(intentKind)) {
-                String idParam = uri.getQueryParameter("in_reply_to");
-                if (idParam == null || idParam.isEmpty()) {
-                    idParam = uri.getQueryParameter("tweet_id");
-                }
-                long intentTweetId = 0L;
-                if (idParam != null && !idParam.isEmpty()) {
-                    try {
-                        intentTweetId = Long.parseLong(idParam);
-                    } catch (NumberFormatException ignored) {
-                    }
-                }
-                String prefill = buildShareIntentText(uri);
-                if (!prefill.isEmpty()) {
-                    openComposeWithText(prefill, intentTweetId > 0L ? intentTweetId : 0L, "", "");
-                    return true;
-                }
-                if (intentTweetId > 0L) {
-                    TweetModel found = findTweetById(intentTweetId);
-                    if (found == null) {
-                        found = new TweetModel();
-                        found.tweetId = intentTweetId;
-                    }
-                    openTweetDetail(found);
-                    return true;
-                }
-                openComposer();
-                return true;
-            }
-            return false;
-        }
-        if ("share".equals(first)) {
-            String prefill = buildShareIntentText(uri);
-            if (!prefill.isEmpty()) {
-                openComposeWithText(prefill, 0L, "", "");
-            } else {
-                openComposer();
-            }
-            return true;
-        }
-        if ("explore".equals(first)) {
-            String tab = "";
-            if (segs.size() >= 3 && "tabs".equalsIgnoreCase(segs.get(1))) {
-                tab = segs.get(2);
-            } else if (segs.size() >= 2) {
-                tab = segs.get(1);
-            }
-            openExplorePage(tab);
-            return true;
-        }
-        if ("notifications".equals(first)) {
-            showPage(PAGE_MENTIONS);
-            return true;
-        }
-        if ("messages".equals(first)) {
-            showPage(PAGE_MESSAGES);
-            return true;
-        }
-        if ("compose".equals(first)) {
-            String prefill = buildShareIntentText(uri);
-            if (!prefill.isEmpty()) {
-                openComposeWithText(prefill, 0L, "", "");
-            } else {
-                openComposer();
-            }
-            return true;
-        }
-        if ("settings".equals(first)) {
-            if (segs.size() == 1) {
-                openSettings();
-                return true;
-            }
-            return false;
-        }
-
-        String handle = stripAt(segs.get(0));
-        if (!handle.isEmpty() && !isReservedPathSegment(first)) {
-            if (segs.size() >= 2 && "following".equals(segs.get(1))) {
-                openUserFollowing(handle);
-                return true;
-            }
-            if (segs.size() >= 2 && "followers".equals(segs.get(1))) {
-                openUserFollowers(handle);
-                return true;
-            }
-            if (segs.size() >= 2 && "media".equalsIgnoreCase(segs.get(1))) {
-                TweetModel seed = new TweetModel();
-                seed.authorHandle = handle;
-                openAuthorWithTab(seed, UserProfilePage.TAB_MEDIA);
-                return true;
-            }
-            if (segs.size() >= 2 && "likes".equalsIgnoreCase(segs.get(1))) {
-                UserModel current = HarpyAccount.getCurrentUser();
-                if (current != null && handle.equalsIgnoreCase(
-                        current.screenName != null ? current.screenName : "")) {
-                    openTransient(new BookmarksPage(this, this, theme,
-                            getTransientTopInsetPx()));
-                } else {
-                    TweetModel seed = new TweetModel();
-                    seed.authorHandle = handle;
-                    openAuthor(seed);
-                }
-                return true;
-            }
-            if (segs.size() >= 2 && "lists".equalsIgnoreCase(segs.get(1))) {
-                if (segs.size() >= 3 && !segs.get(2).isEmpty()) {
-                    openListById(segs.get(2));
-                } else {
-                    openUserLists(handle);
-                }
-                return true;
-            }
-            TweetModel seed = new TweetModel();
-            seed.authorHandle = handle;
-            openAuthor(seed);
-            return true;
-        }
-        return false;
-    }
-
-    private boolean openCustomSchemeUrl(android.net.Uri uri) {
-        if (uri == null) return false;
-        String cmd = uri.getHost();
-        List<String> segs = uri.getPathSegments();
-        if (cmd == null || cmd.isEmpty()) {
-            if (segs != null && !segs.isEmpty()) {
-                cmd = segs.get(0);
-            } else {
-                showPage(PAGE_TIMELINE);
-                return true;
-            }
-        }
-        String lower = cmd.toLowerCase(java.util.Locale.ROOT);
-        if ("status".equals(lower) || "tweet".equals(lower) || "post".equals(lower)) {
-            String idStr = firstNonEmptyParam(uri, "status_id", "id", "tweet_id");
-            if (idStr.isEmpty() && segs != null && !segs.isEmpty()) {
-                idStr = segs.get(segs.size() - 1);
-            }
-            if (!idStr.isEmpty()) {
-                try {
-                    long tweetId = Long.parseLong(idStr);
-                    if (tweetId > 0L) {
-                        TweetModel found = findTweetById(tweetId);
-                        if (found == null) {
-                            found = new TweetModel();
-                            found.tweetId = tweetId;
-                        }
-                        openTweetDetail(found);
-                        return true;
-                    }
-                } catch (NumberFormatException ignored) {
-                }
-            }
-            String prefill = buildShareIntentText(uri);
-            if (!prefill.isEmpty()) {
-                openComposeWithText(prefill, 0L, "", "");
-                return true;
-            }
-            if ("post".equals(lower)) {
-                openComposer();
-                return true;
-            }
-            showPage(PAGE_TIMELINE);
-            return true;
-        }
-        if ("explore".equals(lower)) {
-            openExplorePage("");
-            return true;
-        }
-        if ("user".equals(lower) || "profile".equals(lower)) {
-            String handle = stripAt(firstNonEmptyParam(uri, "screen_name", "handle"));
-            if (!handle.isEmpty()) {
-                TweetModel seed = new TweetModel();
-                seed.authorHandle = handle;
-                openAuthor(seed);
-                return true;
-            }
-            String userId = firstNonEmptyParam(uri, "user_id", "id");
-            if (!userId.isEmpty()) {
-                openTransient(new WebviewPage(this, this, theme, getTransientTopInsetPx(),
-                        "https://x.com/i/user/" + android.net.Uri.encode(userId)));
-                return true;
-            }
-            showPage(PAGE_TIMELINE);
-            return true;
-        }
-        if ("hashtag".equals(lower)) {
-            String tag = firstNonEmptyParam(uri, "tag");
-            if (tag.isEmpty() && segs != null && !segs.isEmpty()) {
-                tag = segs.get(0);
-            }
-            tag = tag.trim();
-            if (tag.startsWith("#")) tag = tag.substring(1).trim();
-            if (!tag.isEmpty()) {
-                onOpenTweetSearch("#" + tag);
-            } else {
-                showPage(PAGE_SEARCH);
-            }
-            return true;
-        }
-        if ("search".equals(lower)) {
-            String q = firstNonEmptyParam(uri, "query", "q");
-            if (!q.isEmpty()) {
-                onOpenTweetSearch(q);
-            } else {
-                showPage(PAGE_SEARCH);
-            }
-            return true;
-        }
-        if ("timeline".equals(lower) || "home".equals(lower) || "feed".equals(lower)) {
-            showPage(PAGE_TIMELINE);
-            return true;
-        }
-        if ("mentions".equals(lower) || "notifications".equals(lower) || "connect".equals(lower)) {
-            showPage(PAGE_MENTIONS);
-            return true;
-        }
-        if ("messages".equals(lower) || "dm".equals(lower) || "direct_messages".equals(lower)) {
-            showPage(PAGE_MESSAGES);
-            return true;
-        }
-        if ("compose".equals(lower) || "intent".equals(lower)) {
-            String prefill = buildShareIntentText(uri);
-            if (!prefill.isEmpty()) {
-                openComposeWithText(prefill, 0L, "", "");
-            } else {
-                openComposer();
-            }
-            return true;
-        }
-        if ("lists".equals(lower)) {
-            String listId = firstNonEmptyParam(uri, "list_id", "id");
-            if (!listId.isEmpty()) {
-                openListById(listId);
-            } else {
-                openTransient(new ListShowPage(this, this, theme, getTransientTopInsetPx()));
-            }
-            return true;
-        }
-        showPage(PAGE_TIMELINE);
-        return true;
-    }
-
-    private static String firstNonEmptyParam(android.net.Uri uri, String... names) {
-        if (uri == null || names == null) return "";
-        for (int i = 0; i < names.length; i++) {
-            String val = uri.getQueryParameter(names[i]);
-            if (val != null && !val.trim().isEmpty()) {
-                return val.trim();
-            }
-        }
-        return "";
-    }
-
-    private static String buildShareIntentText(android.net.Uri uri) {
-        if (uri == null) return "";
-        StringBuilder sb = new StringBuilder();
-        String text = firstNonEmptyParam(uri, "text", "message");
-        String url = firstNonEmptyParam(uri, "url");
-        String hashtags = firstNonEmptyParam(uri, "hashtags");
-        if (!text.isEmpty()) {
-            sb.append(text);
-        }
-        if (!url.isEmpty()) {
-            if (sb.length() > 0) sb.append(' ');
-            sb.append(url);
-        }
-        if (!hashtags.isEmpty()) {
-            String[] parts = hashtags.split(",");
-            for (int i = 0; i < parts.length; i++) {
-                String tag = parts[i] != null ? parts[i].trim() : "";
-                if (tag.isEmpty()) continue;
-                if (tag.startsWith("#")) tag = tag.substring(1).trim();
-                if (tag.isEmpty()) continue;
-                if (sb.length() > 0) sb.append(' ');
-                sb.append('#').append(tag);
-            }
-        }
-        return sb.toString().trim();
+        return deepLinkHandler.openXUrlInternally(rawUrl);
     }
 
     private TweetModel findTweetById(long tweetId) {
@@ -3816,19 +3423,6 @@ public final class HarpyActivity extends Activity
             if (item != null && item.tweetId == tweetId) return item;
         }
         return null;
-    }
-
-    private static String stripAt(String raw) {
-        if (raw == null) return "";
-        String t = raw.trim();
-        return t.startsWith("@") ? t.substring(1) : t;
-    }
-
-    private static boolean isReservedPathSegment(String lower) {
-        return "home".equals(lower) || "i".equals(lower) || "intent".equals(lower)
-                || "tos".equals(lower) || "privacy".equals(lower)
-                || "login".equals(lower) || "signup".equals(lower)
-                || "download".equals(lower) || "account".equals(lower);
     }
 
     // ---- SetupPage.Host ----
@@ -4158,8 +3752,11 @@ public final class HarpyActivity extends Activity
     @Override
     public void onCreateCustomTheme() {
         pendingCustomEditIndex = -1;
-        openTransient(new CustomThemePage(this, this, theme, null, null, 0, 0, 0,
-                0, 0, getTransientTopInsetPx()));
+        CustomThemePage page = new CustomThemePage(this, this, theme, null, null, 0, 0, 0,
+                0, 0, getTransientTopInsetPx());
+        page.setHeaderTitleText(HarpyI18n.t("settings.create_custom_theme",
+                "create custom theme"));
+        openTransient(page);
     }
 
     @Override
@@ -4168,7 +3765,7 @@ public final class HarpyActivity extends Activity
         if (slot < 0 || slot >= customThemes.size()) return;
         boolean wasCurrent = theme.index == index;
         customThemes.remove(slot);
-        // Reindex remaining customs so stored indices stay contiguous.
+        // Reindex custom tabs.
         List<HarpyTheme> kept = new ArrayList<>();
         for (int i = 0; i < customThemes.size(); i++) {
             HarpyTheme old = customThemes.get(i);
@@ -4294,18 +3891,6 @@ public final class HarpyActivity extends Activity
     }
 
     @Override
-    public void onOpenOriginal() {
-        Intent stockIntent = new Intent();
-        stockIntent.setComponent(new android.content.ComponentName(
-                getPackageName(), "com.x.android.main.MainActivity"));
-        try {
-            startActivity(stockIntent);
-        } catch (Throwable t) {
-            android.util.Log.w("F4THarpy", "open original X failed", t);
-        }
-    }
-
-    @Override
     public void onLogout() {
         dismissTabletDrawer();
         HarpyToast.show(this, theme,
@@ -4361,14 +3946,7 @@ public final class HarpyActivity extends Activity
 
     private void handleAccountSwitched() {
         dismissTabletDrawer();
-        while (!transientStack.isEmpty()) {
-            HarpyPage transientToClose = transientStack.pop();
-            createdPages.remove(transientToClose);
-            try {
-                transientToClose.onDestroy();
-            } catch (Throwable ignored) {
-            }
-        }
+        router.clear(createdPages);
         activeListTabId = "";
         latestMentionKey = "";
         if (timelinePage != null) {
@@ -4446,18 +4024,19 @@ public final class HarpyActivity extends Activity
                     openAuthor(seed);
                 }
                 break;
-            case FOLLOWING:
-                UserModel followingUser = HarpyAccount.getCurrentUser();
-                openUserConnections(BackendServices.ConnectionKind.FOLLOWING,
-                        followingUser != null ? followingUser.screenName : "");
-                break;
-            case FOLLOWERS:
-                UserModel followersUser = HarpyAccount.getCurrentUser();
-                openUserConnections(BackendServices.ConnectionKind.FOLLOWERS,
-                        followersUser != null ? followersUser.screenName : "");
-                break;
-            case COMPOSE:
-                openComposer();
+            case MUTUALS:
+                UserModel mutualsUser = HarpyAccount.getCurrentUser();
+                String mutualsHandle = mutualsUser != null && mutualsUser.screenName != null
+                        ? mutualsUser.screenName : "";
+                if (mutualsHandle.isEmpty()) {
+                    openTransient(new ErrorPage(this, this, theme, getTransientTopInsetPx(),
+                            HarpyI18n.t("drawer.account_fallback", "your account"),
+                            "https://twitter.com/profile"));
+                } else {
+                    openUserConnections(BackendServices.ConnectionKind.FOLLOWERS_YOU_FOLLOW,
+                            mutualsHandle,
+                            HarpyI18n.t("drawer.mutuals", "mutuals & connections"));
+                }
                 break;
             case DRAFTS:
                 onOpenDrafts();
@@ -4471,23 +4050,8 @@ public final class HarpyActivity extends Activity
             case BOOKMARKS:
                 openTransient(new BookmarksPage(this, this, theme, getTransientTopInsetPx()));
                 break;
-            case OFFLINE_CENTER:
-                onOpenOfflineCenter();
-                break;
-            case FOLLOW_REQUESTS:
-                onOpenFollowRequests();
-                break;
-            case MUTE_BLOCK:
-                onOpenMuteBlock();
-                break;
-            case PRIVACY_CENTER:
-                onOpenPrivacyCenter();
-                break;
             case SETTINGS:
                 openSettings();
-                break;
-            case ABOUT:
-                onOpenAbout();
                 break;
             default:
                 break;
@@ -4760,7 +4324,7 @@ public final class HarpyActivity extends Activity
         RetweetPopup.show(anchor, theme, model, new RetweetPopup.Listener() {
             @Override
             public void onRetweetToggled(TweetModel clicked) {
-                // Card state updates inside RetweetPopup.
+                // Refresh cards after retweet state change.
             }
 
             @Override
@@ -4923,12 +4487,6 @@ public final class HarpyActivity extends Activity
     }
 
     @Override
-    public void openArticleUrl(String url) {
-        if (url == null || url.trim().isEmpty()) return;
-        openTransient(new WebviewPage(this, this, theme, getTransientTopInsetPx(), url));
-    }
-
-    @Override
     public void onArticleComposerClose(boolean changed) {
         closeTransient();
         if (changed && currentPage instanceof ArticlesListPage) {
@@ -4975,7 +4533,7 @@ public final class HarpyActivity extends Activity
         openTransient(new WebviewPage(this, this, theme, getTransientTopInsetPx(), url));
     }
 
-    // ---- Offline Center + horizontal tab swipe ----
+    // ---- Offline Center ----
 
     @Override
     public void onOpenOfflineCenter() {
@@ -4989,60 +4547,6 @@ public final class HarpyActivity extends Activity
 
     @Override
     public void onOpenCachedTimeline() {
-        while (!transientStack.isEmpty()) closeTransient();
         showPage(PAGE_TIMELINE);
-    }
-
-    private float swipeDownX;
-    private float swipeDownY;
-    private boolean swipeTracking;
-
-    @Override
-    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
-        if (currentLayout != null && currentLayout.isTablet()) {
-            swipeTracking = false;
-            return super.dispatchTouchEvent(ev);
-        }
-        if (ev != null && transientStack.isEmpty() && !showsLoginOverlay) {
-            int action = ev.getActionMasked();
-            if (action == android.view.MotionEvent.ACTION_DOWN) {
-                swipeDownX = ev.getX();
-                swipeDownY = ev.getY();
-                swipeTracking = true;
-            } else if (action == android.view.MotionEvent.ACTION_UP && swipeTracking) {
-                swipeTracking = false;
-                if (TweetCardView.isSwipeActiveOrRecent()) {
-                    return super.dispatchTouchEvent(ev);
-                }
-                float dx = ev.getX() - swipeDownX;
-                float dy = ev.getY() - swipeDownY;
-                float minDx = HarpySpacing.dp(this, 96);
-                if (Math.abs(dx) > minDx && Math.abs(dx) > Math.abs(dy) * 2.2f) {
-                    stepVisibleTab(dx < 0f ? 1 : -1);
-                }
-            } else if (action == android.view.MotionEvent.ACTION_CANCEL) {
-                swipeTracking = false;
-            }
-        } else {
-            swipeTracking = false;
-        }
-        return super.dispatchTouchEvent(ev);
-    }
-
-    private void stepVisibleTab(int delta) {
-        List<Integer> order = new ArrayList<>();
-        for (TabSpec spec : tabSpecs) {
-            if (!spec.hidden && !spec.isList() && spec.pageIndex != PAGE_CUSTOMIZE
-                    && spec.pageIndex >= 0 && spec.pageIndex < pages.length
-                    && pages[spec.pageIndex] != null) {
-                order.add(Integer.valueOf(spec.pageIndex));
-            }
-        }
-        if (order.size() < 2) return;
-        int idx = order.indexOf(Integer.valueOf(currentIndex));
-        if (idx < 0) return;
-        int next = idx + delta;
-        if (next < 0 || next >= order.size()) return;
-        showPage(order.get(next).intValue());
     }
 }

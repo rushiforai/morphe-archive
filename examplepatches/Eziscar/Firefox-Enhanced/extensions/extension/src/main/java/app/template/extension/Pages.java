@@ -19,10 +19,10 @@ final class Pages {
     private final Activity a;
     private final float dp;
     private final int text, soft, accent;
-    private final LinearLayout list;
+    final LinearLayout list;
     private final List<View> group = new ArrayList<>();
 
-    private Pages(Activity a) {
+    Pages(Activity a) {
         this.a = a;
         dp = a.getResources().getDisplayMetrics().density;
         boolean night = Reflect.night(a);
@@ -78,6 +78,10 @@ final class Pages {
         scroll.addView(content);
         all.addView(scroll);
         d.setContentView(all);
+        // Slides in from the side, like Firefox's own settings pages.
+        all.setTranslationX(a.getResources().getDisplayMetrics().widthPixels / 4f);
+        all.setAlpha(0);
+        all.animate().translationX(0).alpha(1).setDuration(250).setInterpolator(Motion.EASE);
         d.setOnDismissListener(x -> a.finish());
         d.show();
         d.getWindow().setLayout(-1, -1);
@@ -89,9 +93,12 @@ final class Pages {
             return;
         }
         Pages p = new Pages(a);
-        if (option.equals("shortcuts")) p.shortcuts(); else p.shape();
+        if (option.equals("shortcuts")) p.shortcuts();
+        else if (option.equals("header")) p.header();
+        else p.shape();
         p.seal();
-        open(a, option.equals("shortcuts") ? "Shortcuts" : "Navigation shape", p.list);
+        open(a, option.equals("shortcuts") ? "Shortcuts"
+                : option.equals("header") ? "Homepage header" : "Navigation shape", p.list);
     }
 
     /** One setting of the bar or address bar: a preview, then its choices or a slider. */
@@ -122,7 +129,7 @@ final class Pages {
         open(a, title, p.list);
     }
 
-    private void section(String name) {
+    void section(String name) {
         seal();
         TextView v = new TextView(a);
         v.setText(name);
@@ -134,7 +141,7 @@ final class Pages {
     }
 
     /** Large corners at the ends of a group, small ones inside. */
-    private void seal() {
+    void seal() {
         int color = Cards.color(a);
         for (int i = 0; i < group.size(); i++) {
             float t = px(i == 0 ? 16 : 2), b = px(i == group.size() - 1 ? 16 : 2);
@@ -154,7 +161,7 @@ final class Pages {
         group.add(row);
     }
 
-    private LinearLayout row(View lead, String name, String detail, View end) {
+    LinearLayout row(View lead, String name, String detail, View end) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(px(22), px(14), px(20), px(14));
@@ -181,7 +188,7 @@ final class Pages {
         return row;
     }
 
-    private void preview(int kind, int height) {
+    void preview(int kind, int height) {
         LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(-1, px(height));
         at.setMargins(0, px(8), 0, px(8));
         list.addView(new Mock(a, kind), at);
@@ -201,7 +208,12 @@ final class Pages {
     }
 
     private void slider(String key, int min, int max, int usual) {
-        SharedPreferences prefs = a.getSharedPreferences("firefox_mods", 0);
+        slider("firefox_mods", key, null, min, max, usual);
+    }
+
+    void slider(String file, String key, String name, int min, int max, int usual) {
+        SharedPreferences prefs = a.getSharedPreferences(file, 0);
+        String lead = name == null ? "" : name + "   ";
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(px(8), px(14), px(8), px(14));
@@ -209,24 +221,10 @@ final class Pages {
         label.setTextSize(16);
         label.setTextColor(text);
         label.setPadding(px(14), 0, 0, px(8));
-        label.setText(String.valueOf(prefs.getInt(key, usual)));
-        SeekBar seek = new SeekBar(a);
-        seek.setMax(max - min);
-        seek.setProgress(prefs.getInt(key, usual) - min);
-        seek.setProgressTintList(ColorStateList.valueOf(accent));
-        seek.setThumbTintList(ColorStateList.valueOf(accent));
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
-                label.setText(String.valueOf(value + min));
-                prefs.edit().putInt(key, value + min).apply();
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar bar) {}
-
-            @Override
-            public void onStopTrackingTouch(SeekBar bar) {}
+        label.setText(lead + prefs.getInt(key, usual));
+        Slider seek = new Slider(a, prefs.getInt(key, usual) - min, max - min, accent, 0, value -> {
+            label.setText(lead + (value + min));
+            prefs.edit().putInt(key, value + min).apply();
         });
         box.addView(label);
         box.addView(seek);
@@ -235,16 +233,17 @@ final class Pages {
 
     private void shape() {
         section("Portrait");
-        preview(Mock.PORTRAIT, 420);
+        preview(Mock.PAGE, 420);
         choices("shape", 0, new int[] {0, 2, 3}, new String[] {"Pill", "Soft square", "Default"},
                 new String[] {"Fully rounded floating bar", "Gently rounded floating bar",
                         "Firefox's normal bar, in both orientations"});
         section("Landscape");
         preview(Mock.LANDSCAPE, 180);
-        choices("landscape", 2, new int[] {0, 1, 2},
-                new String[] {"Corner floating pill", "Dual corner pills", "Docked bar"},
+        choices("landscape", 2, new int[] {0, 1, 2, 3},
+                new String[] {"Corner floating pill", "Dual corner pills", "Docked bar",
+                        "Unified top bar"},
                 new String[] {"One pill at the bottom right", "One pill in each bottom corner",
-                        "Full width at the bottom"});
+                        "Full width at the bottom", "Buttons and address in one slim row"});
     }
 
     /** Firefox keeps a setting in its own file once changed, and the screen's file before. */
@@ -254,7 +253,7 @@ final class Pages {
         return c.getSharedPreferences(c.getPackageName() + "_preferences", 0).getBoolean(key, usual);
     }
 
-    private void toggle(String file, String key, boolean usual, String name, String detail) {
+    void toggle(String file, String key, boolean usual, String name, String detail) {
         SharedPreferences prefs = a.getSharedPreferences(file, 0);
         boolean on = file.equals("fenix_preferences") ? firefox(a, key, usual)
                 : prefs.getBoolean(key, usual);
@@ -263,6 +262,83 @@ final class Pages {
             knob.set(!knob.on);
             prefs.edit().putBoolean(key, knob.on).apply();
         });
+    }
+
+    private void header() {
+        SharedPreferences prefs = a.getSharedPreferences("firefox_mods", 0);
+        preview(Mock.PORTRAIT, 420);
+        section("Header");
+        toggle("firefox_mods", "header_logo", true, "Firefox icon", "Show the logo beside the name");
+        LinearLayout nameRow = row(null, "Name", Header.name(prefs), null);
+        TextView current = (TextView) ((LinearLayout) nameRow.getChildAt(0)).getChildAt(1);
+        nameRow.setOnClickListener(v -> rename(prefs, current));
+        slider("firefox_mods", "header_size", "Icon size", 24, 64, 40);
+        slider("firefox_mods", "header_round", "Icon roundness", 0, 50, 0);
+
+        section("Position");
+        slider("firefox_mods", "search_offset", "Move up or down", -40, 160, 0);
+    }
+
+    /** A Material dialog with one outlined field; empty goes back to "Firefox". */
+    private void rename(SharedPreferences prefs, TextView current) {
+        Dialog d = new Dialog(a, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(px(24), px(24), px(24), px(16));
+        GradientDrawable back = new GradientDrawable();
+        back.setColor(Cards.color(a));
+        back.setCornerRadius(px(28));
+        box.setBackground(back);
+        TextView title = new TextView(a);
+        title.setText("Header name");
+        title.setTextSize(22);
+        title.setTextColor(text);
+        box.addView(title);
+        EditText field = new EditText(a);
+        field.setSingleLine(true);
+        field.setHint("Firefox");
+        field.setText(prefs.getString("header_name", ""));
+        field.setSelection(field.length());
+        field.setTextSize(16);
+        field.setTextColor(text);
+        field.setHintTextColor(soft);
+        field.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(24)});
+        field.setPadding(px(16), px(14), px(16), px(14));
+        GradientDrawable outline = new GradientDrawable();
+        outline.setStroke(px(2), accent);
+        outline.setCornerRadius(px(8));
+        field.setBackground(outline);
+        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(-1, -2);
+        at.topMargin = px(20);
+        box.addView(field, at);
+        LinearLayout buttons = new LinearLayout(a);
+        buttons.setGravity(Gravity.END);
+        for (String name : new String[] {"Cancel", "Save"}) {
+            TextView button = new TextView(a);
+            button.setText(name);
+            button.setTextSize(14);
+            button.setTextColor(accent);
+            button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            button.setPadding(px(16), px(14), px(16), px(10));
+            button.setOnClickListener(v -> {
+                if (name.equals("Save")) {
+                    prefs.edit().putString("header_name", field.getText().toString().trim()).apply();
+                    current.setText(Header.name(prefs));
+                }
+                d.dismiss();
+            });
+            buttons.addView(button);
+        }
+        LinearLayout.LayoutParams below = new LinearLayout.LayoutParams(-1, -2);
+        below.topMargin = px(12);
+        box.addView(buttons, below);
+        d.setContentView(box);
+        d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        d.show();
+        d.getWindow().setLayout((int) Math.min(px(340),
+                a.getResources().getDisplayMetrics().widthPixels * 0.9f), -2);
+        field.requestFocus();
     }
 
     private void shortcuts() {
@@ -279,14 +355,15 @@ final class Pages {
         section("Sites");
         toggle("fenix_preferences", "pref_key_enable_contile", true, "Sponsored shortcuts",
                 "Paid shortcuts among your own");
-        toggle("fenix_preferences", "pref_key_history_metadata_feature", true, "Recently visited",
-                "Sites you were on lately");
+        toggle("fenix_preferences", "pref_key_show_top_frecent_sites", true,
+                "Frequently visited sites", "Fill free places with sites you visit often");
     }
 
     /** Material radio button, switch and back arrow, drawn so phones can't restyle them. */
     static final class Knob extends View {
         static final int RADIO = 0, SWITCH = 1, ARROW = 2;
         boolean on;
+        private float at;
         private final int kind, accent, edge;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -294,13 +371,22 @@ final class Pages {
             super(c);
             this.kind = kind;
             this.on = on;
+            this.at = on ? 1 : 0;
             this.accent = accent;
             this.edge = edge;
         }
 
         void set(boolean value) {
+            if (on == value) return;
             on = value;
-            invalidate();
+            android.animation.ValueAnimator move =
+                    android.animation.ValueAnimator.ofFloat(at, value ? 1 : 0);
+            move.setDuration(200).setInterpolator(Motion.EASE);
+            move.addUpdateListener(v -> {
+                at = (float) v.getAnimatedValue();
+                invalidate();
+            });
+            move.start();
         }
 
         @Override
@@ -313,14 +399,14 @@ final class Pages {
             if (kind == RADIO) {
                 c.drawCircle(x, y, 9 * dp, paint);
                 paint.setStyle(Paint.Style.FILL);
-                if (on) c.drawCircle(x, y, 5 * dp, paint);
+                c.drawCircle(x, y, 5 * dp * Math.max(0, at), paint);
             } else if (kind == SWITCH) {
                 RectF track = new RectF(dp, dp, w - dp, h - dp);
                 if (on) paint.setStyle(Paint.Style.FILL);
                 c.drawRoundRect(track, h / 2, h / 2, paint);
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(on ? 0xFF2A2F55 : edge);
-                c.drawCircle(on ? w - y : y, y, (on ? 12 : 8) * dp, paint);
+                c.drawCircle(y + (w - 2 * y) * at, y, (8 + 4 * at) * dp, paint);
             } else {
                 Path p = new Path();
                 p.moveTo(x + 8 * dp, y);

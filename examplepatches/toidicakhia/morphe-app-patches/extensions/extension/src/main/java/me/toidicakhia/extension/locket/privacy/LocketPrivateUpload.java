@@ -18,7 +18,6 @@
  */
 package me.toidicakhia.extension.locket.privacy;
 
-import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -28,6 +27,8 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketPins;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
 
 /**
  * "Only me" recipient. The tile is a placeholder recipient in the send state; when it is the
@@ -55,11 +56,10 @@ public final class LocketPrivateUpload {
             return people;
         }
         try {
-            Constructor<?> constructor = people.get(0).getClass()
-                    .getConstructor(String.class, String.class, String.class, String.class);
+            ReflectConstructor constructor = Reflect.constructor(people.get(0).getClass(), String.class, String.class, String.class, String.class);
             people.add(0, constructor.newInstance(ONLY_ME, LocketStrings.t("locket.only_me"), "", null));
             paddedCount = people.size();
-        } catch (ReflectiveOperationException error) {
+        } catch (Throwable error) {
             LocketLogger.w(TAG, "Only me tile unavailable", error);
         }
         return people;

@@ -25,13 +25,7 @@ import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Optional right-hand info column for the >=1200dp tablet wide tier.
- *
- * Shows location-aware trends, who-to-follow suggestions and an Explore shortcut.
- * Content stays cached while the column is hidden on narrower tiers so widening
- * restores the same lists without a network round-trip.
- */
+/** Right-hand info column for wide tablet layouts. */
 final class HarpySideColumn {
 
     interface Host {
@@ -65,12 +59,14 @@ final class HarpySideColumn {
     private boolean loaded;
     private boolean loading;
     private boolean error;
+    private String trendsErrorDetail = "";
     private int generation;
     private final List<UserModel> suggestedUsers = new ArrayList<>();
     private final Set<String> followPending = new HashSet<>();
     private boolean whoLoaded;
     private boolean whoLoading;
     private boolean whoError;
+    private String whoErrorDetail = "";
     private int whoGeneration;
     private boolean destroyed;
     private int topInsetPx;
@@ -362,6 +358,7 @@ final class HarpySideColumn {
             if (error) {
                 trendsBox.addView(new ErrorRetryView(activity, theme,
                         HarpyI18n.t("search.error_trends", "error requesting trends"),
+                        trendsErrorDetail,
                         new Runnable() {
                             @Override
                             public void run() {
@@ -475,6 +472,7 @@ final class HarpySideColumn {
                 whoBox.addView(new ErrorRetryView(activity, theme,
                         HarpyI18n.t("side_column.error_suggestions",
                                 "could not load suggestions"),
+                        whoErrorDetail,
                         new Runnable() {
                             @Override
                             public void run() {
@@ -728,7 +726,7 @@ final class HarpySideColumn {
                         }
 
                         @Override
-                        public void onError(BackendTypes.Error err) {
+                        public void onError(final BackendTypes.Error err) {
                             if (destroyed) return;
                             activity.runOnUiThread(new Runnable() {
                                 @Override
@@ -738,6 +736,8 @@ final class HarpySideColumn {
                                     whoLoading = false;
                                     whoLoaded = true;
                                     whoError = true;
+                                    whoErrorDetail = ErrorRetryView.formatError(
+                                            "HarpySideColumn", err);
                                     suggestedUsers.clear();
                                     renderWhoToFollow();
                                 }
@@ -812,7 +812,7 @@ final class HarpySideColumn {
                         }
 
                         @Override
-                        public void onError(BackendTypes.Error err) {
+                        public void onError(final BackendTypes.Error err) {
                             if (destroyed) return;
                             activity.runOnUiThread(new Runnable() {
                                 @Override
@@ -828,6 +828,8 @@ final class HarpySideColumn {
                                     loading = false;
                                     loaded = true;
                                     error = true;
+                                    trendsErrorDetail = ErrorRetryView.formatError(
+                                            "HarpySideColumn", err);
                                     updateRefreshState();
                                     renderTrendsState();
                                 }
@@ -871,8 +873,8 @@ final class HarpySideColumn {
                     }
 
                     @Override
-                    public void onOpenExploreInX() {
-                        NavIntents.openUrl(activity, "https://x.com/explore");
+                    public void onOpenExplore() {
+                        if (host != null) host.onOpenExplore();
                     }
                 });
     }

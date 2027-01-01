@@ -61,6 +61,11 @@ final class VaultFileRows extends BaseAdapter {
         notifyDataSetChanged();
     }
 
+    /** The rows, in their order. */
+    List<VaultEntry> visible() {
+        return visible;
+    }
+
     boolean allChosen() {
         return chosen.size() == visible.size();
     }

@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal val imageVpnTransportPatch = bytecodePatch {
-    dependsOn(haiagaruPatch)
+    dependsOn(haiagaruBytecodePatch)
     execute {
         var count = 0
         boundClassForEach("ImageVpnTransportPatch:1") { definition ->

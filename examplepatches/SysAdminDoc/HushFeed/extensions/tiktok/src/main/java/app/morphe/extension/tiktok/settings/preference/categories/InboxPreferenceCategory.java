@@ -62,6 +62,7 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                 || SettingsStatus.storyTrayLayoutEnabled
                 || SettingsStatus.followingStoryOrderEnabled
                 || SettingsStatus.storyRingColorEnabled
+                || SettingsStatus.storyRingMenuEnabled
                 || SettingsStatus.chatDeclutterEnabled
                 || SettingsStatus.expandActivityListEnabled
                 || SettingsStatus.bundleActivityLikesEnabled
@@ -303,7 +304,7 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
             addPreference(new TogglePreference(
                     context,
                     "Hide Thoughts in the Inbox",
-                    "The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.",
+                    "The Thoughts circles in the stories tray go, note bubbles and all. The note bubbles in the chat list go too, once you restart TikTok. Hide Thoughts on profiles covers the bubble above a profile picture.",
                     Settings.HIDE_INBOX_THOUGHTS
             ));
         }
@@ -338,6 +339,14 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                     new String[]{"TikTok's color", "TikTok red", "Blue", "Green", "Purple", "Orange", "Teal"},
                     new String[]{"stock", "tiktok", "blue", "green", "purple", "orange", "teal"})
                     .withNote("The ring around a story you haven't watched yet. Rings around stories you've seen stay gray."));
+        }
+        if (SettingsStatus.storyRingMenuEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Visit profile in the story ring menu",
+                    "Hold a story circle at the top of the Inbox and the menu with Mute starts with Visit profile, which opens that account's profile.",
+                    Settings.STORY_RING_VISIT_PROFILE
+            ));
         }
         if (SettingsStatus.inboxFilterEnabled || SettingsStatus.hideSuggestedAccountsEnabled) {
         addPreference(new TogglePreference(
@@ -459,6 +468,34 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                         Settings.SHOW_MESSAGE_TIMES
                 ));
             }
+            if (SettingsStatus.chatRowsEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Hide the time lines between messages",
+                        "Takes out the dates and times TikTok writes in the middle of a chat. Open "
+                                + "the chat again to see it. Show message times still puts a time "
+                                + "under each message.",
+                        Settings.HIDE_CHAT_TIME_LINES
+                ));
+                addPreference(new TogglePreference(
+                        context,
+                        "Hide the forward button beside messages",
+                        "Hides the small arrow next to photos, videos and other messages. Hold "
+                                + "a message to forward it.",
+                        Settings.HIDE_CHAT_FORWARD_BUTTON
+                ));
+            }
+            if (SettingsStatus.chatGlassEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Glass title bar and message box",
+                        "Your messages and the wallpaper show through the bar at the top of a chat "
+                                + "and the box you type in, blurred on Android 12 and up. Glass "
+                                + "opacity on the Feed screen page sets how much. Open the chat "
+                                + "again to see it.",
+                        Settings.GLASS_CHAT_BARS
+                ));
+            }
             if (SettingsStatus.keepChatPlaceEnabled) {
                 addPreference(new TogglePreference(
                         context,
@@ -537,10 +574,11 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
             addPreference(new TogglePreference(
                     context,
                     "Keep a notification log",
-                    "Keeps the time, title and text of each notification TikTok shows, on this "
-                            + "phone only. A like or follow request that's taken back stays in the "
-                            + "log after TikTok removes its notification. Uploads, LIVEs and other "
-                            + "ongoing ones are left out.",
+                    "Keeps what TikTok tells you about on this phone only, with its time: "
+                            + "notifications, the alerts that slide in while TikTok is open, and "
+                            + "what your Activity list shows. A like or follow request that's taken "
+                            + "back stays in the log, unless it was taken back before this phone "
+                            + "heard of it.",
                     Settings.NOTIFICATION_LOG
             ));
             addPreference(new ShowNotificationLogPreference(context));
@@ -556,7 +594,8 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
         }
         if (SettingsStatus.fullActivityTextEnabled) {
             addPreference(new TogglePreference(context, "Show full Activity text",
-                    "Read long notifications in Activity without opening them.",
+                    "Read long notifications in Activity without opening them. The notification "
+                            + "rows in the Inbox list get a second line.",
                     Settings.FULL_ACTIVITY_TEXT));
         }
         if (SettingsStatus.bundleActivityLikesEnabled) {
@@ -653,6 +692,22 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
         });
         addPreference(who);
         addPreference(new StreakPicker(context, who, refresh));
+
+        TogglePreference everyone = new TogglePreference(
+                context,
+                "Message every chat with a streak",
+                "Adds every friend you have a streak with, so you don't have to pick them. It checks who that is once a day, right before the first message goes out.",
+                Settings.AUTO_STREAK_EVERYONE
+        );
+        everyone.showExtraLine(AutoStreak.everyoneLine(context));
+        everyone.setOnPreferenceChangeListener((preference, value) -> {
+            Utils.runOnMainThread(() -> AutoStreak.everyoneChanged(context, () -> {
+                everyone.showExtraLine(AutoStreak.everyoneLine(context));
+                refresh.run();
+            }));
+            return true;
+        });
+        addPreference(everyone);
 
         // A moved time makes one already past today wait for tomorrow.
         Preference.OnPreferenceChangeListener timeMoved = (preference, value) -> {
@@ -790,12 +845,15 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                         + "from the rest.",
                 Settings.MARK_KEPT_UNSENT_MESSAGES
         ));
-        addPreference(new TogglePreference(
-                context,
-                "Mark with a bin instead",
-                "A kept message ends with a small bin instead of the word (unsent), so it takes less room.",
-                Settings.MARK_KEPT_UNSENT_WITH_BIN
-        ));
+        if (SettingsStatus.keptBinEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Mark with a bin instead",
+                    "A small red bin sits under a kept message instead, photos and stickers included, "
+                            + "and its text stays as it was sent.",
+                    Settings.MARK_KEPT_UNSENT_WITH_BIN
+            ));
+        }
         addPreference(new ClearKeptMessagesPreference(context, refresh));
         TogglePreference edits = new TogglePreference(
                 context,

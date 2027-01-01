@@ -47,14 +47,7 @@ import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 
-/**
- * Self-drawn compose page (new tweet / reply / quote) per spec volume 16.
- *
- * Text-only posts go directly through the host GraphQL CreatePost mutation (native reply
- * and quote attachment). Media posts and direct-post failures fall back to the host share
- * intent; if that launch fails the draft text is copied to the clipboard instead of faking
- * success.
- */
+/** Compose page for posts, replies, quotes, threads, polls, and drafts. */
 final class ComposePage implements HarpyPage, TweetCardView.Listener {
 
     interface Host {
@@ -2987,7 +2980,7 @@ final class ComposePage implements HarpyPage, TweetCardView.Listener {
 
     // ---- text / counter / highlights ----
 
-    // Weighted count approximates Twitter rules: URLs 23, emoji clusters 2, light chars 1, rest 2 per UTF-16 unit.
+    // Weighted character count.
     static int weightedCount(String text) {
         if (text == null || text.isEmpty()) return 0;
         int urls = 0;
@@ -3169,74 +3162,9 @@ final class ComposePage implements HarpyPage, TweetCardView.Listener {
             return;
         }
 
-        // Fallback when HarpyBackend is not yet installed.
-        if (!currentQuoteUrl.isEmpty()) {
-            String quoteUrl = currentQuoteUrl.trim();
-            if (!text.contains(quoteUrl)) {
-                text = text.trim().isEmpty() ? quoteUrl : text.trim() + "\n" + quoteUrl;
-            }
-        } else if (currentReplyToId > 0L && parentOrQuote != null
-                && parentOrQuote.authorHandle != null && !parentOrQuote.authorHandle.isEmpty()) {
-            String mention = "@" + parentOrQuote.authorHandle;
-            if (!text.toLowerCase(Locale.ROOT).contains(mention.toLowerCase(Locale.ROOT))) {
-                text = mention + " " + text.trim();
-            }
-        }
-
-        Intent intent;
-        if (mediaUris.isEmpty()) {
-            intent = new Intent(Intent.ACTION_SEND);
-            intent.setType("text/plain");
-            intent.putExtra(Intent.EXTRA_TEXT, text);
-        } else if (mediaUris.size() == 1) {
-            intent = new Intent(Intent.ACTION_SEND);
-            intent.setType(hasKind(MEDIA_VIDEO) ? "video/*" : "image/*");
-            intent.putExtra(Intent.EXTRA_TEXT, text);
-            intent.putExtra(Intent.EXTRA_STREAM, mediaUris.get(0));
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            try {
-                intent.setClipData(ClipData.newUri(
-                        activity.getContentResolver(), "media", mediaUris.get(0)));
-            } catch (Throwable ignored) {
-            }
-        } else {
-            intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
-            intent.setType(hasKind(MEDIA_VIDEO) ? "video/*" : "image/*");
-            intent.putExtra(Intent.EXTRA_TEXT, text);
-            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM,
-                    new ArrayList<>(mediaUris));
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            try {
-                ClipData clip = ClipData.newUri(activity.getContentResolver(),
-                        "media", mediaUris.get(0));
-                for (int i = 1; i < mediaUris.size(); i++) {
-                    clip.addItem(new ClipData.Item(mediaUris.get(i)));
-                }
-                intent.setClipData(clip);
-            } catch (Throwable ignored) {
-            }
-        }
-        intent.setPackage("com.twitter.android");
-        try {
-            activity.startActivity(intent);
-        } catch (Throwable ignored) {
-            try {
-                ClipboardManager clipboard = (ClipboardManager) activity
-                        .getSystemService(Context.CLIPBOARD_SERVICE);
-                if (clipboard != null) {
-                    clipboard.setPrimaryClip(ClipData.newPlainText("tweet text", text));
-                }
-            } catch (Throwable ignoredClipboard) {
-            }
-            NavIntents.openComposer(activity);
-            HarpyToast.show(activity, theme,
-                    HarpyI18n.t("compose.text_copied",
-                            "text copied \u2014 paste in X to post"),
-                    true);
-            return;
-        }
-        clearDraft();
-        host.onComposeClose();
+        HarpyToast.show(activity, theme,
+                HarpyI18n.t("compose.backend_not_ready", "posting backend is not ready yet"),
+                true);
     }
 
     private void sendViaHarpyBackend(final String text, final List<String> activePollChoices) {
@@ -4758,7 +4686,7 @@ final class ComposePage implements HarpyPage, TweetCardView.Listener {
         }
     }
 
-    // ---- TweetCardView.Listener: parent card clicks stay neutralized ----
+    // ---- TweetCardView.Listener ----
 
     @Override
     public void onOpenTweet(TweetModel clicked) {
@@ -4822,6 +4750,7 @@ final class ComposePage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (activity.isFinishing() || activity.isDestroyed()) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;
@@ -4845,6 +4774,7 @@ final class ComposePage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (activity.isFinishing() || activity.isDestroyed()) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;

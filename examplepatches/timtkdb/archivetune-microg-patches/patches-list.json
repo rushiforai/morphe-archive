@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "patches": [
     {
       "name": "Always show playlist shuffle",
@@ -57,6 +57,73 @@
       "options": []
     },
     {
+      "name": "Boost perceived shuffle speed",
+      "description": "Shuffling a long YouTube playlist waits until the whole playlist has loaded. This starts a random song you have already loaded straight away, and the rest is loaded and shuffled behind it. Open the playlist first. You can't skip that first song until the rest has loaded.\nFor liked songs, shuffle from Liked in your library instead. That list is already on your phone, so every song is shuffled straight away.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "moe.rukamori.archivetune",
+          "name": "ArchiveTune",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom app name",
+      "description": "Changes the name shown under the app icon and in the system's app list, so the patched app is easy to tell apart from the official one on any phone. The name used inside the app is not changed.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "moe.rukamori.archivetune",
+          "name": "ArchiveTune",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "The name shown under the app icon.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "ArchiveTune microG",
+          "values": {
+            "ArchiveTune microG": "ArchiveTune microG",
+            "ArchiveTune (patched)": "ArchiveTune (patched)"
+          }
+        }
+      ]
+    },
+    {
       "name": "Disable forced updates",
       "description": "ArchiveTune locks you on its update screen once you are two or more versions behind. A patched app cannot install the official update over itself, so that screen is a dead end. This keeps the normal update notice but never makes an update mandatory.",
       "default": true,
@@ -111,8 +178,62 @@
       "options": []
     },
     {
+      "name": "Keep playback token cookies",
+      "description": "For the \"BotGuard request was redirected more than 5 times\" error. Before playing, ArchiveTune visits youtube.com to make a playback token and throws away the cookies YouTube sets, so when Google's \"unusual traffic\" check lets it through, it gets sent straight back to the check. This keeps those youtube.com cookies in memory and sends them back on the next token requests, as a browser would. Your account and sign-in are not involved.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "moe.rukamori.archivetune",
+          "name": "ArchiveTune",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Show all brand accounts",
       "description": "ArchiveTune's account switcher hides every account that YouTube reports as having no YouTube channel. Music-only brand accounts usually have none, so they never show up under \"YouTube channels\" in the account menu. This makes them show up.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "moe.rukamori.archivetune",
+          "name": "ArchiveTune",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show status messages",
+      "description": "Shows a short message at the bottom of the screen when these patches do something, such as signing you in again or finishing loading a boosted shuffle. Does nothing on its own. Errors always show, with or without this.",
       "default": true,
       "category": null,
       "compatiblePackages": [

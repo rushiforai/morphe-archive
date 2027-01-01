@@ -1,0 +1,21 @@
+--- a/MyPageLayout298.smali
++++ b/MyPageLayout298.smali
+@@ -212,6 +212,18 @@
+ 
+     .line 225
+     invoke-virtual {v5, v2, v2, v4, v4}, Le/e/a/MyPageLayout298$Glyph;->setBounds(IIII)V
++
++    const/16 v4, 0x1d
++
++    invoke-static {v1, v5, v4}, Le/e/a/IconMotion265;->adopt(Landroid/view/View;Landroid/graphics/drawable/Drawable;I)Le/e/a/IconMotion265;
++
++    move-result-object v4
++
++    if-eqz v4, :motion_service
++
++    move-object v5, v4
++
++    :motion_service
+ 
+     const/16 p4, 0x8
+ 

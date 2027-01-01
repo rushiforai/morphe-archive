@@ -37,6 +37,11 @@ jobs:
           java-version: "21"
           cache: 'gradle'
 
+      - name: Set up Rust toolchain (aarch64-linux-android)
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: aarch64-linux-android
+
       - name: Build patches .mpp from checked-out HEAD
         env:
           GITHUB_ACTOR: ${{ github.actor }}

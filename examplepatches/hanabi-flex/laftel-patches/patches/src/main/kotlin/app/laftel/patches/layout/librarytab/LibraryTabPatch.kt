@@ -15,8 +15,8 @@ import app.morphe.patcher.patch.patch
  *
  * 3.124.0 merged the separate 보관함 (library) bottom tab of 3.123.0 into MY. The old library
  * screens were deleted from the bundle, so the tab cannot come back as it was. Instead the Loop
- * tab slot (route "ShortsStack", hidden by Hide Loop) becomes a 보관함 tab that shows
- * MyHistoryScreen (시청 기록), the screen closest to the old tab's first page (최근 본).
+ * tab slot (route "ShortsStack", hidden by Hide Loop) becomes a 보관함 tab. These edits change the
+ * tab itself; [LIBRARY_PAGES_PATTERNS] puts 시청 기록, 보고싶다 and 다운로드 on it.
  *
  * The route keeps its name "ShortsStack", so every place that compares the route name to it
  * is changed to compare with a string that is never a route name ("inbox": s18704 in 3.124.0, s19463 in 3.126.0).
@@ -26,10 +26,6 @@ import app.morphe.patcher.patch.patch
  */
 private val LIBRARY_TAB_PATTERNS: Map<String, Set<Pair<String, String>>> = mapOf(
     "3.126.0" to setOf(
-        // HackedBottomTabNavigator module factory @153..@167 (abs 0x52a63c): module 4469 is MyHistoryScreen.
-        // Same edit as 3.124.0 below.
-        "37 01 06 06 5E 06 04 04 6E 06 05 00 06 6E 06 07 00 06 37 01 07 06" to
-            "37 01 06 06 8C 06 75 11 00 00 6E 06 05 00 06 10 06 06 37 01 07 06",
         // BottomTabBar label/icon map, literal buffer (2099, 189177) @0x36231d:
         // {name: "루프" s24000, icon: "shorts" i26765} -> {name: "보관함" s23342, icon: "inbox" s19463}.
         "52 9D 5D 33 64 52 C0 5D 8D 68 52 C5 58 61 1F" to
@@ -58,12 +54,6 @@ private val LIBRARY_TAB_PATTERNS: Map<String, Set<Pair<String, String>>> = mapOf
                 "93 09 93 09",
     ),
     "3.124.0" to setOf(
-        // HackedBottomTabNavigator module factory @153..@167 (abs 0x532f18): env7 =
-        // interop(require(deps[4])) (the Loop stack) -> LoadConstInt r6, 4364; Call2 r6, r5(require),
-        // r0, r6; Mov r6, r6. Module 4364 is MyHistoryScreen (an ES module, default export = the
-        // screen), so the navigator's `env7.default` is MyHistoryScreen without the interop call.
-        "37 01 06 06 5E 06 04 04 6E 06 05 00 06 6E 06 07 00 06 37 01 07 06" to
-            "37 01 06 06 8C 06 0C 11 00 00 6E 06 05 00 06 10 06 06 37 01 07 06",
         // BottomTabBar label/icon map, literal buffer (2305, 192787) @0x373ef7:
         // {name: "루프" s23960, icon: "shorts" i26812} -> {name: "보관함" s23303, icon: "inbox" s18704}.
         "52 76 5D 6B 6E 52 98 5D BC 68 52 9C 58 83 02" to
@@ -114,7 +104,7 @@ private const val LIBRARY_TAB_SETTING = "library_tab"
 @Suppress("unused")
 val libraryTabPatch = patch(
     name = "Library tab",
-    description = "루프 탭 자리에 시청 기록을 여는 별도의 보관함 탭을 둡니다. " +
+    description = "루프 탭 자리에 별도의 보관함 탭을 둡니다. 제목 아래의 탭으로 시청 기록, 보고싶다, 다운로드 화면을 바꿔 볼 수 있습니다. " +
         "이 패치를 적용하면 Hide Loop 패치도 함께 적용됩니다. 패치 설정에서 끌 수 있습니다. " +
         "패치한 내용이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
     default = true,
@@ -127,8 +117,11 @@ val libraryTabPatch = patch(
         val version = packageMetadata.versionName
         val patterns = LIBRARY_TAB_PATTERNS[version]
             ?: throw PatchException("No Library tab bundle patterns for version $version")
+        val pages = LIBRARY_PAGES_PATTERNS[version]
+            ?: throw PatchException("No library page bundle patterns for version $version")
         // Applied by the app at start-up while the switch (and Hide Loop's switch) is on.
-        registerRuntimeBundleEdits(LIBRARY_TAB_SETTING, patterns)
+        // One group: the tab and its pages are never applied separately.
+        registerRuntimeBundleEdits(LIBRARY_TAB_SETTING, patterns + pages)
         registerAppliedPatch("Library tab")
     }
 }

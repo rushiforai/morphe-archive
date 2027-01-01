@@ -144,16 +144,24 @@ class Contract(unittest.TestCase):
             props.write_text(version+'\n')
             return subprocess.run([ci.sys.executable,'-B','-c',code],cwd=self.root,
                 capture_output=True).returncode
-        for invalid in ('version = 2.5.3','version = 2.6.6','version = 2.6.7-dev.1','version = 2.7.1\nversion = 2.7.2'):
+        published = json.loads((ci.ROOT/'patches-bundle.json').read_text())['version']
+        # Published versions remain forbidden even if this isolated fixture has
+        # no corresponding tags. A synthetic far-future stable tests the
+        # generic preflight independently of the fixed current release gate.
+        future = f"{int(published.split('.')[0])+10}.0.0"
+        candidate = 'version = '+future
+        for invalid in ('version = 2.5.3','version = 2.6.6','version = 2.6.7-dev.1',
+                         'version = '+published, candidate+'\nversion = '+published):
             self.assertNotEqual(run(invalid),0)
-        self.assertNotEqual(run('version = 2.7.1'),0)  # not a git repository
+        self.assertNotEqual(run(candidate),0)  # not a git repository
         def git(*args):
             subprocess.run(['git','-c','user.name=fixture','-c','user.email=fixture@invalid.example',*args],
                            cwd=self.root,check=True,capture_output=True)
         git('init','-q');git('commit','--allow-empty','-qm','fixture')
-        self.assertEqual(run('version = 2.7.1'),0)
-        git('tag','v2.7.1')
-        self.assertNotEqual(run('version = 2.7.1'),0)
+        self.assertNotEqual(run('version = '+published),0)
+        self.assertEqual(run(candidate),0)
+        git('tag','v'+future)
+        self.assertNotEqual(run(candidate),0)
 
     def test_release_requires_every_latest_same_head_main_push(self):
         import runpy

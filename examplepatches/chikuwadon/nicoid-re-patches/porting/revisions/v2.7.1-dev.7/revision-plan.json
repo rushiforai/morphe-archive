@@ -1,0 +1,199 @@
+{
+  "effective_changed": [
+    "Le/e/a/ModernShorts$2;",
+    "Le/e/a/ModernShorts$Home;",
+    "Le/e/a/ModernShorts$Item;",
+    "Le/e/a/ModernShorts$State;",
+    "Le/e/a/ModernShorts;",
+    "Le/e/a/PlayerIcons;",
+    "Le/e/a/SeriesProgressUi268$Section;",
+    "Le/e/a/ShortsBrowser$1;",
+    "Le/e/a/ShortsBrowser;",
+    "Le/e/a/ShortsCard274;",
+    "Le/e/a/ShortsChrome274;",
+    "Le/e/a/ShortsPlayer276$Layout;",
+    "Le/e/a/ShortsPlayer276;",
+    "Le/e/a/UiDialogs;",
+    "Le/e/a/VideoDetails$FollowIcon;",
+    "Le/e/a/VideoDetails$LikeIcon;",
+    "Le/e/a/VideoDetails;"
+  ],
+  "helper_add": [],
+  "helper_remove": [],
+  "patches": [
+    {
+      "after": "c227480d352c00dff22ed83387dbaf22076b19cb42ed54c87da74c234bc0efa6",
+      "before": "406f89a1a99f965f26ee804edd5f8e32badf3076553fcb97a1fef3f1e7e91ab9",
+      "member": "helper",
+      "methods": [
+        ".method private static showCounts(Landroid/widget/TextView;Le/e/a/ModernShorts$Item;)V",
+        ".method static attach(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V"
+      ],
+      "owner": "Le/e/a/ShortsBrowser;",
+      "path": "patches/list/ShortsBrowser.patch"
+    },
+    {
+      "after": "7de562d27b426b244ed314af9630a645fda22bdb973b7d2fdc7db04a1b3a749e",
+      "before": "c62e8963c16891c065df4e6af93cf685cadcedfad568ad0c158f8b771e2452e8",
+      "member": "helper",
+      "methods": [
+        ".method private static buildHome(Landroid/app/Activity;)Le/e/a/ModernShorts$Home;"
+      ],
+      "owner": "Le/e/a/ModernShorts;",
+      "path": "patches/list/ModernShorts.patch"
+    },
+    {
+      "after": "c36b1bc3a6eb851bb00a0ba87945df7fc5755df1b1b68f19921a6865be9b2808",
+      "before": "2b24f65dc37a95bd38dfd2b9a2828d0538cd2f5d200351a4f487cf526659762f",
+      "member": "helper",
+      "methods": [
+        ".method state()V"
+      ],
+      "owner": "Le/e/a/VideoDetails$LikeIcon;",
+      "path": "patches/player/VideoDetails$LikeIcon.patch"
+    },
+    {
+      "after": "41ebb4b38871ac7a296f5b365b83d5f8e317b8d8664de234642100e807feda5a",
+      "before": "29647afb28565eca152a622211ca8aef4aee37a9549a47bffbe1ea2b88f55828",
+      "member": "helper",
+      "methods": [
+        ".method state(Z)V"
+      ],
+      "owner": "Le/e/a/VideoDetails$FollowIcon;",
+      "path": "patches/player/VideoDetails$FollowIcon.patch"
+    },
+    {
+      "after": "238ee8135fa417553cffba7a5e5edded1b4fab7639e549452c53caed2c7fc744",
+      "before": "24b771e0bc048887eeddcb56b94cb715d6116d050b2fb0fd018ee83111cc8e43",
+      "member": "helper",
+      "methods": [
+        ".method private static renderDetails(Landroid/widget/LinearLayout;Ljava/lang/String;Lorg/json/JSONObject;)V"
+      ],
+      "owner": "Le/e/a/VideoDetails;",
+      "path": "patches/player/VideoDetails.patch"
+    },
+    {
+      "after": "207916f566c4cb3ec13cc33e5263ada07ddeb467e66621c35cd2ef17e7e466ad",
+      "before": "bb675a350fc3d01e39f8a4518f9411ba886976e8104ebebee2075f4c21f897c3",
+      "member": "helper",
+      "methods": [
+        ".method constructor <init>(Landroid/widget/LinearLayout;Le/e/a/SeriesProgressUi268$Meta;Landroid/widget/LinearLayout;Landroid/widget/Button;Landroid/widget/Button;)V"
+      ],
+      "owner": "Le/e/a/SeriesProgressUi268$Section;",
+      "path": "patches/player/SeriesProgressUi268$Section.patch"
+    },
+    {
+      "after": "cbe47592f93369de635a60fc1e8abbfedbd1ebe052409298f69b6b303adbec68",
+      "before": "419dc095f66c006aecb8c2dc330a350480e6e70f7aee504d81ff8ba7a3531b6f",
+      "member": "helper",
+      "methods": [
+        ".method private static glassInfoButton35(Landroid/widget/Button;Z)V",
+        ".method static glassInfoButton35(Landroid/widget/Button;Z)V"
+      ],
+      "owner": "Le/e/a/UiDialogs;",
+      "path": "patches/player/UiDialogs.patch"
+    },
+    {
+      "after": "c85b2135af2eb6ed6f3d667c9c664041b7caa597f944636b5fb2c001076f622e",
+      "before": "5ff41a0c49524bf6a2de08491e0d0da8547529a7f7300a06190f180f3705d737",
+      "member": "helper",
+      "methods": [
+        ".method private static apply(Landroid/view/View;Ljava/lang/String;)V",
+        ".method private static apply(Landroid/view/View;Ljava/lang/String;Z)V",
+        ".method static symbolFlat(Landroid/view/View;Ljava/lang/String;)V"
+      ],
+      "owner": "Le/e/a/PlayerIcons;",
+      "path": "patches/player/PlayerIcons.patch"
+    },
+    {
+      "after": "171ac8c91d429e5ab457d05149f0f526b7f5d17dfdceaa7a6eeb1fa2e3cb953d",
+      "before": "db00a8a5ddcef2a47db7f5883e2c82920b55ca3dba1e6828c0945b98c1286253",
+      "member": "helper",
+      "methods": [
+        ".method constructor <init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
+      ],
+      "owner": "Le/e/a/ModernShorts$Item;",
+      "path": "patches/feed/ModernShorts$Item.patch"
+    },
+    {
+      "after": "4961783973246452298f490973e5d83acfff8c608aea80060ad8aa69b3c885f6",
+      "before": "406f89a1a99f965f26ee804edd5f8e32badf3076553fcb97a1fef3f1e7e91ab9",
+      "member": "helper",
+      "methods": [
+        ".method private static commentCount277(Le/e/a/ModernShorts$Item;Lorg/json/JSONObject;Lorg/json/JSONObject;)V",
+        ".method static date(Le/e/a/ModernShorts$Item;Lorg/json/JSONObject;Lorg/json/JSONObject;)V",
+        ".method static firstIndex277(Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)I"
+      ],
+      "owner": "Le/e/a/ShortsBrowser;",
+      "path": "patches/feed/ShortsBrowser.patch"
+    },
+    {
+      "after": "de709fd6ade4f13066b6cc55d217e59796d4e78e001faa7a9bf89e633b33b2e7",
+      "before": "61b8e50b67355f8dc1d5b4a11235d44b8f699924ba250e1974048dc51c0e2814",
+      "member": "helper",
+      "methods": [],
+      "owner": "Le/e/a/ModernShorts$State;",
+      "path": "patches/feed/ModernShorts$State.patch"
+    },
+    {
+      "after": "2b6b8cf45336847d749a9f646ef7d28e391aaa2937f053bec36a1ddae940a5ab",
+      "before": "65bf5cecec118a01e8319ebc293e2cc9dde1124de2b9c9c40367c25d512fb136",
+      "member": "helper",
+      "methods": [],
+      "owner": "Le/e/a/ModernShorts$Home;",
+      "path": "patches/feed/ModernShorts$Home.patch"
+    },
+    {
+      "after": "2ef8ec58dfe7bdd38fbf2b11402d8817c628795a05c355ad00cb249eb6986ce0",
+      "before": "c62e8963c16891c065df4e6af93cf685cadcedfad568ad0c158f8b771e2452e8",
+      "member": "helper",
+      "methods": [
+        ".method private static cancelRequest(Le/e/a/ModernShorts$State;)V",
+        ".method private static clearSearch(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V",
+        ".method private static cooldown277(Le/e/a/ModernShorts$Home;)V",
+        ".method private static fillInitialHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V",
+        ".method private static loadFeed(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;Z)V",
+        ".method private static request(Le/e/a/ModernShorts$State;Ljava/lang/String;Le/e/a/ModernShorts$Result;)V",
+        ".method private static requestSearch(Le/e/a/ModernShorts$State;Ljava/lang/String;Le/e/a/ModernShorts$Result;)V",
+        ".method private static scopeHome277(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)Z",
+        ".method private static search(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V",
+        ".method public static bootstrap(Landroid/app/Activity;)Z",
+        ".method static cancelPrefetch277(Le/e/a/ModernShorts$State;)V",
+        ".method static loadMoreHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V",
+        ".method static synthetic lambda$12(Le/e/a/ModernShorts$State;Landroid/app/Activity;Le/e/a/ModernShorts$Home;Ljava/util/ArrayList;Ljava/lang/Exception;)V",
+        ".method static synthetic lambda$2(Le/e/a/ModernShorts$State;Landroid/app/Activity;Le/e/a/ModernShorts$Home;)V",
+        ".method static synthetic lambda$28(Le/e/a/NetworkTask;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Result;Ljava/util/ArrayList;Ljava/lang/Exception;)V",
+        ".method static synthetic lambda$29(Le/e/a/NetworkTask;Ljava/lang/String;Ljava/lang/String;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Result;)V",
+        ".method static synthetic lambda$9(Le/e/a/ModernShorts$State;Landroid/app/Activity;Le/e/a/ModernShorts$Home;ZLjava/util/ArrayList;Ljava/lang/Exception;)V"
+      ],
+      "owner": "Le/e/a/ModernShorts;",
+      "path": "patches/feed/ModernShorts.patch"
+    },
+    {
+      "after": "8ab44ccfa09e036e0b0926f47f16d97a54c20dc717049229333dff0288bb2ea1",
+      "before": "11f5f1c39f9cad6866fb06e316b707fb4b7de3f07077a806b61af8678eacff4b",
+      "member": "helper",
+      "methods": [
+        ".method public onScroll(Landroid/widget/AbsListView;III)V"
+      ],
+      "owner": "Le/e/a/ShortsBrowser$1;",
+      "path": "patches/feed/ShortsBrowser$1.patch"
+    },
+    {
+      "after": "0fc453ab72e2743aef089aea2fc6aa62296c48e56a04674eca04edf64b5a7530",
+      "before": "b75c730626cff78b95532966c8dc2ffa94557823a6b02664883f4696ab6eaa51",
+      "member": "helper",
+      "methods": [
+        ".method public onActivityPaused(Landroid/app/Activity;)V",
+        ".method public onActivityResumed(Landroid/app/Activity;)V"
+      ],
+      "owner": "Le/e/a/ModernShorts$2;",
+      "path": "patches/feed/ModernShorts$2.patch"
+    }
+  ],
+  "source_sha256": {
+    "e/e/a/ShortsCard274.java": "4bad881a52435a68adbdb8d190dfdc7ea767387d033ba022222834cd9e64f82b",
+    "e/e/a/ShortsChrome274.java": "6287816e37206c0a06f7fa4a3548e43be564410f38fa8372624fce0f82f51bb4",
+    "e/e/a/ShortsPlayer276.java": "846310643596d7214182a7b07f6828be4961bf32e7f00d89ec1de76d48447238"
+  }
+}

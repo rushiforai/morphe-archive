@@ -166,7 +166,25 @@ public class LocalChatSearchTest {
         assertEquals("dinner", screen.getStringExtra(LocalSearchActivity.EXTRA_WORDS));
         assertEquals("ONE_TO_ONE:" + CHAT + ":42", screen.getStringExtra(LocalSearchActivity.EXTRA_CHAT_KEY));
         ((ViewGroup) activity.findViewById(android.R.id.content)).removeView(list);
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         assertNull(bar(activity));
+    }
+
+    /** #454: the window detaching the whole screen walks content's children, the list first, so the bar can't go mid-walk. */
+    @Test public void leavingTheWholeScreenTakesTheBarAfterTheDetachWalk() {
+        Settings.preferences.edit().putBoolean(LocalChatSearch.KEY, true).commit();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        View list = new View(activity);
+        LocalChatSearch.query(new Chat(), "dinner");
+        LocalChatSearch.attach(list);
+        content.addView(list);
+        View bar = bar(activity);
+        assertNotNull(bar);
+        ((ViewGroup) content.getParent()).removeView(content);
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertNull(bar.getParent());
+        assertEquals(1, content.getChildCount());
     }
 
     @Test public void offPauseAndSafeModeAddNoButton() {

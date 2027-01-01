@@ -27,3 +27,14 @@ internal object NavigateFingerprint : Fingerprint(
     ),
     strings = listOf("activity", "directions"),
 )
+
+/**
+ * DailyGamePageViewModel's suspend allowConditionalMovesTooltip(): Boolean (R8 returns it as
+ * Serializable). Hooking it to false hides only the Conditional Moves promo tooltip; the feature
+ * itself and its screen stay intact.
+ */
+internal object ConditionalMovesTooltipFingerprint : Fingerprint(
+    definingClass = "Lcom/chess/features/daily/DailyGamePageViewModel;",
+    returnType = "Ljava/io/Serializable;",
+    parameters = listOf("Lkotlin/coroutines/jvm/internal/ContinuationImpl;"),
+)

@@ -18,10 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/**
- * Bottom-sheet action menu opened by long-pressing a URL in a tweet (~500ms).
- * Header displays the expanded URL; actions are open externally, copy, and share.
- */
+/** Bottom-sheet actions for a URL in a tweet. */
 final class UrlActionsSheet {
 
     private interface RowAction {
@@ -128,10 +125,7 @@ final class UrlActionsSheet {
         sheet.attach(decor);
     }
 
-    /**
-     * Opens a URL in an external browser, rewriting exact host "twitter.com" to
-     * "mobile.twitter.com" so the host X package does not intercept it in a loop.
-     */
+    /** Opens a URL externally, rewriting twitter.com to mobile.twitter.com. */
     static void openExternally(Context context, String rawUrl) {
         if (context == null || rawUrl == null || rawUrl.isEmpty()) return;
         String target = rewriteTwitterHost(rawUrl);

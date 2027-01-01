@@ -9,7 +9,9 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.PIXELBOARD_SPELL_CHECKER
 import com.akshaykadam.pixelboard.patches.gboard.shared.PIXELBOARD_SPELL_CHECKER_SETTINGS_LABEL
 import com.akshaykadam.pixelboard.patches.gboard.shared.applyGboardPatchesSettings
 import com.akshaykadam.pixelboard.patches.gboard.shared.applyLauncherIconDefaultValue
+import com.akshaykadam.pixelboard.patches.gboard.shared.keepTrackpadPreferenceVisible
 import com.akshaykadam.pixelboard.patches.gboard.shared.applyPixelboardBranding
+import com.akshaykadam.pixelboard.patches.gboard.shared.enableSimplifiedExpressionKeyboard
 import com.akshaykadam.pixelboard.patches.gboard.shared.readGboardSettingsStringValues
 import java.io.ByteArrayInputStream
 import java.io.StringWriter
@@ -524,7 +526,7 @@ class GboardPackageRenameTransformTest {
         val launcherActivity = elements(manifest, "activity").single { activity ->
             androidAttribute(activity, "name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
         }
-        assertEquals("true", androidAttribute(launcherActivity, "enabled"))
+        assertEquals("false", androidAttribute(launcherActivity, "enabled"))
 
         settings.forEach { document ->
             assertEquals(PIXELBOARD_SETTINGS_TITLE, androidAttribute(document.documentElement, "title"))
@@ -642,11 +644,32 @@ class GboardPackageRenameTransformTest {
         val launcherActivity = elements(manifest, "activity").single { activity ->
             androidAttribute(activity, "name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
         }
-        assertEquals("true", androidAttribute(launcherActivity, "enabled"))
+        assertEquals("false", androidAttribute(launcherActivity, "enabled"))
 
         settings.forEach { document ->
             assertEquals(PIXELBOARD_SETTINGS_TITLE, androidAttribute(document.documentElement, "title"))
         }
+    }
+
+    @Test
+    fun `enableSimplifiedExpressionKeyboard changes only the stock flag value`() {
+        val strings = parse(
+            """<resources>
+                <string name="string_0x7f14037a">enable_simplified_expression_keyboard=false</string>
+                <string name="other">enable_emoji_simplified_header_icon_peek=false</string>
+            </resources>""",
+            namespaceAware = true,
+        )
+
+        enableSimplifiedExpressionKeyboard(strings)
+
+        assertEquals(
+            mapOf(
+                "string_0x7f14037a" to "enable_simplified_expression_keyboard=true",
+                "other" to "enable_emoji_simplified_header_icon_peek=false",
+            ),
+            readGboardSettingsStringValues(strings),
+        )
     }
 
     @Test
@@ -665,6 +688,34 @@ class GboardPackageRenameTransformTest {
         val switches = elements(preferencesXml, "SwitchPreferenceCompat")
         assertEquals("true", androidAttribute(switches[0], "defaultValue"))
         assertEquals(null, androidAttribute(switches[1], "defaultValue"))
+    }
+
+    @Test
+    fun `trackpad preference remains available when free cursor is disabled`() {
+        val preferences = parse(
+            """<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+                <SwitchPreferenceCompat android:key="@string/trackpad" android:summary="@string/summary">
+                    <extra android:name="hide_if_flag_is_false" android:value="@string/free_cursor" />
+                    <extra android:name="other" android:value="true" />
+                </SwitchPreferenceCompat>
+                <SwitchPreferenceCompat android:key="unrelated" android:summary="@string/summary" />
+            </PreferenceScreen>""",
+            namespaceAware = true,
+        )
+        val strings = mapOf(
+            "trackpad" to "enable_free_cursor_by_long_press_space",
+            "free_cursor" to "free_cursor=false",
+        )
+
+        keepTrackpadPreferenceVisible(preferences, strings)
+        keepTrackpadPreferenceVisible(preferences, strings)
+
+        val switches = elements(preferences, "SwitchPreferenceCompat")
+        assertEquals(null, androidAttribute(switches[0], "summary"))
+        assertEquals("@string/summary", androidAttribute(switches[1], "summary"))
+        assertEquals("true", androidAttribute(switches[0], "defaultValue"))
+        assertEquals(null, androidAttribute(switches[1], "defaultValue"))
+        assertEquals(listOf("other"), elements(preferences, "extra").map { androidAttribute(it, "name") })
     }
 
     @Test

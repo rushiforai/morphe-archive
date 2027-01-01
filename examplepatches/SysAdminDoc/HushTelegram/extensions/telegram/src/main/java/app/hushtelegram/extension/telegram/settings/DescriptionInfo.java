@@ -190,8 +190,8 @@ final class DescriptionInfo {
 
     /**
      * Where a touch opens the ? on [row]: the ?'s own reach on [title], grown to at least
-     * {@link #TARGET_DP} each way around it, and never past the title's end into the switch or
-     * chevron. In [row]'s coordinates; empty with no ? or before the row is laid out.
+     * {@link #TARGET_DP} each way around it, and running on to the switch or chevron but never onto
+     * it. In [row]'s coordinates; empty with no ? or before the row is laid out.
      */
     static Rect target(ViewGroup row, TextView title) {
         Rect area = new Rect();
@@ -205,18 +205,46 @@ final class DescriptionInfo {
         else area.set(title.getWidth() - title.getPaddingRight() - reach, 0, title.getWidth() - title.getPaddingRight(), title.getHeight());
         area.union(middleX - least / 2, middleY - least / 2, middleX + least - least / 2, middleY + least - least / 2);
         row.offsetDescendantRectToMyCoords(title, area);
-        // The title ends where the switch or chevron starts: the area stays on this side of it, as wide.
+        // The title ends where the widget frame starts, and the frame's own padding before the switch
+        // or chevron is still the row's, so a tap there, just past the ?, flipped the switch (device
+        // pass, 2026-12-31). The area runs up to the switch or chevron itself and stays this side of
+        // it, as wide.
         Rect own = new Rect(0, 0, title.getWidth(), title.getHeight());
         row.offsetDescendantRectToMyCoords(title, own);
+        int end = widgetEdge(row, rtl, rtl ? own.left : own.right);
         int wide = area.width();
-        if (!rtl && area.right > own.right) area.set(own.right - wide, area.top, own.right, area.bottom);
-        if (rtl && area.left < own.left) area.set(own.left, area.top, own.left + wide, area.bottom);
+        if (!rtl && area.right > end) area.set(end - wide, area.top, end, area.bottom);
+        if (rtl && area.left < end) area.set(end, area.top, end + wide, area.bottom);
+        if (rtl) area.left = Math.min(area.left, end);
+        else area.right = Math.max(area.right, end);
         // A touch above or below the row is the next row's, so the area stays inside a row tall enough.
         if (area.height() <= row.getHeight()) {
             if (area.top < 0) area.offset(0, -area.top);
             if (area.bottom > row.getHeight()) area.offset(0, row.getHeight() - area.bottom);
         }
         return area;
+    }
+
+    /**
+     * Where the switch or chevron past [row]'s title starts, in [row]'s coordinates: the near edge of
+     * what the row's widget frame shows, its left edge, or its right one in a right-to-left row.
+     * [titleEnd] when the frame shows nothing, and never back over the title.
+     */
+    private static int widgetEdge(ViewGroup row, boolean rtl, int titleEnd) {
+        View found = row.findViewById(android.R.id.widget_frame);
+        if (!(found instanceof ViewGroup) || found.getVisibility() != View.VISIBLE || found.getWidth() == 0) return titleEnd;
+        ViewGroup frame = (ViewGroup) found;
+        Rect shown = null;
+        for (int i = 0; i < frame.getChildCount(); i++) {
+            View child = frame.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE || child.getWidth() == 0) continue;
+            Rect box = new Rect(child.getLeft(), child.getTop(), child.getRight(), child.getBottom());
+            if (shown == null) shown = box;
+            else shown.union(box);
+        }
+        if (shown == null) return titleEnd;
+        row.offsetDescendantRectToMyCoords(frame, shown);
+        return rtl ? Math.min(shown.right, titleEnd) : Math.max(shown.left, titleEnd);
     }
 
     /**

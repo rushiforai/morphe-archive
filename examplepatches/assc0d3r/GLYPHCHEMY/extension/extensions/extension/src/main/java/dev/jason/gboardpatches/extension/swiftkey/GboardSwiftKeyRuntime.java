@@ -385,7 +385,7 @@ public final class GboardSwiftKeyRuntime {
     /**
      * Extracts the cased word immediately touching the cursor ({@code hello|} or {@code he|llo}).
      * Returns {@code null} when preceded by whitespace ({@code hello |}), at start of line, or
-     * when the word has no cased letters (e.g. pure digits or Bengali script).
+     * when the word has no cased letters (e.g. pure digits or non-Latin script).
      */
     public static WordSpan extractTouchingWord(CharSequence before, CharSequence after) {
         if (before == null || before.length() == 0) {

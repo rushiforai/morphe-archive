@@ -1,5 +1,5 @@
 /*
- * Rambler Bangla - Native Gboard suggestion-strip @mention & email runtime.
+ * Rambler - Native Gboard suggestion-strip @mention & email runtime.
  *
  * Integrates personalized @handle (e.g. @grok, @claude) and email domain suggestions
  * directly into Gboard's own native suggestion strip (InputBundle / CandidateViewBuilder /

@@ -44,6 +44,9 @@ public class VaultContentTest {
     public void recognisesMedia() throws Exception {
         assertEquals(VaultContent.PHOTO, VaultContent.typeOf(bytes(0xFF, 0xD8, 0xFF, 0xE0)));
         assertEquals(VaultContent.PHOTO, VaultContent.typeOf(bytes(0, 0, 0, 24, 'f', 't', 'y', 'p', 'h', 'e', 'i', 'c')));
+        assertEquals(VaultContent.PHOTO, VaultContent.typeOf(bytes(0xFF, 0x0A, 0x7A)));
+        assertEquals(VaultContent.PHOTO, VaultContent.typeOf(bytes(0, 0, 0, 12, 'J', 'X', 'L', ' ', 0x0D, 0x0A, 0x87, 0x0A)));
+        assertEquals("jxl", VaultContent.extension(bytes(0xFF, 0x0A, 0x7A)));
         assertEquals(VaultContent.VIDEO, VaultContent.typeOf(bytes(0, 0, 0, 24, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm')));
         assertEquals(VaultContent.VOICE, VaultContent.typeOf(bytes(0, 0, 0, 24, 'f', 't', 'y', 'p', 'M', '4', 'A', ' ')));
         assertEquals(VaultContent.VOICE, VaultContent.typeOf(bytes(0xFF, 0xF1, 0x50)));

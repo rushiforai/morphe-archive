@@ -41,6 +41,7 @@ import com.bytedance.android.live.design.view.sheet.LiveSheetFragment;
 import com.bytedance.android.live.liveinteract.multiguestv3.main.userinfo.guest.MultiLiveGuestUserInfoDialog;
 import com.bytedance.android.live.pin.widget.BaseCommentPinnedWidget;
 import com.bytedance.android.live.rank.impl.list.RankListDialog;
+import com.bytedance.android.live.rank.impl.page.ui.CreatorRankingPageDialogFragment;
 import com.bytedance.android.livesdk.definition.LiveDefinitionSelectionDialog;
 import com.bytedance.android.livesdk.definition.talent.LiveTalentDefinitionSelectionDialog;
 import com.bytedance.android.livesdk.fansclub.FansClubPanel;
@@ -1573,6 +1574,8 @@ public class LivePanelThemeTest {
         assertEquals(LiveSheetFragment.class.getName(), LivePanelTheme.SHEET);
         assertEquals(LiveThemeAwareFragment.class.getName(), LivePanelTheme.THEMED_FRAGMENT);
         assertEquals(RankListDialog.class.getName(), LivePanelTheme.RANK_LIST);
+        assertEquals(CreatorRankingPageDialogFragment.class.getName(), LivePanelTheme.CREATOR_RANKING);
+        assertTrue(LivePanelTheme.fillPanel(CreatorRankingPageDialogFragment.class));
         assertEquals(PopularityRankingEducationDialog.class.getName(), LivePanelTheme.RANK_GUIDE);
         assertTrue(LivePanelTheme.isPanel(ShareDialog.class));
         assertTrue(!LivePanelTheme.isPanel(RoomFragment.class));
@@ -1678,6 +1681,40 @@ public class LivePanelThemeTest {
         daily.context = dark;
         daily.view = root;
         return daily;
+    }
+
+    /**
+     * #871: Friends Ranking opens a newer page whose root is the white sheet. Its names follow the
+     * dark overlay, so they were white on white until the sheet under them went dark too.
+     */
+    @Test public void theNewerRankingPagesWhiteSheetGoesDarkUnderItsLightNames() {
+        Settings.DARK_LIVE_PANELS.save(true);
+        FrameLayout window = new FrameLayout(dark);
+        android.widget.LinearLayout root = new android.widget.LinearLayout(dark);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        GradientDrawable white = new GradientDrawable();
+        white.setColor(Color.WHITE);
+        root.setBackground(white);
+        window.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 400));
+        TextView name = text(dark, Color.WHITE);
+        root.addView(name, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 60));
+        FrameLayout button = new FrameLayout(dark);
+        button.setBackground(new ColorDrawable(0xFFF1F1F2));
+        root.addView(button, new android.widget.LinearLayout.LayoutParams(32, 32));
+        CreatorRankingPageDialogFragment page = new CreatorRankingPageDialogFragment();
+        page.overlay = OVERLAY;
+        page.lightOverlay = DARK_OVERLAY;
+        page.context = dark;
+        page.view = root;
+        Dialog shown = dialogWith(window);
+        layOut(window);
+        LivePanelTheme.darkLivePanel(page, LayoutInflater.from(dark));
+
+        assertEquals("the sheet", LivePanelTheme.SHEET_FILL,
+                ((GradientDrawable) root.getBackground()).getColor().getDefaultColor());
+        assertEquals("a friend's name stays light", Color.WHITE, name.getCurrentTextColor());
+        assertEquals("a header button", LivePanelTheme.DARK_FILL, ((ColorDrawable) button.getBackground()).getColor());
+        shown.dismiss();
     }
 
     /** One of the ranking's rows, with its name. */
@@ -2494,6 +2531,31 @@ public class LivePanelThemeTest {
                 textColor(LivePanelTheme.darkLivePanel(hourly, tiktok).getContext()));
         LayoutInflater day = LayoutInflater.from(light);
         assertSame("light mode", day, LivePanelTheme.darkLivePanel(daily, day));
+    }
+
+    @Test public void theDailyRankingGoesDarkEvenWhenTikTokHasNoOverlayForIt() {
+        FrameLayout root = new FrameLayout(dark);
+        android.widget.LinearLayout sheet = new android.widget.LinearLayout(dark);
+        GradientDrawable white = new GradientDrawable();
+        white.setColor(Color.WHITE);
+        sheet.setBackground(white);
+        TextView rank = text(dark, 0xFF161823);
+        sheet.addView(rank);
+        root.addView(sheet, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        RankListDialog daily = new RankListDialog();
+        daily.context = dark;
+        daily.view = root;
+        layOut(root);
+        LayoutInflater tiktok = LayoutInflater.from(dark);
+        assertSame("the switch starts off", tiktok, LivePanelTheme.darkLivePanel(daily, tiktok));
+        assertEquals(Color.WHITE, white.getColor().getDefaultColor());
+
+        Settings.DARK_LIVE_PANELS.save(true);
+        assertSame("nothing to inflate it through", tiktok, LivePanelTheme.darkLivePanel(daily, tiktok));
+        assertEquals("its white sheet goes black all the same", LivePanelTheme.SHEET_FILL,
+                white.getColor().getDefaultColor());
+        assertEquals("and the dark text on it light", Color.WHITE, rank.getCurrentTextColor());
     }
 
     /**

@@ -7,10 +7,7 @@ import android.graphics.RectF;
 import android.os.SystemClock;
 import android.view.View;
 
-/**
- * Self-drawn indeterminate circular spinner replacing stock MD2 ProgressBar.
- * Automatically pauses animation when hidden or detached.
- */
+/** Indeterminate circular spinner. */
 final class HarpySpinner extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

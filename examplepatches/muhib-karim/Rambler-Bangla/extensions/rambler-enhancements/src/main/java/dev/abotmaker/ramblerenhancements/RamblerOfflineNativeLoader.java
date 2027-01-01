@@ -23,7 +23,7 @@ public final class RamblerOfflineNativeLoader {
             EXTRACT_LOCK_FILE = ".extract.lock", VERIFIED_STAMP_SUFFIX = ".verified";
     private static final int IO_BUFFER_BYTES = 32 * 1024;
     private static final Object EXTRACT_JVM_LOCK = new Object();
-    private static volatile boolean loaded, hexSpeechLoaded, hexLlmLoaded;
+    private static volatile boolean loaded, hexSpeechLoaded, hexLlmLoaded, tinyAsrLoaded;
     private static volatile String lastError = "";
 
     interface AssetStreamOpener { InputStream open() throws IOException; }
@@ -33,6 +33,7 @@ public final class RamblerOfflineNativeLoader {
     public static boolean isLoaded() { return loaded; }
     public static boolean isHexSpeechLoaded() { return hexSpeechLoaded; }
     public static boolean isHexLlmLoaded() { return hexLlmLoaded; }
+    public static boolean isTinyAsrLoaded() { return tinyAsrLoaded; }
     public static String getLastError() { return lastError; }
 
     public static boolean ensureLoadedIfInitialized() { if (loaded) return true; Context c = resolveAnyContext(); return c != null && ensureLoaded(c); }
@@ -90,6 +91,24 @@ public final class RamblerOfflineNativeLoader {
                     RamblerOfflineNativeManifest.HEXLLM_LIB, RamblerOfflineNativeManifest.HEXLLM_SHA256).getAbsolutePath());
             hexLlmLoaded = true; lastError = ""; return true;
         } catch (Throwable err) { return recordLoadFailure("HexLLM native runtime", err); }
+    }
+
+    public static boolean hasTinyAsrAsset(Context ctx) {
+        return ctx != null && hasArm64AbiSupport() && hasAsset(ctx, RamblerOfflineNativeManifest.TINYASR_ASSET);
+    }
+
+    public static synchronized boolean ensureTinyAsrLoaded(Context context) {
+        if (tinyAsrLoaded) return true;
+        Context ctx = resolveReadyContext(context);
+        if (ctx == null) return false;
+        try {
+            verifyArm64Abi();
+            try { System.loadLibrary("tinyasr_jni"); tinyAsrLoaded = true; lastError = ""; return true; } catch (UnsatisfiedLinkError ignored) {}
+            try { System.loadLibrary("c++_shared"); } catch (UnsatisfiedLinkError ignored) {}
+            System.load(materializeLibrary(ctx, RamblerOfflineNativeManifest.TINYASR_ASSET,
+                    RamblerOfflineNativeManifest.TINYASR_LIB, RamblerOfflineNativeManifest.TINYASR_SHA256).getAbsolutePath());
+            tinyAsrLoaded = true; lastError = ""; return true;
+        } catch (Throwable err) { return recordLoadFailure("TinyASR native runtime", err); }
     }
 
     private static Context resolveReadyContext(Context context) {

@@ -42,9 +42,9 @@ Or
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.25.1](https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.25.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;104 patches total
+> **[v1.25.2](https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.25.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;105 patches total
 <details open>
-<summary>📦 WhatsApp&nbsp;&nbsp;•&nbsp;&nbsp;20 patches</summary>
+<summary>📦 WhatsApp&nbsp;&nbsp;•&nbsp;&nbsp;21 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -57,10 +57,11 @@ Or
 | [App icon](#app-icon) | Choose a blue/red/gold launcher icon, or pick a PNG from your phone. | • Style<br>• Custom icon PNG |
 | [Black AMOLED theme (Experimental)](#black-amoled-theme-experimental) | Forces dark / night mode gates and depends on pure-black color resources for OLED. Experimental — may miss some screens. |  |
 | [Black AMOLED theme (resources)](#black-amoled-theme-resources) | Sets common background / surface colors to pure black for OLED. Pairs with the night-mode gate patch. Experimental. |  |
-| [Bypass software expired / force update](#bypass-software-expired-force-update) | Skips client-side software-expired, force-upgrade, and OTP version-block dialogs on 2.26.48.x ("Something is wrong with your version…"). Soft-success. Keep a current base APK. |  |
+| [Bypass software expired / force update](#bypass-software-expired-force-update) | Skips client-side software-expired, force-upgrade, and OTP version-block dialogs ("Something is wrong with your version…"). Soft-success. Use a current official base APK; pair with Fix registration / OTP. |  |
 | [Enable local backup (gates)](#enable-local-backup-gates) | Soft-bypasses client gates that block local chat backup when Google Drive / Play Services appear missing. Prefer offline Databases folder. |  |
 | [Enable local backup (manifest)](#enable-local-backup-manifest) | Sets android:allowBackup=true so the package can participate in device backup agents (Seedvault / adb). Does not implement Drive. |  |
 | [Enable scheduled messages (Experimental)](#enable-scheduled-messages-experimental) | Forces local is_scheduled_messages / schedule entry gates. Server may still block create/send. Soft-success on 2.26.48.x. |  |
+| [Fix registration / OTP version block](#fix-registration-otp-version-block) | Suppresses the "Something is wrong with your version of WhatsApp" dialog and related registration blocks during OTP. Soft-success; use a current base APK. Server-side rejection of modified builds may still apply. |  |
 | [Freeze last seen (Experimental)](#freeze-last-seen-experimental) | Stops sending last-seen presence updates when possible. Soft-success on 2.26.48.x. | • Freeze last seen |
 | [HD media (Experimental)](#hd-media-experimental) | Forces local HD / original media quality gates. Server may still recompress. Soft-success. | • Prefer original quality |
 | [Keep deleted messages](#keep-deleted-messages) | Show messages that were deleted for everyone. Client-side only; already-wiped history cannot be restored. | • Highlight deleted messages |

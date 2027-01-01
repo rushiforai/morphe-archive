@@ -1,0 +1,11 @@
+--- e/e/a/NgWidgets269.smali
++++ e/e/a/NgWidgets269.smali
+@@ -337,7 +337,7 @@
+ 
+     invoke-virtual {v0, v7, v7, v3, v4}, Le/e/a/ControlChrome270$Glyph;->setBounds(IIII)V
+ 
+-    sget v3, Le/e/a/IconMotion265;->TAG:I
++    sget v3, Le/e/a/IconMotion265;->EXPAND:I
+ 
+     invoke-static {v1, v0, v3}, Le/e/a/IconMotion265;->wrap(Landroid/view/View;Landroid/graphics/drawable/Drawable;I)Landroid/graphics/drawable/Drawable;
+ 

@@ -1,3 +1,116 @@
+## [1.15.0](https://github.com/Nich87/nich87-patches/compare/v1.14.0...v1.15.0) (2026-12-31)
+
+### ✨ New Features
+
+* add app quality cap and output sample-rate limit to playback quality switch ([b3be016](https://github.com/Nich87/nich87-patches/commit/b3be016325e3b11f66b2ed46ab4ba862a26f9c36)), closes [#85](https://github.com/Nich87/nich87-patches/issues/85)
+* add keep playing after closing patch for Apple Music ([34ba52b](https://github.com/Nich87/nich87-patches/commit/34ba52bafe15fee0a87e8769692f691f982a027a))
+* add lightweight swipe motion to Now Playing track gestures ([a074ae4](https://github.com/Nich87/nich87-patches/commit/a074ae437434c37fbc352a2cbe5a30e02af2a379))
+* add Now Playing swipe gestures for tracks, lyrics, and queue ([0cef9bf](https://github.com/Nich87/nich87-patches/commit/0cef9bf1f0f67f507dc929c29b16bf066a027d9f)), closes [#77](https://github.com/Nich87/nich87-patches/issues/77)
+* add predictive back gesture support for Apple Music ([5e6e56e](https://github.com/Nich87/nich87-patches/commit/5e6e56e46ec77c3a0c94d999fa6ddd00b3b9f38c))
+* add song tempo and key display on Now Playing ([a1d0976](https://github.com/Nich87/nich87-patches/commit/a1d09769c76b5f47d03cd4e82ac40bde9b5136d8))
+* add version info and debug/crash logs to Apple Music patch settings ([a2aa433](https://github.com/Nich87/nich87-patches/commit/a2aa433aebde072ec0e963a39360fd765853a28c))
+* animate Back button, toolbar arrows, and Settings pages in predictive back ([3e07d93](https://github.com/Nich87/nich87-patches/commit/3e07d9347baab77eea94d42b62ab9e98ed20d8a0))
+* modularize extensions, organize patch/settings categories, and fix playlist add crash ([6f46013](https://github.com/Nich87/nich87-patches/commit/6f46013c54831b5a2ab219554af309a6b7a5181c))
+
+### 🐛 Bug Fixes
+
+* align Apple Music Sing button with lyrics translation controls ([6193df6](https://github.com/Nich87/nich87-patches/commit/6193df600b1181fdf3145553cf9d557c9802ae20)), closes [#88](https://github.com/Nich87/nich87-patches/issues/88)
+* handle duplicate USB DAC configurations and retry native-rate mixer formats ([2f343dc](https://github.com/Nich87/nich87-patches/commit/2f343dc1f30bd23da6fb7d34ab8ec1eb0475a289)), closes [#68](https://github.com/Nich87/nich87-patches/issues/68)
+* pause and resume unavailable track scan on HTTP 429 rate limits ([4d43dfb](https://github.com/Nich87/nich87-patches/commit/4d43dfbd31493c0b0cb132eda38fa7a268f92e0c)), closes [#73](https://github.com/Nich87/nich87-patches/issues/73)
+* preserve native blur on minimized buttons and mini-player transitions ([c00761e](https://github.com/Nich87/nich87-patches/commit/c00761e5598a0e252e4d7631a02c784e9d6d60d0)), closes [#87](https://github.com/Nich87/nich87-patches/issues/87)
+* prevent immersive player artwork flicker when switching tracks ([c75337d](https://github.com/Nich87/nich87-patches/commit/c75337d65a9602174498b8839f9f926d89298747)), closes [#89](https://github.com/Nich87/nich87-patches/issues/89)
+* prevent USB bit-perfect crossfade drops and fix audio quality sheet/detection ([de2b593](https://github.com/Nich87/nich87-patches/commit/de2b59339906d8d0c69467042c9a9420d3f5dca5))
+
+## [1.15.0-dev.15](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.14...v1.15.0-dev.15) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* handle duplicate USB DAC configurations and retry native-rate mixer formats ([2f343dc](https://github.com/Nich87/nich87-patches/commit/2f343dc1f30bd23da6fb7d34ab8ec1eb0475a289)), closes [#68](https://github.com/Nich87/nich87-patches/issues/68)
+
+## [1.15.0-dev.14](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.13...v1.15.0-dev.14) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* preserve native blur on minimized buttons and mini-player transitions ([c00761e](https://github.com/Nich87/nich87-patches/commit/c00761e5598a0e252e4d7631a02c784e9d6d60d0)), closes [#87](https://github.com/Nich87/nich87-patches/issues/87)
+
+## [1.15.0-dev.13](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.12...v1.15.0-dev.13) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* pause and resume unavailable track scan on HTTP 429 rate limits ([4d43dfb](https://github.com/Nich87/nich87-patches/commit/4d43dfbd31493c0b0cb132eda38fa7a268f92e0c)), closes [#73](https://github.com/Nich87/nich87-patches/issues/73)
+
+## [1.15.0-dev.12](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.11...v1.15.0-dev.12) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* prevent USB bit-perfect crossfade drops and fix audio quality sheet/detection ([de2b593](https://github.com/Nich87/nich87-patches/commit/de2b59339906d8d0c69467042c9a9420d3f5dca5))
+
+## [1.15.0-dev.11](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.10...v1.15.0-dev.11) (2026-12-29)
+
+### ✨ New Features
+
+* add version info and debug/crash logs to Apple Music patch settings ([a2aa433](https://github.com/Nich87/nich87-patches/commit/a2aa433aebde072ec0e963a39360fd765853a28c))
+
+## [1.15.0-dev.10](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.9...v1.15.0-dev.10) (2026-12-28)
+
+### ✨ New Features
+
+* modularize extensions, organize patch/settings categories, and fix playlist add crash ([6f46013](https://github.com/Nich87/nich87-patches/commit/6f46013c54831b5a2ab219554af309a6b7a5181c))
+
+## [1.15.0-dev.9](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.8...v1.15.0-dev.9) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* prevent immersive player artwork flicker when switching tracks ([c75337d](https://github.com/Nich87/nich87-patches/commit/c75337d65a9602174498b8839f9f926d89298747)), closes [#89](https://github.com/Nich87/nich87-patches/issues/89)
+
+## [1.15.0-dev.8](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.7...v1.15.0-dev.8) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* align Apple Music Sing button with lyrics translation controls ([6193df6](https://github.com/Nich87/nich87-patches/commit/6193df600b1181fdf3145553cf9d557c9802ae20)), closes [#88](https://github.com/Nich87/nich87-patches/issues/88)
+
+## [1.15.0-dev.7](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.6...v1.15.0-dev.7) (2026-12-26)
+
+### ✨ New Features
+
+* add lightweight swipe motion to Now Playing track gestures ([a074ae4](https://github.com/Nich87/nich87-patches/commit/a074ae437434c37fbc352a2cbe5a30e02af2a379))
+
+## [1.15.0-dev.6](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.5...v1.15.0-dev.6) (2026-12-26)
+
+### ✨ New Features
+
+* animate Back button, toolbar arrows, and Settings pages in predictive back ([3e07d93](https://github.com/Nich87/nich87-patches/commit/3e07d9347baab77eea94d42b62ab9e98ed20d8a0))
+
+## [1.15.0-dev.5](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.4...v1.15.0-dev.5) (2026-12-26)
+
+### ✨ New Features
+
+* add app quality cap and output sample-rate limit to playback quality switch ([b3be016](https://github.com/Nich87/nich87-patches/commit/b3be016325e3b11f66b2ed46ab4ba862a26f9c36)), closes [#85](https://github.com/Nich87/nich87-patches/issues/85)
+
+## [1.15.0-dev.4](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.3...v1.15.0-dev.4) (2026-12-26)
+
+### ✨ New Features
+
+* add keep playing after closing patch for Apple Music ([34ba52b](https://github.com/Nich87/nich87-patches/commit/34ba52bafe15fee0a87e8769692f691f982a027a))
+
+## [1.15.0-dev.3](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-26)
+
+### ✨ New Features
+
+* add predictive back gesture support for Apple Music ([5e6e56e](https://github.com/Nich87/nich87-patches/commit/5e6e56e46ec77c3a0c94d999fa6ddd00b3b9f38c))
+
+## [1.15.0-dev.2](https://github.com/Nich87/nich87-patches/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-26)
+
+### ✨ New Features
+
+* add Now Playing swipe gestures for tracks, lyrics, and queue ([0cef9bf](https://github.com/Nich87/nich87-patches/commit/0cef9bf1f0f67f507dc929c29b16bf066a027d9f)), closes [#77](https://github.com/Nich87/nich87-patches/issues/77)
+
+## [1.15.0-dev.1](https://github.com/Nich87/nich87-patches/compare/v1.14.0...v1.15.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* add song tempo and key display on Now Playing ([a1d0976](https://github.com/Nich87/nich87-patches/commit/a1d09769c76b5f47d03cd4e82ac40bde9b5136d8))
+
 ## [1.14.0](https://github.com/Nich87/nich87-patches/compare/v1.13.0...v1.14.0) (2026-12-25)
 
 ### ✨ New Features

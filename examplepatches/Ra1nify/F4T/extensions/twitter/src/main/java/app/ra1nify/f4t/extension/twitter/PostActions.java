@@ -2,10 +2,7 @@ package app.ra1nify.f4t.extension.twitter;
 
 import android.util.Log;
 
-/**
- * Optimistic like/retweet/bookmark dispatch through the stock backend,
- * with rollback of the local model when the server rejects the action.
- */
+/** Optimistic like, retweet, and bookmark actions with rollback on failure. */
 final class PostActions {
 
     private static final String TAG = "F4THarpy";
@@ -134,7 +131,7 @@ final class PostActions {
         return true;
     }
 
-    /** Reverts an optimistic TweetModel mutation when the server rejects it. */
+    /** Reverts optimistic tweet state on failure. */
     private static void rollbackOptimisticAction(TweetModel model, String action, boolean attempted) {
         if (model == null || action == null) return;
         if ("like".equals(action)) {

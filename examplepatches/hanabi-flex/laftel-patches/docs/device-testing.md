@@ -29,7 +29,7 @@
 
 | 항목 | 값 |
 |---|---|
-| AVD | Android Studio의 x86_64 시스템 이미지 (검증: `sdk_gphone64_x86_64`, Android 16 / API 36). arm64 앱은 네이티브 브리지로 실행됩니다 |
+| AVD | Android Studio의 x86_64 시스템 이미지 (검증: `sdk_gphone64_x86_64`, Android 16 / API 36, 태블릿은 Android 17 / API 37). arm64 앱은 네이티브 브리지로 실행됩니다 |
 | serial | `emulator-5554` (`adb devices`로 확인) |
 | 화면 | 1080x2340. 좌표는 uiautomator `bounds`로 구하고 하드코딩하지 않습니다 |
 | 로그인 | 사용자가 직접 합니다. 에이전트와 Codex는 자격 증명을 다루지 않습니다 |
@@ -106,6 +106,8 @@
 | 에뮬레이터 코덱·HAL `E` 로그 | 에뮬레이터 잡음입니다. 결함으로 보지 않습니다 |
 | `logcat -c` 이후 이전 오류가 사라짐 | 단계 중간에 로그를 비우는 경우, 비우기 전에 오류를 수집하라고 프롬프트에 적습니다 |
 | 테스트용 프로필 (2026-12-15부터) | 사용자가 계정에 **테스트 전용 프로필**을 만들어 전환해 두었습니다. 다른 사람이 쓰지 않으므로 이 프로필의 시청 기록은 테스트 중에만 바뀝니다. 시청 기록에는 테스트용 작품이 있습니다: '유루유리'(신작톡 기능이 열려 있음), '야생의 라스트 보스가 나타났다! 2기'(자막 켜기/끄기 지원). 2026-12-16 추가: '추방당한 …'으로 시작하는 제목이 매우 긴 작품(긴 제목 배치 확인용), '울려라 유포니엄 2기'(모먼트 기능 꺼짐). 프로필 전환·추가는 사용자가 직접 합니다 |
+| 3.126.0에서 신작톡 입구를 못 찾음 | 작품 상세의 신작톡 배너가 없어졌습니다. 홈 탭의 "지금 핫한 글" 섹션에서 더보기를 눌러 들어갑니다 (사용자 확인, 2026-12-31) |
+| 오프닝·엔딩 건너뛰기 버튼을 볼 위치를 찾기 어려움 | [test-data/OP•ED TEST.json](<test-data/OP•ED TEST.json>)은 '울려라! 유포니엄 2기' 5화의 오프닝(0:23)과 엔딩(20:00)을 북마크로 내보낸 파일입니다. 패치 설정의 북마크 "가져오기 / 내보내기"로 불러와 그 위치로 이동합니다 |
 | 동시 재생 대수 초과로 재생이 막힘 | 프리미엄 계정은 최대 4대까지 동시에 재생할 수 있고 다른 사람도 함께 씁니다. 기기 여러 대로 동시에 테스트하면 막힐 수 있으며 결함이 아닙니다. 막힌 기기의 테스트만 멈추고(다시 시도하거나 다른 기기의 재생을 끊지 않음), 다른 기기의 테스트가 끝난 뒤 멈춘 단계부터 이어서 합니다. 재생이 필요 없는 단계에서는 일시정지해 둡니다 (사용자 지정, 2026-12-25) |
 | 시청 기록·이어보기가 테스트 중에 바뀜 (공유 프로필일 때) | 테스트 계정은 여러 사람이 함께 쓰는 프리미엄 계정이라, 다른 기기의 재생으로 기록이 언제든 바뀝니다. 기록 변화만으로 테스터가 재생했다고 판단하지 않습니다. 기대 결과·증거를 특정 작품이나 목록 순서에 묶지 말고 "첫 항목" 같은 상대 위치로 적습니다. 재생 금지 지시(썸네일·재생 버튼 누르지 않기)는 그대로 둡니다 |
 
@@ -118,7 +120,7 @@ A patched build of Laftel (`laftel.net.laftel` 3.126.0) is installed on an Andro
 Drive the UI with adb, observe, and write a test report. Do not change any code.
 
 ## Environment
-- adb: `C:\Users\<user>\AppData\Local\Android\Sdk\platform-tools\adb.exe`, always `-s emulator-5554` (API 36, 1080x2340).
+- adb: `<Android SDK>\platform-tools\adb.exe` (`local.properties`의 `sdk.dir`), always `-s emulator-5554` (API 36, 1080x2340).
 - Shell: PowerShell 7. Write everything in the current folder: screenshots in `shots/`, report in `report.md`.
 - Screenshot: `cmd /c "<adb> -s emulator-5554 exec-out screencap -p > shots\NN-name.png"`.
 - UI tree: `adb shell uiautomator dump /sdcard/ui.xml`, then `adb shell cat /sdcard/ui.xml`; tap the center of a node's bounds.

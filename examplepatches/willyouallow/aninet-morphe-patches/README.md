@@ -48,4 +48,4 @@ Requires JDK 21 and a GitHub token with `read:packages` in `~/.gradle/gradle.pro
 
 ## License
 
-GPLv3.
+GPLv3. See [LICENSE](LICENSE) for the full license text.

@@ -47,7 +47,7 @@ final class PageTheme {
         return luminance > 0.5;
     }
 
-    /** Whether the screen is in Laftel's dark theme (from the status bar icons of the screen). */
+    /** Whether Laftel is in its dark theme, see {@link PatchSettings#isDarkTheme}. */
     static boolean isDark(Context context) {
         Activity activity = PlayerOverlay.activityOf(context);
         if (activity != null) return PatchSettings.isDarkTheme(activity);

@@ -180,6 +180,18 @@ internal object CleverTapNotifyListenerFingerprint : Fingerprint(
     returnType = "V",
 )
 
+/**
+ * CleverTapAPI.getDefaultInstance (obfuscated as `yl0.f`), which
+ * `App.onCreate` calls directly besides the `dm0` wrapper. Stubbing it keeps
+ * the SDK from creating an instance and sending its app-launched event.
+ */
+internal object CleverTapDirectGetInstanceFingerprint : Fingerprint(
+    definingClass = "Lyl0;",
+    name = "f",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "Lyl0;",
+)
+
 // ---------------------------------------------------------------------------
 // Firebase signing-certificate digest
 // ---------------------------------------------------------------------------

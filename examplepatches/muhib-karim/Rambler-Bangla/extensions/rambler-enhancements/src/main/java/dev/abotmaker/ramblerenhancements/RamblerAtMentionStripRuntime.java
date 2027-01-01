@@ -210,6 +210,7 @@ public final class RamblerAtMentionStripRuntime {
                 RamblerOfflineVoiceController.onInputViewStarted(ims);
                 RamblerStandardWaveformHost.onInputViewStarted(ims);
                 RamblerVoiceTranslateStripOverlay.onInputViewStarted(ims);
+                RamblerLiveThemesRuntime.onInputViewStarted(ims);
             }
             activeTranslationUndo = null; activeAiRewriteUndo = null; undoArmedBeforeTail = null;
             RamblerVoiceTranslateRuntime.clearPendingUndo();
@@ -239,6 +240,7 @@ public final class RamblerAtMentionStripRuntime {
             activeTranslationUndo = null; activeAiRewriteUndo = null; undoArmedBeforeTail = null;
             RamblerVoiceTranslateRuntime.clearPendingUndo();
             RamblerVoiceOrbRuntime.onInputViewFinished(); RamblerRowSwipeRuntime.onInputSessionChanged();
+            RamblerLiveThemesRuntime.onInputViewFinished();
             RamblerTextPipeline.cancelPendingBanglaPreload();
             if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS) return;
             flushPendingToken(receiver instanceof InputMethodService ims ? ims : getActiveService());
@@ -301,12 +303,14 @@ public final class RamblerAtMentionStripRuntime {
             RamblerVoiceTranslateRuntime.clearPendingUndo();
             RamblerOfflineVoiceController.cancelActive(); RamblerTextPipeline.clearActiveEditorInfo();
             RamblerLearnedFixesTracker.onKeyboardHidden(); RamblerVoiceOrbRuntime.onInputWindowHidden();
+            RamblerLiveThemesRuntime.onInputWindowHidden();
             RamblerRowSwipeRuntime.onInputSessionChanged();
         }
     }
 
     public static boolean onTextCandidatesUpdated(Object inputBundle, boolean hasCandidates) {
         try {
+            if (RamblerRidmikImeRuntime.hasActiveStripCandidates()) return hasCandidates;
             if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS || inputBundle == null) return hasCandidates;
             InputMethodService service;
             boolean noSuggest, stripRender = pendingStripCaseRender;
@@ -331,6 +335,7 @@ public final class RamblerAtMentionStripRuntime {
     /** Hooked onto Gboard's {@code IImeDelegate.appendTextCandidates(List, Candidate, boolean)}. */
     public static boolean onNativeAppendTextCandidates(Object delegate, List<?> candidates, Object bestCandidate, boolean hasMore) {
         try {
+            if (RamblerRidmikImeRuntime.hasActiveStripCandidates()) return false;
             if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS || delegate == null) return false;
             int caseMode = RamblerSwiftKeyStripCase.currentShiftCaseMode();
             InputMethodService cachedSvc = getActiveService();
@@ -401,6 +406,7 @@ public final class RamblerAtMentionStripRuntime {
 
     public static boolean trySupplyNativeCandidatesFromDelegate(Object keyboardDelegate, int maxCount) {
         try {
+            if (RamblerRidmikImeRuntime.hasActiveStripCandidates()) return false;
             if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS || keyboardDelegate == null) return false;
             Object inputBundle = resolveBundleFromDelegate(keyboardDelegate);
             if (inputBundle == null) return false;
@@ -492,6 +498,7 @@ public final class RamblerAtMentionStripRuntime {
 
     public static boolean tryHandleNativeCandidateEvent(Object receiver, Object event) {
         try {
+            if (RamblerRidmikImeRuntime.hasActiveStripCandidates()) return false;
             if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS || !(receiver instanceof InputMethodService service) || event == null) return false;
             Object kdArr = SLOT_EVT_KEY_DATA.resolvePublic(event.getClass(), "b").get(event);
             if (kdArr == null || !kdArr.getClass().isArray()) return false;

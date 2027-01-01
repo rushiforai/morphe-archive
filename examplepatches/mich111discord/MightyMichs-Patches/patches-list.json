@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.25.1",
+  "version": "1.25.2",
   "patches": [
     {
       "name": "App icon",
@@ -612,7 +612,7 @@
     },
     {
       "name": "Bypass software expired / force update",
-      "description": "Skips client-side software-expired, force-upgrade, and OTP version-block dialogs on 2.26.48.x (\"Something is wrong with your version…\"). Soft-success. Keep a current base APK.",
+      "description": "Skips client-side software-expired, force-upgrade, and OTP version-block dialogs (\"Something is wrong with your version…\"). Soft-success. Use a current official base APK; pair with Fix registration / OTP.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -1336,6 +1336,110 @@
             },
             {
               "version": "13.3.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix registration / OTP version block",
+      "description": "Suppresses the \"Something is wrong with your version of WhatsApp\" dialog and related registration blocks during OTP. Soft-success; use a current base APK. Server-side rejection of modified builds may still apply.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.whatsapp",
+          "name": "WhatsApp",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#25D366",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.26.48.72",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.47.82",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.46.82",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.46.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.45.99",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.45.93",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.43.76",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.43.75",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.43.74",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.43.72",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.44.70",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.26.42.70",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,

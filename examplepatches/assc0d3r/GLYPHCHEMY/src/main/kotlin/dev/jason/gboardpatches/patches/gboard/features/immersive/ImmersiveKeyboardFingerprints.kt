@@ -81,6 +81,7 @@ internal object ApplyNavigationBarColorFingerprint : Fingerprint(
             name = "setNavigationBarColor",
         ),
     ),
+    custom = { method, _ -> !method.definingClass.startsWith("Ldev/jason/gboardpatches/") },
 )
 
 /** InputView.dispatchDraw, which draws the whole keyboard through its super call. */

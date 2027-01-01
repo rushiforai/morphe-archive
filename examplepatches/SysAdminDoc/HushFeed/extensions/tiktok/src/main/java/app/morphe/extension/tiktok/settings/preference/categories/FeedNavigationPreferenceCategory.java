@@ -12,6 +12,7 @@ import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.BottomBarEditorPreference;
 import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
+import app.morphe.extension.tiktok.settings.preference.ColorPickPreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.TabSelectionPreference;
 import app.morphe.extension.tiktok.settings.preference.TogglePreference;
@@ -27,7 +28,8 @@ public class FeedNavigationPreferenceCategory extends ConditionalPreferenceCateg
     public static boolean isAvailable() {
         return SettingsStatus.feedNavigationEnabled || SettingsStatus.bottomTabLabelsEnabled
                 || SettingsStatus.discoverTabEnabled || SettingsStatus.bottomTabIconsEnabled
-                || SettingsStatus.bottomBarHeightEnabled || SettingsStatus.liteFeedTabsEnabled;
+                || SettingsStatus.bottomBarHeightEnabled || SettingsStatus.liteFeedTabsEnabled
+                || SettingsStatus.addedTopTabsEnabled;
     }
 
     @Override
@@ -37,7 +39,7 @@ public class FeedNavigationPreferenceCategory extends ConditionalPreferenceCateg
 
     @Override
     public void addPreferences(Context context) {
-        // TikTok Lite (#629) gets the two tab filters and nothing else from this page: its tab
+        // TikTok Lite (#629) gets the two tab filters and its own Search tab (#860): its tab
         // lists are the only hooks it has here, and it never hides a lone For You's name.
         if (SettingsStatus.liteFeedTabsEnabled && !SettingsStatus.feedNavigationEnabled) {
             addLiteTabFilters(context);
@@ -76,7 +78,18 @@ public class FeedNavigationPreferenceCategory extends ConditionalPreferenceCateg
             addPreference(new TogglePreference(context, "Hide the line under the selected feed tab",
                     "The tab names stay visible.", Settings.HIDE_FEED_TAB_UNDERLINE));
         }
+        // The video overlay pass draws it. That patch alone gives this page nothing else to show.
+        if (SettingsStatus.videoOverlaysEnabled && isAvailable()) {
+            addPreference(ColorPickPreference.own(context, "Feed tab name color",
+                    "Colors Following, For You and the other names above the feed. The open tab stays brighter.",
+                    Settings.COLOR_FEED_TABS));
+        }
         addPreference(new BottomBarEditorPreference(context));
+        if (SettingsStatus.bottomTabLabelsEnabled) {
+            addPreference(ColorPickPreference.own(context, "Bottom bar color",
+                    "Colors the icons and names in the bottom bar. The create button keeps its look.",
+                    Settings.COLOR_BOTTOM_BAR));
+        }
         // Left out on a build where the getter the bar's layout comes through wasn't found.
         if (SettingsStatus.discoverTabEnabled) {
             addPreference(new TogglePreference(
@@ -86,6 +99,39 @@ public class FeedNavigationPreferenceCategory extends ConditionalPreferenceCateg
                             + "takes its spot in the bottom bar, the way TikTok lays it out in some countries. "
                             + "Your region and your feed stay as they are.",
                     Settings.FRIENDS_TOP_TAB
+            ));
+        }
+        // Left out on a build where the method that makes the row from TikTok's list wasn't found.
+        if (SettingsStatus.addedTopTabsEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Community in the top tabs",
+                    "Adds this tab above the feed. If it's in your bottom bar, it stays there.",
+                    Settings.COMMUNITY_TOP_TAB
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Shop in the top tabs",
+                    "Adds this tab above the feed. If it's in your bottom bar, it stays there.",
+                    Settings.SHOP_TOP_TAB
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "STEM in the top tabs",
+                    "Adds this tab above the feed. What it shows depends on your region.",
+                    Settings.STEM_TOP_TAB
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Drama and Series in the top tabs",
+                    "Adds this tab above the feed. What it shows depends on your region.",
+                    Settings.SERIES_TOP_TAB
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Nearby in the top tabs",
+                    "Adds this tab above the feed. What it shows depends on your region.",
+                    Settings.NEARBY_TOP_TAB
             ));
         }
         addPreference(new ChoicePreference(context, "Open TikTok on", Settings.START_PAGE,
@@ -169,6 +215,13 @@ public class FeedNavigationPreferenceCategory extends ConditionalPreferenceCateg
                 "Block new bottom tabs",
                 "Hide bottom tabs TikTok adds later unless you allow them.",
                 Settings.BOTTOM_NAVIGATION_BLOCK_NEW_TABS
+        ));
+        addPreference(new TogglePreference(
+                context,
+                "Search in place of Explore",
+                "The Explore tab in the bottom bar turns into Search, and a tap opens the same page as the "
+                        + "magnifier at the top.",
+                Settings.LITE_SEARCH_TAB
         ));
     }
 }

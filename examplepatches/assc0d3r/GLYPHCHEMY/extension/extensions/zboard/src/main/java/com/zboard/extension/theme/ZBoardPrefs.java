@@ -71,6 +71,18 @@ public final class ZBoardPrefs {
     public static final String KEY_SIDE_PADDING_DP = "side_padding_dp";
     public static final String KEY_FONT_SCALE_PCT = "key_font_scale_pct";
     public static final String KEY_WRITING_TOOLS_GRADIENT = "writing_tools_gradient_enabled";
+    public static final String KEY_WALLPAPER_PATH = "custom_wallpaper_path";
+    public static final String KEY_WALLPAPER_BLUR = "wallpaper_blur_radius";
+    public static final String KEY_WALLPAPER_OPACITY = "wallpaper_opacity";
+    public static final String KEY_WALLPAPER_DIM = "wallpaper_dim";
+    public static final String KEY_NEIGHBOR_GLOW_INTENSITY = "neighbor_glow_intensity";
+    public static final String KEY_Z_RAMBLER_ENABLED = "z_rambler_enabled";
+    public static final String KEY_Z_RAMBLER_WAVEFORM_STYLE = "z_rambler_waveform_style";
+    public static final String KEY_Z_RAMBLER_AUTO_SPACE = "z_rambler_auto_space";
+    public static final String KEY_Z_RAMBLER_COMPACT_BAR = "z_rambler_compact_bar";
+    public static final String KEY_AI_WRITER_ENABLED = "ai_writer_enabled";
+    public static final String KEY_AI_WRITER_ALL_KEYBOARDS = "ai_writer_all_keyboards";
+    public static final String KEY_AI_WRITER_BACKEND = "ai_writer_backend";
 
     public static final int DEFAULT_BLUR_RADIUS = 56;
     public static final int DEFAULT_PANEL_OPACITY_AUTO = -1;
@@ -81,6 +93,10 @@ public final class ZBoardPrefs {
     public static final int DEFAULT_CUSTOM_ENTER_COLOR = 0xFFFF2E93;
     public static final int DEFAULT_SIDE_PADDING_DP = 5;
     public static final int DEFAULT_FONT_SCALE_PCT = 100;
+    public static final int DEFAULT_WALLPAPER_BLUR = 12;
+    public static final int DEFAULT_WALLPAPER_OPACITY = 75;
+    public static final int DEFAULT_WALLPAPER_DIM = 25;
+    public static final int DEFAULT_NEIGHBOR_GLOW_INTENSITY = 100;
 
     private static final AtomicInteger VERSION = new AtomicInteger(1);
     private static volatile Config cachedConfig;
@@ -108,6 +124,10 @@ public final class ZBoardPrefs {
     public static void notifyChanged() {
         VERSION.incrementAndGet();
         cachedConfig = null;
+        try {
+            com.zboard.extension.ai.ZBoardAiWritingToolsRuntime.invalidateCache();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static SharedPreferences prefs(Context context) {
@@ -205,7 +225,19 @@ public final class ZBoardPrefs {
                 true,
                 DEFAULT_SIDE_PADDING_DP,
                 DEFAULT_FONT_SCALE_PCT,
-                true
+                true,
+                "",
+                DEFAULT_WALLPAPER_BLUR,
+                DEFAULT_WALLPAPER_OPACITY,
+                DEFAULT_WALLPAPER_DIM,
+                DEFAULT_NEIGHBOR_GLOW_INTENSITY,
+                true,
+                0,
+                true,
+                true,
+                true,
+                true,
+                0
         );
 
         public final int version;
@@ -240,6 +272,18 @@ public final class ZBoardPrefs {
         public final int sidePaddingDp;
         public final int keyFontScalePct;
         public final boolean writingToolsGradientEnabled;
+        public final String wallpaperPath;
+        public final int wallpaperBlurRadius;
+        public final int wallpaperOpacity;
+        public final int wallpaperDim;
+        public final int neighborGlowIntensity;
+        public final boolean zRamblerEnabled;
+        public final int zRamblerWaveformStyle;
+        public final boolean zRamblerAutoSpace;
+        public final boolean zRamblerCompactBar;
+        public final boolean aiWriterEnabled;
+        public final boolean aiWriterAllKeyboards;
+        public final int aiWriterBackend;
 
         public Config(
                 int version,
@@ -273,7 +317,19 @@ public final class ZBoardPrefs {
                 boolean rightAlignToolbar,
                 int sidePaddingDp,
                 int keyFontScalePct,
-                boolean writingToolsGradientEnabled) {
+                boolean writingToolsGradientEnabled,
+                String wallpaperPath,
+                int wallpaperBlurRadius,
+                int wallpaperOpacity,
+                int wallpaperDim,
+                int neighborGlowIntensity,
+                boolean zRamblerEnabled,
+                int zRamblerWaveformStyle,
+                boolean zRamblerAutoSpace,
+                boolean zRamblerCompactBar,
+                boolean aiWriterEnabled,
+                boolean aiWriterAllKeyboards,
+                int aiWriterBackend) {
             this.version = version;
             this.enabled = enabled;
             this.visualTier = visualTier;
@@ -306,50 +362,95 @@ public final class ZBoardPrefs {
             this.sidePaddingDp = sidePaddingDp;
             this.keyFontScalePct = keyFontScalePct;
             this.writingToolsGradientEnabled = writingToolsGradientEnabled;
+            this.wallpaperPath = wallpaperPath != null ? wallpaperPath : "";
+            this.wallpaperBlurRadius = wallpaperBlurRadius;
+            this.wallpaperOpacity = wallpaperOpacity;
+            this.wallpaperDim = wallpaperDim;
+            this.neighborGlowIntensity = neighborGlowIntensity;
+            this.zRamblerEnabled = zRamblerEnabled;
+            this.zRamblerWaveformStyle = zRamblerWaveformStyle;
+            this.zRamblerAutoSpace = zRamblerAutoSpace;
+            this.zRamblerCompactBar = zRamblerCompactBar;
+            this.aiWriterEnabled = aiWriterEnabled;
+            this.aiWriterAllKeyboards = aiWriterAllKeyboards;
+            this.aiWriterBackend = aiWriterBackend;
         }
 
         public static Config from(SharedPreferences sp, int version) {
             int resolvedPopupMode;
             if (sp.contains(KEY_POPUP_MODE)) {
-                int raw = sp.getInt(KEY_POPUP_MODE, POPUP_GLASS);
+                int raw = safeInt(sp, KEY_POPUP_MODE, POPUP_GLASS);
                 resolvedPopupMode = raw == POPUP_STOCK ? POPUP_STOCK : POPUP_GLASS;
             } else {
-                resolvedPopupMode = sp.getBoolean(KEY_GLASS_POPUPS, true) ? POPUP_GLASS : POPUP_STOCK;
+                resolvedPopupMode = safeBool(sp, KEY_GLASS_POPUPS, true) ? POPUP_GLASS : POPUP_STOCK;
             }
             return new Config(
                     version,
-                    sp.getBoolean(KEY_ENABLED, true),
-                    clamp(sp.getInt(KEY_VISUAL_TIER, TIER_FULL), TIER_FULL, TIER_SOLID),
-                    clamp(sp.getInt(KEY_THEME_MODE, THEME_AUTO), THEME_AUTO, THEME_LIGHT),
-                    clamp(sp.getInt(KEY_BLUR_RADIUS, DEFAULT_BLUR_RADIUS), 0, 120),
-                    clampAutoOrRange(sp.getInt(KEY_PANEL_OPACITY, DEFAULT_PANEL_OPACITY_AUTO), 10, 100),
-                    clampAutoOrRange(sp.getInt(KEY_KEY_OPACITY, DEFAULT_KEY_OPACITY_AUTO), 5, 100),
-                    clamp(sp.getInt(KEY_PANEL_CORNER_DP, DEFAULT_PANEL_CORNER_DP), 0, 36),
-                    clamp(sp.getInt(KEY_KEY_CORNER_DP, DEFAULT_KEY_CORNER_DP), 4, 18),
-                    sp.getBoolean(KEY_CONTOUR_ENABLED, true),
-                    clamp(sp.getInt(KEY_CONTOUR_INTENSITY, DEFAULT_CONTOUR_INTENSITY), 0, 100),
-                    sp.getBoolean(KEY_PANEL_TOP_GLOW, true),
-                    sp.getBoolean(KEY_KEY_CONTOUR, true),
-                    clamp(sp.getInt(KEY_ENTER_ACCENT_MODE, ACCENT_MONET), ACCENT_MONET, ACCENT_MATCH_KEYS),
-                    sp.getInt(KEY_ENTER_CUSTOM_COLOR, DEFAULT_CUSTOM_ENTER_COLOR) | 0xFF000000,
-                    sp.getBoolean(KEY_ENTER_MONET_BOOST, true),
-                    sp.getBoolean(KEY_SPRING_PRESS, true),
-                    clamp(sp.getInt(KEY_SPRING_STRENGTH, SPRING_NORMAL), SPRING_SUBTLE, SPRING_BOUNCY),
-                    sp.getBoolean(KEY_SPOTLIGHT, true),
-                    sp.getBoolean(KEY_NEIGHBOR_GLOW, true),
+                    safeBool(sp, KEY_ENABLED, true),
+                    clamp(safeInt(sp, KEY_VISUAL_TIER, TIER_FULL), TIER_FULL, TIER_SOLID),
+                    clamp(safeInt(sp, KEY_THEME_MODE, THEME_AUTO), THEME_AUTO, THEME_LIGHT),
+                    clamp(safeInt(sp, KEY_BLUR_RADIUS, DEFAULT_BLUR_RADIUS), 0, 120),
+                    clampAutoOrRange(safeInt(sp, KEY_PANEL_OPACITY, DEFAULT_PANEL_OPACITY_AUTO), 10, 100),
+                    clampAutoOrRange(safeInt(sp, KEY_KEY_OPACITY, DEFAULT_KEY_OPACITY_AUTO), 5, 100),
+                    clamp(safeInt(sp, KEY_PANEL_CORNER_DP, DEFAULT_PANEL_CORNER_DP), 0, 36),
+                    clamp(safeInt(sp, KEY_KEY_CORNER_DP, DEFAULT_KEY_CORNER_DP), 4, 18),
+                    safeBool(sp, KEY_CONTOUR_ENABLED, true),
+                    clamp(safeInt(sp, KEY_CONTOUR_INTENSITY, DEFAULT_CONTOUR_INTENSITY), 0, 100),
+                    safeBool(sp, KEY_PANEL_TOP_GLOW, true),
+                    safeBool(sp, KEY_KEY_CONTOUR, true),
+                    clamp(safeInt(sp, KEY_ENTER_ACCENT_MODE, ACCENT_MONET), ACCENT_MONET, ACCENT_MATCH_KEYS),
+                    safeInt(sp, KEY_ENTER_CUSTOM_COLOR, DEFAULT_CUSTOM_ENTER_COLOR) | 0xFF000000,
+                    safeBool(sp, KEY_ENTER_MONET_BOOST, true),
+                    safeBool(sp, KEY_SPRING_PRESS, true),
+                    clamp(safeInt(sp, KEY_SPRING_STRENGTH, SPRING_NORMAL), SPRING_SUBTLE, SPRING_BOUNCY),
+                    safeBool(sp, KEY_SPOTLIGHT, true),
+                    safeBool(sp, KEY_NEIGHBOR_GLOW, true),
                     resolvedPopupMode,
-                    sp.getBoolean(KEY_SEAMLESS_NAV, true),
-                    sp.getBoolean(KEY_OPLUS_HAPTICS, false),
-                    sp.getBoolean(KEY_RESPECT_POWER_MODE, true),
-                    sp.getBoolean(KEY_HIDE_SUB_LABELS, true),
-                    sp.getBoolean(KEY_OPPO_ICONS, true),
-                    sp.getBoolean(KEY_SPACEBAR_WAVEFORM, true),
-                    sp.getBoolean(KEY_OPPO_FONT, true),
-                    sp.getBoolean(KEY_RIGHT_ALIGN_TOOLBAR, true),
-                    clamp(sp.getInt(KEY_SIDE_PADDING_DP, DEFAULT_SIDE_PADDING_DP), 0, 24),
-                    clamp(sp.getInt(KEY_FONT_SCALE_PCT, DEFAULT_FONT_SCALE_PCT), 80, 130),
-                    sp.getBoolean(KEY_WRITING_TOOLS_GRADIENT, true)
+                    safeBool(sp, KEY_SEAMLESS_NAV, true),
+                    safeBool(sp, KEY_OPLUS_HAPTICS, false),
+                    safeBool(sp, KEY_RESPECT_POWER_MODE, true),
+                    safeBool(sp, KEY_HIDE_SUB_LABELS, true),
+                    safeBool(sp, KEY_OPPO_ICONS, true),
+                    safeBool(sp, KEY_SPACEBAR_WAVEFORM, true),
+                    safeBool(sp, KEY_OPPO_FONT, true),
+                    safeBool(sp, KEY_RIGHT_ALIGN_TOOLBAR, true),
+                    clamp(safeInt(sp, KEY_SIDE_PADDING_DP, DEFAULT_SIDE_PADDING_DP), 0, 24),
+                    clamp(safeInt(sp, KEY_FONT_SCALE_PCT, DEFAULT_FONT_SCALE_PCT), 80, 130),
+                    safeBool(sp, KEY_WRITING_TOOLS_GRADIENT, true),
+                    safeString(sp, KEY_WALLPAPER_PATH, ""),
+                    clamp(safeInt(sp, KEY_WALLPAPER_BLUR, DEFAULT_WALLPAPER_BLUR), 0, 25),
+                    clamp(safeInt(sp, KEY_WALLPAPER_OPACITY, DEFAULT_WALLPAPER_OPACITY), 0, 100),
+                    clamp(safeInt(sp, KEY_WALLPAPER_DIM, DEFAULT_WALLPAPER_DIM), 0, 80),
+                    clamp(safeInt(sp, KEY_NEIGHBOR_GLOW_INTENSITY, DEFAULT_NEIGHBOR_GLOW_INTENSITY), 10, 200),
+                    safeBool(sp, KEY_Z_RAMBLER_ENABLED, true),
+                    clamp(safeInt(sp, KEY_Z_RAMBLER_WAVEFORM_STYLE, 0), 0, 3),
+                    safeBool(sp, KEY_Z_RAMBLER_AUTO_SPACE, true),
+                    safeBool(sp, KEY_Z_RAMBLER_COMPACT_BAR, true),
+                    safeBool(sp, KEY_AI_WRITER_ENABLED, true),
+                    safeBool(sp, KEY_AI_WRITER_ALL_KEYBOARDS, true),
+                    clamp(safeInt(sp, KEY_AI_WRITER_BACKEND, 0), 0, 2)
             );
+        }
+
+        private static boolean safeBool(SharedPreferences sp, String key, boolean fallback) {
+            try { return sp.getBoolean(key, fallback); } catch (Throwable ignored) { return fallback; }
+        }
+
+        private static int safeInt(SharedPreferences sp, String key, int fallback) {
+            try { return sp.getInt(key, fallback); } catch (Throwable ignored) { return fallback; }
+        }
+
+        private static String safeString(SharedPreferences sp, String key, String fallback) {
+            try {
+                String v = sp.getString(key, fallback);
+                return v != null ? v : fallback;
+            } catch (Throwable ignored) {
+                return fallback;
+            }
+        }
+
+        public boolean hasCustomWallpaper() {
+            return wallpaperPath != null && !wallpaperPath.isEmpty() && wallpaperOpacity > 0;
         }
 
         public int effectiveTier(Context context) {

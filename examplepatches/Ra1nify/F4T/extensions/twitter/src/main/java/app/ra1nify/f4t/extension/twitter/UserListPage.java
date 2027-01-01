@@ -24,13 +24,7 @@ import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 
-/**
- * Relationship user list page (Following, Followers, Retweeters, ListMembers).
- *
- * Renders real LegacyUserCardView rows whenever the target stream is captured
- * (or supplied via setUsers); otherwise shows Harpy UserPlaceholder shimmers
- * followed by an honest empty state with a deep link to the host list.
- */
+/** Relationship user list page for following, followers, retweeters, and list members. */
 final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
 
     interface Host {
@@ -73,11 +67,20 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
     private final List<UserModel> users = new ArrayList<>();
     private boolean loading = true;
     private boolean loadError;
+    private String lastErrorDetail = "";
     private boolean destroyed;
     private boolean loadingMore;
     private String nextCursor = "";
     private String pagedKind = "";
     private String pagedId = "";
+    private String headerTitleOverride = "";
+
+    void setHeaderTitleOverride(String title) {
+        this.headerTitleOverride = title != null ? title.trim() : "";
+        if (titleView != null && !this.headerTitleOverride.isEmpty()) {
+            titleView.setText(this.headerTitleOverride);
+        }
+    }
 
     private final Runnable swapRunnable = new Runnable() {
         @Override
@@ -172,7 +175,7 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
                 Gravity.CENTER_VERTICAL | Gravity.START));
 
         titleView = new TextView(activity);
-        titleView.setText(title);
+        titleView.setText(!headerTitleOverride.isEmpty() ? headerTitleOverride : title);
         titleView.setTextSize(20 + theme.fontDelta);
         titleView.setTypeface(Fonts.comfortaaLight(activity));
         titleView.setTextColor(theme.text);
@@ -239,6 +242,8 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
 
         rootView = root;
         if (relationMode) {
+            seedDefaultRelationTabs();
+            renderRelationTabs();
             fetchConnectionTabs();
             if (loading && users.isEmpty()) {
                 loading = false;
@@ -390,7 +395,10 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
                 public void onClick(View v) {
                     if (destroyed || tab.kind == relationKind) return;
                     relationKind = tab.kind;
-                    if (titleView != null) titleView.setText(titleForKind(relationKind));
+                    if (titleView != null) {
+            titleView.setText(!headerTitleOverride.isEmpty()
+                    ? headerTitleOverride : titleForKind(relationKind));
+        }
                     renderRelationTabs();
                     loadRelationList(relationKind, true);
                 }
@@ -399,6 +407,19 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
             if (i > 0) lp.leftMargin = dp(8);
             relationTabRow.addView(pill, lp);
         }
+    }
+
+    private void seedDefaultRelationTabs() {
+        if (!relationTabs.isEmpty()) return;
+        relationTabs.add(new RelationTab(
+                BackendServices.ConnectionKind.FOLLOWING,
+                labelForKind(BackendServices.ConnectionKind.FOLLOWING)));
+        relationTabs.add(new RelationTab(
+                BackendServices.ConnectionKind.FOLLOWERS,
+                labelForKind(BackendServices.ConnectionKind.FOLLOWERS)));
+        relationTabs.add(new RelationTab(
+                BackendServices.ConnectionKind.FOLLOWERS_YOU_FOLLOW,
+                labelForKind(BackendServices.ConnectionKind.FOLLOWERS_YOU_FOLLOW)));
     }
 
     private void fetchConnectionTabs() {
@@ -415,7 +436,7 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed || tabs == null) return;
-                                relationTabs.clear();
+                                List<RelationTab> fetched = new ArrayList<>();
                                 boolean hasCurrent = false;
                                 for (BackendTypes.ConnectionTab tab : tabs) {
                                     if (tab == null) continue;
@@ -425,19 +446,25 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
                                     String label = tab.title != null && !tab.title.trim().isEmpty()
                                             ? tab.title.trim() : labelForKind(kind);
                                     boolean duplicate = false;
-                                    for (RelationTab existing : relationTabs) {
+                                    for (RelationTab existing : fetched) {
                                         if (existing.kind == kind) {
                                             duplicate = true;
                                             break;
                                         }
                                     }
                                     if (duplicate) continue;
-                                    relationTabs.add(new RelationTab(kind, label));
+                                    fetched.add(new RelationTab(kind, label));
                                     if (kind == relationKind) hasCurrent = true;
                                 }
-                                if (!hasCurrent && relationKind != null) {
-                                    relationTabs.add(0, new RelationTab(
-                                            relationKind, labelForKind(relationKind)));
+                                if (fetched.isEmpty()) {
+                                    seedDefaultRelationTabs();
+                                } else {
+                                    relationTabs.clear();
+                                    relationTabs.addAll(fetched);
+                                    if (!hasCurrent && relationKind != null) {
+                                        relationTabs.add(0, new RelationTab(
+                                                relationKind, labelForKind(relationKind)));
+                                    }
                                 }
                                 renderRelationTabs();
                             }
@@ -446,7 +473,7 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
 
                     @Override
                     public void onError(BackendTypes.Error err) {
-                        // Keep the initial single-kind relation list when tabs fail to load.
+                        // Keeps the initial relation list on tab failure.
                     }
                 });
     }
@@ -719,7 +746,7 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
@@ -727,6 +754,7 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
                                 if (destroyed) return;
                                 loading = false;
                                 loadError = true;
+                                lastErrorDetail = ErrorRetryView.formatError("UserListPage", err);
                                 setUsers(new ArrayList<UserModel>());
                             }
                         });
@@ -763,7 +791,7 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
                                 }
 
                                 @Override
-                                public void onError(BackendTypes.Error err) {
+                                public void onError(final BackendTypes.Error err) {
                                     if (destroyed) return;
                                     activity.runOnUiThread(new Runnable() {
                                         @Override
@@ -771,6 +799,8 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
                                             if (destroyed) return;
                                             loading = false;
                                             loadError = true;
+                                            lastErrorDetail = ErrorRetryView.formatError(
+                                                    "UserListPage", err);
                                             nextCursor = "";
                                             setUsers(new ArrayList<UserModel>());
                                         }
@@ -991,7 +1021,8 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
                 stateContainer.addView(Shimmer.userPlaceholder(activity, theme), params);
             }
         } else if (loadError) {
-            ErrorRetryView retry = new ErrorRetryView(activity, theme, null, new Runnable() {
+            ErrorRetryView retry = new ErrorRetryView(activity, theme, null,
+                    lastErrorDetail, new Runnable() {
                 @Override
                 public void run() {
                     if (relationMode) {
@@ -1025,32 +1056,6 @@ final class UserListPage implements HarpyPage, LegacyUserCardView.Listener {
         LinearLayout.LayoutParams emptyParams = new LinearLayout.LayoutParams(-1, -2);
         emptyParams.topMargin = dp(32);
         stateContainer.addView(emptyView, emptyParams);
-
-        if (hostUrl == null || hostUrl.isEmpty()) {
-            return;
-        }
-
-        TextView openButton = new TextView(activity);
-        openButton.setText(HarpyI18n.t("common.open_in_x", "open in X"));
-        openButton.setTextSize(14);
-        openButton.setTypeface(Fonts.comfortaa(activity, false));
-        openButton.setGravity(Gravity.CENTER);
-        openButton.setPadding(dp(18), dp(10), dp(18), dp(10));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(theme.accent);
-        bg.setCornerRadius(dp(16));
-        openButton.setBackground(bg);
-        openButton.setTextColor(theme.onPrimary);
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-2, -2);
-        buttonParams.topMargin = dp(16);
-        buttonParams.gravity = Gravity.CENTER_HORIZONTAL;
-        openButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                NavIntents.openUrl(activity, hostUrl);
-            }
-        });
-        stateContainer.addView(openButton, buttonParams);
     }
 
     @Override

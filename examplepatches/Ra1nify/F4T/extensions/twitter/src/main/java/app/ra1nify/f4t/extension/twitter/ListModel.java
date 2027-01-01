@@ -5,10 +5,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Parsed view of a host Twitter List item captured from ALL_SUBSCRIBED_LISTS,
- * LIST_MANAGEMENT, or SUGGESTED_LISTS streams.
- */
+/** List data model. */
 public final class ListModel {
 
     public String id = "";

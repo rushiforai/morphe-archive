@@ -1,0 +1,19 @@
+--- a/e/e/a/PlaybackTabGlass316$Search.smali
++++ b/e/e/a/PlaybackTabGlass316$Search.smali
+@@ -167,6 +167,16 @@
+ 
+     iput-object p1, p0, Le/e/a/PlaybackTabGlass316$Search;->best:Landroid/view/ViewGroup;
+ 
++    # Candidates are intersected with frame; equal-area ties keep the first.
++    # Once the complete visible frame is covered there is no larger winner.
++    iget-object v0, p0, Le/e/a/PlaybackTabGlass316$Search;->rect:Landroid/graphics/Rect;
++    iget-object v1, p0, Le/e/a/PlaybackTabGlass316$Search;->frame:Landroid/graphics/Rect;
++    invoke-virtual {v0, v1}, Landroid/graphics/Rect;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :cond_82
++    const/4 v0, 0x0
++    iput v0, p0, Le/e/a/PlaybackTabGlass316$Search;->remaining:I
++
+     return-void
+ 
+     .line 47

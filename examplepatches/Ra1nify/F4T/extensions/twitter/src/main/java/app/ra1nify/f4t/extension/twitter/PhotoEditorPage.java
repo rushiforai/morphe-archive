@@ -42,10 +42,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Harpy-styled photo editor page supporting center crop presets, 90-degree CW rotation,
- * horizontal flip, brightness/contrast/saturation adjustments, and grayscale mode.
- */
+/** Photo editor with crop, rotate, flip, color adjustments, and filters. */
 final class PhotoEditorPage implements HarpyPage {
 
     interface Host {

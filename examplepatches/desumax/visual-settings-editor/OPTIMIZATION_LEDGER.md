@@ -670,7 +670,15 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Change:** a late picture is put on when it is read; one for each theme and screen, outside the cache; the look is told after 0.5 s without an idle moment; the engine's part beside the main thread waits 4 s at most.
 - **Result:** emulator, filmed old and new, a read of 0.6 s more and light, dark, light: an empty screen for over a second before, the menu at once now. One or two films each; the last two causes and the engine's start were not timed.
 - **Cost:** one more picture on the disk per theme and screen. Opening time with the bars' room held (0.1.57's way in turn, 17 each): 1.84 s without, 1.92 s with, spread 0.9 to 3.1 s on a busy PC, so no difference shown.
-- **Left:** a menu changed and left within about half a second has no picture the next time: it would show the old menu.
+- **Left:** a menu changed and left within about half a second has no picture the next time: it would show the old menu. (Changed in L-59.)
+- **Look and motion:** unchanged. **Decision:** retained; checks/57.js.
+
+### L-59 · The menu's picture is no longer deleted by a visit · Dec 31 · RETAINED, not tried on a phone
+- **Interaction:** every opening after the first (Max: "sometimes it shows the fade in/reload", in light mode).
+- **Earlier work:** L-50, L-54 and L-57.
+- **Cause:** in light, a screen opened and left changed the order of the page's classes, which read as another menu, and leaving deleted all pictures; the first visit in a new theme or size deleted those of the others.
+- **Change and result:** STATUS.md, "The menu's picture is there every time". Emulator: the old way had no picture after such a visit in 2 of 2; now one at every repeated opening, in ten settings.
+- **Cost:** one picture on the disk per theme, screen and text size, as before; they now stay.
 - **Look and motion:** unchanged. **Decision:** retained; checks/57.js.
 
 ### L-53 · One script instead of 94 · Dec 30 · BUILT, REJECTED, no gain beside L-52

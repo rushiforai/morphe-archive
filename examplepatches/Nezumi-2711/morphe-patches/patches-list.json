@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.2.0-dev.2",
+  "version": "2.2.0-dev.4",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -273,33 +273,6 @@
       "options": []
     },
     {
-      "name": "Chat reaction picker",
-      "description": "Enables the chat reaction picker without the matching subscription package. Each chat has its own default reaction, chosen in the chat's options and sent by double-tapping a text message instead of the react button.",
-      "default": true,
-      "category": "Chat",
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Clone package",
       "description": "Installs an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.",
       "default": false,
@@ -350,6 +323,33 @@
       "description": "Hides chat toolbar buttons behind a ⋮ button to show more of the conversation name.",
       "default": false,
       "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Collapse composer buttons",
+      "description": "Adds a setting that folds the buttons right of the message box behind an arrow.",
+      "default": true,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -654,6 +654,33 @@
       ]
     },
     {
+      "name": "Custom reactions",
+      "description": "React with any emoji or short text, no subscription needed. Double-tap a message to send your default reaction.",
+      "default": true,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Custom sounds",
       "description": "Sets custom notification and incoming-call sounds.",
       "default": true,
@@ -844,7 +871,7 @@
     },
     {
       "name": "Hide Me tab promotions",
-      "description": "Hides the zBusiness, zCloud and zStyle promotion rows of the Me tab, each with its own switch in Nezumi's Settings. The zCloud switch also hides its red dot and reminder.",
+      "description": "Hides the zBusiness, zCloud and zStyle promotion rows of the Me tab, each with its own switch in Nezumi's Settings. The zCloud switch also hides its red dot and reminder; the zStyle switch also hides its buttons and the music suggestions on the profile page.",
       "default": true,
       "category": "Ads & clutter",
       "compatiblePackages": [
@@ -1519,7 +1546,7 @@
     },
     {
       "name": "Modern UI",
-      "description": "Reskins the main and chat screens: flat header, floating chat header with a menu, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden; double-tap a text message to react. Each part can be turned off.",
+      "description": "Reskins the main and chat screens: flat header, floating chat header with a menu, floating chat composer, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden; double-tap a text message to react. Each part can be turned off.",
       "default": false,
       "category": "Appearance",
       "compatiblePackages": [
@@ -2004,8 +2031,35 @@
       "options": []
     },
     {
+      "name": "Show calls in Live Updates",
+      "description": "Shows calls and missed calls as a chip in the status bar on Android 16 and later, where the device supports Live Updates. Can be switched off in Nezumi Settings.",
+      "default": true,
+      "category": "Notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Translate messages with Google",
-      "description": "Adds a setting to translate messages with Google's free service instead of Zalo's, into any of 22 languages, and a switch in each chat's options to translate its new messages automatically. Translated messages are sent to Google. The service is unofficial and may block frequent use for a while. Off by default.",
+      "description": "Adds a setting to translate messages with Google's free service instead of Zalo's, into any of 22 languages, a switch in each chat's options to translate its new messages automatically, and the chat's own language in its more menu. Translated messages are sent to Google. The service is unofficial and may block frequent use for a while. Off by default.",
       "default": true,
       "category": "Chat",
       "compatiblePackages": [

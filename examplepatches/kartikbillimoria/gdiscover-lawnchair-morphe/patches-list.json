@@ -1,0 +1,604 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "2.0.0",
+  "patches": [
+    {
+      "name": "Add app drawer folders to home screen",
+      "description": "Adds an 'Add to home screen' option when long-pressing an app drawer folder, placing a copy of the folder and its items onto the workspace (upstream #5975).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.lawnchair",
+          "name": "Lawnchair",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.nightly",
+          "name": "Lawnchair Nightly",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.play",
+          "name": "Lawnchair",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.debug",
+          "name": "Lawnchair Debug",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow Discover activity starts (Android 14-17 QPR1)",
+      "description": "Adds Context.BIND_ALLOW_ACTIVITY_STARTS when binding the Discover overlay service so card taps can launch activities on Android 14 through Android 17 QPR1. For Android 17 QPR2+, use a Lawnchair build with transaction 30 relay support (PR #7694).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.lawnchair",
+          "name": "Lawnchair",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.nightly",
+          "name": "Lawnchair Nightly",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.play",
+          "name": "Lawnchair",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.debug",
+          "name": "Lawnchair Debug",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow third-party launchers",
+      "description": "Allows non-system third-party launchers (e.g. Lawnchair, Nova) to bind to Google Discover (DrawerOverlayService) without root or FLAG_DEBUGGABLE.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.googlequicksearchbox",
+          "name": "Google",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable in-app Custom Tabs (experimental)",
+      "description": "Unlocks the 'Open web pages in the app' setting in Discover by bypassing Chrome's first-party extraCommand availability check (isFirstRunDone and API version >= 5) so cards can open as Chrome Custom Tabs instead of regular Chrome tabs.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.googlequicksearchbox",
+          "name": "Google",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Discover feed pagination",
+      "description": "Enables the Phenotype flag required for Discover scroll-anchor tracking so loading more cards past page 1 completes instead of stalling the spinner or resetting scroll position.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.googlequicksearchbox",
+          "name": "Google",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix search bar mic for Gemini",
+      "description": "Fixes the Lawnchair dock search bar microphone (upstream #7444/#7673) by replacing the broken ACTION_VOICE_COMMAND intent for Google with Gemini or Voice Assist.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.lawnchair",
+          "name": "Lawnchair",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.nightly",
+          "name": "Lawnchair Nightly",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.play",
+          "name": "Lawnchair",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.debug",
+          "name": "Lawnchair Debug",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "micMode",
+          "title": "Microphone target",
+          "description": "Intent fired when tapping the Lawnchair dock search bar mic with the Google provider. Defaults to Google App's exported GeminiGatewayActivity (AI_ASSIST). If that doesn't open Gemini on your device, switch to 'Gemini app' or 'Google Voice Assist'.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "gemini_gateway",
+          "values": {
+            "Gemini gateway (AI_ASSIST)": "gemini_gateway",
+            "Google Voice Assist (VOICE_ASSIST)": "voice_assist",
+            "Google Assist (ASSIST)": "assist",
+            "Gemini app (com.google.android.apps.bard)": "gemini_app"
+          }
+        }
+      ]
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Allows Google App to run side-by-side with stock Google App using Morphe MicroG / ReVanced GmsCore / MicroG for Discover feed authentication.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.googlequicksearchbox",
+          "name": "Google",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "The vendor group ID of your GmsCore / microG installation (app.morphe for Morphe MicroG 8.0+, app.revanced for ReVanced GmsCore / legacy MicroG-RE, com.google for upstream microG GmsCore).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "Morphe MicroG (8.0+)": "app.morphe",
+            "ReVanced GmsCore / Legacy MicroG-RE": "app.revanced",
+            "microG GmsCore (upstream / ROM)": "com.google",
+            "Vanced microG": "com.mgoogle"
+          }
+        },
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Package name for the side-by-side Google Discover provider.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe.android.googlequicksearchbox",
+          "values": null
+        },
+        {
+          "key": "discoverOnly",
+          "title": "Discover-only mode",
+          "description": "Hides duplicate launcher icons and strips Assistant/Voice/Hotword/Widget components so only the Discover (-1) overlay runs alongside stock Google App.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Launcher relay for link launches",
+      "description": "Android 17 QPR2+: ask the hosting launcher (home app uid, exempt from the new different-display focus check) to open Discover card links; direct launch fallback elsewhere.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.googlequicksearchbox",
+          "name": "Google",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open web search in Google App or Custom Tabs",
+      "description": "Routes Lawnchair App Search web suggestions to the stock Google App like Pixel Launcher (with Custom Tabs fallback), and opens QSB website launches in Custom Tabs.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.lawnchair",
+          "name": "Lawnchair",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.nightly",
+          "name": "Lawnchair Nightly",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.play",
+          "name": "Lawnchair",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.debug",
+          "name": "Lawnchair Debug",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "useGoogleApp",
+          "title": "Search in Google App",
+          "description": "When enabled, tapping a web search suggestion in Lawnchair opens the stock Google App (ACTION_WEB_SEARCH) like Pixel Launcher, falling back to a Custom Tab if Google App is unavailable. Disable to always open web suggestions in a Custom Tab.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Put web search before Play Store search",
+      "description": "Swaps Lawnchair's App Search action rows so 'Search on Google' (web search) appears above 'Search for more apps'.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.lawnchair",
+          "name": "Lawnchair",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.nightly",
+          "name": "Lawnchair Nightly",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.play",
+          "name": "Lawnchair",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "app.lawnchair.debug",
+          "name": "Lawnchair Debug",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

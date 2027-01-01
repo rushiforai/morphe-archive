@@ -13,7 +13,7 @@ import android.content.pm.PackageInfo;
 @SuppressWarnings("unused")
 public final class GmailSafe {
 
-    public static final String MICROG_GMS_PACKAGE = "app.revanced.android.gms";
+    public static final String MICROG_GMS_PACKAGE = "app.morphe.android.gms";
 
     private GmailSafe() {
     }
@@ -27,7 +27,7 @@ public final class GmailSafe {
     }
 
     /**
-     * Scopes GoogleSignatureVerifier's MicroG-RE exception strictly to {@code app.revanced.android.gms}
+     * Scopes GoogleSignatureVerifier's Morphe MicroG exception strictly to {@code app.morphe.android.gms}
      * so all other packages continue through Gmail's stock signature verification intact.
      */
     public static boolean isMicrogPackage(PackageInfo info) {

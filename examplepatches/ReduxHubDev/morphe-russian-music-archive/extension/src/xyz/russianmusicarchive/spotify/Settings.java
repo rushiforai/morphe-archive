@@ -14,7 +14,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Icon;
 import android.graphics.drawable.RippleDrawable;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -37,18 +36,17 @@ import java.util.Collections;
 public final class Settings {
     static final String AUTO = "auto";
     private static final String NAME = "Русский музыкальный архив";
-    private static final String GUIDE = "https://github.com/ReduxHubDev/morphe-russian-music-archive";
     private static final String EXTRA = "xyz.russianmusicarchive.settings";
     private static final int GRAY = 0xFFB3B3B3;
     private static final int MAX_DB = 6;
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static boolean asked;
 
     private Settings() {}
 
     // Хранение
 
-    private static SharedPreferences store(Context c) {
+    static SharedPreferences store(Context c) {
         return c.getSharedPreferences("russian_music_archive", Context.MODE_PRIVATE);
     }
 
@@ -98,16 +96,18 @@ public final class Settings {
                         a.getIntent().removeExtra(EXTRA);
                         asked = true;
                     }
+                    Badge.resumed(a);
                     // Первый экран Spotify может сразу закрыться: ждём тот, который остался.
-                    if (asked) MAIN.postDelayed(() -> {
-                        if (!asked || a.isFinishing() || a.isDestroyed() || !a.hasWindowFocus()) return;
+                    MAIN.postDelayed(() -> {
+                        if (a.isFinishing() || a.isDestroyed() || !a.hasWindowFocus()) return;
+                        if (asked) open(a);
+                        else Update.check(a);
                         asked = false;
-                        open(a);
                     }, 700);
                 }
                 @Override public void onActivityCreated(Activity a, Bundle b) {}
                 @Override public void onActivityStarted(Activity a) {}
-                @Override public void onActivityPaused(Activity a) {}
+                @Override public void onActivityPaused(Activity a) { Badge.paused(a); }
                 @Override public void onActivityStopped(Activity a) {}
                 @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
                 @Override public void onActivityDestroyed(Activity a) {}
@@ -200,14 +200,10 @@ public final class Settings {
             page.addView(row);
         }
 
-        LinearLayout guide = row(c, "Гайд и обновления", "Страница патча на GitHub", null);
-        guide.setOnClickListener(v -> {
-            try {
-                c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GUIDE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (RuntimeException e) {
-                Log.w(Archive.TAG, "нет браузера", e);
-            }
-        });
+        String latest = Update.available(c);
+        LinearLayout guide = row(c, latest == null ? "Гайд и обновления" : "Вышло обновление " + latest,
+                "Установлена версия " + Update.VERSION + (latest == null ? "" : ". Как обновить"), null);
+        guide.setOnClickListener(v -> Update.guide(c));
         page.addView(guide);
 
         LinearLayout head = new LinearLayout(c);

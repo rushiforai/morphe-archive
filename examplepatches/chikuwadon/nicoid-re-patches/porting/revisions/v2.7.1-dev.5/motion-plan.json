@@ -1,0 +1,16 @@
+{
+  "changed": [
+    "Le/e/a/ControlChrome270$Glyph;",
+    "Le/e/a/IconMotion265$Track;",
+    "Le/e/a/IconMotion265;"
+  ],
+  "metadata_only": {
+    "after": "0c5dc36adf1ba7dd05ce58d48731802fb5b5fbff64c5f4d7f16ade999d1db7e0",
+    "before": "76f23ffddaecbf5701ea5d480eaba20fb6a8199e93e281d2de097833d1e91548",
+    "owner": "Le/e/a/IconMotion265$Track$1;"
+  },
+  "source_sha256": {
+    "ControlChrome270.java": "6decb9e34750ae39b4f8d35ed36d2306a50377e472fd8d8043a42c0203d33713",
+    "IconMotion265.java": "2cc138cb12ce6f7301b0504ace7261f16ba696ace61efd051a74916f362616f3"
+  }
+}

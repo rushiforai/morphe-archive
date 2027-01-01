@@ -368,6 +368,7 @@ jobs:
         run: |
           python3 -B porting/tests/VerifyGithubActionsSecurity.py
           python3 -B .github/scripts/test_ci_file_inputs.py
+          python3 -B porting/history/test_archive.py
           python3 -B porting/tests/test_current_runtime_inputs.py
           python3 -B porting/tests/test_current_live_cases.py
       - name: Verify current recipe contract and rejection paths

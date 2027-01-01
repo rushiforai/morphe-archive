@@ -11,7 +11,7 @@ Personal patches for apps I use.
 | getcards (`io.cards.getcards`) | Authenticator code prompt | Asks for the authenticator app (TOTP) code when logging in. The stock app has no code field and rejects accounts with authenticator 2FA as "wrong email or password". |
 | ÖBB (`at.oebb.ts`) | Reserved coach location | Shows the reserved coach and seats under the train on the ticket, plus the platform, sector and position of the coach in the train, using the live train formation from ÖBB Live. Below it, a plan of the reserved coach marks your seats, from ÖBB's seat map (fetched automatically for your reservation, including Railjets) or, when ÖBB has no seat map for that day, a matching coach layout learned earlier on your device. The seating stays on screen while the card refreshes, so it no longer blanks out mid-load. |
 | Pizzapp (`fisico.pizzapp`) | Remove GDPR consent popup | Stops the Google UMP / GDPR consent dialog from appearing on launch so the app opens straight to the menu. Reports consent as already obtained; client-side only. |
-| Beeper (`com.beeper.android`) | Unlock merged chats | Removes the free-tier limit on how many chats can be merged, so chat merging is unrestricted. Forces the client-side merged-chats quota to report an unlimited maximum; client-side only (a server-side cap, if any, is unaffected). |
+| Beeper (`com.beeper.android`) | Unlock merged chats | Removes the free-tier limit on how many chats can be merged **and completes each merge locally**. Beeper normally leaves a new merge's room union `dormant`, waiting for a paid server confirmation that never arrives on a free account, so the merged chat never appears. The patch forces the quota to report an unlimited maximum and injects a background watcher (started from `BooperApplication.onCreate`) that promotes any pending union itself: it marks the Signal side as the primary/active network, flags its preview as merged, hides the other networks' duplicate inbox rows, and **repoints every member room's `relatedChatId` to the primary chat so both networks' messages interleave into one real timeline** (Beeper loads a chat's messages by `relatedChatId`, so this is the same join a paid, server-confirmed merge produces). Fully client-side; no server calls. |
 | Recipe Keeper (`com.tudorspan.recipekeeper`) | Unlock Recipe Keeper Pro | Unlocks all Pro features — unlimited recipes (past the 20-recipe free cap) and cross-device sync. Recipe Keeper is a .NET-for-Android app: the patch rewrites the `IsPro` and `MaxRecipes` licensing checks in the `RecipeKeeper.Core` managed assembly inside `libassembly-store.so`, then drops the matching AOT image so the patched code runs. Client-side only, for testing on your own device. |
 
 ### How to use these patches
@@ -25,7 +25,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.3.0](https://github.com/Ch4s3r/morphe-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.4.0](https://github.com/Ch4s3r/morphe-patches/releases/tag/v1.4.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

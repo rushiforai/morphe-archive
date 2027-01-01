@@ -22,12 +22,11 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.AzotaTestUri;
 import android.net.Uri;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import me.toidicakhia.extension.shared.reflect.TestReflect;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -138,13 +137,7 @@ class AzotaRuntimeTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> T allocate(Class<T> type) throws Exception {
-        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
-        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
-        theUnsafe.setAccessible(true);
-        Object unsafe = theUnsafe.get(null);
-        Method allocate = unsafeClass.getMethod("allocateInstance", Class.class);
-        return (T) allocate.invoke(unsafe, type);
+    private static <T> T allocate(Class<T> type) {
+        return TestReflect.allocateInstance(type);
     }
 }

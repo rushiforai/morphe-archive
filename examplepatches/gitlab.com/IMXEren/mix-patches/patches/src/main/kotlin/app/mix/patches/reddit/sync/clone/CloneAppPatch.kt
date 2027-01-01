@@ -18,7 +18,7 @@ import app.morphe.patcher.string
 
 @Suppress("unused")
 val syncCloneAppPatch = patch(
-    name = "Clone app",
+    name = "Clone Sync for Reddit",
     description = "Changes the app package name to allow installing Sync alongside the original. " +
         "By default \".morphe\" is appended to the package name.",
     default = false

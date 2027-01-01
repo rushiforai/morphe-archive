@@ -79,6 +79,8 @@ val hideUpsellPatch = patch(
 ) {
     compatibleWith(WARP_COMPATIBILITY)
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         val drawerFragmentClass = "Lcom/cloudflare/app/presentation/warp/dashboarddrawer/WarpDrawerFragment;"
@@ -108,11 +110,19 @@ val hideUpsellPatch = patch(
                 throw PatchException("$PATCH: not enough local registers in $classType")
             }
             val hideIds = ids.joinToString("\n") { hideViewSmali(it, useSecondLocal) }
-            val block = when (classType) {
+            val hideBlock = when (classType) {
                 drawerFragmentClass -> HIDE_DRAWER_HEADER_UPSELL + "\n" + hideIds
                 unlimitedDrawerFragmentClass -> HIDE_UNLIMITED_REFERRAL_LABEL + "\n" + hideIds
                 else -> hideIds
             }
+            onViewCreated.requireLocalRegisters(1, PATCH)
+            val block = """
+                invoke-static {}, $WARP_EXTRA_RUNTIME->hideUpsell()Z
+                move-result v0
+                if-eqz v0, :warp_extra_hide_continue
+                $hideBlock
+                :warp_extra_hide_continue
+            """.trimIndent()
             // Inject after super.onViewCreated so p1 (the view parameter) is free to reuse
             // as the visibility constant in methods with a single local register.
             onViewCreated.addInstructions(superIndex + 1, block)
@@ -138,7 +148,7 @@ val hideUpsellPatch = patch(
         if (accountLocals < 2) {
             throw PatchException("$PATCH: not enough local registers in AccountPersonalFragment")
         }
-        val accountBlock = listOf(
+        val accountHideBlock = listOf(
             SHARE_WARP_ID,
             SHARE_WARP_SEPARATOR_ID,
             UPGRADE_TO_UNLIMITED_ID,
@@ -147,6 +157,13 @@ val hideUpsellPatch = patch(
             REFERRAL_DATA_EARNED_ID,
             REFERRAL_COUNT_ID,
         ).joinToString("\n") { hideViewSmali(it, true) }
+        val accountBlock = """
+            invoke-static {}, $WARP_EXTRA_RUNTIME->hideUpsell()Z
+            move-result v0
+            if-eqz v0, :warp_extra_hide_continue
+            $accountHideBlock
+            :warp_extra_hide_continue
+        """.trimIndent()
         accountOnViewCreated.addInstructions(accountSuperIndex + 1, accountBlock)
 
         val observerClass = mutableClassDefBy(
@@ -199,10 +216,11 @@ val hideUpsellPatch = patch(
                 method.parameterTypes.size == 1
             ) {
                 val receiver = (current as FiveRegisterInstruction).registerC
+                val visibility = (current as FiveRegisterInstruction).registerD
                 if (hiddenReceiverBefore(index, receiver)) {
                     observerInvoke.replaceInstruction(
                         index,
-                        "invoke-virtual {v$receiver, v$goneRegister}, Landroid/view/View;->setVisibility(I)V",
+                        "invoke-static {v$receiver, v$visibility}, $WARP_EXTRA_RUNTIME->applyUpsellVisibility(Landroid/view/View;I)V",
                     )
                     patchedObserver++
                 }
@@ -215,7 +233,7 @@ val hideUpsellPatch = patch(
                 if (hiddenReceiverBefore(index, receiver)) {
                     observerInvoke.replaceInstruction(
                         index,
-                        "invoke-static {v$receiver}, Lcom/cloudflare/app/helpers/ViewExtensionsKt;->d(Landroid/view/View;)V",
+                        "invoke-static {v$receiver}, $WARP_EXTRA_RUNTIME->showUpsellView(Landroid/view/View;)V",
                     )
                     patchedObserver++
                 }
@@ -245,7 +263,7 @@ val hideUpsellPatch = patch(
             """
                 iget-object v1, v0, $SETTINGS_ACTIVITY->r:Lcom/cloudflare/app/databinding/ActivityWarpSettingsBinding;
                 iget-object v1, v1, $SETTINGS_BINDING->k:Landroid/widget/LinearLayout;
-                invoke-static {v1}, Lcom/cloudflare/app/helpers/ViewExtensionsKt;->d(Landroid/view/View;)V
+                invoke-static {v1}, $WARP_EXTRA_RUNTIME->hideUpsellView(Landroid/view/View;)V
             """.trimIndent(),
         )
 
@@ -276,7 +294,7 @@ val hideUpsellPatch = patch(
                     val receiver = (instruction as FiveRegisterInstruction).registerC
                     viewStateMethod.replaceInstruction(
                         index,
-                        "invoke-static {v$receiver}, Lcom/cloudflare/app/helpers/ViewExtensionsKt;->d(Landroid/view/View;)V",
+                        "invoke-static {v$receiver}, $WARP_EXTRA_RUNTIME->showUpsellView(Landroid/view/View;)V",
                     )
                     upsellShowIndex = -1
                     break

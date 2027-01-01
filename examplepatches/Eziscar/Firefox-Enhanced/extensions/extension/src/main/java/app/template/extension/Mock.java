@@ -13,7 +13,7 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
     private boolean looked;
     private final int kind;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final SharedPreferences mods, side, firefox;
+    private final SharedPreferences mods, side, firefox, weather;
     private float u;
     private Canvas c;
 
@@ -30,12 +30,13 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
         mods = context.getSharedPreferences("firefox_mods", 0);
         side = context.getSharedPreferences("fxmods_sidebar", 0);
         firefox = context.getSharedPreferences("fenix_preferences", 0);
+        weather = context.getSharedPreferences("firefox_mods_weather", 0);
     }
 
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        for (SharedPreferences p : new SharedPreferences[] {mods, side, firefox}) {
+        for (SharedPreferences p : new SharedPreferences[] {mods, side, firefox, weather}) {
             p.registerOnSharedPreferenceChangeListener(this);
         }
     }
@@ -43,7 +44,7 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        for (SharedPreferences p : new SharedPreferences[] {mods, side, firefox}) {
+        for (SharedPreferences p : new SharedPreferences[] {mods, side, firefox, weather}) {
             p.unregisterOnSharedPreferenceChangeListener(this);
         }
     }
@@ -132,6 +133,8 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
 
         if (kind == PAGE) {
             webPage(w, h, surface, field, text, accent);
+        } else if (kind == LANDSCAPE) {
+            site(w, h, 0);
         } else {
             picture(w, h);
             home(w, wide, text, field, accent, page);
@@ -142,23 +145,8 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
         int type = mods.getInt("landscape", 2);
         float gap = mods.getInt("bottom_gap", 8);
         float round = shape == 2 ? 14 : 26;
-        if (wide && shape == 3) {
-            int[] icons = {0, 1, 3, 4};
-            for (int i = 0; i < 4; i++) button(icons[i], w - 120 + i * 32, 28, text);
-        } else if (wide && type == 2) {
-            box(0, h - 56, w, h, 0, surface);
-            for (int i = 0; i < 5; i++) button(i, 36 + i * (w - 72) / 4, h - 28, text);
-        } else if (wide) {
-            float t = h - gap - 52;
-            if (type == 0) {
-                box(w - 280, t, w - 12, h - gap, round, field);
-                for (int i = 0; i < 5; i++) button(i, w - 244 + i * 49, t + 26, text);
-            } else {
-                box(12, t, 166, h - gap, round, field);
-                box(w - 126, t, w - 12, h - gap, round, field);
-                for (int i = 0; i < 3; i++) button(i, 40 + i * 49, t + 26, text);
-                for (int i = 3; i < 5; i++) button(i, w - 98 + (i - 3) * 56, t + 26, text);
-            }
+        if (wide) {
+            landscape(w, h, shape, type, gap, surface, field, text);
         } else {
             boolean floating = shape != 3;
             float inset = floating ? w * (100 - mods.getInt("width", 92)) / 200 : 0;
@@ -218,17 +206,38 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
     private void home(float w, boolean wide, int text, int field, int accent, int page) {
         Context x = getContext();
         float middle = w / 2;
+        // The header, search bar and shortcuts move together with the position setting.
+        float moved = wide ? 0 : Math.max(-40, mods.getInt("search_offset", 0));
+        c.save();
+        c.translate(0, moved * u);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(2 * u);
         paint.setColor(text);
         c.drawOval((w - 34) * u, 66 * u, (w - 14) * u, 78 * u, paint);
-        Drawable logo = x.getApplicationInfo().loadIcon(x.getPackageManager());
-        logo.setBounds((int) ((middle - 86) * u), (int) (113 * u), (int) ((middle - 46) * u),
-                (int) (153 * u));
-        logo.draw(c);
-        paint.setFakeBoldText(true);
-        word("Firefox", middle - 40, 147, 40, text, Paint.Align.LEFT);
-        paint.setFakeBoldText(false);
+        Drawable logo = Header.themed(x, "fenixWordmarkLogo");
+        if (logo == null) logo = x.getApplicationInfo().loadIcon(x.getPackageManager());
+        boolean icon = mods.getBoolean("header_logo", true);
+        String name = Header.name(mods);
+        paint.setTypeface(Font.wordmark(x));
+        paint.setTextSize(36 * u);
+        float side1 = mods.getInt("header_size", 40);
+        float wide1 = paint.measureText(name) / u + (icon ? side1 + 8 : 0);
+        float from = middle - Math.min(wide1, w - 40) / 2;
+        if (icon) {
+            float top = 133 - side1 / 2, radius = side1 * mods.getInt("header_round", 0) / 100f;
+            c.save();
+            Path clip = new Path();
+            clip.addRoundRect(from * u, top * u, (from + side1) * u, (top + side1) * u,
+                    radius * u, radius * u, Path.Direction.CW);
+            c.clipPath(clip);
+            logo.setBounds((int) (from * u), (int) (top * u), (int) ((from + side1) * u),
+                    (int) ((top + side1) * u));
+            logo.draw(c);
+            c.restore();
+            from += side1 + 8;
+        }
+        word(name, from, 146, 36, text, Paint.Align.LEFT);
+        paint.setTypeface(Typeface.DEFAULT);
         float half = Math.min(w - 32, 600) / 2;
         box(middle - half, 192, middle + half, 248, 28, field);
         paint.setStyle(Paint.Style.STROKE);
@@ -237,7 +246,10 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
         c.drawCircle((middle - half + 26) * u, 219 * u, 7 * u, paint);
         c.drawLine((middle - half + 31) * u, 224 * u, (middle - half + 36) * u, 229 * u, paint);
         word("Search or enter address", middle - half + 56, 225, 16, 0xFF9A99A3, Paint.Align.LEFT);
-        if (wide || !Pages.firefox(x, "pref_key_show_top_sites", true)) return;
+        if (wide || !Pages.firefox(x, "pref_key_show_top_sites", true)) {
+            c.restore();
+            return;
+        }
         String[] names = {"Wikipedia", "YouTube", "GitHub", "Reddit", "Mozilla", "News", "Maps"};
         int[] colors = {0xFFECECEC, 0xFFFF0033, 0xFF24292F, 0xFFFF4500, accent, 0xFF1E8E3E, 0xFF1A73E8};
         float cell = (w - 24) / 4;
@@ -255,6 +267,67 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
         }
         box(middle - 90, 520, middle + 90, 556, 18, field);
         word("15 trackers blocked", middle, 543, 14, text, Paint.Align.CENTER);
+        c.restore();
+        if (weather.getBoolean("on", true)) {
+            float wide2 = weather.getInt("wide", 100), high = weather.getInt("height", 34);
+            float px = 8 + Math.max(0, w - wide2 - 16) * weather.getInt("across", 0) / 100f;
+            float py = 40 + 15 + weather.getInt("down", 0);
+            box(px, py, px + wide2, py + high, Math.min(weather.getInt("round", 28), high / 2), field);
+            word(weather.getString("text", "⛅  24°C"), px + wide2 / 2, py + high / 2 + 5,
+                    Math.min(14, high * 0.46f), text, Paint.Align.CENTER);
+        }
+    }
+
+    /** A plain sample website from the given height down. */
+    private void site(float w, float h, float top) {
+        box(0, top, w, h, 0, 0xFFF9F9FB);
+        box(20, top + 24, w * 0.6f, top + 44, 6, 0xFF33323A);
+        box(20, top + 64, w - 20, top + 224, 14, 0xFFD9D8E0);
+        for (int i = 0; i < 9; i++) {
+            box(20, top + 248 + i * 30, w - 20 - i % 3 * 40, top + 260 + i * 30, 6, 0xFFC4C3CC);
+        }
+    }
+
+    private void landscape(float w, float h, int shape, int type, float gap, int surface,
+            int field, int text) {
+        float round = shape == 2 ? 14 : 26, t = h - gap - 52;
+        if (shape == 3) {
+            box(0, 0, w, 56, 0, surface);
+            box(16, 6, w - 160, 50, mods.getInt("corners", 24), field);
+            int[] icons = {0, 1, 3, 4};
+            for (int i = 0; i < 4; i++) button(icons[i], w - 128 + i * 34, 28, text);
+        } else if (type == 3) {
+            box(0, 0, w, 56, 0, surface);
+            for (int i = 0; i < 3; i++) button(i, 32 + i * 48, 28, text);
+            box(160, 8, w - 112, 48, mods.getInt("corners", 24), field);
+            word("mozilla.org", 180, 33, 14, text, Paint.Align.LEFT);
+            button(3, w - 76, 28, text);
+            button(4, w - 32, 28, text);
+        } else {
+            float search;
+            if (type == 2) {
+                box(0, h - 56, w, h, 0, surface);
+                for (int i = 0; i < 5; i++) button(i, 36 + i * (w - 184) / 4, h - 28, text);
+                search = w - 104;
+                t = h - 54;
+            } else if (type == 1) {
+                box(12, t, 166, t + 52, round, surface);
+                box(w - 126, t, w - 12, t + 52, round, surface);
+                for (int i = 0; i < 3; i++) button(i, 40 + i * 49, t + 26, text);
+                for (int i = 3; i < 5; i++) button(i, w - 98 + (i - 3) * 56, t + 26, text);
+                search = w - 186;
+            } else {
+                box(w - 280, t, w - 12, t + 52, round, surface);
+                for (int i = 0; i < 5; i++) button(i, w - 244 + i * 49, t + 26, text);
+                search = w - 340;
+            }
+            box(search, t, search + 52, t + 52, 26, surface);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(2 * u);
+            paint.setColor(text);
+            c.drawCircle((search + 24) * u, (t + 24) * u, 7 * u, paint);
+            c.drawLine((search + 29) * u, (t + 29) * u, (search + 35) * u, (t + 35) * u, paint);
+        }
     }
 
     /** A website with the address bar over it, for the address bar's own settings. */
@@ -266,15 +339,10 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
         // "When scrolling" previews the scrolled page.
         boolean scrolled = previewScrolled();
         if (scrolled && scroll != 0) top = scroll == 2 ? 40 : 0;
-        box(0, top, w, h, 0, 0xFFF9F9FB);
-        box(20, top + 24, w * 0.6f, top + 44, 6, 0xFF33323A);
-        box(20, top + 64, w - 20, top + 224, 14, 0xFFD9D8E0);
-        for (int i = 0; i < 9; i++) {
-            box(20, top + 248 + i * 30, w - 20 - i % 3 * 40, top + 260 + i * 30, 6, 0xFFC4C3CC);
-        }
+        site(w, h, top);
         if (top > 0) box(0, 0, w, top, 0, surface);
         if (top == 112) {
-            box(16, 52, w - 16, 104, corner, field);
+            box(16, 52, w - 16, 104, 26, field);
             paint.setStyle(Paint.Style.STROKE);
             paint.setColor(text);
             paint.setStrokeWidth(2 * u);
@@ -300,25 +368,61 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
     private void sidebar(float w, float h, float corner, int surface, int field, int text, int accent) {
         boolean right = side.getBoolean("right", false);
         box(0, 0, w, h, 0, 0x66000000);
-        float l = right ? w - 260 : 0;
-        box(l, 0, l + 260, h, corner, surface);
-        word("Bookmarks", l + 20, 50, 24, text, Paint.Align.LEFT);
-        float y = 74;
+        float wide = Math.min(360, w * 0.8f), l = right ? w - wide : 0, end = l + wide;
+        box(l, 0, end, h, corner, surface);
+        word("Bookmarks", l + 20, 64, 28, text, Paint.Align.LEFT);
+        box(l + 16, 84, end - 16, 128, Math.min(corner, 22), field);
+        word("Search", l + 52, 111, 14, 0xFF9A99A3, Paint.Align.LEFT);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(2 * u);
+        paint.setColor(text);
+        c.drawCircle((l + 34) * u, 105 * u, 6 * u, paint);
+        float y = 144;
+        int[] colors = {0xFFFF0033, 0xFF24292F, 0xFF1A73E8, 0xFFFF4500, 0xFF1E8E3E};
         if (side.getBoolean("favorites", true)) {
-            for (int i = 0; i < 4; i++) {
-                float x = l + 20 + i * 58;
-                if (side.getBoolean("icon_back", false)) box(x, y, x + 46, y + 46, corner / 2, field);
-                box(x + 9, y + 9, x + 37, y + 37, 8, accent);
+            float cell = (wide - 32) / 5;
+            for (int i = 0; i < 5; i++) {
+                float cx = l + 16 + cell * (i + 0.5f);
+                if (side.getBoolean("icon_back", false)) {
+                    box(cx - 23, y, cx + 23, y + 46, Math.min(corner, 23), field);
+                }
+                box(cx - 14, y + 9, cx + 14, y + 37, 8, colors[i]);
+                word("YGWRM".substring(i, i + 1), cx, y + 29, 14, 0xFFFFFFFF, Paint.Align.CENTER);
             }
-            y += 66;
+            y += 62;
         }
-        String[] rows = {"Reading list", "Recipes", "Work", "Travel", "Music"};
-        for (String row : rows) {
-            box(l + 12, y, l + 248, y + 50, Math.min(corner, 25), field);
-            word(row, l + 28, y + 31, 15, text, Paint.Align.LEFT);
-            y += 54;
+        boolean tabs = side.getBoolean("tabs", true);
+        y = list(l, end, y, corner, field, text, accent, new String[] {"Mobile Bookmarks", "Reading", "GitHub"}, 2);
+        if (tabs) {
+            word("Open tabs", l + 20, y + 26, 14, accent, Paint.Align.LEFT);
+            list(l, end, y + 38, corner, field, text, accent, new String[] {"mozilla.org", "Wikipedia"}, 0);
         }
-        box(l + 16, h - 68, l + 130, h - 20, corner, accent);
-        word("+ Add", l + 73, h - 38, 15, surface, Paint.Align.CENTER);
+        box(l + 16, h - 68, l + 140, h - 20, Math.min(corner, 24), accent);
+        word("+  Add", l + 78, h - 38, 15, surface, Paint.Align.CENTER);
+        for (int i = 0; i < 2; i++) box(end - 64 - i * 56, h - 68, end - 16 - i * 56, h - 20, Math.min(corner, 24), field);
+        word("\u26F6", end - 96, h - 37, 20, text, Paint.Align.CENTER);
+        word("\u2699", end - 40, h - 37, 20, text, Paint.Align.CENTER);
+    }
+
+    /** A group of rows as the sidebar shows them; the first "folders" rows are folders. */
+    private float list(float l, float end, float y, float corner, int field, int text, int accent,
+            String[] names, int folders) {
+        for (int i = 0; i < names.length; i++) {
+            float top = i == 0 ? Math.min(corner, 26) : 4;
+            float bottom = i == names.length - 1 ? Math.min(corner, 26) : 4;
+            box(l + 12, y, end - 12, y + 52, Math.min(top, bottom), field);
+            if (top > 4) box(l + 12, y, end - 12, y + 30, top, field);
+            if (bottom > 4) box(l + 12, y + 22, end - 12, y + 52, bottom, field);
+            if (i < folders) {
+                box(l + 28, y + 17, l + 38, y + 23, 2, accent);
+                box(l + 28, y + 20, l + 50, y + 36, 3, accent);
+            } else {
+                box(l + 29, y + 16, l + 49, y + 36, 6, accent);
+                word(names[i].substring(0, 1).toUpperCase(), l + 39, y + 31, 12, field, Paint.Align.CENTER);
+            }
+            word(names[i], l + 66, y + 31, 15, text, Paint.Align.LEFT);
+            y += 55;
+        }
+        return y + 8;
     }
 }

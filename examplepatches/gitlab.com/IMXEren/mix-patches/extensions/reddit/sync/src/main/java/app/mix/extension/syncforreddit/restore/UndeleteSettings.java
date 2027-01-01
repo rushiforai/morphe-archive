@@ -24,6 +24,7 @@ public final class UndeleteSettings {
     private static final String ENABLED = PREFIX + "enabled";
     private static final String ARCHIVE_MARKER = PREFIX + "archive_marker";
     private static final String HIDDEN = PREFIX + "hidden";
+    private static final String MERGE_NEW = PREFIX + "merge_new";
     private static final String AUTHORS = PREFIX + "deleted_authors";
     private static final String FEED = PREFIX + "feed_";
     private static final String COMMENT = PREFIX + "comment_";
@@ -62,6 +63,11 @@ public final class UndeleteSettings {
 
     public static boolean allows(String reason, String feed) {
         return allowed(reason, feed == null ? null : feedMarkers(feed), PREFIX);
+    }
+
+    /** The filter of the profile wins, as it does for posts. */
+    public static boolean allowsProfileComment(String reason, String feed) {
+        return allowed(reason, feedMarkers(feed), COMMENT);
     }
 
     /** Whether a removed comment of this thread is restored. The thread's own filter wins. */
@@ -151,12 +157,18 @@ public final class UndeleteSettings {
         return settings().getBoolean(HIDDEN, false);
     }
 
+    /** Whether archived rows also join Reddit's in a profile's New feed. */
+    public static boolean mergeIntoNew() {
+        return unhideProfileFeed() && settings().getBoolean(MERGE_NEW, false);
+    }
+
     public static boolean undeleteEnabled() {
         return settings().getBoolean(ENABLED, false);
     }
 
+    /** Works without the rest of the restoring. */
     public static boolean restoreDeletedAuthors() {
-        return undeleteEnabled() && settings().getBoolean(AUTHORS, false);
+        return settings().getBoolean(AUTHORS, false);
     }
 
     /** The active account's settings, defaults included. */

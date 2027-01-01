@@ -39,6 +39,11 @@ public final class ChatHiding {
     private static long noAccountUntil;
     /** Messenger keeps a handful of list suppliers, so a list with identity checks is enough. */
     private static final List<WeakReference<Object>> suppliers = new ArrayList<>();
+    /** How many next pages the filter may ask for in a row while no page shows a chat (#454). */
+    static final int MORE_PAGES = 25;
+    private static int pagesAsked;
+    /** The supplier and page size the last ask was for, so a redraw of the same page doesn't ask again. */
+    private static String pagedFor;
 
     private ChatHiding() {}
 
@@ -48,6 +53,8 @@ public final class ChatHiding {
         savedUnder = null;
         noAccountUntil = 0;
         suppliers.clear();
+        pagesAsked = 0;
+        pagedFor = null;
     }
 
     /**
@@ -79,20 +86,29 @@ public final class ChatHiding {
                 Map<String, String> saved = saved();
                 // The newest chats are the ones Hide read receipts can be told to keep unseen or not, named without this account.
                 ReadReceiptChats.listed(target, list, savedUnder);
+                // #441: a message you send names its chat the way this list does.
+                MessageLogSent.listed(target, list, savedUnder);
                 if (list.isEmpty()) return rows;
                 boolean hiding = !saved.isEmpty() && Settings.enabled(KEY);
                 // #425: a folder shown leaves every chat outside it out too.
                 java.util.Set<String> folder = ChatFolders.shownChats();
                 if (!hiding && folder == null) return rows;
                 List<Object> kept = new ArrayList<>(list.size());
+                int chats = 0;
+                int keptChats = 0;
                 for (Object row : list) {
                     if (!target.summary.isInstance(row)) {
                         kept.add(row);
                         continue;
                     }
+                    chats++;
                     String chat = target.key(row);
-                    if ((!hiding || !saved.containsKey(chat)) && (folder == null || folder.contains(chat))) kept.add(row);
+                    if ((!hiding || !saved.containsKey(chat)) && (folder == null || folder.contains(chat))) {
+                        kept.add(row);
+                        keptChats++;
+                    }
                 }
+                paged(target, supplier, chats, keptChats, list.size());
                 return kept.size() == list.size() ? rows : target.copyOf(kept);
             }
         } catch (Throwable error) {
@@ -330,6 +346,30 @@ public final class ChatHiding {
         suppliers.add(new WeakReference<>(supplier));
     }
 
+    /**
+     * #454: when every chat on Messenger's page is filtered off, its items read counts no chats and shows the first-load
+     * footer, which never asks for the next page, so a folder whose chats are further down keeps loading. The filter asks
+     * for that page itself, once per page it sees, at most {@link #MORE_PAGES} times before a page shows a chat again.
+     */
+    private static void paged(Route target, Object supplier, int chats, int kept, int size) {
+        if (chats == 0 || kept > 0) {
+            pagesAsked = 0;
+            pagedFor = null;
+            return;
+        }
+        String page = System.identityHashCode(supplier) + ":" + size;
+        if (page.equals(pagedFor) || pagesAsked >= MORE_PAGES) return;
+        pagedFor = page;
+        pagesAsked++;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                InboxRefresh.Route.of(target.refresh, supplier.getClass()).more(supplier);
+            } catch (Throwable error) {
+                Settings.hookFailedPrivately(KEY, "Can't load more chats", error);
+            }
+        });
+    }
+
     private static String label(String key) {
         Context context = Settings.appContext;
         return context == null ? SettingsText.ENGLISH.get(key) : new SettingsText(context).get(key);
@@ -396,7 +436,8 @@ public final class ChatHiding {
     /**
      * What the patch proved, as "|"-joined parts: the chat's key, name and people, each person's info, account key and
      * id, the info's name and the text inside it, the menu's chat, then the row builder's factory, id, icon, title,
-     * description and build, and the chat list's "subscribe|listed". Fields are "Lowner;->name:type" and calls
+     * description and build, and the chat list's "subscribe|listed" with "|more" after it when the patch proved the
+     * supplier's load-more call. Fields are "Lowner;->name:type" and calls
      * "Lowner;->name(params)return". The description is its field, or the setter 587's builder fills it through.
      */
     static final class Route {
@@ -448,12 +489,14 @@ public final class ChatHiding {
 
         static Route of(String text, ClassLoader loader) throws ReflectiveOperationException {
             String[] parts = text.split("\\|", -1);
-            if (parts.length != 17) throw shape();
+            // The chat list refresh route at the end has two parts, or three with the supplier's load-more call (#454).
+            if (parts.length != 17 && parts.length != 18) throw shape();
             Field[] fields = new Field[10];
             for (int i = 0; i < 9; i++) fields[i] = field(parts[i], loader);
             fields[9] = field(parts[10], loader);
             Method[] calls = {method(parts[9], loader), method(parts[11], loader), method(parts[12], loader), method(parts[14], loader)};
-            return new Route(fields, Setter.of(parts[13], loader), calls, parts[15] + "|" + parts[16]);
+            String refresh = String.join("|", java.util.Arrays.asList(parts).subList(15, parts.length));
+            return new Route(fields, Setter.of(parts[13], loader), calls, refresh);
         }
 
         /** A String the builder keeps: its field, or a one-String setter that returns nothing. */

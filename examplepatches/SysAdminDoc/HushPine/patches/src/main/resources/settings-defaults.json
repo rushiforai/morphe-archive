@@ -656,6 +656,8 @@
       "caption_landscape_offset",
       "caption_font_weight",
       "caption_background",
+      "caption_text_color",
+      "caption_outline",
       "keep_captions_clear_display",
       "caption_clear_display_offset"
     ],
@@ -967,7 +969,7 @@
       "key": "caption_bottom_offset",
       "type": "integer",
       "default": 0,
-      "minimum": 0,
+      "minimum": -300,
       "maximum": 300
     },
     "caption_clear_display_offset": {
@@ -975,7 +977,7 @@
       "key": "caption_clear_display_offset",
       "type": "integer",
       "default": 0,
-      "minimum": 0,
+      "minimum": -300,
       "maximum": 300
     },
     "caption_font_weight": {
@@ -989,7 +991,7 @@
       "key": "caption_landscape_offset",
       "type": "integer",
       "default": 0,
-      "minimum": 0,
+      "minimum": -300,
       "maximum": 300
     },
     "caption_languages": {
@@ -997,6 +999,20 @@
       "key": "caption_languages",
       "type": "string",
       "default": ""
+    },
+    "caption_outline": {
+      "field": "CAPTION_OUTLINE",
+      "key": "caption_outline",
+      "type": "integer",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 6
+    },
+    "caption_text_color": {
+      "field": "CAPTION_TEXT_COLOR",
+      "key": "caption_text_color",
+      "type": "string",
+      "default": "default"
     },
     "caption_text_size": {
       "field": "CAPTION_TEXT_SIZE",

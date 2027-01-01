@@ -9,27 +9,21 @@ internal data class WordEdit(val vaddr: Long, val old: Long, val new: Long)
 
 /**
  * Everything the currency patch needs beyond plain word edits: where its code cave goes, how
- * far LOAD1 has to grow to map it, the page to splice in when the file has no room, and the
- * cave and clamp stubs themselves.
+ * far LOAD1 has to grow to map it, and the cave and clamp stubs themselves.
  */
 internal data class CurrencyPlan(
     val cave: Long,
     val load1End: Long,
-    val spliceAtOffset: Long?,
-    val spliceSize: Int,
     val caveBytes: String,
     val edits: List<WordEdit>,
 )
 
 /**
  * Executable padding claimed at the end of the first PT_LOAD so independent caves can sit
- * there without moving virtual addresses. `armeabi` has no slack in the file, so one page
- * is spliced in first; `armeabi-v7a` already has the bytes.
+ * there without moving virtual addresses.
  */
 internal data class PaddingPlan(
     val load1End: Long,
-    val spliceAtOffset: Long?,
-    val spliceSize: Int,
 )
 
 /**
@@ -58,8 +52,7 @@ internal data class HudPlan(
 
 /**
  * A little-endian ELF32 file read and written by virtual address, the way the dynamic linker
- * maps it, never by raw file offset. That is what lets independent patches compose: splicing a
- * page into a file moves file offsets but no virtual address.
+ * maps it, never by raw file offset.
  */
 internal class Elf32(bytes: ByteArray) {
     private var data = bytes
@@ -79,13 +72,6 @@ internal class Elf32(bytes: ByteArray) {
             val phOffset = u32(0x1C).toInt()
             val phSize = u16(0x2A)
             return (0 until u16(0x2C)).map { phOffset + it * phSize }
-        }
-
-    private val sectionHeaderOffsets: List<Int>
-        get() {
-            val shOffset = u32(0x20).toInt()
-            val shSize = u16(0x2E)
-            return if (shOffset == 0) emptyList() else (0 until u16(0x30)).map { shOffset + it * shSize }
         }
 
     private val loads: List<Load>
@@ -120,33 +106,6 @@ internal class Elf32(bytes: ByteArray) {
             }
         }
         for (edit in edits) putU32(offsetOf(edit.vaddr), edit.new)
-    }
-
-    /**
-     * Inserts [size] zero bytes at [atOffset] and moves everything the file locates by offset:
-     * the section header table, every section, and every segment that starts at or after it. No
-     * virtual address changes, so relocations, the GOT and the symbols all stay valid.
-     */
-    fun splice(atOffset: Long, size: Int) {
-        check(size % PAGE == 0) { "a splice must be whole pages, or the segments stop mapping" }
-        data = data.copyOfRange(0, atOffset.toInt()) + ByteArray(size) + data.copyOfRange(atOffset.toInt(), data.size)
-
-        val sectionHeaderTable = u32(0x20)
-        if (sectionHeaderTable >= atOffset) putU32(0x20, sectionHeaderTable + size)
-        for (header in sectionHeaderOffsets) {
-            if (u32(header + 4) == SHT_NULL) continue
-            val offset = u32(header + 0x10)
-            if (offset >= atOffset) putU32(header + 0x10, offset + size)
-        }
-        for (header in programHeaderOffsets) {
-            val offset = u32(header + 4)
-            if (offset >= atOffset) putU32(header + 4, offset + size)
-        }
-        for (load in loads) {
-            check((load.offset % PAGE) == (load.vaddr % PAGE)) {
-                "segment at 0x%08X no longer maps: offset and address disagree mod 4096".format(load.vaddr)
-            }
-        }
     }
 
     fun firstLoadFileSize(): Long {
@@ -202,7 +161,6 @@ internal class Elf32(bytes: ByteArray) {
 
     companion object {
         private const val PT_LOAD = 1L
-        private const val SHT_NULL = 0L
         private const val PAGE = 4096
 
         fun sha256(data: ByteArray): String = data.sha256()

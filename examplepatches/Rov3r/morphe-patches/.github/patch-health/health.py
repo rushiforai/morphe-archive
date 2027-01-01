@@ -15,7 +15,46 @@ import zipfile
 REPO = "Rov3r/apk-test-fixtures"
 TAG = "vsco"
 PACKAGE = "com.vsco.cam"
-PATCH = "Download posts"
+PATCHES = (
+    "Download posts",
+    "Copy media link",
+    "Share media link",
+    "Profile photo viewer",
+    "Hide Favorite action",
+    "Hide Repost action",
+    "Hide Message action",
+    "Hide profile Follow button",
+    "Hide profile Message button",
+    "Hide membership badge",
+    "Hide suggested users",
+    "Hide membership promotions",
+    "Hide promotional cards",
+    "Force full-resolution photos",
+    "Disable video autoplay",
+    "Always unmute videos",
+    "Block usage analytics",
+    "Block marketing attribution",
+)
+FEATURE_KEYS = frozenset((
+    "download_tools",
+    "copy_link_button",
+    "share_link_button",
+    "profile_photo_viewer",
+    "hide_action_favorite",
+    "hide_action_repost",
+    "hide_action_message",
+    "hide_profile_follow",
+    "hide_profile_message",
+    "hide_member_badge",
+    "hide_suggested_users",
+    "hide_membership_promotions",
+    "hide_promotional_cards",
+    "force_full_resolution",
+    "disable_video_autoplay",
+    "always_unmute_video",
+    "block_usage_analytics",
+    "block_marketing_attribution",
+))
 CLI_REPO = "MorpheApp/morphe-desktop"
 CLI_TAG = "v2.9.0"
 CLI_ASSET = "morphe-desktop-2.9.0-all.jar"
@@ -304,19 +343,27 @@ def launch(apks):
         run(["adb", "uninstall", PACKAGE])
 
 
-def patch_once(work, record, bundle, index):
+def installed_feature_keys(apk):
+    # Read only our fixed resource names from the table; never log host output.
+    output = require(["aapt", "dump", "resources", str(apk)], 120)
+    return set(re.findall(r"\bbool/rov3r_vsco_feature_([a-z_]+)\b", output))
+
+
+def patch_once(work, record, bundle, index, patches=PATCHES, expected_keys=FEATURE_KEYS):
     source = fixture_path(work, record)
-    output = work / f"patched-{index}.apk"
+    output = work / f"patched-{record['version']}-{index}.apk"
     output.unlink(missing_ok=True)
     args = ["java", "-jar", str(work / "morphe.jar"), "patch", "-p", str(bundle),
-            "-o", str(output), "--exclusive", "-e", PATCH]
+            "-o", str(output), "--exclusive"]
+    for name in patches:
+        args.extend(["-e", name])
     if not record["supported"]:
         args.append("--force")
     args.append(str(source))
     code, log = run(args, 600, work)
     if code or not output.is_file():
         # Report only explicit named patch failure, not CLI/setup/timeouts.
-        named_failure = any(PATCH.lower() in line.lower() and
+        named_failure = any(any(name.lower() in line.lower() for name in patches) and
                             re.search(r"\b(?:failed|failure|error|exception)\b", line, re.I)
                             for line in log.splitlines())
         return ("patch" if code not in (0, 125) and named_failure else "blocked"), None
@@ -329,6 +376,10 @@ def patch_once(work, record, bundle, index):
                            if re.fullmatch(r"classes(?:[0-9]+)?\.dex", entry))
         if not injected:
             return "blocked", None
+        # Successful CLI output is not enough: every chosen feature must
+        # actually be represented in the installed APK's resource table.
+        if installed_feature_keys(output) != expected_keys:
+            return "patch", None
     except (Blocked, OSError, ValueError, zipfile.BadZipFile):
         return "blocked", None
     return "pass", output
@@ -377,6 +428,7 @@ def check(work):
         except (Blocked, OSError):
             pass
         print(f"VSCO {version}: {result['status']}")
+    (work / "smoke-results.json").write_text(json.dumps(results), encoding="utf-8")
     with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
         print("results=" + json.dumps(results, separators=(",", ":")), file=stream)
     # A blocked test or partial smoke never becomes a green runtime verification.

@@ -36,12 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Self-drawn CommunitySearchPage:
- * - Global community search when scopeCommunity is null.
- * - In-community post search with ranking pills and automatic hashtag extraction
- *   when scopeCommunity is provided.
- */
+/** Community search page for global and in-community queries. */
 final class CommunitySearchPage implements HarpyPage, TweetCardView.Listener {
 
     interface Host {
@@ -610,7 +605,7 @@ final class CommunitySearchPage implements HarpyPage, TweetCardView.Listener {
                         }
 
                         @Override
-                        public void onError(BackendTypes.Error error) {
+                        public void onError(final BackendTypes.Error error) {
                             if (destroyed || !hasSearched || gen != searchGeneration) return;
                             activity.runOnUiThread(new Runnable() {
                                 @Override
@@ -621,6 +616,10 @@ final class CommunitySearchPage implements HarpyPage, TweetCardView.Listener {
                                     nextCursor = "";
                                     if (postAdapter != null) {
                                         postAdapter.setItems(new ArrayList<TweetModel>());
+                                    }
+                                    if (errorView != null) {
+                                        errorView.setDetail(
+                                                ErrorRetryView.formatError("CommunitySearch", error));
                                     }
                                     applyViewState(STATE_ERROR);
                                 }
@@ -661,7 +660,7 @@ final class CommunitySearchPage implements HarpyPage, TweetCardView.Listener {
                         }
 
                         @Override
-                        public void onError(BackendTypes.Error error) {
+                        public void onError(final BackendTypes.Error error) {
                             if (destroyed || !hasSearched || gen != searchGeneration) return;
                             activity.runOnUiThread(new Runnable() {
                                 @Override
@@ -673,6 +672,10 @@ final class CommunitySearchPage implements HarpyPage, TweetCardView.Listener {
                                     if (communityAdapter != null) {
                                         communityAdapter.setItems(
                                                 new ArrayList<CommunityModel>());
+                                    }
+                                    if (errorView != null) {
+                                        errorView.setDetail(
+                                                ErrorRetryView.formatError("CommunitySearch", error));
                                     }
                                     applyViewState(STATE_ERROR);
                                 }
@@ -1259,6 +1262,7 @@ final class CommunitySearchPage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;

@@ -1,0 +1,99 @@
+--- a/e/e/a/CommentRate221.smali
++++ b/e/e/a/CommentRate221.smali
+@@ -14,6 +14,10 @@
+ 
+ 
+ # instance fields
++.field private volatile requestGeneration:I
++
++.field private appliedGeneration:I
++
+ .field private applied:I
+ 
+ .field private appliedMode:I
+@@ -99,6 +103,39 @@
+ 
+     move-result-object v0
+ 
++    # Low target is a Surface/View hint, not permission to clear another owner's window.
++    const/16 v1, 0x3c
++    if-le p2, v1, :surface_only271
++    if-eqz v0, :surface_only271
++    invoke-virtual {v0}, Landroid/view/Window;->getAttributes()Landroid/view/WindowManager$LayoutParams;
++    move-result-object v1
++    sget-object v2, Le/e/a/CommentRate221;->owners:Ljava/util/WeakHashMap;
++    invoke-virtual {v2, v0}, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
++    move-result-object v2
++    check-cast v2, Le/e/a/CommentRate221;
++    if-nez v2, :known_owner271
++    iget v3, v1, Landroid/view/WindowManager$LayoutParams;->preferredDisplayModeId:I
++    if-nez v3, :surface_only271
++    iget v3, v1, Landroid/view/WindowManager$LayoutParams;->preferredRefreshRate:F
++    const/4 v4, 0x0
++    cmpl-float v3, v3, v4
++    if-nez v3, :surface_only271
++    goto :window_allowed271
++    :known_owner271
++    iget v3, v1, Landroid/view/WindowManager$LayoutParams;->preferredDisplayModeId:I
++    iget v4, v2, Le/e/a/CommentRate221;->appliedMode:I
++    if-ne v3, v4, :surface_only271
++    iget v3, v1, Landroid/view/WindowManager$LayoutParams;->preferredRefreshRate:F
++    iget v4, v2, Le/e/a/CommentRate221;->appliedRate:F
++    cmpl-float v3, v3, v4
++    if-eqz v3, :window_allowed271
++    :surface_only271
++    invoke-direct {p0, p1}, Le/e/a/CommentRate221;->release(Landroid/view/View;)V
++    invoke-static {p1, p2}, Le/e/a/CommentRate221;->viewHint(Landroid/view/View;I)V
++    invoke-static {p1, p2}, Le/e/a/CommentDisplay;->surfaceOnly(Landroid/view/View;I)V
++    iput p2, p0, Le/e/a/CommentRate221;->applied:I
++    return-void
++    :window_allowed271
+     if-eqz v0, :cond_3e
+ 
+     iget-object v1, p0, Le/e/a/CommentRate221;->window:Ljava/lang/ref/WeakReference;
+@@ -432,9 +469,13 @@
+ .end method
+ 
+ .method private setDesired(I)V
+-    .registers 2
++    .registers 3
+ 
+     iput p1, p0, Le/e/a/CommentRate221;->desired:I
++    # configureLocked serializes generations; setDesired has no per-frame caller.
++    iget v0, p0, Le/e/a/CommentRate221;->requestGeneration:I
++    add-int/lit8 v0, v0, 0x1
++    iput v0, p0, Le/e/a/CommentRate221;->requestGeneration:I
+ 
+     return-void
+ .end method
+@@ -590,6 +631,8 @@
+ 
+     if-nez v3, :cond_71
+ 
++    iget v8, p0, Le/e/a/CommentRate221;->requestGeneration:I
++
+     iget v3, p0, Le/e/a/CommentRate221;->desired:I
+ 
+     if-lez v3, :cond_71
+@@ -597,6 +640,12 @@
+     iget v4, p0, Le/e/a/CommentRate221;->applied:I
+ 
+     if-ne v3, v4, :cond_5e
++    iget v4, p0, Le/e/a/CommentRate221;->appliedGeneration:I
++    if-eq v4, v8, :known_surface271
++    # A new Surface may reuse the View and the same FPS. Do not reacquire the Window.
++    invoke-static {v0, v3}, Le/e/a/CommentDisplay;->surfaceOnly(Landroid/view/View;I)V
++    iput v8, p0, Le/e/a/CommentRate221;->appliedGeneration:I
++    :known_surface271
+ 
+     const/16 v4, 0x3c
+ 
+@@ -634,6 +683,8 @@
+ 
+     :cond_5e
+     invoke-direct {p0, v0, v3}, Le/e/a/CommentRate221;->apply(Landroid/view/View;I)V
++
++    iput v8, p0, Le/e/a/CommentRate221;->appliedGeneration:I
+ 
+     iput-wide v1, p0, Le/e/a/CommentRate221;->lastRequest:J
+ 

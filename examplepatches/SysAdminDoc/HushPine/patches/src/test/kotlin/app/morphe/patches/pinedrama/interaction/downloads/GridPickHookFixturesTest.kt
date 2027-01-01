@@ -163,6 +163,48 @@ class GridPickHookFixturesTest {
     }
 
     @Test
+    fun `the mix number sheet bind takes the picker hook and its row leads to PineDrama's loaded posts`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val classes = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .associateBy { it.type }
+            val binds = classes.values.flatMap { cls ->
+                cls.methods.filter { EpisodePanelNumberBindFingerprint.takes(it, cls) }
+            }
+            assertEquals("$version: number sheet binds", 1, binds.size)
+            val bind = binds.single()
+            assertNull("$version: ${bind.definingClass}->${bind.name}",
+                bind.episodeRowPickProblem { classes[it]?.superclass })
+
+            // The extension finds the id the way it reads it at run time: in the row the cell casts
+            // to, a field holding a model with exactly one String (the id) beside an int (the number).
+            val cast = bind.implementation!!.instructions.first { it.opcode == Opcode.CHECK_CAST }
+            val row = classes.getValue(((cast as ReferenceInstruction).reference as TypeReference).type)
+            val models = row.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.mapNotNull { classes[it.type] }
+                .filter { model ->
+                    val own = model.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+                    own.count { it.type == "Ljava/lang/String;" } == 1 && own.any { it.type == "I" }
+                }
+            assertEquals("$version: ${row.type}'s number-and-id models", 1, models.size)
+
+            // The lookup: AwemeService, built by a public no-argument constructor, with a public
+            // getAwemeById(String) answering an Aweme.
+            val service = classes.getValue("Lcom/ss/android/ugc/aweme/awemeservice/AwemeService;")
+            assertNotNull("$version: AwemeService has no public no-argument constructor",
+                service.methods.singleOrNull {
+                    it.name == "<init>" && it.parameterTypes.isEmpty() && AccessFlags.PUBLIC.isSet(it.accessFlags)
+                })
+            assertNotNull("$version: AwemeService has no public getAwemeById(String)",
+                service.methods.singleOrNull {
+                    it.name == "getAwemeById" && it.returnType == awemeType && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+                })
+        }
+    }
+
+    @Test
     fun `the numbered episode grid bind takes the picker hook and the picker can fetch its episodes`() {
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)

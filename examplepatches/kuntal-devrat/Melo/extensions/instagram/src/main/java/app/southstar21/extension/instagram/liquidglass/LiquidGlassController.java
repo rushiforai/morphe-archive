@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import app.southstar21.extension.shared.liquidglass.BackdropSampler;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 import app.southstar21.extension.shared.settings.ColorMath;
 import app.southstar21.extension.shared.settings.Dims;
@@ -55,6 +56,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private final float density;
     /** Progressive blur behind the pill. Null if it can't be added. */
     private EdgeBlurView bottomBlur;
+    /** Painted behind a floating bar where the page ends above it (see {@link #enforceBacking}). */
+    private View backing;
     /** Progressive blur under the Home and Explore headers. Null when switched off or in a preview. */
     private HeaderBlurController headerBlur;
     /**
@@ -167,6 +170,12 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             bottomBlur.setSnapshots(snapshots);
             parent.addView(bottomBlur, parent.indexOfChild(bar),
                     new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, android.view.Gravity.BOTTOM));
+            if (!preview) {
+                backing = new View(bar.getContext());
+                backing.setVisibility(View.GONE);
+                parent.addView(backing, parent.indexOfChild(bottomBlur),
+                        new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, android.view.Gravity.BOTTOM));
+            }
         }
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
@@ -216,24 +225,39 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         if (window != null && !preview) TouchRouter.install(window, lens);
 
         if (!preview) REAL.add(this);
-        bar.getViewTreeObserver().addOnPreDrawListener(this);
-        if (!preview) bar.getViewTreeObserver().addOnGlobalLayoutListener(gapKeeper);
+        if (bar.isAttachedToWindow()) registerListeners(bar);
         bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
                 if (failed) return;
-                v.getViewTreeObserver().addOnPreDrawListener(LiquidGlassController.this);
-                if (!preview) v.getViewTreeObserver().addOnGlobalLayoutListener(gapKeeper);
+                registerListeners(v);
             }
 
             @Override
             public void onViewDetachedFromWindow(View v) {
-                v.getViewTreeObserver().removeOnPreDrawListener(LiquidGlassController.this);
-                v.getViewTreeObserver().removeOnGlobalLayoutListener(gapKeeper);
+                unregisterListeners(v);
                 glass.discardRecordings();
             }
         });
         enforce();
+    }
+
+    private void registerListeners(View v) {
+        ViewTreeObserver vto = v.getViewTreeObserver();
+        if (!vto.isAlive()) return;
+        vto.removeOnPreDrawListener(this);
+        vto.addOnPreDrawListener(this);
+        if (!preview) {
+            vto.removeOnGlobalLayoutListener(gapKeeper);
+            vto.addOnGlobalLayoutListener(gapKeeper);
+        }
+    }
+
+    private void unregisterListeners(View v) {
+        ViewTreeObserver vto = v.getViewTreeObserver();
+        if (!vto.isAlive()) return;
+        vto.removeOnPreDrawListener(this);
+        if (!preview) vto.removeOnGlobalLayoutListener(gapKeeper);
     }
 
     /** Layout params matching the bar's position, taller by {@code extraTop} (the lens centers itself). */
@@ -551,7 +575,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
         } catch (Throwable t) {
             failed = true;
-            bar.getViewTreeObserver().removeOnPreDrawListener(this);
+            unregisterListeners(bar);
             Health.report(BAR, t);
             // Hide's status bar sync ran from here: don't leave the status bar hidden.
             try {
@@ -591,7 +615,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         long state = barIndex;
         for (int i = 0; i < barIndex; i++) {
             View child = parent.getChildAt(i);
-            if (child == shadow || child instanceof EdgeBlurView) continue;
+            if (child == shadow || child == backing || child instanceof EdgeBlurView) continue;
             if (child.isDirty()) dirty = true;
             state = state * 31 + System.identityHashCode(child);
             state = state * 31 + child.getVisibility();
@@ -611,6 +635,11 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         state = state * 31 + bar.getTop();
         state = state * 31 + Float.floatToIntBits(bar.getTranslationX());
         state = state * 31 + Float.floatToIntBits(bar.getTranslationY());
+        int surfaces = Siblings.surfaceChanges(bar);
+        if (surfaces != surfacesSeen) {
+            surfacesSeen = surfaces;
+            changed = true;
+        }
         if (state != contentState) {
             contentState = state;
             changed = true;
@@ -631,6 +660,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
     /** What changed near the bar (see {@link #contentChanged}). */
     private final ChangeWatch contentWatch = new ChangeWatch();
+    /** The {@link Siblings#surfaceChanges} count seen on the last frame. */
+    private int surfacesSeen = -1;
     private final android.graphics.RectF watchRegion = new android.graphics.RectF();
 
     private void enforce() {
@@ -658,8 +689,43 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         lens.applyScrollHide();
         enforceContentMargins();
         enforceReelBehindNavigation();
+        enforceBacking();
         enforceEdgeBlurs(live);
         enforceFloating();
+    }
+
+    /**
+     * A page that ends above the bar (Reels under the solid bar) leaves the strip around the
+     * floating pill to nobody. Where nothing above the bar's container has a background either,
+     * those pixels keep whatever the graphics memory held, and on some phones the strip flickered
+     * with pieces of other frames (#168). Paint it there, in the page's own black or white.
+     */
+    private void enforceBacking() {
+        if (backing == null) return;
+        ViewGroup parent = (ViewGroup) bar.getParent();
+        boolean shown = isBarShown() && contentMarginTarget() > 0 && !paintedBehind(parent);
+        int visibility = shown ? View.VISIBLE : View.GONE;
+        if (backing.getVisibility() != visibility) backing.setVisibility(visibility);
+        if (!shown) return;
+        int color = isReelsSelected() || themeDark() ? Color.BLACK : Color.WHITE;
+        Drawable bg = backing.getBackground();
+        if (!(bg instanceof ColorDrawable) || ((ColorDrawable) bg).getColor() != color) backing.setBackgroundColor(color);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) backing.getLayoutParams();
+        int height = contentMarginTarget() + bottomInset;
+        if (lp.height == height && lp.bottomMargin == -bottomInset) return;
+        lp.height = height;
+        lp.bottomMargin = -bottomInset;
+        backing.setLayoutParams(lp);
+        relaidOut = true;
+    }
+
+    /** Whether {@code view} or something it is in fills its place with a solid background. */
+    private static boolean paintedBehind(View view) {
+        for (Object v = view; v instanceof View; v = ((View) v).getParent()) {
+            Drawable bg = ((View) v).getBackground();
+            if (bg != null && bg.getOpacity() == android.graphics.PixelFormat.OPAQUE) return true;
+        }
+        return false;
     }
 
     /** Keeps what Instagram pins to a page's bottom corner clear of the resting pill bar. */
@@ -1165,7 +1231,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         int barIndex = parent.indexOfChild(bar);
         for (int i = 0; i < barIndex; i++) {
             View child = parent.getChildAt(i);
-            if (child == shadow || child instanceof EdgeBlurView) continue;
+            if (child == shadow || child == backing || child instanceof EdgeBlurView) continue;
             if (!(child.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) child.getLayoutParams();
             // Only take over the tab bar margin, leave other margins Instagram may set alone.

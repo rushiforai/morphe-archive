@@ -4,7 +4,7 @@ import app.hagiahaya.patches.shared.Constants.COMPATIBILITY_SLACK
 import app.hagiahaya.patches.shared.requireExtensionMethods
 import app.hagiahaya.patches.slack.settings.addPatchedFeature
 import app.hagiahaya.patches.slack.settings.settingsPatch
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.p0Register
@@ -34,7 +34,7 @@ val hideHistoryLimitBannerPatch = patch(
             val provider = getFreeRegisterProvider(0, 2, p0Register + 1)
             val value = provider.getFreeRegister4Bit()
             val banner = provider.getFreeRegister4Bit()
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $EXTENSION_CLASS->hideBanner()Z

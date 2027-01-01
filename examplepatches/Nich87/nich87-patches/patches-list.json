@@ -1,12 +1,12 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "patches": [
     {
       "name": "Add a song to multiple playlists",
       "description": "Select multiple playlists in Apple's Add to Playlist screen and add the song to all selected playlists in order.",
       "default": false,
-      "category": null,
+      "category": "Library & Playlists",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -98,7 +98,7 @@
       "name": "Android Auto album and artist browsing",
       "description": "Browse a library album or artist in Android Auto and play its songs in order starting at the selected track.",
       "default": false,
-      "category": null,
+      "category": "Android Auto",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -190,7 +190,7 @@
       "name": "Android Auto full library lists",
       "description": "Adds Songs to the Android Auto library and shows complete song, album, artist, and playlist lists.",
       "default": false,
-      "category": null,
+      "category": "Android Auto",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -282,7 +282,7 @@
       "name": "Android Auto full playback queue",
       "description": "Show all upcoming tracks in a single scrollable Android Auto playback queue.",
       "default": false,
-      "category": null,
+      "category": "Android Auto",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -374,7 +374,7 @@
       "name": "Apple Music clone support",
       "description": "Use with Morphe's Clone app to install a separately signed copy alongside Apple Music.",
       "default": false,
-      "category": null,
+      "category": "Integrations & System",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -466,7 +466,7 @@
       "name": "Audio quality signal path",
       "description": "Shows the live audio signal path (current output, source format, resampling, playback device, connected hardware, and Bluetooth codec) when you tap a Now Playing quality badge.",
       "default": true,
-      "category": null,
+      "category": "Audio & Playback",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -558,7 +558,7 @@
       "name": "Binaural playback",
       "description": "Adds the Now Playing quality switch and automatic binaural streaming for headphones and optional speakers on Android 13 or later.",
       "default": false,
-      "category": null,
+      "category": "Audio & Playback",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -650,7 +650,7 @@
       "name": "Blur unfocused lyrics",
       "description": "Blurs unfocused synced lyrics during playback. Can be turned off in Lyrics settings. Requires Android 12 or later.",
       "default": false,
-      "category": null,
+      "category": "Lyrics",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -742,7 +742,7 @@
       "name": "Classic Replay highlight reel",
       "description": "Renders Apple Music Replay 2026 (and newer) highlight reels in the classic 2025, 2024, or 2023 format—or the original 2026 format—via an in-Replay switcher with accurate year branding, localized strings, image/video sharing, and an optional toggle to apply the chosen format to earlier years (2022–2025).",
       "default": false,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -834,7 +834,7 @@
       "name": "Classic playlist collage artwork",
       "description": "Creates new playlists with the classic 4-up track collage artwork instead of auto-generated title-gradient covers, while keeping custom photo uploads and manual cover style selection.",
       "default": false,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -926,7 +926,7 @@
       "name": "Custom font",
       "description": "Replaces Apple Music's font across views, Compose screens, and lyrics using imported .ttf/.otf/.ttc files or system fonts, with optional SF Pro Latin preservation and per-scope settings.",
       "default": true,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1018,7 +1018,7 @@
       "name": "Custom launcher icon",
       "description": "Recreates the classic white music note on a pink-to-red gradient, or uses your own PNG launcher icon.",
       "default": false,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1129,7 +1129,7 @@
       "name": "Discord Rich Presence",
       "description": "Shares playback on Discord using local IPC or OAuth, with optional song and project buttons.",
       "default": false,
-      "category": null,
+      "category": "Integrations & System",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1231,7 +1231,7 @@
       "name": "Fix Wear OS media controls",
       "description": "Lets watch companion apps with notification access control playback and select upcoming songs.",
       "default": true,
-      "category": null,
+      "category": "Integrations & System",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1323,7 +1323,7 @@
       "name": "Fix album artist navigation",
       "description": "Recovers the artist ID for album headers when Apple Music returns incomplete artist relationships, so tapping the artist name consistently opens the artist profile.",
       "default": true,
-      "category": null,
+      "category": "Fixes",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1415,7 +1415,7 @@
       "name": "Fix playlist header metadata",
       "description": "Keeps audio badges and the updated date when a playlist refresh omits them from the catalog response.",
       "default": false,
-      "category": null,
+      "category": "Fixes",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1459,7 +1459,7 @@
       "name": "Fix search history download icon flicker",
       "description": "Keeps the downloaded icon stable for songs in Recently Searched.",
       "default": true,
-      "category": null,
+      "category": "Fixes",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1503,7 +1503,7 @@
       "name": "Hide bottom bar tabs",
       "description": "Choose which tabs appear in the phone bottom bar and tablet navigation in Apple Music settings.",
       "default": false,
-      "category": null,
+      "category": "Navigation",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1559,7 +1559,7 @@
       "name": "Immersive player",
       "description": "Expand Now Playing artwork edge to edge, hide system bars and fade controls after inactivity.",
       "default": false,
-      "category": null,
+      "category": "Now Playing",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1651,7 +1651,99 @@
       "name": "Keep playback controls visible in lyrics",
       "description": "Adds a switch in Lyrics settings to keep playback controls visible during playback and scrolling. Off by default.",
       "default": false,
-      "category": null,
+      "category": "Lyrics",
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep playing after closing",
+      "description": "Keeps music playing when you swipe Apple Music away from recent apps.",
+      "default": false,
+      "category": "Audio & Playback",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1743,7 +1835,7 @@
       "name": "LRCLIB lyrics",
       "description": "Loads synced and unsynced lyrics from LRCLIB (lrclib.net) with automatic matching, manual search, per-song overrides, timing offsets, LRC export, and a source indicator. Can be used standalone or alongside Local LRC lyrics.",
       "default": true,
-      "category": null,
+      "category": "Lyrics",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1835,7 +1927,7 @@
       "name": "Library import, export and downloads",
       "description": "Adds JSON library and playlist backups, additive import, and a native download action for the entire library.",
       "default": true,
-      "category": null,
+      "category": "Library & Playlists",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1927,7 +2019,7 @@
       "name": "Liquid Glass bottom bar",
       "description": "Adds live refractive glass to Apple Music's mini-player, bottom tabs, tablet sidebar, top navigation, floating buttons, playlist actions and search bar, with an animated selection lens and a glass transition between the mini-player and Now Playing. Android 13 or newer is required for refraction and for adjusting blur and opacity in settings.",
       "default": true,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2019,7 +2111,7 @@
       "name": "Local LRC lyrics",
       "description": "Loads local LRC and Apple TTML files for individual songs or from an auto-matched folder, and accepts pasted plain text, LRC, or Apple TTML. Works offline with per-song overrides, timing offsets, LRC export, and a source indicator. Works standalone or alongside LRCLIB lyrics.",
       "default": true,
-      "category": null,
+      "category": "Lyrics",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2111,7 +2203,7 @@
       "name": "Local smart playlists",
       "description": "Builds local smart playlists from grouped playlist and song rules, with optional limits, sorting, and live updates.",
       "default": false,
-      "category": null,
+      "category": "Library & Playlists",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2203,7 +2295,7 @@
       "name": "Lyrics editor",
       "description": "Adds an Apple Music-style full-song lyrics editor (accessed by long-pressing any lyric line) with batch editing, timing adjustments, interlude insertion with native three-dot indicators, LRC export, and edit restore controls.",
       "default": true,
-      "category": null,
+      "category": "Lyrics",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2295,7 +2387,7 @@
       "name": "Lyrics frame rate limit",
       "description": "Caps syllable-synced lyrics at 60 or 90 fps and line-synced lyrics at 60 fps. Off by default in Lyrics settings.",
       "default": false,
-      "category": null,
+      "category": "Lyrics",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2387,7 +2479,7 @@
       "name": "Material You accent",
       "description": "Sets Apple Music's accent to a custom HEX color or the Android 12+ system palette.",
       "default": false,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2489,7 +2581,7 @@
       "name": "Message translation",
       "description": "Adds a button beside Discord messages to translate text with DeepL, Google Cloud Translation, or LibreTranslate.",
       "default": false,
-      "category": null,
+      "category": "Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",
@@ -2518,7 +2610,7 @@
       "name": "Mini-player previous button",
       "description": "Adds Apple Music's previous track button to the left of play/pause in the phone mini-player.",
       "default": true,
-      "category": null,
+      "category": "Navigation",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2610,7 +2702,7 @@
       "name": "Minimize bottom bar on scroll",
       "description": "Combines the mini-player and bottom tabs into one row when scrolling down on phones. The left button can follow the current tab or open a tab you choose.",
       "default": false,
-      "category": null,
+      "category": "Navigation",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2702,7 +2794,99 @@
       "name": "Music recommendations",
       "description": "Adds a Library section with Apple Music songs picked from listening history, favorite genres and related artists.",
       "default": false,
-      "category": null,
+      "category": "Library & Playlists",
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Now Playing swipe gestures",
+      "description": "Adds left/right swipe to change tracks and upward swipe to open lyrics or playback queue on Now Playing.",
+      "default": false,
+      "category": "Now Playing",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2794,7 +2978,7 @@
       "name": "On-device pronunciation guides",
       "description": "Generates on-device pronunciation guides for Apple Music, custom, and external lyrics (offline Japanese Kuromoji dictionary and Android ICU) with word-synced karaoke and unsynced lyrics support.",
       "default": false,
-      "category": null,
+      "category": "Lyrics",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2886,7 +3070,7 @@
       "name": "On-device vocal separation",
       "description": "Adds a vocal and accompaniment mix slider to the lyrics screen. Supports stereo and Dolby Atmos PCM after a one-time model download.",
       "default": false,
-      "category": null,
+      "category": "Audio & Playback",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -2960,7 +3144,7 @@
       "name": "Playback history",
       "description": "Adds a Library section for browsing and playing recently played Apple Music tracks.",
       "default": false,
-      "category": null,
+      "category": "Library & Playlists",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -3052,7 +3236,99 @@
       "name": "Playback quality switch",
       "description": "Choose Dolby Atmos, Apple’s binaural mix or the highest available stereo quality in the Now Playing Audio Quality sheet. Streams an alternate format when needed and keeps downloads available offline.",
       "default": false,
-      "category": null,
+      "category": "Audio & Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Predictive back gesture",
+      "description": "Slide back with a swipe, the Back button or the toolbar arrow. Swipe back to collapse Now Playing. Requires Android 14 or later.",
+      "default": false,
+      "category": "Navigation",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -3144,7 +3420,7 @@
       "name": "Repair Japanese library metadata",
       "description": "Finds romanized library metadata and repairs selected songs using Japanese catalog data, preserving library entries and syncing changes to the account.",
       "default": true,
-      "category": null,
+      "category": "Library & Playlists",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -3236,7 +3512,7 @@
       "name": "Repair unavailable library tracks",
       "description": "Detects unavailable tracks in the library and playlists, compares playable album replacements using Apple Music equivalents, ISRC and catalog search, and repairs selected tracks while preserving playlist positions.",
       "default": true,
-      "category": null,
+      "category": "Library & Playlists",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -3328,7 +3604,99 @@
       "name": "Samsung Modes and Routines support",
       "description": "Adds Apple Music to Samsung Modes and Routines' Play music action so a routine can resume the current playback queue.",
       "default": false,
-      "category": null,
+      "category": "Integrations & System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Song tempo and key",
+      "description": "Shows the tempo and key of the current song below the audio quality badge on Now Playing.",
+      "default": false,
+      "category": "Now Playing",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -3420,7 +3788,7 @@
       "name": "Spaces local mute",
       "description": "Locally mute specific speakers on the listener side in Twitter/X Spaces and replays (via Space profile popups or header mute sheet) without affecting other listeners. Compatible standalone or alongside Piko.",
       "default": true,
-      "category": null,
+      "category": "Spaces",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
@@ -3452,7 +3820,7 @@
       "name": "Tablet split-view Now Playing",
       "description": "Switches navigation and Now Playing with the window shape. Wide windows use tablet navigation and two columns for Now Playing, lyrics and Up Next. Square and tall windows use the phone layout.",
       "default": true,
-      "category": null,
+      "category": "Now Playing",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -3544,7 +3912,7 @@
       "name": "USB DAC bit-perfect output",
       "description": "Adds bit-perfect USB DAC output to bypass Android resampling and mixing via Android 14+ USB exclusive/native-rate mixer modes or an experimental userspace USB Direct driver with DAC hardware volume. Configured from the Now Playing audio quality sheet.",
       "default": false,
-      "category": null,
+      "category": "Audio & Playback",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",

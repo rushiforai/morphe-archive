@@ -1,0 +1,3 @@
+# Fingerprint of the sources compiled into this dex; refresh with
+# ./tools/build-extension.sh --update (or --write on this script).
+2d5304d930424866978bcc16736474f234e804b64d9185f14c9f5221e5337340  zboard-extension.mpe  (42 source files, LF, path-sorted)

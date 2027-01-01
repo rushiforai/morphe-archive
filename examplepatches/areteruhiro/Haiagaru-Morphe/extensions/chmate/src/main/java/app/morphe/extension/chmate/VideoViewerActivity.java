@@ -71,6 +71,11 @@ public final class VideoViewerActivity extends HaiagaruComposeActivity {
         if (intent.getComponent() != null || intent.getPackage() != null) return;
         if (VideoPlaybackDestination.supported(context) && VideoPlaybackDestination.external(context)) {
             if (DirectVideoUrls.supported(uri.toString())) {
+                if(VideoViewerSettings.threadVideoPolicy(context)==VideoViewerSettings.THREAD_VIDEO_INTERNAL
+                        &&intent.getBooleanExtra(MediaViewerNavigation.THREAD_EXTRA,false)){
+                    intent.setClass(context,VideoViewerActivity.class);
+                    return;
+                }
                 VideoPlaybackDestination.route(intent, context);
                 return;
             }
@@ -89,7 +94,9 @@ public final class VideoViewerActivity extends HaiagaruComposeActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         unregisterBack = VideoViewerBack.register(this);
-        if (!Haiagaru.videoViewerEnabled()) { finish(); return; }
+        if (!Haiagaru.videoViewerEnabled() && !(Haiagaru.mediaViewerAvailable()
+                &&getIntent().getBooleanExtra(MediaViewerNavigation.THREAD_EXTRA,false)
+                &&VideoViewerSettings.threadVideoPolicy(this)==VideoViewerSettings.THREAD_VIDEO_INTERNAL)) { finish(); return; }
         Uri uri = getIntent().getData();
         if (uri == null || !XMediaAttachments.isVideo(uri.toString())) { finish(); return; }
         url = uri.toString();

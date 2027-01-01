@@ -23,10 +23,6 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.widget.CheckBox;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -44,6 +40,10 @@ import me.toidicakhia.extension.locket.privacy.LocketPrivateUpload;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Keeps pinned friends and groups first in the friend list, recipient strip, History friend
@@ -225,10 +225,10 @@ public final class LocketPins {
             return null;
         }
         try {
-            Field field = row.getClass().getField("i68".equals(row.getClass().getName()) ? "b" : "a");
+            ReflectField field = Reflect.field(row.getClass(), "i68".equals(row.getClass().getName()) ? "b" : "a");
             Object value = field.get(row);
             return value instanceof String ? (String) value : null;
-        } catch (ReflectiveOperationException error) {
+        } catch (Throwable error) {
             return null;
         }
     }
@@ -259,12 +259,11 @@ public final class LocketPins {
             if (owner == null) {
                 continue;
             }
-            for (Field field : owner.getClass().getDeclaredFields()) {
+            for (ReflectField field : Reflect.declaredFields(owner.getClass())) {
                 try {
-                    field.setAccessible(true);
                     Object flow = field.get(owner);
                     if (flow != null && "zhc".equals(flow.getClass().getName())) {
-                        flow = flow.getClass().getField("a").get(flow);
+                        flow = Reflect.field(flow.getClass(), "a").get(flow);
                     }
                     if (flow != null && "bwe".equals(flow.getClass().getName()) && done.add(flow)) {
                         reemit(flow);
@@ -277,29 +276,28 @@ public final class LocketPins {
     }
 
     private static void reemit(Object flow) throws ReflectiveOperationException {
-        Object state = flow.getClass().getMethod("getValue").invoke(flow);
+        Object state = Reflect.method(flow.getClass(), "getValue").invoke(flow);
         if (state == null || !STATE_CLASSES.contains(state.getClass().getName())) {
             return;
         }
         Object copy = copyOf(state);
         if (copy != null) {
-            Method update = flow.getClass().getMethod("m", Object.class, Object.class);
+            ReflectMethod update = Reflect.method(flow.getClass(), "m", Object.class, Object.class);
             update.invoke(flow, null, copy);
         }
     }
 
     /** Re-runs the full constructor of an immutable state class with its own field values. */
     static Object copyOf(Object state) throws ReflectiveOperationException {
-        List<Field> fields = new ArrayList<>();
-        for (Field field : state.getClass().getDeclaredFields()) {
-            if (!Modifier.isStatic(field.getModifiers())) {
-                field.setAccessible(true);
+        List<ReflectField> fields = new ArrayList<>();
+        for (ReflectField field : Reflect.declaredFields(state.getClass())) {
+            if (!field.isStatic()) {
                 fields.add(field);
             }
         }
         // Fields are named a, b, ... z, A, B, ... in constructor order.
         fields.sort((x, y) -> Integer.compare(order(x.getName()), order(y.getName())));
-        for (Constructor<?> constructor : state.getClass().getDeclaredConstructors()) {
+        for (ReflectConstructor constructor : Reflect.declaredConstructors(state.getClass())) {
             Class<?>[] types = constructor.getParameterTypes();
             if (types.length != fields.size()) {
                 continue;
@@ -311,7 +309,6 @@ public final class LocketPins {
                 args[i] = fields.get(i).get(state);
             }
             if (matches) {
-                constructor.setAccessible(true);
                 return constructor.newInstance(args);
             }
         }

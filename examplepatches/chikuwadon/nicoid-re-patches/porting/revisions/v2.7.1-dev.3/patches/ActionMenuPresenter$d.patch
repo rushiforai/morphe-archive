@@ -1,0 +1,20 @@
+--- androidx/appcompat/widget/ActionMenuPresenter$d.smali
++++ androidx/appcompat/widget/ActionMenuPresenter$d.smali
+@@ -81,6 +81,8 @@
+ .method public performClick()Z
+     .registers 3
+ 
++    invoke-static {p0}, Le/e/a/AppBarMotion273;->overflowClick(Landroid/widget/ImageView;)V
++
+     invoke-super {p0}, Landroid/widget/ImageView;->performClick()Z
+ 
+     move-result v0
+@@ -105,6 +107,8 @@
+ 
+ .method public setFrame(IIII)Z
+     .registers 9
++
++    invoke-static {p0}, Le/e/a/AppBarMotion273;->overflowBind(Landroid/widget/ImageView;)V
+ 
+     invoke-super {p0, p1, p2, p3, p4}, Landroid/widget/ImageView;->setFrame(IIII)Z
+ 

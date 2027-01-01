@@ -1,91 +1,91 @@
-## [1.4.0](https://github.com/Adebiisi/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-14)
+## [1.4.0](https://github.com/Adebiisi/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-31)
 
 ### ✨ New Features
 
-* **CK Zombies - Stop requests to dead servers:** Delete dead SDK classes ([0469ba4](https://github.com/Adebiisi/morphe-patches/commit/0469ba4683f6a86e8518b301f7724fb688418675))
-* **CKZ Origins - Disable telemetry:** Delete telemetry and store SDK classes ([7907831](https://github.com/Adebiisi/morphe-patches/commit/79078312282bc5f8005dab14f4b74eda04da66be))
-* **Dead Crossing - Disable telemetry:** Delete ad SDK classes ([dfd84ac](https://github.com/Adebiisi/morphe-patches/commit/dfd84ac83fd1675bf173b327685e60718d34fb3f))
-* **Dead Crossing - Disable telemetry:** Delete the Youmi SDK classes ([5653939](https://github.com/Adebiisi/morphe-patches/commit/5653939b5d323b77a38c8a3d1a766ae6255bd200))
-* **Dead Crossing - Disable telemetry:** Skip the notification question ([2871366](https://github.com/Adebiisi/morphe-patches/commit/2871366310167e7cb95772c61cea6fc4ff1c537d))
+* **CK Zombies - Stop requests to dead servers:** Delete dead SDK classes ([c184c44](https://github.com/Adebiisi/morphe-patches/commit/c184c447ecb50b7b8349a4f51a07638a6861e235))
+* **CKZ Origins - Disable telemetry:** Delete telemetry and store SDK classes ([d1c2c32](https://github.com/Adebiisi/morphe-patches/commit/d1c2c326616b9eaeaeb8040fd746d5114acb3479))
+* **Dead Crossing - Disable telemetry:** Delete ad SDK classes ([00eb0b5](https://github.com/Adebiisi/morphe-patches/commit/00eb0b52828ee371cec7f15d92fb8ccff85fd4d9))
+* **Dead Crossing - Disable telemetry:** Delete the Youmi SDK classes ([07cdbb6](https://github.com/Adebiisi/morphe-patches/commit/07cdbb6bf82f9ec61d91df29d87f34a9f724add7))
+* **Dead Crossing - Disable telemetry:** Skip the notification question ([d85f254](https://github.com/Adebiisi/morphe-patches/commit/d85f254288b0f9b8980b0e6acceff02d0645aeae))
 
-## [1.4.0-dev.1](https://github.com/Adebiisi/morphe-patches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-14)
+## [1.4.0-dev.1](https://github.com/Adebiisi/morphe-patches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-31)
 
 ### ✨ New Features
 
-* **CK Zombies - Stop requests to dead servers:** Delete dead SDK classes ([0469ba4](https://github.com/Adebiisi/morphe-patches/commit/0469ba4683f6a86e8518b301f7724fb688418675))
-* **CKZ Origins - Disable telemetry:** Delete telemetry and store SDK classes ([7907831](https://github.com/Adebiisi/morphe-patches/commit/79078312282bc5f8005dab14f4b74eda04da66be))
-* **Dead Crossing - Disable telemetry:** Delete ad SDK classes ([dfd84ac](https://github.com/Adebiisi/morphe-patches/commit/dfd84ac83fd1675bf173b327685e60718d34fb3f))
-* **Dead Crossing - Disable telemetry:** Delete the Youmi SDK classes ([5653939](https://github.com/Adebiisi/morphe-patches/commit/5653939b5d323b77a38c8a3d1a766ae6255bd200))
-* **Dead Crossing - Disable telemetry:** Skip the notification question ([2871366](https://github.com/Adebiisi/morphe-patches/commit/2871366310167e7cb95772c61cea6fc4ff1c537d))
+* **CK Zombies - Stop requests to dead servers:** Delete dead SDK classes ([c184c44](https://github.com/Adebiisi/morphe-patches/commit/c184c447ecb50b7b8349a4f51a07638a6861e235))
+* **CKZ Origins - Disable telemetry:** Delete telemetry and store SDK classes ([d1c2c32](https://github.com/Adebiisi/morphe-patches/commit/d1c2c326616b9eaeaeb8040fd746d5114acb3479))
+* **Dead Crossing - Disable telemetry:** Delete ad SDK classes ([00eb0b5](https://github.com/Adebiisi/morphe-patches/commit/00eb0b52828ee371cec7f15d92fb8ccff85fd4d9))
+* **Dead Crossing - Disable telemetry:** Delete the Youmi SDK classes ([07cdbb6](https://github.com/Adebiisi/morphe-patches/commit/07cdbb6bf82f9ec61d91df29d87f34a9f724add7))
+* **Dead Crossing - Disable telemetry:** Skip the notification question ([d85f254](https://github.com/Adebiisi/morphe-patches/commit/d85f254288b0f9b8980b0e6acceff02d0645aeae))
 
-## [1.3.0](https://github.com/Adebiisi/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-13)
+## [1.3.0](https://github.com/Adebiisi/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-30)
 
 ### 🐛 Bug Fixes
 
-* **CK Zombies - Stop requests to dead servers:** Drop emptied SDK hosts from the DEX string pool ([993a8a6](https://github.com/Adebiisi/morphe-patches/commit/993a8a6b39168775907c83a26c49daf07a9c24ff))
-* **CKZ Origins - Disable telemetry:** Drop emptied SDK hosts from the DEX string pool ([ec2876d](https://github.com/Adebiisi/morphe-patches/commit/ec2876d707c31fbc778194c56e0ad3420dde6f34))
+* **CK Zombies - Stop requests to dead servers:** Drop emptied SDK hosts from the DEX string pool ([fd880f6](https://github.com/Adebiisi/morphe-patches/commit/fd880f6091af6d42e0c2900168ab30319389267c))
+* **CKZ Origins - Disable telemetry:** Drop emptied SDK hosts from the DEX string pool ([706a715](https://github.com/Adebiisi/morphe-patches/commit/706a7150c4334d60ff2fd3ee7ca864116a91cc70))
 
 ### ✨ New Features
 
-* **Dead Crossing:** Add `Disable telemetry` patch ([dca2882](https://github.com/Adebiisi/morphe-patches/commit/dca2882048e7df4948cd163021ce2a0cb5460ae9))
-* **Dead Crossing:** Add `Modern Android compatibility` patch ([a073ec1](https://github.com/Adebiisi/morphe-patches/commit/a073ec1626c32c3a59fbc51bc9d241653ee50a89))
-* **Dead Crossing:** Add `Remove unused permissions` patch ([5770e8a](https://github.com/Adebiisi/morphe-patches/commit/5770e8a446639a47cb089d1478b0f525c1b9f0dd))
-* **Dead Crossing:** Add `Unlimited currency` patch ([f39ee84](https://github.com/Adebiisi/morphe-patches/commit/f39ee845fc4bd1ebf435660a471c2fe85c26e173))
+* **Dead Crossing:** Add `Disable telemetry` patch ([68688a1](https://github.com/Adebiisi/morphe-patches/commit/68688a19a51304f63eea47bb45901b1b55961bb5))
+* **Dead Crossing:** Add `Modern Android compatibility` patch ([d4f74f8](https://github.com/Adebiisi/morphe-patches/commit/d4f74f8a5f7864a8069bdb99c4b5976b6b00ac16))
+* **Dead Crossing:** Add `Remove unused permissions` patch ([d6891cc](https://github.com/Adebiisi/morphe-patches/commit/d6891cc2f7b413af1661ed7bf1990ff21bcb0842))
+* **Dead Crossing:** Add `Unlimited currency` patch ([2708443](https://github.com/Adebiisi/morphe-patches/commit/270844342a337013ac197e4b7a4dba493dff6f15))
 
-## [1.3.0-dev.1](https://github.com/Adebiisi/morphe-patches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-13)
+## [1.3.0-dev.1](https://github.com/Adebiisi/morphe-patches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-30)
 
 ### 🐛 Bug Fixes
 
-* **CK Zombies - Stop requests to dead servers:** Drop emptied SDK hosts from the DEX string pool ([993a8a6](https://github.com/Adebiisi/morphe-patches/commit/993a8a6b39168775907c83a26c49daf07a9c24ff))
-* **CKZ Origins - Disable telemetry:** Drop emptied SDK hosts from the DEX string pool ([ec2876d](https://github.com/Adebiisi/morphe-patches/commit/ec2876d707c31fbc778194c56e0ad3420dde6f34))
+* **CK Zombies - Stop requests to dead servers:** Drop emptied SDK hosts from the DEX string pool ([fd880f6](https://github.com/Adebiisi/morphe-patches/commit/fd880f6091af6d42e0c2900168ab30319389267c))
+* **CKZ Origins - Disable telemetry:** Drop emptied SDK hosts from the DEX string pool ([706a715](https://github.com/Adebiisi/morphe-patches/commit/706a7150c4334d60ff2fd3ee7ca864116a91cc70))
 
 ### ✨ New Features
 
-* **Dead Crossing:** Add `Disable telemetry` patch ([dca2882](https://github.com/Adebiisi/morphe-patches/commit/dca2882048e7df4948cd163021ce2a0cb5460ae9))
-* **Dead Crossing:** Add `Modern Android compatibility` patch ([a073ec1](https://github.com/Adebiisi/morphe-patches/commit/a073ec1626c32c3a59fbc51bc9d241653ee50a89))
-* **Dead Crossing:** Add `Remove unused permissions` patch ([5770e8a](https://github.com/Adebiisi/morphe-patches/commit/5770e8a446639a47cb089d1478b0f525c1b9f0dd))
-* **Dead Crossing:** Add `Unlimited currency` patch ([f39ee84](https://github.com/Adebiisi/morphe-patches/commit/f39ee845fc4bd1ebf435660a471c2fe85c26e173))
+* **Dead Crossing:** Add `Disable telemetry` patch ([68688a1](https://github.com/Adebiisi/morphe-patches/commit/68688a19a51304f63eea47bb45901b1b55961bb5))
+* **Dead Crossing:** Add `Modern Android compatibility` patch ([d4f74f8](https://github.com/Adebiisi/morphe-patches/commit/d4f74f8a5f7864a8069bdb99c4b5976b6b00ac16))
+* **Dead Crossing:** Add `Remove unused permissions` patch ([d6891cc](https://github.com/Adebiisi/morphe-patches/commit/d6891cc2f7b413af1661ed7bf1990ff21bcb0842))
+* **Dead Crossing:** Add `Unlimited currency` patch ([2708443](https://github.com/Adebiisi/morphe-patches/commit/270844342a337013ac197e4b7a4dba493dff6f15))
 
-## [1.2.0](https://github.com/Adebiisi/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-13)
-
-### ✨ New Features
-
-* **CK Zombies:** Add `Disable explosion shake` patch ([80dfa28](https://github.com/Adebiisi/morphe-patches/commit/80dfa28c09001cb7e9d302ade7d26920224c7a9c))
-* **CK Zombies:** Add `Unlimited ammo` patch ([e256298](https://github.com/Adebiisi/morphe-patches/commit/e256298da8b0082cddee6103eca106835731afb0))
-* **CKZ Origins - Unlimited ammo:** Show the HUD RELOAD alert and 0 ammo during reload ([e40f006](https://github.com/Adebiisi/morphe-patches/commit/e40f00686295e804bc203eb3b113573db38e08e4))
-
-## [1.2.0-dev.1](https://github.com/Adebiisi/morphe-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-13)
+## [1.2.0](https://github.com/Adebiisi/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-30)
 
 ### ✨ New Features
 
-* **CK Zombies:** Add `Disable explosion shake` patch ([80dfa28](https://github.com/Adebiisi/morphe-patches/commit/80dfa28c09001cb7e9d302ade7d26920224c7a9c))
-* **CK Zombies:** Add `Unlimited ammo` patch ([e256298](https://github.com/Adebiisi/morphe-patches/commit/e256298da8b0082cddee6103eca106835731afb0))
-* **CKZ Origins - Unlimited ammo:** Show the HUD RELOAD alert and 0 ammo during reload ([e40f006](https://github.com/Adebiisi/morphe-patches/commit/e40f00686295e804bc203eb3b113573db38e08e4))
+* **CK Zombies:** Add `Disable explosion shake` patch ([abcb8ef](https://github.com/Adebiisi/morphe-patches/commit/abcb8ef72b9ef4f0f436484348bcc5ba150c2a4f))
+* **CK Zombies:** Add `Unlimited ammo` patch ([04740d4](https://github.com/Adebiisi/morphe-patches/commit/04740d42861dfa533c0d04fa5a121d507f3b577e))
+* **CKZ Origins - Unlimited ammo:** Show the HUD RELOAD alert and 0 ammo during reload ([9fcd5bf](https://github.com/Adebiisi/morphe-patches/commit/9fcd5bf7f9ed324c152d344e608a927ec1d2f050))
 
-## [1.1.0](https://github.com/Adebiisi/morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-13)
-
-### ✨ New Features
-
-* **CK Zombies - Stop requests to dead servers:** Empty leftover ad SDK class bodies ([9d3da96](https://github.com/Adebiisi/morphe-patches/commit/9d3da96e1dd97f24fb71c7a516914634c9c42a70))
-* **CK Zombies:** Add `Disable friendly fire` patch ([6b967e0](https://github.com/Adebiisi/morphe-patches/commit/6b967e028e1d8813f3815ea6c00edf5da85f80f3))
-* **CKZ Origins - Disable telemetry:** Empty leftover SDK class bodies ([6b8e4bb](https://github.com/Adebiisi/morphe-patches/commit/6b8e4bb5635020514835cd99d5e5ffde29bbaeeb))
-* **CKZ Origins - Unlimited ammo & Unlimited currency:** Disable the shop ammo refill popup ([9a15af6](https://github.com/Adebiisi/morphe-patches/commit/9a15af6b6d58414b408e4debe4563301fd81e4d1))
-* **CKZ Origins:** Add `Remove unused permissions` patch ([529953d](https://github.com/Adebiisi/morphe-patches/commit/529953d88f5b9edc2ac6a963e6aec501d70a9f91))
-* **CKZ Origins:** Drop the Play expansion downloader ([ca0a4dd](https://github.com/Adebiisi/morphe-patches/commit/ca0a4dda368100f2a85daa4d6368cc0755d1e130))
-
-## [1.1.0-dev.1](https://github.com/Adebiisi/morphe-patches/compare/v1.0.0...v1.1.0-dev.1) (2026-12-13)
+## [1.2.0-dev.1](https://github.com/Adebiisi/morphe-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-30)
 
 ### ✨ New Features
 
-* **CK Zombies - Stop requests to dead servers:** Empty leftover ad SDK class bodies ([9d3da96](https://github.com/Adebiisi/morphe-patches/commit/9d3da96e1dd97f24fb71c7a516914634c9c42a70))
-* **CK Zombies:** Add `Disable friendly fire` patch ([6b967e0](https://github.com/Adebiisi/morphe-patches/commit/6b967e028e1d8813f3815ea6c00edf5da85f80f3))
-* **CKZ Origins - Disable telemetry:** Empty leftover SDK class bodies ([6b8e4bb](https://github.com/Adebiisi/morphe-patches/commit/6b8e4bb5635020514835cd99d5e5ffde29bbaeeb))
-* **CKZ Origins - Unlimited ammo & Unlimited currency:** Disable the shop ammo refill popup ([9a15af6](https://github.com/Adebiisi/morphe-patches/commit/9a15af6b6d58414b408e4debe4563301fd81e4d1))
-* **CKZ Origins:** Add `Remove unused permissions` patch ([529953d](https://github.com/Adebiisi/morphe-patches/commit/529953d88f5b9edc2ac6a963e6aec501d70a9f91))
-* **CKZ Origins:** Drop the Play expansion downloader ([ca0a4dd](https://github.com/Adebiisi/morphe-patches/commit/ca0a4dda368100f2a85daa4d6368cc0755d1e130))
+* **CK Zombies:** Add `Disable explosion shake` patch ([abcb8ef](https://github.com/Adebiisi/morphe-patches/commit/abcb8ef72b9ef4f0f436484348bcc5ba150c2a4f))
+* **CK Zombies:** Add `Unlimited ammo` patch ([04740d4](https://github.com/Adebiisi/morphe-patches/commit/04740d42861dfa533c0d04fa5a121d507f3b577e))
+* **CKZ Origins - Unlimited ammo:** Show the HUD RELOAD alert and 0 ammo during reload ([9fcd5bf](https://github.com/Adebiisi/morphe-patches/commit/9fcd5bf7f9ed324c152d344e608a927ec1d2f050))
 
-## 1.0.0 (2026-12-13)
+## [1.1.0](https://github.com/Adebiisi/morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-29)
 
 ### ✨ New Features
 
-* Add patches ([7c1da26](https://github.com/Adebiisi/morphe-patches/commit/7c1da264c59e2831c5a4c86c7c334424c8bd613f))
+* **CK Zombies - Stop requests to dead servers:** Empty leftover ad SDK class bodies ([b6e498b](https://github.com/Adebiisi/morphe-patches/commit/b6e498b3a96835c95c637ebdeca0afa89d7a4720))
+* **CK Zombies:** Add `Disable friendly fire` patch ([1a27aea](https://github.com/Adebiisi/morphe-patches/commit/1a27aeac7cf345be0dc7c30062840cdd1bddcdeb))
+* **CKZ Origins - Disable telemetry:** Empty leftover SDK class bodies ([7cf0add](https://github.com/Adebiisi/morphe-patches/commit/7cf0add01b841eac4b1e56d4ec704565c0cc4c37))
+* **CKZ Origins - Unlimited ammo & Unlimited currency:** Disable the shop ammo refill popup ([d3ac0e1](https://github.com/Adebiisi/morphe-patches/commit/d3ac0e1291b743b516f4d51e9afee7dabe28aa65))
+* **CKZ Origins:** Add `Remove unused permissions` patch ([79ca674](https://github.com/Adebiisi/morphe-patches/commit/79ca674706afe7b1188806aed17fcbf5fe429c94))
+* **CKZ Origins:** Drop the Play expansion downloader ([a49f2a0](https://github.com/Adebiisi/morphe-patches/commit/a49f2a084b629d3848c3547afa81a3d7d713a803))
+
+## [1.1.0-dev.1](https://github.com/Adebiisi/morphe-patches/compare/v1.0.0...v1.1.0-dev.1) (2026-12-29)
+
+### ✨ New Features
+
+* **CK Zombies - Stop requests to dead servers:** Empty leftover ad SDK class bodies ([b6e498b](https://github.com/Adebiisi/morphe-patches/commit/b6e498b3a96835c95c637ebdeca0afa89d7a4720))
+* **CK Zombies:** Add `Disable friendly fire` patch ([1a27aea](https://github.com/Adebiisi/morphe-patches/commit/1a27aeac7cf345be0dc7c30062840cdd1bddcdeb))
+* **CKZ Origins - Disable telemetry:** Empty leftover SDK class bodies ([7cf0add](https://github.com/Adebiisi/morphe-patches/commit/7cf0add01b841eac4b1e56d4ec704565c0cc4c37))
+* **CKZ Origins - Unlimited ammo & Unlimited currency:** Disable the shop ammo refill popup ([d3ac0e1](https://github.com/Adebiisi/morphe-patches/commit/d3ac0e1291b743b516f4d51e9afee7dabe28aa65))
+* **CKZ Origins:** Add `Remove unused permissions` patch ([79ca674](https://github.com/Adebiisi/morphe-patches/commit/79ca674706afe7b1188806aed17fcbf5fe429c94))
+* **CKZ Origins:** Drop the Play expansion downloader ([a49f2a0](https://github.com/Adebiisi/morphe-patches/commit/a49f2a084b629d3848c3547afa81a3d7d713a803))
+
+## 1.0.0 (2026-12-29)
+
+### ✨ New Features
+
+* Add patches ([11285a3](https://github.com/Adebiisi/morphe-patches/commit/11285a37ece139a0e1b52c31ca820cdf7643ecab))

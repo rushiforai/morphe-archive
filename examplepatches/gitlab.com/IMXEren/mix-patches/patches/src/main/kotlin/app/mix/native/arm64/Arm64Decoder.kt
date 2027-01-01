@@ -35,6 +35,8 @@ object Arm64Decoder {
             isBr(word) -> "br"
             isBlr(word) -> "blr"
             isRet(word) -> "ret"
+            (word and 0xff000010.toInt()) == 0x54000000 -> "b.${arrayOf("eq", "ne", "cs", "cc", "mi", "pl", "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le").getOrElse(word and 15) { "unknown" }}"
+            (word and 0x7fe0fc1f) == 0x6b00001f -> "cmp"
             isMovz(word) -> "movz"
             isMovk(word) -> "movk"
             isMovn(word) -> "movn"
@@ -42,6 +44,7 @@ object Arm64Decoder {
             isLdp(word) -> "ldp"
             isStr(word) -> "str"
             isLdr(word) -> "ldr"
+            (word and 0x3b200c00) == 0x38000000 -> if (word and 0x00400000 != 0) "ldur" else "stur"
             isSub(word) -> "sub"
             isAdd(word) -> "add"
             isCbz(word) -> "cbz"
@@ -71,6 +74,8 @@ object Arm64Decoder {
             "b", "bl" -> address + signExtend26(word and 0x3FFFFFF) * 4
             "cbz", "cbnz" -> address + signExtend19((word ushr 5) and 0x7FFFF) * 4
             "tbz", "tbnz" -> address + signExtend14((word ushr 5) and 0x3FFF) * 4
+            "b.eq", "b.ne", "b.cs", "b.cc", "b.mi", "b.pl", "b.vs", "b.vc", "b.hi", "b.ls", "b.ge", "b.lt", "b.gt", "b.le" ->
+                address + signExtend19((word ushr 5) and 0x7ffff) * 4
             else -> null
         }
 
@@ -84,9 +89,12 @@ object Arm64Decoder {
 
             "svc" -> ((word ushr 5) and 0xFFFF).toLong() to 0
             "add", "sub" -> {
-                val imm12 = (word ushr 10) and 0xFFF
-                val shiftAmount = (word ushr 22) and 0x1
-                (imm12.toLong() shl (shiftAmount * 12)) to (shiftAmount * 12)
+                if (mnemonic == "add" && (word and 0x1f200000) == 0x0b000000) 0L to 0
+                else {
+                    val imm12 = (word ushr 10) and 0xFFF
+                    val shiftAmount = (word ushr 22) and 0x1
+                    (imm12.toLong() shl (shiftAmount * 12)) to (shiftAmount * 12)
+                }
             }
 
             else -> 0L to 0
@@ -101,9 +109,12 @@ object Arm64Decoder {
         // Immediate offset for load/store and add/sub
         val immediateOffset: Long? = when (mnemonic) {
             "add", "sub" -> {
-                val imm12 = (word ushr 10) and 0xFFF
-                val shiftAmount = (word ushr 22) and 0x1
-                (imm12.toLong() shl (shiftAmount * 12)).let { if (mnemonic == "sub") -it else it }
+                if (mnemonic == "add" && (word and 0x1f200000) == 0x0b000000) null
+                else {
+                    val imm12 = (word ushr 10) and 0xFFF
+                    val shiftAmount = (word ushr 22) and 0x1
+                    (imm12.toLong() shl (shiftAmount * 12)).let { if (mnemonic == "sub") -it else it }
+                }
             }
 
             "ldr", "str" -> {
@@ -148,6 +159,47 @@ object Arm64Decoder {
         return result
     }
 
+    fun asm(instruction: NativeInstruction): String {
+        val word = instruction.word
+        val name = instruction.mnemonic
+        fun reg(field: Int, wide: Boolean = word < 0) = "${if (wide) "x" else "w"}$field"
+        fun hex(value: Long) = if (value < 0) "#-0x${(-value).toString(16)}" else "#0x${value.toString(16)}"
+        val rd = word and 31
+        val rn = word ushr 5 and 31
+        val rm = word ushr 16 and 31
+        val wide = word < 0
+        return when {
+            name == "stp" && (word and 0x3e400000) == 0x28000000 -> {
+                val offset = ((word ushr 15 and 127).toLong() shl 57 shr 57) * (if (word ushr 31 != 0) 8 else 4)
+                val base = "stp ${reg(rd)}, ${reg(word ushr 10 and 31)}, [${reg(rn)}"
+                when (word ushr 23 and 3) {
+                    3 -> "$base, ${hex(offset)}]!"
+                    2 -> "$base, ${hex(offset)}]"
+                    else -> "$base], ${hex(offset)}"
+                }
+            }
+            name == "mov" -> "mov ${reg(rd)}, ${reg(rm)}"
+            (name == "add" || name == "sub") && (word and 0x1f000000) == 0x11000000 ->
+                "$name ${reg(rd)}, ${reg(rn)}, ${hex(instruction.immediate)}"
+            name == "add" && (word and 0x1f200000) == 0x0b000000 ->
+                "add ${reg(rd)}, ${reg(rn)}, ${reg(rm)}, ${arrayOf("lsl", "lsr", "asr").getOrElse(word ushr 22 and 3) { "unknown" }} #${word ushr 10 and 63}"
+            name == "cmp" -> "cmp ${reg(rn)}, ${reg(rm)}"
+            (name == "ldr" || name == "str") && (word and 0x3b000000) == 0x39000000 -> {
+                val scale = word ushr 30 and 3
+                "$name ${reg(rd, scale == 3)}, [${reg(rn)}, ${hex((word ushr 10 and 4095).toLong() shl scale)}]"
+            }
+            name == "ldur" || name == "stur" -> {
+                val offset = (word ushr 12 and 511).toLong().let { (it shl 55) shr 55 }
+                "$name ${reg(rd, (word ushr 30 and 3) == 3)}, [${reg(rn)}, ${hex(offset)}]"
+            }
+            name == "movn" || name == "movz" || name == "movk" -> "$name ${reg(rd)}, ${hex(instruction.immediate)}"
+            name == "bl" || name == "b" || name.startsWith("b.") -> "$name ${hex(instruction.branchTarget ?: return "unknown") .removePrefix("#") }"
+            name == "tbz" || name == "tbnz" -> "$name ${reg(rd)}, #${(word ushr 31 and 1) * 32 + (word ushr 19 and 31)}, ${hex(instruction.branchTarget ?: return "unknown").removePrefix("#") }"
+            name == "blr" || name == "ret" -> "$name ${reg(rn)}"
+            else -> name
+        }
+    }
+
     // --- AArch64 instruction class predicates ---
 
     // adr/adrp: 0b0_00_10000 immhi immlo rd  (op=0: adr, op=1: adrp)
@@ -178,10 +230,10 @@ object Arm64Decoder {
 
     // str/ldr (immediate + register + literal): loose
     private fun isStr(word: Int): Boolean =
-        (word and 0x3B000000) == 0x39000000 || (word and 0xFFC00000.toInt()) == 0xF9000000.toInt()
+        (word and 0x3B400000) == 0x39000000 || (word and 0xFFC00000.toInt()) == 0xF9000000.toInt()
 
     private fun isLdr(word: Int): Boolean =
-        (word and 0x3B000000) == 0x39400000 || (word and 0xFFC00000.toInt()) == 0xF9400000.toInt() ||
+        (word and 0x3B400000) == 0x39400000 || (word and 0xFFC00000.toInt()) == 0xF9400000.toInt() ||
                 (word and 0x3B000000) == 0x18000000 // literal ldr
 
     // add/sub (immediate): 0b_10_100_010_shift_imm12_rn_rd (sf bit 31, op bit 30)
@@ -189,7 +241,8 @@ object Arm64Decoder {
             (word and 0xFF800000.toInt()) == 0xD1000000.toInt()
 
     private fun isAdd(word: Int): Boolean = (word and 0xFF800000.toInt()) == 0x11000000 ||
-            (word and 0xFF800000.toInt()) == 0x91000000.toInt()
+            (word and 0xFF800000.toInt()) == 0x91000000.toInt() ||
+            (word and 0x7f200000) == 0x0b000000
 
     // Compare/test and branch. Bit 24 selects zero/non-zero; bit 31 is operand width.
     private fun isCbz(word: Int): Boolean = (word and 0x7F000000) == 0x34000000

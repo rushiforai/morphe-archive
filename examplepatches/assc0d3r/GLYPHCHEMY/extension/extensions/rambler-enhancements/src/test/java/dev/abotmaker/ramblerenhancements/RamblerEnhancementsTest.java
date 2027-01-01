@@ -304,9 +304,12 @@ public final class RamblerEnhancementsTest {
                 RamblerMuseStatsBridge.formatExportText(Arrays.asList("Morphe", "GboardWu")));
 
         byte[] encoded = RamblerMuseStatsBridge.encodeWordProto("Hex");
-        assertEquals(5, encoded.length);
+        // Field 1 (0x0A, len=3, "Hex") + Field 4 (0x22, len=10, "USER_ADDED")
+        assertEquals(17, encoded.length);
         assertEquals(0x0A, encoded[0]);
         assertEquals(3, encoded[1]);
+        assertEquals(0x22, encoded[5]);
+        assertEquals(10, encoded[6]);
 
         LinkedHashSet<String> contacts = RamblerContactsRuntime.selectNewNames(
                 Arrays.asList("Alice Smith", "alice smith", "bob@example.com", "+1-555-0100", "Dr. O'Connor"),

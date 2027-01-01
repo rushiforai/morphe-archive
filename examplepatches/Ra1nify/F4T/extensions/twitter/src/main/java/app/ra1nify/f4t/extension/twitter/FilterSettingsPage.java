@@ -17,14 +17,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Single-page filter settings (replaces the old preset/selection/editor trio):
- *  - Feed source (For You / Following), part of the filter state.
- *  - Tab 1 Tweet Format: positive per-component display toggles.
- *  - Tab 2 Blacklist: body-text block entries with enable/disable and
- *    optional per-entry regex.
- * Every change applies immediately via {@link Host#onFilterStateChanged()}.
- */
+/** Timeline filter settings: feed source, format toggles, and blacklist. */
 final class FilterSettingsPage implements HarpyPage {
 
     interface Host {

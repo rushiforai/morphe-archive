@@ -8,6 +8,9 @@ body:
       value: |
         # Nich87 Patches feature request
 
+        - Requests to bypass billing or restrictions or gain unauthorized or unofficial access to third-party services or APIs are **closed immediately**. For abuse, malicious intent or repeated violations, we lock the conversation and block the user.
+        - **All issues and pull requests require complete, detailed descriptions.**
+
         Before creating a new feature request, please keep the following in mind:
 
         - **Do not submit a duplicate feature request**: Search for existing feature requests [here](https://github.com/Nich87/nich87-patches/issues?q=is%3Aissue+label%3Aenhancement).
@@ -16,8 +19,11 @@ body:
     attributes:
       label: Feature description
       description: |
-        - Describe your feature in detail
-        - Add images, videos, links, examples, references, etc. if possible
+        - Include the app package name and exact original version.
+        - Describe the current workflow step by step and explain how the feature would change it.
+        - Include relevant screenshots and logs. Remove secrets and personal information first.
+    validations:
+      required: true
   - type: textarea
     attributes:
       label: Motivation

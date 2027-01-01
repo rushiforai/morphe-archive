@@ -2,8 +2,8 @@ package app.southstar21.extension.instagram.ui;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 
+import app.morphe.extension.instagram.utils.InstaUtils;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.shared.settings.RestartSplash;
 
@@ -37,10 +37,9 @@ public final class Restart {
      * newer Android versions block.
      */
     public static void restartApp(Context context) {
-        Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
-        if (launch == null) return;
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        context.startActivity(launch);
-        Runtime.getRuntime().exit(0);
+        if (context == null) return;
+        // Delegate to InstaUtils.restartApp, which uses Process.killProcess(myPid()) and honors
+        // custom app icons; Runtime.exit(0) triggers Instagram's libbreakpad exit hook and ANRs in wait4().
+        InstaUtils.restartApp(context);
     }
 }

@@ -213,12 +213,15 @@ public final class GmailExtensionTest {
     }
 
     @Test
-    public void microgPackageCheckScopesStrictlyToMicrogRe() {
-        // Security regression (MEDIUM-2): only app.revanced.android.gms passes isMicrogPackage
+    public void microgPackageCheckScopesStrictlyToMorpheMicrog() {
+        // Security regression (MEDIUM-2): only app.morphe.android.gms passes isMicrogPackage
         assertFalse(GmailSafe.isMicrogPackage(null));
         android.content.pm.PackageInfo microg = new android.content.pm.PackageInfo();
-        microg.packageName = "app.revanced.android.gms";
+        microg.packageName = "app.morphe.android.gms";
         assertTrue(GmailSafe.isMicrogPackage(microg));
+        android.content.pm.PackageInfo legacy = new android.content.pm.PackageInfo();
+        legacy.packageName = "app.revanced.android.gms";
+        assertFalse(GmailSafe.isMicrogPackage(legacy));
         android.content.pm.PackageInfo attacker = new android.content.pm.PackageInfo();
         attacker.packageName = "com.evil.spoof";
         assertFalse(GmailSafe.isMicrogPackage(attacker));

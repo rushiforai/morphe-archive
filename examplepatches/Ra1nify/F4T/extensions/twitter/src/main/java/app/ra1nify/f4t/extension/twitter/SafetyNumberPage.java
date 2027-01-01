@@ -26,12 +26,7 @@ import java.util.List;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * 1:1 Harpy port of X 12.53.0 {@code com.x.dms.components.safetynumber}:
- * displays the 12x5-digit safety number grid (exact {@code cg.d} computation / host {@code v2.a}),
- * lets users verify a pasted code (space-stripped exact match), and persists/syncs the peer's
- * verified flag via host {@code v2.b}.
- */
+/** Safety number verification page. */
 final class SafetyNumberPage implements HarpyPage {
 
     interface Host {
@@ -129,49 +124,16 @@ final class SafetyNumberPage implements HarpyPage {
     }
 
     private View buildHeader() {
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), dp(6), dp(12), dp(6));
-
-        ImageView back = HarpyIcons.create(activity, HarpyIcons.Icon.BACK_CHEVRON,
-                dp(20), theme.accent);
-        back.setPadding(dp(10), dp(10), dp(10), dp(10));
-        back.setBackground(HarpyButtons.transparentRipple(activity, theme, 20));
-        HarpyA11y.button(back, HarpyI18n.t("common.back", "back"));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (host != null) host.onSafetyNumberBack();
-            }
-        });
-        header.addView(back, new LinearLayout.LayoutParams(dp(40), dp(40)));
-
-        LinearLayout titles = new LinearLayout(activity);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        TextView title = new TextView(activity);
-        title.setText(HarpyI18n.t("xchat.safety_title", "safety number"));
-        title.setTextSize(17 + theme.fontDelta);
-        title.setTypeface(Fonts.comfortaa(activity, true));
-        title.setTextColor(theme.text);
-        title.setSingleLine(true);
-        titles.addView(title);
-
-        String sub = !peerName.isEmpty() ? peerName
-                : (!peerHandle.isEmpty() ? "@" + peerHandle : peerUserId);
-        if (!sub.isEmpty()) {
-            TextView subTv = new TextView(activity);
-            subTv.setText(sub);
-            subTv.setTextSize(12);
-            subTv.setTypeface(Fonts.openSans(activity, false));
-            subTv.setTextColor(theme.subtext);
-            subTv.setSingleLine(true);
-            subTv.setEllipsize(TextUtils.TruncateAt.END);
-            titles.addView(subTv);
-        }
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tlp.leftMargin = dp(8);
-        header.addView(titles, tlp);
+        HarpyPageHeader.Parts parts = HarpyPageHeader.build(
+                activity, theme,
+                HarpyI18n.t("xchat.safety_title", "safety number"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (host != null) host.onSafetyNumberBack();
+                    }
+                });
 
         ImageView refresh = HarpyIcons.create(activity, HarpyIcons.Icon.REFRESH,
                 dp(19), theme.text);
@@ -184,8 +146,26 @@ final class SafetyNumberPage implements HarpyPage {
                 loadSafetyNumber();
             }
         });
-        header.addView(refresh, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        return header;
+        parts.endActions.addView(refresh, new LinearLayout.LayoutParams(dp(44), dp(44)));
+
+        String sub = !peerName.isEmpty() ? peerName
+                : (!peerHandle.isEmpty() ? "@" + peerHandle : peerUserId);
+        if (sub.isEmpty()) return parts.root;
+
+        LinearLayout wrap = new LinearLayout(activity);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(parts.root, new LinearLayout.LayoutParams(-1, -2));
+        TextView subTv = new TextView(activity);
+        subTv.setText(sub);
+        subTv.setTextSize(12);
+        subTv.setTypeface(Fonts.openSans(activity, false));
+        subTv.setTextColor(theme.subtext);
+        subTv.setGravity(Gravity.CENTER);
+        subTv.setSingleLine(true);
+        subTv.setEllipsize(TextUtils.TruncateAt.END);
+        subTv.setPadding(dp(24), 0, dp(24), dp(4));
+        wrap.addView(subTv, new LinearLayout.LayoutParams(-1, -2));
+        return wrap;
     }
 
     private View buildTabsBar() {

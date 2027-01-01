@@ -18,6 +18,27 @@ final class TempoKeyText {
         return key.isEmpty() ? tempo : tempo + " · " + key;
     }
 
+    private static final String[] NOTES =
+            {"C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"};
+    private static final java.util.regex.Pattern BPM = java.util.regex.Pattern.compile("^(\\d+) BPM");
+    private static final java.util.regex.Pattern KEY =
+            java.util.regex.Pattern.compile("([A-G])([♯♭]?) (major|minor)$");
+
+    /** Dòng chữ theo tốc độ đang nghe: BPM nhân theo tốc độ, tông dịch theo số nửa cung gần nhất. */
+    static String atSpeed(String text, float speed) {
+        if (text.isEmpty() || speed <= 0 || Math.abs(speed - 1f) < 0.001f) return text;
+        java.util.regex.Matcher bpm = BPM.matcher(text);
+        if (bpm.find()) {
+            text = Math.round(Integer.parseInt(bpm.group(1)) * speed) + " BPM" + text.substring(bpm.end());
+        }
+        int shift = (int) Math.round(12 * Math.log(speed) / Math.log(2));
+        java.util.regex.Matcher key = KEY.matcher(text);
+        if (Math.floorMod(shift, 12) == 0 || !key.find()) return text;
+        int note = "C D EF G A B".indexOf(key.group(1));
+        note += key.group(2).equals("♯") ? 1 : key.group(2).equals("♭") ? -1 : 0;
+        return text.substring(0, key.start()) + NOTES[Math.floorMod(note + shift, 12)] + " " + key.group(3);
+    }
+
     // Một số bài Apple không cho bpm; khi đó tính từ khoảng cách trung vị giữa các nhịp.
     private static int tempo(JSONObject analysis) {
         JSONObject bpm = analysis.optJSONObject("bpm");

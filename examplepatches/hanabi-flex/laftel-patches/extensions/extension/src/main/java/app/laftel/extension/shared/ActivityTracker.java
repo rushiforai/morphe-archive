@@ -8,7 +8,10 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.laftel.extension.clipboard.TitleClipboard;
+import app.laftel.extension.player.BookmarkFloat;
 import app.laftel.extension.player.SwipeControls;
+import app.laftel.extension.settings.StartupNotices;
 import app.laftel.extension.text.TextCopy;
 
 /**
@@ -42,10 +45,17 @@ public final class ActivityTracker {
                 TextCopy.onActivityResumed(activity);
                 // Likewise for the Brightness and volume gestures patch.
                 SwipeControls.onActivityResumed(activity);
+                // Likewise for Playback bookmarks. Last, so that it sees the input before those two.
+                BookmarkFloat.onActivityResumed(activity);
+                // Likewise for Title clipboard, which watches no input.
+                TitleClipboard.onActivityResumed(activity);
+                // Likewise for Patch settings: its popups at the app's start.
+                StartupNotices.onActivityResumed(activity);
             }
 
             @Override
             public void onActivityPaused(Activity activity) {
+                StartupNotices.onActivityPaused(activity);
             }
 
             @Override
@@ -66,6 +76,7 @@ public final class ActivityTracker {
 
             @Override
             public void onActivityDestroyed(Activity activity) {
+                StartupNotices.onActivityDestroyed(activity);
                 if (resumed.get() == activity) {
                     resumed = new WeakReference<>(null);
                 }

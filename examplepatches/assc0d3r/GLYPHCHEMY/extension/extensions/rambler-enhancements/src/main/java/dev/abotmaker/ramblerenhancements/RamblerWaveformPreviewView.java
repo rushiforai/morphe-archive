@@ -37,12 +37,19 @@ final class RamblerWaveformPreviewView extends View {
     private HexDotScopeSimulation.Stage previewStage = HexDotScopeSimulation.Stage.RECORDING;
     private long lastNanos = 0L;
     private float demoTime = 0.0f;
+    private float commitCycleTime = 0.0f;
+    private boolean commitTriggeredInCycle = false;
     private boolean animating = false;
+
+    private static final float COMMIT_PRE_PROCESSING_S = 0.60f;
+    private static final float COMMIT_CYCLE_TOTAL_S = 1.45f;
+
+    static volatile boolean disableAutoTickForTesting = false;
 
     private final Runnable frameTicker = new Runnable() {
         @Override
         public void run() {
-            if (!animating || !isAttachedToWindow()) {
+            if (disableAutoTickForTesting || !animating || !isAttachedToWindow()) {
                 return;
             }
             invalidate();
@@ -60,6 +67,14 @@ final class RamblerWaveformPreviewView extends View {
         setMinimumHeight(dp(56));
     }
 
+    HexDotScopeSimulation.Stage getPreviewStage() {
+        return previewStage;
+    }
+
+    RamblerWaveformSettings.SettingsSnapshot getSnapshot() {
+        return snapshot;
+    }
+
     void setPreviewState(
             RamblerWaveformSettings.SettingsSnapshot nextSnapshot,
             HexDotScopeSimulation.Stage stage) {
@@ -71,12 +86,25 @@ final class RamblerWaveformPreviewView extends View {
             dotScopeSimulation.setProcessingMode(nextSnapshot.getProcessingMode());
             dotScopeSimulation.setVoiceResponse(nextSnapshot.getVoiceResponse());
         }
+        HexDotScopeSimulation.Stage prevStage = this.previewStage;
         if (stage != null) {
             this.previewStage = stage;
         }
-        if (processingModeChanged && this.previewStage == HexDotScopeSimulation.Stage.PROCESSING) {
+        if (this.previewStage == HexDotScopeSimulation.Stage.DONE
+                && (prevStage != HexDotScopeSimulation.Stage.DONE || processingModeChanged)) {
             dotScopeSimulation.resetForNewSession(false);
             dotScopeSimulation.primeVisibleForHandoff();
+            dotScopeSimulation.clearCommitPulse();
+            commitCycleTime = 0.36f;
+            commitTriggeredInCycle = false;
+        } else if (processingModeChanged
+                && this.previewStage == HexDotScopeSimulation.Stage.PROCESSING) {
+            dotScopeSimulation.resetForNewSession(false);
+            dotScopeSimulation.primeVisibleForHandoff();
+        } else if (this.previewStage != HexDotScopeSimulation.Stage.DONE) {
+            dotScopeSimulation.clearCommitPulse();
+            commitCycleTime = 0.0f;
+            commitTriggeredInCycle = false;
         }
         invalidate();
     }
@@ -99,16 +127,39 @@ final class RamblerWaveformPreviewView extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        animating = true;
-        lastNanos = SystemClock.elapsedRealtimeNanos();
-        postOnAnimation(frameTicker);
+        startTickingIfAllowed();
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility == View.VISIBLE) {
+            startTickingIfAllowed();
+        } else {
+            stopTicking();
+        }
     }
 
     @Override
     protected void onDetachedFromWindow() {
+        stopTicking();
+        super.onDetachedFromWindow();
+    }
+
+    private void startTickingIfAllowed() {
+        if (disableAutoTickForTesting || !isAttachedToWindow() || getWindowVisibility() != View.VISIBLE) {
+            return;
+        }
+        if (!animating) {
+            animating = true;
+            lastNanos = SystemClock.elapsedRealtimeNanos();
+            postOnAnimation(frameTicker);
+        }
+    }
+
+    private void stopTicking() {
         animating = false;
         removeCallbacks(frameTicker);
-        super.onDetachedFromWindow();
     }
 
     @Override
@@ -168,10 +219,33 @@ final class RamblerWaveformPreviewView extends View {
             dotScopeSimulation.configureForBounds(w, h, density, snapshot.getDotSpacingDp());
             dotScopeSimulation.setProcessingMode(snapshot.getProcessingMode());
             dotScopeSimulation.setVoiceResponse(snapshot.getVoiceResponse());
-            float loudness = previewStage == HexDotScopeSimulation.Stage.RECORDING
-                    ? HexDotScopeSimulation.demoLoudness(demoTime)
-                    : -80.0f;
-            dotScopeSimulation.advance(dt, previewStage, true, loudness, false);
+            if (previewStage == HexDotScopeSimulation.Stage.DONE) {
+                commitCycleTime += dt;
+                if (commitCycleTime < COMMIT_PRE_PROCESSING_S) {
+                    dotScopeSimulation.advance(
+                            dt, HexDotScopeSimulation.Stage.PROCESSING, true, -80.0f, false);
+                } else if (commitCycleTime < COMMIT_CYCLE_TOTAL_S) {
+                    if (!commitTriggeredInCycle) {
+                        commitTriggeredInCycle = true;
+                        dotScopeSimulation.triggerCommitPulse();
+                    }
+                    dotScopeSimulation.advance(
+                            dt, HexDotScopeSimulation.Stage.DONE, true, -80.0f, false);
+                } else {
+                    commitCycleTime = 0.0f;
+                    commitTriggeredInCycle = false;
+                    dotScopeSimulation.clearCommitPulse();
+                    dotScopeSimulation.resetForNewSession(false);
+                    dotScopeSimulation.primeVisibleForHandoff();
+                    dotScopeSimulation.advance(
+                            dt, HexDotScopeSimulation.Stage.PROCESSING, true, -80.0f, false);
+                }
+            } else {
+                float loudness = previewStage == HexDotScopeSimulation.Stage.RECORDING
+                        ? HexDotScopeSimulation.demoLoudness(demoTime)
+                        : -80.0f;
+                dotScopeSimulation.advance(dt, previewStage, true, loudness, false);
+            }
 
             dotScopeRenderer.draw(
                     canvas,

@@ -6,16 +6,18 @@
 
 package app.morphe.extension.instagram.settings.preference.widgets;
 
+import app.morphe.extension.crimera.sharedPreference.SharedPref;
 import app.morphe.extension.instagram.constants.Constants;
 import app.morphe.extension.instagram.patches.navigation.NavigationBarPatch;
 import app.morphe.extension.instagram.patches.navigation.NavigationBarPatch.Tab;
+import app.morphe.extension.instagram.settings.Settings;
 import app.morphe.extension.instagram.utils.Pref;
 
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
 
-final class NavigationSettingsAccessPolicy {
+public final class NavigationSettingsAccessPolicy {
     enum ActionBar {
         MAIN_FEED,
         PROFILE,
@@ -27,12 +29,28 @@ final class NavigationSettingsAccessPolicy {
     }
 
     static boolean hasDirectAccess(Set<Tab> requestedVisible) {
-        return hasDirectAccess(requestedVisible, actionBarsWithSettings());
+        return hasDirectAccess(
+                requestedVisible,
+                actionBarsWithSettings(),
+                SharedPref.getBooleanPref(Settings.HIDE_SETTINGS_FROM_PROFILE)
+        );
+    }
+
+    public static boolean hasDirectAccessAfterHideFromProfileChange(
+            Set<Tab> requestedVisible,
+            boolean proposedHideFromProfile
+    ) {
+        return hasDirectAccess(
+                requestedVisible,
+                actionBarsWithSettings(),
+                proposedHideFromProfile
+        );
     }
 
     private static boolean hasDirectAccess(
             Set<Tab> requestedVisible,
-            Set<ActionBar> actionBarsWithSettings
+            Set<ActionBar> actionBarsWithSettings,
+            boolean hideFromProfile
     ) {
         if (requestedVisible == null || actionBarsWithSettings == null) return false;
 
@@ -40,12 +58,13 @@ final class NavigationSettingsAccessPolicy {
                 ? Collections.singleton(Tab.HOME)
                 : requestedVisible;
         boolean anyActionBarHasSettings = !actionBarsWithSettings.isEmpty();
+        boolean profileHasEntry = !hideFromProfile
+                && (actionBarsWithSettings.contains(ActionBar.PROFILE)
+                || !anyActionBarHasSettings);
 
         return (visible.contains(Tab.HOME)
                 && actionBarsWithSettings.contains(ActionBar.MAIN_FEED))
-                || (visible.contains(Tab.PROFILE)
-                && (actionBarsWithSettings.contains(ActionBar.PROFILE)
-                || !anyActionBarHasSettings))
+                || (visible.contains(Tab.PROFILE) && profileHasEntry)
                 || (visible.contains(Tab.MESSAGES)
                 && (actionBarsWithSettings.contains(ActionBar.INBOX)
                 || actionBarsWithSettings.contains(ActionBar.CHAT)));
@@ -62,7 +81,11 @@ final class NavigationSettingsAccessPolicy {
         if (proposedHasSettings) actionBarsWithSettings.add(changed);
         else actionBarsWithSettings.remove(changed);
 
-        return hasDirectAccess(requestedVisible, actionBarsWithSettings);
+        return hasDirectAccess(
+                requestedVisible,
+                actionBarsWithSettings,
+                SharedPref.getBooleanPref(Settings.HIDE_SETTINGS_FROM_PROFILE)
+        );
     }
 
     private static EnumSet<ActionBar> actionBarsWithSettings() {

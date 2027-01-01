@@ -1,11 +1,11 @@
-# Muse 21 (21.0.0.28.138, versionCode 1062601821) long-press.
+# Muse 21 (21.0.0.30.138, versionCode 1062601843) long-press.
 .class public final Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutLongPress;
-.super LX/7rn;
+.super LX/76F;
 .source ""
 .implements Lkotlin/jvm/functions/Function0;
 .annotation system Ldalvik/annotation/Signature;
     value = {
-        "LX/7rn;",
+        "LX/76F;",
         "Lkotlin/jvm/functions/Function0<",
         "Lkotlin/Unit;",
         ">;"
@@ -16,7 +16,7 @@
     .locals 1
     iput-object p1, p0, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutLongPress;->callback:Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;
     const/4 v0, 0x0
-    invoke-direct {p0, v0}, LX/7rn;-><init>(I)V
+    invoke-direct {p0, v0}, LX/76F;-><init>(I)V
     return-void
 .end method
 .method public bridge synthetic invoke()Ljava/lang/Object;

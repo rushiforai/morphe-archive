@@ -1897,7 +1897,7 @@ Dubs	Doppiaggi
 Dub priority	Priorità del doppiaggio
 Language codes in the order you want them, separated by commas, like en, original. original means the video's own audio. Used when a video starts playing.	Codici lingua nell'ordine che preferisci, separati da virgole, come en, original. original indica l'audio del video stesso. Si usa quando un video inizia.
 Force dub	Forza doppiaggio
-Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual.	Usa sempre il primo doppiaggio della tua lista presente nel video, anche con il doppiaggio disattivato. Un video senza nessuno di questi si riproduce come al solito.
+Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual. With a language first on your list, dramas come in that language, voice and subtitles, starting with the next ones to load.	Usa sempre il primo doppiaggio della tua lista presente nel video, anche con il doppiaggio disattivato. Un video senza nessuno di questi si riproduce come al solito. Con una lingua al primo posto della tua lista, i drama arrivano in quella lingua, con voce e sottotitoli, a partire dai prossimi caricati.
 Force original dub	Forza audio originale
 Always play the video's own audio, never an AI dub.	Riproduce sempre l'audio del video stesso, mai un doppiaggio IA.
 Original voices on dubbed copies	Voci originali sulle copie doppiate
@@ -1994,13 +1994,13 @@ PineDrama's size	Dimensione di PineDrama
 %1$s point	%1$s punto
 %1$s points	%1$s punti
 Caption height	Altezza dei sottotitoli
-Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.	Alza i sottotitoli parlati sopra la posizione di PineDrama con il telefono in verticale. Usa 0 per la posizione di PineDrama, o fino a %1$d.
+Moves spoken captions up from PineDrama's spot while the phone is upright, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.	Sposta i sottotitoli parlati in su dalla posizione di PineDrama con il telefono in verticale, o in giù con un numero negativo. Usa 0 per la posizione di PineDrama, oppure da -%1$d a %1$d.
 Caption height in landscape	Altezza dei sottotitoli in orizzontale
-Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.	Alza i sottotitoli parlati sopra la posizione di PineDrama con il telefono in orizzontale. Usa 0 per la posizione di PineDrama, o fino a %1$d.
+Moves spoken captions up from PineDrama's spot while the phone is sideways, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.	Sposta i sottotitoli parlati in su dalla posizione di PineDrama con il telefono in orizzontale, o in giù con un numero negativo. Usa 0 per la posizione di PineDrama, oppure da -%1$d a %1$d.
 Keep captions in Clear display	Mantieni i sottotitoli nella vista pulita
 Show the current spoken caption while the other controls are hidden.	Mostra il sottotitolo attualmente recitato mentre gli altri controlli sono nascosti.
 Caption height in Clear display	Altezza dei sottotitoli nella vista pulita
-Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	Alza il sottotitolo mantenuto nella vista pulita sopra la sua posizione abituale. Usa 0 per la posizione abituale, o fino a %1$d.
+Moves the kept caption up from its usual spot in Clear display, or down with a minus number. Use 0 for the usual spot, or -%1$d to %1$d.	Sposta il sottotitolo mantenuto nella vista pulita in su dalla sua posizione abituale, o in giù con un numero negativo. Usa 0 per la posizione abituale, oppure da -%1$d a %1$d.
 Caption boldness	Spessore dei sottotitoli
 Light	Sottile
 Normal	Normale
@@ -2009,6 +2009,17 @@ Semi-bold	Semigrassetto
 Bold	Grassetto
 Extra bold	Extra grassetto
 Caption background	Sfondo dei sottotitoli
+Caption color	Colore dei sottotitoli
+White	Bianco
+Yellow	Giallo
+Cyan	Ciano
+Green	Verde
+Pink	Rosa
+Orange	Arancione
+Caption outline	Contorno dei sottotitoli
+Draws a black edge around each letter. Use 0 for none, or 1 to %1$d for a thicker edge. Applies to the next caption.	Disegna un bordo nero attorno a ogni lettera. Usa 0 per nessuno, oppure da 1 a %1$d per un bordo più spesso. Si applica dal prossimo sottotitolo.
+%1$s step	%1$s livello
+%1$s steps	%1$s livelli
 Transparent	Trasparente
 Dark	Scuro
 Black	Nero

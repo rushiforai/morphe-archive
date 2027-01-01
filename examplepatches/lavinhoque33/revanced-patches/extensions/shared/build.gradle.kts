@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
@@ -112,6 +113,7 @@ dependencies {
     testImplementation("org.jetbrains:annotations:13.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
+    testImplementation("androidx.constraintlayout:constraintlayout:2.2.2")
     testImplementation("net.bytebuddy:byte-buddy:1.18.2")
     // UI regression tests execute the same Litho host checks as the extension.
     testImplementation(project(":extensions:shared:stub"))

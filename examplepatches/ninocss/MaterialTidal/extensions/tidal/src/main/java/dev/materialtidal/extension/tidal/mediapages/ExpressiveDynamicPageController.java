@@ -806,7 +806,7 @@ final class ExpressiveDynamicPageController {
                         fadeOverlay.setLayoutParams(lp);
                     }
                     fadeOverlay.setTranslationX(l);
-                    fadeOverlay.setTranslationY(t);
+                    fadeOverlay.setTranslationY(t + artView.getTranslationY());
                     fadeOverlay.setHeroCoverHeightPx(h);
                 }
             });
@@ -858,6 +858,10 @@ final class ExpressiveDynamicPageController {
             float collapse = ExpressiveMediaStyleKit.clamp01(scrollY / (float) range);
             if (artView != null && MaterialYouConfig.isPlaylistHeroCoverFadeEnabled()) {
                 artView.setTranslationY(scrollY * 0.35f);
+                if (fadeOverlay != null) {
+                    fadeOverlay.setTranslationY(
+                            artView.getTop() + artView.getTranslationY() - fadeOverlay.getTop());
+                }
             }
             if (fadeOverlay != null) {
                 fadeOverlay.setCollapseFraction(collapse);

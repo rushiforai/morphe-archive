@@ -13,6 +13,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
+import android.view.Menu;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -28,6 +29,24 @@ import java.net.URL;
  */
 @SuppressWarnings("unused")
 public class StationShortcutHelper {
+
+
+    private static final int ADD_SHORTCUT_ITEM_ID = 0x5348;
+
+    /**
+     * Adds the "Add to Home screen" entry to TuneIn's Now Playing overflow popup (43.0.1).
+     * The item handles its own click, so the app's click listener needs no hook.
+     */
+    public static void addMenuItem(Menu menu, Activity activity, String guideId, String title, String artworkUrl) {
+        if (menu == null || activity == null || guideId == null || guideId.isEmpty()) {
+            return;
+        }
+        menu.add(Menu.NONE, ADD_SHORTCUT_ITEM_ID, Menu.NONE, "Add to Home screen")
+                .setOnMenuItemClickListener(item -> {
+                    pinShortcut(activity, guideId, title, artworkUrl);
+                    return true;
+                });
+    }
 
     public static void pinShortcut(Activity activity, String guideId, String title, String artworkUrl) {
         if (activity == null || guideId == null || guideId.isEmpty()) {

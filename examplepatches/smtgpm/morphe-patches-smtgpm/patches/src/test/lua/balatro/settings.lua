@@ -330,6 +330,7 @@ end)
 
 -- These scenarios need either the catalog's game state or the actual injected Lua.
 local separate = {
+    undo = 'undo.lua',
     lock = 'catalog.lua', boss = 'catalog.lua', suits = 'catalog.lua', pocket_grove = 'catalog.lua',
     seed = 'apk.lua', planets = 'apk.lua', cash = 'apk.lua', hermit = 'apk.lua'
 }

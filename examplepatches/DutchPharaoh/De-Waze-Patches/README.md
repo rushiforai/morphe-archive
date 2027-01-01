@@ -26,11 +26,11 @@ A patched APK has a different signature, so it cannot update an official install
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v2.2.2](https://github.com/DutchPharaoh/DutchPharaoh-Patches/releases/tag/v2.2.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**16 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v2.4.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/releases/tag/v2.4.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Gearslip**](PATCHES.md#gearslip-appseb3thehackergearslip) | 12 | `0.5.4-alpha` | [`app.seb3thehacker.gearslip`](https://play.google.com/store/apps/details?id=app.seb3thehacker.gearslip) |
+| 1 | [**Gearslip**](PATCHES.md#gearslip-appseb3thehackergearslip) | 14 | `0.5.4-alpha` | [`app.seb3thehacker.gearslip`](https://play.google.com/store/apps/details?id=app.seb3thehacker.gearslip) |
 | 2 | [**Sofascore**](PATCHES.md#sofascore-comsofascoreresults) | 2 | `26.11.23` | [`com.sofascore.results`](https://play.google.com/store/apps/details?id=com.sofascore.results) |
 | 3 | [**Waze**](PATCHES.md#waze-comwaze) | 2 | `5.27.4.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
 <!-- PATCHES_END -->
@@ -53,6 +53,8 @@ For Gearslip `0.5.4-alpha`. Gearslip 0.5 does a few things on its own that neede
 | **Directions on the car's dashboard** | Shows the directions on the car's instrument cluster, as Android Auto does: claims the car's navigation focus while an app navigates, and sends the turns and distances in the newer messages (0x8006 / 0x8007) that cars on protocol 1.6+ read, such as Hyundai and Kia. |
 | **Waze pinch to zoom** | Pinch to zoom works in Waze, as in Android Auto. Gearslip sends both a scroll and a zoom for every pinch step, and every scroll ends Waze's pinch. For Waze only, Gearslip now sends just the zoom while you pinch. Other apps are unchanged. |
 | **Keep music player entries** | For apps that also add a car Settings screen, such as YT Music Morphe, Gearslip shows only that Settings screen in the drawer and drops the music player. This patch drops the Settings screen when the same app also has a music player, so the drawer shows the player. Based on JohninNL's patch of the same name from `nl-morphe-patches`, rewritten for Gearslip. |
+| **No autoplay from the car** | Some cars, such as the 2023 Hyundai Kona, press Play themselves shortly after connecting, even with the car's own resume option off. This ignores the car's Play key for the first 30 seconds of a connection, until you touch the screen. Play/pause on the steering wheel keeps working. |
+| **Fixed colors** (off by default) | Keeps Gearslip in a fixed blue palette, on the phone and the car screen, instead of the one Material You takes from the phone's wallpaper or style setting. |
 
 ## ⚽ Sofascore
 

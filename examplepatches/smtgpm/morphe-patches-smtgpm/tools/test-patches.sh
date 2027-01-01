@@ -18,4 +18,5 @@ python3 -m unittest discover -s tools/pokermon
 (cd tools/pokermon && "$LUA" tests.lua)
 (cd patches && "$LUA" src/test/lua/balatro/catalog.lua)
 (cd patches && "$LUA" src/test/lua/balatro/settings.lua)
+(cd patches && "$LUA" src/test/lua/balatro/undo.lua)
 ./gradlew :patches:testPatches "$@"

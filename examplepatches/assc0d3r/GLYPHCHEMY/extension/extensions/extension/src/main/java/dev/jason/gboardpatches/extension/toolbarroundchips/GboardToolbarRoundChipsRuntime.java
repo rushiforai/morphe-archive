@@ -22,6 +22,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntime;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -111,6 +112,11 @@ public final class GboardToolbarRoundChipsRuntime {
             applyMenuGridToSoftKeyView(softKeyView, menuEnabled);
         } catch (Throwable ignored) {
             // Decorative menu grid chip must never disrupt key binding or keyboard stability.
+        }
+        try {
+            GboardTextShortcutsRuntime.onSoftKeyBound(softKeyView);
+        } catch (Throwable ignored) {
+            // Text shortcuts must never disrupt key binding or keyboard stability.
         }
         try {
             GboardSmoothSuggestionsRuntime.afterSoftKeyBind(softKeyView);

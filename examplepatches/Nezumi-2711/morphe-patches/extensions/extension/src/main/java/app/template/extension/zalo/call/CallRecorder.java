@@ -446,7 +446,7 @@ public final class CallRecorder {
     }
 
     /** u8t.n: the peer's Zalo uid, or 0 when unknown. */
-    private static long callPeerUid() {
+    static long callPeerUid() {
         try {
             Object model = callModel();
             if (model == null) return 0;

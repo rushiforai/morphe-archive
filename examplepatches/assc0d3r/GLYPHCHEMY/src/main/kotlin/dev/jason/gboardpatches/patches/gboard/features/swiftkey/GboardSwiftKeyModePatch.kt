@@ -31,7 +31,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
  * carries an entry array. Both lookups fail closed, so a build where the shape moved aborts the
  * patch instead of installing a hook that cannot observe a key.</p>
  *
- * Ported from Rambler Bangla (MIT) `GboardShiftDeleteBytecodePatch`, whose targets were hardcoded
+ * Ported from Rambler (MIT) `GboardShiftDeleteBytecodePatch`, whose targets were hardcoded
  * to 18.5.4 (`phr.dG(Lohe;)V`). The runtime behind the hook is
  * `GboardShiftDeleteRuntime.remapInput`, which forwards every soft-key event to
  * `GboardSwiftKeyRuntime.onSoftKeyEvent`.
@@ -210,7 +210,7 @@ val gboardSwiftKeyModePatch = bytecodePatch(
         "Also trims the space before punctuation and counts typing stats on the device. Select the " +
         "At-Mention & Email Strip Suggestions patch with it: this one turns the strip's Shift " +
         "re-casing on, but the hooks that draw the strip come from that patch, which is not " +
-        "selected for you. Ported from Rambler Bangla (MIT).",
+        "selected for you. Ported from Rambler (MIT).",
     default = true,
 ) {
     compatibleWith(gboardCompatibility18_8Release())

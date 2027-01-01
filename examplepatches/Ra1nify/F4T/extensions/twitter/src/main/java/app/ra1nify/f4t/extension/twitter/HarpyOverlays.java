@@ -6,20 +6,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-/**
- * Centralized lifecycle helper for decorView overlays tagged with "f4t_*" and transient popups.
- * Ensures back-press dismissal and teardown cleanup across Activity/page transitions.
- */
+/** Overlay lifecycle helper for tagged decor-view overlays and popups. */
 final class HarpyOverlays {
 
     private static final String TAG_PREFIX = "f4t_";
     private static final String POST_DIALOG_TAG = "f4t_post_tweet_dialog";
     private static final String TOAST_TAG = "f4t_toast";
 
-    /**
-     * Root overlay container allowing HarpyDialog / HarpyBottomSheet / HarpyToast to participate
-     * cleanly in Back-key interception and page teardown.
-     */
+    /** Root overlay container for dialogs, sheets, and toasts. */
     static final class OverlayFrame extends FrameLayout {
         boolean cancelable = true;
         boolean isToast;
@@ -32,7 +26,7 @@ final class HarpyOverlays {
 
     private HarpyOverlays() { }
 
-    /** Dismisses the active popup menu or topmost f4t_* decor overlay, if any. */
+    /** Dismisses the top overlay or popup. */
     static boolean dismissTop(Activity activity) {
         if (HarpyMenu.dismissActive() || RetweetPopup.dismissActive()) {
             return true;
@@ -59,7 +53,7 @@ final class HarpyOverlays {
                 if (tag instanceof String && ((String) tag).startsWith(TAG_PREFIX)) {
                     if (TOAST_TAG.equals(tag)) continue;
                     if (POST_DIALOG_TAG.equals(tag)) {
-                        // Posting in progress: keep dialog on screen and swallow back press.
+                        // Blocks back while posting.
                         return true;
                     }
                     group.removeView(child);
@@ -100,7 +94,7 @@ final class HarpyOverlays {
         }
     }
 
-    /** Removes a specific tagged overlay if still attached to the activity decorView. */
+    /** Removes a tagged overlay from the decor view. */
     static void dismissByTag(Activity activity, String tag) {
         if (activity == null || tag == null || activity.getWindow() == null) return;
         try {

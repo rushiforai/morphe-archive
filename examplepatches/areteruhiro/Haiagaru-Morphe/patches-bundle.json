@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T10:16:38",
-  "description": "# Haiagaru v1.88.3 (2026-12-30)\n\n### 修正\n\n- X公式の画像・動画情報取得がHTTP 403などで失敗した際、FxTwitterから公開投稿IDに対応するメディア情報を取得するようにしました。\n- 複数画像・GIF・動画と、それぞれのサムネイルをChMateの標準表示に反映します。画像・動画はXの配信サーバーから取得します。\n- Haiagaru設定の「X（Twitter）の投稿表示」に「X画像・動画の代替取得（FxTwitter）」を追加しました（初期値オン）。\n- 191／242の実機でそれぞれ12項目に合格しました。226は追加修正の対象外です。\n\n- 画像・GIF・動画ビューアの操作設定にスクロールバーを追加し、画面のスクロール位置を確認できるようにしました。\n- 「画像・動画を見る」と重複していた「動画の再生先」「指定する動画アプリ」をビューアの操作設定に集約しました。\n- 実機の24設定項目に初期値を合わせました。動画と通常GIFの自動再生は初期オフ、X MP4 GIFの自動再生は初期オンです。動画の再生先はChMate標準です。\n- 初期設定・選択中のプリセットから変更された項目と、操作設定ボタンに＊を表示します。元に戻すと解除します。\n- 初期化・おすすめ・広告削除プリセット適用時に旧再生先設定が残る問題を修正しました。\n- 191／242の実機で各59項目の検証に合格し、全プリセット適用直後のビューア設定の＊が0件になることを確認しました。226は今後の追加修正の対象外です。\n- 共有NGフィードの最新の更新も含みます。\n\n## 寄付による開発支援\n\n開発の継続を支援していただける場合は、以下から寄付を受け付けています。\n\n- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)\n- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)\n- [Ko-fi（開発支援）](https://ko-fi.com/areteruhiro)",
-  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.88.3/patches-1.88.3.mpp",
+  "created_at": "2026-12-31T12:38:29",
+  "description": "# Haiagaru 1.89.1（2026-12-31）\n\n**対応版は ChMate 0.8.10.191 dev／0.8.10.242 dev です。226 dev は今後の追加・修正の対象外です。**\n\n## Material Youの修正\n\n- 吹き出し表示などで右寄せの「コピペ」「コピペ2」「連鎖あぼーん」やアンカーをタップしても反応しない問題を修正しました。\n- レスの表示位置に合わせてタップを判定し、文字のない余白で誤って開かないよう改善しました。\n- アンカーやレス番号をタップしたときの投稿一覧ポップアップを広げました。詳細表示設定の「投稿一覧のポップアップを広くする」をオンにすると、幅と最小の高さをさらに広げられます。\n- 「レスの詳細表示」に「1行の文字数」を追加しました。初期値は自動で、全角10〜100文字を目安に折り返し幅を調整できます。\n- 拡大した枠の背景を塗り、背後のレスが透ける問題を修正しました。\n\n[Material Youの使い方](https://github.com/areteruhiro/Haiagaru-Morphe/blob/1.89.1/docs/material-you-guide.md) ／ [自作テーマ仕様書](https://github.com/areteruhiro/Haiagaru-Morphe/blob/1.89.1/docs/material-you-theme-format.md)\n\n## 開発支援\n\n[Ko-fi（開発支援）](https://ko-fi.com/areteruhiro)",
+  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.89.1/patches-1.89.1.mpp",
   "signature_download_url": "",
-  "version": "1.88.3"
+  "version": "1.89.1"
 }

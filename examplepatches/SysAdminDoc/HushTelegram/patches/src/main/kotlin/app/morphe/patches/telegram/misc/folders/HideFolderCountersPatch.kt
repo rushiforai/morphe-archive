@@ -169,7 +169,7 @@ val hideFolderCountersPatch = bytecodePatch(
         val search = if (lock != null && noLock == null) resolveChatSearchLists() else null
         val noSearch = search?.takeIf { it.sites.isNotEmpty() }?.let {
             try {
-                writeChatSearchStubs()
+                writeChatSearchStubs(it)
                 null
             } catch (failed: Exception) {
                 "the search's stubs don't build (${failed.javaClass.simpleName}: ${failed.message})"
@@ -272,7 +272,7 @@ val hideFolderCountersPatch = bytecodePatch(
                     if (noSearch == null) {
                         search!!.apply()
                         for (gap in search.gaps) {
-                            patchLog.warning("Hide folder tab counters: ${gap.why}. Lock picked chats goes on, and ${gap.part} can still show a locked chat's messages.")
+                            patchLog.warning("Hide folder tab counters: ${gap.why}. Lock picked chats goes on, and ${gap.part} ${gap.after}.")
                         }
                     } else {
                         patchLog.warning("Hide folder tab counters: $noSearch. Lock picked chats goes on, and search can still show a locked chat's messages.")

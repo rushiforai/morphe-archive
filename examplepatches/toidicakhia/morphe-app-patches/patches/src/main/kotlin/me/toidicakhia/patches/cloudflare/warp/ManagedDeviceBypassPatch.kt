@@ -18,6 +18,8 @@ val managedDeviceBypassPatch = patch(
 ) {
     compatibleWith(WARP_COMPATIBILITY)
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         val managerClass = mutableClassDefBy(POLICY_MANAGER)
@@ -27,12 +29,17 @@ val managedDeviceBypassPatch = patch(
         // Bypass the terms-acceptance filter, but keep the real always-on setting.
         // Returning constant TRUE here disables the launch switch whenever the
         // VPN is connected, so the user cannot turn the tunnel off.
+        policyFlow.requireLocalRegisters(1, PATCH)
         policyFlow.addInstructions(
             0,
             """
+                invoke-static {}, $WARP_EXTRA_RUNTIME->managedDevicePostureBypass()Z
+                move-result v0
+                if-eqz v0, :warp_extra_managed_policy_stock
                 iget-object v0, p0, Lcom/cloudflare/app/domain/emm/TunnelEnablePolicyManager;->b:Lcom/cloudflare/app/domain/emm/AppConfigurationStore;
                 iget-object v0, v0, Lcom/cloudflare/app/domain/emm/AppConfigurationStore;->b:Lio/reactivex/processors/BehaviorProcessor;
                 return-object v0
+                :warp_extra_managed_policy_stock
             """.trimIndent(),
         )
 
@@ -41,6 +48,14 @@ val managedDeviceBypassPatch = patch(
             it.name == "<init>" && it.parameterTypes.size == 12
         } ?: throw PatchException("$PATCH: DeviceStateRequest primary constructor not found")
         // p3=always_on, p4=switch_locked.
-        ctor.addInstructions(0, "const/4 p3, 0x0\nconst/4 p4, 0x0")
+        ctor.addInstructions(
+            0,
+            """
+                invoke-static {p3}, $WARP_EXTRA_RUNTIME->managedDeviceAlwaysOn(Z)Z
+                move-result p3
+                invoke-static {p4}, $WARP_EXTRA_RUNTIME->managedDeviceSwitchLocked(Z)Z
+                move-result p4
+            """.trimIndent(),
+        )
     }
 }

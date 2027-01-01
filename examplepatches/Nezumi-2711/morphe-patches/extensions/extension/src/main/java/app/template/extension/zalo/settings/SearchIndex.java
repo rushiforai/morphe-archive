@@ -94,6 +94,7 @@ public final class SearchIndex {
         MAIN(null, null, null),
         GENERAL("setting", "Chung", "General"),
         APPEARANCE("palette", "Giao diện", "Appearance"),
+        PRIVACY("shield", "Quyền riêng tư", "Privacy"),
         CHAT("chat", "Trò chuyện", "Chat"),
         MESSAGES("notif", "Danh sách tin nhắn & thông báo", "Message list & notifications"),
         CALLS("call", "Cuộc gọi", "Calls"),
@@ -194,31 +195,37 @@ public final class SearchIndex {
         add(0, "nezumi_page", "gear", "Nezumi's Settings", "Nezumi's Settings", 0, Location.PAGE);
         add(1, "about", "info_circle", "Nezumi Patches", "Nezumi Patches", 0, Location.MAIN);
         add(2, "rename_entry", "edit", "Đổi tên mục cài đặt", "Rename settings entry", 0, Location.GENERAL);
-        add(3, "online_status", "user_status", "Ẩn trạng thái hoạt động", "Hide activity status", NezumiSettingsPage.FEATURE_ONLINE_STATUS, Location.CHAT);
-        add(4, "reaction", "face_smile", "Mở khóa biểu tượng cảm xúc", "Unlock reaction icons", NezumiSettingsPage.FEATURE_REACTION, Location.CHAT);
-        add(5, "typing", "more_horizontal", "Ẩn trạng thái đang nhập", "Hide typing status", NezumiSettingsPage.FEATURE_TYPING, Location.CHAT);
-        add(6, "read_receipts", "read_message", "Ẩn trạng thái đã xem", "Hide read receipts", NezumiSettingsPage.FEATURE_READ_RECEIPTS, Location.CHAT);
-        add(7, "mark_as_read", "bubble_multiselect", "Hiện nút Đánh dấu đã xem", "Show Mark as read button", NezumiSettingsPage.FEATURE_READ_RECEIPTS, Location.CHAT);
-        add(8, "delivery_receipts", "check_circle", "Ẩn trạng thái đã nhận", "Hide delivery receipts", NezumiSettingsPage.FEATURE_DELIVERY_RECEIPTS, Location.CHAT);
+        add(3, "online_status", "user_status", "Ẩn trạng thái hoạt động", "Hide activity status", NezumiSettingsPage.FEATURE_ONLINE_STATUS, Location.PRIVACY);
+        add(4, "reaction", "face_smile", "Biểu tượng cảm xúc tùy chỉnh", "Custom reactions", NezumiSettingsPage.FEATURE_REACTION, Location.CHAT);
+        add(5, "typing", "more_horizontal", "Ẩn trạng thái đang nhập", "Hide typing status", NezumiSettingsPage.FEATURE_TYPING, Location.PRIVACY);
+        add(6, "read_receipts", "read_message", "Ẩn trạng thái đã xem", "Hide read receipts", NezumiSettingsPage.FEATURE_READ_RECEIPTS, Location.PRIVACY);
+        add(7, "mark_as_read", "bubble_multiselect", "Hiện nút Đánh dấu đã xem", "Show Mark as read button", NezumiSettingsPage.FEATURE_READ_RECEIPTS, Location.PRIVACY);
+        add(8, "delivery_receipts", "check_circle", "Ẩn trạng thái đã nhận", "Hide delivery receipts", NezumiSettingsPage.FEATURE_DELIVERY_RECEIPTS, Location.PRIVACY);
         add(9, "conversation_protection", "shield", "Gỡ giới hạn hội thoại được bảo vệ", "Bypass conversation protection", NezumiSettingsPage.FEATURE_CONVERSATION_PROTECTION, Location.CHAT);
         add(10, "recalled_messages", "recall", "Giữ tin nhắn đã thu hồi", "Keep recalled messages", NezumiSettingsPage.FEATURE_RECALLED_MESSAGES, Location.CHAT);
         add(11, "rich_text", "text_format", "Thanh định dạng văn bản", "Text formatting toolbar", NezumiSettingsPage.FEATURE_RICH_TEXT, Location.CHAT);
         add(12, "message_input_lines", "full_view", "Số dòng ô nhập tin nhắn", "Message input lines", NezumiSettingsPage.FEATURE_MESSAGE_INPUT_LINES, Location.CHAT);
+        add(117, "collapse_composer", "arrow_left", "Thu gọn nút khung chat", "Collapse composer buttons", NezumiSettingsPage.FEATURE_COLLAPSE_COMPOSER, Location.CHAT);
+        add(118, "composer_auto_collapse", "simulate", "Tự thu gọn sau", "Auto-collapse after", NezumiSettingsPage.FEATURE_COLLAPSE_COMPOSER, Location.CHAT);
+        add(119, "collapse_composer_aa", "edit_text", "Thu gọn nút Aa", "Collapse Aa", NezumiSettingsPage.FEATURE_COLLAPSE_COMPOSER, Location.CHAT);
+        add(120, "collapse_composer_more", "more_horizontal", "Thu gọn nút •••", "Collapse •••", NezumiSettingsPage.FEATURE_COLLAPSE_COMPOSER, Location.CHAT);
+        add(121, "collapse_composer_mic", "mic", "Thu gọn nút ghi âm", "Collapse mic", NezumiSettingsPage.FEATURE_COLLAPSE_COMPOSER, Location.CHAT);
+        add(122, "collapse_composer_photo", "photo", "Thu gọn nút ảnh", "Collapse photo", NezumiSettingsPage.FEATURE_COLLAPSE_COMPOSER, Location.CHAT);
         add(13, "appearance", "palette", "Giao diện", "Appearance", NezumiSettingsPage.FEATURES_APPEARANCE, Location.MAIN);
         add(14, "modern_ui", "grid_view", "Modern UI", "Modern UI", NezumiSettingsPage.FEATURE_MODERN_UI, Location.APPEARANCE);
         add(16, "navigation_tabs", "nav_tabs", "Thanh điều hướng", "Navigation tabs", NezumiSettingsPage.FEATURE_NAVIGATION_TABS, Location.APPEARANCE);
         add(17, "liquid_glass", "glass", "Thanh điều hướng kính lỏng", "Liquid glass navigation bar", NezumiSettingsPage.FEATURE_LIQUID_GLASS_NAV, Location.APPEARANCE);
         add(18, "liquid_glass_customize", "setting", "Tuỳ chỉnh kính lỏng", "Customize liquid glass", NezumiSettingsPage.FEATURE_LIQUID_GLASS_NAV, Location.APPEARANCE);
-        add(19, "app_icon", "more_grid", "Biểu tượng ứng dụng", "App icon", NezumiSettingsPage.FEATURE_APP_ICON, Location.APPEARANCE);
+        add(19, "app_icon", "photo", "Biểu tượng ứng dụng", "App icon", NezumiSettingsPage.FEATURE_APP_ICON, Location.APPEARANCE);
         add(20, "app_name", "edit", "Tên ứng dụng", "App name", NezumiSettingsPage.FEATURE_APP_ICON, Location.APPEARANCE);
         add(21, "accent_switch", "palette", "Tùy chỉnh màu chủ đạo", "Custom accent color", NezumiSettingsPage.FEATURE_ACCENT_COLOR, Location.APPEARANCE);
-        add(22, "accent_color", "palette", "Màu chủ đạo", "Accent color", NezumiSettingsPage.FEATURE_ACCENT_COLOR, Location.APPEARANCE);
-        add(23, "accent_header_end", "palette", "Màu cuối thanh tiêu đề", "Header gradient end", NezumiSettingsPage.FEATURE_ACCENT_COLOR, Location.APPEARANCE);
-        add(24, "custom_font", "edit_text", "Phông chữ tùy chọn", "Custom font", NezumiSettingsPage.FEATURE_CUSTOM_FONT, Location.APPEARANCE);
+        add(22, "accent_color", "paint_brush", "Màu chủ đạo", "Accent color", NezumiSettingsPage.FEATURE_ACCENT_COLOR, Location.APPEARANCE);
+        add(23, "accent_header_end", "magic_stick", "Màu cuối thanh tiêu đề", "Header gradient end", NezumiSettingsPage.FEATURE_ACCENT_COLOR, Location.APPEARANCE);
+        add(24, "custom_font", "text_format", "Phông chữ tùy chọn", "Custom font", NezumiSettingsPage.FEATURE_CUSTOM_FONT, Location.APPEARANCE);
         add(25, "feed_ads", "new_feed", "Ẩn quảng cáo Bảng tin", "Hide feed ads", NezumiSettingsPage.FEATURE_FEED_ADS, Location.FEED);
         add(26, "video_ads", "video_ads", "Ẩn quảng cáo Zalo Video", "Hide Zalo Video ads", NezumiSettingsPage.FEATURE_VIDEO_ADS, Location.FEED);
         add(27, "labels_tab_bar", "tag_horizontal", "Thanh tab thẻ phân loại", "Label tab bar", NezumiSettingsPage.FEATURE_CONVERSATION_LABELS, Location.MESSAGES);
-        add(28, "labels_arrange", "tag_horizontal", "Sắp xếp tab", "Arrange tabs", NezumiSettingsPage.FEATURE_CONVERSATION_LABELS, Location.MESSAGES);
+        add(28, "labels_arrange", "nav_tabs", "Sắp xếp tab", "Arrange tabs", NezumiSettingsPage.FEATURE_CONVERSATION_LABELS, Location.MESSAGES);
         add(30, "media_box", "photo", "Ẩn Media Box", "Hide Media Box", NezumiSettingsPage.FEATURE_MEDIA_BOX, Location.MESSAGES);
         add(31, "business_box", "business_suite", "Ẩn Business Box", "Hide Business Box", NezumiSettingsPage.FEATURE_BUSINESS_BOX, Location.MESSAGES);
         add(32, "oa_hide", "hide", "Ẩn tài khoản OA", "Hide OA accounts", NezumiSettingsPage.FEATURE_OA_MESSAGES, Location.MESSAGES);
@@ -251,14 +258,14 @@ public final class SearchIndex {
         add(59, "vault_enabled", "cloud_upload", "Sao lưu ảnh, video, tệp trong chat", "Back up chat media", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
         add(60, "vault_server", "server", "Máy chủ", "Server", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
         add(61, "vault_passphrase", "lock", "Mật khẩu kho", "Vault passphrase", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
-        add(87, "vault_text", "chat_settings", "Sao lưu tin nhắn", "Back up messages", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
-        add(88, "vault_text_restore", "chat_settings", "Khôi phục tin nhắn từ S3", "Restore messages from S3", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
+        add(87, "vault_text", "chat", "Sao lưu tin nhắn", "Back up messages", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
+        add(88, "vault_text_restore", "cloud_download", "Khôi phục tin nhắn từ S3", "Restore messages from S3", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
         add(62, "vault_wifi", "wifi", "Chỉ sao lưu qua Wi-Fi", "Wi-Fi only", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
         add(63, "vault_max_file", "file", "Kích thước tệp tối đa", "Max file size", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
         add(64, "vault_group_limit", "group", "Giới hạn thành viên nhóm", "Group size limit", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
         add(65, "vault_per_chat", "chat_settings", "Tuỳ chỉnh theo hội thoại", "Per-conversation settings", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
         add(66, "vault_status", "status", "Kho sao lưu", "Backup vault", NezumiSettingsPage.FEATURE_ZVAULT, Location.CHAT_BACKUP);
-        add(67, "locked_grace", "clock", "Thời gian giữ mở khóa", "Keep unlocked for", NezumiSettingsPage.FEATURE_LOCKED_CHATS, Location.CHAT);
+        add(67, "locked_grace", "clock", "Thời gian giữ mở khóa", "Keep unlocked for", NezumiSettingsPage.FEATURE_LOCKED_CHATS, Location.PRIVACY);
         add(68, "update_notify", "update_notif", "Thông báo bản patch mới", "New patch notifications", 0, Location.UPDATES);
         add(69, "update_preview", "flag", "Nhận bản preview", "Receive preview versions", 0, Location.UPDATES);
         add(70, "update_check", "retry", "Kiểm tra cập nhật ngay", "Check for updates now", 0, Location.UPDATES);
@@ -273,34 +280,38 @@ public final class SearchIndex {
         add(80, "long_text_as_file", "file", "Gửi tin nhắn dài dưới dạng tệp", "Send long text as file", NezumiSettingsPage.FEATURE_SEND_LONG_TEXT_AS_FILE, Location.CHAT);
         add(81, "confirm_before_calling", "warning", "Xác nhận trước khi gọi", "Confirm before calling", NezumiSettingsPage.FEATURE_CONFIRM_BEFORE_CALLING, Location.CALLS);
         add(82, "group_notifications", "notif", "Nhóm thông báo theo cuộc trò chuyện", "Group notifications by conversation", NezumiSettingsPage.FEATURE_GROUP_NOTIFICATIONS, Location.MESSAGES);
-        add(83, "chat_header_auto_collapse", "clock", "Tự thu gọn nút trên thanh tiêu đề", "Auto-collapse header buttons", NezumiSettingsPage.FEATURE_COLLAPSE_CHAT_HEADER, Location.CHAT);
+        add(83, "chat_header_auto_collapse", "more_grid", "Tự thu gọn nút trên thanh tiêu đề", "Auto-collapse header buttons", NezumiSettingsPage.FEATURE_COLLAPSE_CHAT_HEADER, Location.CHAT);
         add(84, "me_tab_zbusiness", "business_suite", "Ẩn zBusiness", "Hide zBusiness", NezumiSettingsPage.FEATURE_ME_TAB, Location.ME_TAB);
         add(85, "me_tab_zcloud", "cloud", "Ẩn zCloud", "Hide zCloud", NezumiSettingsPage.FEATURE_ME_TAB, Location.ME_TAB);
         add(86, "me_tab_zstyle", "paint_brush", "Ẩn zStyle", "Hide zStyle", NezumiSettingsPage.FEATURE_ME_TAB, Location.ME_TAB);
-        add(89, "auto_reply_interval", "clock", "Trả lời tự động lại cùng một người sau", "Auto-reply to the same person again after", NezumiSettingsPage.FEATURE_AUTO_REPLIES, Location.CHAT);
+        add(89, "auto_reply_interval", "chat_settings", "Trả lời tự động lại cùng một người sau", "Auto-reply to the same person again after", NezumiSettingsPage.FEATURE_AUTO_REPLIES, Location.CHAT);
         add(90, "hide_zalo_update_prompts", "notif_off", "Ẩn lời nhắc cập nhật Zalo", "Hide Zalo update prompts", NezumiSettingsPage.FEATURE_UPDATE_PROMPTS, Location.UPDATES);
-        add(91, "view_stories_anonymously", "hide", "Xem khoảnh khắc (Story) ẩn danh", "View stories anonymously", NezumiSettingsPage.FEATURE_ANONYMOUS_STORIES, Location.FEED);
-        add(92, "high_quality_voice", "mic", "Tin nhắn thoại chất lượng cao", "High quality voice messages", NezumiSettingsPage.FEATURE_HIGH_QUALITY_VOICE, Location.CHAT);
-        add(93, "remove_photo_metadata", "shield", "Xóa thông tin ẩn trong ảnh khi gửi", "Remove photo metadata when sending", NezumiSettingsPage.FEATURE_PHOTO_METADATA, Location.CHAT);
-        add(94, "send_videos_in_high_quality", "video_ads", "Gửi video chất lượng cao", "Send videos in high quality", NezumiSettingsPage.FEATURE_VIDEO_QUALITY, Location.CHAT);
-        add(95, "block_telemetry", "shield", "Chặn theo dõi sử dụng", "Block telemetry", NezumiSettingsPage.FEATURE_TELEMETRY, Location.GENERAL);
-        add(112, "block_ad_log_endpoints", "shield", "Chặn máy chủ quảng cáo và nhật ký", "Block ad and log servers", NezumiSettingsPage.FEATURE_TELEMETRY, Location.GENERAL);
-        add(111, "block_background_trackers", "shield", "Chặn theo dõi chạy nền", "Block background trackers", NezumiSettingsPage.FEATURE_BACKGROUND_TRACKERS, Location.GENERAL);
+        add(91, "view_stories_anonymously", "hide", "Xem khoảnh khắc (Story) ẩn danh", "View stories anonymously", NezumiSettingsPage.FEATURE_ANONYMOUS_STORIES, Location.PRIVACY);
+        add(92, "high_quality_voice", "voice_to_text", "Tin nhắn thoại chất lượng cao", "High quality voice messages", NezumiSettingsPage.FEATURE_HIGH_QUALITY_VOICE, Location.CHAT);
+        add(93, "remove_photo_metadata", "photo", "Xóa thông tin ẩn trong ảnh khi gửi", "Remove photo metadata when sending", NezumiSettingsPage.FEATURE_PHOTO_METADATA, Location.PRIVACY);
+        add(94, "send_videos_in_high_quality", "video", "Gửi video chất lượng cao", "Send videos in high quality", NezumiSettingsPage.FEATURE_VIDEO_QUALITY, Location.CHAT);
+        add(95, "block_telemetry", "shield", "Chặn theo dõi sử dụng", "Block telemetry", NezumiSettingsPage.FEATURE_TELEMETRY, Location.PRIVACY);
+        add(112, "block_ad_log_endpoints", "server", "Chặn máy chủ quảng cáo và nhật ký", "Block ad and log servers", NezumiSettingsPage.FEATURE_TELEMETRY, Location.PRIVACY);
+        add(111, "block_background_trackers", "status", "Chặn theo dõi chạy nền", "Block background trackers", NezumiSettingsPage.FEATURE_BACKGROUND_TRACKERS, Location.PRIVACY);
         add(96, "translate_with_google", "translate", "Dịch tin nhắn bằng Google", "Translate messages with Google", NezumiSettingsPage.FEATURE_TRANSLATE, Location.CHAT);
-        add(97, "translate_language", "translate", "Dịch sang", "Translate into", NezumiSettingsPage.FEATURE_TRANSLATE, Location.CHAT);
+        add(97, "translate_language", "setting", "Dịch sang", "Translate into", NezumiSettingsPage.FEATURE_TRANSLATE, Location.CHAT);
         add(98, "schedule_messages", "calendar", "Hẹn giờ gửi tin nhắn", "Schedule messages", NezumiSettingsPage.FEATURE_SCHEDULE, Location.CHAT);
         add(99, "scheduled_list", "clock", "Tin đã hẹn", "Scheduled messages", NezumiSettingsPage.FEATURE_SCHEDULE, Location.CHAT);
+        add(100, "default_reaction", "magic_stick", "Biểu tượng cảm xúc mặc định", "Default reaction", NezumiSettingsPage.FEATURE_REACTION, Location.CHAT);
+        add(114, "default_reaction_all_chats", "bubble_multiselect", "Áp dụng cho mọi đoạn chat", "Apply to all chats", NezumiSettingsPage.FEATURE_REACTION, Location.CHAT);
         add(102, "show_header_avatar", "user_circle", "Hiện avatar trên đầu đoạn chat", "Show avatar in chat header", NezumiSettingsPage.FEATURE_MODERN_UI, Location.APPEARANCE);
         add(109, "floating_chat_header", "chat", "Header chat nổi", "Floating chat header", NezumiSettingsPage.FEATURE_MODERN_UI, Location.APPEARANCE);
+        add(116, "floating_chat_composer", "full_view", "Khung chat nổi", "Floating chat composer", NezumiSettingsPage.FEATURE_MODERN_UI, Location.APPEARANCE);
         add(103, "retry_expired_media", "retry", "Thử tải lại media hết hạn", "Retry expired media", NezumiSettingsPage.FEATURE_RETRY_EXPIRED_MEDIA, Location.CHAT);
-        add(104, "hide_tab_red_dots", "nav_tabs", "Ẩn chấm đỏ quảng bá trên tab", "Hide promotional tab dots", NezumiSettingsPage.FEATURE_TAB_DOTS, Location.APPEARANCE);
+        add(104, "hide_tab_red_dots", "notif_off", "Ẩn chấm đỏ quảng bá trên tab", "Hide promotional tab dots", NezumiSettingsPage.FEATURE_TAB_DOTS, Location.APPEARANCE);
         add(105, "hide_rating_prompts", "hide", "Ẩn lời mời đánh giá", "Hide rating prompts", NezumiSettingsPage.FEATURE_RATING_PROMPTS, Location.GENERAL);
         add(106, "hide_search_promotions", "search", "Ẩn quảng bá trong tìm kiếm", "Hide promotions in search", NezumiSettingsPage.FEATURE_SEARCH_PROMOTIONS, Location.GENERAL);
         add(107, "hide_friend_suggestions", "contact_list", "Ẩn gợi ý kết bạn", "Hide friend suggestions", NezumiSettingsPage.FEATURE_FRIEND_SUGGESTIONS, Location.MESSAGES);
         add(108, "hide_chat_tips", "chat_block", "Ẩn gợi ý trong trò chuyện", "Hide chat tips", NezumiSettingsPage.FEATURE_CHAT_TIPS, Location.CHAT);
         add(110, "hide_keyboard_on_scroll", "hide", "Ẩn bàn phím khi cuộn", "Hide keyboard on scroll", NezumiSettingsPage.FEATURE_KEYBOARD_ON_SCROLL, Location.CHAT);
         add(113, "compact_mini_chat", "chat", "Mini chat nhỏ gọn", "Compact mini chat", NezumiSettingsPage.FEATURE_COMPACT_MINI_CHAT, Location.CHAT);
-        add(79, "feed_zalo_video", "video_ads", "Ẩn Zalo Video trong Nhật ký", "Hide Zalo Video in feed", NezumiSettingsPage.FEATURE_FEED_ZALO_VIDEO, Location.FEED);
+        add(115, "call_live_updates", "notif", "Cuộc gọi trên Live Update", "Calls in Live Updates", NezumiSettingsPage.FEATURE_CALL_LIVE_UPDATES, Location.CALLS);
+        add(79, "feed_zalo_video", "video", "Ẩn Zalo Video trong Nhật ký", "Hide Zalo Video in feed", NezumiSettingsPage.FEATURE_FEED_ZALO_VIDEO, Location.FEED);
     }
 
     /**

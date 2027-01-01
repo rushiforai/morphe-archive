@@ -6,10 +6,14 @@
 
 package app.morphe.extension.instagram.patches.download;
 
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import app.morphe.extension.crimera.PikoUtils;
@@ -90,7 +94,10 @@ final class DownloadSources {
 
     static void addVideoSources(DownloadRequest request, MediaData post, MediaData media, MediaInterface selected) {
         boolean allowDash = Pref.preferDashFormat();
-        boolean preferQuality = allowDash && post.getKnownPostType() != null;
+        boolean preferCompatible = Pref.compatibleVideoFormat();
+        boolean convertToH264 = preferCompatible && Pref.convertVideoToH264();
+        boolean preferQuality = allowDash && !preferCompatible && post.getKnownPostType() != null;
+        boolean ranked = preferQuality || preferCompatible;
         try {
             List<VideoVariant> videos = new ArrayList<>();
             if (selected instanceof VideoResolution) {
@@ -108,8 +115,51 @@ final class DownloadSources {
                 videos.addAll(media.getDashVideos());
             }
             List<VideoResolution> resolutions = VideoResolution.group(videos);
+            Map<DownloadRequest.Source, DashVideoData> convertibleSources = new HashMap<>();
+            if (preferCompatible) {
+                if (convertToH264 && !resolutions.isEmpty() && !hasCompatibleH264(resolutions.get(0))) {
+                    DashVideoData convertible = pickConvertibleCandidate(resolutions.get(0));
+                    if (convertible != null) {
+                        DownloadRequest.Source key = new DownloadRequest.Source(
+                                convertible.getUrl(), convertible.getAudioUrl());
+                        convertibleSources.put(key, convertible);
+                    }
+                }
+                // Always prefer resolutions with SDR H.264; when converting HD VP9/AV1, that convertible track goes first.
+                resolutions.sort((a, b) -> {
+                    boolean aCompat = hasCompatibleH264(a);
+                    boolean bCompat = hasCompatibleH264(b);
+                    if (aCompat != bCompat) return aCompat ? -1 : 1;
+                    return Integer.compare(b.shortSide(), a.shortSide());
+                });
+            }
+            if (!convertibleSources.isEmpty()) {
+                request.videoConverter = new DownloadRequest.VideoConverter() {
+                    @Override
+                    public boolean appliesTo(DownloadRequest.Source source) {
+                        return convertibleSources.containsKey(source);
+                    }
+
+                    @Override
+                    public File convert(DownloadRequest.Source source, File videoFile, List<File> cacheFiles)
+                            throws IOException {
+                        DashVideoData dash = convertibleSources.get(source);
+                        if (dash == null) return videoFile;
+                        File out = File.createTempFile("meloneko-h264-", ".mp4", videoFile.getParentFile());
+                        cacheFiles.add(out);
+                        if (!VideoConvert.convert(videoFile, out, dash.getBitrate(), dash.isHdr())) {
+                            throw new IOException("Could not convert " + dash.getVideoCodec() + " to H.264");
+                        }
+                        return out;
+                    }
+                };
+            }
             request.prepareQualitySources = () -> {
                 int rank = 0;
+                // Put the convertible HD VP9/AV1 rendition at rank 0 ahead of lower-resolution H.264 fallbacks.
+                for (Map.Entry<DownloadRequest.Source, DashVideoData> entry : convertibleSources.entrySet()) {
+                    request.addQualitySource(entry.getKey(), rank++);
+                }
                 for (VideoResolution resolution : resolutions) {
                     List<VideoVariant> candidates = resolution.getCandidates();
                     if (candidates.size() > 1) {
@@ -122,12 +172,12 @@ final class DownloadSources {
                             }
                         }
                     }
-                    for (List<VideoVariant> tier : resolution.qualityTiers(preferQuality)) {
+                    for (List<VideoVariant> tier : resolution.qualityTiers(preferQuality, preferCompatible)) {
                         for (VideoVariant candidate : tier) {
                             try {
                                 DownloadRequest.Source source = new DownloadRequest.Source(candidate.getUrl(),
                                         candidate.getAudioUrl(), !allowDash && candidate instanceof DashVideoData);
-                                if (preferQuality) request.addQualitySource(source, rank);
+                                if (ranked) request.addQualitySource(source, rank);
                                 else request.qualitySources.add(source);
                             } catch (Exception | LinkageError ignored) {
                                 // An unreadable rendition must not hide the other candidates.
@@ -144,5 +194,31 @@ final class DownloadSources {
         } catch (Exception | LinkageError e) {
             PikoUtils.logger(e);
         }
+    }
+
+    private static boolean hasCompatibleH264(VideoResolution resolution) {
+        for (VideoVariant candidate : resolution.getCandidates()) {
+            if (VideoResolution.compatibilityRank(candidate) <= 1) return true;
+        }
+        return false;
+    }
+
+    /** Prefers SDR over HDR, VP9 over AV1, and skips Opus audio so WhatsApp/CapCut accept the output. */
+    private static DashVideoData pickConvertibleCandidate(VideoResolution resolution) {
+        DashVideoData best = null;
+        int bestScore = Integer.MAX_VALUE;
+        for (VideoVariant candidate : resolution.getCandidates()) {
+            if (!(candidate instanceof DashVideoData)) continue;
+            DashVideoData dash = (DashVideoData) candidate;
+            if ("audio/opus".equals(dash.getAudioCodec())) continue;
+            if (!VideoConvert.canConvert(dash)) continue;
+            int score = (dash.isHdr() ? 10 : 0) + ("VP9".equals(dash.getVideoCodec()) ? 0 : 1);
+            if (best == null || score < bestScore
+                    || (score == bestScore && dash.getBitrate() > best.getBitrate())) {
+                best = dash;
+                bestScore = score;
+            }
+        }
+        return best;
     }
 }

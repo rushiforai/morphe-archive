@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Нужны: MORPHE_JAR (morphe-desktop-*-all.jar с GitHub), Android SDK, Android Studio (JDK и kotlinc).
 set -euo pipefail; cd "$(dirname "$0")"
-VERSION=0.2.2
+VERSION=$(sed -n 's/.*String VERSION = "\(.*\)";.*/\1/p' extension/src/xyz/russianmusicarchive/spotify/Update.java)
 STUDIO="${STUDIO:-C:/Program Files/Android/Android Studio}"; SDK="${ANDROID_HOME:-$(cygpath -m "$LOCALAPPDATA")/Android/Sdk}"
 J="$STUDIO/jbr/bin"; K="$STUDIO/plugins/Kotlin/kotlinc/lib"; AJ="$SDK/platforms/android-36/android.jar"; D8="$SDK/build-tools/37.0.0/lib/d8.jar"
 rm -rf build; mkdir -p build/ext build/jar/META-INF

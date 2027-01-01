@@ -193,7 +193,7 @@ public final class RamblerVoiceTranslateAndOfflineSelectorTest {
         assertFalse(RamblerEnhancementsSettings.hasExplicitVoiceTypingMode(ctx));
         RamblerOfflineVoiceSelectorRuntime.syncThreeWaySelectors(frag, true);
         assertFalse(RamblerEnhancementsSettings.hasExplicitVoiceTypingMode(ctx)); assertFalse(jetson.checked || offline.checked); assertTrue(trad.checked);
-        assertNull(jetson.t); assertNull(trad.t); assertTrue(offline.summary.toString().contains("On-device Hex"));
+        assertNull(jetson.t); assertNull(trad.t); assertTrue(offline.summary.toString().contains("Setup needed"));
         assertNotNull(offline.c); assertNotNull(offline.i); assertNotSame(origJ, jetson.i); assertNotSame(origT, trad.i);
 
         View.OnClickListener wiredOff = offline.i; RamblerOfflineVoiceSelectorRuntime.syncThreeWaySelectors(frag, true); assertSame(wiredOff, offline.i);

@@ -369,12 +369,16 @@ public final class SettingsDialog extends DialogFragment {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setAccessibilityHeading(true);
+        // Both lines start where the page does, at the right in a right-to-left language, even when
+        // they're English (device pass, 2026-12-31, Arabic).
+        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         texts.addView(title);
         TextView text = new TextView(context);
         text.setText(shortRiskText());
         text.setTextColor(palette.summary);
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         text.setLineSpacing(dp(2), 1);
+        text.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LinearLayout.LayoutParams textSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         textSpace.topMargin = dp(4);

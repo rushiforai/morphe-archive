@@ -44,6 +44,8 @@ scripts/fingerprint-candidates.ps1 -OldApk <declared version> -Method 'Lorg/tele
 
 It only compares what survives a rebuild: the strings a method loads, its literals, the framework and kept-class calls it makes, an opcode sketch, its prototype, its class and who calls it. The report lists the five closest methods and sets each one beside the old method. The tool changes nothing. When one candidate is clearly ahead it says so and still leaves the patch to you. When two are close, or none scores well enough, it exits 1 and names no candidate.
 
+To read a build's dex yourself with a small Java probe, `:patches:writeProbeClasspath` writes the classpath it needs to `patches/build/probe-classpath.txt` as one line: the dexlib2, smali and Guava jars the patches build with, found in your Gradle cache. Then `java -cp (Get-Content patches/build/probe-classpath.txt) Probe.java <apk>` reads the APK with the same dexlib2 the patches use. Pass `-PprobeClasspathFile=<path>` to write the line somewhere else.
+
 ## Building and checking
 
 Read the README's build section first. Gradle needs JDK 21 and nothing else: the Morphe settings plugin comes from the Gradle Plugin Portal and the patcher from Maven Central, so no token is involved. Run `:patches:generatePatchesList` before `:patches:buildAndroid`. A test run afterwards replaces the jar in `patches/build/libs`, which is why the release bundle is copied to `patches/build/release`.

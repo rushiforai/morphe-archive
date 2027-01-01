@@ -8,6 +8,7 @@ package app.mix.patches.reddit.sync.upload
 
 import app.mix.patches.reddit.sync.api.spoofClientPatch
 import app.mix.patches.reddit.sync.extension.sharedExtensionPatch
+import app.mix.patches.reddit.sync.fixes.fixCommentSubmissionPatch
 import app.mix.patches.reddit.sync.settings.define
 import app.mix.patches.reddit.sync.shared.Constants.COMPATIBILITY_SYNC
 import app.mix.patches.reddit.sync.shared.installOkHttpInterceptor
@@ -51,7 +52,7 @@ val redditMediaUploadPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_SYNC)
     // Video comments are finished through the web session that patch maintains.
-    dependsOn(sharedExtensionPatch, spoofClientPatch, webSessionFallbackPatch)
+    dependsOn(sharedExtensionPatch, spoofClientPatch, webSessionFallbackPatch, fixCommentSubmissionPatch)
 
     execute {
         UploadManagerFingerprint.method.addInstructions(
@@ -110,8 +111,7 @@ private fun installGalleryLinks() {
         addInstructions(
             add,
             """
-                move-object/from16 t0, p2
-                invoke-static {t0, v$values}, $GALLERY_LINKS->postValues(Lorg/json/JSONObject;Landroid/content/ContentValues;)V
+                invoke-static {p2, v$values}, $GALLERY_LINKS->postValues(Lorg/json/JSONObject;Landroid/content/ContentValues;)V
             """.trimIndent(),
         )
     }

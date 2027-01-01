@@ -1,7 +1,7 @@
 package app.hagiahaya.patches.pepper.deal
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.findFreeRegister
 
 /**
@@ -18,7 +18,7 @@ internal fun addDealMenuItem(extensionClass: String) {
 
     DealThreadOnOptionsItemSelectedFingerprint.method.let {
         val register = it.findFreeRegister(0)
-        it.addInstructionsWithLabels(
+        it.addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p1 }, $extensionClass->onMenuItemSelected(Landroid/app/Activity;Landroid/view/MenuItem;)Z

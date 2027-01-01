@@ -1,14 +1,15 @@
 package me.toidicakhia.extension.locket.unread;
 
 import android.content.SharedPreferences;
-import java.lang.reflect.Field;
 import java.util.Properties;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,11 +51,9 @@ public class UnreadCountSpooferTest {
 
     @Test
     public void hookPreservesStockForInvalidStoredCounts() throws Exception {
-        Field cachedPrefs = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cachedPrefs.setAccessible(true);
+        ReflectField cachedPrefs = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         Object originalPrefs = cachedPrefs.get(null);
-        Field pausedOverride = LocketSettings.class.getDeclaredField("pausedOverrideForTest");
-        pausedOverride.setAccessible(true);
+        ReflectField pausedOverride = Reflect.declaredField(LocketSettings.class, "pausedOverrideForTest");
         Object originalPause = pausedOverride.get(null);
         String feature = LocketUnreadSettings.UNREAD_COUNT_SPOOF.featureId();
         boolean wasApplied = LocketSettings.isApplied(feature);
@@ -111,10 +110,10 @@ public class UnreadCountSpooferTest {
 
     @Test
     public void transformationHasNoPreferencesReadAtOrBackendMembers() {
-        assertEquals(1, UnreadCountSpoofer.class.getDeclaredFields().length); // MAX_COUNT only.
+        assertEquals(1, Reflect.declaredFields(UnreadCountSpoofer.class).size()); // MAX_COUNT only.
         assertEquals(java.util.Set.of("transform", "clamp", "previewLabel", "previewDescription"),
-                java.util.Arrays.stream(UnreadCountSpoofer.class.getDeclaredMethods()).map(Method::getName).collect(java.util.stream.Collectors.toSet()));
-        for (Method method : UnreadCountSpoofer.class.getDeclaredMethods()) {
+                Reflect.declaredMethods(UnreadCountSpoofer.class).stream().map(ReflectMethod::getName).collect(java.util.stream.Collectors.toSet()));
+        for (ReflectMethod method : Reflect.declaredMethods(UnreadCountSpoofer.class)) {
             assertFalse(method.getName().contains("save"));
             assertFalse(method.getName().contains("read"));
             assertFalse(method.getName().contains("persist"));

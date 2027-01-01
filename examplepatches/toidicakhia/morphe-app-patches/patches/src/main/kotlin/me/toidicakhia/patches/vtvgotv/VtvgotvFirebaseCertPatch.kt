@@ -13,8 +13,8 @@ internal const val VTVGOTV_ORIGINAL_CERT_SHA1 = "4a659e758c7170c3a2252f21fac6362
 
 /**
  * Morphe re-signs the APK, so Firebase sees a different X-Android-Cert and
- * may reject Firebase Installations / FCM registration with 403. In 12.12.28
- * every Firebase SDK obtains the certificate SHA-1 from Lze1;->B, so
+ * may reject Firebase Installations / FCM registration with 403. In 13.01.01
+ * every Firebase SDK obtains the certificate SHA-1 from Lvk1;->E, so
  * returning the original digest for this package (and falling through to the
  * stock method for any other package) covers Installations, Remote Config and
  * FCM without touching unrelated certificate lookups.

@@ -34,6 +34,10 @@ public final class SettingsProfiles {
         ensureBaselineSnapshots(activity);
     }
     private static void registerDefaults(Activity activity) {
+        if (MaterialYouThemes.available(activity)) for (String key : MaterialYouEditor.keys()) {
+            RULES.put(key, value -> MaterialYouEditor.valid(key,value));
+            defaultValue(key, MaterialYouEditor.defaultFor(key));
+        }
         booleanKey(FastUiAnimations.KEY);defaultValue(FastUiAnimations.KEY,true);
         numberKey("previewFileLimitMb",0,1024);defaultValue("previewFileLimitMb",0);
         numberKey("responseNoteIndicatorSize",50,250);defaultValue("responseNoteIndicatorSize",100);
@@ -59,6 +63,7 @@ public final class SettingsProfiles {
         numberKey(ThumbnailAppearance.SENSITIVITY,0,2);defaultValue(ThumbnailAppearance.SENSITIVITY,1);
         booleanKey(ThumbnailAppearance.ALWAYS_GRAY);defaultValue(ThumbnailAppearance.ALWAYS_GRAY,false);
         booleanKey(ThumbnailAppearance.ALWAYS_STRENGTH);defaultValue(ThumbnailAppearance.ALWAYS_STRENGTH,false);
+        booleanKey(DisplayedResponseImages.ENABLED);defaultValue(DisplayedResponseImages.ENABLED,false);
         booleanKey(ImageModeration.ADULT);defaultValue(ImageModeration.ADULT,false);
         booleanKey(ImageModeration.GORE);defaultValue(ImageModeration.GORE,false);
         booleanKey(ImageModeration.LIST);defaultValue(ImageModeration.LIST,false);
@@ -185,6 +190,8 @@ public final class SettingsProfiles {
             booleanKey(key);defaultValue(key,false);
         }
         booleanKey(VideoViewerSettings.GIF_DEDICATED);defaultValue(VideoViewerSettings.GIF_DEDICATED,false);
+        numberKey(VideoViewerSettings.THREAD_VIDEO_POLICY,0,2);defaultValue(VideoViewerSettings.THREAD_VIDEO_POLICY,0);
+        booleanKey(VideoViewerSettings.THREAD_SPLIT_AXES);defaultValue(VideoViewerSettings.THREAD_SPLIT_AXES,false);
         booleanKey("videoViewerEnabled");defaultValue("videoViewerEnabled",true);
         numberKey(VideoPlaybackDestination.MODE,0,4);defaultValue(VideoPlaybackDestination.MODE,VideoPlaybackDestination.STANDARD);
         stringKey(VideoPlaybackDestination.APP);defaultValue(VideoPlaybackDestination.APP,"");

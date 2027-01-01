@@ -17,9 +17,9 @@ patches {
         name = "Yoosee Mod Patches"
         description = "Custom Morphe patches for Yoosee with in-app Mod Settings"
         source = "https://github.com/longhangoc/yoosee-morphe-patches"
-        author = "Community"
-        contact = "na"
-        website = "na"
+        author = "longhangoc"
+        contact = "https://github.com/longhangoc"
+        website = "https://github.com/longhangoc/yoosee-morphe-patches"
         license = "GPLv3"
     }
 }

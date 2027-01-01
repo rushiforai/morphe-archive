@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T20:46:40",
-  "description": "## [0.1.59](https://github.com/desumax/visual-settings-editor/compare/v0.1.58...v0.1.59) (2026-12-30)\n\n### ✨ New Features\n\n* A tap lights up softly from the finger ([062e318](https://github.com/desumax/visual-settings-editor/commit/062e3186b818d7382395a6f96c1d87c9868633eb))",
-  "download_url": "https://github.com/desumax/visual-settings-editor/releases/download/v0.1.59/patches-0.1.59.mpp",
+  "created_at": "2026-12-31T10:14:06",
+  "description": "## [0.1.60](https://github.com/desumax/visual-settings-editor/compare/v0.1.59...v0.1.60) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* Keep the status bar hidden in the editor when \"Hide status bar\" is on ([1a062fa](https://github.com/desumax/visual-settings-editor/commit/1a062fa0cdde89b14e9fb07baab3c5d26b043ba8))\n* The menu's kept picture has the height of the menu that takes its place ([580d8ed](https://github.com/desumax/visual-settings-editor/commit/580d8edd4cb47aa6623bec7351dc8881a03f12f2))\n* The menu's kept picture no longer goes missing after a visit, in light mode for one ([bb991d5](https://github.com/desumax/visual-settings-editor/commit/bb991d5ead4ecff6e6088486218a1c7756bec264))",
+  "download_url": "https://github.com/desumax/visual-settings-editor/releases/download/v0.1.60/patches-0.1.60.mpp",
   "signature_download_url": "",
-  "version": "0.1.59"
+  "version": "0.1.60"
 }

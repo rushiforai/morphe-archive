@@ -133,6 +133,17 @@ internal fun forceGridModeWriteSmali(): String = "nop"
  * gate in the NTP builder that otherwise forces the tiles into a single
  * horizontally scrolling row. Default off.
  */
+private val braveNtpFourColumnMarkerPatch = app.morphe.patcher.patch.resourcePatch(
+    name = "Brave NTP four-column tiles marker",
+    description = "Registers Brave NTP four-column tiles in Morphe Patches Settings.",
+    default = false,
+) {
+    compatibleWith(*braveCompatibilities(stableExperimental = true).toTypedArray())
+    execute {
+        writeMorphePatchMarker("ntp_four_columns")
+    }
+}
+
 @Suppress("unused")
 val braveNtpFourColumnTilesPatch: BytecodePatch = bytecodePatch(
     name = "Brave NTP four-column tiles",
@@ -145,6 +156,7 @@ val braveNtpFourColumnTilesPatch: BytecodePatch = bytecodePatch(
         "Default off.",
     default = false,
 ) {
+    dependsOn(braveNtpFourColumnMarkerPatch)
     compatibleWith(*braveCompatibilities(stableExperimental = true).toTypedArray())
 
     execute {

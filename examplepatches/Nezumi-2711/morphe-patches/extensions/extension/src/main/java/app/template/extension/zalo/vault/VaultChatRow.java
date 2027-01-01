@@ -1,11 +1,17 @@
 package app.template.extension.zalo.vault;
 
 import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteException;
 
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
@@ -152,9 +158,32 @@ public final class VaultChatRow {
         if (owner == null) return null;
         try {
             String name = owner.startsWith("group_") ? ZVaultBridge.groupName(owner) : contactName(owner);
+            if (name == null || name.trim().isEmpty()) name = owner.startsWith("group_") ? leftGroupName(owner) : null;
             return name == null || name.trim().isEmpty() ? null : name.trim();
         } catch (RuntimeException | LinkageError failure) {
             NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "conversation name unavailable", failure);
+            return null;
+        }
+    }
+
+    /**
+     * Zalo forgets a group you left or deleted, but keeps its last name ({@code gj7.i}). Null when it does not, and
+     * for one that was hidden: those are not named.
+     */
+    private static String leftGroupName(String owner) {
+        Context context = VaultServices.context();
+        String uid = ZVaultBridge.currentUid();
+        if (context == null || uid == null || uid.isEmpty()) return null;
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(context.getDatabasePath("zalo").getPath(), null,
+                SQLiteDatabase.OPEN_READONLY);
+             Cursor cursor = db.rawQuery("SELECT thread_info FROM tbl_deleted_group_info WHERE current_user_uid = ? AND thread_id = ?",
+                 new String[] { uid, owner })) {
+            if (!cursor.moveToFirst()) return null;
+            JSONObject info = new JSONObject(cursor.getString(0));
+            return info.optInt("hidden") == 1 ? null : info.optString("name");
+        } catch (SQLiteException | JSONException failure) {
+            // Zalo creates the table with the first group that goes.
+            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "names of left groups unavailable", failure);
             return null;
         }
     }

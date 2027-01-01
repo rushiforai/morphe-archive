@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T17:57:17",
-  "description": "## [1.18.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.17.0...v1.18.0) (2026-12-28)\n\n### ✨ New Features\n\n* **oktransport:** support 1.53 (versionCode 53) ([5c8d738](https://github.com/NotknownnA/KnownnPatches/commit/5c8d738479cdec753dfe2e2be1048835b20006ce))\n* release OK Transport Madrid 1.53 support ([b8a2049](https://github.com/NotknownnA/KnownnPatches/commit/b8a2049429a66fab06a7ecf3361f30348e72864f))",
-  "download_url": "https://github.com/NotknownnA/KnownnPatches/releases/download/v1.18.0/patches-1.18.0.mpp",
+  "created_at": "2026-12-31T19:32:16",
+  "description": "## [1.20.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.19.0...v1.20.0) (2026-12-31)\n\n### ✨ New Features\n\n* **batteryguru:** support 2.5.1.6 (Play 751 + community 753) ([2691223](https://github.com/NotknownnA/KnownnPatches/commit/269122340bd2b21ecf37f595f5e1196b1778c2ba))\n* release Battery Guru 2.5.1.6 and YouCut 1.731.1227 support ([978eaae](https://github.com/NotknownnA/KnownnPatches/commit/978eaae73b86f2f78c568b50da2204e380ffb46f))\n* **youcut:** support 1.731.1227 ([317f91e](https://github.com/NotknownnA/KnownnPatches/commit/317f91e631ac8a44ebf3cc2c1b0ea7944a4ee1be))",
+  "download_url": "https://github.com/NotknownnA/KnownnPatches/releases/download/v1.20.0/patches-1.20.0.mpp",
   "signature_download_url": "",
-  "version": "1.18.0"
+  "version": "1.20.0"
 }

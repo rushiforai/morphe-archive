@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.49.0",
+  "version": "1.56.0",
   "patches": [
     {
       "name": "Clone app",
@@ -403,6 +403,45 @@
     },
     {
       "name": "Unlock premium",
+      "description": "Unlocks Hermit Crab premium features by forcing the local purchase-status gate only. Does not alter billing, settings navigation, or UI.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chimbori.hermitcrab",
+          "name": "Hermit Crab",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.1.2",
+              "versionCodes": {
+                "ARM64_V8A": 320102,
+                "ARMEABI_V7A": 320102,
+                "X86_64": 320102,
+                "X86": 320102
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
       "description": "Unlocks all levels, hides lock icons, and skips ad and premium prompts.",
       "default": true,
       "category": null,
@@ -649,6 +688,65 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium and remove ads",
+      "description": "Unlocks WidgetPro premium (orbit_pro / lifetime), disables PairIP license checks, and stops ad gates.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.orbit.widgets",
+          "name": "WidgetPro",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium and remove ads",
+      "description": "Unlocks widgets_pro, disables PairIP license checks and delayed shutdown, and blocks rewarded ad loading.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sparkine.widgets",
+          "name": "Muviz Widgets",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#60BCD3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.1.8.0",
+              "versionCodes": {
+                "ARM64_V8A": 32,
+                "ARMEABI_V7A": 32,
+                "X86_64": 32,
+                "X86": 32
+              },
+              "isExperimental": false,
+              "minSdk": 31,
               "description": null
             }
           ]

@@ -8,18 +8,23 @@ package app.mix.patches.reddit.sync.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal fun installSettingsUi() {
+    fadeDisabledSettings()
     val root = classDefBy { it.sourceFile == "PreferencesNewRootFragment.java" }
     val base = classDefBy(root.superclass!!)
     val create =
@@ -232,6 +237,10 @@ internal fun installSettingsUi() {
         move-result-object v2
         invoke-virtual {v1, v2}, $summarySetter
         const-string v0, "morphe_diagnostics_clear"
+        invoke-virtual {p0, v0}, $find
+        move-result-object v1
+        invoke-virtual {v1, v3}, $listenerSetter
+        const-string v0, "morphe_diagnostics_enabled"
         invoke-virtual {p0, v0}, $find
         move-result-object v1
         invoke-virtual {v1, v3}, $listenerSetter
@@ -575,4 +584,62 @@ internal fun installMorpheBackupAndReset() {
         iget-object t0, p0, ${reset.type}->${keysField.name}:${keysField.type}
         invoke-static {t0}, $MORPHE_SETTINGS->afterReset(Ljava/util/ArrayList;)V
     """.trimIndent())
+}
+
+/** Sync splits the deep link on dashes, so the negative modes of Morphe screens never parse. */
+internal fun installSettingsDeepLinkFix() {
+    fixSettingsLinkSplit(SettingsDeepLinkFingerprint.method)
+    fixSettingsLinkSplit(SettingsShortcutClickFingerprint.method)
+}
+
+private fun fixSettingsLinkSplit(method: MutableMethod) {
+    val instructions = method.implementation!!.instructions
+    val error = instructions.indexOfFirst {
+        it.getReference<StringReference>()?.string == "Error loading linked setting"
+    }
+    val scheme = instructions.indexOfFirst {
+        it.getReference<StringReference>()?.string == "sync-settings://"
+    }
+    check(scheme in 0 until error) { "Missing deep-link parse block" }
+    val splits = instructions.withIndex().filter { (index, instruction) ->
+        index in (scheme + 1) until error && instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                instruction.getReference<MethodReference>()?.let {
+                    it.definingClass == "Ljava/lang/String;" && it.name == "split" } == true
+    }
+    check(splits.size == 2) { "Unexpected deep-link split count" }
+    for ((index, instruction) in splits) {
+        val receiver = (instruction as FiveRegisterInstruction).registerC
+        method.replaceInstruction(index,
+            "invoke-static {v$receiver}, $SETTINGS_UI_BRIDGE->linkParts(Ljava/lang/String;)[Ljava/lang/String;")
+    }
+}
+
+private fun fadeDisabledSettings() {
+    val binds = listOf("SyncCheckBoxPreference.java", "SyncPreference.java").map { file ->
+        mutableClassDefBy { it.sourceFile == file }.methods.single {
+            it.returnType == "V" && it.parameterTypes.singleOrNull()?.startsWith("Landroidx/preference/") == true
+        }
+    }
+    val key = binds.first().references().first { it.definingClass == PREFERENCE && it.returnType == "Ljava/lang/String;" }
+    val enabled = classDefBy(PREFERENCE).methods.single { method ->
+        method.returnType == "Z" && method.parameterTypes.isEmpty() &&
+            method.implementation?.instructions?.count { it.opcode == Opcode.IGET_BOOLEAN } == 3
+    }
+    val itemView = binds.first().implementation!!.instructions.firstNotNullOf { instruction ->
+        instruction.getReference<FieldReference>()?.takeIf { it.name == "itemView" }
+    }
+    binds.forEach { bind ->
+        val bound = bind.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER }
+        bind.addInstructions(
+            bound + 1,
+            """
+            iget-object t0, p1, $itemView
+            invoke-virtual { p0 }, $key
+            move-result-object t1
+            invoke-virtual { p0 }, $enabled
+            move-result t2
+            invoke-static { t0, t1, t2 }, $MORPHE_SETTINGS->showEnabled(Landroid/view/View;Ljava/lang/String;Z)V
+            """,
+        )
+    }
 }

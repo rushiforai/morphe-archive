@@ -27,6 +27,8 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.youtube.settings.Settings;
+
 /**
  * V12.37: the picture of the video behind the glass of the player, which changes together with the video. The official
  * copy is made every 66ms plus the time it takes, about 13 a second, while the video next to the glass has 24 to 60
@@ -76,8 +78,10 @@ public final class LiquidGlassVideo {
     private static volatile long gap = GAP;
     private static volatile boolean still;
     private static volatile long lastCopied;
-    /** If the device is warm, where 15 pictures a second have to do. */
-    private static volatile boolean warm;
+    /** At least this long from one copied frame to the next while less work is done: 12 to 17 a second. */
+    private static final long SLOW_GAP = 60;
+    /** If about 15 pictures a second have to do: the device is warm, or V12.48: the render quality is set to save power. */
+    private static volatile boolean slow;
     /** When the picture last changed without a frame of a codec. */
     private static volatile long lastChange;
     private static volatile int failures;
@@ -128,7 +132,7 @@ public final class LiquidGlassVideo {
         frameSeenAt = seenAt;
         lastFrame = now;
         Handler handler = worker;
-        if (handler == null || now - lastCopied < (still ? STILL_GAP : warm ? 60 : gap)) return;
+        if (handler == null || now - lastCopied < (still ? STILL_GAP : slow ? SLOW_GAP : gap)) return;
         lastCopied = now;
         handler.removeCallbacks(copyFrame);
         handler.postDelayed(copyFrame, QUEUE_MS);
@@ -161,6 +165,7 @@ public final class LiquidGlassVideo {
             main.removeCallbacks(trim);
             gap = GAP;
             still = false;
+            slow = isSlow();
             failures = 0;
             lastChange = SystemClock.uptimeMillis();
             wanted = true;
@@ -172,6 +177,10 @@ public final class LiquidGlassVideo {
             main.postDelayed(tick, 50);
         }
         return shown;
+    }
+
+    private static boolean isSlow() {
+        return LiquidGlassPlayer.isWarm() || Settings.LIQUID_GLASS_QUALITY.get() == Settings.LiquidGlassQuality.ECONOMY;
     }
 
     static boolean isWanted() {
@@ -199,7 +208,7 @@ public final class LiquidGlassVideo {
             redraw();
             return;
         }
-        warm = LiquidGlassPlayer.isWarm();
+        slow = isSlow();
         // The app fades its dark layers in over a paused video too.
         if (LiquidGlassPlayer.isShadeChanged()) redraw();
         final long now = SystemClock.uptimeMillis();
@@ -208,7 +217,7 @@ public final class LiquidGlassVideo {
         if (!onSurface || now - lastFrame > 200) {
             copyWithoutFrame(video);
             final long still = now - lastChange;
-            next = failures >= FAILURES ? 1000 : still < 500 ? onSurface ? 33 : 66 : still < 3000 ? 250 : 1000;
+            next = failures >= FAILURES ? 1000 : still < 500 ? onSurface && !slow ? 33 : 66 : still < 3000 ? 250 : 1000;
         }
         main.postDelayed(tick, next);
     }
@@ -389,9 +398,9 @@ public final class LiquidGlassVideo {
         }
         if (pictures != 49 || reports >= 3) return;
         reports++;
-        Log.i("LiquidGlassNavigation", "v12.45 player glass follows the video; pictures/s="
+        Log.i("LiquidGlassNavigation", "v12.48 player glass follows the video; pictures/s="
                 + Math.round(480_000f / Math.max(1, now - firstPicture)) / 10f + " copy=" + Math.round(cost) + "ms "
-                + (ofFrame ? "behind=" + behind + "/48" : "timed"));
+                + (ofFrame ? "behind=" + behind + "/48" : "timed") + (slow ? " slow" : ""));
     }
 
     /** Only loaded while the glass is shown, as there is no such callback before Android 13. */

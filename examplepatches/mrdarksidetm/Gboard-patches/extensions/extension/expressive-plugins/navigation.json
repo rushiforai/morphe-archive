@@ -1,0 +1,20 @@
+{
+  "id": "builtin.navigation",
+  "name": "Editing",
+  "version": "1.0",
+  "author": "Expressive Keyboard",
+  "description": "Select, copy, paste, undo, and cursor movement",
+  "icon": "✂️",
+  "actions": [
+    { "title": "Select all", "icon": "▣", "type": "key", "key": "select_all" },
+    { "title": "Copy", "icon": "📋", "type": "key", "key": "copy" },
+    { "title": "Cut", "icon": "✂️", "type": "key", "key": "cut" },
+    { "title": "Paste", "icon": "📥", "type": "key", "key": "paste" },
+    { "title": "Undo", "icon": "↶", "type": "key", "key": "undo" },
+    { "title": "Redo", "icon": "↷", "type": "key", "key": "redo" },
+    { "title": "Home", "icon": "⇤", "type": "key", "key": "home" },
+    { "title": "End", "icon": "⇥", "type": "key", "key": "end" },
+    { "title": "Delete word", "icon": "⌫", "type": "key", "key": "delete_word" },
+    { "title": "Tab", "icon": "↹", "type": "key", "key": "tab" }
+  ]
+}

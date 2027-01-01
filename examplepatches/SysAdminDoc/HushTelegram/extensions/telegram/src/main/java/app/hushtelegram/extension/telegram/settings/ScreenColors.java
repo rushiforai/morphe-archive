@@ -379,6 +379,10 @@ final class ScreenColors {
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP);
             // Every row's name in one regular weight, on the main page and a category's alike.
             title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            // A name starts where the page does, at the right in a right-to-left language, even in
+            // English: going by its own letters, an untranslated switch name sat at the left while
+            // the rows around it sat at the right (device pass, 2026-12-31, Arabic).
+            title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             if (title.getParent() instanceof View) {
                 View text = (View) title.getParent();
                 text.setPadding(0, 0, 0, 0);
@@ -390,6 +394,8 @@ final class ScreenColors {
             summary.setTextColor(summaryWhenDisabled(this.summary));
             summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, SUMMARY_SP);
             summary.setLineSpacing(dp(row, 1), 1);
+            // The line under it too; a short value valueAtEnd puts at the end aligns there instead.
+            summary.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             // A greyed-out switch names the one to turn on first in place of its description, which
             // stays behind its "?".
             if (!preference.isEnabled()) {
@@ -697,6 +703,10 @@ final class ScreenColors {
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setLetterSpacing(0);
         title.setAllCaps(false);
+        // A section title starts where the page does, at the right in a right-to-left language, even
+        // in English: Android's section title aligns by its own letters, so Look and feel's Theme sat
+        // at the left over rows at the right (device pass 4, 2026-12-31, Arabic).
+        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
     }
 
     /**

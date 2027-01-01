@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.0** (`main`) · **7 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.1** (`main`) · **7 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## Nusuk (com.moh.nusukapp)
 
-**Supported versions:** `17.8.1`
+**Supported versions:** `17.8.2`
 
 | Patch | Details |
 |---|---|

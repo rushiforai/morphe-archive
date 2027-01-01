@@ -148,8 +148,8 @@ public final class SettingsActivity extends Activity {
         if (PatchedFeatures.sanitizeDealLinks()) {
             addSwitch(Settings.SANITIZE_DEAL_LINKS,
                     text("Bezpośrednie linki do sklepów", "Sanitize deal links"),
-                    text("Otwiera stronę sklepu bez przekierowań śledzących i linków afiliacyjnych.",
-                            "Opens the store page without tracking redirects and affiliate links."));
+                    text("Otwiera strony sklepów i linki z opisów i komentarzy bez przekierowań śledzących i linków afiliacyjnych.",
+                            "Opens store pages and the links of descriptions and comments without tracking redirects and affiliate links."));
         }
         if (PatchedFeatures.sanitizeSharingLinks()) {
             addSwitch(Settings.SANITIZE_SHARING_LINKS,

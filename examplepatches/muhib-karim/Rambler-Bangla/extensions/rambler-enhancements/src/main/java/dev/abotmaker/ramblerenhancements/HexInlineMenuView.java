@@ -23,8 +23,8 @@ public final class HexInlineMenuView {
     private static final String[] QUICK_LANG_DEFAULTS = "bn,en,auto,es,fr,de,ar,hi,ur,ja,ko,zh,pt".split(","),
             STYLE_IDS = {HexOfflineSettings.STYLE_POLISHED, HexOfflineSettings.STYLE_CASUAL,
                     HexOfflineSettings.STYLE_FORMAL, HexOfflineSettings.STYLE_NOTES, HexOfflineSettings.STYLE_VERBATIM},
-            ENGINE_IDS = {HexOfflineSettings.ENGINE_ZIPFORMER_BN, HexOfflineSettings.ENGINE_PARAKEET_TDT,
-                    HexOfflineSettings.ENGINE_HEX_WHISPER_SMALL};
+            ENGINE_IDS = {HexOfflineSettings.ENGINE_TINYASR_BN, HexOfflineSettings.ENGINE_ZIPFORMER_BN,
+                    HexOfflineSettings.ENGINE_PARAKEET_TDT, HexOfflineSettings.ENGINE_HEX_WHISPER_SMALL};
     private static WeakReference<View> overlayRef = new WeakReference<>(null);
 
     private HexInlineMenuView() {}
@@ -71,7 +71,7 @@ public final class HexInlineMenuView {
         titleBox.addView(RamblerUiFactory.text(svc, "Hex menu", 15.5f, pal.foreground, true));
         titleBox.addView(RamblerUiFactory.text(svc, diag.hasData()
                 ? String.format(Locale.US, "Last: %.2fx RTF \u00B7 %dms ASR \u00B7 %dms post", diag.rtf, diag.asrMs, diag.postMs)
-                : "Offline Beta (may have errors) \u00B7 Hex \u00D7 Humming \u00D7 Shobdo", 11f, pal.foregroundMuted, false));
+                : "Offline Beta \u00B7 TinyASR \u00B7 Parakeet \u00B7 Whisper", 11f, pal.foregroundMuted, false));
         header.addView(titleBox, RamblerUiFactory.weight1());
         TextView done = makePill(svc, "Done", true, pal); done.setOnClickListener(v -> dismiss()); header.addView(done);
         root.addView(header, RamblerUiFactory.matchWrap(svc, 0, 8));
@@ -151,6 +151,7 @@ public final class HexInlineMenuView {
 
     private static String shortEngineLabel(String id) {
         return switch (HexOfflineSettings.normalizeEngine(id)) {
+            case HexOfflineSettings.ENGINE_TINYASR_BN -> "TinyASR Bangla";
             case HexOfflineSettings.ENGINE_SHOBDO_BANGLA -> "Shobdo Ear";
             case HexOfflineSettings.ENGINE_ZIPFORMER_BN -> "Zipformer Bangla";
             case HexOfflineSettings.ENGINE_PARAKEET_TDT -> "Parakeet";

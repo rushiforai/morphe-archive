@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-31T18:23:50",
+  "description": "## [1.1.5](https://github.com/farm911-tech/farm911tech-Patches/compare/v1.1.4...v1.1.5) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* revert PairIP VM skip, keep SignatureCheck bypass only ([795ae5f](https://github.com/farm911-tech/farm911tech-Patches/commit/795ae5fd68c2e4aeedd2bb166f1219b0685ea48f))",
+  "download_url": "https://github.com/farm911-tech/farm911tech-Patches/releases/download/v1.1.5/patches-1.1.5.mpp",
+  "signature_download_url": "",
+  "version": "1.1.5"
+}

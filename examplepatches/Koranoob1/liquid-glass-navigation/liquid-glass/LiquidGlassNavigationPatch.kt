@@ -18,7 +18,7 @@ val liquidGlassNavigationPatch = patch(
     compatibleWith(COMPATIBILITY_YOUTUBE)
     execute {
         setExtensionIsPatchIncluded(
-            "Lapp/morphe/extension/youtube/patches/YouTubeGlassNavigationBar;"
+            "Lapp/morphe/extension/youtube/patches/LiquidGlassNavigationBar;"
         )
     }
 }

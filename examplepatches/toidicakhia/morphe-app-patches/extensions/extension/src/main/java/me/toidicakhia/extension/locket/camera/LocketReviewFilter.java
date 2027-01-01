@@ -21,11 +21,12 @@ package me.toidicakhia.extension.locket.camera;
 import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.os.Build;
-import java.lang.reflect.Constructor;
 import java.util.Map;
 import java.util.WeakHashMap;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
 
 /**
  * Shows the chosen camera style on the review screen. Only the picture on screen changes: the
@@ -66,9 +67,7 @@ public final class LocketReviewFilter {
             Matrix matrix = new Matrix((Matrix) LocketDraftReflect.readField(source, "b"));
             matrix.preScale(bitmap.getWidth() / (float) graded.getWidth(),
                     bitmap.getHeight() / (float) graded.getHeight());
-            Constructor<?> constructor = source.getClass().getDeclaredConstructor(
-                    Bitmap.class, Matrix.class, int.class, int.class);
-            constructor.setAccessible(true);
+            ReflectConstructor constructor = Reflect.constructor(source.getClass(), Bitmap.class, Matrix.class, int.class, int.class);
             return constructor.newInstance(graded, matrix, LocketDraftReflect.readField(source, "c"),
                     LocketDraftReflect.readField(source, "d"));
         } catch (Throwable error) {

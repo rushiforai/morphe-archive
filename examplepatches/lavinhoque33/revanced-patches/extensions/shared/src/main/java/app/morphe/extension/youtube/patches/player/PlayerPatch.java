@@ -72,6 +72,7 @@ import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.NewElement;
 import app.morphe.extension.shared.ui.WindowListeners;
 import app.morphe.extension.youtube.patches.GlassPlayerControlsPatch;
+import app.morphe.extension.youtube.patches.overlaybutton.OverlayButtonsLayout;
 import app.morphe.extension.youtube.patches.overlaybutton.VideoQualityDialogButton;
 import app.morphe.extension.youtube.patches.utils.InitializationPatch;
 import app.morphe.extension.youtube.patches.utils.PatchStatus;
@@ -503,14 +504,17 @@ public class PlayerPatch {
             return null;
         }
 
-        if (!YouTubeActivityHook.useBoldIcons(true)) {
+        // Modern timestamps and the action viewport match this anchor's height. A thin icon
+        // preference (including an imported one) does not change the inflated constraints.
+        boolean anchor = OverlayButtonsLayout.isModernFullscreenAnchor(imageView);
+        if (!anchor && !YouTubeActivityHook.useBoldIcons(true)) {
             imageView.setVisibility(View.GONE);
             return null;
         }
 
-        // Cannot remove the button because the bold overlay player buttons rely on draw updates
-        // to control fade in/out. Move it offscreen instead.
-        imageView.setY(imageView.getY() - FULLSCREEN_HIDDEN_Y_OFFSET);
+        // Keep the native binding and visibility callbacks, without accumulating offsets on rebind.
+        if (anchor && imageView.getVisibility() == View.GONE) imageView.setVisibility(View.INVISIBLE);
+        imageView.setTranslationY(-FULLSCREEN_HIDDEN_Y_OFFSET);
         return imageView;
     }
 
@@ -744,12 +748,44 @@ public class PlayerPatch {
         }
     }
 
+    /** Change the row decoration without reinitializing the action, its animation or its listeners. */
+    public static void styleMovedOverlayButton(ImageView button, boolean above, @Nullable Drawable originalTop,
+                                                int bottomBackground) {
+        int start = button.getPaddingStart();
+        int top = button.getPaddingTop();
+        int end = button.getPaddingEnd();
+        int bottom = button.getPaddingBottom();
+        if (Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) {
+            button.setBackground(null);
+        } else if (above) {
+            GlassPlayerControlsPatch.install(button, originalTop);
+            // Only the Player buttons patch installs the native top-row styling hook.
+            int alpha = PatchStatus.PlayerButtons() ? topButtonAlpha() : 0;
+            if (alpha > 0) {
+                // Posted arrangement may precede measurement or run while controls are hidden.
+                ViewGroup.LayoutParams params = button.getLayoutParams();
+                int width = params.width > 0 ? params.width : button.getWidth();
+                int height = params.height > 0 ? params.height : button.getHeight();
+                installTopCircle(button, Math.min(Utils.dipToPixels(36), Math.min(width, height)), alpha);
+            }
+        } else {
+            button.setBackgroundResource(bottomBackground);
+            styleOverlayButtonBackground(button);
+        }
+        button.setPaddingRelative(start, top, end, bottom);
+    }
+
+    private static int topButtonAlpha() {
+        if (!Settings.PLAYER_TOP_BUTTONS_BACKGROUND.get() || Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) {
+            return 0;
+        }
+        return SeekBarPreference.clampToRange(Settings.PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY) * 255 / 100;
+    }
+
     /** Top controls are inflated independently of the bottom row. Some, like captions, are rebound later. */
     public static void styleTopButtonBackgrounds(View controlsView) {
-        if (!(controlsView instanceof ViewGroup controls) || !Settings.PLAYER_TOP_BUTTONS_BACKGROUND.get()
-                || Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) return;
-
-        int alpha = SeekBarPreference.clampToRange(Settings.PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY) * 255 / 100;
+        if (!(controlsView instanceof ViewGroup controls)) return;
+        int alpha = topButtonAlpha();
         if (alpha == 0) return;
 
         int diameter = Utils.dipToPixels(36);
@@ -782,12 +818,14 @@ public class PlayerPatch {
         }
         if (!(view instanceof ImageView) && (castId == 0 || view.getId() != castId)) return;
 
+        installTopCircle(view, Math.min(diameter, Math.min(view.getWidth(), view.getHeight())), alpha);
+    }
+
+    private static void installTopCircle(View view, int size, int alpha) {
+        if (size <= 0) return;
         Drawable original = view.getBackground();
         if (original instanceof TopButtonBackground || (original instanceof DrawableWrapper wrapper
                 && wrapper.getDrawable() instanceof TopButtonBackground)) return;
-
-        int size = Math.min(diameter, Math.min(view.getWidth(), view.getHeight()));
-        if (size <= 0) return;
 
         int start = view.getPaddingStart();
         int top = view.getPaddingTop();

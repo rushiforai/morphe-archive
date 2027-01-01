@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "Auto brightness switch",
@@ -216,7 +216,7 @@
     },
     {
       "name": "Full screen chat",
-      "description": "(실험적) 같이보기를 가로 전체 화면으로 볼 때 영상 위에 채팅을 보여 주고, 채팅을 입력해 보낼 수 있게 합니다. 보낼 때는 앱의 채팅 입력창을 그대로 거칩니다.",
+      "description": "(실험적) 같이보기를 가로 전체 화면으로 볼 때 영상 위에 채팅을 보여 주고, 채팅을 입력해 보낼 수 있게 합니다. 보낼 때는 앱의 채팅 입력창을 그대로 거칩니다. 채팅 목록을 접거나 채팅을 닫을 수 있고, 닫으면 둥근 버튼이 남아 다시 열 수 있습니다.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -288,7 +288,7 @@
     },
     {
       "name": "Library tab",
-      "description": "루프 탭 자리에 시청 기록을 여는 별도의 보관함 탭을 둡니다. 이 패치를 적용하면 Hide Loop 패치도 함께 적용됩니다. 패치 설정에서 끌 수 있습니다. 패치한 내용이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
+      "description": "루프 탭 자리에 별도의 보관함 탭을 둡니다. 제목 아래의 탭으로 시청 기록, 보고싶다, 다운로드 화면을 바꿔 볼 수 있습니다. 이 패치를 적용하면 Hide Loop 패치도 함께 적용됩니다. 패치 설정에서 끌 수 있습니다. 패치한 내용이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -425,7 +425,7 @@
     },
     {
       "name": "Patch settings",
-      "description": "설정의 '오픈소스 라이센스' 항목을 '패치 설정'으로 바꿉니다. 패치 설정 화면에서 적용된 패치를 확인하고 기능을 켜고 끌 수 있습니다. 패치 설정 안의 '오픈소스 라이센스' 항목은 라프텔의 라이센스 화면을 엽니다. 이를 위해 나의 보관함의 루프 화면으로 가는 외부 링크가 라이센스 화면으로 바뀝니다. 패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
+      "description": "설정의 '오픈소스 라이센스' 항목을 '패치 설정'으로 바꿉니다. 패치 설정 화면에서 적용된 패치를 확인하고 기능을 켜고 끌 수 있습니다. 앱을 시작할 때 GitHub의 패치 저장소를 확인해 새 정식 버전의 바뀐 점과 공지를 창으로 알려 줍니다. 두 알림은 패치 설정에서 각각 끌 수 있습니다. 패치 설정 안의 '오픈소스 라이센스' 항목은 라프텔의 라이센스 화면을 엽니다. 이를 위해 나의 보관함의 루프 화면으로 가는 외부 링크가 라이센스 화면으로 바뀝니다. 패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -461,7 +461,7 @@
     },
     {
       "name": "Playback bookmarks",
-      "description": "플레이어에서 재생 위치를 초 단위로 북마크합니다. 플레이어 위에 끌어서 옮길 수 있는 북마크 버튼을 두고, 짧게 누르면 지금 위치를 추가하고 길게 누르면 마지막으로 추가한 북마크를 지웁니다. 가로 전체 화면 위쪽(자막 버튼 왼쪽)의 스위치로 버튼을 켜고 끕니다. 북마크는 에피소드마다 따로 저장되고 세로 플레이어의 에피소드 목록 아래에 보입니다. 누르면 그 위치로 이동합니다. 모먼트 만들기가 있는 3.124.0에서는 길게 누르면 그 위치에서 모먼트 만들기를 열고, 모먼트 만들기 화면에도 북마크를 보여 줍니다. 패치 설정에서 JSON으로 백업하고 복원할 수 있습니다. 패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
+      "description": "플레이어에서 재생 위치를 초 단위로 북마크합니다. 플레이어 위에 끌어서 옮길 수 있는 북마크 버튼을 두고, 짧게 누르면 지금 위치를 추가하고 길게 누르면 마지막으로 추가한 북마크를 지웁니다. 가로 전체 화면 위쪽(자막 버튼 왼쪽)의 스위치로 버튼을 켜고 끕니다. OLED 화면의 번인을 줄이기 위해 일정 시간 입력이 없으면 버튼이 투명해지며, 대기 시간과 투명도는 패치 설정에서 바꿀 수 있습니다. 북마크는 에피소드마다 따로 저장되고 세로 플레이어의 에피소드 목록 아래에 보입니다. 누르면 그 위치로 이동합니다. 모먼트 만들기가 있는 3.124.0에서는 길게 누르면 그 위치에서 모먼트 만들기를 열고, 모먼트 만들기 화면에도 북마크를 보여 줍니다. 패치 설정에서 JSON으로 백업하고 복원할 수 있습니다. 패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -569,7 +569,7 @@
     },
     {
       "name": "Quality and speed buttons",
-      "description": "가로 전체 화면 플레이어의 오른쪽 아래에 화질 버튼과 재생 속도 버튼을 추가합니다. 현재 값을 보여 주고, 누르면 라프텔의 화질·재생 속도 메뉴가 열립니다. 재생 속도 버튼을 길게 누르면 1배속으로 돌아갑니다. 다운로드한 에피소드는 화질이 고정되어 있어 화질 버튼을 숨깁니다. 패치 설정에서 끌 수 있습니다. 패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
+      "description": "가로 전체 화면 플레이어의 오른쪽 아래에 화질 버튼과 재생 속도 버튼을 추가합니다. 현재 값을 보여 주고, 누르면 라프텔의 화질·재생 속도 메뉴가 열립니다. 실시간 방송에는 현재 값이 없는 화질 버튼만 추가합니다. 재생 속도 버튼을 길게 누르면 1배속으로 돌아갑니다. 다운로드한 에피소드는 화질이 고정되어 있어 화질 버튼을 숨깁니다. 패치 설정에서 끌 수 있습니다. 패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -678,6 +678,42 @@
     {
       "name": "Tab order",
       "description": "패치 설정에서 하단 탭 순서를 바꿀 수 있게 합니다. 기본 순서는 홈, 태그검색, 스토어, 보관함(또는 루프), MY입니다. 패치한 내용이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "laftel.net.laftel",
+          "name": "라프텔",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#816BFF",
+          "signatures": [
+            "8cdf46afefacca09429e6700538fdec1268bd717b4a3fdf37b7b3046eac08990"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.126.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "3.124.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Title clipboard",
+      "description": "작품 상세 화면의 공유 버튼 왼쪽에 작품명을 클립보드에 추가하거나 삭제하는 버튼을 둡니다. 플레이어 화면의 댓글, 신작톡 글과 댓글을 입력하는 동안 추가한 작품명을 작은 창에 띄우고, 누르면 입력란에 넣습니다. 창은 끌어서 옮기고 크기를 바꿀 수 있습니다. 닫으면 둥근 버튼이 남고, 누르면 다시 나타납니다. 보관함에서 열어 본 시청 기록, 보고싶다, 다 본 작품도 창에서 고를 수 있습니다. 패치 설정에서 JSON으로 가져오고 내보낼 수 있습니다. Comment timestamps 패치도 함께 적용하면 댓글 시간 도구가 이 창 안에 표시되고, 작품명 목록만 접을 수 있습니다. 패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
       "default": true,
       "category": null,
       "compatiblePackages": [

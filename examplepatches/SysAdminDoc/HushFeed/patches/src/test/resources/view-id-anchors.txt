@@ -131,6 +131,8 @@ inbox/InboxFilter.java|SUGGESTED_REMOVE_IDS|48.4.2:ia6|app|com.ss.android.ugc.aw
 inbox/InboxFilter.java|HEADER_ADD_PEOPLE_IDS|48.4.2:hso|app|com.ss.android.ugc.aweme.inbox.v2.InboxFragmentV2|on:TuxIconView#1
 inbox/InboxFilter.java|HEADER_SEARCH_IDS|48.4.2:mua|app|com.ss.android.ugc.aweme.inbox.v2.InboxFragmentV2|on:TuxIconView#2
 inbox/InboxFilter.java|HEADER_ACTIVITY_STATUS_IDS|48.4.2:n9e|app|layout:com.ss.android.ugc.aweme.inbox.lego.PreloadInboxTask|tag:LinearLayout#2
+share/CompactShareSheet.java|inline|tv_title|app|layout:com.ss.android.ugc.aweme.share.core.ui.SkeletonSharePanelFragment|tag:TuxTextView#1
+share/CompactShareSheet.java|inline|tnb_skeleton_share_normal|app|layout:com.ss.android.ugc.aweme.share.core.ui.SkeletonSharePanelFragment|tag:TuxNavBar
 share/ShareSheetTools.java|CONTACTS_SECTION_IDS|48.4.2:kyj|app|com.ss.android.ugc.aweme.share.core.ui.TuxSharePanelNewBehavior|on:View#3
 share/ShareSheetTools.java|CONTACTS_LIST_IDS|48.4.2:x1t|app|com.ss.android.ugc.aweme.internalshare.impl.refactor.assem.SharePanelContactRootAssem|-
 share/ShareSheetTools.java|CHANNELS_LIST_IDS|48.4.2:gar|app|com.ss.android.ugc.aweme.internalshare.impl.fragment.DownloadAndShareFragment|on:View#3
@@ -173,6 +175,7 @@ feed/LiteFeedOverlays.java|AVATAR_ID|47.8.2:ew_|df_edit_filter|class-string:righ
 feed/LiteFeedOverlays.java|LIKE_ID|47.8.2:i79|app|class-string:mini_login_local_like|-
 feed/LiteFeedOverlays.java|COMMENT_ID|47.8.2:i69|app|class-string:right_container_comment|on:View
 feed/LiteFeedOverlays.java|FAVORITE_ID|47.8.2:egy|df_edit_filter|class-string:right_container_favorite|on:View
+feed/LiteFeedOverlays.java|SAVE_ID|47.8.2:ed2|df_edit_filter|class-string:right_container_cache|on:View
 feed/LiteFeedOverlays.java|SHARE_ID|47.8.2:euv|df_edit_filter|class-string:right_container_share|on:View
 feed/LiteFeedOverlays.java|MUSIC_DISC_ID|47.8.2:fia|df_edit_filter|class-string:right_container_music_cover|on:View
 feed/LiteFeedOverlays.java|COUNT_ID|47.8.2:eir|df_edit_filter|class-string:right_container_comment|on:TuxTextView
@@ -181,3 +184,4 @@ feed/LiteFeedOverlays.java|RELATED_SEARCH_ID|47.8.2:ev4|df_edit_filter|class-str
 interaction/CropTranslateButton.java|MORE_IDS|48.4.2:rd|df_search_biz|com.ss.android.ugc.aweme.search.pages.visualsearch.landingpage.assem.VisualSearchHeaderContainerAssem|on:TuxIconView#2
 interaction/CropTranslateButton.java|FRAME_IDS|48.4.2:qh|df_search_biz|com.ss.android.ugc.aweme.search.pages.visualsearch.landingpage.fragment.VisualSearchBackgroundFragmentV2|at:4
 interaction/CropTranslateButton.java|PICTURE_IDS|48.4.2:qi|df_search_biz|com.ss.android.ugc.aweme.search.pages.visualsearch.landingpage.fragment.VisualSearchBackgroundFragmentV2|on:ImageView
+interaction/PhotoDoubleTap.java|PAGER|48.4.2:t7n|app|com.ss.android.ugc.aweme.ui.feed.photos.assem.PhotoSlideViewPagerComponent|under:ViewGroup

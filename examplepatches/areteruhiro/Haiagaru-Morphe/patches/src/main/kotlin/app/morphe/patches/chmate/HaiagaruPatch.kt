@@ -15,7 +15,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.resource.PublicXmlManager
 import app.morphe.patcher.patch.stringOption
-import app.morphe.patcher.patch.filePathOption
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
@@ -39,7 +38,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import org.w3c.dom.Element
 import org.w3c.dom.Document
 import java.net.URI
-import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -2122,12 +2120,63 @@ private fun BytecodePatchContext.patchUnreadToolbarCount(version: String) {
     combine.replaceInstruction(cast.index, "nop")
 }
 
-private val haiagaruBytecodePatch = bytecodePatch {
+internal fun supportsOptionalRuntimeDownloads(version: String?) =
+    version in setOf("0.8.10.191 dev", "0.8.10.226 dev", "0.8.10.242 dev")
+
+private fun BytecodePatchContext.patchOptionalRuntimeLoaders() {
+    val loader = "Lapp/morphe/extension/chmate/OptionalRuntimeAssets;"
+    val system = "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+    val realm = "Lio/realm/internal/RealmCore;"
+    val relinker = "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V"
+    val replacements = mutableListOf(
+        Triple("Lgo/Seq;", system, "$loader->loadLibrary(Ljava/lang/String;)V"),
+        Triple("Lai/onnxruntime/OnnxRuntime;", system, "$loader->loadLibrary(Ljava/lang/String;)V"),
+        Triple(realm, relinker, "$loader->loadRealm(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V"),
+    )
+    if (packageMetadata.versionName == "0.8.10.191 dev") {
+        replacements += Triple("Lorg/tensorflow/lite/TensorFlowLite;", system,
+            "$loader->loadLibrary(Ljava/lang/String;)V")
+    }
+    for ((type, from, to) in replacements) {
+        var count = 0
+        for (method in mutableClassDefBy(type).methods) {
+            if (type == realm && (method.name != "loadLibrary"
+                    || method.parameterTypes != listOf("Landroid/content/Context;"))) continue
+            val instructions = method.implementation?.instructions?.toList() ?: continue
+            for ((index, instruction) in instructions.withIndex()) {
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (type == realm) {
+                    // R8 renames ReLinker but preserves the three arguments at this call site.
+                    if (!reference.toString().endsWith(from) ||
+                        instruction.opcode !in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)) continue
+                } else if (reference.toString() != from) continue
+                val call = when (instruction) {
+                    is FiveRegisterInstruction -> {
+                        val registers = listOf(instruction.registerC, instruction.registerD, instruction.registerE,
+                            instruction.registerF, instruction.registerG).take(instruction.registerCount)
+                        "invoke-static {" + registers.joinToString(", ") { "v$it" } + "}, $to"
+                    }
+                    is RegisterRangeInstruction -> {
+                        val first = instruction.startRegister
+                        "invoke-static/range {v$first .. v${first + instruction.registerCount - 1}}, $to"
+                    }
+                    else -> error("Unexpected optional library loader: $instruction")
+                }
+                method.replaceInstruction(index, call)
+                count++
+            }
+        }
+        check(if (type == realm) count == 1 else count > 0) { "Unexpected optional runtime loader count for $type: $count" }
+    }
+}
+
+internal val haiagaruBytecodePatch = bytecodePatch {
     compatibleWith(chMateCompatibility)
     extendWithAll { ChMateExtensionIsolation.openAll() }
 
     execute {
         val profile = profileFor(packageMetadata.versionName)
+        if (supportsOptionalRuntimeDownloads(packageMetadata.versionName)) patchOptionalRuntimeLoaders()
         patchThreadTextSizeLimit(packageMetadata.versionName)
         patchNativeToolTabs(packageMetadata.versionName)
         patchReadingPosition(packageMetadata.versionName)
@@ -4534,10 +4583,21 @@ private fun BytecodePatchContext.patchLegacyAutoReload(version: String) {
         && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z") }
     scrolling.addInstructionsWithLabels(0,
         "invoke-static {p0, p1}, $extension->scrollState(Ljava/lang/Object;Z)V")
+    if (!v241) {
+        val command = fragment.methods.single {
+            it.name == "e" && it.parameterTypes == listOf("I", "Ljava/lang/Object;") && it.returnType == "Z"
+        }
+        check(command.implementation!!.instructions.any {
+            (it as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f090119
+        })
+        command.addInstructions(0,
+            "invoke-static/range {p0 .. p1}, $extension->replyCommand242(Ljava/lang/Object;I)V")
+    }
     listOf("onPause", "onDestroyView").forEach { name ->
+        val action = if (!v241 && name == "onPause") "pause" else "stop"
         fragment.methods.single { it.name == name && it.parameterTypes.isEmpty() }
             .addInstructionsWithLabels(0,
-                "invoke-static/range {p0 .. p0}, $extension->stop(Ljava/lang/Object;)V")
+                "invoke-static/range {p0 .. p0}, $extension->$action(Ljava/lang/Object;)V")
     }
     val eventType = if (v241) "Lo/honorsDebugCertificates;" else "Lo/zzacz;"
     val eventKinds = if (v241) listOf("write", "IconCompatParcelizer", "ComponentActivity", "_init_lambda2", "RemoteActionCompatParcelizer", "read")
@@ -5906,10 +5966,10 @@ private fun Document.addOpenUrlFilter(
 @Suppress("unused")
 val haiagaruPatch = resourcePatch(
     name = "Haiagaru",
-    description = "Haiagaruの機能と設定を追加します。対応:191／226／242 dev。画像・GIF・動画ビューアも標準で組み込まれます。基本機能は追加ダウンロード不要です。Stormバックアップ復元・絵文字フォント・191画像判定修正・VPNは必要なものだけ追加ライブラリを選択してください。初めての方向け手順・配布元: $OPTIONAL_ASSET_GUIDE",
+    description = "Haiagaruの機能と設定を追加します。対応:191／226／242 dev。画像・GIF・動画ビューアも標準で組み込まれます。基本機能は追加ダウンロード不要です。追加ライブラリはインストール後にHaiagaru設定の「基本設定 → 追加ライブラリ」からダウンロードできます。初めての方向け手順・配布元: $OPTIONAL_ASSET_GUIDE",
 ) {
     compatibleWith(chMateCompatibility)
-    dependsOn(haiagaruBytecodePatch)
+    dependsOn(haiagaruBytecodePatch, imageVpnResourcesPatch, imageModerationPatch)
 
     val additionalOpenUrls = stringOption(
         key = "additionalOpenUrls",
@@ -5925,50 +5985,7 @@ val haiagaruPatch = resourcePatch(
         description = "missing=端末にない絵文字だけ（推奨）、all=全絵文字、off=無効。",
     )
 
-    val emojiFontPath = filePathOption(
-        key = "emojiFontPath",
-        default = "",
-        title = "絵文字フォントを選択（任意）",
-        description = "GitHubからNotoColorEmoji.ttfを保存して選択: $OPTIONAL_ASSET_EMOJI_URL 空欄は端末標準の絵文字を使用。手順・ライセンス: $OPTIONAL_ASSET_GUIDE",
-        allowedExtensions = listOf("ttf", "otf"),
-    )
-
-    val imageNgTfliteFix = stringOption(
-        key = "imageNgTfliteFix",
-        default = "true",
-        title = "191の自動NG画像判定クラッシュを修正",
-        description = "191 devのみ。trueと下の修正ファイル選択の両方で適用します。ファイル未選択またはfalseなら本体のライブラリを維持します。自動NG画像判定でクラッシュする方は導入手順を確認してください。$OPTIONAL_ASSET_GUIDE",
-    )
-    val imageNgLibraryFile = filePathOption(
-        key = "imageNgLibraryFile", default = "", title = "191画像判定の修正ファイルを選択（任意）",
-        description = "Image NG専用: GitHubからhaiagaru-image-ng.zipを保存して選択: $OPTIONAL_ASSET_IMAGE_NG_URL ZIPは展開不要。VPN用ファイルとは別です。226／242には不要です。手順・ソース: $OPTIONAL_ASSET_GUIDE",
-        allowedExtensions = listOf("zip", "apk"),
-    )
-
-    val stormRealmLibraryFile = filePathOption(
-        key = "stormRealmLibraryFile", default = "", title = "Stormバックアップ復元用ライブラリを選択（任意）",
-        description = "したらばStormバックアップの復元を使う場合だけ必要です。haiagaru-storm-realm-runtime.zipを保存して、展開せず選択してください: $OPTIONAL_ASSET_STORM_REALM_URL 未選択の場合、他のHaiagaru機能は使えますがStormバックアップは復元できません。手順: $OPTIONAL_ASSET_GUIDE",
-        allowedExtensions = listOf("zip"),
-    )
-
     execute {
-        val replaceImageNgTflite = when (imageNgTfliteFix.value.orEmpty().trim().lowercase(Locale.ROOT)) {
-            "true", "1", "yes", "on" -> true
-            "false", "0", "no", "off" -> false
-            else -> throw PatchException("imageNgTfliteFixは true / false を指定してください")
-        }
-        if (stormRealmLibraryFile.value.orEmpty().isNotBlank()) {
-            val libraries = optionalLibraries(
-                stormRealmLibraryFile.value.orEmpty(), STORM_REALM_LIBRARY_SHA256,
-                "librealm-jni.so.xz", "haiagaru-storm-realm-runtime.zip", ::decodeStormRealmLibrary,
-            )
-            libraries.forEach { (abi, bytes) ->
-                val target = get("lib/$abi/librealm-jni.so")
-                check(!target.exists()) { "Realm runtime already present: $abi" }
-                target.parentFile.mkdirs()
-                target.writeBytes(bytes)
-            }
-        }
         val uiResources = get("assets/haiagaru-ui-res.apk")
         uiResources.parentFile.mkdirs()
         checkNotNull(EmojiFontResourceMarker::class.java.getResourceAsStream("/chmate/compose/haiagaru-ui-res.apk")) {
@@ -6100,26 +6117,6 @@ val haiagaruPatch = resourcePatch(
                 tablet.setAttributeNS("http://schemas.android.com/apk/res/android", "android:summary", "標準のスマホ／タブレット表示を切り替えます。折りたたみ自動切替はOFFにします。初期は未割り当てです")
                 anchor.parentNode.insertBefore(tablet, directCopy.nextSibling)
             }
-        }
-        if (replaceImageNgTflite && imageNgLibraryFile.value.orEmpty().isNotBlank() && packageMetadata.versionName == "0.8.10.191 dev") {
-            // 191's bundled TFLite JNI crashes in NativeInterpreterWrapper_run
-            // during automatic image NG classification. Keep the model and Java
-            // classifier intact; replace only the affected native runtime with
-            // the ABI-matched runtime verified from ChMate 226 dev.
-            val tfliteLibraries = mapOf(
-                "arm64-v8a" to "430a5cc57c285e9f7a8dede904eb998ad50c634e592baf7f06f8a896b2dea557",
-                "armeabi-v7a" to "ba8c1f290d797820695231f86a8de16c74d1fa10595ea33d9397791f0f93d52b",
-                "x86" to "1a8bad7f404050f259b9224e572106beb1326bc1c66c9856b4ecc58f5358df74",
-                "x86_64" to "a7597671e6685259cd27959040959786c2c5e8f5dfd8303746554b3644315f5b",
-            )
-            val libraries = optionalLibraries(imageNgLibraryFile.value.orEmpty(), tfliteLibraries, "libtensorflowlite_jni.so")
-            libraries.forEach { (abi, bytes) ->
-                get("lib").resolve("$abi/libtensorflowlite_jni.so").apply {
-                    parentFile.mkdirs()
-                    writeBytes(bytes)
-                }
-            }
-            get("assets/haiagaru/image-ng-runtime-fixed").apply { parentFile.mkdirs(); writeText("1") }
         }
         document("res/values/strings.xml").use { strings ->
             val entry = strings.createElement("string")
@@ -6386,19 +6383,9 @@ val haiagaruPatch = resourcePatch(
         if (requestedEmojiMode !in setOf("missing", "all", "off")) {
             throw PatchException("emojiModeは missing / all / off のいずれかを指定してください: $requestedEmojiMode")
         }
-        val requestedFontPath = emojiFontPath.value.orEmpty().trim()
         val dedicatedViewerEnabled = true
-        if (requestedFontPath.isNotBlank() && requestedEmojiMode != "off") {
-            val customFont = File(requestedFontPath)
-            if (!customFont.isFile || !customFont.canRead()) {
-                throw PatchException("emojiFontPathのフォントファイルを読み込めません: $requestedFontPath")
-            }
-            customFont.inputStream().use { source ->
-                bundledEmojiFont.outputStream().use(source::copyTo)
-            }
-        }
         bundledEmojiFont.parentFile.resolve("emoji.properties").writeText(
-            "mode=${if (requestedFontPath.isBlank()) "off" else requestedEmojiMode}\n",
+            "mode=$requestedEmojiMode\n",
             Charsets.UTF_8,
         )
         if (dedicatedViewerEnabled) {

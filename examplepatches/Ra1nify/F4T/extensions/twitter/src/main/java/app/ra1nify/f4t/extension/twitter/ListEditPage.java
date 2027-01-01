@@ -26,10 +26,7 @@ import java.util.List;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * List editor page: create a new Twitter list or edit an existing one.
- * Editing an existing list also exposes member management with pagination.
- */
+/** List create/edit page with member management. */
 final class ListEditPage implements HarpyPage {
 
     interface Host {
@@ -360,7 +357,7 @@ final class ListEditPage implements HarpyPage {
 
                     @Override
                     public void onError(BackendTypes.Error err) {
-                        // Unknown state: keep remove disabled until a set succeeds.
+                        // Disable remove until state is known.
                     }
                 });
     }

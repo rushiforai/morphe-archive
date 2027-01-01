@@ -8,6 +8,13 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Files:** `editor/web/js/bloom.js` (the table `BLOOM_KINDS` says which parts, how strong), `motion.css` (`.bloom`), `app-post.js` (`stillRect`, `cardGrow`), checks/60.js.
 - **Next action:** his try on the phone (test 0.1.59). More parts: a line in `BLOOM_KINDS`.
 
+## The status bar stays hidden in the editor (Dec 30)
+- **Goal:** the opening Max sees on his phone has no jump and no stutter.
+- **Progress:** built on `claude/hidden-status-bar`, filmed on the emulator; see STATUS.md.
+- **Files:** `WebEditorDialog.java` (`hideStatusBar`, `statusBarHidden`), `MenuPicture.java` (`screen`), checks/57.js.
+- **Dec 31:** the menu's picture went missing after some visits (light mode, a new theme or size); fixed on the same branch, tried on the emulator only.
+- **Next action:** Max asked for a release with it (Dec 31): the release thread merges this branch and cuts it. Then his try on the phone.
+
 ## The opening, round 2 (Dec 30)
 - **Goal:** no jump at any opening and the menu there at once, on Max's phone.
 - **Progress:** built on `claude/opening-round-2`, filmed on the emulator; see STATUS.md and L-57. No merge or release asked for.

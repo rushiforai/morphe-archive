@@ -15,7 +15,7 @@ import com.android.tools.smali.dexlib2.Opcode
  * ```
  *
  * On Android 14 and newer it expects the response as GetCredentialResponse of the
- * Android framework, but MicroG-RE always answers with a bundle, the format of Android 13
+ * Android framework, but Morphe MicroG always answers with a bundle, the format of Android 13
  * and older, so the credential is dropped as "No provider data returned".
  */
 internal object HandleGetCredentialResponseFingerprint : Fingerprint(
@@ -68,8 +68,8 @@ internal object GooglePlayServicesAvailabilityFingerprint : Fingerprint(
     returnType = "I",
     parameters = listOf("Landroid/content/Context;", "I"),
     filters = listOf(
-        string("MetadataValueReader"),
-        string("This should never happen."),
+        string("GooglePlayServicesUtil"),
+        string(" requires Google Play services, but their signature is invalid."),
     ),
 )
 

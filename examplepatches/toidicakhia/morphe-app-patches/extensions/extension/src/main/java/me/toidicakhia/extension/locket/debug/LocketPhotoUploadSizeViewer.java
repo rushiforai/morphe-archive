@@ -9,6 +9,7 @@ import android.net.Uri;
 import java.io.File;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
+import me.toidicakhia.extension.shared.reflect.Reflect;
 
 /** Keeps the size of the latest photo payload submitted to storage for this process. */
 public final class LocketPhotoUploadSizeViewer {
@@ -49,8 +50,8 @@ public final class LocketPhotoUploadSizeViewer {
         }
         try {
             // Ly3e.x (Lhig) holds video upload metadata, including the video object path.
-            return queuedMoment.getClass().getField("x").get(queuedMoment) == null;
-        } catch (ReflectiveOperationException | SecurityException ignored) {
+            return Reflect.field(queuedMoment.getClass(), "x").get(queuedMoment) == null;
+        } catch (Throwable ignored) {
             return false;
         }
     }
@@ -73,7 +74,17 @@ public final class LocketPhotoUploadSizeViewer {
         return photo == null ? LocketStrings.t("locket.photo_upload_size_empty") : photo.summary();
     }
 
-    record PhotoSize(long bytes, int width, int height) {
+    static final class PhotoSize {
+        final long bytes;
+        final int width;
+        final int height;
+
+        PhotoSize(long bytes, int width, int height) {
+            this.bytes = bytes;
+            this.width = width;
+            this.height = height;
+        }
+
         String summary() {
             if (bytes < 0) {
                 return LocketStrings.t("locket.photo_upload_size_unavailable");

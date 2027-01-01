@@ -46,6 +46,7 @@ import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.FailingStore;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
@@ -70,8 +71,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -1576,6 +1579,56 @@ public class HushfacebookPreferenceFragmentTest {
     }
 
     /**
+     * While a break is locked, the rows that start and shape a break are greyed out and a line says
+     * until when. Daily total, Show today's time and Night hours stay usable, as Lock breaks' own line
+     * says: every row was greyed on the S22 (2026-12-31).
+     */
+    @Test
+    public void aLockedBreakGreysTheBreaksRowsAndLeavesTheDaysAndTheNights() {
+        Setting<?>[] on = {Settings.TAKE_BREAKS, Settings.BREAK_LOCK, Settings.BREAK_DAILY, Settings.BREAK_NIGHT,
+                Settings.BREAK_AFTER_POSTS};
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SEEN_POSTS, PatchFamily.SPONSORED_POSTS);
+        for (Setting<?> each : on) ((BooleanSetting) each).save(true);
+        try {
+            app.morphe.extension.facebook.misc.BreakTimerForTests.whileABreakIsLocked(() -> {
+                try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                    Map<String, Preference> rows = new HashMap<>();
+                    for (Preference row : rowsOf(controller)) if (row.getKey() != null) rows.put(row.getKey(), row);
+                    assertTrue("no line says the break is locked", rows.containsKey("note_breaks_locked"));
+                    for (Setting<?> greyed : new Setting<?>[]{Settings.TAKE_BREAKS, Settings.BREAK_AFTER, Settings.BREAK_LENGTH,
+                            Settings.BREAK_SNOOZE, Settings.BREAK_LOCK, Settings.BREAK_FADE, Settings.BREAK_AFTER_POSTS,
+                            Settings.BREAK_POSTS}) {
+                        assertFalse(greyed.key + " can be changed during a locked break", rows.get(greyed.key).isEnabled());
+                        // Take breaks is on, so turning it on isn't what they wait for.
+                        assertFalse(greyed.key + " says to turn a switch on",
+                                String.valueOf(rows.get(greyed.key).getSummary()).contains("Turn on Take breaks"));
+                    }
+                    for (Setting<?> usable : new Setting<?>[]{Settings.BREAK_DAILY, Settings.BREAK_DAILY_LIMIT,
+                            Settings.BREAK_TODAY_READOUT, Settings.BREAK_NIGHT, Settings.BREAK_NIGHT_FROM,
+                            Settings.BREAK_NIGHT_UNTIL}) {
+                        assertTrue(usable.key + " is greyed out by a locked break", rows.get(usable.key).isEnabled());
+                    }
+                }
+                // The page can stay open past the break's end: the line goes and the rows unlock then.
+                try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                    HushfacebookPreferenceFragment page = new HushfacebookPreferenceFragment();
+                    controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
+                    assertNotNull(page.findPreference("note_breaks_locked"));
+                    assertFalse(page.findPreference(Settings.BREAK_AFTER.key).isEnabled());
+                    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMinutes(Settings.BREAK_LENGTH.get().minutes + 1));
+                    assertNull("the line outlasted the break", page.findPreference("note_breaks_locked"));
+                    for (Setting<?> back : new Setting<?>[]{Settings.TAKE_BREAKS, Settings.BREAK_AFTER, Settings.BREAK_LENGTH,
+                            Settings.BREAK_SNOOZE, Settings.BREAK_LOCK, Settings.BREAK_AFTER_POSTS, Settings.BREAK_POSTS}) {
+                        assertTrue(back.key + " stayed greyed after the break", page.findPreference(back.key).isEnabled());
+                    }
+                }
+            });
+        } finally {
+            for (Setting<?> each : on) each.resetToDefault();
+        }
+    }
+
+    /**
      * With Open on a chosen tab in the build, the screen opens with its switch and the list of
      * tabs, which offers each tab by its name in Facebook, says what the chosen one does, and
      * reaches the setting the way the list's own dialog sends a pick.
@@ -1590,8 +1643,8 @@ public class HushfacebookPreferenceFragmentTest {
             collect(page.getPreferenceScreen(), rows);
             // Right under the status card, the section jump, Switches that are on and the three backup
             // rows (#608): the heading, the opening pause with its length and title, Take breaks with
-            // its two lists, its snooze and fade, Daily total with its list and Night hours with its two, the
-            // switch, then the list.
+            // its two lists, its snooze, lock and fade, Daily total with its list, Show today's time, Night hours
+            // with its two, the switch, then the list.
             assertEquals("Jump to a section", String.valueOf(page.getPreferenceScreen().getPreference(1).getTitle()));
             assertEquals("Switches that are on", String.valueOf(page.getPreferenceScreen().getPreference(2).getTitle()));
             assertEquals("Export settings", String.valueOf(page.getPreferenceScreen().getPreference(3).getTitle()));
@@ -1609,29 +1662,34 @@ public class HushfacebookPreferenceFragmentTest {
             assertFalse("the break lists work with Take breaks off", rows.get(10).isEnabled() || rows.get(11).isEnabled());
             assertEquals(Settings.BREAK_SNOOZE.key, rows.get(12).getKey());
             assertFalse("the snooze works with Take breaks off", rows.get(12).isEnabled());
-            assertEquals(Settings.BREAK_FADE.key, rows.get(13).getKey());
-            assertFalse("the fade works with Take breaks off", rows.get(13).isEnabled());
-            assertEquals(Settings.BREAK_DAILY.key, rows.get(14).getKey());
-            assertEquals("Daily total", String.valueOf(rows.get(14).getTitle()));
-            assertEquals(Settings.BREAK_DAILY_LIMIT.key, rows.get(15).getKey());
-            assertEquals("Time per day", String.valueOf(rows.get(15).getTitle()));
-            assertEquals(Settings.BREAK_NIGHT.key, rows.get(16).getKey());
-            assertEquals("Night hours", String.valueOf(rows.get(16).getTitle()));
-            assertEquals(Settings.BREAK_NIGHT_FROM.key, rows.get(17).getKey());
-            assertEquals("Night hours start", String.valueOf(rows.get(17).getTitle()));
-            assertEquals(Settings.BREAK_NIGHT_UNTIL.key, rows.get(18).getKey());
-            assertEquals("Night hours end", String.valueOf(rows.get(18).getTitle()));
-            for (int i = 14; i <= 18; i++) {
+            assertEquals(Settings.BREAK_LOCK.key, rows.get(13).getKey());
+            assertEquals("Lock breaks", String.valueOf(rows.get(13).getTitle()));
+            assertFalse("the lock works with Take breaks off", rows.get(13).isEnabled());
+            assertEquals(Settings.BREAK_FADE.key, rows.get(14).getKey());
+            assertFalse("the fade works with Take breaks off", rows.get(14).isEnabled());
+            assertEquals(Settings.BREAK_DAILY.key, rows.get(15).getKey());
+            assertEquals("Daily total", String.valueOf(rows.get(15).getTitle()));
+            assertEquals(Settings.BREAK_DAILY_LIMIT.key, rows.get(16).getKey());
+            assertEquals("Time per day", String.valueOf(rows.get(16).getTitle()));
+            assertEquals(Settings.BREAK_TODAY_READOUT.key, rows.get(17).getKey());
+            assertEquals("Show today's time", String.valueOf(rows.get(17).getTitle()));
+            assertEquals(Settings.BREAK_NIGHT.key, rows.get(18).getKey());
+            assertEquals("Night hours", String.valueOf(rows.get(18).getTitle()));
+            assertEquals(Settings.BREAK_NIGHT_FROM.key, rows.get(19).getKey());
+            assertEquals("Night hours start", String.valueOf(rows.get(19).getTitle()));
+            assertEquals(Settings.BREAK_NIGHT_UNTIL.key, rows.get(20).getKey());
+            assertEquals("Night hours end", String.valueOf(rows.get(20).getTitle()));
+            for (int i = 15; i <= 20; i++) {
                 assertFalse(rows.get(i).getKey() + " works with Take breaks off", rows.get(i).isEnabled());
             }
             List<String> perDay = new ArrayList<>();
-            for (CharSequence entry : ((ListPreference) rows.get(15)).getEntries()) perDay.add(String.valueOf(entry));
+            for (CharSequence entry : ((ListPreference) rows.get(16)).getEntries()) perDay.add(String.valueOf(entry));
             assertEquals(Arrays.asList("30 minutes", "1 hour", "2 hours", "3 hours", "4 hours"), perDay);
-            assertEquals(24, ((ListPreference) rows.get(17)).getEntries().length);
-            assertEquals(Settings.OPEN_ON_CHOSEN_TAB.key, rows.get(19).getKey());
-            assertEquals("Open on a chosen tab", String.valueOf(rows.get(19).getTitle()));
-            assertTrue(rows.get(20) instanceof ValueRows.StartTabRow);
-            ValueRows.StartTabRow start = (ValueRows.StartTabRow) rows.get(20);
+            assertEquals(24, ((ListPreference) rows.get(19)).getEntries().length);
+            assertEquals(Settings.OPEN_ON_CHOSEN_TAB.key, rows.get(21).getKey());
+            assertEquals("Open on a chosen tab", String.valueOf(rows.get(21).getTitle()));
+            assertTrue(rows.get(22) instanceof ValueRows.StartTabRow);
+            ValueRows.StartTabRow start = (ValueRows.StartTabRow) rows.get(22);
             assertEquals(Settings.START_TAB.key, start.getKey());
             assertEquals("Tab to open on", String.valueOf(start.getTitle()));
 
@@ -1699,9 +1757,9 @@ public class HushfacebookPreferenceFragmentTest {
             controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
-            assertTrue(rows.get(20) instanceof ValueRows.StartTabRow);
-            assertTrue(rows.get(21) instanceof ValueRows.FeedsSubtabRow);
-            ValueRows.FeedsSubtabRow subtab = (ValueRows.FeedsSubtabRow) rows.get(21);
+            assertTrue(rows.get(22) instanceof ValueRows.StartTabRow);
+            assertTrue(rows.get(23) instanceof ValueRows.FeedsSubtabRow);
+            ValueRows.FeedsSubtabRow subtab = (ValueRows.FeedsSubtabRow) rows.get(23);
             assertEquals(Settings.FEEDS_SUBTAB.key, subtab.getKey());
             assertEquals("Feeds opens on", String.valueOf(subtab.getTitle()));
 
@@ -1909,7 +1967,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertNotNull(section);
             assertEquals("Video and audio", String.valueOf(section.getTitle()));
             // The quality rows sit under their own heading, which nothing saves.
-            assertEquals(5, section.getPreferenceCount());
+            assertEquals(6, section.getPreferenceCount());
             assertTrue(section.getPreference(0) instanceof SettingsRows.Subheading);
             assertEquals("Video quality", String.valueOf(section.getPreference(0).getTitle()));
             assertEquals(Settings.DEFAULT_PLAYBACK_QUALITY.key, section.getPreference(1).getKey());
@@ -1971,10 +2029,22 @@ public class HushfacebookPreferenceFragmentTest {
             ShadowLooper.idleMainLooper();
             assertEquals("Highest for video stories, whatever Default quality is set to.",
                     String.valueOf(stories.getSummary()));
+
+            // Then the quality on mobile data, the default's until one is picked.
+            ValueRows.SurfaceQualityRow mobile = (ValueRows.SurfaceQualityRow) rows.get(toggle + 4);
+            assertEquals(Settings.MOBILE_DATA_PLAYBACK_QUALITY.key, mobile.getKey());
+            assertEquals("Quality on mobile data", String.valueOf(mobile.getTitle()));
+            assertEquals("On mobile data, videos follow the Default quality row.", String.valueOf(mobile.getSummary()));
+            mobile.setValue("DATA_SAVER");
+            ShadowLooper.idleMainLooper();
+            assertEquals(SurfaceQuality.DATA_SAVER, Settings.MOBILE_DATA_PLAYBACK_QUALITY.savedValue());
+            assertEquals("Data saver on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.",
+                    String.valueOf(mobile.getSummary()));
         } finally {
             Settings.PLAYBACK_QUALITY.resetToDefault();
             Settings.REELS_PLAYBACK_QUALITY.resetToDefault();
             Settings.STORIES_PLAYBACK_QUALITY.resetToDefault();
+            Settings.MOBILE_DATA_PLAYBACK_QUALITY.resetToDefault();
         }
 
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SPONSORED_POSTS);
@@ -2388,6 +2458,30 @@ public class HushfacebookPreferenceFragmentTest {
             SeenPostsForTests.forgetStore();
             //noinspection ResultOfMethodCallIgnored
             file.delete();
+        }
+    }
+
+    /**
+     * #722: Watch live videos without being counted sits right under Don't send reel watch history,
+     * starts off, and says what it can't promise: comments and reactions still show you, the viewer
+     * count may go, and nobody has seen the host's own list yet.
+     */
+    @Test
+    public void watchLivesUncountedSitsUnderWatchHistoryAndSaysWhatItCantPromise() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_WATCH_HISTORY);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            int history = indexOfKey(rows, Settings.DONT_SEND_REEL_WATCH_HISTORY.key);
+            assertTrue("no Don't send reel watch history switch", history >= 0);
+            Preference lives = rows.get(history + 1);
+            assertEquals(Settings.WATCH_LIVES_UNCOUNTED.key, lives.getKey());
+            assertEquals("Watch live videos without being counted", String.valueOf(lives.getTitle()));
+            assertFalse("the switch starts on", ((SwitchPreference) lives).isChecked());
+            String said = String.valueOf(lives.getSummary());
+            for (String words : new String[] {"viewer count may be missing", "Commenting or reacting still shows you",
+                    "hasn't been checked yet"}) {
+                assertTrue("the row doesn't say \"" + words + "\": " + said, said.contains(words));
+            }
         }
     }
 

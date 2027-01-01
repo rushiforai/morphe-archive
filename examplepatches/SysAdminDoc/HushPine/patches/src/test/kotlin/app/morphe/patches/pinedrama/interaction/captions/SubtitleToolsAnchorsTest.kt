@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -91,6 +92,24 @@ class SubtitleToolsAnchorsTest {
             val replaced = writingOver(place, place.implementation!!.registerCount - 1)
             assertTrue("$version: a placing that reuses p0", "puts something else where" in
                 assertThrows(PatchException::class.java) { dramaCaptionSites(dramaView, dramaView.methods, replaced) }.message!!)
+            // Caption outline (#19) writes the view's own outline fields, which its onDraw reads.
+            val draw = dramaView.methods.single {
+                it.name == "onDraw" && it.parameterTypes.map(Any::toString) == listOf("Landroid/graphics/Canvas;")
+            }
+            val outline = dramaOutlineFields(dramaView, draw)
+            assertEquals("$version: the outline fields' types",
+                listOf("Z", "I", "F"), listOf(outline.on.type, outline.color.type, outline.width.type))
+            assertEquals("$version: three different fields", 3, setOf(outline.on.name, outline.color.name, outline.width.name).size)
+            // Nothing but PineDrama's style writes the switch, so the one the bridge sets after it stays.
+            val switchWriters = classes.values.flatMap { classDef ->
+                classDef.methods.filter { method ->
+                    method.implementation?.instructions?.any {
+                        it.opcode == Opcode.IPUT_BOOLEAN && it.getReference<FieldReference>() == outline.on
+                    } == true
+                }
+            }
+            assertEquals("$version: what writes the outline switch", listOf(drama.style.name), switchWriters.map { it.name })
+            assertEquals("$version: the style is in the view's own class", dramaView.type, switchWriters.single().definingClass)
             assertEquals("$version: only the drama caption class styles itself this way", 1, classes.values.count { classDef ->
                 classDef.superclass == "Landroid/widget/TextView;" && classDef.methods.any { method ->
                     method.parameterTypes.map(Any::toString) == drama.style.parameterTypes.map(Any::toString) && method.returnType == "V"
@@ -122,6 +141,7 @@ class SubtitleToolsAnchorsTest {
             "DramaCaption;->onText(Landroid/widget/TextView;Ljava/lang/CharSequence;)V",
             "DramaCaption;->place(Landroid/widget/TextView;F)F",
             "it.name == \"rootOf\"",
+            "it.name == \"outline\"",
             "SettingsStatus;->enableSubtitleTools()V",
         ).forEach { call -> assertTrue("SubtitleToolsPatch.kt names $call", call in source) }
     }

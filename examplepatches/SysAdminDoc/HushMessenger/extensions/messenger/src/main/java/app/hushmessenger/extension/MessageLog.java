@@ -352,16 +352,18 @@ public final class MessageLog {
      * #441: a message you sent, from the send itself, with its words or, for a photo or another attachment, what kind it
      * was ([attachment]). It's written like a notification's message, on the log's own thread a moment later, but it's
      * never named from a notification and never paired with another capture: Messenger hands each send over once, and a
-     * retry isn't handed over at all.
+     * retry isn't handed over at all. [chat] is what Messenger's chat list calls the chat, empty when it isn't known, so
+     * a chat you wrote first is named before anyone answers.
      */
-    static void recordOwn(String text, String thread, boolean attachment) {
-        if (queueOwn(text, thread, attachment)) drainSoon.run();
+    static void recordOwn(String text, String thread, String chat, boolean attachment) {
+        if (queueOwn(text, thread, chat, attachment)) drainSoon.run();
     }
 
     /** Queues a message you sent. Returns true when no write is scheduled for the queue yet. */
-    static boolean queueOwn(String text, String thread, boolean attachment) {
+    static boolean queueOwn(String text, String thread, String chat, boolean attachment) {
         Entry entry = new Entry(System.currentTimeMillis(), clip(thread == null ? "" : thread, MAX_THREAD_CHARS),
-            text == null ? "" : clip(text, MAX_TEXT_CHARS), "", "", "", false, attachment, "", "", "", true);
+            text == null ? "" : clip(text, MAX_TEXT_CHARS), "", chat == null ? "" : clip(chat, MAX_NAME_CHARS), "", false,
+            attachment, "", "", "", true);
         synchronized (PENDING) {
             if (PENDING.size() >= MAX_QUEUED) PENDING.removeFirst();
             PENDING.addLast(entry);

@@ -7,20 +7,26 @@
  */
 package app.morphe.extension.shared.patches.glassmenus;
 
+import android.content.Context;
 import android.graphics.RenderEffect;
 import android.graphics.RuntimeShader;
 import android.os.Build;
 import android.os.PowerManager;
-import android.view.View;
 import androidx.annotation.RequiresApi;
+import app.morphe.extension.shared.Utils;
 
 /** Separate optional patch marker; ordinary navigation and menu behavior stay independent. */
 public final class LiquidGlassMenuStyle {
     public static boolean isPatchIncluded(){return false;}
 
-    static boolean enabled(View menu){
-        if(!isPatchIncluded()||Build.VERSION.SDK_INT<33)return false;
-        PowerManager pm=menu.getContext().getSystemService(PowerManager.class);
+    /** Connection: what draws the glass of the menus, or null for the official glass. */
+    static GlassMenusPatch.BackdropRenderer renderer(){
+        return isPatchIncluded()&&Build.VERSION.SDK_INT>=33?new LiquidGlassMenuBackdrop():null;
+    }
+
+    static boolean isPowerAllowed(){
+        Context context=Utils.isContextSet()?Utils.getContext():null;
+        PowerManager pm=context==null?null:context.getSystemService(PowerManager.class);
         return pm==null||(!pm.isPowerSaveMode()&&pm.getCurrentThermalStatus()<PowerManager.THERMAL_STATUS_SEVERE);
     }
 

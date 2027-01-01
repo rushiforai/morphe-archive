@@ -11,10 +11,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
-/**
- * Harpy-styled EditText helper aligned with rby InputDecoration + ClearableTextField:
- * 12dp rounded border, focus-tinted stroke, and optional clear button.
- */
+/** Styled EditText helper with optional clear button. */
 final class HarpyInputs {
 
     private HarpyInputs() {

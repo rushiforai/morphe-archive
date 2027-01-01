@@ -48,9 +48,10 @@ import app.template.extension.zalo.buglog.Patch;
  * outset margin) then RenderEffect blur then this shader. Shape coverage comes from the SDF, so no
  * canvas clip is needed.
  *
- * <p>Dropped from the original: the outward-refraction compositing layer (inward refraction only),
- * the secondary blended shape and the per-corner flat-edge extension are fixed to "off" values.
- * The shader source itself is unchanged apart from its comments.
+ * <p>Dropped from the original: the outward-refraction compositing layer (inward refraction only) and
+ * the per-corner flat-edge extension is fixed to its "off" value. Added to the shader: a taper of the
+ * blend across x (the neck of the floating composer's reply card), a highlight band and a hairline along
+ * the shapes. Without a second shape, band or hairline it draws as the original.
  */
 @TargetApi(Build.VERSION_CODES.TIRAMISU)
 final class GlassLensRenderer {
@@ -65,6 +66,11 @@ final class GlassLensRenderer {
         + "uniform float4 shape2;\n"
         + "uniform float  radius2;\n"
         + "uniform float  blendK;\n"
+        + "uniform float3 neck;\n"
+        + "uniform float4 sweepLine;\n"
+        + "uniform float2 sweepClip;\n"
+        + "uniform float2 sweepAmp;\n"
+        + "uniform float4 edgeColor;\n"
         + "uniform float  bevel;\n"
         + "uniform float  refractPx;\n"
         + "uniform float  falloff;\n"
@@ -100,8 +106,10 @@ final class GlassLensRenderer {
         + "    float d = sdRoundedBox4(p - shape1L.xy, shape1L.zw, radii1);\n"
         + "    if (shape2.z > 0.5) {\n"
         + "        float d2 = sdRoundedBox(p - shape2.xy, shape2.zw, radius2);\n"
-        + "        if (blendK > 0.5) {\n"
-        + "            d = sminPoly(d, d2, blendK);\n"
+        + "        float u = (p.x - neck.x) / max(neck.y, 1.0);\n"
+        + "        float k = blendK * (1.0 - neck.z * min(1.0, u * u));\n"
+        + "        if (k > 0.5) {\n"
+        + "            d = sminPoly(d, d2, k);\n"
         + "        } else {\n"
         + "            d = min(d, d2);\n"
         + "        }\n"
@@ -211,6 +219,13 @@ final class GlassLensRenderer {
         + "    float spec = (hair * 0.70 * (lobeF + lobeB) + glow * 0.10 * lobeF)\n"
         + "                 * specStrength * (1.0 - 0.35 * press);\n"
         + "    col += float3(spec);\n"
+        + "    if (sweepAmp.x + sweepAmp.y > 0.001 && p.y > sweepClip.x && p.y < sweepClip.y) {\n"
+        + "        float2 ab = sweepLine.zw - sweepLine.xy;\n"
+        + "        float along = dot(p - sweepLine.xy, ab) / max(dot(ab, ab), 1.0);\n"
+        + "        float band = clamp(1.0 - abs(2.0 * along - 1.0), 0.0, 1.0);\n"
+        + "        col = mix(col, float3(1.0), band * clamp(sweepAmp.x + sweepAmp.y * hair, 0.0, 1.0));\n"
+        + "    }\n"
+        + "    col = mix(col, edgeColor.rgb, edgeColor.a * clamp(1.0 - abs(d + 1.0), 0.0, 1.0));\n"
         + "    col = clamp(col, float3(0.0), float3(1.0));\n"
         + "    return half4(half3(col * cov), half(cov));\n"
         + "}\n";
@@ -226,12 +241,22 @@ final class GlassLensRenderer {
         int tint;
         float saturation;
         float press, touchX, touchY, touchAmp;
+        /** A second shape, melted into the first where they are closer than {@code blend}; none while its width is 0. */
+        float secondCX, secondCY, secondHW, secondHH, secondRadius;
+        float blend, neckX, neckHalfWidth, neckTaper;
+        /** The highlight band: its two ends, the rows it may light, and how strongly it fills and edges. */
+        float sweepAX, sweepAY, sweepBX, sweepBY, sweepTop, sweepBottom, sweepFill, sweepEdge;
+        /** Straight-alpha ARGB hairline that follows the shapes; 0 for none. */
+        int edge;
 
         private float[] values() {
             return new float[] {
                 blurRadius, shapeCX, shapeCY, shapeHW, shapeHH, radiusTL, radiusTR, radiusBR, radiusBL,
                 bevel, refract, falloff, rimBandMax, dispersion, lightX, lightY, spec,
                 Float.intBitsToFloat(tint), saturation, press, touchX, touchY, touchAmp,
+                secondCX, secondCY, secondHW, secondHH, secondRadius, blend, neckX, neckHalfWidth, neckTaper,
+                sweepAX, sweepAY, sweepBX, sweepBY, sweepTop, sweepBottom, sweepFill, sweepEdge,
+                Float.intBitsToFloat(edge),
             };
         }
     }
@@ -330,10 +355,16 @@ final class GlassLensRenderer {
         // No flat edges: the lens shape is the real shape.
         sh.setFloatUniform("shape1L", p.shapeCX, p.shapeCY, p.shapeHW, p.shapeHH);
         sh.setFloatUniform("rimSoft", 0f);
-        // No secondary shape.
-        sh.setFloatUniform("shape2", 0f, 0f, 0f, 0f);
-        sh.setFloatUniform("radius2", 0f);
-        sh.setFloatUniform("blendK", 0f);
+        // All zero without a second shape, sweep or edge.
+        sh.setFloatUniform("shape2", p.secondCX, p.secondCY, p.secondHW, p.secondHH);
+        sh.setFloatUniform("radius2", p.secondRadius);
+        sh.setFloatUniform("blendK", p.blend);
+        sh.setFloatUniform("neck", p.neckX, p.neckHalfWidth, p.neckTaper);
+        sh.setFloatUniform("sweepLine", p.sweepAX, p.sweepAY, p.sweepBX, p.sweepBY);
+        sh.setFloatUniform("sweepClip", p.sweepTop, p.sweepBottom);
+        sh.setFloatUniform("sweepAmp", p.sweepFill, p.sweepEdge);
+        sh.setFloatUniform("edgeColor", Color.red(p.edge) / 255f, Color.green(p.edge) / 255f,
+            Color.blue(p.edge) / 255f, Color.alpha(p.edge) / 255f);
         sh.setFloatUniform("bevel", p.bevel);
         sh.setFloatUniform("refractPx", p.refract);
         sh.setFloatUniform("falloff", p.falloff);

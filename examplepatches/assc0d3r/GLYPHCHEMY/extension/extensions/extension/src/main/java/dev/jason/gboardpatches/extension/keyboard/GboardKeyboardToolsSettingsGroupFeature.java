@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsSettingsFeature;
 import dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsSettingsFeature;
 import dev.jason.gboardpatches.extension.toprownumberhints.GboardTopRowNumberHintsSettingsFeature;
 import dev.jason.gboardpatches.extension.shiftcase.GboardShiftCaseSettingsFeature;
@@ -77,6 +78,7 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                     new GboardCursorMagnifierSettingsFeature(context),
                     new GboardWhatsAppEnterSettingsFeature(context),
                     new GboardCircleToSearchEnterSettingsFeature(context),
+                    new GboardTextShortcutsSettingsFeature(context),
                     new GboardAutofillSettingsFeature(context),
                     new GboardTypingStatsSettingsFeature(context)));
     }

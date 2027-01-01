@@ -26,6 +26,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Test patch health and repair helpers
+        run: python3 -B -m unittest discover -s .github/patch-health -p 'test_*.py'
+
       # Check release dependency resolution before protected branches can publish.
       - name: Setup Node.js
         uses: actions/setup-node@v7

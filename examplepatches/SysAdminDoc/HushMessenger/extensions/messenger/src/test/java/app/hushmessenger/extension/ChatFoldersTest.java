@@ -104,6 +104,32 @@ public class ChatFoldersTest {
         return id;
     }
 
+    /**
+     * #454: a page with none of the folder's chats leaves Messenger's items read counting no chats, so it shows the
+     * first-load footer and never asks for the next page. The filter asks once per page until a folder chat shows.
+     */
+    @Test public void aPageWithNoneOfTheFoldersChatsAsksMessengerForTheNextOne() throws Exception {
+        ChatHiding.route = ChatHiding.Route.of(ChatHidingTest.ROUTE + "|Lapp/hushmessenger/extension/ChatHidingTest$Supplier;->more()V",
+            ChatHidingTest.class.getClassLoader());
+        String old = made("Old friends");
+        assertTrue(ChatFolders.file("old", "Old", old, true));
+        assertTrue(ChatFolders.show(old));
+        idle();
+        ChatHidingTest.Supplier supplier = new ChatHidingTest.Supplier();
+        ChatHidingTest.Summary mom = chat("mom", "Mom"), ana = chat("ana", "Ana");
+
+        assertEquals(Collections.emptyList(), names(ChatHiding.inboxRows(supplier, ChatHidingTest.Rows.of(mom, ana))));
+        idle();
+        assertEquals("Messenger is asked for the next page", 1, supplier.more);
+        ChatHiding.inboxRows(supplier, ChatHidingTest.Rows.of(mom, ana));
+        idle();
+        assertEquals("A redraw of the same page doesn't ask again", 1, supplier.more);
+
+        assertEquals(Arrays.asList("old"), names(ChatHiding.inboxRows(supplier, ChatHidingTest.Rows.of(mom, ana, chat("old", "Old")))));
+        idle();
+        assertEquals("Once the folder's chat shows, nothing more is asked", 1, supplier.more);
+    }
+
     @Test public void showingAFolderLeavesEveryOtherChatOffTheListUntilAllChatsIsPicked() {
         ChatHidingTest.Supplier supplier = new ChatHidingTest.Supplier();
         ChatHidingTest.Summary mom = chat("mom", "Mom"), ana = chat("ana", "Ana"), boss = chat("boss", "Boss");

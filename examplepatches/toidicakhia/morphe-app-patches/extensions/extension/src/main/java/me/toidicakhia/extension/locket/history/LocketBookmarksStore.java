@@ -67,6 +67,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -190,7 +191,14 @@ public final class LocketBookmarksStore {
         final Context appCtx =
                 context != null && context.getApplicationContext() != null ? context.getApplicationContext() : context;
         IO_EXECUTOR.execute(() -> {
-            boolean added = toggleBookmark(appCtx, moment);
+            final boolean added;
+            try {
+                added = toggleBookmark(appCtx, moment);
+            } catch (RuntimeException error) {
+                LocketLogger.w(TAG, "Bookmark toggle failed", error);
+                postToMain(() -> LocketUiKit.toast(appCtx, LocketStrings.t("locket.failed_to_save_bookmark")));
+                return;
+            }
             if (cb != null) {
                 postToMain(() -> cb.onComplete(added));
             }
@@ -201,7 +209,12 @@ public final class LocketBookmarksStore {
         final Context appCtx =
                 context != null && context.getApplicationContext() != null ? context.getApplicationContext() : context;
         IO_EXECUTOR.execute(() -> {
-            removeBookmark(appCtx, uid);
+            try {
+                removeBookmark(appCtx, uid);
+            } catch (RuntimeException error) {
+                LocketLogger.w(TAG, "Bookmark removal failed", error);
+                postToMain(() -> LocketUiKit.toast(appCtx, LocketStrings.t("locket.action_failed")));
+            }
             if (onDone != null) {
                 postToMain(onDone);
             }

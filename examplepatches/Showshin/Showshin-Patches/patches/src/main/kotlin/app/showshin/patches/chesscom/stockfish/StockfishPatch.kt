@@ -150,16 +150,21 @@ private val stockfishResourcePatch = patch(
         engine.copyTo(target, overwrite = true)
         logger.info("${build.name} is in lib/${build.abi}")
 
-        // Also bundle Stockfish 19 Lite (SmallNet, ~2.1 MB) automatically alongside Full on arm64.
-        if (build.abi == "arm64-v8a") {
-            val liteStream = object {}.javaClass.classLoader
-                ?.getResourceAsStream("chesscom/stockfish/libstockfish_lite_arm64.so.gz")
+        // Also bundle Stockfish 19 Lite (SmallNet, ~2.1 MB) alongside Full whenever a matching ABI resource exists.
+        val liteResource = when (build.abi) {
+            "arm64-v8a" -> "chesscom/stockfish/libstockfish_lite_arm64.so.gz"
+            "armeabi-v7a" -> "chesscom/stockfish/libstockfish_lite_armv7.so.gz"
+            else -> null
+        }
+        if (liteResource != null) {
+            val liteStream = object {}.javaClass.classLoader?.getResourceAsStream(liteResource)
             if (liteStream != null) {
-                val liteTarget = resourceFile("lib/arm64-v8a/libstockfish_lite.so", false)
+                val liteTarget = resourceFile("lib/${build.abi}/libstockfish_lite.so", false)
+                liteTarget.parentFile.mkdirs()
                 GZIPInputStream(liteStream).use { input ->
                     liteTarget.outputStream().use { input.copyTo(it) }
                 }
-                logger.info("Stockfish 19 Lite (SmallNet) is in lib/arm64-v8a")
+                logger.info("Stockfish 19 Lite (SmallNet) is in lib/${build.abi}")
             }
         }
     }

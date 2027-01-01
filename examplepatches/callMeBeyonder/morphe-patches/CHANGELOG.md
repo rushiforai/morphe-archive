@@ -1,3 +1,9 @@
+## [1.52.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.51.0...v1.52.0) (2026-12-31)
+
+### ✨ New Features
+
+* **notifyforxiaomi:** add patches for Notify for Xiaomi 25.0.4 ([040a617](https://github.com/callMeBeyonder/morphe-patches/commit/040a617646efd85a4ee2e9762a9606ae2bfe9287))
+
 ## [1.51.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.50.0...v1.51.0) (2026-12-30)
 
 ### ✨ New Features

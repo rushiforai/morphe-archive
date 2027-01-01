@@ -10,6 +10,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.util.SizeF;
 import android.widget.RemoteViews;
 
 import java.time.Instant;
@@ -29,7 +30,7 @@ public final class LocketWidgetTimestamp {
     private LocketWidgetTimestamp() {}
 
     /** Draws onto the widget's own output bitmap before it is handed to RemoteViews. */
-    public static String draw(Context context, Bitmap bitmap, Long timestampMs) {
+    public static String draw(Context context, Bitmap bitmap, Long timestampMs, Typeface typeface, SizeF widgetSize) {
         if (bitmap == null || timestampMs == null) {
             return null;
         }
@@ -44,28 +45,28 @@ public final class LocketWidgetTimestamp {
             float shortSide = Math.min(width, bitmap.getHeight());
             // Keep the pill inside the widget's rounded top-left corner.
             float inset = shortSide * 0.07f;
-            float density = context.getResources().getDisplayMetrics().density;
-            float textSize = Math.min(shortSide * 0.105f, 16f * density);
-            float horizontalPadding = textSize * 0.65f;
-            float verticalPadding = textSize * 0.24f;
+            // Locket 2.6.2 uses this logical canvas and pill geometry for plain captions.
+            float side = Math.max(110f, Math.min(600f, Math.min(widgetSize.getWidth(), widgetSize.getHeight())));
+            float scale = shortSide / side * Math.max(0.7f, Math.min(1f, side / 188f));
+            float textSize = 13f * context.getResources().getConfiguration().fontScale * scale;
+            float horizontalPadding = 6f * scale;
+            float verticalPadding = 6.5f * scale;
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            paint.setTypeface(Typeface.DEFAULT_BOLD);
-            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTypeface(typeface);
             paint.setTextSize(textSize);
-            float maxTextWidth = width - 2f * (inset + horizontalPadding);
-            float measuredWidth = paint.measureText(text);
-            if (measuredWidth > maxTextWidth) {
-                paint.setTextSize(textSize * maxTextWidth / measuredWidth);
-                measuredWidth = maxTextWidth;
-            }
-            float pillWidth = measuredWidth + 2f * horizontalPadding;
-            float pillHeight = paint.descent() - paint.ascent() + 2f * verticalPadding;
-            float radius = pillHeight / 2f;
+            float fit = fitScale(paint.measureText(text) + 2f * horizontalPadding, width - 2f * inset);
+            paint.setTextSize(textSize * fit);
+            horizontalPadding *= fit;
+            verticalPadding *= fit;
+            Paint.FontMetrics metrics = paint.getFontMetrics();
+            float pillWidth = Math.min(width - 2f * inset, paint.measureText(text) + 2f * horizontalPadding);
+            float pillHeight = metrics.bottom - metrics.top + 2f * verticalPadding;
+            float radius = 17f * scale * fit;
             Canvas canvas = new Canvas(bitmap);
-            paint.setColor(0xBF101014);
+            paint.setColor(0x4D000000);
             canvas.drawRoundRect(inset, inset, inset + pillWidth, inset + pillHeight, radius, radius, paint);
             paint.setColor(Color.WHITE);
-            canvas.drawText(text, inset + horizontalPadding, inset + verticalPadding - paint.ascent(), paint);
+            canvas.drawText(text, inset + horizontalPadding, inset + verticalPadding - metrics.top, paint);
             return text;
         } catch (RuntimeException error) {
             if (DRAW_WARNED.compareAndSet(false, true)) {
@@ -73,6 +74,10 @@ public final class LocketWidgetTimestamp {
             }
             return null;
         }
+    }
+
+    static float fitScale(float pillWidth, float availableWidth) {
+        return Math.min(1f, availableWidth / pillWidth);
     }
 
     public static void setContentDescription(RemoteViews views, int id, CharSequence description, String timestamp) {
@@ -88,7 +93,7 @@ public final class LocketWidgetTimestamp {
 
     static String format(Long timestampMs, long nowMs, Locale locale, ZoneId zone) {
         if (timestampMs == null || timestampMs <= 0 || LocketSettings.isPaused()
-                || !LocketSettings.CUSTOM_WIDGET.isApplied()) {
+                || !LocketSettings.CUSTOM_WIDGET.isApplied() || LocketSettings.WIDGET_HIDE_TIMESTAMP.get()) {
             return null;
         }
         if (LocketSettings.WIDGET_EXACT_TIMESTAMP.get()) {

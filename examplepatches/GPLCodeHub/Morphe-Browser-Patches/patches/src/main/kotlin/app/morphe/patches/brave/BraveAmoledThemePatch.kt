@@ -1518,6 +1518,7 @@ private val braveAmoledResourcePatch: ResourcePatch = resourcePatch(
                 "prefFiles=${result.preferenceFilesChanged} " +
                 "windowBackgroundIds=${result.windowBackgroundIds}",
         )
+        writeMorphePatchMarker("amoled_theme")
     }
 }
 

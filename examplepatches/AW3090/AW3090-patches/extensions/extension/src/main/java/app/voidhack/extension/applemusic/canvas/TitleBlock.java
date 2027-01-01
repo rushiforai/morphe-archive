@@ -471,7 +471,7 @@ final class TitleBlock {
         if (state == null) return;
         long position = state.getPosition();
         if (state.getState() == PlaybackState.STATE_PLAYING)
-            position += (long) ((SystemClock.elapsedRealtime() - state.getLastPositionUpdateTime()) * state.getPlaybackSpeed());
+            position += (long) ((SystemClock.elapsedRealtime() - state.getLastPositionUpdateTime()) * state.getPlaybackSpeed() * app.voidhack.extension.applemusic.effects.FxSpeed.current());
         int index = -1;
         while (index + 1 < lines.size() && lines.get(index + 1).time <= position) index++;
         if (index != shownLine) {

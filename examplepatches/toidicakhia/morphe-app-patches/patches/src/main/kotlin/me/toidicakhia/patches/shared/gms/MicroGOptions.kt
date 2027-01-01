@@ -42,7 +42,7 @@ class MicroGOptions(
 fun PatchBuilder<*>.microGVendorOption(): ReadWriteProperty<Any?, String> {
     val option = textOption(
         key = "gmsCoreVendorGroupId",
-        default = GMS_CORE_VENDOR_GROUP_ID,
+        default = MORPHE_GMS_CORE_VENDOR_GROUP_ID,
         values = mapOf(
             "Morphe MicroG 8 (app.morphe)" to MORPHE_GMS_CORE_VENDOR_GROUP_ID,
             "MicroG-RE (app.revanced)" to GMS_CORE_VENDOR_GROUP_ID,
@@ -53,7 +53,7 @@ fun PatchBuilder<*>.microGVendorOption(): ReadWriteProperty<Any?, String> {
         description = "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 " +
             "(app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). " +
             "The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
-        fallback = GMS_CORE_VENDOR_GROUP_ID,
+        fallback = MORPHE_GMS_CORE_VENDOR_GROUP_ID,
         required = true,
         validator = { isValidVendorGroupId(it) },
     )

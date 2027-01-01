@@ -5,24 +5,26 @@ import android.app.Application;
 import android.content.ComponentCallbacks2;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.os.Build;
 import android.util.DisplayMetrics;
+import android.view.View;
+import android.view.Window;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiDensity;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Shrinks every dp-sized control (dock pill, Friends pill, avatars,
  * shutter touch targets) on short cover displays by lowering the
  * activity resource density to 80%. The px/aspect-driven preview
  * keeps its size and stays full-bleed; only dp-based elements shrink.
- * Tall screens are left untouched. Folding or unfolding the device
- * fires a configuration change without recreating the activity, so
- * the density override is reapplied (or restored) from there.
+ * Tall screens are left untouched. When folding or unfolding does not
+ * already restart the activity, {@link #refresh} does.
  */
 public final class LocketCompactPreviewScale {
     static final float MAX_COMPACT_COVER_LONG_EDGE_DP = 560.0f;
@@ -46,9 +48,8 @@ public final class LocketCompactPreviewScale {
             return unit;
         }
         try {
-            for (Field field : Unit.class.getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers()) && field.getType() == Unit.class) {
-                    field.setAccessible(true);
+            for (ReflectField field : Reflect.declaredFields(Unit.class)) {
+                if (field.isStatic() && field.getType() == Unit.class) {
                     unit = field.get(null);
                     cachedKotlinUnit = unit;
                     return unit;
@@ -220,6 +221,7 @@ public final class LocketCompactPreviewScale {
         if (activityRef.get() != activity) {
             activityRef = new WeakReference<>(activity);
             densityApplied = false;
+            watchWindowSize(activity);
         }
         applyDensity(activity);
         if (!callbacksRegistered) {
@@ -232,8 +234,8 @@ public final class LocketCompactPreviewScale {
                 @Override
                 public void onConfigurationChanged(Configuration newConfig) {
                     Activity current = activityRef.get();
-                    if (current != null && !current.isFinishing() && !current.isDestroyed()) {
-                        applyDensity(current);
+                    if (current != null) {
+                        refresh(current);
                     }
                 }
 
@@ -244,6 +246,49 @@ public final class LocketCompactPreviewScale {
                 public void onTrimMemory(int level) {}
             });
         }
+    }
+
+    /**
+     * The application callback can run before the activity has its new size, so check again once
+     * the window is laid out.
+     */
+    private static void watchWindowSize(Activity activity) {
+        Window window = activity.getWindow();
+        View decor = window != null ? window.getDecorView() : null;
+        if (decor == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // recreate() keeps the old window, which loses Locket's edge-to-edge layout.
+            decor.post(() -> window.setDecorFitsSystemWindows(false));
+        }
+        decor.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            boolean resized = right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop;
+            Activity current = activityRef.get();
+            if (resized && oldRight > oldLeft && current != null) {
+                view.post(() -> refresh(current));
+            }
+        });
+    }
+
+    /**
+     * Reapplies the density after a resize. Locket's composed screen does not follow the cover
+     * flag, so moving between the cover and main screen rebuilds the activity.
+     */
+    private static void refresh(Activity activity) {
+        if (activityRef.get() != activity || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+        int systemDensityDpi = Resources.getSystem().getDisplayMetrics().densityDpi;
+        if (metrics.widthPixels > 0 && metrics.heightPixels > 0 && systemDensityDpi > 0
+                && isCompactCoverViewport(metrics.widthPixels, metrics.heightPixels, systemDensityDpi) != coverLayout) {
+            // Ignore further callbacks until the new activity calls apply().
+            activityRef = new WeakReference<>(null);
+            activity.recreate();
+            return;
+        }
+        applyDensity(activity);
     }
 
     private static void applyDensity(Activity activity) {

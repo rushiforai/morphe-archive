@@ -3,13 +3,14 @@ package me.toidicakhia.extension.locket.camera;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
-import java.lang.reflect.Field;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /** Plays an original, locally synthesized whoosh after a queued Locket is published. */
 public final class LocketSendWhoosh {
@@ -51,8 +52,7 @@ public final class LocketSendWhoosh {
     }
 
     private static Object field(Object value, String name) throws ReflectiveOperationException {
-        Field field = value.getClass().getDeclaredField(name);
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(value.getClass(), name);
         return field.get(value);
     }
 

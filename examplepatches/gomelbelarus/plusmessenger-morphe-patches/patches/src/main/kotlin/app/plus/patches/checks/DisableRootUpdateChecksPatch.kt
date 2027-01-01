@@ -4,7 +4,6 @@
 package app.plus.patches.checks
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.plus.patches.shared.Constants.COMPATIBILITY_PLUS
@@ -18,34 +17,31 @@ private const val NO_SU = "/no_su"
 private val SU_CONST_RE = Regex("""^const-string\s+[vp]\d+,\s*"su"$""")
 
 /**
- * Отключает проверку root-доступа и проверку обновления приложения.
+ * Отключает проверку root-доступа.
  *
  * Переносит ручную правку из смолии мода:
  * 1. Root-детекция. Приложения ищут бинарник root «su» и, если он найден,
  *    могут блокировать работу / показывать предупреждение. Строка «su»
  *    переписывается в «/no_su» (путь, который не существует):
- *    - i33.m()Z — new File("/system/xbin/su").exists() (проверка су-бинарника);
- *    - константная строка «su» во всех методах (в сборке 13.4.6.2 их 5:
- *      uy5, jae, zff — классы прежних сборок gae/wff переименованы в hae/xff).
- *      «/no_su» не существует → корень «не найден».
- * 2. Проверка обновления. cbc.I(TL_help_appUpdate)Z — сравнивает версию
- *    приложения с предложением обновления; переписывается в
- *    const/4 v0, 0x0; return v0 — обновление «не требуется».
+ *    - i33.o()Z — new File("/system/xbin/su").exists() (проверка су-бинарника);
+ *    - константная строка «su» во всех методах сборки (в 13.5.0.0: zxg, n4i,
+ *      f26). «/no_su» не существует → корень «не найден».
+ * 2. Проверка обновления приложения в 13.5.0.0 переехала в zac.K(Li0f;)Z и
+ *    в моде не затрагивалась — поэтому этот патч её не меняет.
  *
  * Автор: Айфона нет (4PDA).
  */
 @Suppress("unused")
 val disableRootUpdateChecksPatch = bytecodePatch(
-    name = "10 Disable root & update checks",
+    name = "10 Disable root checks",
     description = "Отключает проверку root-доступа (строка «su» → «/no_su» во " +
-            "всех константах: i33.m + все const-string «su» в сборке) и " +
-            "проверку обновления приложения (cbc.I → всегда «обновление не нужно»).",
+            "всех константах: i33.o + все const-string «su» в сборке).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
 
     execute {
-        // ─── Часть 1a: b33 — су-бинарник "/system/xbin/su" → "/no_su" ────
+        // ─── Часть 1a: i33.o — су-бинарник "/system/xbin/su" → "/no_su" ───
         RootBinaryFingerprint.methodOrNull?.apply {
             val instructions = implementation!!.instructions.toList()
             instructions.indices
@@ -62,8 +58,8 @@ val disableRootUpdateChecksPatch = bytecodePatch(
 
         // ─── Часть 1b: «su» → «/no_su» во всех методах ──────────────────
         // Ищем ТОЛЬКО точную константу «su» (const-string vX, "su"), чтобы
-        // не затронуть «sq», «sr», «sw» и т.п. В stock-смали таких констант
-        // ровно 5 (gae ×1, wff ×2, uy5 ×2) — все заменяются.
+        // не затронуть «sq», «sr», «sw» и т.п. В stock-смали 13.5.0.0 такие
+        // константы есть в zxg, n4i, f26 — все заменяются.
         forEachMethodWithInstruction(
             predicate = { instruction ->
                 instruction.opcode == Opcode.CONST_STRING &&
@@ -82,33 +78,16 @@ val disableRootUpdateChecksPatch = bytecodePatch(
                     method.replaceInstruction(index, "const-string v$reg, \"$NO_SU\"")
                 }
         }
-
-        // ─── Часть 2: проверка обновления — cbc.I → return 0 ─────────────
-        runCatching {
-            AppUpdateCheckFingerprint.methodOrNull?.apply {
-                addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-            }
-        }
     }
 }
 
 /**
- * Li33; m()Z — проверка наличия су-бинарника: new File("/system/xbin/su").exists().
+ * Li33; o()Z — проверка наличия су-бинарника: new File("/system/xbin/su").exists().
  */
 internal object RootBinaryFingerprint : Fingerprint(
     definingClass = "Li33;",
-    name = "m",
+    name = "o",
     returnType = "Z",
     parameters = emptyList(),
     strings = listOf("/system/xbin/su"),
-)
-
-/**
- * Lcbc; I(TL_help_appUpdate)Z — проверка, нужно ли обновление приложения.
- */
-internal object AppUpdateCheckFingerprint : Fingerprint(
-    definingClass = "Lcbc;",
-    name = "I",
-    returnType = "Z",
-    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;"),
 )

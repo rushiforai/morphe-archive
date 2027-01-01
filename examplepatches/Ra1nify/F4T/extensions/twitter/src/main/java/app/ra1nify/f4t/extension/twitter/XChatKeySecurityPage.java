@@ -1,6 +1,10 @@
 package app.ra1nify.f4t.extension.twitter;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -21,11 +25,7 @@ import java.util.List;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * XChat key backup, Juicebox PIN / recovery-code unlock, and verification overview.
- * Drives the host {@code com.x.dms.mi.v(pin, cont)} recovery flow through {@code HarpyBackend}
- * without ever persisting or logging secrets.
- */
+/** XChat key backup, recovery, and verification page. */
 final class XChatKeySecurityPage implements HarpyPage {
 
     interface Host {
@@ -56,6 +56,10 @@ final class XChatKeySecurityPage implements HarpyPage {
     private boolean resetMessageOk;
     private String keysMessage;
     private boolean keysMessageOk;
+    private BackendTypes.XChatNumberInfo xNumber;
+    private boolean xNumberLoading;
+    private boolean xNumberUpdating;
+    private String xNumberError = "";
 
     private LinearLayout rootView;
     private LinearLayout contentContainer;
@@ -130,33 +134,16 @@ final class XChatKeySecurityPage implements HarpyPage {
     }
 
     private View buildHeader() {
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), dp(6), dp(12), dp(6));
-
-        ImageView back = HarpyIcons.create(activity, HarpyIcons.Icon.BACK_CHEVRON,
-                dp(20), theme.accent);
-        back.setPadding(dp(10), dp(10), dp(10), dp(10));
-        back.setBackground(HarpyButtons.transparentRipple(activity, theme, 20));
-        HarpyA11y.button(back, HarpyI18n.t("common.back", "back"));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (host != null) host.onKeySecurityBack();
-            }
-        });
-        header.addView(back, new LinearLayout.LayoutParams(dp(40), dp(40)));
-
-        TextView title = new TextView(activity);
-        title.setText(HarpyI18n.t("xchat.security_title", "encryption & key backup"));
-        title.setTextSize(17 + theme.fontDelta);
-        title.setTypeface(Fonts.comfortaa(activity, true));
-        title.setTextColor(theme.text);
-        title.setSingleLine(true);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tlp.leftMargin = dp(8);
-        header.addView(title, tlp);
+        HarpyPageHeader.Parts parts = HarpyPageHeader.build(
+                activity, theme,
+                HarpyI18n.t("privacy.key_security", "XChat key security"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (host != null) host.onKeySecurityBack();
+                    }
+                });
 
         ImageView refresh = HarpyIcons.create(activity, HarpyIcons.Icon.REFRESH,
                 dp(19), theme.text);
@@ -169,8 +156,8 @@ final class XChatKeySecurityPage implements HarpyPage {
                 loadStatus();
             }
         });
-        header.addView(refresh, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        return header;
+        parts.endActions.addView(refresh, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        return parts.root;
     }
 
     private void loadStatus() {
@@ -181,6 +168,7 @@ final class XChatKeySecurityPage implements HarpyPage {
             renderBody();
             return;
         }
+        loadXChatNumber();
         HarpyBackend.get().dm().fetchSecurityStatus(activity,
                 new BackendTypes.Callback<MessagesModel.SecurityStatus>() {
                     @Override
@@ -195,6 +183,32 @@ final class XChatKeySecurityPage implements HarpyPage {
                     public void onError(BackendTypes.Error error) {
                         if (destroyed) return;
                         loading = false;
+                        renderBody();
+                    }
+                });
+    }
+
+    private void loadXChatNumber() {
+        if (!HarpyBackend.isInstalled() || xNumberLoading) return;
+        xNumberLoading = true;
+        xNumberError = "";
+        HarpyBackend.get().dm().fetchXChatNumber(
+                new BackendTypes.Callback<BackendTypes.XChatNumberInfo>() {
+                    @Override
+                    public void onSuccess(BackendTypes.XChatNumberInfo info) {
+                        if (destroyed) return;
+                        xNumberLoading = false;
+                        xNumber = info;
+                        xNumberError = "";
+                        renderBody();
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error error) {
+                        if (destroyed) return;
+                        xNumberLoading = false;
+                        xNumberError = error != null && error.message != null
+                                ? error.message : "error";
                         renderBody();
                     }
                 });
@@ -426,17 +440,18 @@ final class XChatKeySecurityPage implements HarpyPage {
             contentContainer.addView(buildCreatePasscodeCard(), cardParams(dp(12)));
         }
 
-        // 2c. Forgot-passcode reset card: invalidates the server backup, then
-        // re-registers this device's keys under a new passcode (stock forgot flow).
+        // Reset passcode and re-register device keys.
         if (backupRegistered || needsRecovery) {
             contentContainer.addView(buildResetPasscodeCard(), cardParams(dp(12)));
         }
 
-        // 2d. Delete local keys: only while a server backup is registered, so the
-        // locked state stays recoverable via PIN unlock above.
+        // Delete local keys when a server backup exists.
         if (backupRegistered) {
             contentContainer.addView(buildDeleteKeysCard(), cardParams(dp(12)));
         }
+
+        // 2e. XChat Number card.
+        contentContainer.addView(buildXChatNumberCard(), cardParams(dp(12)));
 
         // 3. Direct 1:1 Safety Number shortcuts.
         List<MessagesModel.Conversation> directChats = new ArrayList<>();
@@ -494,7 +509,7 @@ final class XChatKeySecurityPage implements HarpyPage {
     private void submitRecovery() {
         if (recovering || pinInput == null || !HarpyBackend.isInstalled()) return;
         String secret = pinInput.getText() != null ? pinInput.getText().toString().trim() : "";
-        // Immediately wipe input field regardless of outcome.
+        // Clear input field after submit.
         pinInput.setText("");
         if (secret.isEmpty()) return;
         recovering = true;
@@ -902,6 +917,308 @@ final class XChatKeySecurityPage implements HarpyPage {
                         renderBody();
                     }
                 });
+    }
+
+    private LinearLayout buildXChatNumberCard() {
+        LinearLayout card = createCard();
+        LinearLayout headerRow = new LinearLayout(activity);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+        headerRow.addView(HarpyIcons.create(activity, HarpyIcons.Icon.PHONE,
+                dp(18), theme.accent), new LinearLayout.LayoutParams(dp(18), dp(18)));
+        TextView title = sectionTitle(
+                HarpyI18n.t("xchat.number_title", "XChat number"), theme.accent);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tlp.leftMargin = dp(8);
+        headerRow.addView(title, tlp);
+        card.addView(headerRow);
+
+        card.addView(sectionDesc(HarpyI18n.t("xchat.number_desc",
+                "share your XChat number so trusted contacts can reach you without your handle.")));
+
+        if (xNumberLoading && xNumber == null) {
+            TextView loadingTv = new TextView(activity);
+            loadingTv.setText(HarpyI18n.t("common.loading", "loading..."));
+            loadingTv.setTextSize(13);
+            loadingTv.setTypeface(Fonts.openSans(activity, false));
+            loadingTv.setTextColor(theme.subtext);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(12);
+            card.addView(loadingTv, lp);
+            return card;
+        }
+
+        if (xNumber == null || xNumber.number == null || xNumber.number.isEmpty()) {
+            String msg = !xNumberError.isEmpty()
+                    ? HarpyI18n.t("xchat.number_load_failed", "unable to load XChat number")
+                    : HarpyI18n.t("xchat.number_empty", "no XChat number assigned");
+            TextView errTv = new TextView(activity);
+            errTv.setText(msg);
+            errTv.setTextSize(13);
+            errTv.setTypeface(Fonts.openSans(activity, false));
+            errTv.setTextColor(theme.subtext);
+            LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-1, -2);
+            elp.topMargin = dp(10);
+            card.addView(errTv, elp);
+
+            TextView retryBtn = modePill(HarpyI18n.t("common.retry", "retry"), false,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            loadXChatNumber();
+                        }
+                    });
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, dp(36));
+            rlp.topMargin = dp(10);
+            card.addView(retryBtn, rlp);
+            return card;
+        }
+
+        final String rawNumber = xNumber.number;
+        final String displayNumber = formatXChatNumber(rawNumber);
+
+        LinearLayout numRow = new LinearLayout(activity);
+        numRow.setOrientation(LinearLayout.HORIZONTAL);
+        numRow.setGravity(Gravity.CENTER_VERTICAL);
+        numRow.setPadding(dp(12), dp(10), dp(10), dp(10));
+        GradientDrawable numBg = new GradientDrawable();
+        numBg.setColor(HarpyTheme.withAlpha(theme.secondary, 0x14));
+        numBg.setCornerRadius(dp(10));
+        numRow.setBackground(numBg);
+
+        TextView numTv = new TextView(activity);
+        numTv.setText(displayNumber);
+        numTv.setTextSize(18);
+        numTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        numTv.setTextColor(theme.text);
+        numRow.addView(numTv, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        ImageView copyBtn = HarpyIcons.create(activity, HarpyIcons.Icon.COPY,
+                dp(18), theme.accent);
+        copyBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        copyBtn.setBackground(HarpyButtons.transparentRipple(activity, theme, 17));
+        HarpyA11y.button(copyBtn, HarpyI18n.t("common.copy", "copy"));
+        copyBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                ClipboardManager cm = (ClipboardManager) activity
+                        .getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("xchat_number", displayNumber));
+                }
+                HarpyToast.show(activity, theme,
+                        HarpyI18n.t("xchat.number_copied", "XChat number copied"), false);
+            }
+        });
+        numRow.addView(copyBtn, new LinearLayout.LayoutParams(dp(34), dp(34)));
+
+        ImageView shareBtn = HarpyIcons.create(activity, HarpyIcons.Icon.SHARE,
+                dp(18), theme.accent);
+        shareBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        shareBtn.setBackground(HarpyButtons.transparentRipple(activity, theme, 17));
+        HarpyA11y.button(shareBtn, HarpyI18n.t("common.share", "share"));
+        shareBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT, displayNumber);
+                    activity.startActivity(Intent.createChooser(send,
+                            HarpyI18n.t("xchat.number_title", "XChat number")));
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+        numRow.addView(shareBtn, new LinearLayout.LayoutParams(dp(34), dp(34)));
+
+        LinearLayout.LayoutParams nrl = new LinearLayout.LayoutParams(-1, -2);
+        nrl.topMargin = dp(12);
+        card.addView(numRow, nrl);
+
+        // Enabled toggle row.
+        LinearLayout enableRow = new LinearLayout(activity);
+        enableRow.setOrientation(LinearLayout.HORIZONTAL);
+        enableRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView enableLabel = new TextView(activity);
+        enableLabel.setText(HarpyI18n.t("xchat.number_enabled", "allow calls & messages"));
+        enableLabel.setTextSize(13.5f + theme.fontDelta);
+        enableLabel.setTypeface(Fonts.openSans(activity, false));
+        enableLabel.setTextColor(theme.text);
+        enableRow.addView(enableLabel, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        final boolean currentlyEnabled = xNumber.enabled;
+        TextView enablePill = modePill(
+                currentlyEnabled
+                        ? HarpyI18n.t("common.on", "on")
+                        : HarpyI18n.t("common.off", "off"),
+                currentlyEnabled,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        updateXChatNumber(!currentlyEnabled, xNumber.visibility);
+                    }
+                });
+        HarpyButtons.setEnabled(enablePill, !xNumberUpdating);
+        enableRow.addView(enablePill, new LinearLayout.LayoutParams(dp(72), dp(32)));
+        LinearLayout.LayoutParams enl = new LinearLayout.LayoutParams(-1, -2);
+        enl.topMargin = dp(12);
+        card.addView(enableRow, enl);
+
+        // Visibility selector row.
+        TextView visLabel = new TextView(activity);
+        visLabel.setText(HarpyI18n.t("xchat.number_visibility", "visibility"));
+        visLabel.setTextSize(12.5f);
+        visLabel.setTypeface(Fonts.openSans(activity, true));
+        visLabel.setTextColor(theme.subtext);
+        LinearLayout.LayoutParams vll = new LinearLayout.LayoutParams(-1, -2);
+        vll.topMargin = dp(12);
+        card.addView(visLabel, vll);
+
+        boolean isTrusted = BackendTypes.XChatNumberInfo.VIS_TRUSTED.equals(xNumber.visibility);
+        boolean isNone = BackendTypes.XChatNumberInfo.VIS_NONE.equals(xNumber.visibility);
+        LinearLayout visRow = new LinearLayout(activity);
+        visRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView trustedBtn = modePill(
+                HarpyI18n.t("xchat.number_vis_trusted", "trusted contacts"),
+                isTrusted,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        updateXChatNumber(xNumber.enabled,
+                                BackendTypes.XChatNumberInfo.VIS_TRUSTED);
+                    }
+                });
+        TextView nobodyBtn = modePill(
+                HarpyI18n.t("xchat.number_vis_none", "nobody"),
+                isNone,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        updateXChatNumber(xNumber.enabled,
+                                BackendTypes.XChatNumberInfo.VIS_NONE);
+                    }
+                });
+        HarpyButtons.setEnabled(trustedBtn, !xNumberUpdating);
+        HarpyButtons.setEnabled(nobodyBtn, !xNumberUpdating);
+        visRow.addView(trustedBtn, new LinearLayout.LayoutParams(0, dp(34), 1f));
+        LinearLayout.LayoutParams nbl = new LinearLayout.LayoutParams(0, dp(34), 1f);
+        nbl.leftMargin = dp(8);
+        visRow.addView(nobodyBtn, nbl);
+        LinearLayout.LayoutParams vrl = new LinearLayout.LayoutParams(-1, -2);
+        vrl.topMargin = dp(6);
+        card.addView(visRow, vrl);
+
+        // Rotate number button with confirmation dialog.
+        TextView rotateBtn = modePill(
+                xNumberUpdating
+                        ? HarpyI18n.t("common.loading", "loading...")
+                        : HarpyI18n.t("xchat.number_rotate", "rotate number"),
+                false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        confirmRotateXChatNumber();
+                    }
+                });
+        rotateBtn.setTextColor(theme.error);
+        HarpyButtons.setEnabled(rotateBtn, !xNumberUpdating);
+        LinearLayout.LayoutParams rotLp = new LinearLayout.LayoutParams(-1, dp(38));
+        rotLp.topMargin = dp(12);
+        card.addView(rotateBtn, rotLp);
+
+        return card;
+    }
+
+    private void updateXChatNumber(boolean enabled, String visibility) {
+        if (xNumberUpdating || !HarpyBackend.isInstalled()) return;
+        xNumberUpdating = true;
+        renderBody();
+        HarpyBackend.get().dm().updateXChatNumberPermissions(enabled, visibility,
+                new BackendTypes.Callback<BackendTypes.XChatNumberInfo>() {
+                    @Override
+                    public void onSuccess(BackendTypes.XChatNumberInfo info) {
+                        if (destroyed) return;
+                        xNumberUpdating = false;
+                        if (info != null) xNumber = info;
+                        renderBody();
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error error) {
+                        if (destroyed) return;
+                        xNumberUpdating = false;
+                        HarpyToast.show(activity, theme,
+                                HarpyI18n.t("xchat.number_update_failed",
+                                        "failed to update XChat number"), true);
+                        renderBody();
+                    }
+                });
+    }
+
+    private void confirmRotateXChatNumber() {
+        if (xNumberUpdating || !HarpyBackend.isInstalled()) return;
+        TextView body = new TextView(activity);
+        body.setText(HarpyI18n.t("xchat.number_rotate_confirm",
+                "your current number will stop working and a new number will be assigned."));
+        body.setTextSize(14);
+        body.setTypeface(Fonts.openSans(activity, false));
+        body.setTextColor(theme.text);
+        new HarpyDialog.Builder(activity, theme)
+                .title(HarpyI18n.t("xchat.number_rotate", "rotate number"))
+                .view(body)
+                .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
+                .positiveButton(HarpyI18n.t("xchat.number_rotate", "rotate number"), true,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                doRotateXChatNumber();
+                            }
+                        })
+                .show();
+    }
+
+    private void doRotateXChatNumber() {
+        if (xNumberUpdating || !HarpyBackend.isInstalled()) return;
+        xNumberUpdating = true;
+        renderBody();
+        HarpyBackend.get().dm().rotateXChatNumber(
+                new BackendTypes.Callback<BackendTypes.XChatNumberInfo>() {
+                    @Override
+                    public void onSuccess(BackendTypes.XChatNumberInfo info) {
+                        if (destroyed) return;
+                        xNumberUpdating = false;
+                        if (info != null) xNumber = info;
+                        HarpyToast.show(activity, theme,
+                                HarpyI18n.t("xchat.number_rotated", "XChat number rotated"),
+                                false);
+                        renderBody();
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error error) {
+                        if (destroyed) return;
+                        xNumberUpdating = false;
+                        HarpyToast.show(activity, theme,
+                                HarpyI18n.t("xchat.number_update_failed",
+                                        "failed to update XChat number"), true);
+                        renderBody();
+                    }
+                });
+    }
+
+    private static String formatXChatNumber(String raw) {
+        if (raw == null) return "";
+        String digits = raw.trim();
+        if (digits.length() >= 8 && digits.matches("[0-9]+")) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < digits.length(); i++) {
+                if (i > 0 && i % 4 == 0) sb.append('-');
+                sb.append(digits.charAt(i));
+            }
+            return sb.toString();
+        }
+        return digits;
     }
 
     private String buildBackupSummary() {

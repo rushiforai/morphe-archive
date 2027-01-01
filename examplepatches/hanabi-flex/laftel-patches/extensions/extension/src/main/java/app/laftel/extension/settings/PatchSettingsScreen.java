@@ -48,7 +48,7 @@ import java.util.function.IntSupplier;
 
 import app.laftel.extension.BuildConfig;
 import app.laftel.extension.bundle.RuntimeBundle;
-import app.laftel.extension.player.BookmarkBackup;
+import app.laftel.extension.clipboard.TitleClipboard;
 import app.laftel.extension.player.Bookmarks;
 import app.laftel.extension.player.AutoBrightness;
 import app.laftel.extension.player.PlaybackSpeeds;
@@ -65,6 +65,7 @@ import app.laftel.extension.player.SwipeControls;
 import app.laftel.extension.shared.AppFeatures;
 import app.laftel.extension.shared.AppRestart;
 import app.laftel.extension.shared.Utils;
+import app.laftel.extension.shared.WindowTheme;
 import app.laftel.extension.text.TextCopy;
 
 /**
@@ -104,23 +105,31 @@ final class PatchSettingsScreen {
     }
 
     /**
-     * Laftel stores its own theme choice in MMKV, which the extension does not read. The status bar
-     * icon style that the current screen set is a reliable proxy: dark icons mean a light screen.
+     * Laftel's own theme. It keeps the choice in MMKV, which the extension does not read, but it gives
+     * the navigation bar the theme's color, once per theme change and for every screen
+     * (useNavigationBarColor in the bundle's Root). The status bar does not tell: its icons are light over
+     * the home banner and on the player in the light theme too.
      */
     @SuppressWarnings("deprecation")
     static boolean isDarkTheme(Activity activity) {
         try {
             Window window = activity.getWindow();
             if (window != null) {
-                if (Build.VERSION.SDK_INT >= 30) {
+                // Up to Android 14 the app sets the icon style with the old flags, which this does not report.
+                if (Build.VERSION.SDK_INT >= 35) {
                     WindowInsetsController controller = window.getInsetsController();
                     if (controller != null) {
                         return (controller.getSystemBarsAppearance()
-                                & WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) == 0;
+                                & WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) == 0;
                     }
                 }
-                return (window.getDecorView().getSystemUiVisibility()
-                        & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) == 0;
+                // The color is gone after a resume (react-native-edge-to-edge makes the bar transparent), and
+                // the flag may get lost when a video leaves full screen: whichever is there tells.
+                int color = window.getNavigationBarColor();
+                if (Color.alpha(color) > 0x80) return !WindowTheme.isBright(color);
+                int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                if (Build.VERSION.SDK_INT >= 26) light |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                return (window.getDecorView().getSystemUiVisibility() & light) == 0;
             }
         } catch (Throwable ex) {
             Utils.logException("Theme detection failed", ex);
@@ -470,6 +479,7 @@ final class PatchSettingsScreen {
                     player.addView(instantSwitchRow("화질 버튼",
                             "가로 전체 화면에서 컨트롤이 보일 때 오른쪽 아래에 현재 화질을 보여 주는 버튼을 둡니다. "
                                     + "누르면 라프텔의 화질 설정 목록이 열립니다. "
+                                    + "실시간 방송에서도 나타나며, 이때는 현재 화질 없이 '화질'로만 표시합니다. "
                                     + "다운로드한 에피소드는 화질이 고정되어 있어 버튼을 숨깁니다.",
                             MenuButtons.isQualityOn(), MenuButtons::setQualityOn));
                     player.addView(instantSwitchRow("재생 속도 버튼",
@@ -514,12 +524,13 @@ final class PatchSettingsScreen {
                         + "표시가 어긋나거나 일부 기능이 동작하지 않을 수 있습니다."));
                 chat.addView(instantSwitchRow("채팅 표시",
                         "같이보기를 가로 전체 화면으로 볼 때 영상 위에 채팅과 입력란을 보여 줍니다. "
-                                + "끄면 채팅 자리에 '채팅' 스위치만 남고, 그 스위치로 다시 켤 수 있습니다.",
+                                + "끄거나 채팅의 ✕를 누르면 둥근 채팅 버튼만 남고, 그 버튼을 누르면 다시 나타납니다.",
                         FullScreenChat.isShown(), FullScreenChat::setShown));
                 chat.addView(modeRow("글자 크기", FullScreenChat.FONT_SIZES, FullScreenChat::getFontSize,
                         FullScreenChat::describeFontSize, FullScreenChat::setFontSize, "Full screen chat font"));
                 chat.addView(note("채팅 위쪽 막대(• • •)를 끌면 채팅을 옮기고, 막대 오른쪽 끝의 ◢를 끌면 "
-                        + "폭과 높이를 바꿉니다. 위치와 크기는 저장됩니다. "
+                        + "폭과 높이를 바꿉니다. 화살표를 누르면 채팅 목록을 접어 입력란만 남깁니다. "
+                        + "둥근 채팅 버튼도 끌어서 옮길 수 있습니다. 위치와 크기는 저장됩니다. "
                         + "화면 위·아래의 컨트롤 줄(닫기, 메뉴, 전체 화면 나가기 버튼)은 가리지 않도록 그 사이에서만 움직입니다. "
                         + "채팅을 입력하는 동안이나 화면이 아주 낮을 때(화면 분할)에는 자리를 만들기 위해 위쪽 줄을 가릴 수 있습니다."));
                 chat.addView(linkRow("위치와 크기 초기화", () -> {
@@ -551,7 +562,9 @@ final class PatchSettingsScreen {
                                 + "'현재' 버튼을 누르면 지금 재생 시점이 댓글에 '12:34'처럼 들어갑니다. "
                                 + (Bookmarks.isAvailable() ? "아래의 북마크를 누르면 그 시간이 들어갑니다. " : "")
                                 + "1초(s)·1프레임(f) 이동 버튼으로 장면을 맞출 수 있습니다. "
-                                + "위쪽 막대(• • •)를 끌면 원하는 곳으로 옮깁니다.",
+                                + "위쪽 막대(• • •)를 끌면 원하는 곳으로 옮깁니다."
+                                + (TitleClipboard.isAvailable()
+                                ? " 작품명 클립보드가 켜져 있으면 따로 띄우지 않고 그 창 안에 함께 표시합니다." : ""),
                         CommentTimestamps.isOn(), CommentTimestamps::setOn));
                 comment.addView(linkRow("위치 초기화", () -> {
                     boolean saved = false;
@@ -563,6 +576,48 @@ final class PatchSettingsScreen {
                     }
                     if (saved) {
                         Toast.makeText(activity, "도구 창 위치를 처음대로 돌렸습니다.", Toast.LENGTH_SHORT).show();
+                    } else {
+                        showSaveFailed();
+                    }
+                }));
+            }
+
+            // Titles for comments.
+            if (TitleClipboard.isAvailable()) {
+                LinearLayout clipboard = section(list, "작품명 클립보드");
+                clipboard.addView(instantSwitchRow("작품명 클립보드",
+                        "작품 상세 화면의 공유 버튼 왼쪽 버튼으로 작품명을 추가하거나 삭제합니다. "
+                                + "플레이어 화면의 댓글, 신작톡 글과 댓글을 입력하는 동안 추가한 작품명이 작은 창에 표시되고, "
+                                + "누르면 입력란에 들어갑니다. 위쪽 막대(• • •)를 끌면 창을 옮기고, "
+                                + "오른쪽 아래 모서리를 끌면 크기를 바꿉니다. "
+                                + "✕를 누르면 둥근 버튼만 남고, 그 버튼을 누르면 다시 나타납니다. "
+                                + (CommentTimestamps.isAvailable()
+                                ? "댓글 시간 도구와 함께 표시될 때는 화살표를 눌러 작품명 목록만 접을 수 있습니다. " : "")
+                                + "휴대전화의 클립보드(복사·붙여넣기)와는 별개입니다.",
+                        TitleClipboard.isOn(), TitleClipboard::setOn));
+                clipboard.addView(instantSwitchRow("시청 기록·보고싶다·다 본 작품 표시",
+                        "보관함에서 열어 본 목록의 작품명을 이 기기에 저장해 두고 창에서 고를 수 있게 합니다. "
+                                + "패치가 목록을 따로 불러오지는 않으므로 보관함에서 본 만큼만 표시됩니다. "
+                                + "끄면 저장한 목록을 지웁니다.",
+                        TitleClipboard.isListsOn(), TitleClipboard::setListsOn));
+                clipboard.addView(countRow("추가한 작품", () -> {
+                    int count = TitleClipboard.count();
+                    return count == 0 ? "없음" : count + "개";
+                }));
+                clipboard.addView(linkRow("가져오기 / 내보내기", () -> showBackup(TitleClipboard.BACKUP)));
+                clipboard.addView(note("직접 추가한 작품명만 JSON으로 복사하거나 파일로 내보냅니다. "
+                        + "붙여넣거나 파일에서 가져온 뒤 저장하면 그 내용으로 바뀝니다. "
+                        + "시청 기록·보고싶다·다 본 작품은 들어가지 않습니다."));
+                clipboard.addView(linkRow("창 위치·크기 초기화", () -> {
+                    boolean saved = false;
+                    try {
+                        saved = TitleClipboard.resetWindow();
+                        Utils.logInfo("Title clipboard window reset" + (saved ? "" : " (not saved)"));
+                    } catch (Throwable ex) {
+                        Utils.logException("Failed to reset the title clipboard window", ex);
+                    }
+                    if (saved) {
+                        Toast.makeText(activity, "창 위치와 크기를 처음대로 돌렸습니다.", Toast.LENGTH_SHORT).show();
                     } else {
                         showSaveFailed();
                     }
@@ -595,6 +650,20 @@ final class PatchSettingsScreen {
                 copy.addView(copyItemsRow());
             }
 
+            // Popups at the app's start.
+            if (StartupNotices.isAvailable()) {
+                LinearLayout notices = section(list, "알림");
+                notices.addView(instantSwitchRow("신규 업데이트 알림",
+                        "새 정식 버전의 패치가 나오면 앱을 시작할 때 바뀐 점을 창으로 알려 줍니다. "
+                                + "사전 릴리스(dev)는 알리지 않습니다.",
+                        StartupNotices.isUpdatesOn(), StartupNotices::setUpdatesOn));
+                notices.addView(instantSwitchRow("공지",
+                        "패치 제작자가 올린 공지가 있으면 앱을 시작할 때 창으로 보여 줍니다.",
+                        StartupNotices.isAnnouncementsOn(), StartupNotices::setAnnouncementsOn));
+                notices.addView(note("앱을 시작할 때 GitHub의 패치 저장소에서 파일을 읽어 확인합니다. "
+                        + "계정이나 시청 정보는 보내지 않습니다. 둘 다 끄면 접속하지 않습니다."));
+            }
+
             // Patch information.
             LinearLayout info = section(list, "패치 정보");
             info.addView(valueRow("패치 버전", BuildConfig.PATCHES_VERSION));
@@ -621,7 +690,7 @@ final class PatchSettingsScreen {
                 body.addView(instantSwitchRow("자동 밝기 스위치",
                         "가로 전체 화면에서 컨트롤이 보일 때 오른쪽 위에 자동 밝기를 켜고 끄는 스위치(A가 들어간 해 모양)를 둡니다. "
                                 + "에피소드 제목이 길어 자리가 모자라면 오른쪽 위 스위치들을 제목 아래 줄에 둡니다. "
-                                + "실시간 방송과 같이보기에는 나타나지 않습니다.",
+                                + "실시간 방송과 같이보기에서도 나타납니다.",
                         AutoBrightness.isButtonOn(), AutoBrightness::setButtonOn));
                 body.addView(instantSwitchRow("전체 화면 자동 밝기",
                         "플레이어의 스위치와 같은 설정입니다. 켜면 기기의 화면 밝기를 그대로 따르고, 끄면 끌 때의 밝기로 유지합니다"
@@ -663,8 +732,8 @@ final class PatchSettingsScreen {
                     SwipeControls::describeDelay, SwipeControls::setHideDelay, "Swipe hide delay"));
         }
 
-        /** Keeps the import sink while the popup is open (BookmarkBackup holds it weakly). */
-        BookmarkBackup.TextSink bookmarkSink;
+        /** Keeps the import sink while the popup is open (JsonBackup holds it weakly). */
+        JsonBackup.TextSink backupSink;
 
         private void buildBookmarkSection(LinearLayout body) {
             body.addView(instantSwitchRow("북마크 버튼",
@@ -672,6 +741,14 @@ final class PatchSettingsScreen {
                             + "길게 누르면 마지막으로 추가한 북마크를 지웁니다. 끌어서 플레이어 안 원하는 곳으로 옮길 수 있습니다. "
                             + "가로 전체 화면 위쪽(자막 버튼 왼쪽)과 세로 화면 북마크 목록의 '북마크' 스위치로도 켜고 끕니다.",
                     Bookmarks.isButtonOn(), Bookmarks::setButtonOn));
+            body.addView(modeRow("버튼이 투명해지는 시간", Bookmarks.IDLE_DELAYS, Bookmarks::getIdleDelay,
+                    Bookmarks::describeIdleDelay, Bookmarks::setIdleDelay, "Bookmark idle delay"));
+            body.addView(modeRow("버튼 투명도", Bookmarks.IDLE_TRANSPARENCIES, Bookmarks::getIdleTransparency,
+                    Bookmarks::describeIdleTransparency, Bookmarks::setIdleTransparency, "Bookmark idle transparency"));
+            body.addView(note("OLED 화면의 번인을 줄이기 위해 이 시간 동안 입력이 없으면 북마크 버튼이 투명해집니다. "
+                    + "화면 어디든 누르면 바로 다시 불투명해집니다. 투명도가 높을수록 흐리게 보입니다. "
+                    + "100%로 하면 버튼이 보이지 않고, 그때 버튼 자리를 누르면 북마크를 추가하지 않고 그 아래의 라프텔 화면이 눌리며, 버튼은 다시 나타납니다. "
+                    + "'사용 안 함'으로 하면 항상 불투명합니다."));
             body.addView(instantSwitchRow("세로 화면 북마크 목록",
                     "세로 플레이어 화면의 에피소드 목록 아래에 이 에피소드의 북마크를 보여 줍니다. "
                             + (AppFeatures.hasMoments()
@@ -685,34 +762,39 @@ final class PatchSettingsScreen {
                         Bookmarks.isMomentOn(), Bookmarks::setMomentOn));
             }
 
-            TextView countView = text("", 15, palette.textTertiary, regular);
-            LinearLayout countRow = new LinearLayout(activity);
-            countRow.setOrientation(LinearLayout.HORIZONTAL);
-            countRow.setGravity(Gravity.CENTER_VERTICAL);
-            countRow.setPadding(dp(16), dp(14), dp(16), dp(14));
-            countRow.setMinimumHeight(dp(52));
-            countRow.addView(text("저장된 북마크", 16, palette.text, regular),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            countRow.addView(countView);
-            body.addView(countRow);
-            Runnable showCount = () -> {
+            body.addView(countRow("저장된 북마크", () -> {
                 int[] counts = Bookmarks.counts();
-                countView.setText(counts[1] == 0 ? "없음" : "에피소드 " + counts[0] + "개 · 북마크 " + counts[1] + "개");
-            };
-            showCount.run();
-            refreshers.add(showCount);
-            body.addView(linkRow("가져오기 / 내보내기", this::showBookmarkBackup));
+                return counts[1] == 0 ? "없음" : "에피소드 " + counts[0] + "개 · 북마크 " + counts[1] + "개";
+            }));
+            body.addView(linkRow("가져오기 / 내보내기", () -> showBackup(Bookmarks.BACKUP)));
             body.addView(note("북마크는 에피소드마다 따로 저장됩니다. '가져오기 / 내보내기'에서 JSON을 복사하거나 "
                     + "파일로 내보내고, 붙여넣거나 파일에서 가져온 뒤 저장하면 그 내용으로 바뀝니다. "
                     + "앱을 지우거나 데이터를 삭제하면 북마크도 지워지니 미리 백업해 두세요."));
         }
 
+        /** A row with what is saved now, kept up to date. */
+        private View countRow(String label, java.util.function.Supplier<String> count) {
+            TextView countView = text("", 15, palette.textTertiary, regular);
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(16), dp(14), dp(16), dp(14));
+            row.setMinimumHeight(dp(52));
+            row.addView(text(label, 16, palette.text, regular),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(countView);
+            Runnable showCount = () -> countView.setText(count.get());
+            showCount.run();
+            refreshers.add(showCount);
+            return row;
+        }
+
         /**
          * The import/export popup: the backup JSON in an editable box, and 파일로 내보내기,
-         * 파일에서 가져오기 (fills the box), 복사하기, 취소, 저장 (replaces the bookmarks with
+         * 파일에서 가져오기 (fills the box), 복사하기, 취소, 저장 (replaces what is saved with
          * the box's text).
          */
-        private void showBookmarkBackup() {
+        private void showBackup(JsonBackup.Source source) {
             Dialog popup = new Dialog(activity, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
             int panelColor = dark ? 0xFF1E1E1E : 0xFFFFFFFF;
             int boxColor = dark ? 0xFF2A2A2A : 0xFFF2F2F2;
@@ -728,7 +810,7 @@ final class PatchSettingsScreen {
             panel.addView(title, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-            String original = Bookmarks.toJson();
+            String original = source.toJson();
             EditText box = new EditText(activity);
             box.setText(original);
             box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -756,19 +838,19 @@ final class PatchSettingsScreen {
             files.addView(popupButton("파일로 내보내기", buttonColor, palette.text, () -> {
                 String json = box.getText().toString();
                 try {
-                    Bookmarks.validate(json);
+                    source.validate(json);
                 } catch (org.json.JSONException ex) {
-                    BookmarkBackup.notABackup(activity, ex);
+                    JsonBackup.notABackup(activity, source, ex);
                     return;
                 }
-                BookmarkBackup.exportFile(activity, json);
+                JsonBackup.exportFile(activity, source, json);
             }), popupWeight(1f, 0));
-            bookmarkSink = box::setText;
+            backupSink = box::setText;
             files.addView(popupButton("파일에서 가져오기", buttonColor, palette.text,
-                    () -> BookmarkBackup.importFile(activity, bookmarkSink)), popupWeight(1f, dp(12)));
+                    () -> JsonBackup.importFile(activity, source, backupSink)), popupWeight(1f, dp(12)));
 
             actions.addView(popupButton("복사하기", buttonColor, palette.text,
-                    () -> BookmarkBackup.copyToClipboard(activity, box.getText().toString())), popupWeight(1.3f, 0));
+                    () -> JsonBackup.copyToClipboard(activity, source, box.getText().toString())), popupWeight(1.3f, 0));
             actions.addView(popupButton("취소", buttonColor, palette.text, popup::dismiss), popupWeight(1f, dp(12)));
             actions.addView(popupButton("저장", dark ? 0xFFFFFFFF : 0xFF121212, dark ? 0xFF121212 : 0xFFFFFFFF, () -> {
                 String json = box.getText().toString();
@@ -777,15 +859,16 @@ final class PatchSettingsScreen {
                     return;
                 }
                 try {
-                    int[] counts = Bookmarks.replace(json);
-                    Utils.logInfo("Bookmarks: replaced from the popup, " + counts[1] + " bookmarks");
-                    Toast.makeText(activity, counts[1] == 0 ? "북마크를 모두 지웠습니다."
-                            : "저장했습니다: 에피소드 " + counts[0] + "개 · 북마크 " + counts[1] + "개",
-                            Toast.LENGTH_LONG).show();
+                    String message = source.replace(json);
+                    if (message == null) {
+                        showSaveFailed();
+                        return;
+                    }
+                    Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
                     refreshAll();
                     popup.dismiss();
                 } catch (org.json.JSONException ex) {
-                    BookmarkBackup.notABackup(activity, ex);
+                    JsonBackup.notABackup(activity, source, ex);
                 }
             }), popupWeight(1f, dp(12)));
 
@@ -799,10 +882,10 @@ final class PatchSettingsScreen {
             panel.addView(actions, actionsParams);
 
             popup.setContentView(panel);
-            BookmarkBackup.TextSink popupSink = bookmarkSink;
+            JsonBackup.TextSink popupSink = backupSink;
             popup.setOnDismissListener(d -> {
-                BookmarkBackup.clearSink(popupSink);
-                if (bookmarkSink == popupSink) bookmarkSink = null;
+                JsonBackup.clearSink(popupSink);
+                if (backupSink == popupSink) backupSink = null;
             });
             Window window = popup.getWindow();
             if (window != null) {
@@ -812,7 +895,7 @@ final class PatchSettingsScreen {
                 window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
             }
             popup.show();
-            Utils.logDebug("Bookmarks: import/export popup shown");
+            Utils.logDebug("Backup: popup shown for " + source.fileName());
         }
 
         private TextView popupButton(String label, int background, int color, Runnable action) {
@@ -828,7 +911,7 @@ final class PatchSettingsScreen {
                 try {
                     action.run();
                 } catch (Throwable ex) {
-                    Utils.logException("Bookmarks: popup action failure", ex);
+                    Utils.logException("Backup: popup action failure", ex);
                 }
             });
             return button;
@@ -1743,7 +1826,7 @@ final class PatchSettingsScreen {
         }
     }
 
-    private static Typeface font(Context context, String name, int fallbackStyle) {
+    static Typeface font(Context context, String name, int fallbackStyle) {
         try {
             if (Build.VERSION.SDK_INT >= 26) {
                 int id = context.getResources().getIdentifier(name, "font", context.getPackageName());

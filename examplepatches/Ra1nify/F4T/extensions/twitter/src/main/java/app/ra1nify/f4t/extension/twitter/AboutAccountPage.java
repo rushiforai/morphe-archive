@@ -18,11 +18,7 @@ import java.util.Locale;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * "About this account" page backed by the dedicated AboutProfile endpoint.
- * Shows account location/country accuracy, username change history, verification
- * details and help links for a single profile.
- */
+/** Account details page: location, username history, verification, and help links. */
 final class AboutAccountPage implements HarpyPage {
 
     interface Host {
@@ -48,6 +44,7 @@ final class AboutAccountPage implements HarpyPage {
     private BackendTypes.AboutProfile profile;
     private boolean loading;
     private boolean loadError;
+    private String lastErrorDetail = "";
     private int generation;
     private volatile boolean destroyed;
 
@@ -116,34 +113,16 @@ final class AboutAccountPage implements HarpyPage {
     }
 
     private View buildHeader() {
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), 0, dp(16), 0);
-
-        ImageView back = HarpyIcons.create(activity, HarpyIcons.Icon.BACK_CHEVRON,
-                dp(20), theme.text);
-        back.setPadding(dp(10), dp(10), dp(10), dp(10));
-        HarpyA11y.button(back, HarpyI18n.t("common.back", "back"));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                host.onAboutAccountBack();
-            }
-        });
-        header.addView(back, new LinearLayout.LayoutParams(dp(40), dp(40)));
-
-        TextView title = new TextView(activity);
-        title.setText(HarpyI18n.t("profile.about_account", "About this account"));
-        title.setTextSize(19 + theme.fontDelta);
-        title.setTypeface(Fonts.comfortaaLight(activity));
-        title.setTextColor(theme.text);
-        title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tp.leftMargin = dp(8);
-        header.addView(title, tp);
-        return header;
+        return HarpyPageHeader.build(
+                activity, theme,
+                HarpyI18n.t("profile.about_account", "About this account"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        host.onAboutAccountBack();
+                    }
+                }).root;
     }
 
     private void load(final boolean retry) {
@@ -151,6 +130,7 @@ final class AboutAccountPage implements HarpyPage {
         final int gen = ++generation;
         loading = true;
         loadError = false;
+        lastErrorDetail = "";
         if (retry) profile = null;
         render();
         if (!HarpyBackend.isReady() || screenName.isEmpty()) {
@@ -182,7 +162,7 @@ final class AboutAccountPage implements HarpyPage {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
@@ -190,6 +170,7 @@ final class AboutAccountPage implements HarpyPage {
                                 if (destroyed || gen != generation) return;
                                 loading = false;
                                 loadError = true;
+                                lastErrorDetail = ErrorRetryView.formatError("AboutAccount", err);
                                 profile = null;
                                 render();
                             }
@@ -203,8 +184,9 @@ final class AboutAccountPage implements HarpyPage {
         boolean hasProfile = profile != null;
         contentScroll.setVisibility(hasProfile ? View.VISIBLE : View.GONE);
         loadingBox.setVisibility(!hasProfile && loading ? View.VISIBLE : View.GONE);
-        errorView.setVisibility(!hasProfile && !loading && loadError
-                ? View.VISIBLE : View.GONE);
+        boolean showErr = !hasProfile && !loading && loadError;
+        if (showErr) errorView.setDetail(lastErrorDetail);
+        errorView.setVisibility(showErr ? View.VISIBLE : View.GONE);
         if (hasProfile) {
             buildContent(profile);
         }

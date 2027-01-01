@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.40.2",
+  "version": "0.42.1",
   "patches": [
     {
       "name": "AI DJ - Signature Experience",
@@ -721,52 +721,6 @@
       "options": []
     },
     {
-      "name": "Allow install on phones and tablets",
-      "description": "[Experimental] Marks android.software.leanback as optional (required=\"false\") in AndroidManifest.xml so YouTube for Android TV can also be installed on Android phones, tablets, DeX setups, and non-TV emulators.",
-      "default": true,
-      "category": "Misc",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Allow screenshots and screen recording",
       "description": "Routes SurfaceView.setSecure(true) through PatchLab Music settings so screenshots and screen recordings work on non-DRM surfaces. Hardware Widevine L1 restrictions remain enforced by Android.",
       "default": true,
@@ -955,52 +909,6 @@
       "options": []
     },
     {
-      "name": "Allow screenshots and screen recording",
-      "description": "[Experimental] Forces VideoSurfaceView secure mode off when enabled in PatchLab TV Settings so screenshots and screen recordings work on non-DRM streams.",
-      "default": true,
-      "category": "Interaction",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Android intent automation",
       "description": "Registers allowlisted explicit intents (md.obsidian.action.PATCHLAB_*) for Tasker and MacroDroid automation (disabled by default until enabled in Settings).",
       "default": false,
@@ -1087,52 +995,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Background playback",
-      "description": "[Experimental] Prevents Chrobalt from freezing WebContents and dispatching background blur/hidden events when switching apps or turning off the screen, keeping audio playback alive (toggleable in PatchLab TV Settings).",
-      "default": true,
-      "category": "Playback",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
             }
           ]
         }
@@ -1908,64 +1770,6 @@
       ]
     },
     {
-      "name": "Change package name",
-      "description": "[Experimental] Installs patched YouTube for Android TV side-by-side under a distinct package name alongside the preinstalled system YouTube TV app, updating permissions, taskAffinity, and dedicated process names.",
-      "default": true,
-      "category": "Misc",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "packageName",
-          "title": "Package name",
-          "description": "The package name of the patched YouTube for Android TV app. Must differ from com.google.android.youtube.tv.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "app.patchlab.android.youtube.tv",
-          "values": {
-            "PatchLab": "app.patchlab.android.youtube.tv"
-          }
-        }
-      ]
-    },
-    {
       "name": "Custom AI endpoint — PatchLab AI Gateway",
       "description": "Adds a multi-provider AI Gateway supporting OpenAI-compatible, Anthropic, Gemini, OpenRouter, Ollama, LM Studio, llama.cpp, and custom HTTPS endpoints with Android Keystore key isolation, streaming, model discovery, and token budgets.",
       "default": true,
@@ -2561,52 +2365,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable analytics and telemetry",
-      "description": "[Experimental] Blocks Cobalt AdvertisingId collection, suppresses first-party crash annotations, strips the AD_ID permission, disables Cronet/HTTP telemetry metadata, and disables Primes Lifeboat and Phenotype background broadcast receivers.",
-      "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
             }
           ]
         }
@@ -3758,52 +3516,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide Shorts and promos",
-      "description": "[Experimental] Hides YouTube Premium upsell banners, mealbar promos, and survey dialogs, and adds a PatchLab TV settings toggle to hide Shorts shelves and the Shorts navigation entry.",
-      "default": true,
-      "category": "Layout",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
             }
           ]
         }
@@ -5209,52 +4921,6 @@
       "options": []
     },
     {
-      "name": "Optimize performance and memory",
-      "description": "[Experimental] Tunes YouTube for Android TV (Chrobalt) with verified cobalt.ENABLE_FEATURES (QUIC, mmap font cache, deferred startup tasks, GPU shader & V8 code cache, V8/decoder memory eviction, hidden media-control skipping) and adaptive Low-RAM vs Standard Java switches (32 MB / 64 MB HTTP cache).",
-      "default": true,
-      "category": "Performance",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Optimize startup, CPU, and battery",
       "description": "Skips launching the high-priority Primes native-crash sidecar thread at startup and disables non-essential AppMeasurement, Phenotype background broadcast, and Primes Lifeboat background components in AndroidManifest.xml to reduce wakeups, scheduled jobs, and CPU overhead.",
       "default": true,
@@ -5303,6 +4969,176 @@
                 "ARMEABI_V7A": 94753240,
                 "X86_64": 94753240,
                 "X86": 94753240
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "PandaVPN: AMOLED black resources",
+      "description": "Changes the home and dark-theme backgrounds to pure black.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pandavpn.androidproxy",
+          "name": "PandaVPN",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "a0bf2f4af5094a9addea7489c37b2302cfbcac04ac9c887ee6d38ed3a509df8a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.3.1",
+              "versionCodes": {
+                "ARM64_V8A": 26122301,
+                "ARMEABI_V7A": 26122301,
+                "X86_64": 26122301,
+                "X86": 26122301
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "PandaVPN: AMOLED dark mode",
+      "description": "Forces dark mode so the AMOLED color resources are used.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pandavpn.androidproxy",
+          "name": "PandaVPN",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "a0bf2f4af5094a9addea7489c37b2302cfbcac04ac9c887ee6d38ed3a509df8a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.3.1",
+              "versionCodes": {
+                "ARM64_V8A": 26122301,
+                "ARMEABI_V7A": 26122301,
+                "X86_64": 26122301,
+                "X86": 26122301
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "PandaVPN: VIP home layout",
+      "description": "Hides purchase prompts and collapses the promotional banner.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pandavpn.androidproxy",
+          "name": "PandaVPN",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "a0bf2f4af5094a9addea7489c37b2302cfbcac04ac9c887ee6d38ed3a509df8a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.3.1",
+              "versionCodes": {
+                "ARM64_V8A": 26122301,
+                "ARMEABI_V7A": 26122301,
+                "X86_64": 26122301,
+                "X86": 26122301
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "PandaVPN: VIP interface without promotions",
+      "description": "Keeps a VIP home screen and hides the free-trial capsule, crown and promotional banners.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pandavpn.androidproxy",
+          "name": "PandaVPN",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "a0bf2f4af5094a9addea7489c37b2302cfbcac04ac9c887ee6d38ed3a509df8a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.3.1",
+              "versionCodes": {
+                "ARM64_V8A": 26122301,
+                "ARMEABI_V7A": 26122301,
+                "X86_64": 26122301,
+                "X86": 26122301
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "PandaVPN: VIP/Premium (no VIP+/Premium+ nativo)",
+      "description": "VIP/Premium: sí. VIP+/Premium+: no hay autorización nativa; GAME/SVIP/IPLC solo usan un fallback híbrido VIP/FREE. Conserva la configuración nativa, reenvía el reward y omite los diálogos de expiración.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pandavpn.androidproxy",
+          "name": "PandaVPN",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "a0bf2f4af5094a9addea7489c37b2302cfbcac04ac9c887ee6d38ed3a509df8a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.3.1",
+              "versionCodes": {
+                "ARM64_V8A": 26122301,
+                "ARMEABI_V7A": 26122301,
+                "X86_64": 26122301,
+                "X86": 26122301
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -5662,52 +5498,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "PatchLab TV core & settings",
-      "description": "[Experimental] Core runtime (v3), native Android TV D-Pad settings menu (press MENU, SETTINGS, INFO, Blue key, or long-press BACK), crash-guarded Chrobalt WebContents JS bridge (window.PatchLabTV), automatic low-RAM tuning, and debounced navigation lifecycle hooks required by PatchLab YouTube for Android TV patches.",
-      "default": true,
-      "category": "Settings",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
             }
           ]
         }
@@ -6188,52 +5978,6 @@
       "options": []
     },
     {
-      "name": "Prevent GMS SecurityException crash",
-      "description": "[Experimental] Replaces the SecurityException rethrow in GmsClient's IGmsServiceBroker.getService call with a warning log and GMS's permanent INTERNAL_ERROR connection-failure path (avoiding 5-second DeadObjectException reconnect loops on low-RAM TVs; falls back to the disconnect callback if needed), so failed GMS package verification on re-signed APKs no longer crashes YouTube TV.",
-      "default": true,
-      "category": "Misc",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Private vault mode",
       "description": "Applies Android WindowManager FLAG_SECURE to block screenshots, screen recording, and Recents previews when enabled in PatchLab Privacy settings.",
       "default": true,
@@ -6364,52 +6108,6 @@
       "options": []
     },
     {
-      "name": "Remove ads",
-      "description": "[Experimental] Blocks YouTube for Android TV video preroll/midroll/postroll ads, ad breaks, sponsored mastheads, brand shelves, paid-content overlays, and upsells across JSON.parse, fetch/Response, XHR, and initial SSR data using a fast-path scanner with adaptive low-RAM polling and ad-mute restore.",
-      "default": true,
-      "category": "Ads",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Remove advertising ID permissions",
       "description": "Removes the Google advertising ID and Android Ad Services advertising ID permissions. Other identifiers and telemetry may remain.",
       "default": true,
@@ -6496,52 +6194,6 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Return YouTube Dislike",
-      "description": "[Experimental] Displays estimated dislike counts directly on YouTube for Android TV's Dislike button via Return YouTube Dislike (https://returnyoutubedislikeapi.com) with local caching and zero account telemetry.",
-      "default": true,
-      "category": "Interaction",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
             }
           ]
         }
@@ -6813,52 +6465,6 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Skip startup splash screen",
-      "description": "[Experimental] Skips Cobalt's startup splash screen WebContents, sets cobalt.ENABLE_SPLASH_SCREEN=false, and merges DisableSplashScreen into cobalt.ENABLE_FEATURES for faster YouTube for Android TV launch.",
-      "default": true,
-      "category": "Performance",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
             }
           ]
         }
@@ -7165,52 +6771,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "SponsorBlock",
-      "description": "[Experimental] Automatically skips sponsored segments, self-promotions, intros, outros, interaction reminders, previews, and off-topic music segments on YouTube for Android TV (plus optional DeArrow clean titles) via PatchLab's native CORS-free bridge with TV HUD notifications.",
-      "default": true,
-      "category": "SponsorBlock",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
             }
           ]
         }
@@ -7670,52 +7230,6 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Video codec & HDR override",
-      "description": "[Experimental] Hooks Chrobalt's HTMLMediaElementExtension.canPlayType to let you prefer VP9 (disable software AV1), prefer H.264/AVC, or disable HDR (SDR-only) directly from PatchLab TV Settings.",
-      "default": true,
-      "category": "Video",
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "8.08.300",
-              "versionCodes": {
-                "ARM64_V8A": 808300320,
-                "ARMEABI_V7A": 808300320,
-                "X86_64": 808300320,
-                "X86": 808300320
-              },
-              "isExperimental": true,
-              "minSdk": 24,
-              "description": "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended."
-            },
-            {
-              "version": "8.05.300",
-              "versionCodes": {
-                "ARM64_V8A": 805300320,
-                "ARMEABI_V7A": 805300320,
-                "X86_64": 805300320,
-                "X86": 805300320
-              },
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes."
             }
           ]
         }

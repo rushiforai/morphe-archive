@@ -15,6 +15,7 @@
 - **入力方式を選べます**: 「ライブ変換」のほかに、Gboard の変換をそのまま使う「シンプル」があります。シンプルでは、Gboard の候補にない語を Mozkey の辞書から足せます（[詳しく](#入力方式シンプル)）
 - **打ちかけの語の補完**: 打つ手を止めると、文節編集バーの末尾に語の続きを表示し、タップで入力できます（`めぞ → めぞん一刻`、`かぐや様 → かぐや様は告らせたい`）。長押しで他の候補を一覧から選べます（[詳しく](#打ちかけの語の補完)）
 - **単語の登録**: 変換に出ない語は、上段で文節を選んで本のボタンを押すと、その場で登録できます。次からは最初の候補に出ます（[詳しく](#単語の登録)）
+- **「あa1」キーで戻る**: 「あa1」キーを右から左へなぞると、1 つ前に戻ります（`あ → 1`、`a → あ`、`1 → a`）。押したときは、今までどおり `あ → a → 1` の順に進みます。変換中の文は、切り替えても残ります
 - **使い方（チュートリアル）**: 変換・候補選び・区切り直し・単語の登録を、実際に打ちながら約 2 分で覚えられます。初めて「日本語入力」を開いたときに表示し、キーボードを開いたときにも上段で案内します（最大 3 回。打ち始めると消え、✕ で出なくなります）。いつでも閉じられ、設定の「日本語入力」>「使い方」から何度でも受け直せます
 - **キーの長押しポップアップ**: キーごとに、長押しで出すポップアップの中身（記号・語・定型文）を自分で決められます。入れた語は 1 つの文節として扱われ、あとから打つ文字で変わりません。括弧（`（）` `【】` など）はカーソルを括弧の中に置けます（[詳しく](#キーの長押しポップアップ)）
 - **Gboard の候補も出す**: 下の候補欄に、Gboard 自身の変換エンジンの候補も並べられます。QWERTY でも 12 キーでも使えます。既定はオフです（[詳しく](#gboard-の候補も出す)）
@@ -85,7 +86,7 @@
 3. 本のボタンを押すと、「単語」と「読み」の欄が開きます。単語の欄には、選んだ語（`木漏れ日コーヒー`）が選択された状態で入っています。
    - **一部だけ直す**: ⌫ を押すと、選択が外れて末尾から 1 文字ずつ消えます。`コーヒー` を消して `珈琲` と打ちます。直したい位置をタップして、そこから直すこともできます。
    - **全部打ち直す**: そのまま打つと、入っていた語が置き換わります。
-   - 読みの欄をタップすると、読みも直せます。
+   - 読みの欄をタップすると、読みも直せます。読みには、ひらがなのほか、英字だけの語も使えます（読み `obsidian` → 単語 `Obsidian`。大文字と小文字は区別しません）。
 4. 「登録」を押すと、文の中のその文節が登録した語に置き換わり、文の続きを打てます。✕ を押すと、登録せずに元の文へ戻ります。
 
 文節の終わりに `を` や `は` などが付いているときは、それを除いた語が欄に入ります。登録しても、文の中には `を` や `は` が残ります。
@@ -128,7 +129,7 @@ Gboard の日本語 12 キーの並びと形を、自分の指に合わせて変
 - **測るときの点線**: 標準のキーの位置を点線で表示します。「点線を消す」「文字を隠す」で消せます。
 - **調整する**: 一覧で形の名前を押すと、キーをドラッグして動かしたり、傾きと大きさを変えたりできます。まわりのキーは、潰れないようによけます。見本を調整すると、写しが「自分の形」に入ります。
 - **標準のキーになるとき**: 横向きなどの横に広いキーボード、フローティングキーボード、TalkBack の使用中は、Gboard の標準の形で表示します。
-- **対象**: Gboard 18.8.3 の日本語 12 キーです。Gboard の「三状態キーボードの使用」は、オンでもオフでも使えます。QWERTY の形は変わりません。
+- **対象**: Gboard 18.8.4・18.8.3 の日本語 12 キーです。Gboard の「三状態キーボードの使用」は、オンでもオフでも使えます。QWERTY の形は変わりません。
 
 ### 液体ガラス
 
@@ -152,7 +153,7 @@ Gboard の日本語 12 キーの並びと形を、自分の指に合わせて変
 
 **元に戻すには**: 調整の画面のいちばん下の「液体ガラスをやめる」を押すと、前のテーマに戻ります。
 
-**対象**: Gboard 18.8.3 と Android 13 以降です。Android 12 以前では、テーマの一覧に「液体ガラス」が出ません。
+**対象**: Gboard 18.8.4・18.8.3 と Android 13 以降です。Android 12 以前では、テーマの一覧に「液体ガラス」が出ません。
 
 ### 打ち間違いの自動修正（実験的機能）
 
@@ -194,7 +195,7 @@ QWERTY と記号（?123）のキーごとに、長押しで出すポップアッ
 ## 導入手順（Morphe Manager）
 
 ### 1. 公式 Gboard の準備（APKMirror）
-1. **[APKMirror — Gboard 18.8.3.1022711984-release](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/)** を開きます。
+1. **[APKMirror — Gboard 18.8.4.1022711984-release](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-4-1022711984-release/)** を開きます（これまでの [18.8.3](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/) も使えます）。
 2. **`arm64-v8a` 向けの `.apkm`（BUNDLE）または単体 `.apk`** をダウンロードします（v1.3.0 より両方に対応しています）。
    - **おすすめ**: 音声入力ライブラリ（`libdictation_jni.so`）を含む **`BUNDLE`（`.apkm`）**、または単体 `.apk` のどちらもそのまま Morphe Manager でパッチ適用できます。
    - **注意**: Morphe Manager の自動ダウンロードボタンは Morphe サーバー側の検索結果（Uptodown 等）を開く場合があるため、上の **APKMirror** リンクから直接ダウンロードすることを推奨します。
@@ -205,15 +206,15 @@ QWERTY と記号（?123）のキーごとに、長押しで出すポップアッ
    https://raw.githubusercontent.com/nanbeimerco/Panta-Morphe/main/patches-bundle.json
    ```
    （または [GitHub Releases](https://github.com/nanbeimerco/Panta-Morphe/releases/latest) から `Panta-Morphe.mpp` を直接読み込みます）
-2. 「ストレージから選択」で、手順 1 で APKMirror からダウンロードした **Gboard `18.8.3.1022711984-release-arm64-v8a`（`.apkm` または `.apk`）** を選択します。
-3. 適用するパッチを確認します（Gboard 18.8.3 では既定で 6 パッチが適用され、`Add Gboard Signature Bypass` は不要のため自動スキップ、`Panta Offline Mode` は既定 OFF）：
+2. 「ストレージから選択」で、手順 1 で APKMirror からダウンロードした **Gboard `18.8.4.1022711984-release-arm64-v8a`（`.apkm` または `.apk`）** を選択します。
+3. 適用するパッチを確認します（Gboard 18.8.4・18.8.3 では既定で 6 パッチが適用され、`Add Gboard Signature Bypass` は不要のため自動スキップ、`Panta Offline Mode` は既定 OFF）：
    - `Advanced Voice Typing`
    - `AI Writing Tools`
    - `Package Rename`（既定パッケージ: `dev.mozkey.panta.gboard` / 表示名: `Panta`）
    - `Mozkey Japanese Engine`
    - `Panta Science Theme`
    - `Panta Branding`
-   - `Add Gboard Signature Bypass`（Gboard 18.6.3 以前のバージョン向け。18.8.3 では自動スキップ）
+   - `Add Gboard Signature Bypass`（Gboard 18.6.3 以前のバージョン向け。18.8.4・18.8.3 では自動スキップ）
    - `Panta Offline Mode`（既定 OFF・任意。手順 4 を参照）
 4. パッチ適用を実行し、生成された APK を端末にインストールします。
 
@@ -249,7 +250,7 @@ QWERTY と記号（?123）のキーごとに、長押しで出すポップアッ
 
 ## ソースからのビルド
 
-1. ネイティブライブラリとグライド用モデルを以下へ配置します（`libmozkey.so` と `libzenz.so` は [native-libs-v37](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v37)、その他は [native-libs-v15](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v15) から取得可能）：
+1. ネイティブライブラリとグライド用モデルを以下へ配置します（`libmozkey.so` は [native-libs-v38](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v38)、`libzenz.so` は [native-libs-v37](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v37)、その他は [native-libs-v15](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v15) から取得可能）：
    ```text
    patches/src/main/resources/panta/libs/arm64-v8a/libmozkey.so
    patches/src/main/resources/panta/libs/arm64-v8a/libzenz.so

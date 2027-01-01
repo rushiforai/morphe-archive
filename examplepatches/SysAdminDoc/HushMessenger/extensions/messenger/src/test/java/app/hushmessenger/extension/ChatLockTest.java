@@ -186,6 +186,59 @@ public class ChatLockTest {
         assertFalse(activity.isFinishing());
     }
 
+    /** Messenger 591's back from a chat: it hides the chat's view and keeps it, to show it again on the next open. */
+    public static final class HidingActivity extends Activity {
+        View chat;
+
+        @Override public void onBackPressed() {
+            chat.setVisibility(View.GONE);
+        }
+    }
+
+    private static void drawn(View view) throws ReflectiveOperationException {
+        android.view.ViewTreeObserver.class.getMethod("dispatchOnDraw").invoke(view.getViewTreeObserver());
+        idle();
+    }
+
+    // #437 on the S22: after a no backed out of a locked chat, opening it again showed it blank and asked nothing, since
+    // Messenger 591 shows the same hidden view again. A chat unlocked once reopened the same way without asking.
+    @Test public void aLockedChatMessengerHidesAndShowsAgainAsksEachTimeItsShownAndNothingWhileHidden() throws Exception {
+        ActivityController<HidingActivity> controller = Robolectric.buildActivity(HidingActivity.class).setup();
+        HidingActivity activity = controller.get();
+        FrameLayout screen = new FrameLayout(activity);
+        activity.setContentView(screen);
+        controller.windowFocusChanged(true);
+
+        View chat = new FrameLayout(activity);
+        activity.chat = chat;
+        ChatJump.chatShown(new FakeChatFragment(sam), chat);
+        screen.addView(chat);
+        idle();
+        assertEquals(1, asked.size());
+        asked.get(0)[1].run();
+        assertEquals("A no backs out, which hides the chat", View.GONE, chat.getVisibility());
+        drawn(chat);
+        controller.windowFocusChanged(false);
+        controller.windowFocusChanged(true);
+        idle();
+        assertEquals("Nothing is asked while the chat is hidden", 1, asked.size());
+
+        chat.setVisibility(View.VISIBLE);
+        drawn(chat);
+        assertEquals("Shown again, it's blank", View.INVISIBLE, chat.getVisibility());
+        assertEquals("and asks again", 2, asked.size());
+        asked.get(1)[0].run();
+        assertEquals(View.VISIBLE, chat.getVisibility());
+
+        activity.onBackPressed();
+        drawn(chat);
+        chat.setVisibility(View.VISIBLE);
+        drawn(chat);
+        assertEquals("Unlocked once, it locks again when it's hidden", View.INVISIBLE, chat.getVisibility());
+        assertEquals(3, asked.size());
+        assertFalse(activity.isFinishing());
+    }
+
     // The row shared Export chat's id from the start, and the menu's tap asks Export chat first, so Lock this chat
     // exported the chat with Export chat on and did nothing with it off.
     @Test public void lockThisChatInTheChatMenuLocksTheChatAndUnlockAsksFirst() throws Exception {

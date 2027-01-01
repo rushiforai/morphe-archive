@@ -187,7 +187,7 @@ class W3SchoolsPatchesTest {
     fun `patch options expose defaults and enforce validators`() {
         @Suppress("UNCHECKED_CAST")
         val vendorOpt = microGRESupportPatch.options["gmsCoreVendorGroupId"] as Option<String>
-        assertEquals("app.revanced", vendorOpt.default)
+        assertEquals("app.morphe", vendorOpt.default)
         try {
             vendorOpt.value = "org.microg"
             assertEquals("org.microg", vendorOpt.value)

@@ -564,14 +564,26 @@ if (INAPP) {
   }
   // While the page rests, the screens the next tap can open are drawn ahead, unseen, one per idle moment (ready.js): on the
   // menu the one behind each card, on a screen its group's other tabs (not while a setting is selected: its preview plays).
-  // The app keeps a picture of the resting menu for the next opening. What can change in the menu, as one text: the app
-  // takes a new picture when it differs, and a menu left before it rested again drops the old one.
-  let lookSent = null;
-  const menuLook = () => [document.documentElement.className, document.documentElement.style.cssText, $("barOrd").disabled, $("picker").textContent,
+  // The app keeps a picture of the resting menu for the next opening. What can change in the menu, as one text, the design first:
+  // the app takes a new picture when it differs. A menu left before it rested keeps the old one (a switch may stand
+  // the other way in it, until the next rest), unless it has another design now.
+  // (the classes sorted: a screen opened and left puts them back in another order, which in a light theme read as another menu, Dec 31)
+  let lookSent = null, touched = false, designShown = null;
+  const design = () => [...$("picker").querySelectorAll('[data-ui][aria-checked="true"]')].map(e => e.dataset.ui).join();
+  const menuLook = () => [design(), [...document.documentElement.classList].sort().join(" "), document.documentElement.style.cssText, $("barOrd").disabled, $("picker").textContent,
     ...[...$("picker").querySelectorAll("[aria-checked]")].map(e => e.getAttribute("aria-checked"))].join("|");
-  const sendLook = look => { if (look === lookSent) return; lookSent = look; try { MorpheApp.menuLook(look); } catch (e) { /* older app */ } };
-  const lookLeft = () => { if (lookSent !== null && menuLook() !== lookSent) sendLook(""); };
+  const sendLook = look => { if (look === lookSent && !touched) return; lookSent = look; touched = false; designShown = design(); try { MorpheApp.menuLook(look); } catch (e) { /* older app */ } };
+  const lookLeft = () => { if (designShown !== null && design() !== designShown) sendLook(""); };
   const menuRests = () => { if (nav.is("menu") && !$("picker").scrollTop && !$("snack").classList.contains("show") && !$("tut")?.classList.contains("on")) sendLook(menuLook()); };
+  let lookT = 0;
+  const lookSoon = () => { // (not with the drawing ahead below: that waits longer, for an idle moment, and the menu is often left sooner)
+    clearTimeout(lookT); if (!entered) return;
+    lookT = setTimeout(() => {
+      if (closing || searching || !nav.is("menu") || $("dlg").classList.contains("open")) return;
+      if (document.querySelector(".editor")._grow || growDrip || switching || stillMoving() || document.documentElement.matches(".peekback, .peekreset, .cardgrow")) return lookSoon();
+      menuRests();
+    }, 150);
+  };
   const READY_REST = 500; // ms since the last finger
   const screenSize = id => MEMBERS[id] ? MEMBERS[id].live.length + MEMBERS[id].misc.length : 0; // (on the menu the slowest to draw come first)
   const readyIds = () => (!grouped ? [] : nav.is("menu") ? orderedGroups().map(openingTab).sort((a, b) => screenSize(b) - screenSize(a)) : selected ? [] : tabsOf(groupOf(section)).map(([id]) => id)).filter(id => id && id !== section);
@@ -581,24 +593,26 @@ if (INAPP) {
   const endCovered = () => document.querySelector(".editor").getAnimations({ subtree: true }).forEach(a => { if (a.playState === "finished" && a instanceof CSSTransition) a.cancel(); });
   let readyT = 0;
   function getReady() {
-    clearTimeout(readyT); if (!entered || !window.requestIdleCallback) return; // (a scroll of the page's own can ask before the app shows it)
+    lookSoon(); clearTimeout(readyT); if (!entered || !window.requestIdleCallback) return; // (a scroll of the page's own can ask before the app shows it)
     const mine = readyT = setTimeout(() => {
-      let looked = false, tries = 100, room = 10; // (a page that is never idle long enough is left alone: 10 ms, or as much of a shorter frame)
+      let tries = 100, room = 10; // (a page that is never idle long enough is left alone: 10 ms, or as much of a shorter frame)
       const step = deadline => {
         if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !trial && !--tries) return;
         if (!CAT || !nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady();
         // (a motion ends soon: waiting the whole rest again, the next tab was not drawn yet when its tap came)
         if (trial || stillMoving() || pin && (pin.off || pin.k !== 1)) return setTimeout(() => requestIdleCallback(step), 150);
-        if (nav.is("menu")) { endCovered(); if (!looked) { looked = true; menuRests(); } }
+        if (nav.is("menu")) endCovered();
         // (beside a selected setting the whole 10 ms: its preview is playing, and a short frame's rest is not idle time then)
         if (deadline.timeRemaining() < (selected && !nav.is("menu") ? 10 : room) || readyNext(readyIds())) return requestIdleCallback(step);
         if (rehearseNext([...readyIds(), ...popIds(), ...(grouped ? orderedGroups().flatMap(g => tabsOf(g).map(([id]) => id)) : [])])) { tries = 100; requestIdleCallback(step); }
       };
-      requestAnimationFrame(a => requestAnimationFrame(b => { room = Math.min(10, (b - a) * .6); requestIdleCallback(step, { timeout: 500 }); })); // (a busy phone may give no idle moment, and the menu's look would never be told)
+      requestAnimationFrame(a => requestAnimationFrame(b => { room = Math.min(10, (b - a) * .6); requestIdleCallback(step, { timeout: 500 }); })); // (a busy phone may give no idle moment)
     }, READY_REST);
   }
   ["pointerdown", "touchmove", "touchend", "scroll"].forEach(t => $("app").addEventListener(t, e => { if (!trial?.box.contains(e.target)) getReady(); }, { capture: true, passive: true }));
+  $("app").addEventListener("pointerdown", () => { touched = true; }, { capture: true, passive: true }); // (the app drops a picture a finger came down on: told again at the next rest)
   const settleEntry = () => {
+    designShown = design();
     glassLowEnd(); getReady();
     if (!closing) { try { MorpheApp.entered(); } catch (e) { /* older app: its own timer does it */ } }
   };

@@ -170,6 +170,7 @@ public final class GboardRamblerBanglaLM {
 
     public static int loadBlockingForTesting() { loadNow(); Snapshot s = snapshot; return s == null ? 0 : s.vocabCount; }
     public static boolean isLoaded() { Snapshot s = snapshot; return s != null && s.vocabCount > 0; }
+    public static void warmPrefixIndex() { Snapshot s = snapshot; if (s != null) s.getSortedVocabByUtf8(); }
     public static long getLoadMs() { return loadMs; }
     public static int vocabCount() { Snapshot s = snapshot; return s != null ? s.vocabCount : VOCAB_COUNT; }
     public static int bigramCount() { Snapshot s = snapshot; return s != null ? s.bigramEntries.length : BIGRAM_COUNT; }

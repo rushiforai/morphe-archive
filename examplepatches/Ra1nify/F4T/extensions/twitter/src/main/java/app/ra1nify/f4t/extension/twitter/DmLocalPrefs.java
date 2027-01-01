@@ -8,12 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Local per-conversation DM/XChat preferences & client-side state persisted in
- * SharedPreferences("f4t_harpy_dm"). Server-backed mutations always go through
- * HarpyBackend; this helper stores local UI conveniences (pins, mutes, themes,
- * vanishing timer display, accepted/blocked request state, and local message pins).
- */
+/** Local DM preferences and client-side state in SharedPreferences. */
 final class DmLocalPrefs {
 
     private static final String PREFS = "f4t_harpy_dm";
@@ -26,8 +21,9 @@ final class DmLocalPrefs {
     private static final String KEY_EDITED_MSG_PREFIX = "edited_msg_";
     private static final String KEY_CHAT_THEME_PREFIX = "chat_theme_";
     private static final String KEY_VANISH_PREFIX = "vanish_sec_";
+    private static final String KEY_ADMIN_PERM_PREFIX = "admin_perm_";
 
-    /** 6 curated Harpy accent presets for per-conversation outgoing bubbles. */
+    /** Accent presets for conversation bubbles. */
     static final int[] THEME_COLORS = new int[] {
             0,          // 0: default Harpy theme.primary
             0xFF2196F3, // 1: ocean blue
@@ -77,7 +73,7 @@ final class DmLocalPrefs {
         return readSet(ctx, KEY_PINNED_CONVS).contains(convId);
     }
 
-    /** Copied pinned-conversation set; read once per list pass instead of per item. */
+    /** Copy of pinned conversation ids. */
     static Set<String> pinnedConversationIdsSnapshot(Context ctx) {
         if (ctx == null) return new HashSet<String>();
         return readSet(ctx, KEY_PINNED_CONVS);
@@ -103,7 +99,7 @@ final class DmLocalPrefs {
         return readSet(ctx, KEY_MUTED_CONVS).contains(convId);
     }
 
-    /** Copied muted-conversation set; read once per list pass instead of per item. */
+    /** Copy of muted conversation ids. */
     static Set<String> mutedConversationIdsSnapshot(Context ctx) {
         if (ctx == null) return new HashSet<String>();
         return readSet(ctx, KEY_MUTED_CONVS);
@@ -131,7 +127,7 @@ final class DmLocalPrefs {
         return readSet(ctx, KEY_ACCEPTED_REQS).contains(convId);
     }
 
-    /** Copied accepted-request set; read once per list pass instead of per item. */
+    /** Copy of accepted request ids. */
     static Set<String> acceptedRequestIdsSnapshot(Context ctx) {
         if (ctx == null) return new HashSet<String>();
         return readSet(ctx, KEY_ACCEPTED_REQS);
@@ -149,7 +145,7 @@ final class DmLocalPrefs {
         return readSet(ctx, KEY_BLOCKED_REQS).contains(convId);
     }
 
-    /** Copied blocked-request set; read once per list pass instead of per item. */
+    /** Copy of blocked request ids. */
     static Set<String> blockedRequestIdsSnapshot(Context ctx) {
         if (ctx == null) return new HashSet<String>();
         return readSet(ctx, KEY_BLOCKED_REQS);
@@ -176,7 +172,7 @@ final class DmLocalPrefs {
         return readSet(ctx, KEY_PINNED_MSGS_PREFIX + convId).contains(msgId);
     }
 
-    /** Copied pinned-message set for one conversation; read once per list pass. */
+    /** Copy of pinned message ids. */
     static Set<String> pinnedMessageIdsSnapshot(Context ctx, String convId) {
         if (ctx == null || !validId(convId)) return new HashSet<String>();
         return readSet(ctx, KEY_PINNED_MSGS_PREFIX + convId);
@@ -203,7 +199,7 @@ final class DmLocalPrefs {
         return readSet(ctx, KEY_DELETED_MSGS_PREFIX + convId).contains(msgId);
     }
 
-    /** Copied deleted-message set for one conversation; read once per list pass. */
+    /** Copy of deleted message ids. */
     static Set<String> deletedMessageIdsSnapshot(Context ctx, String convId) {
         if (ctx == null || !validId(convId)) return new HashSet<String>();
         return readSet(ctx, KEY_DELETED_MSGS_PREFIX + convId);
@@ -234,6 +230,12 @@ final class DmLocalPrefs {
         if (ctx == null || !validId(convId) || !validId(msgId)) return;
         prefs(ctx).edit().putString(scopedKey(ctx, KEY_EDITED_MSG_PREFIX + convId + "_" + msgId),
                 text != null ? text : "").apply();
+    }
+
+    static void clearEditedText(Context ctx, String convId, String msgId) {
+        if (ctx == null || !validId(convId) || !validId(msgId)) return;
+        prefs(ctx).edit().remove(scopedKey(ctx, KEY_EDITED_MSG_PREFIX + convId + "_" + msgId))
+                .apply();
     }
 
     // ---- Chat theme & vanishing mode ----
@@ -273,6 +275,17 @@ final class DmLocalPrefs {
         if (seconds < 3600) return (seconds / 60) + "m";
         if (seconds < 86400) return (seconds / 3600) + "h";
         return (seconds / 86400) + "d";
+    }
+
+    static int getAdminPermMask(Context ctx, String convId) {
+        if (ctx == null || !validId(convId)) return 0;
+        return prefs(ctx).getInt(scopedKey(ctx, KEY_ADMIN_PERM_PREFIX + convId), 0);
+    }
+
+    static void setAdminPermMask(Context ctx, String convId, int mask) {
+        if (ctx == null || !validId(convId)) return;
+        prefs(ctx).edit()
+                .putInt(scopedKey(ctx, KEY_ADMIN_PERM_PREFIX + convId), mask & 0x3F).apply();
     }
 
     // ---- Local data accounting (Offline Center) ----

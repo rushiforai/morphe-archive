@@ -11,6 +11,7 @@ import android.content.Context;
 import app.morphe.extension.instagram.patches.customise.appicon.AppIcons;
 import app.morphe.extension.instagram.patches.dm.HiddenChats;
 import app.morphe.extension.instagram.patches.navigation.GlassNavigationBar;
+import app.morphe.extension.instagram.patches.story.StoryViewerUiRefresh;
 import app.morphe.extension.instagram.patches.navigation.NavigationBarPatch;
 import app.morphe.extension.instagram.theme.MaterialYouTheme;
 import java.util.TreeMap;
@@ -150,8 +151,14 @@ public class SettingsStatus {
     public static void uploadFullQuality() {
         uploadFullQuality = true;
     }
+    public static boolean storyViewerUiRefresh = false;
+    public static void storyViewerUiRefresh() {
+        if (storyViewerUiRefresh) return;
+        storyViewerUiRefresh = true;
+        StoryViewerUiRefresh.register();
+    }
     public static boolean storySection() {
-        return (customiseStoryTimestamp || viewStoryMentions || disableStoryFlipping || disableStorySwipeUpReply || loopStory || customiseStoryRingSize || hideStoryFollowButton || fixStoryPosition || roundedStoryCorners || uploadFullQuality);
+        return (customiseStoryTimestamp || viewStoryMentions || disableStoryFlipping || disableStorySwipeUpReply || loopStory || customiseStoryRingSize || hideStoryFollowButton || fixStoryPosition || roundedStoryCorners || uploadFullQuality || storyViewerUiRefresh);
     }
 
     //Links section.
@@ -327,6 +334,7 @@ public class SettingsStatus {
     public static void moreOptionsOnProfile() { moreOptionsOnProfile = true; }
     public static boolean appearanceSection(Context context) {
         return changeLikeAnimation || removeEmptyBottomSpace || glassNavigationBar || fontSection()
+                || addSettings
                 || MaterialYouTheme.isAmoledAvailable() || MaterialYouTheme.isMaterialYouAvailable()
                 || canChangeAppIcon(context);
     }

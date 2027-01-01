@@ -1,0 +1,424 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.0.1",
+  "patches": [
+    {
+      "name": "Allow patched browser passkeys",
+      "description": "Adds patched/cloned browsers to Bitwarden's assets/fido2_privileged_community.json allowlist so passkeys work with re-signed browsers builds.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.x8bit.bitwarden",
+          "name": "Bitwarden",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#175DDC",
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "browserPackages",
+          "title": "Browser package names",
+          "description": "Comma-separated browser package names to trust for FIDO2 / Passkeys.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "com.sec.android.app.sbrowser.clone,com.sec.android.app.sbrowser",
+          "values": null
+        },
+        {
+          "key": "certSha256Fingerprints",
+          "title": "Signing certificate SHA-256 fingerprints",
+          "description": "Comma-separated colon-hex SHA-256 certificate fingerprints to trust.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "F1:50:AB:CE:13:82:AD:F8:8A:7F:FE:06:4D:96:AE:0E:2B:2B:58:B7:C0:6F:02:3D:E7:10:61:A4:DD:E8:EA:FF",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Clone Samsung Browser",
+      "description": "Renames the app and its package ID so the patched build installs side by side with stock Samsung Browser.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "sbrowserCloneAppName",
+          "title": "App name",
+          "description": "Launcher and Android system name for the patched Samsung Browser build.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "SBrowser Clone",
+          "values": null
+        },
+        {
+          "key": "sbrowserClonePackageName",
+          "title": "Package name",
+          "description": "Android package ID for side-by-side installation. It must differ from com.sec.android.app.sbrowser.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.sec.android.app.sbrowser.clone",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Developer tools",
+      "description": "Adds a \"Developer tools\" item to Samsung's \"Layout and menus\" customization: on by default in the More menu, hideable, reorderable, and draggable to the toolbar as a button (the arrangement is saved by the browser itself). Opens full Chrome DevTools (Elements, Console, Sources, Network, Performance, Memory, Application, ...) for the current tab in a new devtools://devtools/bundled/devtools_app.html tab. Also renames the browser's DevTools socket so the patched app works alongside the stock Samsung Browser. The frontend for Samsung Browser 31.0.2.63 is bundled and served locally.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry and analytics",
+      "description": "Stops and removes Samsung Analytics (SALogging/DiagMon), Samsung Browser usage and statistics logs (SILog), Context Survey logs (AppLogging), activation telemetry, Chromium UMA metrics, Firelog telemetry, and crash reports while keeping Sync, Galaxy AI, Samsung Account, and other services intact.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Galaxy AI",
+      "description": "Enables all Galaxy AI and Browsing Assist features (Summarize, Full-page Translate, Read highlights aloud, Ask AI, Video Summarize, and Drawing/Image Assist where supported) on low-end Samsung and non-Samsung devices via the Cloud SCS gRPC bridge, offline extractive Summarize/Read Highlights Aloud, disk-cached & on-device fallback Translate, and Android <15 resource fallbacks.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch",
+        "Fix Samsung Account and Cloud Sync",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable extensions",
+      "description": "Enables Samsung Browser's extension system end to end: keeps the SIX runtime on independently of the remote config, keeps sideloaded CRX extensions installed, opens extension options pages through the browser's own tab API, provides the internet://extensions page and its extension details (including Allow User Scripts, site access and file URL access), adds the Add-ons sub-menu in the More menu, enables native Chrome Web Store install, and exposes the chrome.userScripts extension API.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Samsung Account and Cloud Sync",
+      "description": "Fixes non-cloned APK installation conflicts and bridges Samsung Account (auto-detecting system account access or routing via built-in OAuth2 PKCE), full Samsung Cloud RPC & HTTPS sync (Open Tabs, Bookmarks, Saved Pages, Quick Access, History), and Samsung Pass (native Android Autofill Framework & Credential Manager).",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove address bar and tabs blur",
+      "description": "Adds options in Settings -> Layout and menus to remove the address bar/toolbar blurred gradient and Tabs screen blur, replacing them with solid backgrounds.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove default shortcuts",
+      "description": "Removes Samsung Browser's online default Quick Access shortcuts while keeping the Add shortcut (+) button and any user-added shortcuts.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove promotions and default browser prompts",
+      "description": "Removes Samsung Browser for PC/Windows promotional banners on Quick Access and in Settings, the Samsung Cloud Sync status and suggestion banners (such as \"All of your data is synced\"), as well as the Set as default browser card and startup/post-intro popup prompts.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip first-run intro",
+      "description": "Skips the first-run intro (legal agreement and feature walkthrough pages) so the browser opens directly to the main view on a fresh install. Marks the intro preferences as completed; later legal version update prompts still work.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlimited tabs",
+      "description": "Removes the 99-tab limit: Samsung Browser silently closes the oldest tab with a \"Max tabs reached (99). Oldest tab closed.\" snackbar once 99 tabs are open across all windows. This patch makes the tab limit unlimited, so new tabs are never rejected and session restore no longer drops tabs.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use secure DNS",
+      "description": "Adds Chromium's \"Use secure DNS\" (DNS-over-HTTPS) setting to More menu -> Settings -> Security and privacy, with Automatic mode, built-in DoH providers (Cloudflare, Google, Quad9, CleanBrowsing, OpenDNS, NextDNS, DNS.SB, DNS4EU, CZ.NIC, IIJ), and custom RFC 8484 DoH server URL templates applied live without restarting the browser.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.sbrowser",
+          "name": "Samsung Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B70E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.0.2.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

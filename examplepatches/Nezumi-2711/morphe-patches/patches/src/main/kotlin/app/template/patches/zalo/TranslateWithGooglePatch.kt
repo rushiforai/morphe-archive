@@ -212,8 +212,8 @@ private object TranslationFooterFingerprint : Fingerprint(
 val translateWithGooglePatch = patch(
     name = "Translate messages with Google",
     description = "Adds a setting to translate messages with Google's free service instead of Zalo's, into any of 22 languages, " +
-        "and a switch in each chat's options to translate its new messages automatically. Translated messages are sent " +
-        "to Google. The service is unofficial and may block frequent use for a while. Off by default.",
+        "a switch in each chat's options to translate its new messages automatically, and the chat's own language in its " +
+        "more menu. Translated messages are sent to Google. The service is unofficial and may block frequent use for a while. Off by default.",
     default = true,
 ) {
     category("Chat")
@@ -226,7 +226,7 @@ val translateWithGooglePatch = patch(
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
-    dependsOn(nativeSignaturePatch, chatInfoRowsPatch)
+    dependsOn(nativeSignaturePatch, chatInfoRowsPatch, composerMenuPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -561,6 +561,7 @@ val translateWithGooglePatch = patch(
         registerHooks(PatchId.TRANSLATE_MESSAGES_WITH_GOOGLE, translate, hide)
         // Hot paths (scrolling, loading and drawing messages): crash attribution only, no hit breadcrumb.
         (listOf(shown, newMessage, bubbleText, bubbleLayout, box, tap, drawToggle, footer) + flagReaders).forEach { registerTouched(PatchId.TRANSLATE_MESSAGES_WITH_GOOGLE, it) }
+        hookComposerMenu(PatchId.TRANSLATE_MESSAGES_WITH_GOOGLE, TRANSLATE_MENU_ITEM)
         registerChatInfoRowFeature(PatchId.TRANSLATE_MESSAGES_WITH_GOOGLE, TRANSLATE_CHAT_ROW)
         attachNezumiSettings("attachTranslateWithGoogle")
     }

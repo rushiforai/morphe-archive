@@ -1,7 +1,7 @@
 // Puts the chosen tab in 쿠지's place in Crack's bottom tab bar.
 //
-// In Crack, BottomTabNavigation (module 5520) builds the bar 홈, 채팅, 쿠지, MY from a navigator it makes
-// once, when its module loads, with createBottomTabNavigator (module 5551). Its Screen elements are
+// In Crack, BottomTabNavigation (module 5522) builds the bar 홈, 채팅, 쿠지, MY from a navigator it makes
+// once, when its module loads, with createBottomTabNavigator (module 5553). Its Screen elements are
 // named HomeScreen, ChatRoomListScreen, KujiTabNavigator, and MyProfileScreen.
 //
 // The plugin wraps the navigator's Navigator and edits the Screen elements it is given: the chosen tab

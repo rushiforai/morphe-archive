@@ -51,6 +51,7 @@ JS (`work/3.124.0/hermes/bundle.hasm`, 로컬 전용):
 - 빌드와 `patch.ps1 -Validate`(기본 활성 패치 13개) 통과. 기본으로 빠지는 패치는 `Moment trim buttons`, `Clone app`뿐입니다.
 - 기기 테스트 skip-1 (2026-12-24): Sonnet 서브에이전트가 `emulator-5554`(1080×2340, density 372)에서 기본 활성 패치 13개를 적용한 빌드로 실행했습니다. 크래시, `VerifyError`, ANR은 없습니다. 시나리오는 `work/test/skip-1.md`, 증거는 `work/test/skip-1/`(로컬 전용)에 있습니다. `03-landscape`, `06-hidden`, `07-original`, `04b-ending-portrait`는 직접 열어 확인했습니다.
 - 작품: '울려라! 유포니엄 2기' 5화. 오프닝 0:23, 엔딩 20:00 부근입니다.
+  - 두 위치를 담은 북마크 파일: [OP•ED TEST.json](<../../test-data/OP•ED TEST.json>)
 
 | 단계 | 결과 |
 |---|---|

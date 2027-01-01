@@ -6,11 +6,12 @@ import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 public final class PostCaptureTimeBridgeTest {
     private static void pause(Boolean value) throws Exception {
-        java.lang.reflect.Field field = LocketSettings.class.getDeclaredField("pausedOverrideForTest");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketSettings.class, "pausedOverrideForTest");
         field.set(null, value);
     }
 

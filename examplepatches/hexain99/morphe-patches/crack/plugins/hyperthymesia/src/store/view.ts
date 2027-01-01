@@ -1,4 +1,4 @@
-// The prepared view of one room: what its chain and pinned releases select, less what links to
+// The prepared view of one room: what its chain and the collections it uses select, less what links to
 // something no longer there, and an index over what is left. Readers get the view and never the rows
 // it was made from, so nothing that was filtered out can show up in a search, a count, or a label.
 import type { Attached, StoredRole } from './facts.ts';

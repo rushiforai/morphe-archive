@@ -35,6 +35,7 @@ final class SyncSettings {
     void load() throws IOException {
         try (FileInputStream in = file.openRead()) {
             values.load(in);
+            path(); // Validate the stored file is under the configured root.
             if ((!SENDER.equals(role()) && !RECEIVER.equals(role())) || user().isEmpty()
                     || (minutes() != 0 && minutes() < 15) || lastSync() < 0 || revision() < -1) {
                 throw new IOException("Invalid sync settings.");
@@ -46,6 +47,7 @@ final class SyncSettings {
 
     String role() { return values.getProperty("role", OFF); }
     String url() { return values.getProperty("url", ""); }
+    WebDavPath path() { return WebDavPath.saved(values.getProperty("root"), url()); }
     String user() { return values.getProperty("user", ""); }
     boolean edits() { return Boolean.parseBoolean(values.getProperty("edits", "true")); }
     int minutes() { return Integer.parseInt(values.getProperty("minutes", "15")); }
@@ -53,19 +55,27 @@ final class SyncSettings {
     long revision() { return Long.parseLong(values.getProperty("revision", "-1")); }
     long lastSync() { return Long.parseLong(values.getProperty("last", "0")); }
 
-    boolean sameAccount(String url, String user) {
-        return !OFF.equals(role()) && url.equals(url()) && user.equals(user());
+    boolean canReuse(String root, String user) {
+        return !OFF.equals(role()) && user.equals(user()) && root.equals(path().root);
     }
 
-    boolean timingOnly(String role, String url, String user, String password, int minutes, boolean edits) {
-        return sameAccount(url, user) && role.equals(role()) && password.isEmpty()
+    boolean sameFile(WebDavPath path, String user) {
+        return canReuse(path.root, user) && path.url.equals(url());
+    }
+
+    boolean timingOnly(String role, WebDavPath path, String user, String password, int minutes, boolean edits) {
+        return !OFF.equals(role) && sameFile(path, user) && role.equals(role()) && password.isEmpty()
                 && (minutes != minutes() || edits != edits());
     }
 
-    void configure(String role, String url, String user, String password, int minutes, boolean edits,
+    void configure(String role, WebDavPath path, String user, String password, int minutes, boolean edits,
                    String confirmedTag) throws GeneralSecurityException, IOException {
-        boolean same = sameAccount(url, user);
-        if (!same && password.isEmpty()) throw new IOException("Enter an app password.");
+        boolean same = sameFile(path, user);
+        // Authenticate the previous location before rebinding a saved password.
+        if (password.isEmpty() && (!same || !values.containsKey("root"))) {
+            if (!canReuse(path.root, user)) throw new IOException("Enter an app password.");
+            password = password();
+        }
         if (!same || !role.equals(role()) || (SENDER.equals(role) && !Objects.equals(tag(), confirmedTag))) {
             values.remove("last");
             values.remove("revision");
@@ -73,7 +83,8 @@ final class SyncSettings {
             if (SENDER.equals(role) && confirmedTag != null) values.setProperty("tag", confirmedTag);
         }
         values.setProperty("role", role);
-        values.setProperty("url", url);
+        values.setProperty("url", path.url);
+        values.setProperty("root", path.root);
         values.setProperty("user", user);
         values.setProperty("minutes", Integer.toString(minutes));
         values.setProperty("edits", Boolean.toString(edits));
@@ -138,8 +149,11 @@ final class SyncSettings {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         if (mode == Cipher.ENCRYPT_MODE) cipher.init(mode, key);
         else cipher.init(mode, key, new GCMParameterSpec(128, decode("iv")));
-        // A saved secret must never be replayed against a different URL or username.
-        cipher.updateAAD((url() + "\n" + user()).getBytes(StandardCharsets.UTF_8));
+        // v1.5 bound the password to the file and user. Also authenticate the
+        // browsing root so a changed setting cannot expand the credential scope.
+        String aad = url() + "\n" + user();
+        if (values.containsKey("root")) aad += "\n" + values.getProperty("root");
+        cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
         return cipher;
     }
 

@@ -24,9 +24,13 @@ internal val SIGNATURE_VERIFIER_METHODS = setOf(
     "(Landroid/content/pm/PackageInfo;Z)Z",
 )
 
-/** Device compliance check of the bundled GMS client; falls back to a local "feature disabled" path. */
+/**
+ * Device compliance feature-disabled log of the bundled GMS client; falls back to a local "feature disabled" path.
+ * Since ~17.76 the log lives in a helper method returning whether the feature is disabled, separate from
+ * the method logging "Checking for device compliance...".
+ */
 internal object DeviceComplianceFeatureFingerprint : Fingerprint(
-    strings = listOf("Checking for device compliance...", "Feature is disabled!"),
+    strings = listOf("Feature is disabled!"),
 )
 
 /** Lambda that opens UncertifiedDeviceActivity ("device is not Play Protect certified"). */

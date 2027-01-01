@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.2.1
+
+### ✨ New Features
+
+* **Thicker story progress bar:** Add a Story settings toggle to make the Story viewer progress bar thicker (off by default in Story) ([#46](https://github.com/kuntal-devrat/Melo/pull/46)) — thanks [@vippium](https://github.com/vippium)
+* **Download media:** Add optional compatible H.264/MP4 selection and hardware VP9/AV1 → H.264 conversion for WhatsApp & CapCut (toggles off by default in Downloads), plus HDR track preservation, Opus guard, stale cache sweep, and conflict-policy handling ([#53](https://github.com/kuntal-devrat/Melo/pull/53), fixes [#24](https://github.com/kuntal-devrat/Melo/issues/24))
+* **Settings:** Add **Hide Meloneko settings from profile** toggle (off by default in Appearance) with navigation lockout protection ([#57](https://github.com/kuntal-devrat/Melo/pull/57), [#27](https://github.com/kuntal-devrat/Melo/issues/27))
+* **New Year greeting:** Add a one-time **Happy New Year 2027!** dialog shown once on January 1, 2027 ([#57](https://github.com/kuntal-devrat/Melo/pull/57))
+
+### 🐛 Bug Fixes
+
+* **Liquid Glass (Search/Explore freeze):** Deduplicate `ViewTreeObserver` listener registration in `LiquidGlassController`, make `HeaderBlurController.TopShift` and `blurLp` backoff sticky, and avoid counting legitimate Reach resizes — permanently fixing the OneUI Search/Explore freeze ([#51](https://github.com/kuntal-devrat/Melo/pull/51), fixes [#26](https://github.com/kuntal-devrat/Melo/issues/26))
+* **Liquid Glass (restart ANR):** Fix ~22s `libbreakpad.so` / `wait4()` hang when restarting from Glass Studio by delegating `Restart.restartApp` to `InstaUtils.restartApp` ([#58](https://github.com/kuntal-devrat/Melo/pull/58))
+* **Comments sheet insets & IME:** Fix gesture-pill overlap when the keyboard is closed and stuck-IME lift when replying from Activity (`BottomSheetImeAdjuster`, with active-motion tracking) ([#57](https://github.com/kuntal-devrat/Melo/pull/57))
+* **Build:** Update `piko-patches-library` Maven URL to `piko-org` ([#53](https://github.com/kuntal-devrat/Melo/pull/53))
+* **Translations:** Fix PT-BR format string crash (`%@` → `%s`) and update Brazilian Portuguese translations ([#55](https://github.com/kuntal-devrat/Melo/pull/55)) — thanks [@ViictorNunes](https://github.com/ViictorNunes)
+
+### ⚡ Performance Improvements & Sync
+
+* **Upstream sync:** Sync Piko (`InstantsDownloadHook` skips `instantssample-`, `InstagramVideoCache` / `MediaUrls.isCdn` `#2628`) and `southstar21` (`HeaderBlurController.TopShift` `#163`, `LiquidGlassController.enforceBacking` `#168`, `BottomSheet` closing touch guard, `Siblings` / `SurfaceFinder`) while preserving the Search/Explore freeze fix ([#57](https://github.com/kuntal-devrat/Melo/pull/57))
+* **CI & Release:** Add Google `release-please` pipeline with Morphe changelog sections ([#49](https://github.com/kuntal-devrat/Melo/pull/49)) and roll dev versioning to `v0.2.1-dev.*` ([#52](https://github.com/kuntal-devrat/Melo/pull/52))
+
 ## v0.2.0
 
 ### ✨ New Features

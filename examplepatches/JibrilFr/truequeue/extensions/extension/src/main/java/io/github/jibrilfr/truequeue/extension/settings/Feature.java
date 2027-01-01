@@ -9,7 +9,9 @@ import io.github.jibrilfr.truequeue.extension.app.Preferences;
 /** What the user can turn on and off. A feature that is off does nothing at all. */
 public enum Feature {
     PERSONAL_QUEUE("personal_queue_enabled"),
-    SWIPE_TO_QUEUE("swipe_to_queue_enabled");
+    SWIPE_TO_QUEUE("swipe_to_queue_enabled"),
+    PLAYLIST_SEARCH_BUTTON("playlist_search_button_enabled"),
+    KEEP_SEARCH_KEYBOARD("keep_search_keyboard_enabled");
 
     /** Never change it, or the users lose their choice. */
     private final String key;

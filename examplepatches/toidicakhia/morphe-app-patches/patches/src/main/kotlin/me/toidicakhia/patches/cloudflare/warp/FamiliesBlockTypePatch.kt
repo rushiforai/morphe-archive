@@ -30,6 +30,7 @@ val familiesBlockTypePatch = patch(
 ) {
     compatibleWith(WARP_COMPATIBILITY)
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
 
     val familiesBlockType by choiceOption(
         key = FAMILIES_OPTION_KEY,

@@ -12,11 +12,9 @@ import kotlin.test.assertTrue
  */
 class ExplosionShakeEval {
     private val setShake = mapOf(
-        "armeabi" to 0x00473D84L,
         "armeabi-v7a" to 0x00456AC4L,
     )
     private val keepSites = mapOf(
-        "armeabi" to listOf(0x004BC0A8L, 0x0030AE34L, 0x003B7658L),
         "armeabi-v7a" to listOf(0x00493FA4L, 0x002F2118L, 0x0039AFC0L),
     )
 

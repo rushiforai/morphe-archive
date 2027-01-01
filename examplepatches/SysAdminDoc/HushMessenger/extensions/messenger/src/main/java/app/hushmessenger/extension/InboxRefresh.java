@@ -78,17 +78,20 @@ public final class InboxRefresh {
     /**
      * The patch's proof, "Lowner;->subscribe(Lowner;Z)V|Lowner;->count:I", bound to the supplier's own class. The flag is
      * true, as in stock's own retries of the same subscribe call. 589's call also takes a Function0 before the flag, which
-     * stock's retries leave null, and so does the extension.
+     * stock's retries leave null, and so does the extension. A third part, "Lowner;->more()V", is the supplier's own
+     * load-more call (#454), when the patch proved it.
      */
     static final class Route {
         private final Method subscribe;
         private final Field listed;
         private final boolean withDone;
+        private final Method more;
 
-        private Route(Method subscribe, Field listed, boolean withDone) {
+        private Route(Method subscribe, Field listed, boolean withDone, Method more) {
             this.subscribe = subscribe;
             this.listed = listed;
             this.withDone = withDone;
+            this.more = more;
         }
 
         static Route of(String route, Class<?> owner) throws ReflectiveOperationException {
@@ -97,9 +100,18 @@ public final class InboxRefresh {
             String plain = "(" + type + "Z)V";
             String done = "(" + type + "L" + DONE.replace('.', '/') + ";Z)V";
             String call = parts[0].endsWith(plain) ? plain : parts[0].endsWith(done) ? done : null;
-            if (parts.length != 2 || call == null || !parts[0].startsWith(type + "->")
-                    || !parts[1].startsWith(type + "->") || !parts[1].endsWith(":I")) {
+            if ((parts.length != 2 && parts.length != 3) || call == null || !parts[0].startsWith(type + "->")
+                    || !parts[1].startsWith(type + "->") || !parts[1].endsWith(":I")
+                    || (parts.length == 3 && (!parts[2].startsWith(type + "->") || !parts[2].endsWith("()V")))) {
                 throw new IllegalStateException("The chat list route doesn't name this supplier");
+            }
+            Method more = null;
+            if (parts.length == 3) {
+                more = owner.getDeclaredMethod(parts[2].substring(type.length() + 2, parts[2].length() - 3));
+                if (Modifier.isStatic(more.getModifiers()) || more.getReturnType() != void.class) {
+                    throw new IllegalStateException("The chat list route has the wrong shape");
+                }
+                more.setAccessible(true);
             }
             String name = parts[0].substring(type.length() + 2, parts[0].length() - call.length());
             String count = parts[1].substring(type.length() + 2, parts[1].length() - 2);
@@ -114,11 +126,22 @@ public final class InboxRefresh {
             }
             subscribe.setAccessible(true);
             listed.setAccessible(true);
-            return new Route(subscribe, listed, withDone);
+            return new Route(subscribe, listed, withDone, more);
         }
 
         int listed(Object supplier) throws IllegalAccessException {
             return listed.getInt(supplier);
+        }
+
+        /** Asks the supplier for its next page of chats, as its own footer does. False when the patch proved no such call. */
+        boolean more(Object supplier) throws Throwable {
+            if (more == null) return false;
+            try {
+                more.invoke(supplier);
+                return true;
+            } catch (InvocationTargetException error) {
+                throw error.getCause() != null ? error.getCause() : error;
+            }
         }
 
         void subscribe(Object supplier) throws Throwable {

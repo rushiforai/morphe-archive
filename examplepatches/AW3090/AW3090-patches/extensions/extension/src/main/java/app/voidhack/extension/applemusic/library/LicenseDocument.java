@@ -24,6 +24,12 @@ final class LicenseDocument {
         return new LicenseDocument("Spotify Canvas", "license_notice", "canvas/NOTICE-SpotifyCanvas.txt");
     }
 
+    /** The reverb is ported from apple-music-rust; speed control is this project's own code. */
+    static LicenseDocument musicEffect() {
+        return new LicenseDocument("apple-music-rust (Reverb)", "license_mit",
+                "effects/LICENSE-apple-music-rust.txt");
+    }
+
     static List<LicenseDocument> forPatches(boolean pronunciation, boolean usbDac, boolean sing) {
         List<LicenseDocument> documents = new ArrayList<>();
         if (pronunciation) {

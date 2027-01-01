@@ -9,7 +9,6 @@ import app.hagiahaya.patches.slack.shared.mapReturnedObjects
 import app.hagiahaya.patches.slack.shared.singleMethod
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.findFreeRegister
@@ -100,7 +99,7 @@ val messageLoggerPatch = patch(
             // The event is parsed like Slack does. The extension reads the channel and the time of
             // the message from it, so the calls of their getters that the fingerprint of Keep
             // message history finds stay the ones of Slack, whichever patch runs first.
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     move-object/from16 v$handler, p0

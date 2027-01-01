@@ -1,0 +1,15 @@
+--- a/e/e/a/VideoDetails$LikeIcon.smali
++++ b/e/e/a/VideoDetails$LikeIcon.smali
+@@ -155,6 +155,12 @@
+     .registers 3
+ 
+     .line 44
++    invoke-static {p0}, Le/e/a/ShortsPlayer276;->socialBackground(Landroid/view/View;)Z
++
++    move-result v0
++
++    if-nez v0, :cond_11
++
+     invoke-virtual {p0}, Le/e/a/VideoDetails$LikeIcon;->getBackground()Landroid/graphics/drawable/Drawable;
+ 
+     move-result-object v0

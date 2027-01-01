@@ -19,6 +19,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.interaction.blockauthor.BlockServiceFingerprint
 import app.morphe.patches.tiktok.interaction.blockauthor.sessionPlaybackBridgePatch
+import app.morphe.patches.tiktok.interaction.captionextras.TRANSLATION_ROW
 import app.morphe.patches.tiktok.interaction.gesture.doubleTapPatch
 import app.morphe.patches.tiktok.misc.absettings.appAbTypedClasses
 import app.morphe.patches.tiktok.misc.absettings.hookAppAbIntBoundary
@@ -302,6 +303,12 @@ val commentToolsPatch = bytecodePatch(
             },
             { GuestReplyTapFingerprint.method.resolveGuestReplies(GuestReplyResultFingerprint.method) },
             {
+                // Show all replies (Open every reply at once) makes the tap above for the reader.
+                val row = CommentMoreCellBindFingerprint.method.replyModel { classDefByOrNull(it) }
+                val members = replyTapMembers(GuestReplyTapFingerprint.method, row, COMMENT_LIST_SCREEN) { classDefByOrNull(it) }
+                resolveAllReplies(members, mutableClassDefBy(ALL_REPLIES_EXTENSION))
+            },
+            {
                 val gate = commentSuggestionGate { classDefByOrNull(it) }
                 mutableClassDefBy(gate.definingClass).findMutableMethodOf(gate).resolveCommentSuggestionGate()
             },
@@ -321,19 +328,25 @@ val commentToolsPatch = bytecodePatch(
                 }
                 write
             },
+            { PollAnswerDrawFingerprint.method.resolvePollAnswerFill() },
             {
                 // Share any comment (#481): a comment TikTok won't let you send to a chat or share
                 // carries the refusal in two getters, and every share check reads them, so both
                 // answer 0 first while the switch is on. An account TikTok leaves at 0 on the
                 // App AB gates comment_share_expose_revamp and long_press_to_share_comment has no
-                // share button and no chat row at all (D#632), so those two answer 1 as well.
+                // share button and no chat row at all (D#632), so those two answer 1 as well. A
+                // comment that came with no share details gets them before TikTok's checks (#872).
                 val dm = CommentDmShareBlockFingerprint.method
                 val acl = CommentShareAclCodeFingerprint.method
+                val check = CommentChatShareCheckFingerprint.method
+                val panel = CommentSharePanelFingerprint.method
                 dm.requireLocals("Comment tools", 1)
                 acl.requireLocals("Comment tools", 1)
                 val write: CommentToolsWrite = {
                     dm.answerShareable()
                     acl.answerShareable()
+                    check.fillShareDetails("beforeShareCheck")
+                    panel.fillShareDetails("beforeSharePanel")
                     hookAppAbIntBoundary(SHARE_ANY_COMMENT_CLASS_DESCRIPTOR, "shareGate")
                 }
                 write
@@ -344,8 +357,12 @@ val commentToolsPatch = bytecodePatch(
                 // TikTok's newer repost style, is 1. Both are App AB ints, answered 1 here while
                 // the switch is on (CommentRepostsAnchorsTest holds the gate to every declared
                 // build). The AB classes are resolved first so a build without them writes nothing.
+                // With the share arrow beside comments the menu drops the row again, so it's
+                // handed back there (#866).
                 appAbTypedClasses()
+                val row = CommentMenuItemsFingerprint.method.resolveHeldRepostRow { classDefByOrNull(it) }
                 val write: CommentToolsWrite = {
+                    row()
                     hookAppAbIntBoundary(COMMENT_REPOSTS_DESCRIPTOR, "answer")
                 }
                 write
@@ -458,9 +475,17 @@ val commentToolsPatch = bytecodePatch(
                     CaptionPlainTranslationFingerprint.originalMethod,
                 ) { classDefByOrNull(it) }
                 val row = CaptionRowViewBindFingerprint.method.resolveCaptionRowTranslation()
+                // Under that caption go the post's labels and See translation (#784), which the
+                // feed's own translation row for the same post answers.
+                val feedRow = captionLineNative(mutableClassDefBy(TRANSLATION_ROW)) { classDefByOrNull(it) }
+                val feedRowBind = mutableClassDefBy(TRANSLATION_ROW).methods.single { it.isSameMethodAs(feedRow.bind) }
+                val line = CaptionRowViewBindFingerprint.method.resolveCaptionRowLine()
                 val write: CommentToolsWrite = {
                     row()
+                    line()
+                    feedRowBind.handOverFeedTranslationRow()
                     installCaptionTranslationBridges(native)
+                    installCaptionLineBridges(feedRow)
                 }
                 write
             },
@@ -585,6 +610,7 @@ val commentToolsPatch = bytecodePatch(
                 }
                 write
             },
+            { CommentReplyPageLoadedFingerprint.method.resolveReplyPageFilter() },
             {
                 // Two comment sheet experiments, answered where TikTok reads them (#479):
                 // comment_panel_full_page at 1 builds the expand button on every sheet, and
@@ -635,14 +661,14 @@ val commentToolsPatch = bytecodePatch(
  * casts its item to, the state is the one `()I` the cell's own relayout of that model reads, and
  * the parent is the one `Comment` held by one of the model's fields.
  */
-private class ReplyModel(
+internal class ReplyModel(
     val type: String,
     val state: MethodReference,
     val data: FieldReference,
     val parent: FieldReference,
 )
 
-private fun MutableMethod.replyModel(classOf: (String) -> ClassDef?): ReplyModel {
+internal fun Method.replyModel(classOf: (String) -> ClassDef?): ReplyModel {
     fun fail(why: String): Nothing = throw PatchException("Comment tools: $why")
     val instructions = implementation?.instructions?.toList() ?: fail("reply bind has no body")
     val item = implementation!!.registerCount - 1
@@ -687,7 +713,7 @@ private fun MutableMethod.replyModel(classOf: (String) -> ClassDef?): ReplyModel
     return ReplyModel(type, states.single(), data, parent)
 }
 
-private val FieldReference.smali get() = "$definingClass->$name:$type"
+internal val FieldReference.smali get() = "$definingClass->$name:$type"
 
 /** Resolve every reply row insertion without changing the bind method. */
 internal fun MutableMethod.resolveReplySearch(classOf: (String) -> ClassDef?): CommentToolsWrite {

@@ -24,8 +24,12 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.Map;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -36,18 +40,23 @@ import org.json.JSONObject;
  *
  * <p>The captured request lives in a {@link ThreadLocal} because route providers are
  * invoked from different coroutine dispatcher threads and may be retried concurrently.
+ * Route objects produced by a successful fallback are remembered by identity so
+ * G Navigation's online traffic-rules validation, which needs a live account session,
+ * skips the account-only endpoint for those routes only.
  */
 public final class GnavRouteFallback {
 
     private static final String PRIMARY_OSRM_HOST = "https://routing.openstreetmap.de";
     private static final String SECONDARY_OSRM_HOST = "https://router.project-osrm.org";
     private static final String CAR_PATH = "/routed-car";
-    private static final String USER_AGENT = "GNavigation/3.2 (Android)";
+    private static final String USER_AGENT = "GNavigation/3.3 (Android)";
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 12000;
 
     private static final ThreadLocal<Request> CURRENT = new ThreadLocal<>();
-    private static final AtomicBoolean FALLBACK_ROUTE = new AtomicBoolean(false);
+    private static final Map<Object, Boolean> FALLBACK_ROUTES =
+            Collections.synchronizedMap(new IdentityHashMap<Object, Boolean>());
+    private static final int MAX_TRACKED_ROUTES = 64;
 
     private GnavRouteFallback() {
     }
@@ -118,25 +127,51 @@ public final class GnavRouteFallback {
         }
         Object parsed = parseOsrmRoute(body);
         if (parsed != null) {
-            FALLBACK_ROUTE.set(true);
+            rememberFallbackRoutes(parsed);
         }
         return parsed;
     }
 
-    /** Returns true once after an OSRM fallback route was produced, so its post-checks can be skipped. */
-    public static boolean consumeFallbackRoute() {
-        return FALLBACK_ROUTE.getAndSet(false);
+    static void rememberFallbackRoutes(Object parsed) {
+        if (!(parsed instanceof Iterable)) {
+            return;
+        }
+        synchronized (FALLBACK_ROUTES) {
+            if (FALLBACK_ROUTES.size() > MAX_TRACKED_ROUTES) {
+                FALLBACK_ROUTES.clear();
+            }
+            for (Object route : (Iterable<?>) parsed) {
+                if (route != null) {
+                    FALLBACK_ROUTES.put(route, Boolean.TRUE);
+                }
+            }
+        }
     }
 
     /**
-     * Parses an OSRM payload with G Navigation's own OSRM parser ({@code hm8.V(String)}).
+     * Returns true for the exact route objects produced by the OSRM fallback so every
+     * traffic-rules validation pass (route filtering, route start and recalculation) skips
+     * the account-only validation endpoint for those routes without affecting routes that
+     * came from the routing server.
+     */
+    public static boolean shouldBypassTrafficValidation(Object route) {
+        if (route == null) {
+            return false;
+        }
+        return FALLBACK_ROUTES.containsKey(route);
+    }
+
+    /**
+     * Parses an OSRM payload with G Navigation's own OSRM parser ({@code ty.h0(String, String)}).
+     * The second argument is an optional driving-side override; the app itself passes
+     * {@code null} when parsing a GNAV response that already carries its own driving side.
      * Returns the parsed route list, or {@code null} if parsing failed.
      */
     private static Object parseOsrmRoute(String body) {
         try {
-            Class<?> parser = Class.forName("hm8");
-            java.lang.reflect.Method method = parser.getMethod("V", String.class);
-            return method.invoke(null, body);
+            Class<?> parser = Reflect.loadClass("ty");
+            ReflectMethod method = Reflect.findMethod(parser, "h0", String.class, String.class);
+            return method != null ? method.invokeStatic(body, (Object) null) : null;
         } catch (Throwable ignored) {
             return null;
         }

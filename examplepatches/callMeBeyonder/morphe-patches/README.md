@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.51.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.51.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;68 patches total
+> **[v1.52.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.52.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;70 patches total
 
 **Apps at a glance:**
 
@@ -49,6 +49,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [Marathon 26.2](#app-marathon-26-2) | 2.61 | APK |  | 1 |
 | [Mi Fitness](#app-mi-fitness) | 3.60.0i | APKS |  | 5 |
 | [MovieBox TV](#app-moviebox-tv) | 1.2.3.1113.03 | APK |  | 5 |
+| [Notify for Xiaomi](#app-notify-for-xiaomi) | 25.0.4 | APKS |  | 2 |
 | [RP Diet](#app-rp-diet) | 1.58.10 | APKS |  | 1 |
 | [RP Hypertrophy](#app-rp-hypertrophy) | 1.11.0<br>1.12.0 | XAPK |  | 1 |
 | [Runna](#app-runna) | 8.61.0 | APKS |  | 1 |
@@ -517,6 +518,23 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | **Prefer highest resolution** | Starts videos at the highest available quality instead of 480p. |  |
 | **Serve requested resolution** | Makes quality selection work: 480p, 720p, 1080p and 4K actually switch to that resolution. |  |
 | **Unlock VIP** | Unlocks VIP-only content and removes region restrictions. |  |
+
+</details>
+
+<a id="app-notify-for-xiaomi"></a>
+<details>
+<summary>Notify for Xiaomi&nbsp;&nbsp;•&nbsp;&nbsp;2 patches&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
+<br>
+
+**Supported versions:**
+
+| 25.0.4 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Disable ads** | Disables banner and interstitial ads. Banners are never created or loaded, interstitials are never shown (the post-ad action still runs), and the pre-ad confirmation dialog is suppressed. The rewarded ad that grants AI credits is left untouched because it is server-verified. |  |
+| **Unlock premium** | Unlocks PRO/EXT features by returning licensed states from the app's license-module entry points (EXT and PRO modules return their valid state bytes; blocked-only modules return a sentinel that never matches the blocked state). This bypasses the modules' signing-certificate checks, which would otherwise lock every gate on a re-signed build. Play Billing purchases are not forged: billing and server-side entitlements (e.g. watchface upload) remain subject to the vendor server. |  |
 
 </details>
 

@@ -220,22 +220,79 @@ class ChatLockFixtureTest {
             val plan = context.resolveChatSearchLists()
             assertEquals("$name: gaps", emptyList<String>(), plan.gaps.map { "${it.part}: ${it.why}" })
             assertEquals(name, FOUND_ADDS.getValue(flavor(build)), plan.sites.map { it.part to "${it.method}@${it.index}" })
+            assertEquals(name, FOUND_ENDS.getValue(flavor(build)), plan.ends.map { "${it.part}: ${it.method}@${it.index} ${it.kept}" })
             val methods = plan.sites.map { it.method }.distinctBy { System.identityHashCode(it) }
             val before = methods.map { it.code() }
             val refused = methods.map { context.refusals(ImmutableMethod.of(it)) }
+            val endsBefore = plan.ends.map { it.method.code() }
+            val endsRefused = plan.ends.map { context.refusals(ImmutableMethod.of(it.method)) }
+            assertEquals(name, FOUND_TOTALS.getValue(flavor(build)), plan.totals.map { "${it.part}: ${it.method}@${it.index}" })
+            assertEquals("$name: every total's method is a list's", true, plan.totals.all { total -> methods.any { it === total.method } })
+            assertEquals(name, FOUND_MAXES.getValue(flavor(build)), plan.maxes.map { "${it.part}: ${it.method}@${it.index}" })
+            assertEquals("$name: every counter's method is a list's", true, plan.maxes.all { max -> methods.any { it === max.method } })
+            val pager = plan.pager
+            assertEquals("$name: the request send", true, pager != null)
+            val pages = listOf(pager!!.send, pager.cancel)
+            val pagesBefore = pages.map { it.stock() }
+            val pagesRefused = pages.map { context.refusals(ImmutableMethod.of(it)) }
+            val sendLocals = pager.send.localRegisterCount()
+            val cancelLocals = pager.cancel.localRegisterCount()
 
-            context.writeChatSearchStubs()
+            context.writeChatSearchStubs(plan)
             plan.apply()
+
+            // The send's first registers hold nothing yet: the manager, request, callback (p2) and token (p10) go to the lock,
+            // and its answer comes back as the callback.
+            assertEquals("$name: the request send hands its callback to the lock first", listOf(
+                listOf(Opcode.MOVE_OBJECT_FROM16, listOf(0, sendLocals), null),
+                listOf(Opcode.MOVE_OBJECT_FROM16, listOf(1, sendLocals + 1), null),
+                listOf(Opcode.MOVE_OBJECT_FROM16, listOf(2, sendLocals + 2), null),
+                listOf(Opcode.MOVE_FROM16, listOf(3, sendLocals + 10), null),
+                listOf(Opcode.INVOKE_STATIC, listOf(0, 1, 2, 3), CHAT_LOCK_FOUND_SEND),
+                listOf(Opcode.MOVE_RESULT_OBJECT, listOf(2), null),
+                listOf(Opcode.CHECK_CAST, listOf(2), REQUEST_CALLBACK_TYPE),
+                listOf(Opcode.MOVE_OBJECT_FROM16, listOf(sendLocals + 2, 2), null),
+            ) + pagesBefore[0], pager.send.stock())
+            assertEquals("$name: the request cancel tells the lock first", listOf(listOf(Opcode.INVOKE_STATIC_RANGE, listOf(cancelLocals + 1), CHAT_LOCK_FOUND_CANCEL)) +
+                pagesBefore[1], pager.cancel.stock())
+            assertEquals("$name: the verifier's answer at the send", pagesRefused, pages.map { context.refusals(it) })
+
+            for ((i, end) in plan.ends.withIndex()) {
+                val stock = endsBefore[i]
+                assertEquals("$name: ${end.part} reads the count", listOf(Opcode.IGET, "$FOUND_PAGE->count:I"), listOf(stock[end.index][0], stock[end.index][2]))
+                val (count, page) = stock[end.index][1] as List<*>
+                val expected = stock.take(end.index) + listOf(
+                    listOf(Opcode.IGET_OBJECT, listOf(count, end.self), end.kept),
+                    listOf(Opcode.INVOKE_STATIC, listOf(page, count), CHAT_LOCK_FOUND_COUNT),
+                    listOf(Opcode.MOVE_RESULT, listOf(count), null),
+                ) + stock.drop(end.index + 1)
+                assertEquals("$name: ${end.part}, the count and nothing else", expected, end.method.code())
+            }
+            assertEquals("$name: the verifier's answer at the end", endsRefused, plan.ends.map { context.refusals(it.method) })
 
             for ((i, method) in methods.withIndex()) {
                 val expected = before[i].toMutableList()
                 for (site in plan.sites.filter { it.method === method }) {
                     val stock = expected[site.index]
-                    assertEquals("$name: ${site.part} adds", listOf(Opcode.INVOKE_VIRTUAL, "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"),
-                        listOf(stock[0], stock[2]))
-                    expected[site.index] = listOf(Opcode.INVOKE_STATIC, stock[1], CHAT_LOCK_FOUND)
+                    val (call, hook) = FOUND_CALLS.getOrDefault(site.part, FOUND_CALLS.getValue(""))
+                    assertEquals("$name: ${site.part} adds", listOf(Opcode.INVOKE_VIRTUAL, call), listOf(stock[0], stock[2]))
+                    expected[site.index] = listOf(Opcode.INVOKE_STATIC, stock[1], hook)
                 }
-                assertEquals("$name: $method, the add and nothing else", expected, method.code())
+                for (max in plan.maxes.filter { it.method === method }) {
+                    val stock = expected[max.index]
+                    assertEquals("$name: ${max.part} takes the larger", listOf(Opcode.INVOKE_STATIC, "Ljava/lang/Math;->max(II)I"), listOf(stock[0], stock[2]))
+                    expected[max.index] = listOf(Opcode.INVOKE_STATIC, stock[1], CHAT_LOCK_FOUND_MAX)
+                }
+                for (total in plan.totals.filter { it.method === method }.sortedByDescending { it.index }) {
+                    val test = expected[total.index]
+                    assertEquals("$name: ${total.part} tests", Opcode.IF_NE, test[0])
+                    val (size, count) = test[1] as List<*>
+                    expected.addAll(total.index, listOf(
+                        listOf(Opcode.INVOKE_STATIC, listOf(total.page, total.account, size, count), CHAT_LOCK_FOUND_TOTAL),
+                        listOf(Opcode.MOVE_RESULT, listOf(count), null),
+                    ))
+                }
+                assertEquals("$name: $method, the add (and a counter or the music player's total) and nothing else", expected, method.code())
             }
             assertEquals("$name: the verifier's answer", refused, methods.map { context.refusals(it) })
 
@@ -244,6 +301,14 @@ class ChatLockFixtureTest {
                 .filterIsInstance<ReferenceInstruction>().map { it.reference.origString() }
             assertEquals("$name: its chat", listOf(MESSAGE_OBJECT, "$MESSAGE_OBJECT->getDialogId()J"), refs("foundChat"))
             assertEquals("$name: its account", listOf(MESSAGE_OBJECT, "$MESSAGE_OBJECT->currentAccount:I"), refs("foundAccount"))
+            val entry = AUDIO_ENTRIES.getValue(flavor(build))
+            assertEquals("$name: an entry's message", listOf(entry.substringBefore("->"), entry), refs("foundEntry"))
+            assertEquals("$name: a page's count", listOf(FOUND_PAGE, "$FOUND_PAGE->count:I"), refs("pageCount"))
+            assertEquals("$name: the chat a request names", listOf("$MESSAGES_CONTROLLER->getInstance(I)$MESSAGES_CONTROLLER",
+                "$MESSAGES_CONTROLLER->getInputPeer(J)Lorg/telegram/tgnet/TLRPC\$InputPeer;"), refs("inputPeer"))
+            assertEquals("$name: a page asked again", listOf(CONNECTIONS, "Lorg/telegram/tgnet/TLObject;", REQUEST_CALLBACK_TYPE,
+                "$CONNECTIONS->sendRequest(Lorg/telegram/tgnet/TLObject;$REQUEST_CALLBACK_TYPE)I"), refs("resend"))
+            assertEquals("$name: the callback's type", listOf(REQUEST_CALLBACK_TYPE), refs("callbackType"))
         }
     }
 
@@ -263,7 +328,8 @@ class ChatLockFixtureTest {
             assertEquals("$name: only the Apps tab", listOf("the Apps tab: what adds to the list the Apps tab shows is missing or ambiguous"),
                 plan.gaps.map { "${it.part}: ${it.why}" })
             assertEquals("$name: the others go on", listOf("the Chats tab's Messages", "the Channels tab", "the media tabs", "the Posts tab",
-                "the posts a hashtag finds", "the Chats tab's public posts", "hashtag search in a chat"), plan.sites.map { it.part })
+                "the posts a hashtag finds", "the Chats tab's public posts", "hashtag search in a chat", "the music search sheet",
+                "the attach menu's music search", "the attach menu's file search", "the music player's next page"), plan.sites.map { it.part })
             plan.apply()
             val channels = plan.sites.single { it.part == "the Channels tab" }
             val expected = stock.toMutableList()
@@ -274,6 +340,10 @@ class ChatLockFixtureTest {
 }
 
 private const val MESSAGE_OBJECT = "Lorg/telegram/messenger/MessageObject;"
+private const val CONNECTIONS = "Lorg/telegram/tgnet/ConnectionsManager;"
+private const val MESSAGES_CONTROLLER = "Lorg/telegram/messenger/MessagesController;"
+private const val BASE_CONTROLLER = "Lorg/telegram/messenger/BaseController;"
+private const val REQUEST_CALLBACK_TYPE = "Lorg/telegram/tgnet/RequestDelegate;"
 
 /** Every instruction of a method, nops included, so an index reads the same before and after. */
 private fun Method.code() = controlBody().map { listOf(it.opcode, it.namedRegisters(), it.origRef()) }
@@ -287,23 +357,86 @@ private val FOUND_ADDS = mapOf(
     "web" to listOf("the Chats tab's Messages" to "Lvg3;->run()V@138", "the Channels tab" to "Lsf3;->run()V@464", "the Apps tab" to "Lsf3;->run()V@517",
         "the media tabs" to "Lkc4;->a(Ljava/lang/Object;Ljava/lang/Object;)V@24", "the Posts tab" to "Lfh8;->run()V@46",
         "the posts a hashtag finds" to "Ldl6;->run()V@66", "the Chats tab's public posts" to "Ldl6;->a()V@54",
-        "hashtag search in a chat" to "Lmb5;->run()V@41"),
+        "hashtag search in a chat" to "Lmb5;->run()V@41", "the music search sheet" to "Lrv9;->run()V@594",
+        "the attach menu's music search" to "Lty1;->a(Ljava/lang/Object;Ljava/lang/Object;)V@62",
+        "the attach menu's file search" to "Lfd1;->run()V@110", "the music player's next page" to "Lgw0;->run()V@479"),
     "play" to listOf("the Chats tab's Messages" to "Lvg3;->run()V@138", "the Channels tab" to "Lsf3;->run()V@464", "the Apps tab" to "Lsf3;->run()V@517",
         "the media tabs" to "Lgc4;->a(Ljava/lang/Object;Ljava/lang/Object;)V@24", "the Posts tab" to "Ltg8;->run()V@46",
         "the posts a hashtag finds" to "Lbl6;->f()V@56", "the Chats tab's public posts" to "Lbl6;->run()V@114",
-        "hashtag search in a chat" to "Lib5;->run()V@41"),
+        "hashtag search in a chat" to "Lib5;->run()V@41", "the music search sheet" to "Low9;->run()V@633",
+        "the attach menu's music search" to "Lty1;->a(Ljava/lang/Object;Ljava/lang/Object;)V@62",
+        "the attach menu's file search" to "Led1;->run()V@110", "the music player's next page" to "Liw0;->run()V@479"),
     "plus" to listOf("the Chats tab's Messages" to "Lg64;->run()V@160", "the Channels tab" to "Ld54;->run()V@428", "the Apps tab" to "Ld54;->run()V@481",
         "the media tabs" to "Lj65;->a(Ljava/lang/Object;Ljava/lang/Object;)V@24", "the Posts tab" to "Lr2a;->run()V@46",
         "the posts a hashtag finds" to "Lra6;->run()V@1244", "the Chats tab's public posts" to "Lhy7;->b()V@54",
-        "hashtag search in a chat" to "Lna6;->run()V@41"),
+        "hashtag search in a chat" to "Lna6;->run()V@41", "the music search sheet" to "Ls9b;->run()V@149",
+        "the attach menu's music search" to "Lmd2;->a(Ljava/lang/Object;Ljava/lang/Object;)V@62",
+        "the attach menu's file search" to "Lhq1;->run()V@110", "the music player's next page" to "Ly71;->run()V@503"),
 )
+
+private const val FOUND_PAGE = "Lorg/telegram/tgnet/TLRPC\$messages_Messages;"
+
+/**
+ * Where each pinned build's media tabs read the count of a page the server sent, and the field their
+ * runnable keeps what the page added in, from the dex.
+ */
+private val FOUND_ENDS = mapOf(
+    "web" to listOf("the media tabs' end: Llc4;->run()V@67 Llc4;->n:Ljava/util/ArrayList;"),
+    "play" to listOf("the media tabs' end: Lhc4;->run()V@67 Lhc4;->n:Ljava/util/ArrayList;"),
+    "plus" to listOf("the media tabs' end: Lk65;->run()V@67 Lk65;->n:Ljava/util/ArrayList;"),
+)
+
+/** Where each pinned build's music player tests a search playlist's size against the total the search found, from the dex. */
+private val FOUND_TOTALS = mapOf(
+    "web" to listOf("the music player's end: Lgw0;->run()V@495"),
+    "play" to listOf("the music player's end: Liw0;->run()V@495"),
+    "plus" to listOf("the music player's end: Ly71;->run()V@519"),
+)
+
+/** Where each pinned build's hashtag search in a chat counts a page by the larger of its count and size, from the dex. */
+private val FOUND_MAXES = mapOf(
+    "web" to listOf("hashtag search in a chat's counter: Lmb5;->run()V@88"),
+    "play" to listOf("hashtag search in a chat's counter: Lib5;->run()V@88"),
+    "plus" to listOf("hashtag search in a chat's counter: Lna6;->run()V@88"),
+)
+
+/** What each list's add calls and the hook it calls instead, by part; "" for a list that adds a message. */
+private val FOUND_CALLS = mapOf(
+    "" to ("Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z" to CHAT_LOCK_FOUND),
+    "the attach menu's music search" to ("Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z" to CHAT_LOCK_FOUND_ENTRY),
+    "the music player's next page" to ("Ljava/util/ArrayList;->add(ILjava/lang/Object;)V" to CHAT_LOCK_FOUND_AT),
+)
+
+/** The field an entry of the attach menu's music search (MediaController.AudioEntry) keeps its message in, from the dex. */
+private val AUDIO_ENTRIES = mapOf("web" to "Lbk6;->e:$MESSAGE_OBJECT", "play" to "Lzj6;->e:$MESSAGE_OBJECT", "plus" to "Lnu7;->e:$MESSAGE_OBJECT")
 
 /** Throws unless each list search fills with messages found in every chat in [context] hands them to the lock. */
 internal fun assertChatSearchAsks(context: BytecodePatchContext, build: File) {
     for ((part, site) in FOUND_ADDS.getValue(flavor(build))) {
         val method = context.tgMutableClassDefBy(site.substringBefore("->")).methods.single { it.toString() == site.substringBefore("@") }
-        assertEquals("${build.name}: $part", CHAT_LOCK_FOUND, method.controlBody()[site.substringAfter("@").toInt()].controlRef())
+        assertEquals("${build.name}: $part", FOUND_CALLS.getOrDefault(part, FOUND_CALLS.getValue("")).second,
+            method.controlBody()[site.substringAfter("@").toInt()].controlRef())
     }
+    for (end in FOUND_ENDS.getValue(flavor(build))) {
+        val site = end.substringAfter(": ").substringBefore(" ")
+        val method = context.tgMutableClassDefBy(site.substringBefore("->")).methods.single { it.toString() == site.substringBefore("@") }
+        assertEquals("${build.name}: ${end.substringBefore(":")}", CHAT_LOCK_FOUND_COUNT, method.controlBody()[site.substringAfter("@").toInt() + 1].controlRef())
+    }
+    for (max in FOUND_MAXES.getValue(flavor(build))) {
+        val site = max.substringAfter(": ")
+        val method = context.tgMutableClassDefBy(site.substringBefore("->")).methods.single { it.toString() == site.substringBefore("@") }
+        assertEquals("${build.name}: ${max.substringBefore(":")}", CHAT_LOCK_FOUND_MAX, method.controlBody()[site.substringAfter("@").toInt()].controlRef())
+    }
+    for (total in FOUND_TOTALS.getValue(flavor(build))) {
+        val site = total.substringAfter(": ")
+        val method = context.tgMutableClassDefBy(site.substringBefore("->")).methods.single { it.toString() == site.substringBefore("@") }
+        assertEquals("${build.name}: ${total.substringBefore(":")}", CHAT_LOCK_FOUND_TOTAL, method.controlBody()[site.substringAfter("@").toInt()].controlRef())
+    }
+    val manager = context.tgMutableClassDefBy(CONNECTIONS)
+    val send = manager.methods.single { it.origName == "sendRequestInternal" }
+    assertEquals("${build.name}: the request send", true, send.controlBody().any { it.controlRef() == CHAT_LOCK_FOUND_SEND })
+    val cancel = manager.methods.single { it.origName == "cancelRequest" && it.parameterTypes.size == 3 }
+    assertEquals("${build.name}: the request cancel", CHAT_LOCK_FOUND_CANCEL, cancel.controlBody().first().controlRef())
 }
 
 private const val BASE_FRAGMENT = "Lorg/telegram/ui/ActionBar/e;"
@@ -379,17 +512,25 @@ internal fun chatScreenHosts(build: File): List<ClassDef> = CHAT_SCREEN_HOSTS.ho
  * list one of them owns, and the message class the stubs reach. And the filtered search view behind
  * the media tabs, every runnable that asks for messages in every chat, and what those make. And every
  * search for public posts, each class whose fields one of those reads (a list it pages through, the
- * holder of a chat's hashtag search), and what hands one of those lists to another.
+ * holder of a chat's hashtag search), and what hands one of those lists to another. And every search
+ * for messages in every chat (the music sheet, the attach menu, the music player), the owners of the
+ * lists they page through, each class that adds to one of those, and the entries those adds make.
+ * And what the classes those runnables make make in turn, the media tabs' page runnable among them.
  */
 private fun chatSearchHosts(build: File): List<ClassDef> {
-    val posts = FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.opcode == Opcode.NEW_INSTANCE && it.controlRef() == PUBLIC_POSTS } }
-    val read = posts.flatMap { it.methods }.filter { m -> m.controlBody().any { it.opcode == Opcode.NEW_INSTANCE && it.controlRef() == PUBLIC_POSTS } }
-        .flatMap { m -> m.controlBody().mapNotNull { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.definingClass } }
+    fun Method.buildsForTest(request: String) = controlBody().any { it.opcode == Opcode.NEW_INSTANCE && it.controlRef() == request }
+    val posts = FixtureDex.classesWhere(build, { true }) { m -> m.buildsForTest(PUBLIC_POSTS) }
+    val global = FixtureDex.classesWhere(build, { true }) { m -> m.buildsForTest(GLOBAL_MESSAGES) }
+    fun Method.fieldsForTest() = controlBody().mapNotNull { ((it as? ReferenceInstruction)?.reference as? FieldReference) }
+    val read = posts.flatMap { it.methods }.filter { it.buildsForTest(PUBLIC_POSTS) }.flatMap { it.fieldsForTest() }.map { it.definingClass }
         .filterNot { it.startsWith("Ljava/") || it.startsWith("Lorg/telegram/tgnet/") }.toSet()
+    // The owners of the lists a search for messages in every chat pages through.
+    val listOwners = global.flatMap { it.methods }.filter { it.buildsForTest(GLOBAL_MESSAGES) }.flatMap { it.fieldsForTest() }
+        .filter { it.type == "Ljava/util/ArrayList;" && !it.definingClass.startsWith("Ljava/") }.map { it.definingClass }.toSet()
     val searches = FixtureDex.classesWhere(build, { true }) { m ->
         val made = m.controlBody().filter { it.opcode == Opcode.NEW_INSTANCE }.map { it.controlRef() }
         GET_SPONSORED_PEERS in made || GLOBAL_MESSAGES in made && USERNAMES in made
-    } + posts + FixtureDex.classes(build, read).values
+    } + posts + global + FixtureDex.classes(build, read + listOwners).values
     val views = FixtureDex.classesWhere(build, { true }) { m ->
         val params = m.parameterTypes.map(CharSequence::toString)
         m.returnType == "V" && params.size == 8 && params.take(4) == listOf("J", "J", "J", "J") && params.drop(5) == listOf("Z", "Ljava/lang/String;", "Z")
@@ -401,15 +542,32 @@ private fun chatSearchHosts(build: File): List<ClassDef> {
         run.controlBody().filter { it.opcode == Opcode.NEW_INSTANCE }.map { ((it as ReferenceInstruction).reference as TypeReference).type }
     }.toSet()
     val owners = searches.map { it.type }.toSet()
+    val adds = setOf(
+        "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z", "Ljava/util/ArrayList;->add(ILjava/lang/Object;)V",
+        "Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z",
+    )
+    fun Method.addsForTest() = controlBody().any { it.opcode == Opcode.INVOKE_VIRTUAL && it.controlRef() in adds }
+    fun Method.readsForTest(of: Set<String>) =
+        controlBody().any { it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).definingClass in of }
     val adders = FixtureDex.classesWhere(build, { true }) { m ->
         val body = m.controlBody()
-        body.any { it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).definingClass in owners } && (
+        m.readsForTest(owners) && (
             body.any { it.opcode == Opcode.INVOKE_VIRTUAL && it.controlRef() == "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z" } &&
                 body.any { (it.opcode == Opcode.NEW_INSTANCE || it.opcode == Opcode.CHECK_CAST) && it.controlRef() == MESSAGE_OBJECT } ||
-                body.any { it.opcode == Opcode.INVOKE_VIRTUAL && it.controlRef() == "Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z" })
+                body.any { it.opcode == Opcode.INVOKE_VIRTUAL && it.controlRef() == "Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z" }) ||
+            m.addsForTest() && m.readsForTest(listOwners)
     }
-    return (searches + adders + views + runnables + FixtureDex.classes(build, made).values +
-        FixtureDex.classes(build, setOf(MESSAGE_OBJECT)).values).distinctBy { it.type }
+    // An entry the attach menu's music search lists, which the stub reads its message off.
+    val entries = adders.flatMap { it.methods }.filter { it.addsForTest() }.flatMap { m ->
+        m.controlBody().filter { it.opcode == Opcode.NEW_INSTANCE }.map { ((it as ReferenceInstruction).reference as TypeReference).type }
+    }.filterNot { it.startsWith("Ljava/") }.toSet()
+    // What those make in turn: the runnable the filtered search view's callback hands each page to.
+    val handed = FixtureDex.classes(build, made).values.flatMap { it.methods }.flatMap { m ->
+        m.controlBody().filter { it.opcode == Opcode.NEW_INSTANCE }.map { ((it as ReferenceInstruction).reference as TypeReference).type }
+    }.filterNot { it.startsWith("Ljava/") }.toSet()
+    // The request send the lock pages through, and what it asks a page again with.
+    return (searches + adders + views + runnables + FixtureDex.classes(build, made + entries + handed).values +
+        FixtureDex.classes(build, setOf(MESSAGE_OBJECT, CONNECTIONS, MESSAGES_CONTROLLER, BASE_CONTROLLER)).values).distinctBy { it.type }
 }
 
 private fun Method.loadsForTest(keys: List<String>) = controlBody().mapNotNull { it.controlString() }.toSet().containsAll(keys)

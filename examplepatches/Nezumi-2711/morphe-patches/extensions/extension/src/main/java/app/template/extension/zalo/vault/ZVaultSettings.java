@@ -236,7 +236,7 @@ public final class ZVaultSettings {
         group.addView(delete);
 
         String checkLabel = vi ? "Sao lưu tin nhắn ngay và kiểm tra" : "Back up messages now and verify";
-        View check = ZaloUi.row(context, checkLabel, ZaloUi.icon(context, "simulate", dark), true, dark, null);
+        View check = ZaloUi.row(context, checkLabel, ZaloUi.icon(context, "check_circle", dark), true, dark, null);
         note(check, checkLabel, vi ? "Đọc lại mọi gói từ máy chủ" : "Reads every pack back from the server", dark);
         check.setOnClickListener(view -> {
             check.setEnabled(false);

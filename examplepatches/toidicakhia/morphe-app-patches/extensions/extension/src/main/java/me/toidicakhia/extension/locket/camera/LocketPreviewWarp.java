@@ -18,11 +18,6 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.FrameLayout;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -35,6 +30,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 /**
  * Live Fisheye preview: wraps the CameraX PreviewView surface provider
@@ -96,7 +95,7 @@ public final class LocketPreviewWarp {
                 }
                 WeakReference<Object> viewRef = new WeakReference<>(previewView);
                 WeakReference<Object> providerRef = new WeakReference<>(provider);
-                InvocationHandler handler = (proxy, method, args) -> {
+                ReflectProxy.Handler handler = (proxy, method, args) -> {
                     String name = method.getName();
                     Object currentProvider = providerRef.get();
                     if (args == null || args.length == 0) {
@@ -109,11 +108,7 @@ public final class LocketPreviewWarp {
                         if (currentProvider == null) {
                             return null;
                         }
-                        try {
-                            return method.invoke(currentProvider, args);
-                        } catch (InvocationTargetException error) {
-                            throw error.getCause() != null ? error.getCause() : error;
-                        }
+                        return method.invoke(currentProvider, args);
                     }
                     if ("equals".equals(name)) {
                         return proxy == args[0];
@@ -131,14 +126,10 @@ public final class LocketPreviewWarp {
                     if (currentProvider == null) {
                         return null;
                     }
-                    try {
-                        return method.invoke(currentProvider, args);
-                    } catch (InvocationTargetException error) {
-                        throw error.getCause() != null ? error.getCause() : error;
-                    }
+                    return method.invoke(currentProvider, args);
                 };
-                Object proxy = Proxy.newProxyInstance(
-                        providerInterface.getClassLoader(), new Class<?>[] {providerInterface}, handler);
+                Object proxy = ReflectProxy.newProxy(
+                        providerInterface.getClassLoader(), providerInterface, handler);
                 WRAPPED.put(provider, new WeakReference<>(proxy));
                 return proxy;
             }
@@ -162,12 +153,9 @@ public final class LocketPreviewWarp {
         if (!wanted || !(mode instanceof Enum)) {
             return mode;
         }
-        for (Object candidate : ((Enum<?>) mode).getDeclaringClass().getEnumConstants()) {
-            if ("COMPATIBLE".equals(((Enum<?>) candidate).name())) {
-                return candidate;
-            }
-        }
-        return mode;
+        Object compatible = Reflect.enumConstantByName(
+                ((Enum<?>) mode).getDeclaringClass(), "COMPATIBLE");
+        return compatible != null ? compatible : mode;
     }
 
     /**
@@ -180,8 +168,8 @@ public final class LocketPreviewWarp {
 
     private static Class<?> findProviderInterface(Object previewView, Object provider) {
         try {
-            Method getter = previewView.getClass().getMethod("getSurfaceProvider");
-            Class<?> returnType = getter.getReturnType();
+            ReflectMethod getter = Reflect.findMethod(previewView.getClass(), "getSurfaceProvider");
+            Class<?> returnType = getter != null ? getter.getReturnType() : null;
             if (returnType != null && returnType.isInterface()) {
                 return returnType;
             }
@@ -200,7 +188,7 @@ public final class LocketPreviewWarp {
         if (!iface.isInterface()) {
             return false;
         }
-        for (Method method : iface.getMethods()) {
+        for (ReflectMethod method : Reflect.methods(iface)) {
             if (method.getParameterCount() == 1) {
                 return true;
             }
@@ -208,8 +196,9 @@ public final class LocketPreviewWarp {
         return false;
     }
 
-    private static boolean isSurfaceRequestMethod(Class<?> providerInterface, Method method) {
-        for (Method candidate : providerInterface.getMethods()) {
+    private static boolean isSurfaceRequestMethod(
+            Class<?> providerInterface, ReflectMethod method) {
+        for (ReflectMethod candidate : Reflect.methods(providerInterface)) {
             if (candidate.getName().equals(method.getName())
                     && candidate.getParameterCount() == method.getParameterCount()) {
                 return true;
@@ -218,7 +207,8 @@ public final class LocketPreviewWarp {
         return false;
     }
 
-    private static Object handleRequest(Object previewView, Object provider, Method method, Object request) {
+    private static Object handleRequest(
+            Object previewView, Object provider, ReflectMethod method, Object request) {
         try {
             // On API 33+ the live Fisheye preview is handled by a
             // RenderEffect RuntimeShader on the stock TextureView (see
@@ -254,20 +244,15 @@ public final class LocketPreviewWarp {
         }
     }
 
-    private static Object delegate(Object provider, Method method, Object request) {
+    private static Object delegate(Object provider, ReflectMethod method, Object request) {
         try {
             method.invoke(provider, request);
             return null;
-        } catch (InvocationTargetException error) {
-            Throwable cause = error.getCause() != null ? error.getCause() : error;
-            if (cause instanceof RuntimeException) {
-                throw (RuntimeException) cause;
-            }
-            if (cause instanceof Error) {
-                throw (Error) cause;
-            }
-            throw new RuntimeException(cause);
-        } catch (IllegalAccessException error) {
+        } catch (RuntimeException error) {
+            throw error;
+        } catch (Error error) {
+            throw error;
+        } catch (Throwable error) {
             throw new RuntimeException(error);
         }
     }
@@ -394,7 +379,7 @@ public final class LocketPreviewWarp {
     static final class Session {
         final WeakReference<Object> previewViewRef;
         final Object provider;
-        final Method method;
+        final ReflectMethod method;
         final Object request;
         private boolean provided;
         private boolean failed;
@@ -408,7 +393,7 @@ public final class LocketPreviewWarp {
         int displayWidth;
         int displayHeight;
 
-        Session(Object previewView, Object provider, Method method, Object request) {
+        Session(Object previewView, Object provider, ReflectMethod method, Object request) {
             this.previewViewRef = new WeakReference<>(previewView);
             this.provider = provider;
             this.method = method;
@@ -880,12 +865,12 @@ public final class LocketPreviewWarp {
 
         private void registerClosedCallback(Session session) {
             try {
-                Method setter = findSurfaceClosedSetter(session.request);
+                ReflectMethod setter = findSurfaceClosedSetter(session.request);
                 if (setter == null) {
                     return;
                 }
                 Class<?> callbackType = setter.getParameterTypes()[1];
-                InvocationHandler callbackHandler = (proxy, method, args) -> {
+                ReflectProxy.Handler callbackHandler = (proxy, method, args) -> {
                     String name = method.getName();
                     if (method.getDeclaringClass() == Object.class) {
                         if ("toString".equals(name)) {
@@ -906,8 +891,8 @@ public final class LocketPreviewWarp {
                     });
                     return null;
                 };
-                Object callback = Proxy.newProxyInstance(
-                        callbackType.getClassLoader(), new Class<?>[] {callbackType}, callbackHandler);
+                Object callback = ReflectProxy.newProxy(
+                        callbackType.getClassLoader(), callbackType, callbackHandler);
                 setter.invoke(session.request, CALLBACK_EXECUTOR, callback);
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Could not register surface-closed callback", error);
@@ -915,12 +900,12 @@ public final class LocketPreviewWarp {
         }
 
         private void provideSurface(Session session) {
-            Method provide = findProvideSurface(session.request);
+            ReflectMethod provide = findProvideSurface(session.request);
             if (provide == null) {
                 throw new IllegalStateException("provideSurface not found on request");
             }
             Class<?> consumerType = provide.getParameterTypes()[2];
-            InvocationHandler consumerHandler = (proxy, method, args) -> {
+            ReflectProxy.Handler consumerHandler = (proxy, method, args) -> {
                 String name = method.getName();
                 if (method.getDeclaringClass() == Object.class) {
                     if ("toString".equals(name)) {
@@ -935,13 +920,11 @@ public final class LocketPreviewWarp {
                 }
                 return null;
             };
-            Object consumer = Proxy.newProxyInstance(
-                    consumerType.getClassLoader(), new Class<?>[] {consumerType}, consumerHandler);
+            Object consumer = ReflectProxy.newProxy(
+                    consumerType.getClassLoader(), consumerType, consumerHandler);
             try {
                 provide.invoke(session.request, session.inputSurface, CALLBACK_EXECUTOR, consumer);
-            } catch (InvocationTargetException error) {
-                throw new RuntimeException(error.getCause() != null ? error.getCause() : error);
-            } catch (IllegalAccessException error) {
+            } catch (Throwable error) {
                 throw new RuntimeException(error);
             }
         }
@@ -1257,10 +1240,9 @@ public final class LocketPreviewWarp {
 
     private static Size findRequestSize(Object request) {
         for (Class<?> type = request.getClass(); type != null; type = type.getSuperclass()) {
-            for (Field field : type.getDeclaredFields()) {
+            for (ReflectField field : Reflect.declaredFields(type)) {
                 if (field.getType() == Size.class) {
                     try {
-                        field.setAccessible(true);
                         Object value = field.get(request);
                         if (value instanceof Size) {
                             return (Size) value;
@@ -1273,9 +1255,9 @@ public final class LocketPreviewWarp {
         return null;
     }
 
-    private static Method findProvideSurface(Object request) {
-        List<Method> candidates = new ArrayList<>();
-        for (Method method : request.getClass().getMethods()) {
+    private static ReflectMethod findProvideSurface(Object request) {
+        List<ReflectMethod> candidates = new ArrayList<>();
+        for (ReflectMethod method : Reflect.methods(request.getClass())) {
             Class<?>[] params = method.getParameterTypes();
             if (params.length == 3
                     && params[0] == Surface.class
@@ -1287,9 +1269,9 @@ public final class LocketPreviewWarp {
         return candidates.size() == 1 ? candidates.get(0) : null;
     }
 
-    private static Method findSurfaceClosedSetter(Object request) {
-        List<Method> candidates = new ArrayList<>();
-        for (Method method : request.getClass().getMethods()) {
+    private static ReflectMethod findSurfaceClosedSetter(Object request) {
+        List<ReflectMethod> candidates = new ArrayList<>();
+        for (ReflectMethod method : Reflect.methods(request.getClass())) {
             Class<?>[] params = method.getParameterTypes();
             if (params.length == 2 && Executor.class.isAssignableFrom(params[0]) && params[1].isInterface()) {
                 candidates.add(method);

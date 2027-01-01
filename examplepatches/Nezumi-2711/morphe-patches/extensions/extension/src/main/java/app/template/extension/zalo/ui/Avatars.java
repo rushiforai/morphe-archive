@@ -114,7 +114,7 @@ public final class Avatars {
         }
     }
 
-    private static Bitmap circle(Bitmap source, int size) {
+    public static Bitmap circle(Bitmap source, int size) {
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);

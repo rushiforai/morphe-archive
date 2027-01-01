@@ -15,6 +15,7 @@ import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as byte
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.interaction.downloads.CollectionGridHolderBindFingerprint
 import app.morphe.patches.tiktok.interaction.engagement.ProfileGridHolderBindFingerprint
 import app.morphe.patches.tiktok.interaction.engagement.profileGridCountPatch
@@ -50,7 +51,7 @@ private val FORMATTER_CALLS = setOf(
 val alwaysShowPublishDatePatch = bytecodePatch(
     name = "Always show publish date",
     description = "Shows the date a video was posted next to the creator's name, so you can " +
-        "tell how old it is. It can also show the exact time, dates and lengths on profile grids, hide the view counts there, sort the videos a grid has loaded, start your Liked grid at a year or month you pick, or add a drag handle and jump buttons to long grids. Its date options can cover the dates on comments, chats and search results too. On by " +
+        "tell how old it is. It can also show the exact time, dates and lengths on profile grids, hide the view counts there, sort the videos a grid has loaded, start your Liked grid at a year or month you pick, or add a drag handle and jump buttons to long grids. Its date options can cover the dates on comments, reposts, your Activity, chats and search results too. On by " +
         "default. Turn it off in Hushfeed settings > Feed screen.",
     default = true,
 ) {
@@ -66,6 +67,13 @@ val alwaysShowPublishDatePatch = bytecodePatch(
             showPublishDateOnLite()
             // Lite's grid dates can be written the way its author row writes its own (#588).
             fillTikTokDateStub(liteAuthorRow().tikTokDateWriter())
+            // Lite's grids sort their loaded videos through their own adapter (#860).
+            if (hookLiteGridSort()) {
+                SettingsStatusLoadFingerprint.method.addInstruction(
+                    0,
+                    "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableLiteGridSort()V",
+                )
+            }
             return@execute
         }
 
@@ -88,7 +96,17 @@ val alwaysShowPublishDatePatch = bytecodePatch(
             val site = postTimeSite()
             // Write grid dates the way TikTok does (#546): the extension's stub gets the call
             // this row makes for its own date text. Read before the hook below adds a call.
-            fillTikTokDateStub(tikTokDateWriter())
+            val writer = tikTokDateWriter()
+            fillTikTokDateStub(writer)
+            // Use this date format everywhere (#866): the writers comments, reposts, your
+            // Activity, stories and search get their times from.
+            val writers = mutableClassDefBy(writer.definingClass)
+            val hooked = writers.dateWriters().map { it.name }
+            if (writer.name !in hooked) {
+                throw PatchException("$WHAT: ${writer.name} isn't among TikTok's date writers $hooked.")
+            }
+            writers.methods.filter { it.name in hooked && it.parameterTypes.map(CharSequence::toString) == DATE_WRITER_PARAMETERS }
+                .forEach { it.hookWrittenDate() }
             addInstructions(
                 site.insertAt,
                 """
@@ -99,6 +117,7 @@ val alwaysShowPublishDatePatch = bytecodePatch(
                     const/4 v${site.scratchRegister}, 0x0
                 """,
             )
+            hidePostTime(site)
             showPostTimeForMainFeeds()
         }
         // Use this date format everywhere (#536): a search result card's date and a chat's date
@@ -131,8 +150,6 @@ val alwaysShowPublishDatePatch = bytecodePatch(
 
 private fun Instruction.calls(owner: String, name: String) =
     getReference<MethodReference>()?.let { it.definingClass == owner && it.name == name } == true
-
-private val DATE_WRITER_PARAMETERS = listOf("J", "Landroid/content/Context;")
 
 /**
  * The static writer the creator's row hands its post time in milliseconds and the app to, for
@@ -185,6 +202,15 @@ private fun Instruction.writes(register: Int): Boolean {
  * video the time was read from, and [scratchRegister] the empty check's result, false there.
  * [formatters] counts the date formatters whose text can reach it.
  */
+/** Lets the extension answer the row's own "no date" check, right before it branches on it. */
+internal fun MutableMethod.hidePostTime(site: PostTimeSite) = addInstructions(
+    site.insertAt - 1,
+    """
+        invoke-static { v${site.scratchRegister} }, $EXTENSION_CLASS_DESCRIPTOR->noPostTime(Z)Z
+        move-result v${site.scratchRegister}
+    """,
+)
+
 internal data class PostTimeSite(
     val insertAt: Int,
     val textRegister: Int,
@@ -351,7 +377,7 @@ internal fun Method.postTimeSite(): PostTimeSite {
     return PostTimeSite(insertAt, textRegister, scratchRegister, paramsRegister, formatters.size)
 }
 
-private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.showPostTimeForMainFeeds() {
+private fun MutableMethod.showPostTimeForMainFeeds() {
     val instructions = implementation!!.instructions
     val regionStart = instructions.indexOfFirst { instruction ->
         val reference = (instruction as? ReferenceInstruction)?.reference

@@ -37,8 +37,11 @@ public final class ChatOptions {
         return NezumiPrefs.bool(context, NezumiPrefs.BYPASS_CONVERSATION_PROTECTION, true);
     }
 
+    /** "Never collapse": the header buttons always show, without the more button. */
+    public static final int HEADER_NEVER_COLLAPSE = 0;
+
     /** Selectable "Auto-collapse header buttons" delays in milliseconds. */
-    public static final int[] HEADER_AUTO_COLLAPSE_CHOICES = { 3000, 5000, 10000, 15000 };
+    public static final int[] HEADER_AUTO_COLLAPSE_CHOICES = { 3000, 5000, 10000, 15000, HEADER_NEVER_COLLAPSE };
 
     public static final int HEADER_AUTO_COLLAPSE_DEFAULT = 5000;
 
@@ -51,8 +54,9 @@ public final class ChatOptions {
         return HEADER_AUTO_COLLAPSE_DEFAULT;
     }
 
-    /** Label of an auto-collapse delay: "After 5 seconds". */
+    /** Label of an auto-collapse choice: "After 5 seconds" or "Never collapse". */
     public static String headerAutoCollapseLabel(int ms, boolean vietnamese) {
+        if (ms == HEADER_NEVER_COLLAPSE) return vietnamese ? "Không thu gọn" : "Never collapse";
         int seconds = ms / 1000;
         return vietnamese ? "Sau " + seconds + " giây" : "After " + seconds + " seconds";
     }

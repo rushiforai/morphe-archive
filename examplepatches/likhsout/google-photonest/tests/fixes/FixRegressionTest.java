@@ -282,12 +282,65 @@ public final class FixRegressionTest {
                 "PhotosTimelineFilter missing WAL-safe grid cache clear / restart (#106)");
     }
 
+    private static void testHybridStorageProfile(Path repoDir) throws IOException {
+        String settingsScreen = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/MorpheSettingsScreen.java"),
+                StandardCharsets.UTF_8);
+        int dialogIdx = settingsScreen.indexOf("private static void showBackupProfileDialog");
+        check(dialogIdx >= 0, "MorpheSettingsScreen missing showBackupProfileDialog");
+        String dialogBody = settingsScreen.substring(dialogIdx, Math.min(settingsScreen.length(), dialogIdx + 1400));
+        check(dialogBody.contains("DeviceSpoofHelper.PROFILE_HYBRID_4K_AI"),
+                "showBackupProfileDialog must expose PROFILE_HYBRID_4K_AI (#6)");
+        int choiceIdx = settingsScreen.indexOf("private static void showChoiceDialog");
+        check(choiceIdx >= 0, "MorpheSettingsScreen missing showChoiceDialog");
+        String choiceBody = settingsScreen.substring(choiceIdx, Math.min(settingsScreen.length(), choiceIdx + 3600));
+        check(choiceBody.contains("new ScrollView(") && choiceBody.contains("MeasureSpec.AT_MOST"),
+                "showChoiceDialog must wrap content in a height-capped ScrollView so action buttons are never clipped");
+
+        String spoofHelper = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/DeviceSpoofHelper.java"),
+                StandardCharsets.UTF_8);
+        int effStart = spoofHelper.indexOf("getEffectiveProfile()");
+        int effEnd = spoofHelper.indexOf("isStorageSaver()", effStart);
+        String effBody = spoofHelper.substring(effStart, effEnd);
+        check(!effBody.contains("PROFILE_HYBRID_4K_AI"),
+                "getEffectiveProfile must not hardcode PROFILE_HYBRID_4K_AI to Pixel XL (#6)");
+        check(spoofHelper.contains("DEFAULT_SETTING_PROFILE = PROFILE_HYBRID_4K_AI")
+                        && spoofHelper.contains("public static String getDefaultProfile() { return DEFAULT_SETTING_PROFILE; }")
+                        && spoofHelper.contains(".getString(PREF_KEY_PROFILE, getDefaultProfile())"),
+                "DeviceSpoofHelper must default to PROFILE_HYBRID_4K_AI via getDefaultProfile()");
+        check(settingsScreen.contains("Hybrid Mode (Recommended)")
+                        && settingsScreen.contains("Hybrid Mode recommended"),
+                "MorpheSettingsScreen must mark Hybrid Mode as recommended with suggestion text");
+        check(spoofHelper.contains("PROFILE_AUTO.equalsIgnoreCase(sel) || PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)"),
+                "PROFILE_HYBRID_4K_AI must behave dynamically like PROFILE_AUTO (#6)");
+        check(spoofHelper.contains("public static String getAiSystemProperty(String key, String originalValue)"),
+                "DeviceSpoofHelper must define getAiSystemProperty for Hybrid AI spoofing (#6)");
+        check(spoofHelper.contains("if (isHybridAiEnabled() && feature != null && isModernPixelFeature(feature))"),
+                "resolveAiSystemFeature must unlock modern Pixel AI features in Hybrid mode (#6)");
+
+        String spoofPatch = Files.readString(
+                repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/features/SpoofFeaturesPatch.kt"),
+                StandardCharsets.UTF_8);
+        check(spoofPatch.contains("patchSystemPropertyReads(SYSTEM_PROPERTY_KEYS, isAiCandidate)")
+                        && spoofPatch.contains("if (isAiCandidate) \"getAiSystemProperty\" else \"getSystemProperty\""),
+                "SpoofFeaturesPatch must route AI candidate SystemProperties reads to getAiSystemProperty (#6)");
+
+        String buildPatch = Files.readString(
+                repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/all/misc/build/BaseSpoofBuildInfoPatch.kt"),
+                StandardCharsets.UTF_8);
+        check(buildPatch.contains("\"MODEL\"        to \"getAiModel\"")
+                        && buildPatch.contains("classDef.type.isAiBuildCandidate()"),
+                "BaseSpoofBuildInfoPatch must route AI candidate Build.* reads to getAi* getters (#6)");
+    }
+
     public static void main(String[] args) throws Exception {
         Path repoDir = Paths.get("").toAbsolutePath();
         testTimelineSqlRewriter(args);
         testNoBareTrailingSmaliLabels(repoDir);
         testRepoBundleIcon(repoDir);
         testToolkitSharedTrashAndBranding(repoDir);
+        testHybridStorageProfile(repoDir);
         System.out.println("Passed " + checks + " fix regression checks.");
     }
 }

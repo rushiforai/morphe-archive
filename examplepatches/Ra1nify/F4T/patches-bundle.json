@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T08:40:47",
-  "description": "## 26.12.15.8 (2026-12-15)\n\nRange: `v26.11.23.7`..`HEAD` (4 commit(s))\n\n### ✨ New Features\n\n- **keyboard:** add RealOS Feature Inject patch bundle",
-  "download_url": "https://github.com/Ra1nify/F4T/releases/download/v26.12.15.8/patches-26.12.15.8.mpp",
-  "version": "26.12.15.8",
+  "created_at": "2026-12-31T10:10:34",
+  "description": "## 26.12.31.0 (2026-12-31)\n\nRange: `v26.12.15.8`..`HEAD` (21 commit(s))\n\n### ✨ New Features\n\n- **twitter:** add 16 locale translations and initial RTL support\n- **twitter:** add native account security dialogs, prune non-essential Open-in-X routes, and surface copyable error details\n- **keyboard:** support direct SecKitClient construction shape in BypassStockLimitPatch\n- **twitter:** consolidate navigation, native notification/privacy/account settings, and free translation backends\n- **twitter:** fix OCF attestation wiring and add XChat group avatar, admin, and invite flows\n- **twitter:** add Explore sports/people, dislike, Live tab, pinned timelines, notification detail, and Shrink Grok removal\n- **twitter:** add XChat DB search, scam-link checks, pin/nickname, edit, and group ops\n- **keyboard:** adapt key-background anchor to host 1.10.23\n- **twitter:** wire isPostHighlighted and per-tweet bookmark folder picker\n- **twitter:** move to zero-UI-hook launcher and land T160 features\n- **twitter:** land six-slice iteration (DM, profile backend, data layer, timeline, parser/explore, reliability)\n- **twitter:** restructure patches, XChat passcode flows, swipe prefs and P0 contracts\n- **twitter:** harden DM, notifications, detail list and local state\n- **twitter:** wire XChat write APIs and split StockHarpyBackend\n\n### 🐛 Bug Fixes\n\n- **twitter:** add local MediaCodec GIF fallback with PTS pacing and lightest variant selection\n- **ci:** reset release sequence when the date changes\n- **ci:** ride out Maven Central 429s during plugin resolution",
+  "download_url": "https://github.com/Ra1nify/F4T/releases/download/v26.12.31.0/patches-26.12.31.0.mpp",
+  "version": "26.12.31.0",
   "public_key": "wGSDpm8PUyXbMttflq6mv3q5LKaI8iTvDRxr76V8P+U="
 }

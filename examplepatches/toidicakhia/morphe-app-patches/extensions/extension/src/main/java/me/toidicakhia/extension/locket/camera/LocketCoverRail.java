@@ -27,14 +27,15 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Right-hand rail overlay for cover screens, mirroring the Split
@@ -65,13 +66,10 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 public final class LocketCoverRail {
     private static final String TAG = "LocketCoverRail";
     private static final String CONTAINER_TAG = "locket_cover_rail";
-    private static final float TOUCH_TARGET_DP = 48f;
+    private static final float TOUCH_TARGET_DP = 52f;
     private static final long POSITION_POLL_MS = 80L;
     private static final long IDLE_POLL_MS = 500L;
     private static final int FIND_BY_CLASS_BUDGET = 300;
-    private static final java.util.concurrent.ConcurrentHashMap<
-                    Class<?>, java.util.concurrent.ConcurrentHashMap<String, java.lang.reflect.Field>>
-            GL2_FIELD_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Set<String> MISSING_GL2_FIELDS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static volatile boolean gl2ReadySeen;
     private static int lastPreviewTopPx;
@@ -157,12 +155,12 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            java.lang.reflect.Field modeField = dispatcher.getClass().getField("a");
+            ReflectField modeField = Reflect.field(dispatcher.getClass(), "a");
             Object mode = modeField.get(dispatcher);
             if (mode instanceof Number && ((Number) mode).byteValue() == 6) {
                 pickDispatcher = dispatcher;
             }
-        } catch (ReflectiveOperationException ignored) {
+        } catch (Throwable ignored) {
             // Not a mode-tagged dispatcher instance.
         }
     }
@@ -217,10 +215,9 @@ public final class LocketCoverRail {
             return null;
         }
         try {
-            java.lang.reflect.Field field = yh2.getClass().getField(name);
-            field.setAccessible(true);
+            ReflectField field = Reflect.field(yh2.getClass(), name);
             return field.get(yh2);
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             return null;
         }
     }
@@ -237,9 +234,9 @@ public final class LocketCoverRail {
         Object holder = yh2Field("w");
         if (holder != null) {
             try {
-                Class<?> modeClass = Class.forName("c42");
-                Object mode = modeClass.getField(video ? "b" : "a").get(null);
-                holder.getClass().getMethod("setValue", Object.class).invoke(holder, mode);
+                Class<?> modeClass = Reflect.loadClass("c42");
+                Object mode = Reflect.field(modeClass, video ? "b" : "a").get(null);
+                Reflect.method(holder.getClass(), "setValue", Object.class).invoke(holder, mode);
             } catch (Throwable e) {
                 LocketLogger.w(TAG, "stock mode holder set failed", e);
             }
@@ -247,7 +244,7 @@ public final class LocketCoverRail {
         Object gate = yh2Field("i");
         if (gate != null) {
             try {
-                gate.getClass().getMethod("setValue", Object.class).invoke(gate, Boolean.valueOf(video));
+                Reflect.method(gate.getClass(), "setValue", Object.class).invoke(gate, Boolean.valueOf(video));
             } catch (Throwable e) {
                 LocketLogger.w(TAG, "stock mode gate set failed", e);
             }
@@ -391,7 +388,7 @@ public final class LocketCoverRail {
             return null;
         }
         try {
-            Object value = holder.getClass().getMethod("getValue").invoke(holder);
+            Object value = Reflect.method(holder.getClass(), "getValue").invoke(holder);
             if (value != null && "sb9".equals(value.getClass().getSimpleName())) {
                 return value;
             }
@@ -1039,9 +1036,9 @@ public final class LocketCoverRail {
         }
         Activity activity = (Activity) context;
         try {
-            activity.getClass().getMethod("onBackPressed").invoke(activity);
+            Reflect.method(activity.getClass(), "onBackPressed").invoke(activity);
             return;
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "Cover rail close via onBackPressed failed", e);
         }
         long now = android.os.SystemClock.uptimeMillis();
@@ -1095,10 +1092,9 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            java.lang.reflect.Field nField = holder.getClass().getField("n");
+            ReflectField nField = Reflect.field(holder.getClass(), "n");
             boolean n = nField.getBoolean(holder);
-            Method e = holder.getClass().getMethod("e", boolean.class, boolean.class);
-            e.setAccessible(true);
+            ReflectMethod e = Reflect.method(holder.getClass(), "e", boolean.class, boolean.class);
             e.invoke(holder, n, false);
         } catch (Throwable e) {
             LocketLogger.w(TAG, "Cover rail send holder invoke failed", e);
@@ -1114,15 +1110,14 @@ public final class LocketCoverRail {
             return target;
         }
         for (Class<?> type = target.getClass(); type != null && budget[0] > 0; type = type.getSuperclass()) {
-            for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+            for (ReflectField field : Reflect.declaredFields(type)) {
                 if (budget[0] <= 0) {
                     return null;
                 }
                 Object value;
                 try {
-                    field.setAccessible(true);
                     value = field.get(target);
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                } catch (Throwable ignored) {
                     continue;
                 }
                 if (value == null
@@ -1180,27 +1175,14 @@ public final class LocketCoverRail {
         if (MISSING_GL2_FIELDS.contains(missingKey)) {
             return false;
         }
-        java.util.concurrent.ConcurrentHashMap<String, java.lang.reflect.Field> perClass =
-                GL2_FIELD_CACHE.computeIfAbsent(cls, ignored -> new java.util.concurrent.ConcurrentHashMap<>());
-        java.lang.reflect.Field field = perClass.get(name);
-        if (field == null) {
-            try {
-                java.lang.reflect.Field resolved = cls.getField(name);
-                if (resolved.getType() != boolean.class) {
-                    MISSING_GL2_FIELDS.add(missingKey);
-                    return false;
-                }
-                resolved.setAccessible(true);
-                java.lang.reflect.Field existing = perClass.putIfAbsent(name, resolved);
-                field = existing != null ? existing : resolved;
-            } catch (ReflectiveOperationException ignored) {
-                MISSING_GL2_FIELDS.add(missingKey);
-                return false;
-            }
+        ReflectField field = Reflect.findField(cls, name);
+        if (field == null || field.getType() != boolean.class) {
+            MISSING_GL2_FIELDS.add(missingKey);
+            return false;
         }
         try {
             return field.getBoolean(state);
-        } catch (IllegalAccessException | IllegalArgumentException ignored) {
+        } catch (Throwable ignored) {
             return false;
         }
     }
@@ -1435,9 +1417,9 @@ public final class LocketCoverRail {
         Object trigger = shutterTrigger;
         if (trigger == null) {
             try {
-                trigger = Class.forName("vm2").getField("b").get(null);
+                trigger = Reflect.field(Reflect.loadClass("vm2"), "b").get(null);
                 shutterTrigger = trigger;
-            } catch (ReflectiveOperationException e) {
+            } catch (Throwable e) {
                 LocketLogger.w(TAG, "Cover rail shutter trigger unavailable", e);
             }
         }
@@ -1446,8 +1428,8 @@ public final class LocketCoverRail {
 
     private static Object longPressTrigger() {
         try {
-            return Class.forName("vm2").getField("d").get(null);
-        } catch (ReflectiveOperationException e) {
+            return Reflect.field(Reflect.loadClass("vm2"), "d").get(null);
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "Cover rail long-press trigger unavailable", e);
             return null;
         }
@@ -1525,24 +1507,23 @@ public final class LocketCoverRail {
         Object fn = pickFunctionB;
         if (fn != null) {
             try {
-                Object holder = fn.getClass().getField("w").get(fn);
-                Object starter = holder.getClass().getMethod("getValue").invoke(holder);
+                Object holder = Reflect.field(fn.getClass(), "w").get(fn);
+                Object starter = Reflect.method(holder.getClass(), "getValue").invoke(holder);
                 nudgeBoolean(fn, "b");
                 nudgeBoolean(fn, "c");
                 if (starter != null) {
                     nudgeBoolean(starter, "b");
                     nudgeBoolean(starter, "c");
-                    java.lang.reflect.Field duration = starter.getClass().getField("i");
-                    duration.setAccessible(true);
+                    ReflectField duration = Reflect.field(starter.getClass(), "i");
                     duration.setLong(starter, durationMs);
-                    nudgeGl2C(starter.getClass().getField("d").get(starter));
+                    nudgeGl2C(Reflect.field(starter.getClass(), "d").get(starter));
                 }
-            } catch (ReflectiveOperationException e) {
+            } catch (Throwable e) {
                 LocketLogger.w(TAG, "video starter nudge failed", e);
             }
             try {
-                nudgeGl2C(fn.getClass().getField("d").get(fn));
-            } catch (ReflectiveOperationException e) {
+                nudgeGl2C(Reflect.field(fn.getClass(), "d").get(fn));
+            } catch (Throwable e) {
                 LocketLogger.w(TAG, "videoPressB gl2 nudge failed", e);
             }
         }
@@ -1554,12 +1535,11 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            java.lang.reflect.Field field = target.getClass().getField(name);
+            ReflectField field = Reflect.field(target.getClass(), name);
             if (field.getType() == boolean.class && !field.getBoolean(target)) {
-                field.setAccessible(true);
                 field.setBoolean(target, true);
             }
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "gate nudge failed " + name, e);
         }
     }
@@ -1569,12 +1549,11 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            java.lang.reflect.Field c = gl2.getClass().getField("c");
+            ReflectField c = Reflect.field(gl2.getClass(), "c");
             if (c.getType() == boolean.class && !c.getBoolean(gl2)) {
-                c.setAccessible(true);
                 c.setBoolean(gl2, true);
             }
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "gl2.c nudge failed", e);
         }
     }
@@ -1587,10 +1566,10 @@ public final class LocketCoverRail {
             if (fn == null) {
                 return null;
             }
-            Object holder = fn.getClass().getField("w").get(fn);
-            Object starter = holder.getClass().getMethod("getValue").invoke(holder);
-            return starter != null ? starter.getClass().getField("e").get(starter) : null;
-        } catch (ReflectiveOperationException e) {
+            Object holder = Reflect.field(fn.getClass(), "w").get(fn);
+            Object starter = Reflect.method(holder.getClass(), "getValue").invoke(holder);
+            return starter != null ? Reflect.field(starter.getClass(), "e").get(starter) : null;
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "capture controller unavailable", e);
             return null;
         }
@@ -1602,10 +1581,10 @@ public final class LocketCoverRail {
             return null;
         }
         try {
-            Object stateFlow = controller.getClass().getField("I0").get(controller);
-            Object line = stateFlow.getClass().getField("a").get(stateFlow);
-            return line.getClass().getMethod("getValue").invoke(line);
-        } catch (ReflectiveOperationException e) {
+            Object stateFlow = Reflect.field(controller.getClass(), "I0").get(controller);
+            Object line = Reflect.field(stateFlow.getClass(), "a").get(stateFlow);
+            return Reflect.method(line.getClass(), "getValue").invoke(line);
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "capture state unavailable", e);
             return null;
         }
@@ -1617,10 +1596,10 @@ public final class LocketCoverRail {
             return false;
         }
         try {
-            Object mode = state.getClass().getField("b").get(state);
-            Object video = Class.forName("c42").getField("b").get(null);
+            Object mode = Reflect.field(state.getClass(), "b").get(state);
+            Object video = Reflect.field(Reflect.loadClass("c42"), "b").get(null);
             return mode == video;
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "capture mode read failed", e);
             return false;
         }
@@ -1632,10 +1611,10 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            Class<?> modeClass = Class.forName("c42");
-            Object mode = modeClass.getField(video ? "b" : "a").get(null);
-            controller.getClass().getMethod("d1", modeClass).invoke(controller, mode);
-        } catch (ReflectiveOperationException e) {
+            Class<?> modeClass = Reflect.loadClass("c42");
+            Object mode = Reflect.field(modeClass, video ? "b" : "a").get(null);
+            Reflect.method(controller.getClass(), "d1", modeClass).invoke(controller, mode);
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "capture mode switch failed", e);
         }
     }
@@ -1649,12 +1628,11 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            Class<?> modeClass = Class.forName("c42");
-            Object mode = modeClass.getField(video ? "b" : "a").get(null);
-            java.lang.reflect.Field modeField = state.getClass().getField("b");
-            modeField.setAccessible(true);
+            Class<?> modeClass = Reflect.loadClass("c42");
+            Object mode = Reflect.field(modeClass, video ? "b" : "a").get(null);
+            ReflectField modeField = Reflect.field(state.getClass(), "b");
             modeField.set(state, mode);
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "capture mode field switch failed", e);
         }
     }
@@ -1690,19 +1668,15 @@ public final class LocketCoverRail {
             return false;
         }
         try {
-            for (Method method : function.getClass().getMethods()) {
+            for (ReflectMethod method : Reflect.methods(function.getClass())) {
                 if ("invoke".equals(method.getName()) && method.getParameterCount() == 2) {
-                    method.setAccessible(true);
                     method.invoke(function, arg1, arg2);
                     return true;
                 }
             }
             LocketLogger.w(TAG, "Cover rail " + label + " has no two-arg invoke");
             return false;
-        } catch (InvocationTargetException e) {
-            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e.getCause() != null ? e.getCause() : e);
-            return false;
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
@@ -1714,19 +1688,15 @@ public final class LocketCoverRail {
             return false;
         }
         try {
-            for (Method method : function.getClass().getMethods()) {
+            for (ReflectMethod method : Reflect.methods(function.getClass())) {
                 if ("invoke".equals(method.getName()) && method.getParameterCount() == 2) {
-                    method.setAccessible(true);
                     method.invoke(function, pressed, trigger);
                     return true;
                 }
             }
             LocketLogger.w(TAG, "Cover rail " + label + " has no two-arg invoke");
             return false;
-        } catch (InvocationTargetException e) {
-            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e.getCause() != null ? e.getCause() : e);
-            return false;
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
@@ -1784,8 +1754,7 @@ public final class LocketCoverRail {
             return false;
         }
         try {
-            Method dispatch = dispatcher.getClass().getMethod("e", Object.class);
-            dispatch.setAccessible(true);
+            ReflectMethod dispatch = Reflect.method(dispatcher.getClass(), "e", Object.class);
             dispatch.invoke(dispatcher, uri);
             return true;
         } catch (Throwable e) {
@@ -1799,19 +1768,15 @@ public final class LocketCoverRail {
             return false;
         }
         try {
-            for (Method method : function.getClass().getMethods()) {
+            for (ReflectMethod method : Reflect.methods(function.getClass())) {
                 if ("invoke".equals(method.getName()) && method.getParameterCount() == 1) {
-                    method.setAccessible(true);
                     method.invoke(function, arg);
                     return true;
                 }
             }
             LocketLogger.w(TAG, "Cover rail " + label + " has no single-arg invoke");
             return false;
-        } catch (InvocationTargetException e) {
-            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e.getCause() != null ? e.getCause() : e);
-            return false;
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
@@ -1822,9 +1787,9 @@ public final class LocketCoverRail {
             return false;
         }
         try {
-            function.getClass().getMethod("invoke").invoke(function);
+            Reflect.method(function.getClass(), "invoke").invoke(function);
             return true;
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
@@ -1957,14 +1922,14 @@ public final class LocketCoverRail {
             // in the same slots.
             int railCentreX = previewRect.right + Math.max(0, decor.getWidth() - previewRect.right) / 2;
             // Spread the three rail slots evenly over the preview
-            // height (21% / 50% / 79%), clamped so the 48dp buttons
+            // height (15% / 50% / 85%), clamped so the outer buttons
             // stay fully inside the preview on short cover screens
             // instead of bunching up in the middle.
             int previewHeight = previewRect.height();
             int halfTarget = target / 2;
-            int topOffset = Math.max(halfTarget, Math.min(Math.round(previewHeight * 0.21f), previewHeight / 2));
+            int topOffset = Math.max(halfTarget, Math.min(Math.round(previewHeight * 0.15f), previewHeight / 2));
             int bottomOffset = Math.max(previewHeight / 2,
-                    Math.min(Math.round(previewHeight * 0.79f), previewHeight - halfTarget));
+                    Math.min(previewHeight - topOffset, previewHeight - halfTarget));
             int topCentreY = previewRect.top + topOffset;
             int middleCentreY = (previewRect.top + previewRect.bottom) / 2;
             int bottomCentreY = previewRect.top + bottomOffset;
@@ -2015,15 +1980,14 @@ public final class LocketCoverRail {
             place(views.closeButton, railCentreX - target / 2, topCentreY - target / 2);
             place(views.captionsButton, railCentreX - target / 2, bottomCentreY - target / 2);
             // Upstream Split Studio shutter size:
-            // clamp(min(railWidth * 0.85, cameraWidth * 0.28), 56, 82)
+            // clamp(min(railWidth * 0.85, cameraWidth * 0.28) + 4, 60, 86)
             // where railWidth = clamp(round(appWidth * 0.235), 84, 102).
             // It grows with the viewfinder, so a larger cover preview
-            // gets the bolder 72dp thumb shutter of the design instead
-            // of the 56dp floor.
+            // gets a larger shutter instead of the 60dp minimum.
             float appWidthDp = decor.getWidth() / density;
             float railWidthDp = Math.max(84f, Math.min(102f, Math.round(appWidthDp * 0.235f)));
             float previewWidthDp = previewRect.width() / density;
-            float shutterDp = Math.max(56f, Math.min(82f, Math.min(railWidthDp * 0.85f, previewWidthDp * 0.28f)));
+            float shutterDp = Math.max(60f, Math.min(86f, Math.min(railWidthDp * 0.85f, previewWidthDp * 0.28f) + 4f));
             int shutterSize = Math.round(shutterDp * density);
             FrameLayout.LayoutParams shutterParams = (FrameLayout.LayoutParams) views.shutterButton.getLayoutParams();
             if (shutterParams.width != shutterSize || shutterParams.height != shutterSize) {

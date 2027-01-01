@@ -295,6 +295,13 @@ function Get-AuditPackageProfile([string]$Package) {
         Package = $Package; Label = 'PineDrama'; Catalog = 'audit/catalog.json'; ResultsPrefix = 'pinedrama'
         # PineDrama has no Friends tab; Discover is its drama catalog.
         Scheme = 'snssdk845221'; Tabs = @{ feed = '^Home'; discover = '^Discover'; inbox = '^Inbox'; profile = '^Profile' }
+        # Home opens on whichever top tab PineDrama picks, and on 48.3.4 that's Drama, whose episodes
+        # have no creator, date or sound row. The feed checks are written for the swipe feed with
+        # those rows, the top tab the server names (Short Video, AI fiction so far).
+        FeedTopTab = '^(Short Video|AI fiction)'
+        # Some accounts get My list as the fourth bottom tab instead of Inbox (@nickelplease on
+        # HushPine_API36 does, the S22's account has Inbox), and then no Inbox check can run.
+        InboxStandIn = '^My list'
     }
 }
 

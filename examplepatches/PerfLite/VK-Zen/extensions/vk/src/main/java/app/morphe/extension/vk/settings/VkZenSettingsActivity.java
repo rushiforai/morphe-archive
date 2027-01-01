@@ -29,6 +29,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.morphe.extension.vk.im.ImPrivacyFilter;
 import app.morphe.extension.vk.layout.NavigationFilter;
 import app.morphe.extension.vk.video.VideoQualityHelper;
 
@@ -120,10 +121,138 @@ public class VkZenSettingsActivity extends Activity {
         // Video Quality Section
         content.addView(createVideoQualityCard());
 
+        // Section divider matching VK 10.3 settings
+        content.addView(createSectionDivider());
+
+        // Messages & Privacy Section
+        content.addView(createImPrivacyCard());
+
         scrollView.addView(content);
         root.addView(scrollView);
 
         setContentView(root);
+    }
+
+    private View createImPrivacyCard() {
+        LinearLayout card = createCardLayout();
+
+        TextView title = new TextView(this);
+        title.setText("Приватность");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(colorTextPrimary);
+        card.addView(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("Работает сразу без перезапуска VK:");
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        subtitle.setTextColor(colorTextSecondary);
+        LinearLayout.LayoutParams lpSub = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpSub.setMargins(0, dp(4), 0, dp(10));
+        subtitle.setLayoutParams(lpSub);
+        card.addView(subtitle);
+
+        card.addView(createPrivacyToggleRow(
+                "Нечиталка",
+                "Не отправлять отметку о прочтении сообщений",
+                ImPrivacyFilter.isNoReadEnabled(),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        ImPrivacyFilter.setNoReadEnabled(VkZenSettingsActivity.this, isChecked);
+                        Toast.makeText(VkZenSettingsActivity.this,
+                                isChecked ? "Нечиталка включена" : "Нечиталка выключена",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }
+        ));
+
+        card.addView(createPrivacyToggleRow(
+                "Неписалка",
+                "Скрывать «печатает», запись голосовых и видео",
+                ImPrivacyFilter.isNoTypingEnabled(),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        ImPrivacyFilter.setNoTypingEnabled(VkZenSettingsActivity.this, isChecked);
+                        Toast.makeText(VkZenSettingsActivity.this,
+                                isChecked ? "Неписалка включена" : "Неписалка выключена",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }
+        ));
+
+        card.addView(createPrivacyToggleRow(
+                "Невидимка в историях",
+                "Не отправлять отметку о просмотре историй",
+                ImPrivacyFilter.isNoStorySeenEnabled(),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        ImPrivacyFilter.setNoStorySeenEnabled(VkZenSettingsActivity.this, isChecked);
+                        Toast.makeText(VkZenSettingsActivity.this,
+                                isChecked ? "Невидимка в историях включена" : "Невидимка в историях выключена",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }
+        ));
+
+        return card;
+    }
+
+    private View createPrivacyToggleRow(
+            String titleText,
+            String descText,
+            boolean checked,
+            CompoundButton.OnCheckedChangeListener listener
+    ) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(10), dp(8), dp(10));
+        row.setBackground(createItemSelectorDrawable(dp(8)));
+        row.setClickable(true);
+
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lpCol = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+        lpCol.setMargins(0, 0, dp(12), 0);
+        textCol.setLayoutParams(lpCol);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(titleText);
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        tvTitle.setTextColor(colorTextPrimary);
+        textCol.addView(tvTitle);
+
+        TextView tvDesc = new TextView(this);
+        tvDesc.setText(descText);
+        tvDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        tvDesc.setTextColor(colorTextSecondary);
+        LinearLayout.LayoutParams lpDesc = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpDesc.setMargins(0, dp(2), 0, 0);
+        tvDesc.setLayoutParams(lpDesc);
+        textCol.addView(tvDesc);
+
+        row.addView(textCol);
+
+        final CheckBox box = new CheckBox(this);
+        applyCheckboxTint(box);
+        box.setChecked(checked);
+        box.setOnCheckedChangeListener(listener);
+        row.addView(box);
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                box.setChecked(!box.isChecked());
+            }
+        });
+
+        return row;
     }
 
     private int getStatusBarHeight() {

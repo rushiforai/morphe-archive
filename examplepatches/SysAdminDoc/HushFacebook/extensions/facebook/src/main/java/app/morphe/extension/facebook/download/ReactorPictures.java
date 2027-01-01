@@ -8,16 +8,21 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -27,6 +32,7 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -48,10 +54,14 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -78,6 +88,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * so a menu Facebook opens for the row itself takes the window first and the press is left to it.
  * The picture is the square drawable under the finger, and its address and decoded copy are found by
  * a short walk of the objects behind it. Nothing here logs an address.
+ *
+ * <p>Previous and Next at the top of the big picture go through everyone in the list, in its order
+ * ({@link ReactorSlides}).
  */
 public final class ReactorPictures {
     private static final String FAMILY = FamilyNames.COMMENT_SHEET_OPTIONS;
@@ -86,6 +99,8 @@ public final class ReactorPictures {
     static final String SIZE_HOOK = "reaction list picture size";
     /** Counted each time a held picture opens big. */
     static final String SHOWN = "Reaction list picture shown big";
+    /** Counted each time Previous or Next brings up someone else's. */
+    static final String STEPPED = "Reaction list pictures gone through";
 
     /** How many times bigger the list asks for its pictures, and the most it asks for. */
     static final int SCALE = 4;
@@ -100,6 +115,12 @@ public final class ReactorPictures {
     /** A profile picture's crop on Meta's media servers, {@code t39.30808-1} or {@code t1.30497-1}. */
     private static final Pattern AVATAR = Pattern.compile("/t\\d+\\.\\d+-1/");
     private static final Pattern IMAGE_FILE = Pattern.compile("\\.(jpe?g|png|webp)(\\?|$)");
+    /**
+     * The size an address asks its picture in: {@code ctp=s480x480}, which Facebook sets itself to the
+     * size it draws, or in {@code stp=cp0_dst-jpg_s240x240_tt6}, which is part of what's signed.
+     */
+    private static final Pattern DRAWN_SIZE = Pattern.compile("[?&]ctp=s(\\d{2,4})x\\d{2,4}");
+    private static final Pattern SIGNED_SIZE = Pattern.compile("[?&]stp=[^&]*?(?<![a-z])s(\\d{2,4})x\\d{2,4}");
 
     /** The lists on screen, by their root view. */
     private static final Map<View, Boolean> LISTS = Collections.synchronizedMap(new WeakHashMap<>());
@@ -286,12 +307,14 @@ public final class ReactorPictures {
                     return false;
                 case MotionEvent.ACTION_UP:
                     // Still timing means the finger never left the spot and the hold hasn't fired.
-                    boolean tap = timing && tapOpens()
-                            && isTap(downTime, event.getEventTime(), ViewConfiguration.getLongPressTimeout());
+                    // A hold that ends just before it does counts too: Facebook has no menu on these
+                    // rows, so it took one of 0.7 seconds for a tap and opened the profile (#796).
+                    boolean lifted = timing && (tapOpens()
+                            || !isTap(downTime, event.getEventTime(), ViewConfiguration.getLongPressTimeout()));
                     stop();
                     boolean held = keep;
                     keep = false;
-                    return held || (tap && tapped());
+                    return held || (lifted && opened());
                 case MotionEvent.ACTION_CANCEL:
                     stop();
                     boolean kept = keep;
@@ -319,11 +342,11 @@ public final class ReactorPictures {
         }
 
         /**
-         * A tap with Open the picture with a tap on: true when it landed on a picture, which then
-         * opens big while the row hears a cancel instead of the lift, so it opens no profile. A tap
-         * on the name or anywhere else on the row is left to Facebook whole.
+         * The finger lifted, from a hold or from a tap with Open the picture with a tap on: true when
+         * it was on a picture, which then opens big while the row hears a cancel instead of the lift,
+         * so it opens no profile. On the name or anywhere else on the row, it's left to Facebook whole.
          */
-        private boolean tapped() {
+        private boolean opened() {
             try {
                 return open();
             } catch (Throwable failure) {
@@ -353,7 +376,7 @@ public final class ReactorPictures {
             } finally {
                 cancel.recycle();
             }
-            show(decor, picture);
+            new Viewer(decor, ReactorSlides.around(list, x, y)).open(picture);
             HookStatus.counted(FAMILY, SHOWN);
             return true;
         }
@@ -397,15 +420,28 @@ public final class ReactorPictures {
     static final class Picture {
         @Nullable String url;
         @Nullable Bitmap bitmap;
+
+        boolean empty() {
+            return url == null && bitmap == null;
+        }
+    }
+
+    /** The profile picture under ([x], [y]) in [list], as {@link #lookAt} finds it, or null when it has neither. */
+    @Nullable
+    static Picture pictureAt(View list, int x, int y) {
+        Picture picture = lookAt(list, x, y);
+        return picture == null || picture.empty() ? null : picture;
     }
 
     /**
      * The profile picture under ([x], [y]) in [list]: the shallowest square drawable, between 24 and
      * 160 dp, whose bounds in the view drawing it hold the point, with the picture's address or its
-     * decoded copy behind it. Null on a name, a button or anything else.
+     * decoded copy behind it, or neither while the row is still loading it. Null on a name, a button
+     * or anything else.
      */
     @Nullable
-    static Picture pictureAt(View list, int x, int y) {
+    static Picture lookAt(View list, int x, int y) {
+        Picture loading = null;
         List<View> stack = new ArrayList<>();
         collectAt(list, x, y, stack);
         Collections.reverse(stack);
@@ -421,13 +457,14 @@ public final class ReactorPictures {
             Drawable drawable = squareAt(view, x - at[0], y - at[1], min, max, left);
             if (drawable == null) continue;
             Picture picture = pictureOf(drawable, left);
-            if (picture != null) return picture;
+            if (!picture.empty()) return picture;
+            loading = picture;
         }
-        return null;
+        return loading;
     }
 
     /** Every visible view holding a screen point, the last drawn last. */
-    private static void collectAt(View view, int x, int y, List<View> out) {
+    static void collectAt(View view, int x, int y, List<View> out) {
         if (view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f || !screenRect(view).contains(x, y)) return;
         out.add(view);
         if (view instanceof ViewGroup) {
@@ -463,18 +500,14 @@ public final class ReactorPictures {
         return x >= left && x < right && y >= top && y < bottom;
     }
 
-    /** The address and the biggest decoded copy behind [drawable], or null when it holds neither. */
-    @Nullable
+    /** The address and the biggest decoded copy behind [drawable], either or both missing where it doesn't hold them. */
     private static Picture pictureOf(Drawable drawable, int[] left) {
         Picture picture = new Picture();
-        int[] urlDepth = {Integer.MAX_VALUE};
+        List<String> addresses = new ArrayList<>();
         walk(drawable, left, (object, depth) -> {
             if (object instanceof CharSequence || object instanceof Uri) {
                 String text = object.toString();
-                if (depth < urlDepth[0] && isAvatarUrl(text)) {
-                    picture.url = text;
-                    urlDepth[0] = depth;
-                }
+                if (isAvatarUrl(text) && !addresses.contains(text)) addresses.add(text);
             } else if (object instanceof Bitmap) {
                 Bitmap bitmap = (Bitmap) object;
                 if (!bitmap.isRecycled() && bitmap.getWidth() >= 32 && bitmap.getHeight() >= 32
@@ -483,7 +516,49 @@ public final class ReactorPictures {
                 }
             }
         });
-        return picture.url == null && picture.bitmap == null ? null : picture;
+        picture.url = biggest(addresses);
+        return picture;
+    }
+
+    /**
+     * The address of the picture drawn: the first of [addresses], nearest the drawable, or a bigger
+     * size of that same picture where there's one among the rest, never another picture's. Facebook
+     * draws a row that wasn't on the list's first screen from a copy cut down to its own size, and
+     * the address the list asked for is a step further in.
+     */
+    @Nullable
+    static String biggest(List<String> addresses) {
+        String best = null;
+        for (String each : addresses) {
+            if (best == null || (fileOf(each).equals(fileOf(best)) && sizeOf(each) > sizeOf(best))) best = each;
+        }
+        return best;
+    }
+
+    /** The picture's own file in [url], the same for each of its sizes. */
+    private static String fileOf(String url) {
+        int end = url.indexOf('?');
+        String path = end < 0 ? url : url.substring(0, end);
+        return path.substring(path.lastIndexOf('/') + 1);
+    }
+
+    /** How big [url] asks for its picture, 0 where it doesn't say. */
+    static int sizeOf(@Nullable String url) {
+        if (url == null) return 0;
+        Matcher size = DRAWN_SIZE.matcher(url);
+        if (size.find() || (size = SIGNED_SIZE.matcher(url)).find()) return Integer.parseInt(size.group(1));
+        return 0;
+    }
+
+    /** Whether [url] can bring a better copy than [shown], which is small. Some pictures come no bigger than that. */
+    static boolean worthFetching(Bitmap shown, String url) {
+        int across = Math.max(shown.getWidth(), shown.getHeight());
+        int asked = sizeOf(url);
+        return across < GOOD_ENOUGH && (asked == 0 || asked > across);
+    }
+
+    private static String sizeText(@Nullable Bitmap bitmap) {
+        return bitmap == null ? "none" : bitmap.getWidth() + "x" + bitmap.getHeight();
     }
 
     private static long pixels(Bitmap bitmap) {
@@ -586,61 +661,184 @@ public final class ReactorPictures {
 
     // --- the big picture -------------------------------------------------------------------------
 
-    /** Shows [picture] big over a dark screen above [decor]'s window. A tap or Back closes it. */
-    private static void show(View decor, Picture picture) {
-        Context context = decor.getContext();
-        Dialog dialog = new Dialog(context);
-        FrameLayout frame = new FrameLayout(context);
-        frame.setBackgroundColor(0xE6000000);
-        int width = decor.getWidth();
-        int height = decor.getHeight();
-        int side = Math.round(Math.min(width, height) * 0.86f);
-        ImageView image = new ImageView(context);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        float radius = 16 * context.getResources().getDisplayMetrics().density;
-        image.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+    /** Numbers each fetched copy's file, so two on their way at once don't share one. */
+    private static final AtomicInteger FETCHES = new AtomicInteger();
+
+    /**
+     * One picture big over a dark screen above the list's window, with Previous and Next at the top
+     * while the list has anyone that way. A tap anywhere else or Back closes it.
+     */
+    private static final class Viewer implements ReactorSlides.Found {
+        private final View decor;
+        private final Context context;
+        @Nullable private final ReactorSlides slides;
+        private final Dialog dialog;
+        private final ImageView image;
+        private final ProgressBar spinner;
+        private final Button previous;
+        private final Button next;
+        private final int side;
+        /** Goes up with each picture placed, so one fetched for the last person isn't put over the next. */
+        private int turn;
+        /** Whose picture is up, and the best copy of it so far. */
+        private Picture showing = new Picture();
+        @Nullable private Bitmap best;
+        /** Which way the step under way goes. */
+        private boolean down;
+
+        Viewer(View decor, @Nullable ReactorSlides slides) {
+            this.decor = decor;
+            this.slides = slides;
+            context = decor.getContext();
+            float density = context.getResources().getDisplayMetrics().density;
+            dialog = new Dialog(context);
+            side = Math.round(Math.min(decor.getWidth(), decor.getHeight()) * 0.86f);
+            FrameLayout frame = new FrameLayout(context);
+            frame.setBackgroundColor(0xE6000000);
+            image = new ImageView(context);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            float radius = 16 * density;
+            image.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+                }
+            });
+            image.setClipToOutline(true);
+            frame.addView(image, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
+            spinner = new ProgressBar(context);
+            spinner.setIndeterminate(true);
+            frame.addView(spinner, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            FrameLayout bar = new FrameLayout(context);
+            previous = button(L10n.t("Previous"), density, false);
+            next = button(L10n.t("Next"), density, true);
+            bar.addView(previous, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START));
+            bar.addView(next, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
+            int edge = Math.round(12 * density);
+            bar.setPadding(edge, edge, edge, edge);
+            // The dialog runs under the status bar and any cutout, and its buttons don't.
+            bar.setOnApplyWindowInsetsListener((view, insets) -> {
+                view.setPadding(edge + insets.getSystemWindowInsetLeft(), edge + insets.getSystemWindowInsetTop(),
+                        edge + insets.getSystemWindowInsetRight(), edge);
+                return insets;
+            });
+            frame.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+            boolean anyone = slides != null && (slides.more(false) || slides.more(true));
+            bar.setVisibility(anyone ? View.VISIBLE : View.GONE);
+            frame.setOnClickListener(v -> dialog.dismiss());
+            dialog.setContentView(frame);
+            dialog.setCanceledOnTouchOutside(true);
+            if (slides != null) dialog.setOnDismissListener(closed -> slides.stop());
+            Window window = dialog.getWindow();
+            if (window != null) {
+                window.setBackgroundDrawable(new ColorDrawable(0));
+                window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+                window.setWindowAnimations(android.R.style.Animation_Dialog);
             }
-        });
-        image.setClipToOutline(true);
-        frame.addView(image, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
-        ProgressBar spinner = new ProgressBar(context);
-        spinner.setIndeterminate(true);
-        frame.addView(spinner, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        // Fresco may recycle its copy once the row scrolls away, so the dialog keeps its own.
-        Bitmap shown = picture.bitmap == null || picture.bitmap.isRecycled() ? null
-                : picture.bitmap.copy(Bitmap.Config.ARGB_8888, false);
-        if (shown != null) image.setImageBitmap(shown);
-        boolean refetch = picture.url != null && (shown == null || Math.max(shown.getWidth(), shown.getHeight()) < GOOD_ENOUGH);
-        spinner.setVisibility(refetch && shown == null ? View.VISIBLE : View.GONE);
-        frame.setOnClickListener(v -> dialog.dismiss());
-        dialog.setContentView(frame);
-        dialog.setCanceledOnTouchOutside(true);
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(0));
-            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-            window.setWindowAnimations(android.R.style.Animation_Dialog);
         }
-        decor.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-        dialog.show();
-        if (refetch) fetch(context.getApplicationContext(), picture.url, side, dialog, image, spinner);
+
+        private Button button(String label, float density, boolean goesDown) {
+            Button button = new Button(context);
+            button.setText(label);
+            button.setAllCaps(false);
+            button.setTextColor(Color.WHITE);
+            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            button.setMinHeight(Math.round(48 * density));
+            button.setPadding(Math.round(20 * density), 0, Math.round(20 * density), 0);
+            button.setStateListAnimator(null);
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(0x33FFFFFF);
+            pill.setCornerRadius(24 * density);
+            button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), pill, null));
+            button.setOnClickListener(v -> {
+                down = goesDown;
+                slides.step(goesDown, this);
+            });
+            return button;
+        }
+
+        void open(Picture picture) {
+            place(picture);
+            able(previous, slides != null && slides.more(false));
+            able(next, slides != null && slides.more(true));
+            decor.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            dialog.show();
+        }
+
+        private static void able(Button button, boolean able) {
+            button.setEnabled(able);
+            button.setAlpha(able ? 1f : 0.35f);
+        }
+
+        private void place(Picture picture) {
+            int mine = ++turn;
+            // Fresco may recycle its copy once the row scrolls away, so the dialog keeps its own.
+            Bitmap shown = picture.bitmap == null || picture.bitmap.isRecycled() ? null
+                    : picture.bitmap.copy(Bitmap.Config.ARGB_8888, false);
+            showing = picture;
+            best = shown;
+            image.setImageBitmap(shown);
+            boolean refetch = picture.url != null && (shown == null || worthFetching(shown, picture.url));
+            spinner.setVisibility(refetch && shown == null ? View.VISIBLE : View.GONE);
+            // Sizes only: an address says whose picture it is.
+            Logger.printDebug(() -> "Reaction list pictures: the row's copy is " + sizeText(shown) + ", its address "
+                    + (picture.url == null ? "wasn't found" : "asks for " + sizeOf(picture.url)));
+            if (!refetch) return;
+            fetch(context.getApplicationContext(), picture.url, side, fetched -> {
+                if (mine != turn) return;
+                spinner.setVisibility(View.GONE);
+                Logger.printDebug(() -> "Reaction list pictures: the copy fetched is " + sizeText(fetched));
+                if (fetched == null) return;
+                best = fetched;
+                image.setImageBitmap(fetched);
+            });
+        }
+
+        @Override
+        public void waiting() {
+            turn++;
+            image.setImageBitmap(null);
+            spinner.setVisibility(View.VISIBLE);
+        }
+
+        @Override
+        public void person(@Nullable Picture picture) {
+            place(picture == null ? new Picture() : picture);
+            able(previous, slides.more(false));
+            able(next, slides.more(true));
+            HookStatus.counted(FAMILY, STEPPED);
+        }
+
+        @Override
+        public void nobody() {
+            // The one shown before comes back.
+            if (best == null) {
+                place(showing);
+            } else {
+                image.setImageBitmap(best);
+                spinner.setVisibility(View.GONE);
+            }
+            able(down ? next : previous, false);
+        }
     }
 
-    /** Fetches [url] on a thread of its own and puts it in [image] if [dialog] is still open. */
-    private static void fetch(Context application, String url, int side, Dialog dialog, ImageView image, View spinner) {
+    /** Fetches [url] on a thread of its own and hands the picture, or null, to [done] on the main thread. */
+    private static void fetch(Context application, String url, int side, Consumer<Bitmap> done) {
+        String name = "picture-" + FETCHES.incrementAndGet();
         new Thread(() -> {
             Bitmap fetched = null;
             File folder = new File(application.getCacheDir(), "hushfacebook-reactor-picture");
-            File file = new File(folder, "picture");
+            File file = new File(folder, name);
             try {
                 if ((folder.mkdirs() || folder.isDirectory()) && MediaUrlPolicy.shapeRefusal(url) == null) {
                     Downloader.Result result = Downloader.fetch(url, Downloader.Kind.IMAGE, file,
                             MediaDownload.policyFor(application), 8L * 1024L * 1024L, Downloader.SILENT);
                     if (result.ok()) fetched = decode(file, side);
+                    else Logger.printDebug(() -> "Reaction list pictures: the bigger copy wasn't fetched: " + result.reason);
                 }
             } catch (Throwable failure) {
                 Logger.printDebug(() -> "Reaction list pictures: the bigger copy wasn't fetched: " + failure);
@@ -649,10 +847,7 @@ public final class ReactorPictures {
                 file.delete();
             }
             Bitmap result = fetched;
-            Utils.runOnMainThread(() -> {
-                spinner.setVisibility(View.GONE);
-                if (result != null && dialog.isShowing()) image.setImageBitmap(result);
-            });
+            Utils.runOnMainThread(() -> done.accept(result));
         }, "Hushfacebook reaction picture").start();
     }
 

@@ -55,8 +55,6 @@ import android.widget.TextView;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketFonts;
@@ -65,6 +63,8 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 @SuppressWarnings("unused")
 public final class LocketTimer {
@@ -369,7 +369,7 @@ public final class LocketTimer {
         }
         Object resolved = null;
         try {
-            resolved = Class.forName("vm2").getField("d").get(null);
+            resolved = Reflect.field(Reflect.loadClass("vm2"), "d").get(null);
         } catch (Throwable ignored) {
         }
         if (resolved != null) {
@@ -434,18 +434,17 @@ public final class LocketTimer {
         }
         Object resolved = null;
         try {
-            Class<?> unitClass = Class.forName("kotlin.Unit");
+            Class<?> unitClass = Reflect.loadClass("kotlin.Unit");
             for (String fieldName : new String[] {"a", "INSTANCE"}) {
                 try {
-                    Field f = unitClass.getDeclaredField(fieldName);
-                    if (Modifier.isStatic(f.getModifiers()) && unitClass.isAssignableFrom(f.getType())) {
-                        f.setAccessible(true);
+                    ReflectField f = Reflect.declaredField(unitClass, fieldName);
+                    if (f.isStatic() && unitClass.isAssignableFrom(f.getType())) {
                         resolved = f.get(null);
                         if (resolved != null) {
                             break;
                         }
                     }
-                } catch (NoSuchFieldException ignored) {
+                } catch (Throwable ignored) {
                 }
             }
         } catch (Throwable ignored) {

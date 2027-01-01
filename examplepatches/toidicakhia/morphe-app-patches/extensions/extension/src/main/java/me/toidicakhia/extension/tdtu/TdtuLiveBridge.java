@@ -13,8 +13,9 @@ import android.view.ViewGroup;
 import android.view.Window;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 import java.util.ArrayDeque;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Bridge for main-thread dispatch, locating the active Flutter view, and syncing notification channels.
@@ -171,7 +172,7 @@ public final class TdtuLiveBridge {
             }
         }
         try {
-            for (Method m : viewClass.getMethods()) {
+            for (ReflectMethod m : Reflect.methods(viewClass)) {
                 if ("getAttachedFlutterEngine".equals(m.getName()) && m.getParameterTypes().length == 0) {
                     return true;
                 }

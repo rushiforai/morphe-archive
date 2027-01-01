@@ -41,6 +41,7 @@ Use the [tested versions](../README.md#-patched-apps). For split packages, extra
 |---|---|
 | `an1.apk` | Balatro AN1 |
 | `apkvision.apk` | Balatro APKVision |
+| `playstore.apk` | Balatro 1.8 build 47, original Play Store base APK (patch execution only) |
 | `belote.apk` | Belote.com with ARM64 libraries |
 | `coinche.apk` | French Coinche |
 | `tarot.apk` | French Tarot |

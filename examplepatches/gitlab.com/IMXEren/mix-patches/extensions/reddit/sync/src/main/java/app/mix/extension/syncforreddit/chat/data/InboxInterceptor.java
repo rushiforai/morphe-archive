@@ -6,11 +6,14 @@
  */
 package app.mix.extension.syncforreddit.chat.data;
 
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 
+import app.mix.extension.reddit.Diagnostics;
 import app.mix.extension.syncforreddit.chat.ui.ChatInboxItems;
+import app.mix.extension.syncforreddit.web.InboxRequests;
 import app.mix.extension.syncforreddit.web.WebSessionFallbackInterceptor;
 
 import org.json.JSONArray;
@@ -23,7 +26,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
+
 
 import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
@@ -36,11 +39,8 @@ import okhttp3.ResponseBody;
 /** Leaves person-to-person messages out of Sync's Inbox without interrupting its pagination. */
 @SuppressWarnings("unused")
 public final class InboxInterceptor implements Interceptor {
-    private static final String HOST = "oauth.reddit.com";
-    private static final Pattern INBOX = Pattern.compile("/message/(inbox|unread|messages|sent)(\\.json)?/?");
+    private static final String LOG_TAG = "MixInbox";
     private static final int PAGE_SIZE = 25;
-    /** The Inbox sections Sync lists messages in. Its own unread check asks with mark=false. */
-    private static final Pattern CHAT_SECTIONS = Pattern.compile("/message/(inbox|unread|messages)(\\.json)?/?");
 
     public static OkHttpClient.Builder install(OkHttpClient.Builder builder) {
         return builder.addInterceptor(new InboxInterceptor());
@@ -50,10 +50,15 @@ public final class InboxInterceptor implements Interceptor {
     @Override
     public Response intercept(@NonNull Chain chain) throws IOException {
         Request request = chain.request();
-        Response response = proceed(chain, request);
-        if (!"GET".equals(request.method()) || !HOST.equals(request.url().host())
-                || !INBOX.matcher(request.url().encodedPath()).matches() || response.code() != 200
-                || response.body() == null) return response;
+        if (InboxRequests.isHandled(request)) return chain.proceed(request);
+        if (!InboxRequests.isListing(request)) return proceed(chain, request, false, 0);
+        boolean trace = Diagnostics.tracing() && request.url().queryParameter("mark") == null;
+        long started = trace ? SystemClock.elapsedRealtime() : 0;
+        int page = 1;
+        Response response = InboxRequests.tryRace(chain);
+        if (response == null) response = proceed(chain, request, trace, page);
+
+        if (response.code() != 200 || response.body() == null) return response;
 
         JSONArray kept = new JSONArray();
         Set<String> cursors = new HashSet<>();
@@ -76,13 +81,19 @@ public final class InboxInterceptor implements Interceptor {
                     Log.d("MixChat", "inbox page items=" + children.length() + " kept="
                             + (kept.length() - before) + " more=" + !after.isEmpty());
                 if (kept.length() >= PAGE_SIZE || after.isEmpty() || !cursors.add(after)) {
+                    long mergeStarted = trace ? SystemClock.elapsedRealtime() : 0;
                     data.put("children", withChats(chain.request(), kept));
-                    return response.newBuilder().body(ResponseBody.create(listing.toString(), type)).build();
+                    Response result = response.newBuilder().body(ResponseBody.create(listing.toString(), type)).build();
+                    if (trace) {
+                        Diagnostics.traceElapsed(LOG_TAG, "merge", mergeStarted);
+                        Diagnostics.traceElapsed(LOG_TAG, "listing pages=" + page, started);
+                    }
+                    return result;
                 }
                 response.close();
                 request = request.newBuilder().url(request.url().newBuilder()
                         .setQueryParameter("after", after).setQueryParameter("limit", "100").build()).build();
-                response = proceed(chain, request);
+                response = proceed(chain, request, trace, ++page);
                 if (response.code() != 200 || response.body() == null) return response;
             } catch (JSONException unreadable) {
                 Log.w("MixChat", "inbox reply unreadable");
@@ -95,7 +106,7 @@ public final class InboxInterceptor implements Interceptor {
     private static JSONArray withChats(Request request, JSONArray kept) throws JSONException {
         HttpUrl url = request.url();
         if (url.queryParameter("after") != null || url.queryParameter("mark") != null
-                || !CHAT_SECTIONS.matcher(url.encodedPath()).matches()) return kept;
+                || !InboxRequests.showsChatItems(request)) return kept;
         JSONArray chats = ChatInboxItems.items();
         if (chats.length() == 0) return kept;
         List<JSONObject> all = new ArrayList<>();
@@ -111,7 +122,16 @@ public final class InboxInterceptor implements Interceptor {
     }
 
     /** A message list the app's request fails on is read through the web session, before filtering. */
-    private static Response proceed(Chain chain, Request request) throws IOException {
-        return WebSessionFallbackInterceptor.fallback(chain, request, null, chain.proceed(request));
+    private static Response proceed(Chain chain, Request request, boolean trace, int page) throws IOException {
+        long start = trace ? SystemClock.elapsedRealtime() : 0;
+        Response original = chain.proceed(request);
+        int status = original.code();
+        long received = trace ? SystemClock.elapsedRealtime() : 0;
+        Response result = WebSessionFallbackInterceptor.fallback(chain, request, null, original);
+        if (trace) {
+            Diagnostics.trace(LOG_TAG, "page=" + page + " http=" + status + " final=" + result.code()
+                    + " networkMs=" + (received - start) + " fallbackMs=" + (SystemClock.elapsedRealtime() - received));
+        }
+        return result;
     }
 }

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T17:50:00",
-  "description": "## [1.4.1](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.4.0...v1.4.1) (2026-12-30)\n\n### 🐛 Bug Fixes\n\n* **yoosee:** fix HW decode hook, duplicate push permission, WebView multi-process safety, Debug dialogs & translator bugs ([1eab8bf](https://github.com/longhangoc/yoosee-morphe-patches/commit/1eab8bf2e53e1c7f478876746d4199eaea9a7f07))",
-  "download_url": "https://github.com/longhangoc/yoosee-morphe-patches/raw/v1.4.1/releases/patches-1.4.1.mpp",
+  "created_at": "2026-12-31T08:03:00",
+  "description": "## [1.4.2](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.4.1...v1.4.2) (2026-12-31)\n\n### ✨ Improvements\n\n* **ui:** redesign Mod Settings as a full-screen native Yoosee settings page with custom blue pill switches and `@longhangoc` GitHub credits",
+  "download_url": "https://github.com/longhangoc/yoosee-morphe-patches/releases/download/v1.4.2/patches-1.4.2.mpp",
   "signature_download_url": "",
-  "version": "1.4.1"
+  "version": "1.4.2"
 }

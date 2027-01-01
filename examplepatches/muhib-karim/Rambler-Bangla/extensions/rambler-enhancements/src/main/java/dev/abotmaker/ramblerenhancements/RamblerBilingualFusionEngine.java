@@ -7,6 +7,7 @@
 package dev.abotmaker.ramblerenhancements;
 
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaLexicon;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaToLatin;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
 import dev.abotmaker.ramblerenhancements.RamblerSherpaAsrEngine.TimedTranscript;
@@ -19,7 +20,15 @@ import org.json.JSONObject;
 /** Fuses timed Zipformer Bangla and Parakeet English transcripts with clock-skew estimation and phonetic verification. */
 public final class RamblerBilingualFusionEngine {
     public static final String DUAL_PAYLOAD_PREFIX = "\u0001RAMBLER_DUAL\n";
-    public static final String IPC_LANG_BN_MIX = "bn-mix", IPC_LANG_BN_DUAL = "bn-dual";
+    public static final String IPC_LANG_BN_MIX = "bn-mix", IPC_LANG_BN_DUAL = "bn-dual",
+            IPC_LANG_EN_AUTO_BN = "en-auto-bn";
+
+    private static final Set<String> SUSPICIOUS_BANGLISH_TOKENS = Set.of(
+            "ami", "amar", "amra", "tumi", "tomar", "apni", "apnar", "bangla", "banglay", "banglate",
+            "kotha", "bhalo", "valo", "boli", "bolchi", "bolsi", "korchi", "korsi", "korbo",
+            "tahole", "keno", "kintu", "accha", "ekhon", "jokhon", "tokhon", "jodi", "shob",
+            "shobkichu", "ashe", "ashar", "kivabe", "kemon", "acho", "achi", "hobe", "hoy",
+            "hoyeche", "hocche", "bujhte", "bujhi", "thik", "ajke", "kalke");
 
     private static final float SPAN_LEAD_PAD_SEC = 0.08f, SPAN_TRAIL_PAD_SEC = 0.12f;
     private static final float MIN_EFFECTIVE_WIDTH_SEC = 0.06f, DEFAULT_SINGLE_WIDTH_SEC = 0.16f, MAX_SINGLE_WIDTH_SEC = 0.28f;
@@ -662,22 +671,29 @@ public final class RamblerBilingualFusionEngine {
     private static boolean shouldAcceptSpan(EnSpan sp, List<TimedWord> enWords, String[] enClean,
             List<TimedWord> bnWords, float[][] bnIv, boolean mixMode, Lexicon lex) {
         ArrayList<String> ovBn = new ArrayList<>();
-        int bnOov = 0, bnNativeValid = 0, loanMatches = 0;
+        int bnOov = 0, bnNativeValid = 0, bnFuzzyNativeValid = 0, loanMatches = 0, exactLoanMatches = 0, knownLoanHits = 0;
         for (int bi = 0; bi < bnWords.size(); bi++) {
             if (!bnMidInRange(bnIv, bi, sp.startSec, sp.endSec)) continue;
             String cleanBn = cleanBnWord(bnWords.get(bi).text);
             if (cleanBn.isEmpty()) continue;
             ovBn.add(cleanBn);
-            boolean matched = false;
+            boolean matched = false, exactMatched = false;
+            boolean knownLoan = isKnownLoanOutputSafe(cleanBn);
             for (int k = sp.startIdx; k <= sp.endIdx; k++) {
                 if (enClean[k].length() >= 2 && matchesEchoOrLoanword(cleanBn, enClean[k], lex)) {
                     matched = true;
+                    if (isExactEchoOrStemMatch(cleanBn, enClean[k], lex)) exactMatched = true;
                     break;
                 }
             }
             if (matched) loanMatches++;
+            if (exactMatched) exactLoanMatches++;
+            if (knownLoan && matched) knownLoanHits++;
             if (isValidBanglaWord(cleanBn, lex)) {
-                if (!matched && !isLoanwordSpelling(cleanBn, sp, enClean, lex)) bnNativeValid++;
+                if (!knownLoan && !exactMatched) {
+                    if (isLoanwordSpelling(cleanBn, sp, enClean, lex)) bnFuzzyNativeValid++;
+                    else bnNativeValid++;
+                }
             } else {
                 bnOov++;
             }
@@ -688,6 +704,7 @@ public final class RamblerBilingualFusionEngine {
             for (int k = sp.startIdx; k <= sp.endIdx; k++) {
                 if (enClean[k].length() >= 4 && matchesEnglishLoanword(joinedBn, enClean[k], lex)) {
                     loanMatches++;
+                    if (isExactEchoMatch(joinedBn, enClean[k], lex)) exactLoanMatches++;
                     break;
                 }
             }
@@ -706,15 +723,95 @@ public final class RamblerBilingualFusionEngine {
             boolean majorityEn = bnNativeValid == 0 || (bnOov + loanMatches) * 2 >= sp.wordCount || bnNativeValid * 2 < sp.wordCount;
             return mixMode ? majorityEn : (majorityEn && (bnOov >= 1 || bnNativeValid == 0 || loanMatches >= 2));
         }
+        int effNativeMix = bnNativeValid + bnFuzzyNativeValid;
         if (sp.wordCount == 2) {
             if (sp.contentCount < 1) return false;
             return mixMode
-                    ? (loanMatches >= 1 || bnOov >= 1 || bnNativeValid == 0)
+                    ? (effNativeMix == 0 || exactLoanMatches >= 2 || (loanMatches >= 1 && (bnOov >= 1 || knownLoanHits >= 1)))
                     : (bnOov >= 1 || (loanMatches >= 2 && bnNativeValid == 0));
         }
         if (sp.contentCount < 1) return false;
         if (ovBn.size() == 1 && isProtectedAnchorViolation(ovBn.get(0), sp.firstEnClean)) return false;
-        return mixMode ? (loanMatches >= 1) : (bnOov >= 1 && loanMatches >= 1);
+        if (!mixMode) return bnOov >= 1 && loanMatches >= 1;
+        // On Mix keyboard, never let a fuzzy 1-word English guess overwrite a valid native Bangla word.
+        return (bnOov >= 1 && loanMatches >= 1) || knownLoanHits >= 1 || (exactLoanMatches >= 1 && effNativeMix == 0);
+    }
+
+    private static boolean isExactEchoOrStemMatch(String cleanBn, String enLower, Lexicon lex) {
+        if (isExactEchoMatch(cleanBn, enLower, lex)) return true;
+        String[] stemSuf = stripBnEnclitic(cleanBn);
+        return stemSuf != null && isExactEchoMatch(stemSuf[0], enLower, lex);
+    }
+
+    public static boolean containsLatinLetters(String s) {
+        if (s == null || s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) return true;
+        }
+        return false;
+    }
+
+    public static boolean shouldCheckBanglaFallbackForEnglish(String enText) {
+        return shouldCheckBanglaFallbackForEnglish(enText, DEFAULT_LEXICON);
+    }
+
+    static boolean shouldCheckBanglaFallbackForEnglish(String enText, Lexicon lex) {
+        if (enText == null || enText.trim().isEmpty()) return false;
+        Lexicon safeLex = lex == null ? DEFAULT_LEXICON : lex;
+        int total = 0, valid = 0;
+        for (String tok : enText.trim().split("\\s+")) {
+            String lo = cleanAsciiWord(tok);
+            if (lo.isEmpty()) continue;
+            total++;
+            if (SUSPICIOUS_BANGLISH_TOKENS.contains(lo)) return true;
+            if (safeLex.isEnglishWord(lo)) valid++;
+        }
+        if (total == 0) return true;
+        if (total == 1) return valid == 0;
+        return (valid / (float) total) < 0.85f;
+    }
+
+    /**
+     * For English-keyboard Auto mode: keeps clean English verbatim, and when Bangla speech is detected,
+     * fuses any genuine English spans with TinyASR's accurate Bangla and outputs phonetic Banglish.
+     */
+    public static String fuseEnglishKeyboardAutoBangla(TimedTranscript bn, TimedTranscript en) {
+        return fuseEnglishKeyboardAutoBangla(bn, en, DEFAULT_LEXICON);
+    }
+
+    static String fuseEnglishKeyboardAutoBangla(TimedTranscript bn, TimedTranscript en, Lexicon lex) {
+        TimedTranscript safeBn = bn == null ? TimedTranscript.EMPTY : bn;
+        TimedTranscript safeEn = en == null ? TimedTranscript.EMPTY : en;
+        Lexicon safeLex = lex == null ? DEFAULT_LEXICON : lex;
+        String bnText = safeBn.text.trim(), enText = safeEn.text.trim();
+        if (bnText.isEmpty()) return enText;
+        if (enText.isEmpty()) return GboardRamblerBanglaToLatin.transliterate(bnText);
+
+        int enTotal = 0, enValid = 0;
+        boolean hasBanglishCue = false;
+        for (String tok : enText.split("\\s+")) {
+            String lo = cleanAsciiWord(tok);
+            if (lo.isEmpty()) continue;
+            enTotal++;
+            if (SUSPICIOUS_BANGLISH_TOKENS.contains(lo)) hasBanglishCue = true;
+            if (safeLex.isEnglishWord(lo)) enValid++;
+        }
+        int bnTotal = 0, bnValid = 0;
+        for (String tok : bnText.split("\\s+")) {
+            String bw = cleanBnWord(tok);
+            if (bw.isEmpty()) continue;
+            bnTotal++;
+            if (isValidBanglaWord(bw, safeLex)) bnValid++;
+        }
+        float enRatio = enTotal == 0 ? 0f : (enValid / (float) enTotal);
+        float bnRatio = bnTotal == 0 ? 0f : (bnValid / (float) bnTotal);
+        if (!hasBanglishCue && enTotal >= 2 && enRatio >= 0.85f && bnRatio < 0.60f) return enText;
+        if (bnValid >= 1 && bnRatio >= 0.50f && (hasBanglishCue || bnRatio > enRatio || enRatio < 0.72f)) {
+            String fused = fuse(safeBn, safeEn, true, safeLex);
+            return GboardRamblerBanglaToLatin.transliterate(fused);
+        }
+        return enText;
     }
 
     private static boolean isLoanwordSpelling(String cleanBn, EnSpan sp, String[] enClean, Lexicon lex) {

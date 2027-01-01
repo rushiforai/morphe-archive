@@ -14,12 +14,10 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-/**
- * Privacy Center and Accessibility page. Account-level toggles live in
- * Settings -> Account & Safety, and display/media controls live in their
- * canonical Settings sections; this page keeps only unique local controls and
- * shortcuts so there is a single write path for every setting.
- */
+import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
+import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
+
+/** Privacy Center and accessibility settings page. */
 final class PrivacyAccessibilityPage implements HarpyPage {
 
     static final int MODE_PRIVACY = 0;
@@ -29,13 +27,9 @@ final class PrivacyAccessibilityPage implements HarpyPage {
     private static final String KEY_HIGH_CONTRAST = "highContrastMode";
     private static final String KEY_ALWAYS_ALT = "alwaysShowAltText";
     private static final String KEY_UNDERLINE_LINKS = "underlineLinks";
+    private static final String KEY_FOR_YOU_RECS = "allowForYouRecommendations";
 
-    private static final String URL_AUDIENCE = "https://x.com/settings/audience_and_tagging";
-    private static final String URL_CONTENT_YOU_SEE = "https://x.com/settings/content_you_see";
-    private static final String URL_CONTACTS = "https://x.com/settings/contacts";
-    private static final String URL_ADS_PREFS = "https://x.com/settings/ads_preferences";
     private static final String URL_DOWNLOAD_DATA = "https://x.com/settings/download_your_data";
-    private static final String URL_ACCESSIBILITY = "https://x.com/settings/accessibility";
 
     interface Host {
         void onPrivacyAccessibilityBack();
@@ -43,24 +37,26 @@ final class PrivacyAccessibilityPage implements HarpyPage {
         void onOpenKeySecurity();
 
         void openWebSettings(String url);
-
-        void onOpenSettingsSection(String section, String anchor);
     }
 
     private final Activity activity;
     private final Host host;
+    private final PrivacySettingsDialogs settingsDialogs;
     private HarpyTheme theme;
     private final int topInsetPx;
     private final int mode;
 
     private boolean destroyed;
     private LinearLayout rootView;
+    private HarpyPageHeader.Parts headerParts;
     private LinearLayout content;
 
-    // Accessibility state (local-only preferences)
+    // Accessibility preference state.
     private boolean highContrastMode;
     private boolean alwaysShowAltText = true;
     private boolean underlineLinks;
+    private boolean allowForYouRecs = true;
+    private boolean revertingForYouRecs;
 
     PrivacyAccessibilityPage(Activity activity, Host host, HarpyTheme theme,
                              int topInsetPx, int mode) {
@@ -70,6 +66,25 @@ final class PrivacyAccessibilityPage implements HarpyPage {
         this.topInsetPx = Math.max(0, topInsetPx);
         this.mode = (mode == MODE_ACCESSIBILITY) ? MODE_ACCESSIBILITY : MODE_PRIVACY;
         loadLocalPrefs();
+        this.settingsDialogs = new PrivacySettingsDialogs(
+                activity, this.theme, new PrivacySettingsDialogs.Host() {
+                    @Override
+                    public boolean isDestroyed() {
+                        return destroyed;
+                    }
+
+                    @Override
+                    public boolean isForYouRecsEnabled() {
+                        return allowForYouRecs;
+                    }
+
+                    @Override
+                    public void onForYouRecsChanged(boolean enabled) {
+                        allowForYouRecs = enabled;
+                        prefs().edit().putBoolean(KEY_FOR_YOU_RECS, enabled).apply();
+                        renderContent();
+                    }
+                });
     }
 
     private void loadLocalPrefs() {
@@ -79,10 +94,12 @@ final class PrivacyAccessibilityPage implements HarpyPage {
             highContrastMode = prefs.getBoolean(KEY_HIGH_CONTRAST, false);
             alwaysShowAltText = prefs.getBoolean(KEY_ALWAYS_ALT, true);
             underlineLinks = prefs.getBoolean(KEY_UNDERLINE_LINKS, false);
+            allowForYouRecs = prefs.getBoolean(KEY_FOR_YOU_RECS, true);
         } catch (Throwable ignored) {
             highContrastMode = false;
             alwaysShowAltText = true;
             underlineLinks = false;
+            allowForYouRecs = true;
         }
     }
 
@@ -126,8 +143,10 @@ final class PrivacyAccessibilityPage implements HarpyPage {
     public void onThemeChanged(HarpyTheme newTheme) {
         if (newTheme == null || destroyed) return;
         theme = newTheme;
+        settingsDialogs.setTheme(newTheme);
         if (rootView == null) return;
         paintRootBackground();
+        if (headerParts != null) headerParts.applyTheme(theme);
         renderContent();
     }
 
@@ -148,39 +167,17 @@ final class PrivacyAccessibilityPage implements HarpyPage {
     }
 
     private View buildHeader() {
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), dp(6), dp(12), dp(6));
-
-        ImageView back = HarpyIcons.create(activity, HarpyIcons.Icon.BACK_CHEVRON,
-                dp(20), theme.accent);
-        back.setPadding(dp(10), dp(10), dp(10), dp(10));
-        back.setBackground(HarpyButtons.transparentRipple(activity, theme, 20));
-        HarpyA11y.button(back, HarpyI18n.t("common.back", "back"));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (host != null) host.onPrivacyAccessibilityBack();
-            }
-        });
-        header.addView(back, new LinearLayout.LayoutParams(dp(40), dp(40)));
-
         String titleText = (mode == MODE_ACCESSIBILITY)
-                ? HarpyI18n.t("settings.accessibility_title", "accessibility & display")
-                : HarpyI18n.t("settings.privacy_title", "privacy & safety");
-        TextView title = new TextView(activity);
-        title.setText(titleText);
-        title.setTextSize(18);
-        title.setTypeface(Fonts.comfortaa(activity, true));
-        title.setTextColor(theme.text);
-        title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tlp.leftMargin = dp(8);
-        header.addView(title, tlp);
-
-        return header;
+                ? HarpyI18n.t("settings.accessibility", "accessibility")
+                : HarpyI18n.t("drawer.privacy_safety", "privacy & safety");
+        headerParts = HarpyPageHeader.build(activity, theme, titleText, true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (host != null) host.onPrivacyAccessibilityBack();
+                    }
+                });
+        return headerParts.root;
     }
 
     private void renderContent() {
@@ -211,7 +208,113 @@ final class PrivacyAccessibilityPage implements HarpyPage {
                         if (host != null) host.onOpenKeySecurity();
                     }
                 }));
+        addDivider(modCard);
+        modCard.addView(buildToggleRow(
+                HarpyIcons.Icon.TRENDING_UP,
+                HarpyI18n.t("privacy.for_you_recs", "For You recommendations"),
+                HarpyI18n.t("privacy.for_you_recs_desc",
+                        "allow personalized recommendations in the For You timeline"),
+                allowForYouRecs,
+                new ToggleCallback() {
+                    @Override
+                    public void onChanged(final HarpySwitch sw, final boolean checked) {
+                        if (revertingForYouRecs) return;
+                        allowForYouRecs = checked;
+                        prefs().edit().putBoolean(KEY_FOR_YOU_RECS, checked).apply();
+                        if (!HarpyBackend.isInstalled()) return;
+                        HarpyBackend.get().users().setForYouRecommendationsEnabled(checked,
+                                new BackendTypes.Callback<Boolean>() {
+                                    @Override
+                                    public void onSuccess(Boolean ok) {
+                                        activity.runOnUiThread(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                if (destroyed) return;
+                                                HarpyToast.show(activity, theme,
+                                                        HarpyI18n.t("privacy.for_you_recs_saved",
+                                                                "For You preference updated"),
+                                                        false);
+                                            }
+                                        });
+                                    }
+
+                                    @Override
+                                    public void onError(BackendTypes.Error err) {
+                                        activity.runOnUiThread(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                if (destroyed) return;
+                                                revertingForYouRecs = true;
+                                                allowForYouRecs = !checked;
+                                                prefs().edit().putBoolean(KEY_FOR_YOU_RECS, !checked).apply();
+                                                sw.setChecked(!checked);
+                                                revertingForYouRecs = false;
+                                                HarpyToast.show(activity, theme,
+                                                        HarpyI18n.t("privacy.for_you_recs_failed",
+                                                                "failed to update For You recommendation preference"),
+                                                        true);
+                                            }
+                                        });
+                                    }
+                                });
+                    }
+                }));
         content.addView(modCard, topMarginParams(8));
+
+        addSectionLabel(HarpyI18n.t("privacy.section_account", "account privacy"), 20);
+        LinearLayout accountCard = buildCardContainer();
+        accountCard.addView(buildNavRow(
+                HarpyIcons.Icon.LOCK,
+                HarpyI18n.t("privacy.audience_tagging", "audience & tagging"),
+                HarpyI18n.t("privacy.audience_tagging_desc",
+                        "protect posts, photo tagging & videos"),
+                false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        settingsDialogs.showAudienceTaggingDialog();
+                    }
+                }));
+        addDivider(accountCard);
+        accountCard.addView(buildNavRow(
+                HarpyIcons.Icon.EYE,
+                HarpyI18n.t("privacy.content_you_see", "content you see"),
+                HarpyI18n.t("privacy.content_you_see_desc",
+                        "sensitive media display & For You recommendations"),
+                false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        settingsDialogs.showContentYouSeeDialog();
+                    }
+                }));
+        addDivider(accountCard);
+        accountCard.addView(buildNavRow(
+                HarpyIcons.Icon.PERSON_2,
+                HarpyI18n.t("privacy.contacts", "discoverability & contacts"),
+                HarpyI18n.t("privacy.contacts_desc",
+                        "let others find you by email or phone"),
+                false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        settingsDialogs.showContactsDialog();
+                    }
+                }));
+        addDivider(accountCard);
+        accountCard.addView(buildNavRow(
+                HarpyIcons.Icon.SHIELD,
+                HarpyI18n.t("privacy.ads_data", "data sharing & ads"),
+                HarpyI18n.t("privacy.ads_data_desc",
+                        "ad personalization, third-party sharing & location history"),
+                false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        settingsDialogs.showAdsDataDialog();
+                    }
+                }));
+        content.addView(accountCard, topMarginParams(8));
 
         addSectionLabel(HarpyI18n.t("privacy.section_center", "X privacy center"), 20);
         TextView note = new TextView(activity);
@@ -224,34 +327,6 @@ final class PrivacyAccessibilityPage implements HarpyPage {
 
         LinearLayout webCard = buildCardContainer();
         webCard.addView(buildWebRow(
-                HarpyIcons.Icon.LOCK,
-                HarpyI18n.t("privacy.audience_tagging", "audience & tagging"),
-                HarpyI18n.t("privacy.audience_tagging_desc",
-                        "protect posts, photo tagging & videos"),
-                URL_AUDIENCE));
-        addDivider(webCard);
-        webCard.addView(buildWebRow(
-                HarpyIcons.Icon.EYE,
-                HarpyI18n.t("privacy.content_you_see", "content you see"),
-                HarpyI18n.t("privacy.content_you_see_desc",
-                        "topics, interests & display preferences"),
-                URL_CONTENT_YOU_SEE));
-        addDivider(webCard);
-        webCard.addView(buildWebRow(
-                HarpyIcons.Icon.PERSON_2,
-                HarpyI18n.t("privacy.contacts", "discoverability & contacts"),
-                HarpyI18n.t("privacy.contacts_desc",
-                        "email, phone & address book discovery"),
-                URL_CONTACTS));
-        addDivider(webCard);
-        webCard.addView(buildWebRow(
-                HarpyIcons.Icon.SHIELD,
-                HarpyI18n.t("privacy.ads_data", "data sharing & ads"),
-                HarpyI18n.t("privacy.ads_data_desc",
-                        "ad personalization & data partner controls"),
-                URL_ADS_PREFS));
-        addDivider(webCard);
-        webCard.addView(buildWebRow(
                 HarpyIcons.Icon.DOWNLOAD,
                 HarpyI18n.t("privacy.download_archive", "download your data archive"),
                 HarpyI18n.t("privacy.download_archive_desc",
@@ -260,32 +335,10 @@ final class PrivacyAccessibilityPage implements HarpyPage {
         content.addView(webCard, topMarginParams(8));
     }
 
-    private View buildSettingsLinkRow(HarpyIcons.Icon iconKind, String titleText,
-                                      String descText, final String sectionName,
-                                      final String anchor) {
-        return buildNavRow(iconKind, titleText, descText, false,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        if (host != null) host.onOpenSettingsSection(sectionName, anchor);
-                    }
-                });
-    }
-
     // ---- MODE_ACCESSIBILITY ----
 
     private void renderAccessibility() {
-        addSectionLabel(HarpyI18n.t("a11y.section_text_size", "text size"), 4);
-        LinearLayout textCard = buildCardContainer();
-        textCard.addView(buildSettingsLinkRow(
-                HarpyIcons.Icon.TEXTFORMAT_SIZE,
-                HarpyI18n.t("settings.font", "font"),
-                HarpyI18n.t("a11y.open_font_desc",
-                        "font size, body font and display font in Display settings"),
-                "DISPLAY", "display_font"));
-        content.addView(textCard, topMarginParams(8));
-
-        addSectionLabel(HarpyI18n.t("a11y.section_visual", "visual & motion"), 20);
+        addSectionLabel(HarpyI18n.t("a11y.section_visual", "visual & motion"), 4);
         LinearLayout visualCard = buildCardContainer();
         visualCard.addView(buildToggleRow(
                 HarpyIcons.Icon.EYE,
@@ -300,13 +353,6 @@ final class PrivacyAccessibilityPage implements HarpyPage {
                         prefs().edit().putBoolean(KEY_HIGH_CONTRAST, checked).apply();
                     }
                 }));
-        addDivider(visualCard);
-        visualCard.addView(buildSettingsLinkRow(
-                HarpyIcons.Icon.GAUGE,
-                HarpyI18n.t("a11y.reduce_motion", "reduce motion & animations"),
-                HarpyI18n.t("a11y.reduce_motion_desc",
-                        "disable transitions and decorative animations"),
-                "GENERAL", "general_performance"));
         addDivider(visualCard);
         visualCard.addView(buildToggleRow(
                 HarpyIcons.Icon.INFO,
@@ -337,24 +383,20 @@ final class PrivacyAccessibilityPage implements HarpyPage {
                 }));
         content.addView(visualCard, topMarginParams(8));
 
-        addSectionLabel(HarpyI18n.t("a11y.section_autoplay", "media autoplay"), 20);
-        LinearLayout autoplayCard = buildCardContainer();
-        autoplayCard.addView(buildSettingsLinkRow(
-                HarpyIcons.Icon.PLAY_CIRCLE,
-                HarpyI18n.t("settings.autoplay", "autoplay"),
-                HarpyI18n.t("a11y.open_autoplay_desc",
-                        "GIF and video autoplay in Media settings"),
-                "MEDIA", "media_autoplay"));
-        content.addView(autoplayCard, topMarginParams(8));
-
         addSectionLabel(HarpyI18n.t("a11y.section_x_settings", "X accessibility"), 20);
         LinearLayout xCard = buildCardContainer();
-        xCard.addView(buildWebRow(
+        xCard.addView(buildNavRow(
                 HarpyIcons.Icon.SETTINGS,
                 HarpyI18n.t("a11y.x_settings", "X accessibility settings"),
                 HarpyI18n.t("a11y.x_settings_desc",
-                        "screen reader, captions, contrast & web options"),
-                URL_ACCESSIBILITY));
+                        "image description reminders synced with your X account"),
+                false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        settingsDialogs.showAccountAccessibilityDialog();
+                    }
+                }));
         content.addView(xCard, topMarginParams(8));
     }
 

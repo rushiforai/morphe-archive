@@ -1,0 +1,223 @@
+--- e/e/a/ShortsBrowser$Card.smali
++++ e/e/a/ShortsBrowser$Card.smali
+@@ -68,9 +68,9 @@
+     invoke-virtual {p0, v0}, Le/e/a/ShortsBrowser$Card;->setClipToOutline(Z)V
+ 
+     .line 346
+-    new-instance v4, Landroid/widget/ImageView;
+-
+-    invoke-direct {v4, p1}, Landroid/widget/ImageView;-><init>(Landroid/content/Context;)V
++    new-instance v4, Le/e/a/ShortsCard274$Thumbnail;
++
++    invoke-direct {v4, p1}, Le/e/a/ShortsCard274$Thumbnail;-><init>(Landroid/content/Context;)V
+ 
+     iput-object v4, p0, Le/e/a/ShortsBrowser$Card;->image:Landroid/widget/ImageView;
+ 
+@@ -98,51 +98,8 @@
+     .line 350
+     invoke-virtual {v4, v0}, Landroid/widget/LinearLayout;->setOrientation(I)V
+ 
+-    .line 351
+     const/16 v5, 0xa
+-
+-    # invokes: Le/e/a/ShortsBrowser;->dp(Landroid/content/Context;I)I
+-    invoke-static {p1, v5}, Le/e/a/ShortsBrowser;->access$100(Landroid/content/Context;I)I
+-
+-    move-result v6
+-
+-    const/16 v7, 0x8
+-
+-    # invokes: Le/e/a/ShortsBrowser;->dp(Landroid/content/Context;I)I
+-    invoke-static {p1, v7}, Le/e/a/ShortsBrowser;->access$100(Landroid/content/Context;I)I
+-
+-    move-result v7
+-
+-    const/16 v8, 0x21
+-
+-    # invokes: Le/e/a/ShortsBrowser;->dp(Landroid/content/Context;I)I
+-    invoke-static {p1, v8}, Le/e/a/ShortsBrowser;->access$100(Landroid/content/Context;I)I
+-
+-    move-result v8
+-
+-    const/16 v9, 0x9
+-
+-    # invokes: Le/e/a/ShortsBrowser;->dp(Landroid/content/Context;I)I
+-    invoke-static {p1, v9}, Le/e/a/ShortsBrowser;->access$100(Landroid/content/Context;I)I
+-
+-    move-result v9
+-
+-    invoke-virtual {v4, v6, v7, v8, v9}, Landroid/view/View;->setPadding(IIII)V
+-
+-    .line 352
+-    const/high16 v6, -0x37000000    # -524288.0f
+-
+-    invoke-virtual {v4, v6}, Landroid/view/View;->setBackgroundColor(I)V
+-
+-    .line 353
+-    # invokes: Le/e/a/ShortsBrowser;->dp(Landroid/content/Context;I)I
+-    invoke-static {p1, v0}, Le/e/a/ShortsBrowser;->access$100(Landroid/content/Context;I)I
+-
+-    move-result v0
+-
+-    int-to-float v0, v0
+-
+-    invoke-virtual {v4, v0}, Landroid/view/View;->setElevation(F)V
++    invoke-static {v4}, Le/e/a/ShortsCard274;->info(Landroid/widget/LinearLayout;)V
+ 
+     .line 354
+     const/16 v0, 0xe
+@@ -171,6 +128,7 @@
+     .line 357
+     iget-object v0, p0, Le/e/a/ShortsBrowser$Card;->title:Landroid/widget/TextView;
+ 
++    invoke-static {v0}, Le/e/a/ShortsCard274;->title(Landroid/widget/TextView;)V
+     invoke-virtual {v4, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+ 
+     .line 358
+@@ -193,17 +151,8 @@
+ 
+     iput-object v0, p0, Le/e/a/ShortsBrowser$Card;->date:Landroid/widget/TextView;
+ 
+-    .line 360
+     iget-object v0, p0, Le/e/a/ShortsBrowser$Card;->date:Landroid/widget/TextView;
+-
+-    invoke-virtual {v0}, Landroid/widget/TextView;->setSingleLine()V
+-
+-    .line 361
+-    iget-object v0, p0, Le/e/a/ShortsBrowser$Card;->date:Landroid/widget/TextView;
+-
+-    sget-object v7, Landroid/text/TextUtils$TruncateAt;->END:Landroid/text/TextUtils$TruncateAt;
+-
+-    invoke-virtual {v0, v7}, Landroid/widget/TextView;->setEllipsize(Landroid/text/TextUtils$TruncateAt;)V
++    invoke-static {v0}, Le/e/a/ShortsCard274;->dateStyle(Landroid/widget/TextView;)V
+ 
+     .line 362
+     iget-object v0, p0, Le/e/a/ShortsBrowser$Card;->views:Landroid/widget/TextView;
+@@ -349,38 +298,9 @@
+ 
+     invoke-virtual {v0, v1}, Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V
+ 
+-    .line 378
+-    # invokes: Le/e/a/ShortsBrowser;->dp(Landroid/content/Context;I)I
+-    invoke-static {p1, v6}, Le/e/a/ShortsBrowser;->access$100(Landroid/content/Context;I)I
+-
+-    move-result v1
+-
+-    int-to-float v1, v1
+-
+-    invoke-virtual {v0, v1}, Landroid/view/View;->setElevation(F)V
+-
+-    .line 379
+-    new-instance v1, Landroid/widget/FrameLayout$LayoutParams;
+-
+-    const/16 v2, 0x26
+-
+-    # invokes: Le/e/a/ShortsBrowser;->dp(Landroid/content/Context;I)I
+-    invoke-static {p1, v2}, Le/e/a/ShortsBrowser;->access$100(Landroid/content/Context;I)I
+-
+-    move-result v2
+-
+-    const/16 v3, 0x30
+-
+-    # invokes: Le/e/a/ShortsBrowser;->dp(Landroid/content/Context;I)I
+-    invoke-static {p1, v3}, Le/e/a/ShortsBrowser;->access$100(Landroid/content/Context;I)I
+-
+-    move-result v3
+-
+-    const v4, 0x800055
+-
+-    invoke-direct {v1, v2, v3, v4}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
+-
+-    invoke-virtual {p0, v0, v1}, Le/e/a/ShortsBrowser$Card;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
++    iget-object v1, p0, Le/e/a/ShortsBrowser$Card;->views:Landroid/widget/TextView;
++    iget-object v2, p0, Le/e/a/ShortsBrowser$Card;->date:Landroid/widget/TextView;
++    invoke-static {v0, v1, v2}, Le/e/a/ShortsCard274;->menu(Landroid/widget/TextView;Landroid/widget/TextView;Landroid/widget/TextView;)V
+ 
+     .line 380
+     new-instance v1, Le/e/a/ShortsBrowser$Card$$ExternalSyntheticLambda0;
+@@ -434,45 +354,12 @@
+     # invokes: Le/e/a/ShortsBrowser;->showCounts(Landroid/widget/TextView;Le/e/a/ModernShorts$Item;)V
+     invoke-static {v0, p1}, Le/e/a/ShortsBrowser;->access$400(Landroid/widget/TextView;Le/e/a/ModernShorts$Item;)V
+ 
+-    .line 394
+     iget-object v0, p0, Le/e/a/ShortsBrowser$Card;->date:Landroid/widget/TextView;
+-
+     iget-object v1, p1, Le/e/a/ModernShorts$Item;->posted:Ljava/lang/String;
+-
++    invoke-static {v0, v1}, Le/e/a/ShortsCard274;->bindDate(Landroid/widget/TextView;Ljava/lang/String;)V
+     const-string v2, ""
+-
+-    if-nez v1, :cond_18
+-
+-    move-object v1, v2
+-
+-    goto :goto_1a
+-
+-    :cond_18
+-    iget-object v1, p1, Le/e/a/ModernShorts$Item;->posted:Ljava/lang/String;
+-
+-    :goto_1a
+-    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+-
+-    .line 395
+-    iget-object v0, p0, Le/e/a/ShortsBrowser$Card;->date:Landroid/widget/TextView;
+-
+-    iget-object v1, p1, Le/e/a/ModernShorts$Item;->posted:Ljava/lang/String;
+-
+     const/16 v3, 0x8
+-
+     const/4 v4, 0x0
+-
+-    if-nez v1, :cond_28
+-
+-    move v1, v3
+-
+-    goto :goto_29
+-
+-    :cond_28
+-    move v1, v4
+-
+-    :goto_29
+-    invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+ 
+     .line 396
+     iget-object v0, p0, Le/e/a/ShortsBrowser$Card;->duration:Landroid/widget/TextView;
+@@ -530,16 +417,16 @@
+ .end method
+ 
+ .method synthetic lambda$new$0$e-e-a-ShortsBrowser$Card(Landroid/app/Activity;Landroid/view/View;)V
+-    .registers 4
++    .registers 5
+ 
+     .line 380
+-    new-instance p2, Le/e/a/ShortsVideoMenu;
++    new-instance v1, Le/e/a/ShortsVideoMenu;
+ 
+     iget-object v0, p0, Le/e/a/ShortsBrowser$Card;->item:Le/e/a/ModernShorts$Item;
+ 
+-    invoke-direct {p2, p1, v0}, Le/e/a/ShortsVideoMenu;-><init>(Landroid/app/Activity;Le/e/a/ModernShorts$Item;)V
+-
+-    invoke-virtual {p2, p0}, Le/e/a/ShortsVideoMenu;->onLongClick(Landroid/view/View;)Z
++    invoke-direct {v1, p1, v0}, Le/e/a/ShortsVideoMenu;-><init>(Landroid/app/Activity;Le/e/a/ModernShorts$Item;)V
++
++    invoke-virtual {v1, p2}, Le/e/a/ShortsVideoMenu;->onLongClick(Landroid/view/View;)Z
+ 
+     return-void
+ .end method
+@@ -588,15 +475,7 @@
+ 
+     move-result p2
+ 
+-    .line 388
+-    int-to-float p2, p2
+-
+-    const v0, 0x3fe38e39
+-
+-    mul-float/2addr p2, v0
+-
+-    invoke-static {p2}, Ljava/lang/Math;->round(F)I
+-
++    invoke-static {p0, p2}, Le/e/a/ShortsCard274;->cardHeight(Landroid/widget/FrameLayout;I)I
+     move-result p2
+ 
+     const/high16 v0, 0x40000000    # 2.0f

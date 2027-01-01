@@ -27,6 +27,10 @@
             android:name="app.hagiahaya.extension.happycolor.GmsCoreConnectionJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name="app.hagiahaya.extension.pixelart.GmsCoreConnectionJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 
 </manifest>

@@ -13,6 +13,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.laftel.extension.clipboard.ClipboardHost;
 import app.laftel.extension.shared.Utils;
 
 /**
@@ -448,6 +449,7 @@ final class AppMenu {
         if (view.getVisibility() != View.VISIBLE || view.getTag() instanceof PlayerOverlay.Host
                 || view.getTag() instanceof FullScreenChat.Host
                 || view.getTag() instanceof CommentTimestamps.Host
+                || view.getTag() instanceof ClipboardHost
                 || view.getTag() instanceof LevelOverlay.Host) return null;
         if (view.isClickable()) {
             List<String> texts = new ArrayList<>();
@@ -509,6 +511,7 @@ final class AppMenu {
         if (view == skip || view.getVisibility() != View.VISIBLE
                 || view.getTag() instanceof PlayerOverlay.Host || view.getTag() instanceof FullScreenChat.Host
                 || view.getTag() instanceof CommentTimestamps.Host
+                || view.getTag() instanceof ClipboardHost
                 || view.getTag() instanceof LevelOverlay.Host) {
             return;
         }

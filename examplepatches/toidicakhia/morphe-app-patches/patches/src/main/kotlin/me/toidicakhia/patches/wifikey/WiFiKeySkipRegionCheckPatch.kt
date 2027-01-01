@@ -14,17 +14,22 @@ val wifiKeySkipRegionCheckPatch = patch(
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         WiFiKeyChinaCheckFingerprint.matchSingle().method.addInstructions(
             0,
-            """
-            if-eqz p2, :wifikey_region_done
-            const/4 v0, 0x0
-            invoke-interface {p2, v0}, Lcom/lantern/connect2/manager/CheckChinaHelper${'$'}CheckChinaCallback;->d(Z)V
-            :wifikey_region_done
-            return-void
-            """.trimIndent(),
+            wrapEarlyReturnBlock(
+                "skipRegionCheck",
+                """
+                if-eqz p2, :wifikey_region_done
+                const/4 v0, 0x0
+                invoke-interface {p2, v0}, Lcom/lantern/connect2/manager/CheckChinaHelper${'$'}CheckChinaCallback;->d(Z)V
+                :wifikey_region_done
+                return-void
+                """.trimIndent(),
+                "wifikey_extra_region_continue",
+            ),
         )
     }
 }

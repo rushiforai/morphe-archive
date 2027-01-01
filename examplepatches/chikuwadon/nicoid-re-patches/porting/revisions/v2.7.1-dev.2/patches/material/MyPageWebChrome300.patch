@@ -1,0 +1,20 @@
+--- e/e/a/MyPageWebChrome300.smali
++++ e/e/a/MyPageWebChrome300.smali
+@@ -876,6 +876,17 @@
+ 
+     invoke-direct {p2, p0, p3, p4}, Le/e/a/MyPageWebChrome300;-><init>(Landroid/content/Context;II)V
+ 
++    if-eqz p3, :web_back_272
++    const/4 v0, 0x1
++    if-ne p3, v0, :web_set_272
++    sget v0, Le/e/a/IconMotion265;->CLOSE_ICON:I
++    goto :web_wrap_272
++    :web_back_272
++    sget v0, Le/e/a/IconMotion265;->PREVIOUS:I
++    :web_wrap_272
++    invoke-static {p1, p2, v0}, Le/e/a/IconMotion265;->wrap(Landroid/view/View;Landroid/graphics/drawable/Drawable;I)Landroid/graphics/drawable/Drawable;
++    move-result-object p2
++    :web_set_272
+     invoke-virtual {p1, p2}, Landroid/widget/Button;->setForeground(Landroid/graphics/drawable/Drawable;)V
+ 
+     .line 154

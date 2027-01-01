@@ -57,7 +57,7 @@ public final class GboardRamblerScriptFix {
             + "typing=টাইপিং|tokhon=তখন|ekhon=এখন|ekhoni=এখনই|ekdom=একদম|ekdomi=একদমই|deya=দেওয়া|dewa=দেওয়া|neya=নেওয়া|newa=নেওয়া|bhabe=ভাবে|vabe=ভাবে|kivabe=কীভাবে|kibhabe=কীভাবে|evabe=এভাবে|ebhabe=এভাবে|likhte=লিখতে|dekhte=দেখতে|ebong=এবং|tahole=তাহলে|karon=কারণ|banglate=বাংলাতে|"
             + "banglay=বাংলায়|saler=সালের|shaler=সালের|colabe=কোল্যাবে|moto=মতো|kobe=কবে|tor=তোর|tate=তাতে|ashte=আস্তে|bolsi=বলছি|jani=জানি|korsi=করছি|khaisi=খাইছি|gesi=গেছি|disi=দিছি|nisi=নিছি|dekhsi=দেখছি|parsi=পারছি|lagse=লাগছে|hoise=হইছে|mishai=মিশাই|mishay=মিশায়|sab=সব|pare=পারে|"
             + "paare=পারে|lekha=লেখা|lokjon=লোকজন|lokzon=লোকজন|likhchilam=লিখছিলাম|jono=জন্য|banan=বানান|paishi=পাইছি|paisi=পাইছি|asha=আসা|allah=আল্লাহ|allahr=আল্লাহর|rambler=রাম্বলার|ramlar=রাম্বলার|ramlarer=রাম্বলারের|outpute=আউটপুটে|naam=নাম|naame=নামে|namey=নামে|eksho=একশো|"
-            + "duisho=দুইশো|tinsho=তিনশো|charsho=চারশো|panchsho=পাঁচশো|pachsho=পাঁচশো|choysho=ছয়শো|satsho=সাতশো|atsho=আটশো|noysho=নয়শো|hajar=হাজার|hazar=হাজার|poune=পৌনে|lakh=লাখ|koti=কোটি");
+            + "duisho=দুইশো|tinsho=তিনশো|charsho=চারশো|panchsho=পাঁচশো|pachsho=পাঁচশো|choysho=ছয়শো|satsho=সাতশো|atsho=আটশো|noysho=নয়শো|hajar=হাজার|hazar=হাজার|poune=পৌনে|lakh=লাখ|koti=কোটি|ziaur=জিয়াউর|jiaur=জিয়াউর|jiyaur=জিয়াউর|ziaurer=জিয়াউরের");
 
     private static final HashSet<String> FORCE_BANGLA = packedSet("aj|na|to|re|ta|te|ke|je|se|bo|lo|ami|ki|bangladesh|dhaka|boi|ek|de|dei");
     private static final HashSet<String> JOIN_PAIRS = packedSet(
@@ -97,6 +97,7 @@ public final class GboardRamblerScriptFix {
     private static volatile boolean englishLoading;
     private static final Object ENGLISH_LOAD_LOCK = new Object();
     private static final AtomicBoolean QUIET_PRELOAD_RUNNING = new AtomicBoolean(false);
+    private static final AtomicBoolean TYPING_PRELOAD_RUNNING = new AtomicBoolean(false);
     private static volatile CachedPackTagField cachedPackTagField;
 
     private static final class CachedPackTagField { final Class<?> ownerClass; final Field field; CachedPackTagField(Class<?> o, Field f) { this.ownerClass = o; this.field = f; } }
@@ -127,6 +128,7 @@ public final class GboardRamblerScriptFix {
     public static int classifyActiveKeyboard(String localeTag, String layoutDescriptor) {
         String loc = localeTag == null ? "" : localeTag.trim().toLowerCase(Locale.US).replace('_', '-'), lay = layoutDescriptor == null ? "" : layoutDescriptor.trim().toLowerCase(Locale.US);
         if (loc.isEmpty() && lay.isEmpty()) return 0;
+        if (lay.contains("bengali_avro") || lay.contains("bengali_probhat") || lay.contains("bengali_jatiya") || lay.contains("bengali_akkhor")) return 1;
         if (loc.equals("bn-xa") || loc.startsWith("bn-xa-") || loc.contains("-latn") || lay.contains("bengali_latin") || lay.contains("bangla_latin")) return 3;
         if (loc.equals("bn-xu") || loc.startsWith("bn-xu-") || lay.contains("transliteration") || lay.contains("translit") || lay.contains("phonetic")) return 2;
         if (loc.startsWith("bn") || lay.contains("bengali") || lay.contains("bangla")) return (lay.equals("qwerty") || lay.contains("|qwerty") || lay.contains("qwerty|")) ? 2 : 1;
@@ -321,7 +323,9 @@ public final class GboardRamblerScriptFix {
             if (!isLatinLetter(named.charAt(i))) { i++; continue; }
             int end = i + 1; while (end < named.length() && isLatinLetter(named.charAt(end))) end++;
             String tok = named.substring(i, end), lo = fastLowerAscii(tok, true);
-            String mapped = "bangladesher".equals(lo) ? "বাংলাদেশের" : ((ENGLISH != null && ENGLISH.contains(lo)) ? null : GboardRamblerLoanSpell.banglish(lo));
+            String mapped = "bangladesher".equals(lo) ? "বাংলাদেশের"
+                    : (("ziaur".equals(lo) || "jiaur".equals(lo) || "jiyaur".equals(lo) || "ziaurer".equals(lo)) ? EXCEPTIONS.get(lo)
+                    : ((ENGLISH != null && ENGLISH.contains(lo)) ? null : GboardRamblerLoanSpell.banglish(lo)));
             if (mapped != null && !mapped.isEmpty()) {
                 if (out == null) out = new StringBuilder(named.length() + 8);
                 out.append(named, last, i).append(mapped); last = end;
@@ -525,6 +529,42 @@ public final class GboardRamblerScriptFix {
     public static boolean areAllBanglaEnginesLoaded() {
         return ENGLISH != null && GboardRamblerBanglaLexicon.loadedValidWordCount() >= 0 && GboardRamblerBanglaLM.isLoaded()
                 && GboardRamblerLoanSpell.loadedLoanTableSize() >= 0 && GboardRamblerLoanRepair.isLoaded() && GboardRamblerPunctuation.isLoaded() && GboardRamblerCodeSwitchModel.isLoaded();
+    }
+
+    public static String lookupBanglishForTyping(String lower) {
+        if (lower == null || lower.isEmpty()) return null;
+        String hit = EXCEPTIONS.get(lower);
+        if (hit != null) return hit;
+        hit = GboardRamblerTier1.get(lower);
+        if (hit != null) return hit;
+        return GboardRamblerLoanSpell.banglish(lower);
+    }
+
+    public static void preloadForTypingAsync() {
+        if (TYPING_PRELOAD_RUNNING.get() || (GboardRamblerBanglaLexicon.loadedValidWordCount() >= 0
+                && GboardRamblerBanglaLM.isLoaded()
+                && GboardRamblerLoanSpell.loadedBanglishTableSize() >= 0
+                && ENGLISH != null)) return;
+        if (!TYPING_PRELOAD_RUNNING.compareAndSet(false, true)) return;
+        try {
+            Thread t = new Thread(() -> {
+                try {
+                    GboardRamblerBanglaLM.loadQuietlyIfNeeded();
+                    GboardRamblerBanglaLM.warmPrefixIndex();
+                    GboardRamblerBanglaLexicon.loadQuietlyIfNeeded();
+                    GboardRamblerLoanSpell.loadQuietlyIfNeeded();
+                    ensureEnglishDictionaryOnly();
+                } catch (Throwable ignored) {
+                } finally {
+                    TYPING_PRELOAD_RUNNING.set(false);
+                }
+            }, "rambler-typing-warm");
+            t.setDaemon(true);
+            t.setPriority(Thread.NORM_PRIORITY);
+            t.start();
+        } catch (Throwable ignored) {
+            TYPING_PRELOAD_RUNNING.set(false);
+        }
     }
 
     public static void preloadAllEnginesQuietAsync() {

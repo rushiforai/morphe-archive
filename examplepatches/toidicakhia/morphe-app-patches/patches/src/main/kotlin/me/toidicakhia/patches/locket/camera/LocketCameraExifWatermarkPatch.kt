@@ -44,11 +44,17 @@ val locketCameraExifWatermarkPatch = patch(
 
 internal fun addExifWatermarkToDraft(method: MutableMethod) {
     val body = method.instructions.toList()
+    val draftFileRead = body.indexOfFirst { instruction ->
+        (instruction as? ReferenceInstruction)?.reference?.toString()
+            ?.contains("Lsb9;->c:Ljava/io/File;") == true
+    }
+    if (draftFileRead < 0) throw PatchException("Could not locate the draft photo file read in the draft writer.")
+    val draftFileRegister = (body[draftFileRead] as OneRegisterInstruction).registerA
     val scale = body.indexOfFirst { instruction ->
         (instruction as? ReferenceInstruction)?.reference?.toString()
             ?.contains("Landroid/graphics/Bitmap;->createScaledBitmap") == true
     }
-    if (scale < 0) throw PatchException("Could not locate the scaled bitmap in the draft writer.")
+    if (scale < draftFileRead) throw PatchException("Could not locate the scaled bitmap in the draft writer.")
     val result = (scale + 1..minOf(body.lastIndex, scale + 3))
         .firstOrNull { body[it].opcode == Opcode.MOVE_RESULT_OBJECT }
         ?: throw PatchException("Could not locate the scaled bitmap result in the draft writer.")
@@ -56,9 +62,14 @@ internal fun addExifWatermarkToDraft(method: MutableMethod) {
     method.addInstructions(
         result + 1,
         """
-            invoke-static/range {p1 .. p1}, $WATERMARK->rememberSource(Ljava/lang/Object;)V
             invoke-static/range {v$register .. v$register}, $WATERMARK->apply(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
             move-result-object v$register
         """.trimIndent(),
+    )
+    // Read the source EXIF right where the draft file is loaded: the compiler reuses the draft
+    // parameter's register later in the method, so p1 is null again by the scaled-bitmap point.
+    method.addInstructions(
+        draftFileRead + 1,
+        "invoke-static/range {v$draftFileRegister .. v$draftFileRegister}, $WATERMARK->rememberSource(Ljava/lang/Object;)V",
     )
 }

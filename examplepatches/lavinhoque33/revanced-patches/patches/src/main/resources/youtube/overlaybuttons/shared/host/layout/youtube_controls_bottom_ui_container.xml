@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by lavin33, 2026-12-04 -->
 <android.support.constraint.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:yt="http://schemas.android.com/apk/res-auto" android:id="@+id/youtube_controls_bottom_ui_container" android:layout_width="match_parent" android:layout_height="wrap_content" android:layoutDirection="ltr">
     <View android:id="@+id/revanced_overlay_buttons_bottom_margin" android:layout_width="fill_parent" android:layout_height="0.0dip" yt:layout_constraintBottom_toTopOf="@+id/time_bar_reference_view" />
+
+    <!-- Modern controls reserve either inline width or a separate band above the native actions. -->
+    <Space
+        android:id="@+id/revanced_overlay_buttons_anchor"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="invisible"
+        yt:layout_constraintRight_toLeftOf="@+id/fullscreen_button"
+        yt:layout_constraintBottom_toTopOf="@+id/fullscreen_button" />
 
     <!-- Match YouTube's native control slot and center each 48dp custom icon inside it. -->
     <app.morphe.extension.youtube.shared.ScrollableOverlayButtonsContainer

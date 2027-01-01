@@ -37,14 +37,22 @@ this does not change server-side login/session restrictions. Do not combine it
 with another package-renaming patch. Login and simultaneous account operation
 still require device validation; local APK checks alone do not verify them.
 
+### Calls in Live Updates
+
+`Show calls in Live Updates` uses Android 16's standard Live Updates, so whether a chip appears
+depends on the device. If none does, turn on live notifications (vivo: "Hiển thị hoạt động theo
+thời gian thực") in the app's notification settings. vivo phones with the Chinese ROM only allow
+apps on vivo's own list: use `Clone package` with `packageName` set to `com.example.liveupdatetest`,
+which is on that list. Tested on vivo OriginOS 7 with a test app; other brands are untested.
+
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.2.0-dev.2](https://github.com/Nezumi-2711/morphe-patches/releases/tag/v2.2.0-dev.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**75 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v2.2.0-dev.4](https://github.com/Nezumi-2711/morphe-patches/releases/tag/v2.2.0-dev.4)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**77 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Zalo**](PATCHES.md#zalo-comzingzalo) | 75 | `26.12.01` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
+| 1 | [**Zalo**](PATCHES.md#zalo-comzingzalo) | 77 | `26.12.01` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

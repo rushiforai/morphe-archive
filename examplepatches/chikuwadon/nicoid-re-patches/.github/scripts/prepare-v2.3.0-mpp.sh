@@ -37,6 +37,7 @@ assert json.load(open(sys.argv[1]))==json.load(open(sys.argv[2])),'Generated pat
 print('PASS generated patch metadata')
 INNER
 # Independent source rebuild has proved every entry; preserve exact reviewed compressed bytes.
-cp "$r/reviewed/patches-2.3.0.mpp" "$bundle"
+python3 -B porting/history/archive.py file porting/revisions/v2.3.0-release/reviewed/patches-2.3.0.mpp "$w/reviewed.mpp"
+cp "$w/reviewed.mpp" "$bundle"
 python3 .github/scripts/verify-release-mpp.py record 2.3.0
 python3 .github/scripts/verify-v2.3.0-prepared-release.py 2.3.0

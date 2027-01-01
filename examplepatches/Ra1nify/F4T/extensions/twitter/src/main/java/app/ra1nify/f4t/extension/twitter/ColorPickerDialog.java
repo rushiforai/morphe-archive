@@ -23,12 +23,7 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-/**
- * Bottom-sheet color picker: SV square, hue and alpha gradient sliders,
- * preview swatch and hex field. Hex uses trailing alpha: "#rrggbb" when
- * opaque, "#rrggbbaa" otherwise (alpha in the last two digits). Parsing
- * accepts both forms, with or without a leading '#'.
- */
+/** Bottom-sheet color picker with SV area, hue/alpha sliders, preview, and hex input. */
 final class ColorPickerDialog {
 
     interface Listener {
@@ -435,7 +430,7 @@ final class ColorPickerDialog {
 
         SvView(Activity context) {
             super(context);
-            // Square SV area (capped), per spec palette geometry.
+            // SV area.
             initTouch();
         }
 

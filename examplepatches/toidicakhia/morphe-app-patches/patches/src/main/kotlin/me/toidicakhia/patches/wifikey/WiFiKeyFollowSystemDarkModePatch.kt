@@ -3,6 +3,7 @@ package me.toidicakhia.patches.wifikey
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -101,7 +102,15 @@ val wifiKeyFollowSystemDarkModePatch = patch(
             candidate?.opcode == Opcode.CONST_4 && candidate.narrowLiteral == 1
         } ?: throw PatchException("Could not find forced night-mode constant in WifiApp.onCreate")
         val constant = instructions[constIndex] as BuilderInstruction11n
-        method.replaceInstruction(constIndex, BuilderInstruction11n(Opcode.CONST_4, constant.registerA, -1))
+        // Keep the stock MODE_NIGHT_NO (1) when the Extra switch is off, and
+        // follow the system (-1) while it is on.
+        method.replaceInstructions(
+            constIndex,
+            """
+                invoke-static {p0}, $DARK_MODE_CLASS->defaultNightMode(Landroid/content/Context;)I
+                move-result v${constant.registerA}
+            """.trimIndent(),
+        )
         method.addInstructions(
             0,
             "invoke-static {p0}, $DARK_MODE_CLASS->install(Landroid/content/Context;)V",

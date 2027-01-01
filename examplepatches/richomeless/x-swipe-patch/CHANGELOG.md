@@ -1,3 +1,25 @@
+## [1.16.0](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0...v1.16.0) (2026-12-31)
+
+### ✨ New Features
+
+* Extras drawer entry above Settings (v1.15.0-dev.14)
+* Timeline switches in Extras: time at the right edge, minutes and hours (v1.15.0-dev.14)
+* Extras row icons (v1.15.0-dev.14)
+* Extras footer with a restart button (v1.15.0-dev.16)
+* App icon row icon (v1.15.0-dev.16)
+
+### 🐛 Bug Fixes
+
+* Enable in timeline option is back in Exact post time settings (v1.15.0-dev.2)
+* Post time in the timeline header is right-aligned (v1.15.0-dev.3)
+* Header time never shifts while scrolling (v1.15.0-dev.7)
+* Minutes in the header time are smaller and lighter (v1.15.0-dev.10)
+* No dot before the header time (v1.15.0-dev.11)
+* Small second unit for days in the header time (v1.15.0-dev.12)
+* No zero part in the header time (v1.15.0-dev.13)
+* Piko Settings stays visible next to the Extras drawer row (v1.15.0-dev.15)
+* Video time drops seconds under an hour (v1.15.0-dev.17 to v1.15.0-dev.18)
+
 ## [1.14.0](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3...v1.14.0) (2026-12-31)
 
 ### ✨ New Features

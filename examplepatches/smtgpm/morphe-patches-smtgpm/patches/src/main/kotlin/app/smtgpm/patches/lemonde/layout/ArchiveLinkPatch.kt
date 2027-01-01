@@ -26,8 +26,8 @@ private const val ARCHIVE_LINK = "Lapp/smtgpm/extension/lemonde/ArchiveLink;"
 @Suppress("unused")
 val archiveLinkPatch = bytecodePatch(
     name = "Add link to read full article under paywalls",
-    description = "Adds a button under the paywall of articles for subscribers that opens " +
-        "the article on archive.is.",
+    description = "Adds a button under the paywall of articles that opens " +
+        "the full article on archive.is.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LEMONDE)

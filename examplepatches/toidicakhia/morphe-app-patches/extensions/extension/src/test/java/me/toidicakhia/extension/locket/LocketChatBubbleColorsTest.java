@@ -8,9 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import me.toidicakhia.extension.locket.chat.LocketChatBubbleColors;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,13 +23,12 @@ final class LocketChatBubbleColorsTest {
     private static final int LIGHT_YELLOW = 0xFFFFEEAA;
 
     private final InMemorySharedPreferences preferences = new InMemorySharedPreferences();
-    private Field cachedPreferences;
+    private ReflectField cachedPreferences;
     private Object previousPreferences;
 
     @BeforeEach
     void bindPreferences() throws ReflectiveOperationException {
-        cachedPreferences = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cachedPreferences.setAccessible(true);
+        cachedPreferences = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         previousPreferences = cachedPreferences.get(null);
         cachedPreferences.set(null, preferences);
         LocketSettings.setPausedForTest(false);

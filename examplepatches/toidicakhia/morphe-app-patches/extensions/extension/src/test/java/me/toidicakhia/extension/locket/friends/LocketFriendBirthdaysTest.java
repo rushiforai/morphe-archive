@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.time.MonthDay;
 import java.util.Arrays;
@@ -13,6 +12,8 @@ import java.util.Collections;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,19 +25,17 @@ class LocketFriendBirthdaysTest {
     private final Friend alice = new Friend("alice");
     private final Friend otherAlice = new Friend("other-alice");
     private final InMemorySharedPreferences prefs = new InMemorySharedPreferences();
-    private Field preferences;
+    private ReflectField preferences;
     private Object previousPreferences;
-    private Field pauseOverride;
+    private ReflectField pauseOverride;
     private Object previousPauseOverride;
 
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
-        preferences = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        preferences.setAccessible(true);
+        preferences = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         previousPreferences = preferences.get(null);
         preferences.set(null, prefs);
-        pauseOverride = LocketSettings.class.getDeclaredField("pausedOverrideForTest");
-        pauseOverride.setAccessible(true);
+        pauseOverride = Reflect.declaredField(LocketSettings.class, "pausedOverrideForTest");
         previousPauseOverride = pauseOverride.get(null);
         pauseOverride.set(null, false);
         LocketSettings.markFriendBirthdayTrackerPatchApplied();

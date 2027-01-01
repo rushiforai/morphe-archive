@@ -14,15 +14,7 @@ import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Cached remote image loading for avatars and media (no host image pipeline).
- *
- * Two cache tiers: a memory LruCache for the running process and a disk cache in the
- * app files dir so avatars/media survive cold starts like the timeline text cache.
- * Thumbnails fetch the {@code large} variant and decode at a bounded size; the full
- * loader keeps originals for the media viewer. Both paths sample-decode so a few
- * originals cannot stall the grid.
- */
+/** Memory and disk cached image loader with sampled decoding. */
 final class ImageLoader {
 
     private static final String DISK_DIR = "imgcache";
@@ -207,7 +199,7 @@ final class ImageLoader {
                                 .get().media().fetchBytesSync(fetchUrl);
                         fromNetwork = bytes != null && bytes.length > 0;
                     }
-                    // Decode before caching to disk so error pages or corrupt payloads never poison the URL.
+                    // Decode before disk caching.
                     bitmap = bytes != null ? decodeSampled(bytes, maxDim) : null;
                     if (fromNetwork && bitmap != null) {
                         writeDisk(cacheKey, bytes);

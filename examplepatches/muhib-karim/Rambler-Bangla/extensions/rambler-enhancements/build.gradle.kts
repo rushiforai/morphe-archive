@@ -178,9 +178,10 @@ fun findNdkRootFromClang(clang: File): File {
     throw GradleException("Could not locate Android NDK root containing build/cmake/android.toolchain.cmake from $clang")
 }
 
-fun runCheckedCommand(cmd: List<String>, workDir: File? = null, label: String) {
+fun runCheckedCommand(cmd: List<String>, workDir: File? = null, label: String, env: Map<String, String> = emptyMap()) {
     val pb = ProcessBuilder(cmd).redirectErrorStream(true)
     if (workDir != null) pb.directory(workDir)
+    if (env.isNotEmpty()) pb.environment().putAll(env)
     val proc = pb.start()
     val output = proc.inputStream.bufferedReader().readText()
     val exitCode = proc.waitFor()
@@ -218,19 +219,49 @@ val llamaTag = "b13510"
 val llamaTarballSha256 = "b15da7edc3c1ba00174ff7907936e26ce7e40f2f0f5cace2fd39ee721e825f1d"
 val llamaTarballCacheFile = layout.buildDirectory.file("caches/llama-cpp-$llamaTag.tar.gz")
 val hexllmCppDir = layout.projectDirectory.dir("src/main/cpp/hexllm")
+val tinyAsrCommit = "c2e03f26442ab2e4b9e14c3919a85eede2f86d84"
+val tinyAsrCppDir = layout.projectDirectory.dir("src/main/cpp/tinyasr")
+val tinyAsrPinnedFiles = linkedMapOf(
+    "Cargo.toml" to "5dab821465c3c5bdbdbc9ec7b6738b77385054771b2f769d0b907feeba013507",
+    "LICENSE" to "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "include/tinyasr.h" to "56637eb7785bbe79e38f97dc445ff47773f4f24ae1aa18bf379d1aec177962d5",
+    "include/tinylid.h" to "ec9f63396528f6cdd334b81620dc48c1bb9c0f6d0d1329cf3667b066a64d719b",
+    "src/compat.rs" to "614383a0ce7af31c866327faba418dab9911cd3c3124088af0a0e08b625fc3f0",
+    "src/context.rs" to "0532367a667e7239d198368f196b5be100102c4835544988f201de58a89ab531",
+    "src/fbank.rs" to "890d44a9b95c8713578043099470f6eb9c85f06bf65629a12eaba48e6a86b1f0",
+    "src/ffi.rs" to "353a6fa6b764f3860819cd976e811615df386f329b087ba0197a2d97574912ed",
+    "src/file.rs" to "5eda0b1b404576e085e2c12d82214f4dd0b97373c0f0c1d6054ef760a1ecc4ad",
+    "src/kernels.rs" to "4d47ec9d2dccd5a5d1a97a9d86f155604392ae9f19b8d9da357fb84e36f6e08b",
+    "src/lib.rs" to "ca2a8fb8882f19071f30cc39184c22e3e5949ce3cd04a2841529a6a7dfaeab08",
+    "src/lid/ffi.rs" to "868efbf536ffe2bff50483eb9671a2dc0aaf35f7629926f7d1f97ab9db9b897a",
+    "src/lid/gemm.rs" to "96caced11bfc060be46114b151ea1289dd1b60891a49ff1754cfcb9ff3d8ccfa",
+    "src/lid/mod.rs" to "be8a8d08ce817d1617fa7d07f7d119a3efdf839cd8177856f458269746d00934",
+    "src/model.rs" to "ad99b47f7e30680a27dff64a12d36dddd22c01a65fab979826830461de5bac96",
+    "src/no_std_runtime.rs" to "33009222938f7172063f71c39ee6827112b08f41ca6ffc5d94676c7a70f597e7",
+    "src/onnx.rs" to "0317d82b2f81170f25415414efe17d28d341ffe9150f78d665255a1a03ee0245",
+    "src/par.rs" to "3549556d97823388fa3270cc1620687265a1fd7fafe4bd8b07ff99a20d21c05c",
+    "src/pool.rs" to "9d4519d57b8d08dfcca6f54c05cb25c200ad59b3e8a228733bffa9c4e9926e24",
+    "src/session.rs" to "1a5e2778bfc1f4bb550ed55d8299c759e45f5fadb90a6ef24c5b940d302b3285",
+    "src/text.rs" to "2e4042106043cf88d0353242b1ae67ea4922e1cbea4c97b443ce86d08013f3d2",
+    "src/tinypar.rs" to "0ecdbedf6b90130b2c075ea3daa425decc0f2a87e8d0f306e78a644c487ea694",
+    "src/vad.rs" to "edc328e0feb44cade8e3d4678bd666413e79c427328815f5d825bde184d2a819",
+    "src/zapformer.rs" to "45c60a80cbef8e01ff36adfeca3df5edd9d924c8a241f7d2cc0a51a2526ca984",
+)
 
 val prepareOfflineNativePayloads = tasks.register("prepareOfflineNativePayloads") {
-    description = "Fetches verified sherpa-onnx 1.13.8, whisper.cpp & llama.cpp arm64 libs, compiles C11 ORT shim, libhexspeech.so & libhexllm.so (16KiB), and stages gzip assets."
+    description = "Fetches verified sherpa-onnx 1.13.8, whisper.cpp, llama.cpp & tinyasr arm64 libs, compiles C11 ORT shim, libhexspeech.so, libhexllm.so & libtinyasr_jni.so (16KiB), and stages gzip assets."
     inputs.file(ortShimSource)
     inputs.dir(ortIncludeDir)
     inputs.dir(hexspeechCppDir)
     inputs.dir(hexllmCppDir)
+    inputs.dir(tinyAsrCppDir)
     inputs.property("sherpaVersion", sherpaAarVersion)
     inputs.property("sherpaSha256", sherpaAarSha256)
     inputs.property("whisperCommit", whisperCommit)
     inputs.property("whisperTarballSha256", whisperTarballSha256)
     inputs.property("llamaTag", llamaTag)
     inputs.property("llamaTarballSha256", llamaTarballSha256)
+    inputs.property("tinyAsrCommit", tinyAsrCommit)
     outputs.dir(offlineNativeAssetsDir)
     outputs.dir(offlineNativeJavaDir)
 
@@ -459,12 +490,78 @@ val prepareOfflineNativePayloads = tasks.register("prepareOfflineNativePayloads"
         )
         val hexLlmBytes = strippedHexLlmSo.readBytes()
 
+        val tinyAsrSrcDir = layout.buildDirectory.dir("caches/tinyasr-$tinyAsrCommit").get().asFile
+        val tinyAsrRawBase = "https://raw.githubusercontent.com/dkaraush/tinyasr/$tinyAsrCommit/"
+        logger.lifecycle("Preparing pinned tinyasr Rust sources ($tinyAsrCommit)")
+        for ((rel, sha) in tinyAsrPinnedFiles) {
+            downloadVerifiedFile(tinyAsrRawBase + rel, File(tinyAsrSrcDir, rel), sha, "tinyasr/$rel")
+        }
+        val cargoExe = findExecutableOnPath("cargo")
+            ?: File(System.getProperty("user.home"), ".cargo/bin/cargo").takeIf { it.isFile && it.canExecute() }
+            ?: throw GradleException("cargo executable not found on PATH or ~/.cargo/bin/cargo (needed to build TinyASR)")
+        val llvmAr = File(clang.parentFile, "llvm-ar")
+        val cargoEnv = linkedMapOf(
+            "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER" to clang.absolutePath,
+            "CC_aarch64_linux_android" to clang.absolutePath,
+            "RUSTFLAGS" to "-C link-arg=-Wl,-z,max-page-size=16384",
+        )
+        if (llvmAr.isFile && llvmAr.canExecute()) {
+            cargoEnv["AR_aarch64_linux_android"] = llvmAr.absolutePath
+        }
+        runCheckedCommand(
+            listOf(cargoExe.absolutePath, "build", "--release", "--lib", "--features", "c-api", "--target", "aarch64-linux-android"),
+            workDir = tinyAsrSrcDir,
+            label = "Cargo build of libtinyasr.a (aarch64-linux-android)",
+            env = cargoEnv,
+        )
+        val tinyAsrStaticLib = File(tinyAsrSrcDir, "target/aarch64-linux-android/release/libtinyasr.a")
+        check(tinyAsrStaticLib.isFile) { "Built libtinyasr.a not found: $tinyAsrStaticLib" }
+
+        val tinyAsrBuildDir = layout.buildDirectory.dir("caches/tinyasr-jni-arm64-v8a").get().asFile
+        tinyAsrBuildDir.mkdirs()
+        val tinyAsrConfigCmd = mutableListOf(
+            cmakeExe.absolutePath,
+            "-S", tinyAsrCppDir.asFile.absolutePath,
+            "-B", tinyAsrBuildDir.absolutePath,
+        )
+        if (ninjaExe != null) {
+            tinyAsrConfigCmd += listOf("-G", "Ninja", "-DCMAKE_MAKE_PROGRAM=${ninjaExe.absolutePath}")
+        }
+        tinyAsrConfigCmd += listOf(
+            "-DCMAKE_TOOLCHAIN_FILE=${toolchainFile.absolutePath}",
+            "-DANDROID_ABI=arm64-v8a",
+            "-DANDROID_PLATFORM=android-26",
+            "-DANDROID_STL=c++_static",
+            "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DTINYASR_SRC_DIR=${tinyAsrSrcDir.absolutePath}",
+            "-DTINYASR_LIB_PATH=${tinyAsrStaticLib.absolutePath}",
+        )
+        if (llvmNm != null) {
+            tinyAsrConfigCmd += "-DCMAKE_NM=${llvmNm.absolutePath}"
+        }
+        runCheckedCommand(tinyAsrConfigCmd, label = "CMake configure of tinyasr_jni")
+        runCheckedCommand(
+            listOf(cmakeExe.absolutePath, "--build", tinyAsrBuildDir.absolutePath, "--target", "tinyasr_jni", "-j", parallelJobs),
+            label = "CMake build of tinyasr_jni",
+        )
+        val builtTinyAsrSo = File(tinyAsrBuildDir, "libtinyasr_jni.so")
+        check(builtTinyAsrSo.isFile) { "Built libtinyasr_jni.so not found: $builtTinyAsrSo" }
+        val strippedTinyAsrSo = layout.buildDirectory.file("caches/libtinyasr_jni.so").get().asFile
+        strippedTinyAsrSo.parentFile.mkdirs()
+        runCheckedCommand(
+            listOf(llvmStrip.absolutePath, "--strip-unneeded", "-o", strippedTinyAsrSo.absolutePath, builtTinyAsrSo.absolutePath),
+            label = "llvm-strip libtinyasr_jni.so",
+        )
+        val tinyAsrBytes = strippedTinyAsrSo.readBytes()
+
         val payloads = linkedMapOf(
             "libonnxruntime.so" to ortBytes,
             "libsherpa-onnx-jni.so" to sherpaBytes,
             "librambler_shobdo_ort.so" to shimBytes,
             "libhexspeech.so" to hexBytes,
             "libhexllm.so" to hexLlmBytes,
+            "libtinyasr_jni.so" to tinyAsrBytes,
         )
 
         val assetAbiDir = offlineNativeAssetsDir.get().dir("rambler-offline-native/arm64-v8a").asFile
@@ -509,6 +606,10 @@ val prepareOfflineNativePayloads = tasks.register("prepareOfflineNativePayloads"
                 public static final String HEXLLM_LIB = "libhexllm.so";
                 public static final String HEXLLM_ASSET = "rambler-offline-native/arm64-v8a/libhexllm.so.gz";
                 public static final String HEXLLM_SHA256 = "${hashes["libhexllm.so"]}";
+
+                public static final String TINYASR_LIB = "libtinyasr_jni.so";
+                public static final String TINYASR_ASSET = "rambler-offline-native/arm64-v8a/libtinyasr_jni.so.gz";
+                public static final String TINYASR_SHA256 = "${hashes["libtinyasr_jni.so"]}";
 
                 private RamblerOfflineNativeManifest() {}
             }
@@ -557,6 +658,10 @@ val generateOfflineNativeManifestStub = tasks.register("generateOfflineNativeMan
                 public static final String HEXLLM_LIB = "libhexllm.so";
                 public static final String HEXLLM_ASSET = "rambler-offline-native/arm64-v8a/libhexllm.so.gz";
                 public static final String HEXLLM_SHA256 = "$stubSha";
+
+                public static final String TINYASR_LIB = "libtinyasr_jni.so";
+                public static final String TINYASR_ASSET = "rambler-offline-native/arm64-v8a/libtinyasr_jni.so.gz";
+                public static final String TINYASR_SHA256 = "$stubSha";
 
                 private RamblerOfflineNativeManifest() {}
             }
@@ -617,6 +722,12 @@ tasks.named("syncExtension") {
             "Ldev/abotmaker/ramblerenhancements/RamblerDirectAsrEngine;",
             "Ldev/abotmaker/ramblerenhancements/RamblerDirectAsrController;",
             "Ldev/abotmaker/ramblerenhancements/RamblerDictationSounds;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerLiveThemesSettings;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerLiveThemeRenderer;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerLiveThemeSoundEngine;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerLiveThemeHapticsEngine;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerLiveThemesRuntime;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerLiveThemePreviewView;",
             "Ldev/abotmaker/ramblerenhancements/HexOfflineSettings;",
             "Ldev/abotmaker/ramblerenhancements/HexSpokenCleanup;",
             "Ldev/abotmaker/ramblerenhancements/HexSpokenNumbers;",
@@ -637,6 +748,8 @@ tasks.named("syncExtension") {
             "Ldev/abotmaker/ramblerenhancements/RamblerShobdoKnLm;",
             "Ldev/abotmaker/ramblerenhancements/RamblerHexWhisperNative;",
             "Ldev/abotmaker/ramblerenhancements/RamblerHexWhisperEngine;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerTinyAsrNative;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerTinyAsrEngine;",
             "Ldev/abotmaker/ramblerenhancements/RamblerHexLlmNative;",
             "Ldev/abotmaker/ramblerenhancements/RamblerBanglaLlmEngine;",
             "Ldev/abotmaker/ramblerenhancements/RamblerBanglaNotificationListenerService;",

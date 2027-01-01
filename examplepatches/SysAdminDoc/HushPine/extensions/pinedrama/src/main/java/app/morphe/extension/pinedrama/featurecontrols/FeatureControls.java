@@ -16,6 +16,7 @@ public final class FeatureControls {
     static final String LIVE_SEARCH_FAMILY = "LIVE search";
     static final String SEARCH_ON_FAMILY = "search, on in PineDrama";
     static final String SEARCH_OFF_FAMILY = "search, off in PineDrama";
+    static final String SEARCH_TABS_FAMILY = "search result tabs";
 
     private FeatureControls() {
     }
@@ -101,6 +102,17 @@ public final class FeatureControls {
     public static boolean keepSearchButton(boolean original) {
         HookStatus.bound(original ? SEARCH_ON_FAMILY : SEARCH_OFF_FAMILY, "asked");
         return original || Settings.KEEP_SEARCH_BUTTON.get();
+    }
+
+    /**
+     * Asked first when PineDrama builds a search results tab. A tab its server lists for a Google
+     * Play module that Play never installs on a patched copy shows "Something went wrong" (#16);
+     * true skips that check, so the tab is built the way every unlisted tab already is.
+     */
+    public static boolean keepSearchTabs() {
+        boolean keep = Settings.KEEP_SEARCH_BUTTON.get();
+        HookStatus.bound(SEARCH_TABS_FAMILY, keep ? "built past the module check" : "asked");
+        return keep;
     }
 
     public static int overrideLongPressQuickShare(int originalMode) {

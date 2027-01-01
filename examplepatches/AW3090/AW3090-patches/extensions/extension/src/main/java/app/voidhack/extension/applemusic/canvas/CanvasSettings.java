@@ -73,17 +73,7 @@ public final class CanvasSettings {
         needLogin.add(toggle(page, group, p, "wifi_only", true, CanvasText.get(activity, "wifi"), CanvasText.get(activity, "wifi_d")));
         needLogin.add(toggle(page, group, p, "saver_off", false, CanvasText.get(activity, "saver"), CanvasText.get(activity, "saver_d")));
         needLogin.add(toggle(page, group, p, "wide_canvas", false, CanvasText.get(activity, "wide"), CanvasText.get(activity, "wide_d")));
-        needLogin.add(toggle(page, group, p, "toasts", true, CanvasText.get(activity, "toasts"), CanvasText.get(activity, "toasts_d")));
-
-        needLogin.add(toggle(page, group, p, "offline", true, CanvasText.get(activity, "offline"), CanvasText.get(activity, "offline_d")));
-
-        page.addActionRow(group, CanvasText.get(activity, "delete_dl"), CanvasText.get(activity, "delete_dl_d"), () -> {
-            // Không tự tải lại những gì vừa xoá; bấm tải thủ công sẽ bật lại.
-            p.edit().putBoolean("auto_sync", false).apply();
-            clear(activity, true, null);
-        });
-        needLogin.add(group.getChildAt(group.getChildCount() - 1));
-        lock.run();
+        needLogin.add(toggle(page, group, p, "toasts", false, CanvasText.get(activity, "toasts"), CanvasText.get(activity, "toasts_d")));
 
         LinearLayout body = (LinearLayout) group.getParent();
         body.addView(page.sectionHeader(CanvasText.get(activity, "playback")), 0);
@@ -96,6 +86,7 @@ public final class CanvasSettings {
         body.addView(note, 0);
         body.addView(page.sectionHeader("Offline"));
         LinearLayout saved = page.addListGroup(body);
+        needLogin.add(toggle(page, saved, p, "offline", true, CanvasText.get(activity, "offline"), CanvasText.get(activity, "offline_d")));
         page.addActionRow(saved, CanvasText.get(activity, "sync"), CanvasText.get(activity, "sync_d"),
                 () -> SpotifyToken.get(activity, true, token -> {
                     p.edit().putBoolean("auto_sync", true).putBoolean("logged_in", true).apply();
@@ -103,6 +94,14 @@ public final class CanvasSettings {
                     Toast.makeText(activity, CanvasText.get(activity, "syncing"), Toast.LENGTH_SHORT).show();
                     CanvasSync.start(activity, token, true);
                 }));
+        page.addActionRow(saved, CanvasText.get(activity, "delete_dl"), CanvasText.get(activity, "delete_dl_d"), () -> {
+            // Không tự tải lại những gì vừa xoá; bấm tải thủ công sẽ bật lại.
+            p.edit().putBoolean("auto_sync", false).apply();
+            clear(activity, true, null);
+        });
+        needLogin.add(saved.getChildAt(saved.getChildCount() - 1));
+        lock.run();
+
         body.addView(page.sectionHeader(CanvasText.get(activity, "online")));
         cacheControls(page, page.addListGroup(body));
         View accountHeader = page.sectionHeader(CanvasText.get(activity, "account"));
@@ -117,7 +116,7 @@ public final class CanvasSettings {
                     Toast.makeText(activity, CanvasText.get(activity, "login_done"), Toast.LENGTH_SHORT).show();
                 }));
         page.addActionRow(account, CanvasText.get(activity, "cookie_login"), CanvasText.get(activity, "cookie_login_d"),
-                () -> askCookie(activity, p, lock));
+                () -> askCookie(page, p, lock));
         page.addActionRow(account, CanvasText.get(activity, "logout"), null, () -> {
             logout();
             p.edit().putBoolean("logged_in", false).apply();
@@ -144,38 +143,83 @@ public final class CanvasSettings {
         return v.matches("[A-Za-z0-9_\\-%.~+/=]{20,}") ? v : null;
     }
 
-    private static void askCookie(Activity a, SharedPreferences p, Runnable lock) {
+    private static void askCookie(SettingsPage page, SharedPreferences p, Runnable lock) {
+        Activity a = page.activity;
+        boolean light = android.graphics.Color.luminance(page.background) > 0.5f;
+        android.app.Dialog dialog = new android.app.Dialog(a);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(page.dp(20), page.dp(20), page.dp(20), page.dp(8));
+        card.setBackground(rounded(light ? 0xFFFFFFFF : 0xFF2C2C2E, page.dp(20)));
+        TextView title = page.text(CanvasText.get(a, "cookie_login"), 18, true, page.primary);
+        card.addView(title);
+        TextView warning = page.text(CanvasText.get(a, "cookie_warn"), 14, false, page.secondary);
+        warning.setPadding(0, page.dp(8), 0, page.dp(14));
+        card.addView(warning);
+
         android.widget.EditText input = new android.widget.EditText(a);
         input.setSingleLine(true);
         input.setHint(CanvasText.get(a, "cookie_hint"));
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
             | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        int pad = Math.round(20 * a.getResources().getDisplayMetrics().density);
-        LinearLayout box = new LinearLayout(a);
-        box.setPadding(pad, pad / 2, pad, 0);
-        box.addView(input, new LinearLayout.LayoutParams(-1, -2));
-        new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(CanvasText.get(a, "cookie_login"))
-            .setMessage(CanvasText.get(a, "cookie_warn"))
-            .setView(box)
-            .setNegativeButton(CanvasText.get(a, "cookie_cancel"), null)
-            .setPositiveButton(CanvasText.get(a, "cookie_ok"), (dialog, which) -> {
-                String value = cleanCookie(input.getText().toString());
-                if (value == null) {
-                    Toast.makeText(a, CanvasText.get(a, "cookie_bad"), Toast.LENGTH_LONG).show();
-                    return;
-                }
-                Toast.makeText(a, CanvasText.get(a, "cookie_checking"), Toast.LENGTH_SHORT).show();
-                SpotifyToken.loginWithCookie(a, value, ok -> {
-                    p.edit().putBoolean("logged_in", ok).apply();
-                    lock.run();
-                    CanvasController.reload();
-                    Toast.makeText(a, CanvasText.get(a, ok ? "login_done" : "cookie_bad"),
-                        ok ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
-                });
-            })
-            .show();
+        input.setTextSize(16);
+        input.setTextColor(page.primary);
+        input.setHintTextColor(page.secondary);
+        input.setBackground(rounded(0x1F787880, page.dp(12)));
+        input.setPadding(page.dp(14), page.dp(12), page.dp(14), page.dp(12));
+        card.addView(input, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout buttons = new LinearLayout(a);
+        buttons.setGravity(android.view.Gravity.END);
+        TextView cancel = button(page, CanvasText.get(a, "cookie_cancel"), false);
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        TextView ok = button(page, CanvasText.get(a, "cookie_ok"), true);
+        ok.setOnClickListener(v -> {
+            dialog.dismiss();
+            String value = cleanCookie(input.getText().toString());
+            if (value == null) {
+                Toast.makeText(a, CanvasText.get(a, "cookie_bad"), Toast.LENGTH_LONG).show();
+                return;
+            }
+            Toast.makeText(a, CanvasText.get(a, "cookie_checking"), Toast.LENGTH_SHORT).show();
+            SpotifyToken.loginWithCookie(a, value, success -> {
+                p.edit().putBoolean("logged_in", success).apply();
+                lock.run();
+                CanvasController.reload();
+                Toast.makeText(a, CanvasText.get(a, success ? "login_done" : "cookie_bad"),
+                    success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
+            });
+        });
+        buttons.addView(cancel);
+        buttons.addView(ok);
+        card.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
+
+        dialog.setContentView(card);
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        }
+        dialog.show();
+        if (window != null) {
+            window.setLayout(Math.min(page.dp(360),
+                a.getResources().getDisplayMetrics().widthPixels - page.dp(40)), -2);
+        }
+    }
+
+    private static android.graphics.drawable.GradientDrawable rounded(int color, int radius) {
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(radius);
+        return shape;
+    }
+
+    private static TextView button(SettingsPage page, String label, boolean bold) {
+        TextView view = page.text(label, 16, bold, page.accent);
+        view.setPadding(page.dp(14), page.dp(14), page.dp(10), page.dp(14));
+        return view;
     }
 
     // Thanh giới hạn 50 MB đến 1 GB cho Canvas trực tuyến, và nút xoá tất cả.

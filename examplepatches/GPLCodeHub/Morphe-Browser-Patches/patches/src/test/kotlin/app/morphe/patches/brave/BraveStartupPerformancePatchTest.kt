@@ -37,12 +37,11 @@ class BraveStartupPerformancePatchTest {
     }
 
     @Test
-    fun `callback runner null-checks and returns`() {
-        assertTrue(runCallbackImmediatelySmali.contains("if-eqz p1, :done"))
-        // Runnable is an interface: invoke-virtual here is IncompatibleClassChangeError.
-        assertTrue(runCallbackImmediatelySmali.contains("invoke-interface {p1}, Ljava/lang/Runnable;->run()V"))
-        assertFalse(runCallbackImmediatelySmali.contains("invoke-virtual"))
-        assertTrue(runCallbackImmediatelySmali.contains("return-void"))
+    fun `callback helper uses async path when startup optimization is enabled`() {
+        assertTrue(useAsyncCallbackSmali.contains("if-nez v0, :keep_ready"))
+        assertTrue(useAsyncCallbackSmali.contains("isStartupOptEnabled()Z"))
+        assertFalse(useAsyncCallbackSmali.contains("invoke-virtual"))
+        assertFalse(useAsyncCallbackSmali.contains("return-void"))
     }
 
     @Test

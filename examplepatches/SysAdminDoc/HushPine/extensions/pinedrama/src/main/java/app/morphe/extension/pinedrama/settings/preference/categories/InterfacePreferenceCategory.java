@@ -506,10 +506,10 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             captionSize.zeroMeans("PineDrama's size");
             addPreference(captionSize);
             addPreference(captionHeight(context, "Caption height",
-                    "Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.",
+                    "Moves spoken captions up from PineDrama's spot while the phone is upright, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.",
                     Settings.CAPTION_BOTTOM_OFFSET));
             addPreference(captionHeight(context, "Caption height in landscape",
-                    "Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.",
+                    "Moves spoken captions up from PineDrama's spot while the phone is sideways, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.",
                     Settings.CAPTION_LANDSCAPE_OFFSET));
             addPreference(new ChoicePreference(context, "Caption boldness", Settings.CAPTION_FONT_WEIGHT,
                     new String[]{"PineDrama default", "Light", "Normal", "Medium", "Semi-bold", "Bold", "Extra bold"},
@@ -517,11 +517,22 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             addPreference(new ChoicePreference(context, "Caption background", Settings.CAPTION_BACKGROUND,
                     new String[]{"PineDrama default", "Transparent", "Dark", "Black"},
                     new String[]{"default", "transparent", "dark", "black"}));
+            addPreference(new ChoicePreference(context, "Caption color", Settings.CAPTION_TEXT_COLOR,
+                    new String[]{"PineDrama default", "White", "Yellow", "Cyan", "Green", "Pink", "Orange"},
+                    new String[]{"default", "white", "yellow", "cyan", "green", "pink", "orange"}));
+            NumberInputPreference outline = new NumberInputPreference(context, "Caption outline",
+                    L10n.f(context, "Draws a black edge around each letter. Use 0 for none, or 1 to %1$d for a thicker edge. Applies to the next caption.",
+                            CaptionStyle.MAX_OUTLINE),
+                    Settings.CAPTION_OUTLINE, "%1$s step", "%1$s steps") {
+                @Override protected int clamp(int value) { return CaptionStyle.clampOutline(value); }
+            };
+            outline.zeroMeansOff();
+            addPreference(outline);
             addPreference(new TogglePreference(context, "Keep captions in Clear display",
                     "Show the current spoken caption while the other controls are hidden.",
                     Settings.KEEP_CAPTIONS_CLEAR_DISPLAY));
             addPreference(captionHeight(context, "Caption height in Clear display",
-                    "Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.",
+                    "Moves the kept caption up from its usual spot in Clear display, or down with a minus number. Use 0 for the usual spot, or -%1$d to %1$d.",
                     Settings.CAPTION_CLEAR_DISPLAY_OFFSET));
         }
     }
@@ -530,6 +541,10 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
         NumberInputPreference height = new NumberInputPreference(context, title,
                 L10n.f(context, summary, CaptionStyle.MAX_HEIGHT_DP), setting, "%1$s dp", "%1$s dp") {
             @Override protected int clamp(int value) { return CaptionStyle.clampHeight(value); }
+            // A minus sign lowers the caption.
+            @Override protected int inputType() {
+                return android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED;
+            }
         };
         height.zeroMeans("Default");
         return height;

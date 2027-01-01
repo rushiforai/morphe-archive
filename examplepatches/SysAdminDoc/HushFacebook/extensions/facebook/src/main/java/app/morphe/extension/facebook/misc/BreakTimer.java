@@ -47,6 +47,7 @@ import java.util.Set;
 import java.util.TimeZone;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -61,6 +62,7 @@ import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ToastText;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.HushfacebookPause;
 
 /**
  * Take breaks. With its switch on, time spent browsing counts toward the use time picked in
@@ -90,18 +92,34 @@ import app.morphe.extension.shared.Utils;
  * start lasts one more Break length than the last one this process started, up to
  * {@link #LONGEST_BREAK_MS}; a cold start of Facebook starts that over.
  *
+ * <p>With {@link Settings#BREAK_AFTER_POSTS} on, the {@link Settings#BREAK_POSTS} count of different
+ * posts (30 unless picked) starts a break too. A post counts once, by the key Hide seen posts
+ * would keep it by, when Facebook's viewport logger says it was seen as it went by on Home, Feeds or
+ * Most recent ({@link #postSeen}), whatever Hide seen posts says; posts loaded ahead and never
+ * scrolled to, reels and stories don't, and a pull to refresh keeps the count. It starts over and is
+ * kept on disk like the reels.
+ *
  * <p>With {@link Settings#BREAK_SNOOZE} on, the cover offers "5 more minutes" once a break: the
  * cover goes, nothing counts for {@link #SNOOZE_MS}, and then the break starts over at its full
  * length with no snooze on it. It starts when the snooze ends, Facebook in front or not, so time
  * away after that counts toward it. A restart of Facebook keeps the snooze; a phone restart drops it
  * with the use time.
  *
+ * <p>With {@link Settings#BREAK_LOCK} on as a break from the use time, the reels or the posts starts, or
+ * coming on while one runs, that break is locked until it ends, kept on disk with it: its cover
+ * offers neither "5 more minutes" nor Break settings, and Take breaks switched off any other way, a
+ * reset or Favorite switches, doesn't end it. The settings page greys the rows that start and shape
+ * a break, and Pause and a settings import wait ({@link #lockedUntil}). Hushfacebook paused, by safe
+ * mode or its file, lifts it. The daily and night covers are never locked and their rows stay
+ * usable, so a locked break runs on under either cover, which then offers no "5 more minutes", and
+ * its own cover is back if that one ends first.
+ *
  * <p>With {@link Settings#BREAK_DAILY} on, browsing also counts toward the day's
  * {@link Settings#BREAK_DAILY_LIMIT}, and once it's used the same cover stays over Home, Feeds,
  * Video and Reels until local midnight. With {@link Settings#BREAK_NIGHT} on, it's over them from
  * the start of {@link Settings#BREAK_NIGHT_FROM} until the start of
  * {@link Settings#BREAK_NIGHT_UNTIL}; the same hour for both covers nothing. Where one runs into
- * the other they make one cover. Either takes over a break under way, and nothing counts toward a
+ * the other they make one cover. Either takes over a break under way that isn't locked, and nothing counts toward a
  * break while either is up. The day's count is kept on disk with its local day, apart from the boot
  * count, so restarts of Facebook and of the phone keep it. A later day, at midnight or with the
  * time zone moved east past it, starts it over; an earlier one, the clock or the zone moved back,
@@ -109,6 +127,9 @@ import app.morphe.extension.shared.Utils;
  * back. Both covers end by the wall clock, and "5 more minutes" holds each off once, a day's or a
  * night's, kept on disk by the local time it ends. The switch off or a pause lifts them but keeps
  * the day's count.
+ *
+ * <p>With {@link Settings#BREAK_TODAY_READOUT} on, the day's count runs too, Daily total on or
+ * not, and {@link TodayReadout} shows it at the top of the browsing screen it counts on.
  */
 public final class BreakTimer {
     /** How often the count runs while a Facebook screen is in front. */
@@ -125,7 +146,8 @@ public final class BreakTimer {
     static final String USED = "used_ms", BROWSED_AT = "browsed_at", ENDS_AT = "ends_at",
             LEFT = "left_ms", WALL_ENDS_AT = "wall_ends_at", BOOT = "boot", REELS = "reels",
             SNOOZE_ENDS_AT = "snooze_ends_at", SNOOZED = "snoozed", DAY_USED = "day_used_ms", DAY = "day",
-            LIMIT_SNOOZED_FOR = "limit_snoozed_for", LIMIT_SNOOZE_ENDS_AT = "limit_snooze_ends_at";
+            LIMIT_SNOOZED_FOR = "limit_snoozed_for", LIMIT_SNOOZE_ENDS_AT = "limit_snooze_ends_at", LOCKED = "locked",
+            POSTS = "posts";
 
     /** How long "5 more minutes" holds a break off. */
     static final long SNOOZE_MS = 5 * 60_000L;
@@ -147,6 +169,10 @@ public final class BreakTimer {
     /** The tabs whose screen is browsing. */
     static final Set<String> BROWSING_TABS = Set.of(FacebookTabs.HOME_CLASS, FacebookTabs.FEEDS_CLASS,
             FacebookTabs.MOST_RECENT_CLASS, FacebookTabs.VIDEO_CLASS);
+
+    /** The tabs whose posts count with {@link Settings#BREAK_AFTER_POSTS} on. */
+    static final Set<String> POSTS_TABS = Set.of(FacebookTabs.HOME_CLASS, FacebookTabs.FEEDS_CLASS,
+            FacebookTabs.MOST_RECENT_CLASS);
 
     /** How long browsing lasts before a break. */
     public enum Use {
@@ -234,6 +260,34 @@ public final class BreakTimer {
         }
     }
 
+    /** How many different posts start a break with {@link Settings#BREAK_AFTER_POSTS} on. */
+    public enum Posts {
+        TWENTY(20, "20_posts"),
+        THIRTY(30, "30_posts"),
+        FIFTY(50, "50_posts"),
+        HUNDRED(100, "100_posts");
+
+        public final int count;
+
+        /** What a settings file holds for this choice. It never changes once written. */
+        public final String fileValue;
+
+        Posts(int count, String fileValue) {
+            this.count = count;
+            this.fileValue = fileValue;
+        }
+
+        /** The choice a settings file names, or null for anything else. */
+        @Nullable
+        public static Posts fromFile(@Nullable Object value) {
+            if (!(value instanceof String)) return null;
+            for (Posts posts : values()) {
+                if (posts.fileValue.equals(value)) return posts;
+            }
+            return null;
+        }
+    }
+
     /** How long Home, Feeds, Video and Reels can be browsed in a day with {@link Settings#BREAK_DAILY} on. */
     public enum Daily {
         THIRTY_MINUTES(30, "30_minutes"),
@@ -279,12 +333,18 @@ public final class BreakTimer {
     private static final Set<String> reelsWatched = new HashSet<>();
     /** Moves on each time the reels start over, so a check from before then counts nothing. */
     private static volatile long reelGeneration;
+    /** The posts counted toward the next break, by the key Hide seen posts would keep them by. Main thread only. */
+    private static final Set<String> postsSeen = new HashSet<>();
     /** When a snoozed break starts, by the clock, or NEVER with no snooze on. */
     private static long snoozeEndsAt = NEVER;
     /** Whether the break owed or under way had its snooze, so its cover offers none. */
     private static boolean snoozed;
     /** How long the break under way or snoozed lasts, or NEVER where this process didn't start it. */
     private static long breakLengthMs = NEVER;
+    /** Whether the break under way is locked: Lock breaks was on as it started, or came on during it. */
+    private static boolean locked;
+    /** Whether the last tick found a locked break running on with Take breaks off, for the player's thread. */
+    private static volatile boolean lockedWhileOff;
     /** Browsing counted on {@link #day} with Daily total on. */
     private static long dayUsedMs;
     /** The local day {@link #dayUsedMs} is for, as days since 1970-01-01, or NEVER. */
@@ -318,6 +378,8 @@ public final class BreakTimer {
     static Supplier<ZoneId> zone = ZoneId::systemDefault;
     /** Whether the main screen or the Feeds page in [activity] is browsing. Tests swap it. */
     static Predicate<Activity> feedScreen = BreakTimer::feedScreen;
+    /** Whether [activity] shows Home, Feeds or Most recent, where posts count. Tests swap it. */
+    static Predicate<Activity> postsScreen = BreakTimer::postsScreen;
 
     /** The application this process's callbacks went on, so a second start of the hook adds none. */
     private static WeakReference<Application> watching = new WeakReference<>(null);
@@ -349,6 +411,11 @@ public final class BreakTimer {
         return Utils.settingsReady() && Settings.TAKE_BREAKS.get();
     }
 
+    /** Whether a reel's start matters here: Take breaks is on, or a locked break runs on without it. From any thread. */
+    public static boolean takesReels() {
+        return switchedOn() || lockedWhileOff;
+    }
+
     static void resumed(Activity activity) {
         front = new WeakReference<>(activity);
         countedAt = NEVER;
@@ -373,6 +440,7 @@ public final class BreakTimer {
         Cover cover = covers.remove(activity);
         if (cover != null) cover.close();
         if (reelScreen.get() == activity) reelScreen = new WeakReference<>(null);
+        TodayReadout.clear(activity);
     }
 
     /**
@@ -387,7 +455,7 @@ public final class BreakTimer {
                 return;
             }
             Activity activity = front.get();
-            if (activity == null || !switchedOn()) return;
+            if (activity == null || !switchedOn() && !lockHolds(activity)) return;
             reelScreen = new WeakReference<>(activity);
             tick();
         } catch (Throwable failure) {
@@ -450,6 +518,44 @@ public final class BreakTimer {
         reelGeneration++;
     }
 
+    /** Whether posts are counted: Take breaks on and its post switch on. */
+    public static boolean countingPosts() {
+        return switchedOn() && Settings.BREAK_AFTER_POSTS.get();
+    }
+
+    /**
+     * From Hide seen posts' viewport hook: a post Facebook counted as seen went by, kept as [key].
+     * It counts once toward a break while Home, Feeds or Most recent is in front, and the picked
+     * count starts one. Any thread; the count lives on the main one. Never throws.
+     */
+    public static void postSeen(String key) {
+        try {
+            if (Looper.myLooper() != Looper.getMainLooper()) {
+                main.post(() -> postSeen(key));
+                return;
+            }
+            Activity activity = front.get();
+            if (activity == null || key == null || !countingPosts() || !postsScreen.test(activity)) return;
+            load(activity);
+            if (endsAt != NEVER || snoozeEndsAt != NEVER || limitEndsAt != NEVER || limitSnoozeEndsAt != NEVER
+                    || !postsSeen.add(key)) return;
+            int count = Settings.BREAK_POSTS.get().count;
+            if (postsSeen.size() >= count) {
+                startBreak(activity, clock.getAsLong(), breakMs(), count + " posts seen");
+            } else {
+                save(activity);
+            }
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Breaks: could not count a post", failure);
+        }
+    }
+
+    /** Starts the reels and the posts over. */
+    private static void forgetCounts() {
+        forgetReels();
+        postsSeen.clear();
+    }
+
     /**
      * From the switch's row: the screen under the settings stays resumed while it's flipped, so the
      * next tick, after the new value is saved, starts the count or ends it and any break.
@@ -462,6 +568,14 @@ public final class BreakTimer {
     /** Whether [activity] is browsing. */
     static boolean browsing(Activity activity) {
         return reelScreen.get() == activity || feedScreen.test(activity);
+    }
+
+    private static boolean postsScreen(Activity activity) {
+        if (FacebookTabs.MAIN_TAB_ACTIVITY.equals(activity.getClass().getName())) {
+            String tab = StartTabRoute.shownTab(activity);
+            return tab != null && POSTS_TABS.contains(tab);
+        }
+        return StartTabRoute.feedsPage(activity);
     }
 
     private static boolean feedScreen(Activity activity) {
@@ -479,7 +593,17 @@ public final class BreakTimer {
         if (activity == null) return;
         try {
             if (!switchedOn()) {
-                if (loaded && (endsAt != NEVER || snoozeEndsAt != NEVER || usedMs > 0 || !reelsWatched.isEmpty()
+                lockedWhileOff = lockHolds(activity);
+                if (lockedWhileOff) {
+                    // Take breaks went off another way, a reset or Favorite switches: the locked break runs on.
+                    long now = clock.getAsLong();
+                    onBreak(activity, now);
+                    BreakFade.clearAll();
+                    TodayReadout.clearAll();
+                    main.postDelayed(tick, nextTickMs(now));
+                    return;
+                }
+                if (loaded && (endsAt != NEVER || snoozeEndsAt != NEVER || usedMs > 0 || !reelsWatched.isEmpty() || !postsSeen.isEmpty()
                         || limitEndsAt != NEVER || limitSnoozeEndsAt != NEVER)) {
                     Logger.printDebug(() -> "Breaks: switched off, so the count and any break end");
                     reset();
@@ -487,6 +611,7 @@ public final class BreakTimer {
                 }
                 closeCovers();
                 BreakFade.clearAll();
+                TodayReadout.clearAll();
                 return;
             }
             load(activity);
@@ -495,19 +620,31 @@ public final class BreakTimer {
                 forgetReels();
                 save(activity);
             }
+            if (!postsSeen.isEmpty() && !Settings.BREAK_AFTER_POSTS.get()) {
+                Logger.printDebug(() -> "Breaks: posts aren't counted, so their count ends");
+                postsSeen.clear();
+                save(activity);
+            }
             long now = clock.getAsLong();
             rollDay();
             if (snoozeEndsAt != NEVER && now >= snoozeEndsAt) snoozeOver(activity);
             if (limitSnoozeEndsAt != NEVER && now >= limitSnoozeEndsAt) limitSnoozeOver(activity);
             if (limited(activity, now)) {
                 BreakFade.clearAll();
+                TodayReadout.clearAll();
                 main.postDelayed(tick, nextTickMs(now));
                 return;
             }
             if (endsAt != NEVER) {
                 if (now < endsAt) {
+                    if (!locked && Settings.BREAK_LOCK.get()) {
+                        locked = true;
+                        Logger.printDebug(() -> "Breaks: Lock breaks came on, this break is locked");
+                        save(activity);
+                    }
                     onBreak(activity, now);
                     BreakFade.clearAll();
+                    TodayReadout.clearAll();
                     main.postDelayed(tick, nextTickMs(now));
                     return;
                 }
@@ -516,7 +653,7 @@ public final class BreakTimer {
             boolean inSettings = browsing(activity) && screenOn(activity) && SettingsEntry.showingOver(activity);
             boolean counts = browsing(activity) && screenOn(activity) && !OpeningPause.covering() && !AppLock.covering()
                     && !inSettings;
-            if (counts && Settings.BREAK_DAILY.get()) {
+            if (counts && (Settings.BREAK_DAILY.get() || Settings.BREAK_TODAY_READOUT.get())) {
                 countDay(activity, now);
             } else {
                 dayCountedAt = NEVER;
@@ -534,6 +671,7 @@ public final class BreakTimer {
             // The day's time can run out on this tick, and its cover then goes up at once.
             limited(activity, now);
             fade(activity, counts);
+            readout(activity, counts);
             main.postDelayed(tick, nextTickMs(now));
         } catch (Throwable failure) {
             Logger.printException(() -> "Breaks: could not count", failure);
@@ -566,11 +704,23 @@ public final class BreakTimer {
         BreakFade.show(activity, counts ? BreakFade.step(useMs() - usedMs) : 0);
     }
 
+    /**
+     * Show today's time: the day's count on [activity] while it's browsing ([counts]), and on no
+     * screen while it isn't, a cover is up or the switch is off.
+     */
+    private static void readout(Activity activity, boolean counts) {
+        if (!counts || !Settings.BREAK_TODAY_READOUT.get() || covering()) {
+            TodayReadout.clearAll();
+            return;
+        }
+        TodayReadout.show(activity, dayUsedMs, postsScreen.test(activity));
+    }
+
     private static void count(Activity activity, long now) {
         // Time away at least as long as a break counts as one.
         if (browsedAt != NEVER && now - browsedAt >= breakMs()) {
             usedMs = 0;
-            forgetReels();
+            forgetCounts();
         }
         if (countedAt != NEVER) usedMs += Math.min(Math.max(0, now - countedAt), MOST_PER_TICK_MS);
         countedAt = now;
@@ -648,7 +798,8 @@ public final class BreakTimer {
     /**
      * The daily or night cover: whether one holds now and isn't snoozed, with [activity] then covered
      * while it's browsing and every cover saying when Home, Feeds, Video and Reels open again. It
-     * takes over a break under way. Where it has just ended, its covers go.
+     * takes over a break under way, except a locked one: that runs on underneath, or keeps its own
+     * cover where it's the one that ends later. Where the day's or night's has just ended, its covers go.
      */
     private static boolean limited(Activity activity, long now) {
         long wall = wallClock.getAsLong();
@@ -658,20 +809,26 @@ public final class BreakTimer {
             if (limitEndsAt != NEVER) limitOver(activity);
             return false;
         }
+        if (lockRuns(now) && endsAt - now > ends.toInstant().toEpochMilli() - wall) {
+            limitEndsAt = NEVER;
+            limitKey = NEVER;
+            return false;
+        }
         boolean starting = limitEndsAt == NEVER;
         boolean nightNow = night(at);
         limitEndsAt = ends.toInstant().toEpochMilli();
         limitKey = localKey(ends);
         countedAt = NEVER;
         dayCountedAt = NEVER;
-        if (endsAt != NEVER || snoozeEndsAt != NEVER) {
+        if ((endsAt != NEVER || snoozeEndsAt != NEVER) && !lockRuns(now)) {
             // The longer cover takes over, and the use time starts over as after any break.
             endsAt = NEVER;
+            locked = false;
             snoozeEndsAt = NEVER;
             snoozed = false;
             breakLengthMs = NEVER;
             usedMs = 0;
-            forgetReels();
+            forgetCounts();
         }
         if (starting) {
             Logger.printDebug(() -> "Breaks: " + (nightNow ? "night hours" : "today's time is used")
@@ -696,7 +853,8 @@ public final class BreakTimer {
     private static void limitOver(Activity activity) {
         limitEndsAt = NEVER;
         limitKey = NEVER;
-        boolean shown = !covers.isEmpty();
+        // A locked break it was over isn't: its own cover is up again this same tick.
+        boolean shown = !covers.isEmpty() && !lockRuns(clock.getAsLong());
         closeCovers();
         save(activity);
         Logger.printDebug(() -> "Breaks: the day's or the night's cover is over");
@@ -722,10 +880,11 @@ public final class BreakTimer {
     private static void startBreak(Activity activity, long now, long length, String why) {
         endsAt = now + length;
         breakLengthMs = length;
+        locked = Settings.BREAK_LOCK.get();
         snoozed = false;
         usedMs = 0;
         countedAt = NEVER;
-        forgetReels();
+        forgetCounts();
         Logger.printDebug(() -> "Breaks: " + why + ", a break starts");
         save(activity);
         onBreak(activity, now);
@@ -776,12 +935,65 @@ public final class BreakTimer {
 
     /**
      * Whether the cover offers "5 more minutes": its switch on, on a break that wasn't snoozed, or
-     * on a daily or night cover whose day or night wasn't.
+     * on a daily or night cover whose day or night wasn't, and never while a locked break runs.
      */
     static boolean snoozeOffered() {
-        if (!Settings.BREAK_SNOOZE.get()) return false;
+        if (!Settings.BREAK_SNOOZE.get() || lockRuns(clock.getAsLong())) return false;
         if (limitEndsAt != NEVER) return limitSnoozedFor != limitKey;
-        return endsAt != NEVER && !snoozed;
+        return endsAt != NEVER && !snoozed && !locked;
+    }
+
+    /** Whether a locked break is under way at [now], whichever cover is up. */
+    private static boolean lockRuns(long now) {
+        return locked && endsAt != NEVER && now < endsAt;
+    }
+
+    /**
+     * Whether a locked break holds [context]'s screens now: one Lock breaks was on for, not over
+     * yet, with Hushfacebook running. Reads the count back once a process.
+     */
+    static boolean lockHolds(Context context) {
+        if (!Utils.settingsReady() || HushfacebookPause.isPaused()) return false;
+        load(context);
+        return lockRuns(clock.getAsLong());
+    }
+
+    /**
+     * When the locked break under way ends, as the phone's language writes a time such as 11:45 AM,
+     * or null with none. The settings page greys the rows it locks and says this while it's non-null.
+     */
+    @Nullable
+    public static String lockedUntil(Context context) {
+        try {
+            if (!lockHolds(context)) return null;
+            long ends = wallClock.getAsLong() + endsAt - clock.getAsLong();
+            return timeLabel(Instant.ofEpochMilli(ends).atZone(zone.get()));
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Breaks: could not read the lock", failure);
+            return null;
+        }
+    }
+
+    /** How long the locked break under way has left, or 0 with none. */
+    public static long lockedForMs(Context context) {
+        try {
+            return lockHolds(context) ? Math.max(0, endsAt - clock.getAsLong()) : 0;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Breaks: could not read the lock", failure);
+            return 0;
+        }
+    }
+
+    /**
+     * Whether a locked break stops what the user just asked for, Pause or a settings import. If so
+     * a toast says why with [line], which gets the time the break ends.
+     */
+    public static boolean refusesWhileLocked(Context context, Function<String, String> line) {
+        String until = lockedUntil(context);
+        if (until == null) return false;
+        Logger.printDebug(() -> "Breaks: refused while the break is locked, until " + until);
+        ToastText.show(context, line.apply(until), Toast.LENGTH_LONG);
+        return true;
     }
 
     /**
@@ -790,21 +1002,23 @@ public final class BreakTimer {
      */
     private static void snoozeOver(Activity activity) {
         endsAt = snoozeEndsAt + (breakLengthMs != NEVER ? breakLengthMs : breakMs());
+        locked = Settings.BREAK_LOCK.get();
         snoozeEndsAt = NEVER;
         usedMs = 0;
         countedAt = NEVER;
-        forgetReels();
+        forgetCounts();
         Logger.printDebug(() -> "Breaks: the snooze is over, the break starts");
         save(activity);
     }
 
     private static void breakOver(Activity activity, long now) {
         endsAt = NEVER;
+        locked = false;
         snoozed = false;
         usedMs = 0;
         browsedAt = now;
         countedAt = NEVER;
-        forgetReels();
+        forgetCounts();
         boolean shown = !covers.isEmpty();
         closeCovers();
         save(activity);
@@ -877,6 +1091,7 @@ public final class BreakTimer {
         usedMs = 0;
         browsedAt = NEVER;
         endsAt = NEVER;
+        locked = false;
         snoozeEndsAt = NEVER;
         snoozed = false;
         breakLengthMs = NEVER;
@@ -885,7 +1100,7 @@ public final class BreakTimer {
         limitEndsAt = NEVER;
         limitKey = NEVER;
         limitSnoozeEndsAt = NEVER;
-        forgetReels();
+        forgetCounts();
     }
 
     // ------------------------------------------------------------------ on disk
@@ -924,6 +1139,8 @@ public final class BreakTimer {
             usedMs = browsedAt == NEVER ? 0 : Math.max(0, stored.getLong(USED, 0));
             reelsWatched.clear();
             if (browsedAt != NEVER) reelsWatched.addAll(stored.getStringSet(REELS, Collections.emptySet()));
+            postsSeen.clear();
+            if (browsedAt != NEVER) postsSeen.addAll(stored.getStringSet(POSTS, Collections.emptySet()));
             // One that ended while Facebook was gone starts its break at the next tick, from when it ended.
             long snooze = stored.getLong(SNOOZE_ENDS_AT, NEVER);
             snoozeEndsAt = endsAt == NEVER && snooze != NEVER && snooze - now <= SNOOZE_MS ? snooze : NEVER;
@@ -935,6 +1152,7 @@ public final class BreakTimer {
             browsedAt = NEVER;
             usedMs = 0;
             reelsWatched.clear();
+            postsSeen.clear();
             snoozeEndsAt = NEVER;
             limitSnoozeEndsAt = NEVER;
         }
@@ -943,8 +1161,9 @@ public final class BreakTimer {
         dayUsedMs = day == NEVER ? 0 : Math.max(0, stored.getLong(DAY_USED, 0));
         limitSnoozedFor = stored.getLong(LIMIT_SNOOZED_FOR, NEVER);
         snoozed = (endsAt != NEVER || snoozeEndsAt != NEVER) && stored.getBoolean(SNOOZED, false);
+        locked = endsAt != NEVER && stored.getBoolean(LOCKED, false);
         Logger.printDebug(() -> "Breaks: read back " + usedMs / 1000 + " s used, " + dayUsedMs / 1000 + " s today, "
-                + reelsWatched.size() + " reels"
+                + reelsWatched.size() + " reels, " + postsSeen.size() + " posts"
                 + (endsAt == NEVER ? "" : ", a break with " + (endsAt - now) / 1000 + " s left"));
     }
 
@@ -960,8 +1179,10 @@ public final class BreakTimer {
                 .putLong(WALL_ENDS_AT, endsAt == NEVER ? 0 : wallClock.getAsLong() + left)
                 .putInt(BOOT, boot(context))
                 .putStringSet(REELS, new HashSet<>(reelsWatched))
+                .putStringSet(POSTS, new HashSet<>(postsSeen))
                 .putLong(SNOOZE_ENDS_AT, snoozeEndsAt)
                 .putBoolean(SNOOZED, snoozed)
+                .putBoolean(LOCKED, locked)
                 .putLong(DAY_USED, dayUsedMs)
                 .putLong(DAY, day)
                 .putLong(LIMIT_SNOOZED_FOR, limitSnoozedFor)
@@ -972,6 +1193,11 @@ public final class BreakTimer {
     /** How many reels count toward the next break. */
     static int reelsCounted() {
         return reelsWatched.size();
+    }
+
+    /** How many posts count toward the next break. */
+    static int postsCounted() {
+        return postsSeen.size();
     }
 
     // ------------------------------------------------------------------ the cover
@@ -996,6 +1222,7 @@ public final class BreakTimer {
         private final TextView time;
         private final TextView left;
         private final Button snooze;
+        private final Button settings;
 
         Cover(Activity activity) {
             super(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
@@ -1066,7 +1293,8 @@ public final class BreakTimer {
             snooze.setOnClickListener(view -> snooze(activity));
             column.addView(snooze);
 
-            Button settings = new Button(getContext());
+            // Gone while the break is locked (showLeft).
+            settings = new Button(getContext());
             settings.setText(L10n.t("Break settings"));
             settings.setMinHeight(target);
             settings.setOnClickListener(view -> SettingsEntry.open(activity, Settings.TAKE_BREAKS.key));
@@ -1086,6 +1314,7 @@ public final class BreakTimer {
         /** [millis] left of the break. */
         void showLeft(long millis) {
             snooze.setVisibility(snoozeOffered() ? View.VISIBLE : View.GONE);
+            settings.setVisibility(locked ? View.GONE : View.VISIBLE);
             time.setText(clockText(millis));
             long minutes = (Math.max(0, millis) + 59_999) / 60_000;
             if (minutes > 1) {
@@ -1102,6 +1331,7 @@ public final class BreakTimer {
          */
         void showLimit(long millis, boolean night, String opens) {
             snooze.setVisibility(snoozeOffered() ? View.VISIBLE : View.GONE);
+            settings.setVisibility(View.VISIBLE);
             time.setText(clockText(millis));
             left.setText(night ? L10n.f("It's night hours. Home, Feeds, Video and Reels open again at %1$s.", opens)
                     : L10n.f("Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.", opens));
@@ -1151,12 +1381,14 @@ public final class BreakTimer {
         reset();
         BreakFade.clearAll();
         BreakFade.forgetForTests();
+        TodayReadout.clearAll();
         dayUsedMs = 0;
         day = NEVER;
         limitSnoozedFor = NEVER;
         reelBreaks = 0;
         savedAt = NEVER;
         loaded = false;
+        lockedWhileOff = false;
         front = new WeakReference<>(null);
         reelScreen = new WeakReference<>(null);
         main.removeCallbacks(tick);
@@ -1165,5 +1397,6 @@ public final class BreakTimer {
         wallClock = System::currentTimeMillis;
         zone = ZoneId::systemDefault;
         feedScreen = BreakTimer::feedScreen;
+        postsScreen = BreakTimer::postsScreen;
     }
 }

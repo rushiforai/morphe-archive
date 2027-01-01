@@ -16,11 +16,7 @@ import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Persistent offline queue for idempotent user actions (like, retweet, bookmark, follow).
- * Deduplicates by (action, targetId) so the latest desired state wins, and replays items
- * when connectivity returns or the user refreshes.
- */
+/** Persistent queue for offline like, retweet, bookmark, and follow actions. */
 final class DurableActionsQueue {
 
     static final class Entry {
@@ -314,7 +310,7 @@ final class DurableActionsQueue {
         return BACKOFF_MS[idx];
     }
 
-    /** Replays pending durable actions sequentially when the backend is ready. */
+    /** Replays pending durable actions. */
     static void flush(final Context ctx) {
         flush(ctx, null);
     }

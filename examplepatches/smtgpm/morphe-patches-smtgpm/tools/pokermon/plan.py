@@ -65,7 +65,7 @@ def generate(games, folder, output):
             for game_path in games:
                 with ZipFile(game_path) as game, (tmp / 'rules.csv').open('w') as report:
                     if b'morphe-pokermon.enabled' not in game.read('assets/main.lua'):
-                        raise ValueError('Apply In-game mods and Offline sandbox before generating the plan')
+                        raise ValueError('Apply In-game mods for the selected build before generating the plan')
                     with ZipFile(tmp / 'compiled.zip', 'w') as dest:
                         compile_rules(game, mods, dest, csv.writer(report), True)
                     with ZipFile(game_path) as original, ZipFile(tmp / 'compiled.zip') as compiled:

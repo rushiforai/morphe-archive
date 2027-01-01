@@ -16,7 +16,7 @@ import app.mix.extension.syncforreddit.restore.UndeleteSettings;
 import app.mix.extension.syncforreddit.settings.SyncPreferences;
 
 import android.content.Context;
-import android.content.SharedPreferences;
+import android.os.SystemClock;
 import android.net.Uri;
 import android.util.Log;
 
@@ -41,11 +41,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import app.mix.extension.reddit.ArcticShiftApi;
+import app.mix.extension.reddit.Diagnostics;
 import app.mix.extension.reddit.ArcticShiftRateLimit;
 import app.mix.extension.shared.requests.Requester;
 
@@ -61,7 +64,18 @@ public final class ProfileFeedMerger {
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     private static final int READ_TIMEOUT_MS = 20_000;
 
+    /** Reddit was never asked, which happens when signed out. */
+    static final int NATIVE_NOT_ASKED = 0;
+    static final int NATIVE_UNREACHABLE = -1;
+    static final int NATIVE_LOADED = 200;
+
+    static final String FAILED_ARCHIVE_BODY = "{\"data\":[],\"mix_archive_failed\":true}";
+
     private static final ExecutorService networkExecutor = Executors.newFixedThreadPool(2);
+    // Native prefetch already runs on networkExecutor and must not wait on its own pool.
+    private static final ExecutorService overviewExecutor = Executors.newFixedThreadPool(2);
+    static final ExecutorService archiveExecutor = Executors.newCachedThreadPool();
+    private static final Map<String, Future<List<Thing>>> archiveRequests = new HashMap<>();
     private static final Map<String, FeedState> states = new HashMap<>();
     private static final Map<String, JSONObject> postMetadataCache = new LinkedHashMap<>();
     private ProfileFeedMerger() {
@@ -79,10 +93,16 @@ public final class ProfileFeedMerger {
         }
         String tab = parts[1];
         String name = parts[2];
-        if (!isSupportedTab(tab)) return originalUrl;
+        if ("null".equals(after) && HiddenFeed.ended(name, tab)) {
+            return archiveSearchUrl("t3", name, null) + "&" + END + "=1";
+        }
+        String hidden = HiddenFeed.url(name, tab, after);
+        if (hidden != null) return hidden;
+        // Only by date is it known where an archived row belongs among Reddit's.
+        if (!isSupportedTab(tab) || !UndeleteSettings.mergeIntoNew()
+                || !"new".equals(SortOption.profile(access, sort).name)) return originalUrl;
 
-        SortOption option = SortOption.profile(access, sort);
-        String stateKey = tab.toLowerCase(Locale.ROOT) + '|' + option.stateKey();
+        String stateKey = tab.toLowerCase(Locale.ROOT);
         Long before;
         boolean buffered;
         synchronized (ProfileFeedMerger.class) {
@@ -98,15 +118,11 @@ public final class ProfileFeedMerger {
             if (fresh || changed) {
                 state.resetPaging();
             }
-            state.fresh = fresh || changed;
             state.key = stateKey;
             state.tab = tab;
-            state.sort = option.name;
-            state.time = option.time;
             String kind = "Comments".equalsIgnoreCase(tab) ? "t1" : "t3";
             before = "t1".equals(kind) ? state.oldestCommentCreatedUtc : state.oldestPostCreatedUtc;
-            buffered = "new".equals(state.sort)
-                    && (state.hasArchive(kind) || state.archiveExhausted.contains(kind));
+            buffered = state.hasArchive(kind) || state.archiveExhausted.contains(kind);
         }
         if (!buffered && ArcticShiftRateLimit.isThrottled()) return originalUrl;
         String kind = "Comments".equalsIgnoreCase(tab) ? "t1" : "t3";
@@ -116,9 +132,9 @@ public final class ProfileFeedMerger {
 
     public static void prefetch(Context context, String url, String basicAuth,
                                 String userAgent) {
-        if (!UndeleteSettings.unhideProfileFeed() || !isArchiveUrl(url) || isEndRequest(url)) {
-            return;
-        }
+        if (!UndeleteSettings.unhideProfileFeed()) return;
+        HiddenFeed.authorize(basicAuth, userAgent);
+        if (!isArchiveUrl(url) || isEndRequest(url) || HiddenFeed.isUrl(url)) return;
         String name = queryAuthor(url);
         if (name == null) {
             return;
@@ -130,16 +146,35 @@ public final class ProfileFeedMerger {
             }
             state.cancelPrefetch();
             state.prefetchUrl = url;
+            state.nativeStatus = new AtomicInteger(NATIVE_NOT_ASKED);
             FeedSnapshot snapshot = new FeedSnapshot(state, url);
             state.prefetchedNative = networkExecutor.submit(
                     () -> fetchNative(context, name, snapshot, basicAuth, userAgent));
             if ("Overview".equalsIgnoreCase(state.tab)
-                    && (!"new".equals(state.sort)
-                    || !state.hasArchive("t1") && !state.archiveExhausted.contains("t1"))) {
+                    && !state.hasArchive("t1") && !state.archiveExhausted.contains("t1")) {
                 String commentsUrl = archiveSearchUrl(
                         "t1", name, state.oldestCommentCreatedUtc);
-                state.prefetchedComments = networkExecutor.submit(
-                        () -> fetchArchiveComments(commentsUrl, userAgent));
+                state.prefetchedComments = archiveExecutor.submit(
+                        () -> fetchArchive(commentsUrl, "t1", userAgent, true));
+            }
+        }
+    }
+
+    static void dropLossy(List<Thing> things) {
+        for (Iterator<Thing> it = things.iterator(); it.hasNext(); ) {
+            Thing thing = it.next();
+            if ("t3".equals(thing.kind) && RemovalIndicator.lossy(thing.data)) it.remove();
+        }
+    }
+
+    static void scheduleMedia(List<Thing> archived, NativePage nativePage, String userAgent) {
+        Set<String> nativeIds = new HashSet<>();
+        if (nativePage != null) {
+            for (Thing thing : nativePage.things) nativeIds.add(thing.key());
+        }
+        for (Thing thing : archived) {
+            if ("t3".equals(thing.kind) && !nativeIds.contains(thing.key())) {
+                ArchiveMedia.schedule(thing.data, userAgent);
             }
         }
     }
@@ -172,6 +207,22 @@ public final class ProfileFeedMerger {
         return headers;
     }
 
+    /** Waits for Reddit's own page and returns its HTTP status or one of the NATIVE values. */
+    static int nativeStatus(String url) {
+        String name = queryAuthor(url);
+        if (name == null) return NATIVE_NOT_ASKED;
+        String key = name.toLowerCase(Locale.ROOT);
+        FeedSnapshot snapshot;
+        synchronized (ProfileFeedMerger.class) {
+            FeedState state = states.get(key);
+            if (state == null) return NATIVE_NOT_ASKED;
+            snapshot = new FeedSnapshot(state, url);
+        }
+        if (snapshot.prefetchedNative == null) return NATIVE_NOT_ASKED;
+        if (awaitNative(snapshot.prefetchedNative) == null) return snapshot.nativeStatus.get();
+        return isCurrentPage(key, snapshot.generation) ? NATIVE_LOADED : NATIVE_NOT_ASKED;
+    }
+
     public static String merge(Context context, String url, String body,
                                String basicAuth, String userAgent) {
         if (body == null) return null;
@@ -183,9 +234,11 @@ public final class ProfileFeedMerger {
             }
         }
         if (!isArchiveUrl(url)) {
-            if (!UndeleteSettings.unhideProfileFeed()) markNativeProfileItems(url, body);
+            markNativeProfileItems(url, body);
             return body;
         }
+        if (HiddenFeed.isUrl(url)) return body;
+        long started = Diagnostics.tracing() ? SystemClock.elapsedRealtime() : 0;
         try {
             String name = queryAuthor(url);
             if (name == null) {
@@ -203,27 +256,30 @@ public final class ProfileFeedMerger {
 
             boolean unhide = UndeleteSettings.unhideProfileFeed();
             String primaryKind = url.contains("/comments/") ? "t1" : "t3";
+            Set<String> failedKinds = new HashSet<>();
+            if (FAILED_ARCHIVE_BODY.equals(body)) failedKinds.add(primaryKind);
             List<Thing> archiveThings = unhide
                     && !isBufferedArchiveRequest(url)
                     ? parseArchiveThings(body, primaryKind) : new ArrayList<>();
-            int postsFetched = "t3".equals(primaryKind) && !isBufferedArchiveRequest(url)
+            boolean fetched = !isBufferedArchiveRequest(url) && failedKinds.isEmpty();
+            int postsFetched = "t3".equals(primaryKind) && fetched
                     ? archiveThings.size() : -1;
-            int commentsFetched = "t1".equals(primaryKind) && !isBufferedArchiveRequest(url)
+            int commentsFetched = "t1".equals(primaryKind) && fetched
                     ? archiveThings.size() : -1;
             // Counted above as fetched, so paging still follows the archive's own pages.
-            for (java.util.Iterator<Thing> it = archiveThings.iterator(); it.hasNext(); ) {
-                Thing thing = it.next();
-                if ("t3".equals(thing.kind) && RemovalIndicator.lossy(thing.data)) it.remove();
-            }
+            dropLossy(archiveThings);
             if (unhide && "Overview".equalsIgnoreCase(snapshot.tab) && "t3".equals(primaryKind)) {
                 if (snapshot.prefetchedComments != null) {
                     List<Thing> comments = awaitArchiveComments(snapshot, name, userAgent);
-                    commentsFetched = comments.size();
-                    archiveThings.addAll(comments);
+                    if (comments == null) {
+                        failedKinds.add("t1");
+                    } else {
+                        commentsFetched = comments.size();
+                        archiveThings.addAll(comments);
+                    }
                 }
-            } else if (unhide && "t1".equals(primaryKind)) {
-                enrichComments(archiveThings, userAgent);
             }
+            long step = Diagnostics.traceElapsed(LOG_TAG, "profile archive merge input", started);
             NativePage nativePage = snapshot.prefetchedNative == null
                     ? fetchNative(context, name, snapshot, basicAuth, userAgent)
                     : awaitNative(snapshot.prefetchedNative);
@@ -238,20 +294,13 @@ public final class ProfileFeedMerger {
                     nativePage = fetchNative(context, name, snapshot, basicAuth, userAgent);
                 }
             }
+            step = Diagnostics.traceElapsed(LOG_TAG, "profile native wait", step);
             if (!UndeleteSettings.unhideProfileFeed()) return nativeListing(nativePage);
-            String listing = "new".equals(snapshot.sort)
-                    ? buildBufferedListing(userKey, snapshot, archiveThings, postsFetched, commentsFetched, nativePage)
-                    : buildListing(userKey, snapshot, archiveThings, nativePage);
+            String listing = buildListing(userKey, snapshot, archiveThings, postsFetched, commentsFetched,
+                    failedKinds, nativePage, userAgent);
+            Diagnostics.traceElapsed(LOG_TAG, "profile build response", step);
             if ("t3".equals(primaryKind)) {
-                Set<String> nativeIds = new HashSet<>();
-                if (nativePage != null) {
-                    for (Thing thing : nativePage.things) nativeIds.add(thing.key());
-                }
-                for (Thing thing : archiveThings) {
-                    if ("t3".equals(thing.kind) && !nativeIds.contains(thing.key())) {
-                        ArchiveMedia.schedule(thing.data, userAgent);
-                    }
-                }
+                scheduleMedia(archiveThings, nativePage, userAgent);
             }
             return listing;
         } catch (Exception error) {
@@ -265,6 +314,8 @@ public final class ProfileFeedMerger {
                 }
             }
             return body;
+        } finally {
+            Diagnostics.traceElapsed(LOG_TAG, "profile merge total", started);
         }
     }
 
@@ -282,11 +333,27 @@ public final class ProfileFeedMerger {
         return RedditListings.listing(children, page == null ? null : page.primaryCursor()).toString();
     }
 
+    /** The section whose first page the address asks Reddit for, if an empty answer means it is hidden. */
+    static String nativeSection(Uri uri) {
+        List<String> path = uri.getPathSegments();
+        if (!UndeleteSettings.unhideProfileFeed() || !"oauth.reddit.com".equals(uri.getHost()) || path.size() != 3
+                || !"user".equals(path.get(0)) || nullIfEmpty(uri.getQueryParameter("after")) != null) return null;
+        // Nothing posted in a period says nothing about the rest of the profile.
+        String sort = uri.getQueryParameter("sort");
+        if (("top".equals(sort) || "controversial".equals(sort)) && !"all".equals(uri.getQueryParameter("t"))) {
+            return null;
+        }
+        String section = path.get(2).replace(".json", "");
+        return isSupportedTab(section) ? section : null;
+    }
+
     private static void markNativeProfileItems(String url, String body) {
         String path = Uri.parse(url).getPath();
         if (path == null || !path.startsWith("/user/")) return;
         try {
-            JSONArray children = new JSONObject(body).getJSONObject("data").getJSONArray("children");
+            JSONObject root = new JSONObject(body);
+            if (root.has(HiddenFeed.MARK)) return;
+            JSONArray children = root.getJSONObject("data").getJSONArray("children");
             for (int i = 0; i < children.length(); i++) {
                 JSONObject child = children.optJSONObject(i);
                 if (child == null) continue;
@@ -298,14 +365,32 @@ public final class ProfileFeedMerger {
         }
     }
 
-    private static List<Thing> fetchArchiveComments(String url, String userAgent) {
+    /**
+     * Joins a request for the same page that is still running. One that is no longer needed is left to
+     * finish, since its answer is cached. A failure is the caller's to report.
+     */
+    static synchronized Future<List<Thing>> shareArchive(String url, String kind, String userAgent) {
+        for (Iterator<Future<List<Thing>>> it = archiveRequests.values().iterator(); it.hasNext(); ) {
+            if (it.next().isDone()) it.remove();
+        }
+        Future<List<Thing>> request = archiveRequests.get(url);
+        if (request == null) {
+            request = archiveExecutor.submit(() -> fetchArchive(url, kind, userAgent, false));
+            archiveRequests.put(url, request);
+        }
+        return request;
+    }
+
+    private static List<Thing> fetchArchive(String url, String kind, String userAgent, boolean notify) {
+        long started = Diagnostics.tracing() ? SystemClock.elapsedRealtime() : 0;
         try {
-            List<Thing> comments = parseArchiveThings(ArcticShiftApi.get(url, userAgent), "t1");
-            enrichComments(comments, userAgent);
-            return comments;
+            JSONArray data = ArcticShiftApi.search(url, userAgent, notify);
+            return data == null ? null : parseArchiveThings(data, kind);
         } catch (Exception error) {
-            Log.w(LOG_TAG, "Archive comments request failed at " + Uri.parse(url).getPath(), error);
-            return new ArrayList<>();
+            Log.w(LOG_TAG, "Archive request failed at " + Uri.parse(url).getPath(), error);
+            return null;
+        } finally {
+            Diagnostics.traceElapsed(LOG_TAG, "profile archive fetch kind=" + kind, started);
         }
     }
 
@@ -369,73 +454,86 @@ public final class ProfileFeedMerger {
         else post.put("media_metadata", valid);
     }
 
-    private static void enrichComments(List<Thing> things, String userAgent) {
-        Set<String> linkIds = new LinkedHashSet<>();
-        for (Thing thing : things) {
-            if ("t1".equals(thing.kind)) {
-                String id = stripPrefix(thing.data.optString("link_id"));
-                if (!id.isEmpty()) {
-                    linkIds.add(id);
-                }
+    /** Fills only missing context for archive comments that will be sent to Sync. */
+    static void enrichComments(List<Thing> comments, List<Thing> archive, NativePage nativePage,
+                               String userAgent) {
+        if (comments.isEmpty()) return;
+        Map<String, JSONObject> posts = new HashMap<>();
+        for (Thing thing : archive) {
+            if ("t3".equals(thing.kind)) posts.put(thing.id(), thing.data);
+        }
+        if (nativePage != null) {
+            for (Thing thing : nativePage.things) {
+                if ("t3".equals(thing.kind)) posts.put(thing.id(), thing.data);
             }
         }
-        if (linkIds.isEmpty()) {
-            return;
-        }
-
-        Map<String, JSONObject> postsById = new HashMap<>();
-        synchronized (ProfileFeedMerger.class) {
-            for (String id : linkIds) {
-                JSONObject cached = postMetadataCache.get(id);
-                if (cached != null) {
-                    postsById.put(id, cached);
-                }
-            }
-        }
-        linkIds.removeAll(postsById.keySet());
-        if (!linkIds.isEmpty() && !ArcticShiftRateLimit.isThrottled()) {
-            List<Thing> linkedPosts;
-            try {
-                linkedPosts = parseArchiveThings(ArcticShiftApi.postsByIds(linkIds,
-                        "id,title,author,url,subreddit", userAgent), "t3");
-            } catch (Exception error) {
-                Log.w(LOG_TAG, "Archive post metadata lookup failed for " + linkIds.size() + " IDs", error);
-                linkedPosts = new ArrayList<>();
-            }
+        Set<String> missing = new LinkedHashSet<>();
+        for (Thing thing : comments) {
+            JSONObject comment = thing.data;
+            String id = stripPrefix(comment.optString("link_id"));
+            if (id.isEmpty()) continue;
+            applyLinkMetadata(comment, posts.get(id), id);
+            JSONObject cached;
             synchronized (ProfileFeedMerger.class) {
-                for (Thing post : linkedPosts) {
-                    String id = post.data.optString("id");
-                    postsById.put(id, post.data);
-                    postMetadataCache.put(id, post.data);
-                }
-                while (postMetadataCache.size() > MAX_POST_METADATA_CACHE) {
-                    String oldest = postMetadataCache.keySet().iterator().next();
-                    postMetadataCache.remove(oldest);
-                }
+                cached = postMetadataCache.get(id);
+            }
+            applyLinkMetadata(comment, cached, id);
+            if (cached == null && (missingField(comment, "link_title") || missingField(comment, "link_author")
+                    || missingField(comment, "link_url") || missingField(comment, "link_permalink"))) {
+                missing.add(id);
             }
         }
-        for (Thing thing : things) {
-            if (!"t1".equals(thing.kind)) {
-                continue;
+        boolean tracing = Diagnostics.tracing();
+        if (tracing) Diagnostics.trace(LOG_TAG, "profile linked rows=" + comments.size()
+                + " lookup=" + missing.size());
+        if (missing.isEmpty() || ArcticShiftRateLimit.isThrottled()) return;
+
+        long started = tracing ? SystemClock.elapsedRealtime() : 0;
+        Map<String, JSONObject> fetched = new HashMap<>();
+        try {
+            JSONArray rows = ArcticShiftApi.postsByIds(missing, "id,title,author,url,subreddit", userAgent);
+            for (int i = 0; rows != null && i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row != null) fetched.put(row.optString("id"), row);
             }
-            JSONObject post = postsById.get(stripPrefix(thing.data.optString("link_id")));
-            if (post == null) {
-                continue;
+        } catch (Exception error) {
+            Log.w(LOG_TAG, "Archive post metadata lookup failed: " + error.getClass().getSimpleName());
+        } finally {
+            Diagnostics.traceElapsed(LOG_TAG, "profile linked post lookup", started);
+        }
+        synchronized (ProfileFeedMerger.class) {
+            postMetadataCache.putAll(fetched);
+            while (postMetadataCache.size() > MAX_POST_METADATA_CACHE) {
+                String oldest = postMetadataCache.keySet().iterator().next();
+                postMetadataCache.remove(oldest);
             }
-            copyIfPresent(post, "title", thing.data, "link_title");
-            copyIfPresent(post, "author", thing.data, "link_author");
-            copyIfPresent(post, "url", thing.data, "link_url");
-            String subreddit = post.optString("subreddit");
-            String postId = post.optString("id");
-            if (!subreddit.isEmpty() && !postId.isEmpty()) {
-                put(thing.data, "link_permalink", "/r/" + subreddit + "/comments/" + postId);
-            }
+        }
+        for (Thing thing : comments) {
+            String id = stripPrefix(thing.data.optString("link_id"));
+            JSONObject post = fetched.get(id);
+            if (post != null) applyLinkMetadata(thing.data, post, id);
         }
     }
 
-    private static void copyIfPresent(JSONObject source, String sourceKey,
-                                      JSONObject target, String targetKey) {
-        if (source.has(sourceKey) && !source.isNull(sourceKey)) {
+    private static void applyLinkMetadata(JSONObject comment, JSONObject post, String id) {
+        if (post != null) {
+            copyIfMissing(post, "title", comment, "link_title");
+            copyIfMissing(post, "author", comment, "link_author");
+            copyIfMissing(post, "url", comment, "link_url");
+        }
+        if (missingField(comment, "link_permalink")) {
+            String subreddit = comment.optString("subreddit");
+            if (subreddit.isEmpty() && post != null) subreddit = post.optString("subreddit");
+            if (!subreddit.isEmpty()) put(comment, "link_permalink", "/r/" + subreddit + "/comments/" + id);
+        }
+    }
+
+    private static boolean missingField(JSONObject data, String key) {
+        return data.isNull(key) || data.optString(key).isEmpty();
+    }
+
+    private static void copyIfMissing(JSONObject source, String sourceKey, JSONObject target, String targetKey) {
+        if (missingField(target, targetKey) && !missingField(source, sourceKey)) {
             put(target, targetKey, source.opt(sourceKey));
         }
     }
@@ -450,76 +548,104 @@ public final class ProfileFeedMerger {
 
     private static NativePage fetchNative(Context context, String name, FeedSnapshot state,
                                            String basicAuth, String userAgent) {
-        if ("new".equals(state.sort) && state.pendingNative >= NATIVE_PAGE_LIMIT) {
+        if (state.pendingNative >= NATIVE_PAGE_LIMIT) {
             return new NativePage(new ArrayList<>(), new HashMap<>(state.nativeAfter));
         }
         try {
-            if (basicAuth == null || basicAuth.isEmpty()
-                    || (OAuthClientSettings.enabled() && !OAuthClientSettings.isConfigured())) {
-                Log.w(LOG_TAG, "Native request has no configured client");
-                return null;
-            }
-            SharedPreferences prefs = SyncPreferences.global();
-            String refreshToken = prefs.getString("refresh_token", null);
-            if (refreshToken == null || refreshToken.isEmpty()) {
-                Log.w(LOG_TAG, "Native request has no refresh token");
-                return null;
-            }
-            String accessToken = AccessTokens.get(basicAuth, refreshToken, userAgent);
-            if (accessToken == null) {
-                Log.w(LOG_TAG, "Native access token unavailable");
-                return null;
-            }
-            OAuthClientSettings.rememberRefreshToken(refreshToken);
+            String accessToken = accessToken(basicAuth, userAgent, state.nativeStatus);
+            if (accessToken == null) return null;
             String tab = state.tab.toLowerCase(Locale.ROOT);
-            if ("overview".equals(tab)) {
-                // Reddit rejects /user/<name>/overview.json for other users with 403,
-                // so an overview is assembled from the public submissions and comments listings,
-                // each paged with its own cursor.
-                List<Thing> combined = new ArrayList<>();
-                Map<String, String> cursors = new HashMap<>();
-                for (String listing : new String[] {"submitted", "comments"}) {
-                    if (state.nativeStarted.contains(listing)
-                            && state.nativeAfter.get(listing) == null) {
-                        cursors.put(listing, null);
-                        continue;
-                    }
-                    NativePage page = requestListing(
-                            accessToken, userAgent, name, listing, state, state.nativeAfter.get(listing));
-                    if (page == null) continue;
-                    combined.addAll(page.things);
-                    cursors.put(listing, page.cursors.get(listing));
-                }
-                return cursors.isEmpty() ? null : new NativePage(combined, cursors);
-            }
-            NativePage page = state.nativeStarted.contains(tab)
-                    && state.nativeAfter.get(tab) == null
-                    ? new NativePage(new ArrayList<>(), Collections.singletonMap(tab, null))
-                    : requestListing(accessToken, userAgent, name, tab, state,
-                            state.nativeAfter.get(tab));
+            NativePage page = "overview".equals(tab)
+                    ? requestOverview(accessToken, userAgent, name, state)
+                    : requestNativeTab(accessToken, userAgent, name, tab, state);
             if (page == null) return null;
             if (OAuthClientSettings.enabled() && !basicAuth.equals(OAuthClientSettings.basicAuthorization())) {
                 return null;
             }
             return page;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return null;
         } catch (Exception error) {
+            state.nativeStatus.set(NATIVE_UNREACHABLE);
             Log.w(LOG_TAG, "Native " + state.tab + " failed", error);
             return null;
         }
     }
 
-    private static NativePage requestListing(String accessToken, String userAgent, String name,
-                                             String tab, FeedSnapshot state, String after) {
+    /** The active account's token, or null without one, when the status tells whether Reddit was asked. */
+    static String accessToken(String basicAuth, String userAgent, AtomicInteger status) {
+        if (basicAuth == null || basicAuth.isEmpty()
+                || (OAuthClientSettings.enabled() && !OAuthClientSettings.isConfigured())) {
+            Log.w(LOG_TAG, "Native request has no configured client");
+            return null;
+        }
+        String refreshToken = SyncPreferences.global().getString("refresh_token", null);
+        if (refreshToken == null || refreshToken.isEmpty()) {
+            Log.w(LOG_TAG, "Native request has no refresh token");
+            return null;
+        }
+        long started = Diagnostics.tracing() ? SystemClock.elapsedRealtime() : 0;
+        String accessToken = AccessTokens.get(basicAuth, refreshToken, userAgent);
+        Diagnostics.traceElapsed(LOG_TAG, "profile native token", started);
+        if (accessToken == null) {
+            status.set(NATIVE_UNREACHABLE);
+            Log.w(LOG_TAG, "Native access token unavailable");
+            return null;
+        }
+        OAuthClientSettings.rememberRefreshToken(refreshToken);
+        return accessToken;
+    }
+
+    private static NativePage requestOverview(String accessToken, String userAgent, String name,
+                                              FeedSnapshot state) throws InterruptedException {
+        // Reddit rejects other users' Overview requests. Its two public listings have separate cursors.
+        String submitted = "submitted";
+        String comments = "comments";
+        boolean parallel = !nativeExhausted(state, submitted) && !nativeExhausted(state, comments);
+        Future<NativePage> commentRequest = parallel ? overviewExecutor.submit(
+                () -> requestNativeTab(accessToken, userAgent, name, comments, state)) : null;
+        List<Thing> combined = new ArrayList<>();
+        Map<String, String> cursors = new HashMap<>();
+        try {
+            addNativePage(combined, cursors, requestNativeTab(accessToken, userAgent, name, submitted, state));
+            addNativePage(combined, cursors, commentRequest == null
+                    ? requestNativeTab(accessToken, userAgent, name, comments, state) : commentRequest.get());
+        } catch (ExecutionException failure) {
+            Log.w(LOG_TAG, "Native comments failed", failure);
+        } finally {
+            if (commentRequest != null && !commentRequest.isDone()) commentRequest.cancel(true);
+        }
+        return cursors.isEmpty() ? null : new NativePage(combined, cursors);
+    }
+
+    private static void addNativePage(List<Thing> combined, Map<String, String> cursors, NativePage page) {
+        if (page == null) return;
+        combined.addAll(page.things);
+        cursors.putAll(page.cursors);
+    }
+
+    private static boolean nativeExhausted(FeedSnapshot state, String tab) {
+        return state.nativeStarted.contains(tab) && state.nativeAfter.get(tab) == null;
+    }
+
+    private static NativePage requestNativeTab(String accessToken, String userAgent, String name,
+                                               String tab, FeedSnapshot state) {
+        return nativeExhausted(state, tab)
+                ? new NativePage(new ArrayList<>(), Collections.singletonMap(tab, null))
+                : requestListing(accessToken, userAgent, name, tab, NATIVE_PAGE_LIMIT,
+                        state.nativeAfter.get(tab), state.nativeStatus);
+    }
+
+    /** One page of a profile listing, newest first. Null when it failed, with the status set. */
+    static NativePage requestListing(String accessToken, String userAgent, String name, String tab,
+                                     int limit, String after, AtomicInteger nativeStatus) {
         try {
             StringBuilder url = new StringBuilder(REDDIT_URL)
                     .append("user/").append(encode(name)).append('/')
                     .append(tab).append(".json?limit=")
-                    .append("new".equals(state.sort) ? NATIVE_PAGE_LIMIT : ARCHIVE_LIMIT)
-                    .append("&sr_detail=true")
-                    .append("&sort=").append(encode(state.sort));
-            if (state.time != null) {
-                url.append("&t=").append(encode(state.time));
-            }
+                    .append(limit)
+                    .append("&sr_detail=true&sort=new");
             if (after != null) {
                 url.append("&after=").append(encode(after));
             }
@@ -529,15 +655,37 @@ public final class ProfileFeedMerger {
             connection.setRequestMethod("GET");
             configureConnection(connection, userAgent);
             connection.setRequestProperty("Authorization", "bearer " + accessToken);
-            int status = connection.getResponseCode();
-            if (status != 200) {
-                Log.w(LOG_TAG, "Native " + tab + " HTTP " + status);
+            boolean tracing = Diagnostics.tracing();
+            long started = tracing ? SystemClock.elapsedRealtime() : 0;
+            long connected = started;
+            long headers = started;
+            int status = 0;
+            String body;
+            try {
+                if (tracing) {
+                    connection.connect();
+                    connected = SystemClock.elapsedRealtime();
+                }
+                status = connection.getResponseCode();
+                if (tracing) headers = SystemClock.elapsedRealtime();
+                if (status != 200) {
+                    nativeStatus.set(status);
+                    Log.w(LOG_TAG, "Native " + tab + " HTTP " + status);
+                    return null;
+                }
+                body = Requester.parseString(connection);
+            } finally {
                 connection.disconnect();
-                return null;
+                if (tracing) {
+                    long now = SystemClock.elapsedRealtime();
+                    Diagnostics.trace(LOG_TAG, "profile native " + tab
+                            + " status=" + status + " connect=" + (connected - started)
+                            + " headers=" + (headers < connected ? -1 : headers - connected)
+                            + " body=" + (status == 200 ? now - headers : -1) + " ms=" + (now - started));
+                }
             }
 
-            JSONObject data = new JSONObject(Requester.parseStringAndDisconnect(connection))
-                    .optJSONObject("data");
+            JSONObject data = new JSONObject(body).optJSONObject("data");
             if (data == null) {
                 return null;
             }
@@ -562,18 +710,22 @@ public final class ProfileFeedMerger {
                     + " cursor=" + (cursors.get(tab) != null));
             return new NativePage(things, cursors);
         } catch (InterruptedIOException error) {
+            nativeStatus.set(NATIVE_UNREACHABLE);
             Log.i(LOG_TAG, "Cancelled native " + tab + " request");
             return null;
         } catch (Exception error) {
+            nativeStatus.set(NATIVE_UNREACHABLE);
             Log.w(LOG_TAG, "Native " + tab + " request failed", error);
             return null;
         }
     }
 
-    private static String buildBufferedListing(String userKey, FeedSnapshot snapshot,
-                                                List<Thing> fetchedArchive, int postsFetched,
-                                                int commentsFetched, NativePage nativePage) throws Exception {
+    private static String buildListing(String userKey, FeedSnapshot snapshot,
+                                       List<Thing> fetchedArchive, int postsFetched,
+                                       int commentsFetched, Set<String> failedKinds,
+                                       NativePage nativePage, String userAgent) throws Exception {
         JSONArray children = new JSONArray();
+        List<Thing> displayedComments = new ArrayList<>();
         String after = null;
         boolean mayContinue;
         synchronized (ProfileFeedMerger.class) {
@@ -644,7 +796,7 @@ public final class ProfileFeedMerger {
                     boolean covered = started && (state.nativeAfter.get(listing) == null
                             || oldest != null && createdUtc(thing.data) >= oldest);
                     if (nativePage != null && started && !covered) continue;
-                    if (!UndeleteSettings.allows(thing.reason(), "user:" + userKey)) {
+                    if (!thing.allowed("user:" + userKey)) {
                         consumed.add(thing);
                         continue;
                     }
@@ -658,18 +810,20 @@ public final class ProfileFeedMerger {
                 child.put("kind", thing.kind);
                 child.put("data", thing.data);
                 children.put(child);
+                if (thing.archive && "t1".equals(thing.kind)) displayedComments.add(thing);
                 after = thing.fullName();
-                if (children.length() == NATIVE_PAGE_LIMIT) break;
+                if (children.length() >= NATIVE_PAGE_LIMIT) break;
             }
             state.archive.removeAll(consumed);
             state.nativePending.removeAll(consumed);
             trimSeen(state.seen);
-            boolean archiveMore = "Comments".equalsIgnoreCase(state.tab)
-                    ? state.hasArchive("t1") || !state.archiveExhausted.contains("t1")
-                    : "Submitted".equalsIgnoreCase(state.tab)
-                    ? state.hasArchive("t3") || !state.archiveExhausted.contains("t3")
-                    : !state.archive.isEmpty() || !state.archiveExhausted.contains("t3")
-                    || !state.archiveExhausted.contains("t1");
+            // A failed kind can't promise another page, or an outage would page through empty ones forever.
+            boolean morePosts = state.hasArchive("t3")
+                    || !state.archiveExhausted.contains("t3") && !failedKinds.contains("t3");
+            boolean moreComments = state.hasArchive("t1")
+                    || !state.archiveExhausted.contains("t1") && !failedKinds.contains("t1");
+            boolean archiveMore = "Comments".equalsIgnoreCase(state.tab) ? moreComments
+                    : "Submitted".equalsIgnoreCase(state.tab) ? morePosts : morePosts || moreComments;
             mayContinue = archiveMore || !state.nativePending.isEmpty();
             if (nativePage != null) {
                 for (String cursor : state.nativeAfter.values()) {
@@ -681,206 +835,19 @@ public final class ProfileFeedMerger {
                     + " native=" + (nativePage == null ? -1 : nativePage.things.size())
                     + " shown=" + children.length() + " more=" + mayContinue);
         }
+        enrichComments(displayedComments, fetchedArchive, nativePage, userAgent);
+        if (!isCurrentPage(userKey, snapshot.generation)) return RedditListings.listing(new JSONArray(), null).toString();
         return RedditListings.listing(children, mayContinue ? after : null).toString();
     }
 
-    private static String buildListing(String userKey, FeedSnapshot state,
-                                       List<Thing> archiveThings,
-                                       NativePage nativePage) throws Exception {
-        List<Thing> nativeThings = nativePage == null
-                ? new ArrayList<>() : nativePage.things;
-        Map<String, Integer> nativeRanks = new HashMap<>();
-        Map<String, Thing> byId = new LinkedHashMap<>();
-        for (int i = 0; i < nativeThings.size(); i++) {
-            Thing thing = nativeThings.get(i);
-            String key = thing.key();
-            if (key != null) {
-                nativeRanks.put(key, i);
-                byId.put(key, thing);
-            }
-        }
-
-        long oldestPost = Long.MAX_VALUE;
-        long oldestComment = Long.MAX_VALUE;
-        int postCount = 0;
-        int commentCount = 0;
-        for (Thing thing : archiveThings) {
-            String key = thing.key();
-            if (key != null && !byId.containsKey(key)) {
-                byId.put(key, thing);
-            }
-            long created = createdUtc(thing.data);
-            if ("t1".equals(thing.kind)) {
-                commentCount++;
-                if (created > 0L && created < oldestComment) {
-                    oldestComment = created;
-                }
-            } else {
-                postCount++;
-                if (created > 0L && created < oldestPost) {
-                    oldestPost = created;
-                }
-            }
-        }
-
-        List<Thing> ordered = new ArrayList<>(byId.values());
-        if ("new".equals(state.sort)) {
-            Collections.sort(ordered, (left, right) -> Long.compare(
-                    createdUtc(right.data), createdUtc(left.data)));
-        } else {
-            Collections.sort(ordered, (left, right) -> compareRanked(
-                    left, right, state.sort, nativeRanks));
-        }
-
-        long cutoff = cutoff(state.sort, state.time);
-        String feedKey = "user:" + userKey;
-        JSONArray children = new JSONArray();
-        String appAfter = null;
-        synchronized (ProfileFeedMerger.class) {
-            FeedState liveState = stateFor(userKey);
-            if (liveState.generation != state.generation) {
-                Log.i(LOG_TAG, "Discarding stale " + state.tab + " page");
-                return RedditListings.listing(children, null).toString();
-            }
-            if (state.fresh) {
-                liveState.seen.clear();
-            }
-
-            for (Thing thing : ordered) {
-                if (cutoff > 0L && createdUtc(thing.data) < cutoff) {
-                    continue;
-                }
-                String key = thing.key();
-                if (key == null || liveState.seen.contains(key)) {
-                    continue;
-                }
-                if (thing.archive) {
-                    if (!UndeleteSettings.unhideProfileFeed()
-                            || !UndeleteSettings.allows(thing.reason(), feedKey)) {
-                        continue;
-                    }
-                    RemovalIndicator.markArchive(thing.id());
-                } else {
-                    RemovalIndicator.markLive(thing.id());
-                }
-                liveState.seen.add(key);
-                JSONObject child = new JSONObject();
-                child.put("kind", thing.kind);
-                child.put("data", thing.data);
-                children.put(child);
-                appAfter = thing.fullName();
-            }
-            if (oldestPost != Long.MAX_VALUE) {
-                liveState.oldestPostCreatedUtc = oldestPost;
-            }
-            if (oldestComment != Long.MAX_VALUE) {
-                liveState.oldestCommentCreatedUtc = oldestComment;
-            }
-            if (nativePage != null) {
-                liveState.nativeAfter.putAll(nativePage.cursors);
-            }
-            trimSeen(liveState.seen);
-        }
-
-        boolean postsMayContinue = postCount >= ARCHIVE_LIMIT
-                && (cutoff == 0L || oldestPost >= cutoff);
-        boolean commentsMayContinue = commentCount >= ARCHIVE_LIMIT
-                && (cutoff == 0L || oldestComment >= cutoff);
-        boolean archiveMayContinue;
-        if ("Submitted".equalsIgnoreCase(state.tab)) {
-            archiveMayContinue = postsMayContinue;
-        } else if ("Comments".equalsIgnoreCase(state.tab)) {
-            archiveMayContinue = commentsMayContinue;
-        } else {
-            archiveMayContinue = postsMayContinue || commentsMayContinue;
-        }
-        boolean nativeMayContinue = nativePage != null && nativePage.mayContinue();
-        JSONObject data = new JSONObject();
-        data.put("after", appAfter != null && (archiveMayContinue || nativeMayContinue)
-                ? appAfter : "null");
-        data.put("children", children);
-        JSONObject listing = new JSONObject();
-        listing.put("kind", "Listing");
-        listing.put("data", data);
-        return listing.toString();
+    /** A profile tab or sort can change while the final rows are being enriched. */
+    private static synchronized boolean isCurrentPage(String userKey, long generation) {
+        FeedState state = states.get(userKey);
+        return state != null && state.generation == generation;
     }
 
     private static void trimSeen(Set<String> seen) {
         while (seen.size() > MAX_SEEN_IDS) seen.remove(seen.iterator().next());
-    }
-
-    private static int compareRanked(Thing left, Thing right, String sort,
-                                     Map<String, Integer> nativeRanks) {
-        Integer leftRank = nativeRanks.get(left.key());
-        Integer rightRank = nativeRanks.get(right.key());
-        if (leftRank != null && rightRank != null) {
-            return Integer.compare(leftRank, rightRank);
-        }
-        if (leftRank != null) {
-            return -1;
-        }
-        if (rightRank != null) {
-            return 1;
-        }
-
-        int comparison = 0;
-        if ("top".equals(sort)) {
-            comparison = Long.compare(
-                    right.data.optLong("score", 0L), left.data.optLong("score", 0L));
-        } else if ("hot".equals(sort)) {
-            comparison = Double.compare(hotRank(right.data), hotRank(left.data));
-        } else if ("controversial".equals(sort)) {
-            comparison = Double.compare(
-                    controversialRank(right.data), controversialRank(left.data));
-        }
-        return comparison != 0 ? comparison : Long.compare(
-                createdUtc(right.data), createdUtc(left.data));
-    }
-
-    private static double hotRank(JSONObject value) {
-        long score = value.optLong("score", 0L);
-        double order = Math.log10(Math.max(Math.abs(score), 1L));
-        return Math.signum(score) * order + createdUtc(value) / 45000.0;
-    }
-
-    private static double controversialRank(JSONObject value) {
-        if (value.optInt("controversiality", 0) > 0) {
-            return Double.MAX_VALUE / 2.0 + Math.abs(value.optLong("score", 0L));
-        }
-        double ratio = value.optDouble("upvote_ratio", 0.5);
-        long score = Math.abs(value.optLong("score", 0L));
-        double distance = Math.abs(2.0 * ratio - 1.0);
-        double estimatedVotes = distance > 0.01 ? score / distance : score;
-        double balance = Math.min(ratio, 1.0 - ratio) / Math.max(ratio, 1.0 - ratio);
-        return estimatedVotes * balance + value.optLong("num_comments", 0L);
-    }
-
-    private static long cutoff(String sort, String time) {
-        if (time == null || "all".equals(time)
-                || !("top".equals(sort) || "controversial".equals(sort))) {
-            return 0L;
-        }
-        long seconds;
-        switch (time) {
-            case "hour":
-                seconds = 3600L;
-                break;
-            case "day":
-                seconds = 86400L;
-                break;
-            case "week":
-                seconds = 604800L;
-                break;
-            case "month":
-                seconds = 2592000L;
-                break;
-            case "year":
-                seconds = 31536000L;
-                break;
-            default:
-                return 0L;
-        }
-        return System.currentTimeMillis() / 1000L - seconds;
     }
 
     private static String archiveSearchUrl(String kind, String name, Long before) {
@@ -893,7 +860,7 @@ public final class ProfileFeedMerger {
                 || "Comments".equalsIgnoreCase(tab);
     }
 
-    private static long createdUtc(JSONObject value) {
+    static long createdUtc(JSONObject value) {
         return value.optLong("created_utc", 0L);
     }
 
@@ -922,14 +889,14 @@ public final class ProfileFeedMerger {
                 return snapshot.prefetchedComments.get();
             } catch (CancellationException error) {
                 Log.i(LOG_TAG, "Cancelled prefetched archive comments");
-                return new ArrayList<>();
+                return null;
             } catch (Exception error) {
                 Log.w(LOG_TAG, "Prefetched archive comments failed", error);
-                return new ArrayList<>();
+                return null;
             }
         }
-        return fetchArchiveComments(
-                archiveSearchUrl("t1", name, snapshot.oldestCommentCreatedUtc), userAgent);
+        return fetchArchive(
+                archiveSearchUrl("t1", name, snapshot.oldestCommentCreatedUtc), "t1", userAgent, true);
     }
 
     private static NativePage awaitNative(Future<NativePage> request) {
@@ -963,7 +930,6 @@ public final class ProfileFeedMerger {
     private static final class FeedState {
         String key;
         long generation;
-        boolean fresh;
         final List<Thing> archive = new ArrayList<>();
         final List<Thing> nativePending = new ArrayList<>();
         final Set<String> archiveExhausted = new HashSet<>();
@@ -978,14 +944,13 @@ public final class ProfileFeedMerger {
             return false;
         }
         String tab;
-        String sort = "new";
-        String time;
         Long oldestPostCreatedUtc;
         Long oldestCommentCreatedUtc;
         final Map<String, String> nativeAfter = new HashMap<>();
         String prefetchUrl;
         Future<List<Thing>> prefetchedComments;
         Future<NativePage> prefetchedNative;
+        AtomicInteger nativeStatus = new AtomicInteger(NATIVE_NOT_ASKED);
         final Set<String> seen = new LinkedHashSet<>();
 
         void resetPaging() {
@@ -1004,9 +969,6 @@ public final class ProfileFeedMerger {
         }
 
         void cancelPrefetch() {
-            if (prefetchedComments != null) {
-                prefetchedComments.cancel(true);
-            }
             if (prefetchedNative != null) {
                 prefetchedNative.cancel(true);
             }
@@ -1019,34 +981,30 @@ public final class ProfileFeedMerger {
     private static final class FeedSnapshot {
         final long generation;
         final String tab;
-        final String sort;
-        final String time;
         final Long oldestCommentCreatedUtc;
         final Map<String, String> nativeAfter = new HashMap<>();
         final Future<List<Thing>> prefetchedComments;
         final Future<NativePage> prefetchedNative;
-        final boolean fresh;
+        final AtomicInteger nativeStatus;
         final Set<String> nativeStarted = new HashSet<>();
         final int pendingNative;
 
         FeedSnapshot(FeedState state, String url) {
             generation = state.generation;
             tab = state.tab;
-            sort = state.sort;
-            time = state.time;
             oldestCommentCreatedUtc = state.oldestCommentCreatedUtc;
             nativeAfter.putAll(state.nativeAfter);
             nativeStarted.addAll(state.nativeStarted);
             pendingNative = state.nativePending.size();
-            fresh = state.fresh;
             boolean matchesPrefetch = url.equals(state.prefetchUrl);
             prefetchedComments = matchesPrefetch ? state.prefetchedComments : null;
             prefetchedNative = matchesPrefetch ? state.prefetchedNative : null;
+            nativeStatus = state.nativeStatus;
         }
     }
 
     @SuppressWarnings("ClassCanBeRecord")
-    private static final class Thing {
+    static final class Thing {
         final String kind;
         final JSONObject data;
         final boolean archive;
@@ -1066,6 +1024,12 @@ public final class ProfileFeedMerger {
             return id.isEmpty() ? null : kind + ':' + id;
         }
 
+        /** Whether the filter of the profile, else the one for posts or comments, shows it. */
+        boolean allowed(String feed) {
+            return "t1".equals(kind) ? UndeleteSettings.allowsProfileComment(reason(), feed)
+                    : UndeleteSettings.allows(reason(), feed);
+        }
+
         String fullName() {
             String id = data.optString("id");
             return id.isEmpty() ? null : kind + '_' + id;
@@ -1079,20 +1043,13 @@ public final class ProfileFeedMerger {
     }
 
     @SuppressWarnings("ClassCanBeRecord")
-    private static final class NativePage {
+    static final class NativePage {
         final List<Thing> things;
         final Map<String, String> cursors;
 
         NativePage(List<Thing> things, Map<String, String> cursors) {
             this.things = things;
             this.cursors = cursors;
-        }
-
-        boolean mayContinue() {
-            for (String cursor : cursors.values()) {
-                if (cursor != null) return true;
-            }
-            return false;
         }
 
         /** The cursor for a listing that follows one tab, used where only one is being served. */

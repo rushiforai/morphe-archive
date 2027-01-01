@@ -40,6 +40,15 @@ final class RamblerAppRuleDialogs {
         void accept(RamblerCustomInstructionRules.Rule rule);
     }
 
+    interface LocaleRuleConsumer {
+        void accept(RamblerCustomInstructionRules.LocaleRule rule);
+    }
+
+    private static final String[] COMMON_LOCALE_TAGS = {
+            "en", "en-us", "en-gb", "es", "fr", "de", "it", "pt", "pt-br",
+            "nl", "pl", "ru", "tr", "ar", "hi", "ja", "ko", "zh-cn", "zh-tw"
+    };
+
     private RamblerAppRuleDialogs() {
     }
 
@@ -337,6 +346,83 @@ final class RamblerAppRuleDialogs {
         container.addView(instrInput, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        List<RamblerUiKit.TemplateChip> ruleTemplates = new ArrayList<RamblerUiKit.TemplateChip>();
+        ruleTemplates.add(new RamblerUiKit.TemplateChip(
+                "Casual chat",
+                "Use relaxed, natural conversational phrasing. Keep replies concise and skip trailing periods on short messages."));
+        ruleTemplates.add(new RamblerUiKit.TemplateChip(
+                "Work email",
+                "Write in polished, polite professional prose with clear paragraph breaks and proper punctuation."));
+        ruleTemplates.add(new RamblerUiKit.TemplateChip(
+                "Bullet notes",
+                "Format ideas as concise, scannable bullet points with clear action items."));
+        ruleTemplates.add(new RamblerUiKit.TemplateChip(
+                "Technical",
+                "Preserve exact technical terms, camelCase identifiers, CLI flags, and file paths without altering spelling."));
+        ruleTemplates.add(new RamblerUiKit.TemplateChip(
+                "Clean & concise",
+                "Remove filler words, fix grammar, and keep phrasing clear and concise without changing my meaning."));
+        final String[] lastAutoFilledName = {null};
+        final boolean[] syncingFromTemplate = {false};
+        RamblerUiKit.TemplateChipStrip templateStrip = RamblerUiKit.addStarterTemplateStrip(
+                activity,
+                container,
+                "Starter templates",
+                ruleTemplates,
+                chip -> {
+                    syncingFromTemplate[0] = true;
+                    try {
+                        instrInput.setText(chip.value);
+                        instrInput.setSelection(chip.value.length());
+                        String currentName = nameInput.getText() == null
+                                ? ""
+                                : nameInput.getText().toString().trim();
+                        if (shouldAutoFillRuleName(currentName, lastAutoFilledName[0], ruleTemplates)) {
+                            nameInput.setText(chip.label);
+                            nameInput.setSelection(chip.label.length());
+                            lastAutoFilledName[0] = chip.label;
+                        }
+                    } finally {
+                        syncingFromTemplate[0] = false;
+                    }
+                });
+        syncMatchingTemplateSelection(templateStrip, ruleTemplates, instrInput.getText());
+        nameInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!syncingFromTemplate[0]) {
+                    String edited = s == null ? "" : s.toString().trim();
+                    if (lastAutoFilledName[0] != null && !lastAutoFilledName[0].equalsIgnoreCase(edited)) {
+                        lastAutoFilledName[0] = null;
+                    }
+                }
+            }
+        });
+        instrInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!syncingFromTemplate[0]) {
+                    syncMatchingTemplateSelection(templateStrip, ruleTemplates, s);
+                }
+            }
+        });
+
         CheckBox combineBox = new CheckBox(activity);
         combineBox.setText("Combine with Default instruction (otherwise replaces Default)");
         combineBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -435,6 +521,244 @@ final class RamblerAppRuleDialogs {
         dialog.show();
     }
 
+    static void showLocaleRuleEditorDialog(
+            Activity activity,
+            RamblerCustomInstructionRules.LocaleRule existing,
+            LocaleRuleConsumer onSave,
+            Runnable onDelete) {
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(activity);
+
+        ScrollView scroll = new ScrollView(activity);
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 6));
+        scroll.addView(container, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView tagLabel = makeFieldLabel(activity, "Language / locale tag (BCP-47)", pal);
+        container.addView(tagLabel);
+
+        EditText tagInput = new EditText(activity);
+        tagInput.setHint("e.g. en, en-gb, es, de, fr, pt-br, ja");
+        tagInput.setSingleLine(true);
+        tagInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        tagInput.setText(existing != null ? existing.localeTag : "");
+        container.addView(tagInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView pickLocaleRow = new TextView(activity);
+        pickLocaleRow.setPadding(dp(activity, 12), dp(activity, 9), dp(activity, 12), dp(activity, 9));
+        pickLocaleRow.setBackground(RamblerWaveformDialogs.tileBackground(activity, false));
+        pickLocaleRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        pickLocaleRow.setTypeface(Typeface.DEFAULT_BOLD);
+        pickLocaleRow.setTextColor(pal.accent);
+        pickLocaleRow.setText("Pick common language…");
+        pickLocaleRow.setClickable(true);
+        pickLocaleRow.setFocusable(true);
+        pickLocaleRow.setOnClickListener(v -> showCommonLocalePicker(activity, chosenTag -> {
+            tagInput.setText(chosenTag);
+            tagInput.setSelection(chosenTag.length());
+        }));
+        LinearLayout.LayoutParams pickParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pickParams.topMargin = dp(activity, 4);
+        container.addView(pickLocaleRow, pickParams);
+
+        TextView tagHelp = new TextView(activity);
+        tagHelp.setText(
+                "Use a 2-letter language (e.g. es, de) to match all variants, or a region tag (e.g. en-gb, pt-br) to match only that variant. Stacks with Default and per-app rules.");
+        tagHelp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        tagHelp.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        helpParams.topMargin = dp(activity, 5);
+        container.addView(tagHelp, helpParams);
+
+        TextView instrLabel = makeFieldLabel(activity, "Instruction for this language", pal);
+        LinearLayout.LayoutParams instrLabelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        instrLabelParams.topMargin = dp(activity, 12);
+        container.addView(instrLabel, instrLabelParams);
+
+        EditText instrInput = new EditText(activity);
+        instrInput.setHint("e.g. Use British spelling and concise phrasing.");
+        instrInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        instrInput.setMinLines(3);
+        instrInput.setMaxLines(8);
+        instrInput.setText(existing != null ? existing.instruction : "");
+        container.addView(instrInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        List<RamblerUiKit.TemplateChip> localeTemplates = new ArrayList<RamblerUiKit.TemplateChip>();
+        localeTemplates.add(new RamblerUiKit.TemplateChip(
+                "British English",
+                "en-gb|Use British English spelling (colour, organise, realise) and natural UK phrasing."));
+        localeTemplates.add(new RamblerUiKit.TemplateChip(
+                "Spanish (casual)",
+                "es|Usa espa\u00f1ol natural e informal (tuteo), con ortograf\u00eda y acentos correctos."));
+        localeTemplates.add(new RamblerUiKit.TemplateChip(
+                "German (formal)",
+                "de|Nutze korrektes, klares Hochdeutsch mit h\u00f6flicher Sie-Anrede und sauberer Zeichensetzung."));
+        localeTemplates.add(new RamblerUiKit.TemplateChip(
+                "French (natural)",
+                "fr|Utilise un fran\u00e7ais naturel et soign\u00e9 avec les accents et la ponctuation corrects."));
+        localeTemplates.add(new RamblerUiKit.TemplateChip(
+                "Clean & concise",
+                "|Remove filler words and keep phrasing clear, natural, and concise in this language."));
+        final String[] preTemplateTag = {
+                tagInput.getText() == null ? "" : tagInput.getText().toString().trim()
+        };
+        final String[] lastAutoFilledTag = {null};
+        final boolean[] syncingLocaleTemplate = {false};
+        RamblerUiKit.TemplateChipStrip localeTemplateStrip = RamblerUiKit.addStarterTemplateStrip(
+                activity,
+                container,
+                "Starter templates",
+                localeTemplates,
+                chip -> {
+                    int sep = chip.value.indexOf('|');
+                    String presetTag = sep >= 0 ? chip.value.substring(0, sep) : "";
+                    String presetText = sep >= 0 ? chip.value.substring(sep + 1) : chip.value;
+                    syncingLocaleTemplate[0] = true;
+                    try {
+                        String currentTag = tagInput.getText() == null
+                                ? ""
+                                : tagInput.getText().toString().trim();
+                        if (!presetTag.isEmpty()) {
+                            if (lastAutoFilledTag[0] == null) {
+                                preTemplateTag[0] = currentTag;
+                            }
+                            tagInput.setText(presetTag);
+                            tagInput.setSelection(presetTag.length());
+                            lastAutoFilledTag[0] = presetTag;
+                        } else if (lastAutoFilledTag[0] != null
+                                && currentTag.equalsIgnoreCase(lastAutoFilledTag[0])) {
+                            String restored = preTemplateTag[0] == null ? "" : preTemplateTag[0];
+                            tagInput.setText(restored);
+                            tagInput.setSelection(restored.length());
+                            lastAutoFilledTag[0] = null;
+                        }
+                        instrInput.setText(presetText);
+                        instrInput.setSelection(presetText.length());
+                    } finally {
+                        syncingLocaleTemplate[0] = false;
+                    }
+                });
+        syncMatchingLocaleTemplateSelection(
+                localeTemplateStrip, localeTemplates, tagInput.getText(), instrInput.getText());
+        TextWatcher localeSyncWatcher = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!syncingLocaleTemplate[0]) {
+                    if (s == tagInput.getText()) {
+                        String editedTag = s == null ? "" : s.toString().trim();
+                        if (lastAutoFilledTag[0] == null
+                                || !editedTag.equalsIgnoreCase(lastAutoFilledTag[0])) {
+                            preTemplateTag[0] = editedTag;
+                            lastAutoFilledTag[0] = null;
+                        }
+                    }
+                    syncMatchingLocaleTemplateSelection(
+                            localeTemplateStrip, localeTemplates, tagInput.getText(), instrInput.getText());
+                }
+            }
+        };
+        tagInput.addTextChangedListener(localeSyncWatcher);
+        instrInput.addTextChangedListener(localeSyncWatcher);
+
+        CheckBox enabledBox = new CheckBox(activity);
+        enabledBox.setText("Enable this language rule");
+        enabledBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        enabledBox.setTextColor(pal.secondary);
+        enabledBox.setChecked(existing == null || existing.enabled);
+        LinearLayout.LayoutParams enabledParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        enabledParams.topMargin = dp(activity, 8);
+        container.addView(enabledBox, enabledParams);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
+                .setTitle(existing == null ? "New language rule" : "Edit language rule")
+                .setView(scroll)
+                .setPositiveButton("Save", null)
+                .setNegativeButton("Cancel", null);
+        if (existing != null && onDelete != null) {
+            builder.setNeutralButton("Delete", (ignored, which) -> onDelete.run());
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(ignored -> {
+            View saveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (saveBtn != null) {
+                saveBtn.setOnClickListener(v -> {
+                    String rawTag = tagInput.getText() == null ? "" : tagInput.getText().toString();
+                    String tag = RamblerCustomInstructionRules.normalizeLocaleTag(rawTag);
+                    String rawInstr = instrInput.getText() == null
+                            ? ""
+                            : instrInput.getText().toString();
+                    String instr = RamblerCustomInstructionRules.sanitizeLocaleInstruction(rawInstr);
+                    if (tag.isEmpty()) {
+                        Toast.makeText(
+                                activity,
+                                "Enter a valid language tag (e.g. en, en-gb, es, de).",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (instr.isEmpty()) {
+                        Toast.makeText(
+                                activity,
+                                "Enter an instruction for this language.",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    onSave.accept(new RamblerCustomInstructionRules.LocaleRule(
+                            tag, instr, enabledBox.isChecked()));
+                    dialog.dismiss();
+                });
+            }
+        });
+        dialog.show();
+    }
+
+    private static void showCommonLocalePicker(
+            Activity activity, RamblerWaveformDialogs.SelectionConsumer onSelect) {
+        LinkedHashSet<String> tags = new LinkedHashSet<String>();
+        String deviceTag = RamblerCustomInstructionRules.normalizeLocaleTag(
+                Locale.getDefault().toLanguageTag());
+        if (!deviceTag.isEmpty()) {
+            tags.add(deviceTag);
+            int dash = deviceTag.indexOf('-');
+            if (dash > 0) {
+                tags.add(deviceTag.substring(0, dash));
+            }
+        }
+        Collections.addAll(tags, COMMON_LOCALE_TAGS);
+        final List<String> tagList = new ArrayList<String>(tags);
+        String[] labels = new String[tagList.size()];
+        for (int i = 0; i < tagList.size(); i++) {
+            String tag = tagList.get(i);
+            String label = RamblerCustomInstructionRules.formatLocaleDisplayLabel(tag);
+            labels[i] = label.equalsIgnoreCase(tag) ? tag : (label + " (" + tag + ")");
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle("Choose language")
+                .setItems(labels, (ignored, which) -> {
+                    if (which >= 0 && which < tagList.size()) {
+                        onSelect.accept(tagList.get(which));
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private static View makeTriStateRow(
             Activity activity,
             String label,
@@ -504,6 +828,58 @@ final class RamblerAppRuleDialogs {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private static boolean shouldAutoFillRuleName(
+            String currentName,
+            String lastAutoFilledName,
+            List<RamblerUiKit.TemplateChip> templates) {
+        if (currentName == null || currentName.isEmpty()) {
+            return true;
+        }
+        if (lastAutoFilledName != null && currentName.equalsIgnoreCase(lastAutoFilledName)) {
+            return true;
+        }
+        for (RamblerUiKit.TemplateChip template : templates) {
+            if (currentName.equalsIgnoreCase(template.label)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void syncMatchingTemplateSelection(
+            RamblerUiKit.TemplateChipStrip strip,
+            List<RamblerUiKit.TemplateChip> templates,
+            CharSequence currentText) {
+        String text = currentText == null ? "" : currentText.toString().trim();
+        for (RamblerUiKit.TemplateChip template : templates) {
+            if (text.equals(template.value)) {
+                strip.setSelectedLabel(template.label);
+                return;
+            }
+        }
+        strip.clearSelection();
+    }
+
+    private static void syncMatchingLocaleTemplateSelection(
+            RamblerUiKit.TemplateChipStrip strip,
+            List<RamblerUiKit.TemplateChip> templates,
+            CharSequence currentTagSeq,
+            CharSequence currentInstrSeq) {
+        String tag = currentTagSeq == null ? "" : currentTagSeq.toString().trim();
+        String instr = currentInstrSeq == null ? "" : currentInstrSeq.toString().trim();
+        for (RamblerUiKit.TemplateChip template : templates) {
+            int sep = template.value.indexOf('|');
+            String presetTag = sep >= 0 ? template.value.substring(0, sep) : "";
+            String presetText = sep >= 0 ? template.value.substring(sep + 1) : template.value;
+            if (instr.equals(presetText)
+                    && (presetTag.isEmpty() || tag.equalsIgnoreCase(presetTag))) {
+                strip.setSelectedLabel(template.label);
+                return;
+            }
+        }
+        strip.clearSelection();
     }
 
     private static TextView makeFieldLabel(

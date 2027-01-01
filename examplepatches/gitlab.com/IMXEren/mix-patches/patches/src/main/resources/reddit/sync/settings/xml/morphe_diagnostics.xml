@@ -2,13 +2,17 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <com.laurencedawson.reddit_sync.ui.preferences.HeaderPreference />
     <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="General" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_diagnostics_enabled" android:title="Enable diagnostics" android:summary="Saves a report when Sync crashes. Reports stay on your phone until you share them" android:defaultValue="true" />
+    </PreferenceCategory>
+    <PreferenceCategory>
         <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Reports" />
-        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_diagnostics_capture" android:persistent="false" android:title="Save report now" android:summary="For a problem that isn't a crash: save right after it happens" />
-        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_diagnostics_share" android:persistent="false" android:title="Share last report" android:summary="No report saved" />
-        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_diagnostics_clear" android:persistent="false" android:title="Clear report" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_diagnostics_capture" android:dependency="morphe_diagnostics_enabled" android:persistent="false" android:title="Save report now" android:summary="For a problem that isn't a crash: save right after it happens" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_diagnostics_share" android:persistent="false" android:title="Share report file" android:summary="No reports saved" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_diagnostics_clear" android:persistent="false" android:title="Clear reports" />
     </PreferenceCategory>
     <PreferenceCategory>
         <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Tracing" />
-        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_diagnostics_trace" android:title="Detailed tracing" android:summary="Records what the patches are doing in more detail, for reports and the system log. Turn on only while reproducing a problem. No addresses, text or account names" android:defaultValue="false" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_diagnostics_trace" android:dependency="morphe_diagnostics_enabled" android:title="Detailed tracing" android:summary="Records what the patches are doing in more detail and where Sync hangs, for reports and the system log. Turn on only while reproducing a problem. No addresses, text or account names" android:defaultValue="false" />
     </PreferenceCategory>
 </PreferenceScreen>

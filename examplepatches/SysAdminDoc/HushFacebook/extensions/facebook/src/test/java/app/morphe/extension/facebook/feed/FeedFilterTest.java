@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.feed;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -28,6 +29,7 @@ import java.util.Collections;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.diagnostics.DiagnosticRedactor;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
@@ -501,6 +503,40 @@ public class FeedFilterTest {
     }
 
     /**
+     * The report names each of Facebook's own cards by its campaign id, hidden or kept, so a card
+     * that turns out to be a notice about the account can be found and let through. An id that isn't
+     * a plain number is never written down, and an ordinary post counts nothing.
+     */
+    @Test
+    public void facebooksOwnCardsAreCountedByTheirCampaign() {
+        FeedFilterCounters.clear();
+        try {
+            FeedFilter.hideEdge(Category.ENGAGEMENT_QP, engagementCard("CustomizedStory", "977392048680404"), false, true);
+            FeedFilter.hideEdge(Category.ENGAGEMENT_QP, engagementCard("CustomizedStory", "Sam's profile"), false, true);
+            FeedFilter.hideEdge(Category.ORGANIC, engagementCard("Story", "123"), false, true);
+            Settings.HIDE_SUGGESTED_POSTS.save(false);
+            FeedFilter.hideEdge(Category.ENGAGEMENT_QP, engagementCard("CustomizedStory", "977392048680404"), false, true);
+
+            String cards = null;
+            for (String line : FeedFilterCounters.report()) {
+                if (line.startsWith(FeedFilter.PROMOTIONS_ROUTE)) cards = line;
+            }
+            assertNotNull(String.join("\n", FeedFilterCounters.report()), cards);
+            assertTrue(cards, cards.contains("Kinds: 9773920-48680404 2, " + FeedFilter.NO_PROMOTION_ID + " 1"));
+            assertTrue(cards, cards.contains("3 items, 2 removed"));
+            assertEquals("the export dropped the id", cards, DiagnosticRedactor.redact(cards));
+            assertFalse(cards, cards.contains("Sam"));
+            assertFalse("a friend's post was counted as a card", cards.contains("1-23"));
+            String longest = FeedFilter.campaign("12345678901234567890");
+            assertEquals("1234567890-1234567890", longest);
+            assertEquals("the export dropped the longest id", longest, DiagnosticRedactor.redact(longest));
+            assertEquals(FeedFilter.NO_PROMOTION_ID, FeedFilter.campaign("123456789012345678901"));
+        } finally {
+            FeedFilterCounters.clear();
+        }
+    }
+
+    /**
      * Facebook folds People you may know into the engagement cards too. With the promos switch off
      * it goes only with its own switch: the groups switch alone keeps it.
      */
@@ -526,6 +562,40 @@ public class FeedFilterTest {
     }
 
     /** An ENGAGEMENT_QP card of [type] whose tracking names [promotion], the way the feed logs one. */
+    /**
+     * Every one of Facebook's own cards counts once, under what happened to it in the end: one an
+     * ad's rule hid, one that came as an ordinary edge and stayed, and one a later rule took.
+     */
+    @Test
+    public void facebooksOwnCardsCountWhateverRuleHidThem() {
+        FeedFilterCounters.clear();
+        try {
+            Settings.HIDE_SPONSORED_POSTS.save(true);
+            assertTrue(FeedFilter.hideEdge(Category.SPONSORED, engagementCard("QuickPromotionNativeTemplateFeedUnit", "111111111"),
+                    true, true));
+            Settings.HIDE_SUGGESTED_POSTS.save(false);
+            Settings.HIDE_SUGGESTED_GROUPS.save(false);
+            Settings.HIDE_SUGGESTED_FOR_YOU.save(false);
+            assertFalse(FeedFilter.hideEdge(Category.ORGANIC, engagementCard("QuickPromotionNativeTemplateFeedUnit", "222222222"),
+                    true, true));
+            Settings.HIDE_PEOPLE_YOU_MAY_KNOW.save(true);
+            assertTrue(FeedFilter.hideEdge(Category.ENGAGEMENT_QP, engagementCard(FeedFilter.PEOPLE_YOU_MAY_KNOW_TYPE, "333333333"),
+                    true, true));
+
+            String cards = null;
+            for (String line : FeedFilterCounters.report()) {
+                if (line.startsWith(FeedFilter.PROMOTIONS_ROUTE)) cards = line;
+            }
+            assertNotNull(String.join("\n", FeedFilterCounters.report()), cards);
+            assertTrue(cards, cards.contains("3 items, 2 removed"));
+            for (String each : new String[] {"111111111", "222222222", "333333333"}) {
+                assertTrue(cards, cards.contains(FeedFilter.campaign(each) + " 1"));
+            }
+        } finally {
+            FeedFilterCounters.clear();
+        }
+    }
+
     private static BaseModelWithTree engagementCard(String type, String promotion) {
         return new BaseModelWithTree(type) { }.with("tracking", "{\"qid\":\"-6066084948626958425\",\"sty\":1351,"
                 + "\"quick_promotion_id\":\"" + promotion + "\",\"qp_log\":{\"" + promotion + "\":{\"nux_id\":\"2798\"}}}");

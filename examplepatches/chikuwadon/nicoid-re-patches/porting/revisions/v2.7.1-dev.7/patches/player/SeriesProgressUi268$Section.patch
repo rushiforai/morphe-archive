@@ -1,0 +1,11 @@
+--- a/e/e/a/SeriesProgressUi268$Section.smali
++++ b/e/e/a/SeriesProgressUi268$Section.smali
+@@ -234,6 +234,8 @@
+ 
+     iput-object v1, p0, Le/e/a/SeriesProgressUi268$Section;->list:Landroid/widget/Button;
+ 
++    invoke-static {p1, v1}, Le/e/a/ShortsPlayer276;->seriesAction(Landroid/view/View;Landroid/widget/Button;)V
++
+     invoke-static {v0, v4}, Le/e/a/SeriesProgressUi268;->action(Landroid/content/Context;I)Ljava/lang/String;
+ 
+     move-result-object v3

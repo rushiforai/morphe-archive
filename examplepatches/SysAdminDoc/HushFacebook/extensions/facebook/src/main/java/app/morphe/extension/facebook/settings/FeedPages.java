@@ -10,6 +10,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakDailyRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakLengthRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakNightRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakPostsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakReelsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.category;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.commentOrderRow;
@@ -36,10 +37,12 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 import android.text.TextUtils;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -72,6 +75,9 @@ import app.morphe.extension.shared.settings.StringSetting;
  */
 @SuppressWarnings("deprecation")
 final class FeedPages {
+    /** The key of the line that says until when a break is locked. */
+    static final String LOCKED_LINE = "note_breaks_locked";
+
     private FeedPages() {
     }
 
@@ -106,7 +112,19 @@ final class FeedPages {
                         + "Chats, your profile and the Menu still work, and time away as long as a break counts as one."));
         Preference breakAfter = breakAfterRow(context);
         Preference breakLength = breakLengthRow(context);
-        boolean breaksOn = Settings.TAKE_BREAKS.savedValue();
+        // A locked break greys the rows that start and shape a break until it ends (Lock breaks), and says when.
+        String lockedUntil = BreakTimer.lockedUntil(context);
+        if (lockedUntil != null) {
+            Row locked = new Row(context);
+            locked.setKey(LOCKED_LINE);
+            locked.setTitle(L10n.f("Your break is locked until %1$s.", lockedUntil));
+            locked.setSummary(L10n.t("Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and "
+                    + "Import settings."));
+            locked.setSelectable(false);
+            opening.addPreference(locked);
+            breaks.setEnabled(false);
+        }
+        boolean breaksOn = Settings.TAKE_BREAKS.savedValue() && lockedUntil == null;
         breakAfter.setEnabled(breaksOn);
         breakLength.setEnabled(breaksOn);
         breaks.setOnPreferenceChangeListener((preference, value) -> {
@@ -123,6 +141,17 @@ final class FeedPages {
                 L10n.t("Adds a 5 more minutes button to the break screen. It works once per break, and the break "
                         + "then comes back at full length."))
                 .needs(Settings.TAKE_BREAKS));
+        Preference lock = toggle(context, Settings.BREAK_LOCK,
+                L10n.t("Once a break from your time, your reels or your posts starts, it can't be cut short. "
+                        + "The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait "
+                        + "until it ends. Daily total and Night hours aren't locked."))
+                .needs(Settings.TAKE_BREAKS);
+        lock.setOnPreferenceChangeListener((preference, value) -> {
+            // The screen under the settings stays resumed, so a break under way locks at once.
+            BreakTimer.switched();
+            return true;
+        });
+        opening.addPreference(lock);
         Preference fade = toggle(context, Settings.BREAK_FADE,
                 L10n.t("Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time "
                         + "and scrolling slows, so the break doesn't come all at once. The break still comes on time."))
@@ -140,6 +169,16 @@ final class FeedPages {
                         + "until midnight. The day's count stays on this phone, even when Facebook or the phone restarts."))
                 .needs(Settings.TAKE_BREAKS));
         opening.addPreference(breakDailyRow(context));
+        Preference today = toggle(context, Settings.BREAK_TODAY_READOUT,
+                L10n.t("A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. "
+                        + "It's the count Daily total uses, and it starts over at midnight."))
+                .needs(Settings.TAKE_BREAKS);
+        today.setOnPreferenceChangeListener((preference, value) -> {
+            // The screen under the settings stays resumed, so the line comes and goes at once.
+            BreakTimer.switched();
+            return true;
+        });
+        opening.addPreference(today);
         opening.addPreference(toggle(context, Settings.BREAK_NIGHT,
                 L10n.t("Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock."))
                 .needs(Settings.TAKE_BREAKS));
@@ -157,6 +196,14 @@ final class FeedPages {
                     L10n.t("Each break the reels start lasts one more break length than the last, up to an hour. "
                             + "Closing Facebook all the way starts it over."))
                     .needs(Settings.TAKE_BREAKS, Settings.BREAK_AFTER_REELS));
+        }
+        if (build.contains(PatchFamily.SEEN_POSTS)) {
+            // Posts are counted from that family's viewport hook, whatever Hide seen posts says.
+            opening.addPreference(toggle(context, Settings.BREAK_AFTER_POSTS,
+                    L10n.t("A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, "
+                            + "if that comes first. Each post counts once, and reels and stories don't count."))
+                    .needs(Settings.TAKE_BREAKS));
+            opening.addPreference(breakPostsRow(context));
         }
         if (build.contains(PatchFamily.MARKETPLACE_ONLY)) {
             // Facebook builds the tab bar once, and the hook is asked then and not again.
@@ -209,6 +256,27 @@ final class FeedPages {
             opening.addPreference(following);
             opening.addPreference(homeFeed);
         }
+    }
+
+    /**
+     * Each time [page] comes up, and again when the locked break it shows should be over: the line
+     * saying until when goes then, and the rows it greyed work again.
+     */
+    static void unlockWhenOver(HushfacebookPreferenceFragment page) {
+        Preference line = page.isAdded() ? page.findPreference(LOCKED_LINE) : null;
+        if (line == null) return;
+        long left = BreakTimer.lockedForMs(line.getContext());
+        if (left > 0) {
+            WeakReference<HushfacebookPreferenceFragment> open = new WeakReference<>(page);
+            Utils.runOnMainThreadDelayed(() -> {
+                HushfacebookPreferenceFragment shown = open.get();
+                if (shown != null) unlockWhenOver(shown);
+            }, left);
+            return;
+        }
+        PreferenceGroup group = line.getParent();
+        if (group != null) group.removePreference(line);
+        page.refreshSwitches();
     }
 
     /** News feed: the ads, suggestions, prompts and words the feed can leave out. */
@@ -469,6 +537,9 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.POST_BUTTON_ICONS,
                         L10n.t("When the buttons under a post have no room for their icons and words together, they keep "
                                 + "their icons instead of their words. A change shows on the posts drawn after it.")));
+                feed.addPreference(toggle(context, Settings.POST_BUTTON_ICONS_ONLY,
+                        L10n.t("The buttons under a post show icons without words, even when both would fit. Counts stay. "
+                                + "A change shows on the posts drawn after it.")));
             }
             if (build.contains(PatchFamily.ASK_BEFORE_LIKE)) {
                 // Read on each tap, so a change shows on the next one.
@@ -638,7 +709,7 @@ final class FeedPages {
             if (build.contains(PatchFamily.DELETE_OWN_POSTS)) {
                 feed.addPreference(toggle(context, Settings.DELETE_OWN_POSTS,
                         L10n.t("Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can "
-                                + "pick some and delete them. Nothing is deleted until you tap Delete under the list.")));
+                                + "pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.")));
                 feed.addPreference(HushfacebookPreferenceFragment.deletesADayRow(context));
                 feed.addPreference(DeleteOwnPostsScreen.row(page, context));
                 // Off by default. The first turn-on says what happens; off ends a run and forgets the list.
@@ -1108,8 +1179,8 @@ final class FeedPages {
             if (swiped != null) swiped.setEnabled(now && Settings.SEEN_POSTS_IN_REELS.savedValue());
             keep.setEnabled(now);
             visit.setEnabled(now);
-            // Off forgets the list. The file goes on a background thread.
-            if (!now) SeenPosts.clear();
+            // Off forgets every account's list. The files go on a background thread.
+            if (!now) SeenPosts.switchedOff();
             return true;
         });
         feed.addPreference(seen);
@@ -1595,7 +1666,7 @@ final class FeedPages {
             comments.addPreference(toggle(context, Settings.REACTOR_BLOCK_BUTTON,
                     L10n.t("In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.")));
             comments.addPreference(toggle(context, Settings.HOLD_REACTOR_PICTURE,
-                    L10n.t("In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.")));
+                    L10n.t("In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.")));
             comments.addPreference(toggle(context, Settings.TAP_REACTOR_PICTURE,
                     L10n.t("With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile."))
                     .needs(Settings.HOLD_REACTOR_PICTURE));

@@ -205,10 +205,10 @@ internal fun BytecodePatchContext.resolveLocalIds(): LocalIdsPlan {
     controlShape(initialize.controlCallable(false) && initialize.controlShape(emptyList(), "Z"), "profile initialization shape changed")
     val initial = initialize.controlBody()
     val self = initialize.localRegisterCount()
-    // 13.4.6's Play build copies this to a low register at entry and binds both IDs through the copy.
-    val receiver = initial.firstOrNull()?.takeIf {
-        it.opcode in listOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) && it.namedRegisters().getOrNull(1) == self
-    }?.namedRegisters()?.first() ?: self
+    // 13.4.6's Play build copies this to a low register at entry and binds both IDs through the copy. Lock picked
+    // chats' profile gate can go in front of that copy, so it's looked for up to the first read of the arguments.
+    val arguments = initial.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && it.controlField()?.origName == "arguments" }
+    val receiver = initial.receiverCopy(self, arguments)?.let { initial[it].namedRegisters().first() } ?: self
     fun idField(key: String): FieldReference {
         val at = initial.indices.filter { initial[it].controlString() == key }.controlSingle("$key argument")
         val callAt = at + if (key == "user_id") 2 else 1

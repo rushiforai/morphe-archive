@@ -22,6 +22,20 @@ public final class GboardRamblerAudioRuntime {
         return result;
     }
 
+    public static int read(AudioRecord recorder, short[] data, int offset, int size) {
+        int result = recorder.read(data, offset, size);
+        if (result > 0 && GboardRamblerSilenceRuntime.shouldObserveAudio()) {
+            byte[] bytes = new byte[result * 2];
+            for (int i = 0; i < result; i++) {
+                short sample = data[offset + i];
+                bytes[i * 2] = (byte) (sample & 0xFF);
+                bytes[i * 2 + 1] = (byte) ((sample >> 8) & 0xFF);
+            }
+            observe(recorder, bytes, 0, bytes.length);
+        }
+        return result;
+    }
+
     public static int read(AudioRecord recorder, ByteBuffer data, int size, int mode) {
         int result = recorder.read(data, size, mode);
         observe(recorder, data, result);

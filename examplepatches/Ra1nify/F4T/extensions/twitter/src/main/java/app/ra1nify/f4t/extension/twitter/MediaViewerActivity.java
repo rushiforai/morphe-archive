@@ -29,7 +29,7 @@ import java.util.Locale;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/** Full-screen media viewer: fit-centered zoomable images, drag-dismiss, paging, simple video. */
+/** Full-screen media viewer for images and video. */
 public final class MediaViewerActivity extends Activity {
 
     private ArrayList<String> urls = new ArrayList<>();
@@ -146,6 +146,12 @@ public final class MediaViewerActivity extends Activity {
                 });
             }
         });
+        videoOverlay.setPipListener(new VideoPlayerOverlay.PipListener() {
+            @Override
+            public void onPipRequested() {
+                enterPipIfSupported();
+            }
+        });
         videoOverlay.hide();
         root.addView(videoOverlay.getView(), new FrameLayout.LayoutParams(-1, -1));
 
@@ -189,7 +195,7 @@ public final class MediaViewerActivity extends Activity {
             int autoplayMode = prefs.getBoolean("dataSaver", false) ? 2 : (isGif
                     ? prefs.getInt("autoplayGifsMode", 1)
                     : prefs.getInt("autoplayVideosMode", 2));
-            // Always auto-play GIFs once explicitly opened fullscreen in MediaViewerActivity.
+            // Auto-play GIFs in fullscreen viewer.
             boolean autoPlay = isGif || autoplayMode == 0 || (autoplayMode == 1 && isOnWifi());
             boolean muted = isGif || prefs.getBoolean("startVideoMuted", false);
             videoOverlay.show();
@@ -213,11 +219,77 @@ public final class MediaViewerActivity extends Activity {
         }
     }
 
+    private boolean isInPipModeCompat() {
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            try {
+                return isInPictureInPictureMode();
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
+    private void enterPipIfSupported() {
+        if (android.os.Build.VERSION.SDK_INT < 26) return;
+        if (videoView == null || videoView.getVisibility() != View.VISIBLE) return;
+        if (videoOverlay == null) return;
+        try {
+            android.app.PictureInPictureParams.Builder builder =
+                    new android.app.PictureInPictureParams.Builder();
+            int vw = videoView.getWidth();
+            int vh = videoView.getHeight();
+            if (vw > 0 && vh > 0) {
+                float ratio = (float) vw / (float) vh;
+                if (ratio < 0.42f) ratio = 0.42f;
+                if (ratio > 2.38f) ratio = 2.38f;
+                builder.setAspectRatio(new android.util.Rational(
+                        Math.round(ratio * 100f), 100));
+            }
+            enterPictureInPictureMode(builder.build());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (android.os.Build.VERSION.SDK_INT >= 26
+                && videoView != null && videoView.getVisibility() == View.VISIBLE
+                && videoOverlay != null && videoOverlay.isPlaying()) {
+            enterPipIfSupported();
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(
+            boolean isInPictureInPictureMode,
+            android.content.res.Configuration newConfig) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        if (topBar != null) {
+            topBar.setVisibility(isInPictureInPictureMode ? View.GONE : View.VISIBLE);
+        }
+        if (bottomBar != null) {
+            bottomBar.setVisibility(isInPictureInPictureMode ? View.GONE : View.VISIBLE);
+        }
+        if (videoOverlay != null) {
+            videoOverlay.setPipMode(isInPictureInPictureMode);
+        }
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
+        if (isInPipModeCompat()) return;
         wasPlaying = videoView != null && videoView.getVisibility() == View.VISIBLE;
         if (videoOverlay != null) videoOverlay.pausePlayback();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (isInPipModeCompat() && videoOverlay != null) {
+            videoOverlay.pausePlayback();
+        }
     }
 
     @Override
@@ -533,9 +605,7 @@ public final class MediaViewerActivity extends Activity {
             finish();
             return;
         }
-        TweetModel stub = new TweetModel();
-        stub.tweetId = tweetId;
-        NavIntents.openTweet(this, stub);
+        finish();
     }
 
     private boolean movePage(int delta) {
@@ -665,7 +735,7 @@ public final class MediaViewerActivity extends Activity {
 
         ZoomableImageView(Context context) {
             super(context);
-            // Hardware layers ghost when matrix + view translation combine during drags.
+            // Disable hardware layer during drags.
             setLayerType(View.LAYER_TYPE_NONE, null);
             setScaleType(ScaleType.MATRIX);
             setClickable(true);
@@ -747,7 +817,7 @@ public final class MediaViewerActivity extends Activity {
         @Override
         public boolean onTouchEvent(MotionEvent event) {
             int action = event.getActionMasked();
-            // Cancel before detectors so a double-tap started by this DOWN is not cancelled by it.
+            // Reset detectors on touch down.
             if (action == MotionEvent.ACTION_DOWN) {
                 cancelZoomAnimator();
                 cancelSpringAnimator();

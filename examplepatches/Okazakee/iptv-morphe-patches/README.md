@@ -1,18 +1,18 @@
-# 👋🧩 IPTV Morphe Patches
+# IPTV Morphe Patches
 
 Custom Morphe patches for **IPTV Pro Stream Player** (`com.iptvprostreamplayer.v1`).
 
-Unlocks the Pro subscription locally by bypassing the Firebase `subscription_needed` flag and forcing the RevenueCat `pro` entitlement to active. Works fully offline — no server validation. Play Store install check bypass is provided via direct APK (`patched-signed.apk`).
+The patches unlock the Pro subscription locally by bypassing the Firebase `subscription_needed` flag and forcing the RevenueCat `pro` entitlement to active. They work fully offline, with no server validation. A Play Store install-check bypass is also provided as a direct APK (`patched-signed.apk`).
 
-**Which app versions are supported:** see [COMPATIBILITY.md](COMPATIBILITY.md) for the supported builds, their verification status and the full release history. Morphe Manager only offers the versions declared in the bundle and refuses anything else.
+For supported app versions, their verification status, and the full release history, see [COMPATIBILITY.md](COMPATIBILITY.md). Morphe Manager only offers the versions declared in the bundle and refuses anything else.
 
-### How to use these patches
+## Usage
 
-Click here to add these patches to Morphe: https://morphe.software/add-source?github=Okazakee/iptv-morphe-patches
+[Add these patches to Morphe](https://morphe.software/add-source?github=Okazakee/iptv-morphe-patches).
 
-In Morphe Manager, add source `Okazakee/iptv-morphe-patches`, select **Unlock Pro (IPTV)** and patch your APK. For Play Store sideload bypass, use the direct `patched-signed.apk` (25M, verified on Pixel_9_Pro Play Store).
+In Morphe Manager, add the source `Okazakee/iptv-morphe-patches`, select **Unlock Pro (IPTV)**, and patch your APK. For the Play Store sideload bypass, use the direct `patched-signed.apk` (25M, verified on Pixel_9_Pro Play Store).
 
-## 🩹 Patches list
+## Patches
 
 <!-- PATCHES_START EXPANDED -->
 > **[v1.4.0](https://github.com/Okazakee/iptv-morphe-patches/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
@@ -50,18 +50,14 @@ In Morphe Manager, add source `Okazakee/iptv-morphe-patches`, select **Unlock Pr
 
 <!-- PATCHES_END -->
 
-### 🛠️ Building locally
+## Building locally
 
-- Run `./gradlew buildAndroid`
-- The built patches .mpp file is found in `patches/build/libs/patches-*.mpp`
-- Patch the mpp file using [Morphe-Desktop](https://github.com/MorpheApp/morphe-desktop)
-  like any other patch bundle.
+- Run `./gradlew buildAndroid`.
+- The built patches `.mpp` file is in `patches/build/libs/patches-*.mpp`.
+- Patch the `.mpp` file using [Morphe-Desktop](https://github.com/MorpheApp/morphe-desktop) like any other patch bundle.
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
 
-## 📜 License
+## License
 
-IPTV Morphe Patches are licensed under the [GNU General Public License v3.0](LICENSE)
-
-feat: test
-
+IPTV Morphe Patches are licensed under the [GNU General Public License v3.0](LICENSE).

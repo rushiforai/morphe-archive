@@ -824,11 +824,14 @@ public class LiquidGlassContinueWatchingMenuHelper {
 
     private static Object getCardPanel(Object cardModel) {
         if (cardModel == null) return null;
-        Object panel = invokeNoArg(cardModel, "f");
-        if (panel == null) {
-            panel = invokeNoArg(cardModel, "g");
+        // Crunchyroll 3.132.2: Lzr/f;->g() returns Panel, while f() returns boolean!
+        for (String name : new String[] { "g", "f" }) {
+            Object candidate = invokeNoArg(cardModel, name);
+            if (candidate != null && !(candidate instanceof Boolean)) {
+                return candidate;
+            }
         }
-        return panel;
+        return null;
     }
 
     private static void handleMarkAsWatched(Context ctx, View anchor, List<?> items, MenuBinding binding) {
@@ -845,40 +848,60 @@ public class LiquidGlassContinueWatchingMenuHelper {
                     Object panel = getCardPanel(binding.cardModel);
                     if (uvI != null && panel != null) {
                         String panelId = (String) invokeNoArg(panel, "getId");
+                        // 1. Crunchyroll 3.132.2: dn0.p0, uq0.a, dj0.a, jw.a, jw.h.u(jw.a)
                         try {
-                            Class<?> hl0 = Class.forName("an0.q0");
-                            String epId = (String) hl0.getMethod("a", panel.getClass()).invoke(null, panel);
-                            Class<?> ro0aClass = Class.forName("rq0.a");
-                            Constructor<?> ro0Ctor = ro0aClass.getConstructor(String.class, String.class);
-                            Object ro0Obj = ro0Ctor.newInstance(panelId, epId);
-                            List<?> batch = Collections.singletonList(ro0Obj);
+                            Class<?> epHelper = Class.forName("dn0.p0");
+                            String epId = (String) epHelper.getMethod("a", panel.getClass()).invoke(null, panel);
+                            Class<?> itemCls = Class.forName("uq0.a");
+                            Constructor<?> itemCtor = itemCls.getConstructor(String.class, String.class);
+                            Object itemObj = itemCtor.newInstance(panelId, epId);
+                            List<?> batch = Collections.singletonList(itemObj);
 
-                            Class<?> th0 = Class.forName("aj0.a");
-                            Object tracking = th0.getMethod("a", panel.getClass()).invoke(null, panel);
+                            Class<?> trackHelper = Class.forName("dj0.a");
+                            Object tracking = trackHelper.getMethod("a", panel.getClass()).invoke(null, panel);
 
-                            Class<?> uvaClass = Class.forName("iw.a");
-                            Constructor<?> uvaCtor = uvaClass.getConstructors()[0];
-                            Object uvA = uvaCtor.newInstance(batch, tracking);
-                            Method c2 = uvI.getClass().getMethod("c2", uvaClass);
-                            c2.invoke(uvI, uvA);
+                            Class<?> reqCls = Class.forName("jw.a");
+                            Constructor<?> reqCtor = reqCls.getConstructors()[0];
+                            Object req = reqCtor.newInstance(batch, tracking);
+                            Method uMethod = uvI.getClass().getMethod("u", reqCls);
+                            uMethod.invoke(uvI, req);
                             invoked = true;
-                        } catch (Throwable ignored) {
-                            Class<?> hl0 = Class.forName("hl0.m0");
-                            String epId = (String) hl0.getMethod("a", panel.getClass()).invoke(null, panel);
-                            Class<?> ro0aClass = Class.forName("ro0.a");
-                            Constructor<?> ro0Ctor = ro0aClass.getConstructor(String.class, String.class);
-                            Object ro0Obj = ro0Ctor.newInstance(panelId, epId);
-                            List<?> batch = Collections.singletonList(ro0Obj);
+                        } catch (Throwable ignored0) {
+                            try {
+                                Class<?> hl0 = Class.forName("an0.q0");
+                                String epId = (String) hl0.getMethod("a", panel.getClass()).invoke(null, panel);
+                                Class<?> ro0aClass = Class.forName("rq0.a");
+                                Constructor<?> ro0Ctor = ro0aClass.getConstructor(String.class, String.class);
+                                Object ro0Obj = ro0Ctor.newInstance(panelId, epId);
+                                List<?> batch = Collections.singletonList(ro0Obj);
 
-                            Class<?> th0 = Class.forName("th0.a");
-                            Object tracking = th0.getMethod("a", panel.getClass()).invoke(null, panel);
+                                Class<?> th0 = Class.forName("aj0.a");
+                                Object tracking = th0.getMethod("a", panel.getClass()).invoke(null, panel);
 
-                            Class<?> uvaClass = Class.forName("uv.a");
-                            Constructor<?> uvaCtor = uvaClass.getConstructors()[0];
-                            Object uvA = uvaCtor.newInstance(batch, tracking);
-                            Method k2 = uvI.getClass().getMethod("k2", uvaClass);
-                            k2.invoke(uvI, uvA);
-                            invoked = true;
+                                Class<?> uvaClass = Class.forName("iw.a");
+                                Constructor<?> uvaCtor = uvaClass.getConstructors()[0];
+                                Object uvA = uvaCtor.newInstance(batch, tracking);
+                                Method c2 = uvI.getClass().getMethod("c2", uvaClass);
+                                c2.invoke(uvI, uvA);
+                                invoked = true;
+                            } catch (Throwable ignored) {
+                                Class<?> hl0 = Class.forName("hl0.m0");
+                                String epId = (String) hl0.getMethod("a", panel.getClass()).invoke(null, panel);
+                                Class<?> ro0aClass = Class.forName("ro0.a");
+                                Constructor<?> ro0Ctor = ro0aClass.getConstructor(String.class, String.class);
+                                Object ro0Obj = ro0Ctor.newInstance(panelId, epId);
+                                List<?> batch = Collections.singletonList(ro0Obj);
+
+                                Class<?> th0 = Class.forName("th0.a");
+                                Object tracking = th0.getMethod("a", panel.getClass()).invoke(null, panel);
+
+                                Class<?> uvaClass = Class.forName("uv.a");
+                                Constructor<?> uvaCtor = uvaClass.getConstructors()[0];
+                                Object uvA = uvaCtor.newInstance(batch, tracking);
+                                Method k2 = uvI.getClass().getMethod("k2", uvaClass);
+                                k2.invoke(uvI, uvA);
+                                invoked = true;
+                            }
                         }
                     }
                 }
@@ -1179,7 +1202,17 @@ public class LiquidGlassContinueWatchingMenuHelper {
             if (!TextUtils.isEmpty(contentId) && keys.contains("p:" + contentId)) return true;
 
             String cls = bmF.getClass().getName();
-            if (cls.equals("lm.f$a") || cls.equals("bm.f$a")) {
+            if (cls.equals("mm.f$a")) {
+                // Crunchyroll 3.132.2 EpisodeContentItem: c = parentId, d = parentTitle
+                Object parentTitleObj = getFieldValue(bmF, "d");
+                if (parentTitleObj instanceof String && !TextUtils.isEmpty((String) parentTitleObj) && keys.contains("st:" + parentTitleObj)) return true;
+                Object parentIdObj = getFieldValue(bmF, "c");
+                if (parentIdObj instanceof String && !TextUtils.isEmpty((String) parentIdObj) && keys.contains("sn:" + parentIdObj)) return true;
+            } else if (cls.equals("mm.f$b")) {
+                // Crunchyroll 3.132.2 MovieContentItem: b = title, d = parentTitle
+                Object titleObj = getFieldValue(bmF, "b");
+                if (titleObj instanceof String && !TextUtils.isEmpty((String) titleObj) && keys.contains("st:" + titleObj)) return true;
+            } else if (cls.equals("lm.f$a") || cls.equals("bm.f$a")) {
                 String seriesTitle = (String) getFieldValue(bmF, "i");
                 if (!TextUtils.isEmpty(seriesTitle) && keys.contains("st:" + seriesTitle)) return true;
                 String seasonId = (String) getFieldValue(bmF, "k");
@@ -1191,11 +1224,16 @@ public class LiquidGlassContinueWatchingMenuHelper {
 
             Object panel = null;
             try {
-                panel = Class.forName("vm.c").getMethod("a", Class.forName("lm.c")).invoke(null, bmF);
-            } catch (Throwable ignored) {
+                // Crunchyroll 3.132.2: vm.b.a(mm.c) -> Panel
+                panel = Class.forName("vm.b").getMethod("a", Class.forName("mm.c")).invoke(null, bmF);
+            } catch (Throwable ignored0) {
                 try {
-                    panel = Class.forName("lm.b").getMethod("a", Class.forName("bm.c")).invoke(null, bmF);
-                } catch (Throwable ignored2) {}
+                    panel = Class.forName("vm.c").getMethod("a", Class.forName("lm.c")).invoke(null, bmF);
+                } catch (Throwable ignored) {
+                    try {
+                        panel = Class.forName("lm.b").getMethod("a", Class.forName("bm.c")).invoke(null, bmF);
+                    } catch (Throwable ignored2) {}
+                }
             }
             if (panel != null) {
                 String pid = (String) invokeNoArg(panel, "getId");
@@ -1225,12 +1263,14 @@ public class LiquidGlassContinueWatchingMenuHelper {
     private static Object cloneFmBWatched(Object fmB, Object bmF, long durSec) {
         try {
             long playhead = (durSec > 0L) ? durSec : 1L;
-            Class<?> fCls;
-            try {
-                fCls = Class.forName("lm.f");
-            } catch (Throwable ignored) {
-                fCls = Class.forName("bm.f");
+            Class<?> fCls = null;
+            for (String clsName : new String[] { "mm.f", "lm.f", "bm.f" }) {
+                try {
+                    fCls = Class.forName(clsName);
+                    break;
+                } catch (Throwable ignored) {}
             }
+            if (fCls == null) return null;
             Constructor<?> ctor = fmB.getClass().getConstructor(
                     fCls, long.class, boolean.class, boolean.class);
             return ctor.newInstance(bmF, playhead, Boolean.TRUE, Boolean.FALSE);

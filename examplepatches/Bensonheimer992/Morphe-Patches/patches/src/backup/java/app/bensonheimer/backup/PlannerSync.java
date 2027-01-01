@@ -99,23 +99,27 @@ public final class PlannerSync extends JobService {
         }, 3, TimeUnit.SECONDS);
     }
 
-    static WebDav client(String url, String user, String password) throws IOException {
+    static WebDav client(WebDavPath path, String user, String password) throws IOException {
+        return new WebDav(path.url, authorization(path.root, user, password));
+    }
+
+    static String authorization(String root, String user, String password) throws IOException {
         if (password.isEmpty()) {
             SyncSettings current = settings;
-            if (!current.sameAccount(url, user)) throw new IOException("Enter an app password.");
+            if (!current.canReuse(root, user)) throw new IOException("Enter an app password.");
             try {
                 password = current.password();
             } catch (GeneralSecurityException | RuntimeException e) {
                 throw new IOException("Enter the app password again.");
             }
         }
-        return new WebDav(url, "Basic " + SyncSettings.encode((user + ":" + password).getBytes(StandardCharsets.UTF_8)));
+        return "Basic " + SyncSettings.encode((user + ":" + password).getBytes(StandardCharsets.UTF_8));
     }
 
-    static void configure(String role, String url, String user, String password, int minutes, boolean edits,
+    static void configure(String role, WebDavPath path, String user, String password, int minutes, boolean edits,
                           String confirmedTag) {
         SyncSettings previous = settings;
-        boolean timingOnly = previous.timingOnly(role, url, user, password, minutes, edits);
+        boolean timingOnly = previous.timingOnly(role, path, user, password, minutes, edits);
         display("Saving…");
         queue.execute(() -> {
             if (previous != settings) {
@@ -128,7 +132,7 @@ public final class PlannerSync extends JobService {
                     changed.forget();
                 } else {
                     if (!OFF.equals(previous.role())) changed.load();
-                    changed.configure(role, url, user, password, minutes, edits,
+                    changed.configure(role, path, user, password, minutes, edits,
                             timingOnly ? previous.tag() : confirmedTag);
                 }
                 settings = changed;
@@ -163,7 +167,7 @@ public final class PlannerSync extends JobService {
         File directory = staging();
         try {
             if (!directory.mkdir()) throw new IOException("Cannot create sync folder.");
-            WebDav dav = client(current.url(), current.user(), "");
+            WebDav dav = client(current.path(), current.user(), "");
             SyncTransfer result = SyncTransfer.run((PlannerData.Host) app, dav, directory,
                     current.role(), current.tag(), current.revision());
             current.success(result.tag, result.revision);

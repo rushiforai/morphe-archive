@@ -52,6 +52,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
  * Composable Android View factories styled after Locket's dark bottom-sheet design system.
@@ -1093,7 +1094,7 @@ public final class LocketSheetComponents {
         } else {
             final LocketToggleView toggle = new LocketToggleView(theme.context, initialChecked);
             toggle.setOnToggleListener(isChecked -> {
-                listener.onChanged(isChecked);
+                notifyToggle(listener, isChecked);
                 if (mode != null && mode.needsRestart && onRestartRequired != null) {
                     onRestartRequired.run();
                 }
@@ -1104,6 +1105,16 @@ public final class LocketSheetComponents {
         }
         card.addView(row);
         return row;
+    }
+
+    /** A switch whose live refresh throws must not take the host app down with it. */
+    private void notifyToggle(ToggleListener listener, boolean checked) {
+        try {
+            listener.onChanged(checked);
+        } catch (RuntimeException error) {
+            LocketLogger.w("LocketSheetComponents", "Settings switch failed", error);
+            LocketUiKit.toast(theme.context, LocketStrings.t("locket.action_failed"));
+        }
     }
 
     private static String buildToggleRowDescription(String title, String modeLabel, String subtitle) {
@@ -1724,7 +1735,7 @@ public final class LocketSheetComponents {
         final LocketToggleView toggle = new LocketToggleView(theme.context, initialChecked, true);
         toggle.setOnToggleListener(isChecked -> {
             if (listener != null) {
-                listener.onChanged(isChecked);
+                notifyToggle(listener, isChecked);
             }
             if (onRestartRequired != null) {
                 onRestartRequired.run();

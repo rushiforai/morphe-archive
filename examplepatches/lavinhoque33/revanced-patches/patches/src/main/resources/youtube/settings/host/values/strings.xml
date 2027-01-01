@@ -496,6 +496,9 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_fullscreen_video_scale_custom_target_entry_ratio_16_10">16:10 area</string>
     <string name="morphe_fullscreen_video_scale_custom_target_entry_ratio_3_2">3:2 area</string>
     <string name="morphe_fullscreen_video_scale_custom_target_title">Custom video shape</string>
+    <string name="morphe_fullscreen_video_scale_preview"
+        >Video preview: %1$.2f:1 source, %2$.2f:1 in landscape and %3$.2f:1 in portrait</string>
+    <string name="morphe_fullscreen_video_scale_invalid">Enter a whole number from 0 to 100</string>
     <string name="morphe_fullscreen_video_scale_entry_custom">Custom (between Default and Stretch)</string>
     <string name="morphe_fullscreen_video_scale_entry_stretch">Stretch (fill screen)</string>
     <string name="morphe_fullscreen_video_scale_entry_zoom">Zoom (crop to fill)</string>
@@ -1324,6 +1327,21 @@ Tap here to open OpenRouter.ai"</string>
     <string name="morphe_transcript_empty">No transcript available for this video</string>
     <string name="morphe_transcript_error">Could not load transcript</string>
     <string name="morphe_transcript_language_title">Language</string>
+    <string name="morphe_transcript_playlist_busy">A playlist download is already running</string>
+    <string name="morphe_transcript_playlist_cancelled">Playlist download cancelled</string>
+    <string name="morphe_transcript_playlist_default">Default language of each video</string>
+    <string name="morphe_transcript_playlist_empty">No transcripts to save</string>
+    <string name="morphe_transcript_playlist_error">Could not download playlist transcripts</string>
+    <string name="morphe_transcript_playlist_incomplete"
+        >Incomplete export\nSaved: %1$s · Skipped: %2$s\nFailed: %3$s · Not attempted: %4$s</string>
+    <string name="morphe_transcript_playlist_language">Prefer %s, otherwise use the video default</string>
+    <string name="morphe_transcript_playlist_limit">Too many requests. Try again later</string>
+    <string name="morphe_transcript_playlist_listing">Reading playlist… %s videos</string>
+    <string name="morphe_transcript_playlist_progress">%1$s / %2$s videos · %3$s transcripts</string>
+    <string name="morphe_transcript_playlist_saved">Saved %1$s transcripts · Skipped %2$s\n%3$s</string>
+    <string name="morphe_transcript_playlist_title">Download playlist transcripts (ZIP)</string>
+    <string name="morphe_transcript_playlist_translate"
+        >Send captions to Google Translate when the app language is unavailable</string>
     <string name="morphe_transcript_save_error">Could not save transcript</string>
     <string name="morphe_transcript_save_title">Save transcript</string>
     <string name="morphe_transcript_saved">Saved to %s</string>
@@ -3016,9 +3034,16 @@ Only for the old player button style, the new player has no space to change</str
     <string name="revanced_overlay_buttons_order_item_watch_later">Watch later</string>
     <string name="revanced_overlay_buttons_order_item_reload">Reload video</string>
     <string name="revanced_overlay_buttons_order_item_pip">Picture-in-picture</string>
-    <string name="revanced_overlay_buttons_order_drag_handle">Drag to move %s</string>
-    <string name="revanced_overlay_buttons_order_instructions">Tap a button to switch rows or drag its handle to<!--
-    --> reorder it. Disabled buttons stay hidden.</string>
+    <string name="revanced_overlay_buttons_top_max_portrait_title">Max top buttons in portrait</string>
+    <string name="revanced_overlay_buttons_top_max_landscape_title">Max top buttons in landscape</string>
+    <string name="revanced_overlay_buttons_top_max_summary">Swipe for more top buttons. Set to 0 to hide the<!--
+    --> row.</string>
+    <string name="revanced_overlay_buttons_order_instructions">Hold and drag buttons to reorder them. Tap to switch<!--
+    --> rows.</string>
+    <string name="revanced_overlay_buttons_order_empty">Turn on player buttons to see them here.</string>
+    <string name="revanced_overlay_buttons_order_legacy">The old player style uses fixed button positions.</string>
+    <string name="revanced_overlay_buttons_order_overflow">Swipe for more (limit: %d)</string>
+    <string name="revanced_overlay_buttons_order_hidden">Hidden in player</string>
     <string name="revanced_overlay_buttons_order_item_always_repeat">Always repeat</string>
     <string name="revanced_overlay_buttons_order_item_copy_video_url">Copy video URL</string>
     <string name="revanced_overlay_buttons_order_item_copy_video_url_timestamp">Copy video URL with timestamp</string>

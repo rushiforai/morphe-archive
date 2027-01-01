@@ -198,8 +198,8 @@ internal fun keepMismatchedFiles(findInDir: MutableMethod) {
 /**
  * Fallback copy for the resource screen when [bundleObbPatch] has nothing to pack.
  *
- * Morphe 2.4 (Desktop 2.2 and Manager on the same patcher) reads the OBB out of any
- * split app bundle, whatever the extension, into `packageMetadata.obbFiles`.
+ * Morphe reads the OBB out of any split app bundle, whatever the extension, into
+ * `packageMetadata.obbFiles`.
  * [bundleObbPatch] stores that file in the APK and `EmbeddedObb` is the file Glu opens
  * as a GPK, so a normal patch never opens this screen.
  *
@@ -215,7 +215,7 @@ internal fun keepMismatchedFiles(findInDir: MutableMethod) {
 internal val obbMessagePatch = patch {
     extendWith("extensions/extension.mpe")
 
-    dependsOn(bundleObbPatch)
+    dependsOn(bundleObbPatch, removeArmeabiPatch)
 
     execute {
         requireGluMobileSigner(ORIGINAL_APK)

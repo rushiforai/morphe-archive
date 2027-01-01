@@ -88,6 +88,10 @@ public final class LocketHoldShutter {
         return photoGesture.get() == gesture;
     }
 
+    static boolean isHoldingForVideo() {
+        return switching || started || restorePhoto;
+    }
+
     public static boolean onHold(Object gesture) {
         if (!isPhotoGesture(gesture)) return false;
         Function1<Boolean, ?> select = selectMode.get();

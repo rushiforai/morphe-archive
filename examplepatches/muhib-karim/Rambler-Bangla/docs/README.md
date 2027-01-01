@@ -1,6 +1,6 @@
 # Documentation
 
-Index of documentation for **Rambler Bangla (`v44.4.14`, voice-first Bangla typing for Gboard 18.5.4)**. For installation, features, and the product story, start with the [repository README](../README.md) or the [project site](index.html).
+Index of documentation for **Rambler Bangla (`v47.1.0`, voice-first Bangla typing & Live Themes for Gboard 18.5.4)**. For installation, features, and the product story, start with the [repository README](../README.md) or the [project site](index.html).
 
 ## Guides
 
@@ -17,11 +17,11 @@ Index of documentation for **Rambler Bangla (`v44.4.14`, voice-first Bangla typi
 | File | What it is |
 | --- | --- |
 | [index.html](index.html) | GitHub Pages site (<https://muhib-karim.github.io/Rambler-Bangla/>) — zero scripts, zero trackers, WCAG AA contrast |
-| [banner.svg](banner.svg), [orb-toolbar-showcase.svg](orb-toolbar-showcase.svg), [bangla-modes-waveforms.svg](bangla-modes-waveforms.svg), [feature-showcase.svg](feature-showcase.svg), [assets/](assets/) | Product banner, Voice Toolbar/Orb & hold-wheel storyboard, 3-mode & voice visual gallery, feature overview, launcher icon, and 2× retina PNG assets |
+| [banner.svg](banner.svg), [live-themes-showcase.svg](live-themes-showcase.svg), [orb-toolbar-showcase.svg](orb-toolbar-showcase.svg), [bangla-modes-waveforms.svg](bangla-modes-waveforms.svg), [feature-showcase.svg](feature-showcase.svg), [assets/](assets/) | Product banner, Live Themes &amp; Effects gallery, Voice Toolbar/Orb &amp; hold-wheel storyboard, 3-mode &amp; voice visual gallery, feature overview, launcher icon, and 2× retina PNG assets |
 
 ## Elsewhere in the repository
 
-- [patches-bundle.json](../patches-bundle.json) and [patches-list.json](../patches-list.json): Morphe Manager source manifest and 70-patch inventory
+- [patches-bundle.json](../patches-bundle.json) and [patches-list.json](../patches-list.json): Morphe Manager source manifest and 73-patch inventory
 - [CHANGELOG.md](../CHANGELOG.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [SECURITY.md](../SECURITY.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), [ATTRIBUTION.md](../ATTRIBUTION.md), [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), [NOTICE](../NOTICE)
 - [data/loanspell/README.md](../data/loanspell/README.md): CMUdict-derived loanword table and generator
 - Archived Gboard `18.3.1` standalone tooling: `legacy/` (`legacy/standalone-patcher/`, `legacy/extension-src/`, `legacy/rename/`, `legacy/fixtures/`, `legacy/fingerprints/`, `legacy/tools-src/`)

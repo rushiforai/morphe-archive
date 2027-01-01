@@ -18,7 +18,14 @@ final class UciOutput implements AutoCloseable {
         worker = new Thread(() -> {
             try {
                 String line;
-                while ((line = reader.readLine()) != null) lines.put(line);
+                while ((line = reader.readLine()) != null) {
+                    // Drop noisy info lines without a score in the reader thread to cut queue wakeups/GC.
+                    if (line.startsWith("info ")
+                        && (line.startsWith("info string") || line.indexOf(" score ") < 0)) {
+                        continue;
+                    }
+                    lines.put(line);
+                }
                 lines.put(END);
             } catch (InterruptedException ignored) {
                 // The owner closed the output while the queue was full.

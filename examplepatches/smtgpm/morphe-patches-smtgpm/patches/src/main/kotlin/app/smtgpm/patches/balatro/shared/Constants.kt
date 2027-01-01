@@ -17,6 +17,22 @@ internal object Constants {
     const val VERSION = "1.9"
     const val VERSION_CODE = 48
 
+    val COMPATIBILITY_BALATRO_PLAY = Compatibility(
+        name = "Balatro (Play Store)",
+        packageName = PACKAGE_NAME,
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xC0392B,
+        signatures = setOf("9d1204d01eee35e39765e31eb6e0bafce8218e13fd6df939c7ab10b0fcd6bf17"),
+        targets = listOf(
+            AppTarget(
+                version = "1.8",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 47),
+                isExperimental = true,
+                description = "Startup failed after re-signing on Android 14. Emulator testing only.",
+            ),
+        ),
+    )
+
     val COMPATIBILITY_BALATRO_REPACK = Compatibility(
         name = "Balatro (AN1 or APKVision)",
         packageName = PACKAGE_NAME,

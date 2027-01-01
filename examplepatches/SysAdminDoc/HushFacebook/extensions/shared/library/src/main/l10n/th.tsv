@@ -323,7 +323,7 @@ The Reels tab only shows reels from people and Pages you follow, starting with t
 Filters ran out of reels, so these aren't filtered.	ตัวกรองไม่มี Reels เหลือแล้ว จึงไม่ได้กรอง Reels เหล่านี้
 Home ends here. Suggested posts past it are hidden.	หน้าหลักสิ้นสุดที่นี่ ซ่อนโพสต์แนะนำแล้ว
 Home ends here. Posts past it are ones you've seen.	หน้าหลักสิ้นสุดที่นี่ โพสต์หลังจากนี้คุณเคยเห็นแล้ว
-Home ends here. Suggested and seen posts past it are hidden.	หน้าหลักสิ้นสุดที่นี่ ซ่อนโพสต์แนะนำและโพสต์ที่เห็นแล้ว
+Home ends here. Suggested and seen posts are hidden.	หน้าหลักสิ้นสุดที่นี่ ซ่อนโพสต์แนะนำและโพสต์ที่เห็นแล้ว
 Download quality	คุณภาพการดาวน์โหลด
 Choose quality on each save	เลือกคุณภาพทุกครั้งที่บันทึก
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	ปุ่มดาวน์โหลดของ Reel และ "ดาวน์โหลดลงโทรศัพท์" ของวิดีโอจะแสดงตัวเลือกคุณภาพก่อน แล้วบันทึกด้วยคุณภาพที่คุณเลือก ส่วน "คุณภาพการดาวน์โหลด" จะยังคงเป็นค่าเดิม
@@ -633,6 +633,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	แสดงไอคอนเมื่อปุ่มไม่พอที่
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	เมื่อปุ่มใต้โพสต์ไม่มีที่พอสำหรับทั้งไอคอนและคำ ปุ่มจะแสดงไอคอนแทนคำ การเปลี่ยนแปลงจะมีผลกับโพสต์ที่โหลดหลังจากนั้น
+Icons only on post buttons	แสดงแค่ไอคอนบนปุ่มใต้โพสต์
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	ปุ่มใต้โพสต์จะแสดงไอคอนโดยไม่มีคำ แม้จะมีที่พอสำหรับทั้งสองอย่าง จำนวนยังอยู่ การเปลี่ยนแปลงจะมีผลกับโพสต์ที่โหลดหลังจากนั้น
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	เปิดที่นี่ไม่ได้ ให้แตะโลโก้ Facebook ค้างไว้แทน
@@ -2508,8 +2510,8 @@ Shows when a reel or a video you open full screen was posted, at the end of its 
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	คงปุ่มความคิดเห็นไว้ใน Reels ที่ปิดความคิดเห็น เพื่อให้คุณยังคงสามารถอ่านความคิดเห็นที่มีอยู่แล้วได้ การเปลี่ยนแปลงจะมีผลตั้งแต่ Reel ถัดไป
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	ปุ่มด้านข้างบนวิดีโอยาว
-# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names
-Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.	นำปุ่มถูกใจ ความคิดเห็น แชร์ และบันทึก กลับมาที่ด้านข้างของวิดีโอยาวในหน้าดู Reels ซึ่ง Facebook ไม่แสดงไว้ การเปลี่ยนแปลงจะแสดงตั้งแต่วิดีโอถัดไป
+# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names, and Saved is its list of saved videos. On some accounts the first reel opened from there plays with no buttons, name or caption until it ends
+Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.	นำปุ่มถูกใจ ความคิดเห็น แชร์ และบันทึก กลับมาบนวิดีโอยาว และแสดงตั้งแต่ต้นบน Reel แรกที่คุณเปิดจาก "รายการที่บันทึกไว้" ซึ่ง Facebook อาจซ่อนปุ่มไว้จนกว่าจะเล่นจบ การเปลี่ยนแปลงจะแสดงตั้งแต่วิดีโอถัดไป
 Select part of a post's text	เลือกข้อความบางส่วนของโพสต์
 Holding a post's text opens it in a box where you can select just the part you want and copy that, or copy all of it. The hold itself copies nothing.	การกดข้อความของโพสต์ค้างไว้จะเปิดข้อความขึ้นในกล่องที่คุณสามารถเลือกเฉพาะส่วนที่ต้องการและคัดลอก หรือคัดลอกทั้งหมด การกดค้างเพียงอย่างเดียวจะไม่คัดลอกสิ่งใด
 Hold a feed photo to react	แตะรูปภาพในฟีดค้างไว้เพื่อแสดงความรู้สึก
@@ -2813,7 +2815,10 @@ Couldn't open Block for this comment.	ไม่สามารถเปิดห
 Block button on reaction lists	ปุ่มบล็อกในรายการผู้แสดงความรู้สึก
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	ในรายการผู้ที่แสดงความรู้สึกต่อโพสต์ ปุ่มในแต่ละแถว เช่น "เพิ่มเพื่อน" หรือ "ส่งข้อความ" จะเปลี่ยนเป็น "บล็อก" แตะหนึ่งครั้งจะเปิดหน้าจอบล็อกของ Facebook
 Hold a profile picture to see it bigger	กดค้างที่รูปโปรไฟล์เพื่อดูให้ใหญ่ขึ้น
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	ในรายการผู้ที่แสดงความรู้สึกต่อโพสต์ ให้กดค้างที่รูปของคนนั้นเพื่อดูรูปขนาดใหญ่ แตะหรือกดย้อนกลับเพื่อปิด และการแตะตามปกติยังเปิดโปรไฟล์ของเขาเหมือนเดิม ระหว่างที่เปิดตัวเลือกนี้ รายการจะโหลดรูปที่ใหญ่ขึ้น
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	ในรายการผู้ที่แสดงความรู้สึกต่อโพสต์ ให้กดค้างที่รูปของคนนั้นเพื่อดูรูปขนาดใหญ่ ปุ่มก่อนหน้าและถัดไปจะเลื่อนดูรูปของทุกคนตามลำดับในรายการ แตะหรือกดย้อนกลับเพื่อปิด และการแตะตามปกติยังเปิดโปรไฟล์ของเขาเหมือนเดิม ระหว่างที่เปิดตัวเลือกนี้ รายการจะโหลดรูปที่ใหญ่ขึ้น
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	ก่อนหน้า
+Next	ถัดไป
 Open the picture with a tap	แตะเพื่อเปิดรูปภาพ
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	เมื่อเปิด "กดค้างที่รูปโปรไฟล์เพื่อดูให้ใหญ่ขึ้น" การแตะรูปของใครสักคนเพียงครั้งเดียวก็จะเปิดรูปให้ใหญ่ได้เช่นกัน การแตะชื่อหรือส่วนอื่นของแถวยังคงเปิดโปรไฟล์ของคนนั้น
 Couldn't open Block for this person.	ไม่สามารถเปิดหน้าจอบล็อกสำหรับบุคคลนี้ได้
@@ -3865,11 +3870,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	ลบโพสต์ของคุณทีละหลายรายการ
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	เก็บรายการโพสต์ของคุณที่โปรไฟล์ของคุณแสดงขณะเลื่อนดู เพื่อให้คุณเลือกบางโพสต์แล้วลบได้ จะไม่มีอะไรถูกลบจนกว่าคุณจะแตะ ลบ ใต้รายการ
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	เก็บรายการโพสต์ของคุณที่โปรไฟล์ของคุณแสดงขณะเลื่อนดู เพื่อให้คุณเลือกบางโพสต์แล้วลบหรือเปลี่ยนว่าใครเห็นได้ จะไม่มีอะไรเกิดขึ้นจนกว่าคุณจะแตะปุ่มใต้รายการ
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	จำนวนที่ลบต่อวัน
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	โพสต์และการตรวจสอบความคิดเห็นใช้ขีดจำกัดร่วมกันที่ %1$s ถึง %2$s ครั้งต่อวัน เว้นว่างไว้เพื่อใช้ %3$s
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	โพสต์ที่คุณลบหรือเปลี่ยนและการตรวจสอบความคิดเห็นใช้ขีดจำกัดร่วมกันที่ %1$s ถึง %2$s ครั้งต่อวัน เว้นว่างไว้เพื่อใช้ %3$s
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	สูงสุด %1$s ครั้งต่อวัน ห่างกัน 3 ถึง 6 วินาที หากเกิดข้อผิดพลาดจะจำกัดที่ 25 ครั้งต่อวัน ห่างกัน 5 ถึง 9 วินาที
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3884,7 +3889,7 @@ Daily limit reached.	ถึงขีดจำกัดรายวันแล�
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	โพสต์ของคุณที่จะลบ
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	เลือกโพสต์ของคุณตามประเภทและวันที่ อ่านรายการ แล้วจึงลบ
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	เลือกโพสต์ของคุณตามประเภทและวันที่ อ่านรายการ แล้วลบหรือเปลี่ยนว่าใครเห็นได้
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	โพสต์
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3915,6 +3920,13 @@ This build can't delete posts from here.	บิลด์นี้ลบโพส
 Deleted %1$d of %2$d, %3$d failed	ลบแล้ว %1$d จาก %2$d ล้มเหลว %3$d
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	ลบโพสต์แล้ว: %1$d
+Change who can see %1$d	เปลี่ยนว่าใครเห็น %1$d โพสต์
+Changed %1$d of %2$d, %3$d failed	เปลี่ยนแล้ว %1$d จาก %2$d ล้มเหลว %3$d
+Posts changed: %1$d	เปลี่ยนโพสต์แล้ว: %1$d
+Stopped. Posts changed: %1$d	หยุดแล้ว เปลี่ยนโพสต์แล้ว: %1$d
+Daily limit reached. Posts changed: %1$d	ถึงขีดจำกัดรายวันแล้ว เปลี่ยนแล้ว: %1$d
+Only me	เฉพาะฉัน
+Public	สาธารณะ
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	หยุดแล้ว ลบโพสต์แล้ว: %1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
@@ -4159,3 +4171,57 @@ This phone doesn't have it. Install it, then restart Facebook.	โทรศั�
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	โทรศัพท์เครื่องนี้มี %1$s แทน ติดตั้งตัวที่ระบุข้างบน หรือแพตช์ Facebook อีกครั้งโดยเลือก %1$s ใน %2$s
 Ambient mode behind reels	โหมดแอมเบียนต์หลัง Reels
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	แถบดำรอบ Reels หรือวิดีโอเต็มจอที่ไม่เต็มหน้าจอจะแสดงสีของวิดีโอแบบนุ่มและหรี่ลงแทน ภาพทั้งหมดยังอยู่ครบ
+Lock breaks	ล็อกการหยุดพัก
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	เมื่อการหยุดพักจากเวลา Reels หรือโพสต์ที่คุณเลือกเริ่มขึ้นแล้ว จะย่นให้สั้นลงไม่ได้ หน้าจอหยุดพักจะไม่มีปุ่ม ขออีก 5 นาที และ การตั้งค่าการหยุดพัก ส่วนแถวเหล่านี้ หยุดการทำงานของ Hushfacebook ชั่วคราว และ นำเข้าการตั้งค่า จะรอจนกว่าการหยุดพักจะจบ เวลารวมต่อวัน และ ช่วงกลางคืน จะไม่ถูกล็อก
+Your break is locked until %1$s.	การหยุดพักของคุณถูกล็อกไว้จนถึง %1$s
+Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.	หยุดพักการใช้งาน และแถวสีเทาที่อยู่ด้านล่างจะปลดล็อกเมื่อถึงตอนนั้น รวมถึง หยุดการทำงานของ Hushfacebook ชั่วคราว และ นำเข้าการตั้งค่า ด้วย
+Pausing waits until your locked break ends at %1$s.	การหยุดชั่วคราวจะรอจนกว่าการหยุดพักที่ล็อกไว้จะจบในเวลา %1$s
+Importing settings waits until your locked break ends at %1$s.	การนำเข้าการตั้งค่าจะรอจนกว่าการหยุดพักที่ล็อกไว้จะจบในเวลา %1$s
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	พักหลังดูโพสต์ด้วย
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	การพักจะเริ่มขึ้นเมื่อคุณเลื่อนผ่านโพสต์ในหน้าหลักหรือฟีดครบตามจำนวนที่เลือกเช่นกันหากถึงเกณฑ์นี้ก่อน โดยแต่ละโพสต์จะนับครั้งเดียว ส่วน Reels และสตอรี่จะไม่ถูกนับ
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	จำนวนโพสต์ก่อนพัก
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d โพสต์
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	การพักจะเริ่มเมื่อคุณเลื่อนผ่านโพสต์ที่ต่างกันครบ %1$d รายการ
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	เมื่อเปิดใช้งาน "พักหลังดูโพสต์ด้วย" การพักจะเริ่มหลังจากเลื่อนผ่าน %1$d โพสต์
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	คุณภาพเมื่อใช้เน็ตมือถือ
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	เมื่อใช้เน็ตมือถือ วิดีโอจะเป็นไปตามแถบคุณภาพเริ่มต้น
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	%1$s เมื่อใช้เน็ตมือถือ ส่วน Wi-Fi จะใช้คุณภาพเริ่มต้น และคุณภาพ Reels หรือสตอรี่จะมาก่อนเมื่อตั้งไว้
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	เมื่อใช้เน็ตมือถือ วิดีโอจะเล่นด้วยคุณภาพเริ่มต้น
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	คุณภาพเมื่อใช้เน็ตมือถือจะถูกตั้งค่าเป็น %1$s
+# context: a switch under Take breaks; with it on, a small line on Home, Feeds, Video and Reels shows how long they've been browsed today
+Show today's time	แสดงเวลาของวันนี้
+# context: summary of Show today's time
+A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	บรรทัดเล็กๆ ในหน้าหลัก ฟีด วิดีโอ และ Reels จะแสดงว่าวันนี้คุณใช้เวลากับส่วนเหล่านี้ไปเท่าไร เป็นการนับเดียวกับที่เวลารวมต่อวันใช้ และจะเริ่มนับใหม่ตอนเที่ยงคืน
+# context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
+%1$d h %2$d min	%1$d ชม. %2$d นาที
+# context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min
+%1$s today	วันนี้ %1$s
+# context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
+Time on Facebook today, %1$s	เวลาบน Facebook วันนี้ %1$s
+Fix dark text in dark mode	แก้ไขข้อความสีเข้มในโหมดมืด
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	ตัวกรองบางอย่าง เช่น ช่วงอายุในการหาคู่ ยังใช้ข้อความสีเข้มบนหน้าสีมืดของ Facebook ตัวเลือกนี้ทำให้ข้อความเป็นสีอ่อน โหมดสว่างยังเหมือนเดิม
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	ลบข้อมูลเมตาของรูปภาพ
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	รูปภาพที่คุณอัปโหลดจะไม่มีตำแหน่ง วันที่ กล้อง และรายละเอียดอื่นที่ซ่อนอยู่ รูปภาพที่ลบข้อมูลไม่ได้จะไม่ถูกส่ง ส่วนวิดีโอยังมีข้อมูลเหล่านี้อยู่
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	ไม่ได้ส่งรูปภาพ เพราะลบข้อมูลเมตาไม่ได้
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	ดูวิดีโอถ่ายทอดสดโดยไม่ถูกนับ
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	ไม่รวมวิดีโอถ่ายทอดสดในข้อความที่ Facebook ใช้นับผู้ชม จำนวนผู้ชมจึงอาจไม่แสดงในวิดีโอถ่ายทอดสดที่คุณดู การแสดงความคิดเห็นหรือความรู้สึกจะยังคงแสดงตัวตนของคุณ ยังไม่ได้ตรวจสอบรายชื่อผู้ชมฝั่งผู้ถ่ายทอดสด คุณจึงอาจยังอยู่ในรายชื่อนั้น
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	จำตัวกรองของ Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	ราคา การเรียงลำดับ สภาพสินค้า วันที่ลงประกาศ และสถานะสินค้าที่คุณเลือกในตัวกรองของ Marketplace จะยังใช้กับการค้นหาครั้งถัดไป รีเซ็ตทั้งหมดในนั้นเพื่อล้างค่า

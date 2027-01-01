@@ -53,9 +53,6 @@ public final class ChatAvatars {
     // Profile pictures and chat media are addressed by their content, so a stored copy never goes stale.
     private static final String KEEP = "public, max-age=2592000";
     private static OkHttpClient media;
-    // Reddit's default avatars, avatar_default_0.png to avatar_default_7.png.
-    private static final String DEFAULT_AVATAR = "https://www.redditstatic.com/avatars/defaults/v2/avatar_default_%d.png";
-    private static final int DEFAULT_AVATARS = 8;
 
     private ChatAvatars() {}
 
@@ -112,13 +109,6 @@ public final class ChatAvatars {
         String key = key(url, sizePx);
         if (bitmap != null && key != null) CACHE.put(key, bitmap);
         return bitmap;
-    }
-
-    /** One of Reddit's coloured default Snoos, picked from [name] so a person always gets the same one. */
-    public static String defaultFor(String name) {
-        String plain = name == null ? "" : name.replaceFirst("(?i)^u/", "");
-        return String.format(java.util.Locale.ROOT, DEFAULT_AVATAR,
-                Math.floorMod(plain.toLowerCase(java.util.Locale.ROOT).hashCode(), DEFAULT_AVATARS));
     }
 
     private static String key(String url, int sizePx) {

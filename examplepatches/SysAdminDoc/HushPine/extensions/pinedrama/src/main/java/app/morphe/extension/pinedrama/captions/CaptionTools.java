@@ -55,6 +55,48 @@ public final class CaptionTools {
         FrameLayout root();
     }
 
+    /**
+     * The kept line in Clear display, which strokes its letters in black before filling them while
+     * Caption outline is on (#19), the way PineDrama's own drama caption view does.
+     */
+    static final class KeptLine extends TextView {
+        float stroke;
+        private boolean drawing;
+
+        KeptLine(Context context) {
+            super(context);
+        }
+
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            if (stroke <= 0) {
+                super.onDraw(canvas);
+                return;
+            }
+            int color = getCurrentTextColor();
+            android.text.TextPaint paint = getPaint();
+            drawing = true;
+            try {
+                paint.setStyle(android.graphics.Paint.Style.STROKE);
+                paint.setStrokeWidth(stroke);
+                paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                setTextColor(CaptionStyle.OUTLINE_COLOR);
+                super.onDraw(canvas);
+                paint.setStyle(android.graphics.Paint.Style.FILL);
+                setTextColor(color);
+                super.onDraw(canvas);
+            } finally {
+                paint.setStyle(android.graphics.Paint.Style.FILL);
+                setTextColor(color);
+                drawing = false;
+            }
+        }
+
+        // Swapping the color for the stroke pass asks for another frame, which would never stop.
+        @Override public void invalidate() {
+            if (!drawing) super.invalidate();
+        }
+    }
+
     private static WeakReference<TextView> overlay = new WeakReference<>(null);
     private static WeakReference<View> captionSource = new WeakReference<>(null);
     private static WeakReference<View> captionStrip = new WeakReference<>(null);
@@ -196,7 +238,7 @@ public final class CaptionTools {
                 && existing.getRootView() == decor && observedDecor.get() == decor) return;
         detachOverlay();
         if (!(decor instanceof FrameLayout)) return;
-        TextView text = new TextView(activity);
+        TextView text = new KeptLine(activity);
         overlayTypeface = text.getTypeface();
         text.setTextColor(Color.WHITE);
         text.setGravity(Gravity.CENTER);
@@ -281,6 +323,16 @@ public final class CaptionTools {
             }
             int color = CaptionStyle.backgroundColor();
             if (!Objects.equals(text.getTag(), color)) { text.setBackgroundColor(color); text.setTag(color); }
+            int chosen = CaptionStyle.textColor();
+            int textColor = chosen != 0 ? chosen : Color.WHITE;
+            if (text.getCurrentTextColor() != textColor) text.setTextColor(textColor);
+            if (text instanceof KeptLine) {
+                float stroke = CaptionStyle.outlinePx(text.getResources().getDisplayMetrics());
+                if (((KeptLine) text).stroke != stroke) {
+                    ((KeptLine) text).stroke = stroke;
+                    text.invalidate();
+                }
+            }
             place(text, decor);
         }
         int visibility = visible ? View.VISIBLE : View.GONE;
@@ -327,7 +379,8 @@ public final class CaptionTools {
         else if (stripGap < 0) spot = Math.max(fallbackMargin(text), decor.getHeight() / NO_STRIP_DIVISOR);
         else if (decor.getHeight() != stripGapHeight) spot = fallbackMargin(text);
         else spot = Math.max(0, stripGap - decor.getPaddingBottom());
-        int margin = spot + CaptionStyle.heightPx(text, Settings.CAPTION_CLEAR_DISPLAY_OFFSET);
+        // A height below zero lowers the line, down to the window's bottom edge.
+        int margin = Math.max(0, spot + CaptionStyle.heightPx(text, Settings.CAPTION_CLEAR_DISPLAY_OFFSET));
         if (params.bottomMargin == margin) return;
         params.bottomMargin = margin;
         text.setLayoutParams(params);

@@ -514,6 +514,14 @@ public class Pref {
         return SharedPref.getBooleanPref(Settings.DASH_AUDIO_AAC_LC);
     }
 
+    public static boolean compatibleVideoFormat() {
+        return SharedPref.getBooleanPref(Settings.COMPATIBLE_VIDEO_FORMAT);
+    }
+
+    public static boolean convertVideoToH264() {
+        return SharedPref.getBooleanPref(Settings.CONVERT_VIDEO_TO_H264);
+    }
+
     public static String downloadFileNameTemplate() {
         return removeLineBreaks(SharedPref.getStringPref(Settings.DOWNLOAD_FILE_NAME_TEMPLATE));
     }

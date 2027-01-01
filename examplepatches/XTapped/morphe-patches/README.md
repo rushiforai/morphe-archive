@@ -9,7 +9,7 @@ Patches maintained by yours truly for use with Morphe.
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.3.0](https://github.com/XTapped/morphe-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+> **[v1.4.0](https://github.com/XTapped/morphe-patches/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
 <details open>
 <summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -22,6 +22,21 @@ Patches maintained by yours truly for use with Morphe.
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Allow transferring stickers to WhatsApp](#allow-transferring-stickers-to-whatsapp) | Adds an option to transfer all saved stickers to WhatsApp as sticker packs |  |
+
+</details>
+
+<details open>
+<summary>📦 Paisa&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2026.12.2600 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [GmsCore Support](#gmscore-support) | Restores Google Drive backup functionality. Requires Morphe MicroG 8. On Android 14+, enable "Sign in with Google via MicroG" |  |
 
 </details>
 

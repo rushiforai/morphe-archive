@@ -29,8 +29,14 @@ public final class ImageVpnController {
         try (InputStream marker = context.getAssets().open("haiagaru/image-vpn/installed")) {
             installed = marker.read() == '1';
         } catch (IOException missing) { installed = false; }
+        installed |= canDownload(context) && OptionalRuntimeAssets.present(context, "gojni");
         setEnabled(installed && context.getSharedPreferences("io.github.areteruhiro.chmate.haiagaru.ui-config", Context.MODE_PRIVATE)
                 .getBoolean("imageVpnEnabled", false));
+    }
+
+    static boolean canDownload(Context context) {
+        return OptionalRuntimeAssets.supported(context)
+                && OptionalRuntimeAssets.marker(context, "haiagaru/image-vpn/downloadable");
     }
 
     public static boolean available() { return installed; }

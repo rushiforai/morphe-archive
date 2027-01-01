@@ -112,6 +112,7 @@ const LISTED = [
   ["app/app-post.js", "const backFromAction = () => { if (!actionRan || document.hidden) return; actionRan = false; setTimeout(window.morpheReloadValues, 60); setTimeout(window.morpheReloadValues, 900); }", "pause", "Morphe saves what was picked on its own screen a moment after the editor is back"],
   ["app/app-post.js", "if (peek === p && nav.is(\"landed\")) peekOver(); }, 80)", "pause", "a lifted finger's click comes first; without one the menu takes over"],
   ["app/app-post.js", "if (on) { restT = setTimeout(", "pause", "a comparison behind the menu stops once the menu has covered it"],
+  ["app/app-post.js", "lookT = setTimeout(", "pause", "the menu tells its look once it has rested for 0.15 s"],
   ["app/app-post.js", "if (trial || stillMoving() || pin && (pin.off || pin.k !== 1)) return setTimeout(", "pause", "drawing ahead looks again a moment later while something on screen still moves"],
   ["web/js/rehearse.js", "const pause = ms => new Promise(", "pause", "each step of the unseen run-through stands as long as the motion it shows"],
   ["app/app-post.js", "const mine = readyT = setTimeout(", "pause", "the next screens are drawn ahead once no finger has touched the page for a moment"],

@@ -1,3 +1,26 @@
+## [1.12.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.11.0...v1.12.0) (2027-01-01)
+
+### ✨ New Features
+
+* **tunein:** add a Patch settings menu with OLED, start tab, Home rows, sleep timer and player options ([05cfcc3](https://gitlab.com/slyakot/slyakot-patches/commit/05cfcc389379dc6e91d5e0dada6337c6124c315d))
+* **tunein:** support 43.0.1 with PairIP handling ([31ef78f](https://gitlab.com/slyakot/slyakot-patches/commit/31ef78f6feb106355d311b76edac7d04485702b8))
+
+### 🐛 Bug Fixes
+
+* **tunein:** always offer a custom sleep timer length, without a switch ([5b03f23](https://gitlab.com/slyakot/slyakot-patches/commit/5b03f2321a0d02d8dbd6675b28bfa6ab313be418))
+* **tunein:** restore streams, Home rows, sleep timer, alarm clock and Add to Home screen on 43.0.1 ([cec6f6e](https://gitlab.com/slyakot/slyakot-patches/commit/cec6f6edc877860638fbda9b42220c8328fa5fcd))
+
+## [1.12.0-dev.1](https://gitlab.com/slyakot/slyakot-patches/compare/v1.11.0...v1.12.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* **tunein:** add a Patch settings menu with OLED, start tab, Home rows, sleep timer and player options ([05cfcc3](https://gitlab.com/slyakot/slyakot-patches/commit/05cfcc389379dc6e91d5e0dada6337c6124c315d))
+* **tunein:** support 43.0.1 with PairIP handling ([31ef78f](https://gitlab.com/slyakot/slyakot-patches/commit/31ef78f6feb106355d311b76edac7d04485702b8))
+
+### 🐛 Bug Fixes
+
+* **tunein:** restore streams, Home rows, sleep timer, alarm clock and Add to Home screen on 43.0.1 ([cec6f6e](https://gitlab.com/slyakot/slyakot-patches/commit/cec6f6edc877860638fbda9b42220c8328fa5fcd))
+
 ## [1.11.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.10.0...v1.11.0) (2026-12-31)
 
 ### ✨ New Features

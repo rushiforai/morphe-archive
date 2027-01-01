@@ -26,7 +26,7 @@ class ClaudeMicroGPatchTest {
     fun `patch options expose defaults and enforce validators`() {
         @Suppress("UNCHECKED_CAST")
         val vendorOpt = claudeMicroGSupportPatch.options["gmsCoreVendorGroupId"] as Option<String>
-        assertEquals("app.revanced", vendorOpt.default)
+        assertEquals("app.morphe", vendorOpt.default)
         try {
             vendorOpt.value = "org.microg"
             assertEquals("org.microg", vendorOpt.value)
@@ -49,7 +49,7 @@ class ClaudeMicroGPatchTest {
         assertEquals(40, sha1Opt.default!!.length)
         // Default is the lowercase form of the SHA-1 the Spoof Firebase
         // signing certificate patch reports (verified with apksigner
-        // against the 1.261228.19 base APK).
+        // against the 1.261229.19 base APK).
         assertEquals("A2FC9DB5A6A9FE2E3694A33CF32AAA9941FD5A1D", sha1Opt.default!!.uppercase())
         try {
             sha1Opt.value = "A2FC9DB5A6A9FE2E3694A33CF32AAA9941FD5A1D"

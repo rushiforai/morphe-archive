@@ -34,7 +34,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,6 +48,8 @@ import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketVipStoreTest {
 
@@ -325,8 +326,7 @@ class LocketVipStoreTest {
     }
 
     private static void setPrefs(SharedPreferences prefs) throws Exception {
-        Field f = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        f.setAccessible(true);
+        ReflectField f = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         f.set(null, prefs);
     }
 }

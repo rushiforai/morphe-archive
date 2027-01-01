@@ -141,7 +141,11 @@ public final class PatchSettingsPrefs {
     public static final int OPT_COMPACT_DOCK_HAPTICS = 97;
     public static final int OPT_COMPACT_DOCK_SENSITIVITY = 98;
 
-    public static final int OPT_COUNT = 99;
+    public static final int OPT_APPLE_NOW_PLAYING_ENABLED = 99;
+    public static final int OPT_APPLE_NOW_PLAYING_BLUR_STRENGTH = 100;
+    public static final int OPT_APPLE_NOW_PLAYING_CONTRAST_SCRIM = 101;
+
+    public static final int OPT_COUNT = 102;
 
     private static final int TYPE_NONE = 0;
     private static final int TYPE_BOOL = 1;
@@ -250,6 +254,9 @@ public final class PatchSettingsPrefs {
             "compact_dock_enabled",
             "compact_dock_haptics",
             "compact_dock_sensitivity",
+            "apple_now_playing_enabled",
+            "apple_now_playing_blur_strength",
+            "apple_now_playing_contrast_scrim",
     };
 
     private static final int[] KEY_TYPES = new int[]{
@@ -352,6 +359,9 @@ public final class PatchSettingsPrefs {
             TYPE_BOOL,   // 96 compact_dock_enabled
             TYPE_BOOL,   // 97 compact_dock_haptics
             TYPE_INT,    // 98 compact_dock_sensitivity
+            TYPE_BOOL,   // 99 apple_now_playing_enabled
+            TYPE_INT,    // 100 apple_now_playing_blur_strength
+            TYPE_BOOL,   // 101 apple_now_playing_contrast_scrim
     };
 
     private static final class OverrideSnapshot {
@@ -582,6 +592,11 @@ public final class PatchSettingsPrefs {
             if (MaterialYouConfig.isPlayerSquigglySeekbarEnabled() != MaterialYouConfig.defaultPlayerSquigglySeekbarEnabled()) count++;
             if (MaterialYouConfig.isExpressivePlayQueueEnabled() != MaterialYouConfig.defaultExpressivePlayQueueEnabled()) count++;
             if (MaterialYouConfig.isPlayerTabletDesktopLayoutEnabled() != MaterialYouConfig.defaultPlayerTabletDesktopLayoutEnabled()) count++;
+        }
+        if (MaterialYouConfig.isAppleLikeNowPlayingPatchInstalled()) {
+            if (MaterialYouConfig.isAppleLikeNowPlayingEnabled() != MaterialYouConfig.defaultAppleLikeNowPlayingEnabled()) count++;
+            if (MaterialYouConfig.getAppleBlurStrength() != MaterialYouConfig.defaultAppleBlurStrength()) count++;
+            if (MaterialYouConfig.isAppleBackdropDimEnabled() != MaterialYouConfig.defaultAppleBackdropDimEnabled()) count++;
         }
         if (MaterialYouConfig.isWaveformSeekbarPatchInstalled()) {
             if (MaterialYouConfig.isPlayerWaveformSeekbarEnabled() != MaterialYouConfig.defaultPlayerWaveformSeekbarEnabled()) count++;

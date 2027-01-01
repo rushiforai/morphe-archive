@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.49.0** (`main`) · **24 patches** across **21 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.56.0** (`main`) · **27 patches** across **24 apps** · back to [README](README.md)
 
 ---
 
@@ -64,6 +64,16 @@
 
 ---
 
+## Hermit Crab (com.chimbori.hermitcrab)
+
+**Supported versions:** `32.1.2`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium** | Unlocks Hermit Crab premium features by forcing the local purchase-status gate only. Does not alter billing, settings navigation, or UI. |
+
+---
+
 ## Icon Changer Themes (com.eco.iconchanger.themes)
 
 **Supported versions:** `1.1.52`
@@ -101,6 +111,16 @@
 | Patch | Details |
 |---|---|
 | **Unlock premium** | Unlocks premium widgets and turns off PairIP license checks. |
+
+---
+
+## Muviz Widgets (com.sparkine.widgets)
+
+**Supported versions:** `1.1.8.0`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium and remove ads** | Unlocks widgets_pro, disables PairIP license checks and delayed shutdown, and blocks rewarded ad loading. |
 
 ---
 
@@ -199,6 +219,16 @@
 | Patch | Details |
 |---|---|
 | **Unlock premium and bypass PairIP** | Unlocks Pro entitlements, bypasses PairIP license checks, and disables analytics tracking. Local Pro only; server-gated features may stay limited. |
+
+---
+
+## WidgetPro (com.orbit.widgets)
+
+**Supported versions:** `2.0.0`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium and remove ads** | Unlocks WidgetPro premium (orbit_pro / lifetime), disables PairIP license checks, and stops ad gates. |
 
 ---
 

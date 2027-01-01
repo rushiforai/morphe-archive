@@ -13,20 +13,23 @@ each store reports:
 1. Play Store listing page (the `[[["<version>"]]]` data block). Covers most
    apps and needs no credentials.
 2. APKCube (`apkcube.com`), scraping `softwareVersion` from the app page.
-3. APKMirror: known apps are read from their RSS release feed
-   (`/apk/<org>/<slug>/feed/`) over plain HTTP, which bypasses the Cloudflare
-   challenge on the HTML pages and search endpoint. Search is a direct,
-   fail-fast fallback. FlareSolverr (`FLARESOLVERR_URL`, default
-   `http://localhost:8192/v1`) is only used when a feed is challenged; one
-   browser session keeps the Cloudflare cookies across lookups, and a host
-   that fails a solve goes into a job-local cooldown so later lookups do not
-   each pay the solve timeout. `APKMIRROR_COOKIE_CACHE` seeds a later run from
-   a saved jar.
+3. APKMirror: apps with a configured release feed path are read from
+   `/apk/<org>/<slug>/feed/` over plain HTTP. Packages without a configured
+   path are skipped instead of searching, since the search endpoint is
+   Cloudflare-challenged. When a feed is itself challenged, FlareSolverr
+   (`FLARESOLVERR_URL`, default `http://localhost:8192/v1`) is used as a
+   fallback; one browser session keeps the Cloudflare cookies across the
+   lookups of a run, so every run obtains fresh cookies instead of reusing a
+   jar from an earlier run. A host that fails a solve goes into a job-local
+   cooldown so later lookups do not each pay the solve timeout.
 4. APKPure's app API (`tapi.pureapk.com`), which is not behind Cloudflare and
    still knows about apps whose Play listing hides the version block.
 
 Each store is best-effort: a failed source is recorded for the app and does
-not stop the other sources.
+not stop the other sources. Sources known not to list an app (see
+`SKIPPED_SOURCES`), and APKMirror packages without a configured feed path, are
+skipped instead of being attempted. Definite HTTP client errors (such as 404
+or 403) fail immediately rather than being retried.
 
 Outputs:
 
@@ -70,10 +73,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PATCHES_LIST = REPO_ROOT / "patches-list.json"
 DEFAULT_JSON_OUT = Path("app-version-report.json")
 
-# Hidden markers so an app's issue can be found again after its title or
-# labels change. REPORT_MARKER is the old single tracking issue marker, kept
-# only to close that issue after the switch to per-app issues.
-REPORT_MARKER = "<!-- app-version-report -->"
+# Hidden marker so an app's issue can be found again after its title or
+# labels change.
 APP_MARKER_PREFIX = "<!-- app-version-report:"
 APP_MARKER_RE = re.compile(r"<!-- app-version-report:([^\s>]+) -->")
 REPORT_LABEL = "app-version-report"
@@ -143,16 +144,13 @@ APKCUBE_URL = "https://apkcube.com/{slug}/{package}"
 APKCUBE_VERSION_RE = re.compile(r'"softwareVersion"\s*:\s*"([^"]+)"')
 
 APKMIRROR_BASE = "https://www.apkmirror.com"
-APKMIRROR_SEARCH_URL = (
-    APKMIRROR_BASE + "/?post_type=app_release&searchtype=app&s={query}"
-)
 # Package -> APKMirror "org/slug" path. APKMirror's release feeds answer plain
 # HTTP even when its HTML pages and search endpoint are Cloudflare-challenged,
-# so a configured path lets the lookup skip browser automation entirely. Only
-# paths whose feed actually returns releases belong here; the search fallback
-# handles everything else. Shopee's paths are challenged even for feeds on CI
-# runners, so they are intentionally absent and fail fast instead of costing a
-# FlareSolverr timeout on every run.
+# so only mapped packages are queried: packages absent from this map skip the
+# APKMirror source instead of paying for listing searches that Cloudflare
+# rejects. Only paths whose feed actually returns releases belong here.
+# Shopee's paths are challenged even for feeds on CI runners, so they are
+# intentionally absent and the source is skipped.
 APKMIRROR_APP_PATHS: dict[str, tuple[str, ...]] = {
     "com.cloudflare.onedotonedotonedotone": (
         "cloudflare/1-1-1-1-faster-safer-internet",
@@ -174,28 +172,26 @@ APKMIRROR_APP_PATHS: dict[str, tuple[str, ...]] = {
     ),
     "hesoft.T2S": ("he-soft/t2s-text-to-voice-read-aloud",),
 }
+# Package -> sources that do not publish this app (or hide its version).
+# Checking them again only spends a request and reports a permanent error on
+# every run, so they are skipped entirely. Remove an entry once the store
+# starts listing the app with a version.
+SKIPPED_SOURCES: dict[str, frozenset[str]] = {
+    "com.gnavigation.mobile": frozenset({"play"}),
+    "hesoft.T2S": frozenset({"play", "apkcube"}),
+    "ht.nct": frozenset({"apkcube"}),
+}
 DEFAULT_FLARESOLVERR_URL = "http://localhost:8192/v1"
-_APKMIRROR_ROW_SPLIT_RE = re.compile(r'<div class="appRow\b')
-_APKMIRROR_TITLE_RE = re.compile(
-    r'<h5[^>]*class="[^"]*appRowTitle[^"]*"[^>]*>(.*?)</h5>', re.S
-)
-_APKMIRROR_LINK_RE = re.compile(r'href="(/apk/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/)"')
-_APKMIRROR_ICON_RE = re.compile(r"_([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)\.png")
-_APKMIRROR_DEVELOPER_RE = re.compile(
-    r'<a[^>]*class="[^"]*byDeveloper[^"]*"[^>]*>(.*?)</a>', re.S
-)
 _APKMIRROR_FEED_ITEM_RE = re.compile(r"<item>(.*?)</item>", re.S)
 _APKMIRROR_FEED_TITLE_RE = re.compile(
     r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", re.S
 )
 _APKMIRROR_SKIP_RE = re.compile(r"\b(beta|alpha|wear os|watch face|android tv)\b", re.I)
-_TAG_RE = re.compile(r"<[^>]+>")
 _TRAILING_VERSION_RE = re.compile(r"(\d+(?:\.\d+)+(?:[-+_][0-9A-Za-z._-]+)?)\s*$")
 _CF_CHALLENGE_RE = re.compile(
     r"<title>\s*Just a moment|cf-challenge|Attention Required! \| Cloudflare", re.I
 )
 
-APKMIRROR_COOKIE_CACHE_ENV = "APKMIRROR_COOKIE_CACHE"
 FLARESOLVERR_STATE_ENV = "FLARESOLVERR_STATE_FILE"
 FLARESOLVERR_COOLDOWN_ENV = "FLARESOLVERR_HOST_COOLDOWN_SECONDS"
 DEFAULT_FLARESOLVERR_STATE_FILE = ".cache/flaresolverr_hosts.json"
@@ -209,7 +205,6 @@ FLARESOLVERR_SESSION = "app-version-check"
 _FLARESOLVERR_MIN_TIMEOUT = 120.0
 _FLARESOLVERR_ATTEMPTS = 2
 _FLARESOLVERR_RETRY_DELAY = 2.0
-_COOKIE_CACHE_TTL = 24 * 60 * 60
 
 _VERSION_TOKEN_RE = re.compile(r"\d+|[A-Za-z]+")
 
@@ -317,6 +312,16 @@ def load_apps(path: Path) -> tuple[list[App], str]:
 # ---------------------------------------------------------------------------
 # Upstream lookups
 # ---------------------------------------------------------------------------
+_RETRYABLE_HTTP_CODES = frozenset({408, 425, 429})
+
+
+def _retryable_fetch_error(error: Exception) -> bool:
+    """Only retry transient failures; definitive HTTP answers fail fast."""
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code >= 500 or error.code in _RETRYABLE_HTTP_CODES
+    return True
+
+
 def fetch(url: str, headers: dict[str, str], timeout: float, attempts: int = 2) -> str:
     last_error: Exception | None = None
     for attempt in range(1, attempts + 1):
@@ -326,8 +331,10 @@ def fetch(url: str, headers: dict[str, str], timeout: float, attempts: int = 2) 
                 return response.read().decode("utf-8", "replace")
         except (urllib.error.URLError, TimeoutError, OSError) as error:
             last_error = error
-            if attempt < attempts:
+            if attempt < attempts and _retryable_fetch_error(error):
                 time.sleep(1.5 * attempt)
+                continue
+            break
     raise RuntimeError(f"request failed: {last_error}")
 
 
@@ -372,7 +379,7 @@ def flaresolverr_ready(base_url: str, timeout: float = 5.0) -> bool:
 
 
 def _normalize_cookie(cookie: object) -> dict | None:
-    """Keep only the cookie fields Selenium accepts when replaying a jar."""
+    """Keep only the cookie fields needed to replay a solution cookie directly."""
     if not isinstance(cookie, dict):
         return None
     name = str(cookie.get("name") or "").strip()
@@ -410,24 +417,21 @@ def _host_matches_domain(host: str, domain: str) -> bool:
 
 
 class ApkmirrorSession:
-    """Cookie and User-Agent cache shared by every APKMirror lookup.
+    """Cookie and User-Agent cache shared by the APKMirror lookups of one run.
 
     A single FlareSolverr browser session keeps the Cloudflare clearance cookie
     between requests, so the challenge is solved once per run instead of per
     app and page. Cookies and User-Agent from `solution` are mirrored for
-    direct HTTP fetches, and the jar can be saved to a file to seed the first
-    request of a later run (the clearance cookie is tied to the runner IP, so a
-    new IP still solves a fresh challenge).
+    direct HTTP fetches. They live only in memory: nothing is persisted, so
+    every run starts by solving a fresh challenge and never replays a cookie
+    jar saved by an earlier run.
     """
 
-    def __init__(self, cache_path: str | Path | None = None) -> None:
-        self.cache_path = Path(cache_path) if cache_path else None
+    def __init__(self) -> None:
         self._lock = threading.Lock()
         self._cookies: dict[tuple[str, str], dict] = {}
         self.user_agent = ""
         self._used = False
-        self._seeded = False
-        self._load_cache()
 
     @property
     def used(self) -> bool:
@@ -439,83 +443,17 @@ class ApkmirrorSession:
     def mark_closed(self) -> None:
         self._used = False
 
-    def _load_cache(self) -> None:
-        if self.cache_path is None or not self.cache_path.exists():
-            return
-        try:
-            payload = json.loads(self.cache_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return
-        if not isinstance(payload, dict):
-            return
-        self.user_agent = str(payload.get("user_agent") or "")
-        try:
-            saved_at = float(payload.get("saved_at") or 0)
-        except (TypeError, ValueError):
-            saved_at = 0.0
-        stale = saved_at > 0 and time.time() - saved_at > _COOKIE_CACHE_TTL
-        cookies = payload.get("cookies")
-        if not isinstance(cookies, list):
-            return
-        now = time.time()
-        for raw in cookies:
-            cookie = _normalize_cookie(raw)
-            if cookie is None or _cookie_expired(cookie, now):
-                continue
-            if stale and "expiry" not in cookie:
-                continue
-            self._cookies[_cookie_key(cookie)] = cookie
-
-    def _save_cache(self) -> None:
-        if self.cache_path is None:
-            return
-        payload = {
-            "saved_at": int(time.time()),
-            "user_agent": self.user_agent,
-            "cookies": list(self._cookies.values()),
-        }
-        try:
-            self.cache_path.parent.mkdir(parents=True, exist_ok=True)
-            temp = self.cache_path.with_name(self.cache_path.name + ".tmp")
-            temp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-            os.chmod(temp, 0o600)
-            os.replace(temp, self.cache_path)
-        except OSError:
-            pass
-
     def update(self, solution: dict) -> None:
         user_agent = str(solution.get("userAgent") or "").strip()
         cookies = solution.get("cookies")
-        changed = False
         with self._lock:
-            if user_agent and user_agent != self.user_agent:
+            if user_agent:
                 self.user_agent = user_agent
-                changed = True
             for raw in cookies if isinstance(cookies, list) else []:
                 cookie = _normalize_cookie(raw)
                 if cookie is None:
                     continue
-                key = _cookie_key(cookie)
-                if self._cookies.get(key) != cookie:
-                    self._cookies[key] = cookie
-                    changed = True
-            if changed:
-                self._save_cache()
-
-    def seed_cookies(self) -> list[dict]:
-        """Cookies handed to FlareSolverr on the first request of the run."""
-        if self._seeded:
-            return []
-        now = time.time()
-        with self._lock:
-            return [
-                dict(cookie)
-                for cookie in self._cookies.values()
-                if not _cookie_expired(cookie, now)
-            ]
-
-    def mark_seeded(self) -> None:
-        self._seeded = True
+                self._cookies[_cookie_key(cookie)] = cookie
 
     def cookie_header(self, url: str) -> str:
         host = (urllib.parse.urlsplit(url).hostname or "").lower()
@@ -551,14 +489,12 @@ def apkmirror_session() -> ApkmirrorSession:
     if _APKMIRROR_SESSION is None:
         with _APKMIRROR_SESSION_LOCK:
             if _APKMIRROR_SESSION is None:
-                _APKMIRROR_SESSION = ApkmirrorSession(
-                    cache_path=os.environ.get(APKMIRROR_COOKIE_CACHE_ENV) or None
-                )
+                _APKMIRROR_SESSION = ApkmirrorSession()
     return _APKMIRROR_SESSION
 
 
 def reset_apkmirror_session() -> None:
-    """Drop the per-process cookie cache (used by tests)."""
+    """Drop the per-run cookie state (used by tests)."""
     global _APKMIRROR_SESSION
     with _APKMIRROR_SESSION_LOCK:
         _APKMIRROR_SESSION = None
@@ -723,13 +659,6 @@ def solve_with_flaresolverr(url: str, timeout: float) -> str:
                 "maxTimeout": int(solver_timeout * 1000),
                 "session": FLARESOLVERR_SESSION,
             }
-            # Seed at most once per run, whatever the outcome: replaying the
-            # cached jar after a failed solve would poison every later
-            # attempt and every remaining app.
-            seed = session.seed_cookies() if attempt == 0 else []
-            if seed:
-                payload["cookies"] = seed
-            session.mark_seeded()
             session.mark_used()
             try:
                 data = flaresolverr_post(payload, solver_timeout)
@@ -805,78 +734,13 @@ def apkmirror_fetch(url: str, timeout: float) -> str:
 
 
 def apkmirror_get(url: str, timeout: float) -> str:
-    """Read an APKMirror page directly when cached cookies cover it, else solve."""
+    """Read an APKMirror page directly when this run's cookies cover it, else solve."""
     if apkmirror_session().cookie_header(url):
         try:
             return apkmirror_fetch(url, timeout)
         except RuntimeError:
             pass
     return solve_with_flaresolverr(url, timeout)
-
-
-def parse_apkmirror_search(html: str) -> list[dict[str, str]]:
-    rows: list[dict[str, str]] = []
-    for block in _APKMIRROR_ROW_SPLIT_RE.split(html)[1:]:
-        title_match = _APKMIRROR_TITLE_RE.search(block)
-        link_match = _APKMIRROR_LINK_RE.search(block)
-        if not title_match or not link_match:
-            continue
-        title = html_lib.unescape(_TAG_RE.sub("", title_match.group(1))).strip()
-        # The icon goes through ap_resize.php?src=<percent-encoded URL> on newer
-        # rows, so decode first to recover the "<hash>_<package>.png" filename.
-        icon_block = urllib.parse.unquote(block[:3000])
-        icon_match = _APKMIRROR_ICON_RE.search(icon_block)
-        developer_match = _APKMIRROR_DEVELOPER_RE.search(block)
-        developer = ""
-        if developer_match:
-            developer = html_lib.unescape(
-                _TAG_RE.sub("", developer_match.group(1))
-            ).strip()
-            if developer.lower().startswith("by "):
-                developer = developer[3:].strip()
-        rows.append(
-            {
-                "title": title,
-                "link": link_match.group(1),
-                "package": icon_match.group(1) if icon_match else "",
-                "developer": developer,
-            }
-        )
-    return rows
-
-
-def _normalized_name(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "", value.lower())
-
-
-def select_apkmirror_app(rows: list[dict[str, str]], app: App) -> str:
-    """Pick the listing row that belongs to app, preferring package identity."""
-    target_package = app.package.lower()
-    target_name = _normalized_name(app.name)
-    best: tuple[int, int, str] | None = None
-    for row in rows:
-        title = row["title"]
-        if _APKMIRROR_SKIP_RE.search(title):
-            continue
-        icon_package = row.get("package", "").lower()
-        if icon_package:
-            if icon_package != target_package:
-                continue
-            rank = 0
-        elif target_name and _normalized_name(title).startswith(target_name):
-            rank = 1
-        elif target_name and _normalized_name(row.get("developer", "")) == target_name:
-            # Some older uploads have a hashed icon URL with no package in the
-            # filename, and the listing title differs from the bundle name
-            # (e.g. "Shopee: Mua Sắm Online" by "Shopee VN"). The developer link
-            # still carries the bundle's display name.
-            rank = 2
-        else:
-            continue
-        candidate = (rank, len(row["link"]), row["link"])
-        if best is None or candidate < best:
-            best = candidate
-    return best[2] if best else ""
 
 
 def parse_apkmirror_feed(html: str) -> str:
@@ -888,17 +752,6 @@ def parse_apkmirror_feed(html: str) -> str:
         if _APKMIRROR_SKIP_RE.search(title):
             continue
         title = title.split(" by ", 1)[0].strip()
-        version_match = _TRAILING_VERSION_RE.search(title)
-        if version_match:
-            return version_match.group(1)
-    return ""
-
-
-def parse_apkmirror_page(html: str) -> str:
-    for match in _APKMIRROR_TITLE_RE.finditer(html):
-        title = html_lib.unescape(_TAG_RE.sub("", match.group(1))).strip()
-        if _APKMIRROR_SKIP_RE.search(title):
-            continue
         version_match = _TRAILING_VERSION_RE.search(title)
         if version_match:
             return version_match.group(1)
@@ -926,53 +779,20 @@ def _apkmirror_feed_version(path: str, timeout: float) -> str:
 
 def latest_on_apkmirror(app: App, timeout: float) -> str:
     errors: list[str] = []
-    for path in APKMIRROR_APP_PATHS.get(app.package, ()):
+    paths = APKMIRROR_APP_PATHS.get(app.package, ())
+    if not paths:
+        raise RuntimeError("no APKMirror feed path configured")
+    for path in paths:
         try:
             version = _apkmirror_feed_version(path, timeout)
         except RuntimeError as error:
-            errors.append(str(error))
+            errors.append(f"{path}: {error}")
             continue
         if version:
             return version
-    link = ""
-    queries = [app.package]
-    if app.name and app.name != app.package:
-        queries.append(app.name)
-    for query in queries:
-        url = APKMIRROR_SEARCH_URL.format(query=urllib.parse.quote(query))
-        try:
-            # Search URLs are challenged for direct requests. Skip the browser
-            # solver here so an unknown slug fails fast instead of paying a
-            # solve timeout for every query.
-            rows = parse_apkmirror_search(apkmirror_fetch(url, timeout))
-        except RuntimeError as error:
-            errors.append(str(error))
-            continue
-        link = select_apkmirror_app(rows, app)
-        if link:
-            break
-    if not link:
-        detail = ""
-        if errors:
-            detail = ": " + "; ".join(dict.fromkeys(errors))
-            detail = detail[:300]
-        raise RuntimeError(f"no matching app listing{detail}")
-    path = link.strip("/")
-    if path.startswith("apk/"):
-        path = path[4:]
-    version = ""
-    try:
-        version = _apkmirror_feed_version(path, timeout)
-    except RuntimeError as error:
-        errors.append(str(error))
-        version = ""
-    if version:
-        return version
-    page = apkmirror_get(APKMIRROR_BASE + link, timeout)
-    version = parse_apkmirror_page(page)
-    if not version:
-        raise RuntimeError("listing has no release version")
-    return version
+        errors.append(f"{path}: feed has no release version")
+    detail = ": " + "; ".join(dict.fromkeys(errors))
+    raise RuntimeError(f"APKMirror feed unavailable{detail[:300]}")
 
 
 def latest_on_apkpure(app: App, timeout: float) -> str:
@@ -1036,10 +856,21 @@ class AppResult:
         )
 
 
+def source_applicable(source: str, app: App) -> bool:
+    """False when the source has no known lookup for this package."""
+    if source in SKIPPED_SOURCES.get(app.package, ()):
+        return False
+    if source == "apkmirror":
+        return bool(APKMIRROR_APP_PATHS.get(app.package, ()))
+    return True
+
+
 def check_app(app: App, timeout: float) -> AppResult:
     versions: dict[str, str] = {}
     errors: dict[str, str] = {}
     for source, lookup in SOURCES:
+        if not source_applicable(source, app):
+            continue
         try:
             versions[source] = lookup(app, timeout)
         except Exception as error:  # one dead source must not stop the run
@@ -1205,8 +1036,8 @@ def gh(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def find_report_issues() -> tuple[dict[str, dict], list[dict]] | None:
-    """Return open per-app issues by package and legacy tracking issues, or None on failure."""
+def find_report_issues() -> dict[str, dict] | None:
+    """Return open per-app issues by package, or None on failure."""
     listed = gh(
         "issue", "list",
         "--state", "open",
@@ -1217,15 +1048,12 @@ def find_report_issues() -> tuple[dict[str, dict], list[dict]] | None:
         print(f"gh issue list failed: {listed.stderr.strip()}", file=sys.stderr)
         return None
     issues: dict[str, dict] = {}
-    legacy: list[dict] = []
     for issue in json.loads(listed.stdout or "[]"):
         body = issue.get("body") or ""
         match = APP_MARKER_RE.search(body)
         if match:
             issues.setdefault(match.group(1), issue)
-        elif REPORT_MARKER in body:
-            legacy.append(issue)
-    return issues, legacy
+    return issues
 
 
 def ensure_label() -> None:
@@ -1252,7 +1080,6 @@ def publish_issues(
     generated: str,
     run_url: str,
     issues: dict[str, dict],
-    legacy: list[dict],
 ) -> None:
     updates = [r for r in results if r.status == STATUS_UPDATE]
     checked = {result.app.package: result for result in results}
@@ -1333,21 +1160,6 @@ def publish_issues(
         else:
             print(
                 f"gh issue close failed for {package}: {closed.stderr.strip()}",
-                file=sys.stderr,
-            )
-
-    for issue in legacy:
-        closed = gh(
-            "issue", "close", str(issue["number"]),
-            "--comment",
-            f"Version reports now use one issue per app; see issues labelled "
-            f"`{REPORT_LABEL}` ({generated}).",
-        )
-        if closed.returncode == 0:
-            print(f"Closed legacy tracking issue #{issue['number']}.")
-        else:
-            print(
-                f"gh issue close failed for legacy issue: {closed.stderr.strip()}",
                 file=sys.stderr,
             )
 
@@ -1493,8 +1305,8 @@ def main(argv: list[str]) -> int:
         close_flaresolverr_session()
         return 0
 
-    lookup = find_report_issues()
-    if lookup is None:
+    issues = find_report_issues()
+    if issues is None:
         print(
             "Skipping issue updates and Discord notification because existing issues could not be listed.",
             file=sys.stderr,
@@ -1502,14 +1314,13 @@ def main(argv: list[str]) -> int:
         close_flaresolverr_session()
         return 0
 
-    issues, legacy = lookup
     previous = {
         package: parse_previous_latest(issue.get("body") or "").get(package, "")
         for package, issue in issues.items()
     }
 
     if not args.no_issue:
-        publish_issues(results, bundle_version, generated, run_url, issues, legacy)
+        publish_issues(results, bundle_version, generated, run_url, issues)
 
     webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
     if webhook and not args.no_discord:

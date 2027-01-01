@@ -45,8 +45,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
@@ -58,6 +56,9 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * iOS-style camera film looks for Android captures.
@@ -1028,11 +1029,11 @@ public final class LocketFilmStyle {
 
     private static final class TintView extends View {
         private static volatile boolean reflectionInitialized;
-        private static Constructor<?> runtimeShaderCtor;
-        private static Method setUniform1fMethod;
-        private static Method setUniform2fMethod;
-        private static Method createRuntimeShaderEffectMethod;
-        private static Method setRenderEffectMethod;
+        private static ReflectConstructor runtimeShaderCtor;
+        private static ReflectMethod setUniform1fMethod;
+        private static ReflectMethod setUniform2fMethod;
+        private static ReflectMethod createRuntimeShaderEffectMethod;
+        private static ReflectMethod setRenderEffectMethod;
 
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix grainMatrix = new Matrix();
@@ -1386,8 +1387,7 @@ public final class LocketFilmStyle {
 
         private static Object grayEffect(Preset preset) {
             try {
-                return Class.forName("android.graphics.RenderEffect")
-                        .getMethod("createColorFilterEffect", ColorFilter.class)
+                return Reflect.method(Reflect.loadClass("android.graphics.RenderEffect"), "createColorFilterEffect", ColorFilter.class)
                         .invoke(null, new ColorMatrixColorFilter(grayMatrix(preset)));
             } catch (Throwable error) {
                 LocketLogger.w("LocketFilmStyle", "Gray preview unavailable", error);
@@ -1412,15 +1412,15 @@ public final class LocketFilmStyle {
                     return;
                 }
                 try {
-                    Class<?> renderEffectClass = Class.forName("android.graphics.RenderEffect");
-                    setRenderEffectMethod = View.class.getMethod("setRenderEffect", renderEffectClass);
-                    Class<?> runtimeShaderClass = Class.forName("android.graphics.RuntimeShader");
-                    runtimeShaderCtor = runtimeShaderClass.getConstructor(String.class);
-                    setUniform1fMethod = runtimeShaderClass.getMethod("setFloatUniform", String.class, float.class);
+                    Class<?> renderEffectClass = Reflect.loadClass("android.graphics.RenderEffect");
+                    setRenderEffectMethod = Reflect.method(View.class, "setRenderEffect", renderEffectClass);
+                    Class<?> runtimeShaderClass = Reflect.loadClass("android.graphics.RuntimeShader");
+                    runtimeShaderCtor = Reflect.constructor(runtimeShaderClass, String.class);
+                    setUniform1fMethod = Reflect.method(runtimeShaderClass, "setFloatUniform", String.class, float.class);
                     setUniform2fMethod =
-                            runtimeShaderClass.getMethod("setFloatUniform", String.class, float.class, float.class);
+                            Reflect.method(runtimeShaderClass, "setFloatUniform", String.class, float.class, float.class);
                     createRuntimeShaderEffectMethod =
-                            renderEffectClass.getMethod("createRuntimeShaderEffect", runtimeShaderClass, String.class);
+                            Reflect.method(renderEffectClass, "createRuntimeShaderEffect", runtimeShaderClass, String.class);
                 } catch (Throwable ignored) {
                     // Older API level than the compile SDK advertises; callers
                     // check cached handles and guard on SDK_INT >= 33.
@@ -1432,7 +1432,7 @@ public final class LocketFilmStyle {
 
         private static void setRenderEffectReflective(View target, Object effect) {
             ensureRenderEffectReflection();
-            Method method = setRenderEffectMethod;
+            ReflectMethod method = setRenderEffectMethod;
             if (method == null) {
                 return;
             }

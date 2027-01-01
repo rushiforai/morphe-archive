@@ -1,7 +1,7 @@
 /*
- * Rambler Bangla in-app GitHub Release auto-updater (SHA-256 verified, PackageInstaller 1-tap update).
+ * Rambler in-app GitHub Release auto-updater (SHA-256 verified, PackageInstaller 1-tap update).
  *
- * Copyright (C) 2026 muhib-karim & Rambler Bangla contributors
+ * Copyright (C) 2026 GLYPHCHEMY contributors
  * Licensed under the GNU General Public License v3.0. See LICENSE and ATTRIBUTION.md.
  */
 package dev.abotmaker.ramblerenhancements;
@@ -39,14 +39,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Checks {@code muhib-karim/Rambler-Bangla} GitHub Releases for newer maintainer-signed APKs,
+ * Checks {@code assc0d3r/GLYPHCHEMY} GitHub Releases for newer maintainer-signed APKs,
  * verifies the downloaded APK's SHA-256 digest against {@code SHA256SUMS.txt}, and launches
  * Android's native 1-tap {@link PackageInstaller} update confirmation sheet.
  *
  * <p>Fail-closed security:
  * <ul>
- *   <li>Only contacts {@code https://api.github.com/repos/muhib-karim/Rambler-Bangla/releases/latest}
- *       and downloads strictly from {@code https://github.com/muhib-karim/Rambler-Bangla/releases/download/}.</li>
+ *   <li>Only contacts {@code https://api.github.com/repos/assc0d3r/GLYPHCHEMY/releases/latest}
+ *       and downloads strictly from {@code https://github.com/assc0d3r/GLYPHCHEMY/releases/download/}.</li>
  *   <li>Never sends any typed text, dictation, device identifiers, or telemetry.</li>
  *   <li>Verifies SHA-256 against the release's {@code SHA256SUMS.txt} before invoking {@link PackageInstaller};
  *       Android additionally enforces the persistent maintainer signing certificate.</li>
@@ -54,8 +54,8 @@ import java.util.regex.Pattern;
  */
 public final class RamblerAutoUpdater {
     private static final String TAG = "RamblerUpdater";
-    public static final String CURRENT_VERSION = "32.6.5";
-    public static final String REPO_SLUG = "muhib-karim/Rambler-Bangla";
+    public static final String CURRENT_VERSION = "2.1.1";
+    public static final String REPO_SLUG = "assc0d3r/GLYPHCHEMY";
     public static final String RELEASE_API_URL =
             "https://api.github.com/repos/" + REPO_SLUG + "/releases/latest";
     public static final String ALLOWED_DOWNLOAD_PREFIX =
@@ -332,8 +332,8 @@ public final class RamblerAutoUpdater {
         final Context appCtx = context.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
         Thread worker = new Thread(() -> {
-            File target = new File(appCtx.getCacheDir(), "rambler-bangla-update.apk");
-            File temp = new File(appCtx.getCacheDir(), "rambler-bangla-update.apk.part");
+            File target = new File(appCtx.getCacheDir(), "rambler-update.apk");
+            File temp = new File(appCtx.getCacheDir(), "rambler-update.apk.part");
             try {
                 String expectedSha = null;
                 if (isAllowedDownloadUrl(info.sha256SumsUrl)) {
@@ -546,7 +546,7 @@ public final class RamblerAutoUpdater {
             throw new IOException("Verified APK file missing.");
         }
         String fileName = (displayName == null || displayName.trim().isEmpty())
-                ? "RamblerBangla-update.apk"
+                ? "Rambler-update.apk"
                 : displayName.trim();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ContentValues cv = new ContentValues();
@@ -593,7 +593,7 @@ public final class RamblerAutoUpdater {
         conn.setInstanceFollowRedirects(true);
         conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
         conn.setReadTimeout(READ_TIMEOUT_MS);
-        conn.setRequestProperty("User-Agent", "Rambler-Bangla/" + CURRENT_VERSION);
+        conn.setRequestProperty("User-Agent", "Rambler/" + CURRENT_VERSION);
         if (accept != null) {
             conn.setRequestProperty("Accept", accept);
         }
@@ -736,7 +736,7 @@ public final class RamblerAutoUpdater {
 
     private static String summarizeNotes(String body) {
         if (body == null || body.trim().isEmpty()) {
-            return "New Rambler Bangla release is available on GitHub.";
+            return "New Rambler release is available on GitHub.";
         }
         StringBuilder out = new StringBuilder();
         int lines = 0;
@@ -755,6 +755,6 @@ public final class RamblerAutoUpdater {
                 break;
             }
         }
-        return out.length() == 0 ? "New Rambler Bangla release is available on GitHub." : out.toString();
+        return out.length() == 0 ? "New Rambler release is available on GitHub." : out.toString();
     }
 }

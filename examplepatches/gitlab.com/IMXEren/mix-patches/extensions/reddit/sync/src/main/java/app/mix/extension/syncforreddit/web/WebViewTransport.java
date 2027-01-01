@@ -141,11 +141,15 @@ public final class WebViewTransport {
 
     /** The selected account's website cookies, for direct requests. Null without a session for it. */
     public static String accountCookies() {
+        return accountCookies(RedditWeb.WWW_BASE);
+    }
+
+    static String accountCookies(String url) {
         SESSION_LOCK.lock();
         try {
             String account = WebCredentials.currentAccount();
             if (account == null || !WebSessions.activate(account) || !hasSession()) return null;
-            return CookieManager.getInstance().getCookie(RedditWeb.WWW_BASE);
+            return CookieManager.getInstance().getCookie(url);
         } finally {
             SESSION_LOCK.unlock();
         }

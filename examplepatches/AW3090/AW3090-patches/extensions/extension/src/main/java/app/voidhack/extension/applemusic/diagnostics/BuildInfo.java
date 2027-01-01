@@ -41,6 +41,9 @@ public final class BuildInfo {
                 names, appVersion, environment);
     }
 
+    // Replaced by the settings patch with the build info JSON.
+    static String embedded() { return ""; }
+
     public static BuildInfo load(Context context) {
         String name = context.getPackageName();
         String version = "unknown";
@@ -54,6 +57,9 @@ public final class BuildInfo {
                 + "\nSecurity patch: " + Build.VERSION.SECURITY_PATCH
                 + "\nABI: " + android.text.TextUtils.join(", ", Build.SUPPORTED_ABIS)
                 + "\nLocale: " + Locale.getDefault().toLanguageTag();
+        try {
+            return parse(embedded(), version, device);
+        } catch (JSONException ignored) {}
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 context.getAssets().open("voidhack/diagnostics/build-info.json"), StandardCharsets.UTF_8))) {
             StringBuilder json = new StringBuilder();

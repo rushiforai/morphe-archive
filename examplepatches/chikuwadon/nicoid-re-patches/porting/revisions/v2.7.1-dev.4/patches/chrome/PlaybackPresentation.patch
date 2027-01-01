@@ -1,0 +1,138 @@
+--- a/e/e/a/PlaybackPresentation.smali
++++ b/e/e/a/PlaybackPresentation.smali
+@@ -998,32 +998,11 @@
+ .method static shortsHeader(Landroid/app/Activity;Landroid/widget/LinearLayout;)V
+     .registers 6
+ 
+-    .line 26
+-    new-instance v0, Landroid/widget/TextView;
+-
+-    invoke-direct {v0, p0}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+-
+-    .line 27
+-    const-string/jumbo v1, "\u2039"
+-
+-    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+-
+-    .line 28
+-    const/high16 v1, 0x41f00000    # 30.0f
+-
+-    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setTextSize(F)V
+-
+-    .line 29
+-    const/16 v1, 0x11
+-
+-    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setGravity(I)V
+-
+-    .line 30
+-    invoke-static {p0}, Le/e/a/UiDialogs;->accent(Landroid/content/Context;)I
+-
+-    move-result v1
+-
+-    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setTextColor(I)V
++    const-string v1, "back"
++
++    invoke-static {p0, v1}, Le/e/a/ShortsChrome274;->button(Landroid/content/Context;Ljava/lang/String;)Landroid/widget/Button;
++
++    move-result-object v0
+ 
+     .line 31
+     const-string v1, "Back"
+@@ -1037,6 +1016,7 @@
+     move-result-object v1
+ 
+     invoke-virtual {v0, v1}, Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V
++    invoke-static {v0, v1}, Le/e/a/ControlChrome270;->tooltip(Landroid/view/View;Ljava/lang/CharSequence;)V
+ 
+     .line 32
+     new-instance v1, Le/e/a/PlaybackPresentation$$ExternalSyntheticLambda2;
+@@ -1100,9 +1080,11 @@
+     move-result-object v0
+ 
+     .line 53
+-    new-instance v1, Le/e/a/PlaybackPresentation$RankingButton;
+-
+-    invoke-direct {v1, p0}, Le/e/a/PlaybackPresentation$RankingButton;-><init>(Landroid/app/Activity;)V
++    const-string v1, "ranking"
++
++    invoke-static {p0, v1}, Le/e/a/ShortsChrome274;->button(Landroid/content/Context;Ljava/lang/String;)Landroid/widget/Button;
++
++    move-result-object v1
+ 
+     .line 54
+     invoke-virtual {v1, v0}, Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V
+@@ -1143,73 +1125,7 @@
+ .method static shortsSearch(Landroid/widget/EditText;)V
+     .registers 6
+ 
+-    .line 39
+-    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
+-
+-    move-result-object v0
+-
+-    const/16 v1, 0xe
+-
+-    invoke-static {v0, v1}, Le/e/a/PanelUi;->dp(Landroid/content/Context;I)I
+-
+-    move-result v0
+-
+-    .line 40
+-    new-instance v2, Landroid/graphics/drawable/GradientDrawable;
+-
+-    invoke-direct {v2}, Landroid/graphics/drawable/GradientDrawable;-><init>()V
+-
+-    .line 41
+-    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
+-
+-    move-result-object v3
+-
+-    invoke-static {v3}, Le/e/a/UiDialogs;->surface(Landroid/content/Context;)I
+-
+-    move-result v3
+-
+-    invoke-static {v3}, Landroid/graphics/Color;->luminance(I)F
+-
+-    move-result v3
+-
+-    const/high16 v4, 0x3f000000    # 0.5f
+-
+-    cmpg-float v3, v3, v4
+-
+-    if-gez v3, :cond_25
+-
+-    .line 42
+-    const v3, 0x22ffffff
+-
+-    goto :goto_27
+-
+-    :cond_25
+-    const/high16 v3, 0x14000000
+-
+-    .line 41
+-    :goto_27
+-    invoke-virtual {v2, v3}, Landroid/graphics/drawable/GradientDrawable;->setColor(I)V
+-
+-    .line 43
+-    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
+-
+-    move-result-object v3
+-
+-    invoke-static {v3, v1}, Le/e/a/PanelUi;->dp(Landroid/content/Context;I)I
+-
+-    move-result v1
+-
+-    int-to-float v1, v1
+-
+-    invoke-virtual {v2, v1}, Landroid/graphics/drawable/GradientDrawable;->setCornerRadius(F)V
+-
+-    .line 44
+-    invoke-virtual {p0, v2}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+-
+-    .line 45
+-    const/4 v1, 0x0
+-
+-    invoke-virtual {p0, v0, v1, v0, v1}, Landroid/widget/EditText;->setPaddingRelative(IIII)V
++    invoke-static {p0}, Le/e/a/ShortsChrome274;->prepareQuery(Landroid/widget/EditText;)V
+ 
+     .line 46
+     invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;

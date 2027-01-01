@@ -19,6 +19,14 @@ public interface VideoVariant extends MediaInterface {
         return "";
     }
 
+    default String getRawCodecs() {
+        return "";
+    }
+
+    default boolean isHdr() {
+        return false;
+    }
+
     default int getBitrate() {
         return 0;
     }

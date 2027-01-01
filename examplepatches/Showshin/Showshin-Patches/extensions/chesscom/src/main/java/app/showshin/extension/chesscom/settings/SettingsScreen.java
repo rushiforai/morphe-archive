@@ -1745,7 +1745,7 @@ public final class SettingsScreen extends ContextWrapper {
             }));
             sf.addView(divider(16));
 
-            int maxWorkers = lite ? 6 : 4;
+            int maxWorkers = lite ? 7 : 4;
             int workers = Math.min(GameReview.reviewEnginesSetting(), maxWorkers);
             String workerText = workers == 0 ? Strings.t("Auto") : String.valueOf(workers);
             sf.addView(inlineRow("Local Stockfish engines", null, stepper(workerText, workers > 0, workers < maxWorkers,

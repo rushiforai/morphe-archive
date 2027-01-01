@@ -20,14 +20,47 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+private const val DUAL_CAMERA = "Lme/toidicakhia/extension/locket/camera/LocketDualCamera;"
 
 @Suppress("unused")
-val locketDualCameraPatch = locketMarkerPatch(
+val locketDualCameraPatch = patch(
     name = "Dual camera",
     description = "Adds a viewfinder tool that takes one photo with the back and front cameras, " +
         "with a small picture you can move or swap. Photos only.",
-    category = LocketCategories.CAMERA,
-    markMethod = "markDualCameraPatchApplied",
-    extraDependencies = listOf(locketCaptureBridgePatch, locketViewfinderDrawerPatch),
-)
+    default = true,
+) {
+    compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.CAMERA)
+    dependsOn(locketExtraMenuPatch, locketCaptureBridgePatch, locketViewfinderDrawerPatch)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(
+            1,
+            "invoke-static {}, $SETTINGS->markDualCameraPatchApplied()V",
+        )
+        LocketCameraBindFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Lza2;.w")
+            addInstructions(
+                0,
+                """
+                    invoke-static/range {p0 .. p0}, $DUAL_CAMERA->shouldSuppressLocketCamera(Ljava/lang/Object;)Z
+                    move-result v0
+                    if-eqz v0, :allow_bind
+                    return-void
+                    :allow_bind
+                    nop
+                """.trimIndent(),
+            )
+        }
+    }
+}

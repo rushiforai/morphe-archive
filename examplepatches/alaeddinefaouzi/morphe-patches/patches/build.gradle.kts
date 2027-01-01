@@ -2,8 +2,8 @@ group = "app.morphe.patches"
 
 patches {
     about {
-        name = "@alaeddinefaouzi"
-        description = "Curated patches for Android apps and games by @alaeddinefaouzi."
+        name = "Morphe Game Patches"
+        description = "Patches for BroBuddy, Murderhill, and On Raft"
         source = "https://github.com/alaeddinefaouzi/morphe-patches"
         author = "alaeddinefaouzi"
         contact = "https://github.com/alaeddinefaouzi/morphe-patches/issues"
@@ -22,7 +22,9 @@ dependencies {
 tasks {
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
+
         dependsOn(classes)
+
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
     }

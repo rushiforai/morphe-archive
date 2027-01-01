@@ -148,7 +148,7 @@ public class ShareSaveCoverTest {
         AwemeSharePackage sheet = sheet("8");
         Object button = ShareSaveCover.actions(sheet, row()).get(2);
         assertTrue(OwnedShareActions.click(button, activity, sheet));
-        assertEquals(List.of(sheet.aweme), saved);
+        assertEquals(List.of(sheet.LLILLL), saved);
 
         assertFalse("PineDrama's own Report keeps its click", OwnedShareActions.click(new Action("report"), activity, sheet));
         assertTrue("another sheet's tap is taken but saves nothing", OwnedShareActions.click(button, activity, sheet("9")));

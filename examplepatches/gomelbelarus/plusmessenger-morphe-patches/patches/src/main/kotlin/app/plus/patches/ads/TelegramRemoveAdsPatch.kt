@@ -4,79 +4,72 @@
 package app.plus.patches.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.plus.patches.shared.Constants.COMPATIBILITY_PLUS
-import app.plus.patches.shared.GetFeedSponsoredMessagesFingerprint
-import app.plus.patches.shared.GetPromoDataFingerprint
-import app.plus.patches.shared.SponsoredMessagesResponseFingerprint
+import app.plus.patches.shared.AntiTtlC4Fingerprint
+import app.plus.patches.shared.AntiTtlReportFingerprint
+import app.plus.patches.shared.ChannelBotAdPostsFingerprint
+import app.plus.patches.shared.ProxySponsorsFingerprint
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * Remove ads.
+ * Remove ads (новый способ для 13.5.0.0).
  *
- * Три части:
- * 1. Отключает загрузку «промо»-данных: метод X(Z)V (getPromoData) в
- *    MessagesController (xo8) переписывается в return-void — приложение не
- *    запрашивает спонсорские/промо-сообщения.
- * 2. Обработка ответа: в методе run(TLObject, TL_error) (ik8) — обработчике
- *    TL_messages_sponsoredMessages — проверка messages.isEmpty() заменяется на
- *    const/4 0x1. Список спонсорованных сообщений всегда считается пустым,
- *    рекламные посты игнорируются.
- * 3. Реклама в ленте/каналах (снизу появляется): метод H1(I)V (w09) строит
- *    TL_feed_getSponsoredMessages и отправляет запрос через
- *    ConnectionsManager.sendRequestTyped. Нопится sendRequestTyped, идущий
- *    сразу за ним move-result и bindRequestToGuid — запрос на рекламу в ленте
- *    никогда не уходит. Обработчик ответа (cm8.a) не трогаем.
+ * Четыре части, адаптированных из инструкции MT Manager «удаление рекламы»:
+ * 1. Прокси-спонсоры (закреплённый канал прокси): метод X(Z)V (xp8) переписывается
+ *    в return-void — прокси-спонсоры никогда не загружаются.
+ * 2. Рекламные посты в каналах/ботах: в обработчике run (ol8), где читается
+ *    Lp5f;->messages и проверяется isEmpty, после move-result вставляется
+ *    const/16 0x1 — список всегда «не пуст», рекламные посты игнорируются.
+ * 3. Отчёт об удалении TTL-медиа: в методе a4(JIJ)V (xp8), после posting zc4.b
+ *    убирается условие отправки отчёта — вставляется return-void.
+ * 4. Anti-TTL: метод C4()Z (gh8) переписывается в const/4 v0, 0x0; return v0 —
+ *    проверка TTL-сообщений всегда возвращает false.
  *
- * Адаптировано из инструкции MT Manager: поиск .method public final X(Z)V,
- * замена тела метода на return-void.
- *
- * Якоря перепроверены непосредственно в stock-смали Plus Messenger 13.4.6.2
- * (v2.8.2): xo8.X(Z)V @24483, ik8.run isEmpty-проверка @1710,
- * w09.H1(I)V @3097.
+ * Якоря перепроверены непосредственно в stock-смали Plus Messenger 13.5.0.0
+ * (build 22908): xp8.X @44898, ol8.run isEmpty @1702, xp8.a4 @48599,
+ * gh8.C4 @24562.
  *
  * Автор: Айфона нет (4PDA).
  */
 @Suppress("unused")
 val telegramRemoveAdsPatch = bytecodePatch(
     name = "09 Remove ads",
-    description = "Удаляет спонсорскую рекламу и рекламу в каналах: getPromoData (xo8.X) переписывается в return-void, ответ TL_messages_sponsoredMessages всегда игнорируется (проверка isEmpty → const 0x1), запрос TL_feed_getSponsoredMessages (w09.H1) не отправляется.",
+    description = "Удаляет рекламу и блокирует anti-TTL (новый способ для 13.5.0.0): прокси-спонсоры (xp8.X) переписываются в return-void, рекламные посты в каналах/ботах всегда игнорируются (isEmpty → const 0x1), отчёт об удалении TTL-медиа не отправляется (xp8.a4), anti-TTL-проверка (gh8.C4) всегда возвращает false.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
 
     execute {
-        // getPromoData → return-void.
-        GetPromoDataFingerprint.methodOrNull?.apply {
+        // ─── 1. Прокси-спонсоры: xp8.X(Z)V → return-void ─────────────────
+        ProxySponsorsFingerprint.methodOrNull?.apply {
             addInstructions(0, "return-void")
         }
 
-        // ─── Обработка ответа sponsored messages ─────────────────────────
-        // В run(TLObject, TL_error) gk8: iget-object messages → invoke isEmpty
-        // → move-result заменяется на const/4 0x1. Список всегда «пуст»,
-        // рекламные посты игнорируются. Защищён try/catch: если фингерпринт
-        // не совпал, часть 1 (getPromoData) всё равно применяется.
+        // ─── 2. Рекламные посты в каналах/ботах: ol8.run isEmpty → const 0x1 ─
+        // В run(TLObject, TL_error) ol8: iget-object Lp5f->messages → invoke
+        // isEmpty → move-result. После move-result вставляем const/16 0x1:
+        // список всегда «не пуст», рекламные посты игнорируются.
         runCatching {
-            val responseMethod = SponsoredMessagesResponseFingerprint.methodOrNull
+            val postMethod = ChannelBotAdPostsFingerprint.methodOrNull
                 ?: return@runCatching
-            val instructions = responseMethod.implementation?.instructions?.toList()
+            val instructions = postMethod.implementation?.instructions?.toList()
                 ?: return@runCatching
 
-            // Индекс iget-object ... ->messages:Ljava/util/ArrayList;.
+            // Индекс iget-object ... Lp5f;->messages.
             val igetIndex = instructions.indexOfFirst { instruction ->
                 instruction.opcode == Opcode.IGET_OBJECT &&
                     instruction.toString().contains(
-                        "Lorg/telegram/tgnet/TLRPC\$messages_SponsoredMessages;->messages:Ljava/util/ArrayList;"
+                        "Lp5f;->messages:Ljava/util/ArrayList;"
                     )
             }
             if (igetIndex < 0) return@runCatching
-            if (igetIndex + 2 >= instructions.size) return@runCatching
 
-            // Следующие две инструкции: invoke isEmpty + move-result.
+            // Следующие: invoke isEmpty → move-result.
+            if (igetIndex + 2 >= instructions.size) return@runCatching
             val invokeInstruction = instructions[igetIndex + 1]
             val moveInstruction = instructions[igetIndex + 2]
             if (invokeInstruction.opcode != Opcode.INVOKE_VIRTUAL ||
@@ -85,62 +78,42 @@ val telegramRemoveAdsPatch = bytecodePatch(
                 return@runCatching
             }
 
-            // Регистр цели iget-object (первый регистр в инструкции).
-            val register = igetRegister(instructions[igetIndex]) ?: return@runCatching
+            // Регистр цели move-result (результат isEmpty).
+            val register = (moveInstruction as OneRegisterInstruction).registerA
 
-            responseMethod.replaceInstruction(igetIndex, "const/4 v$register, 0x1")
-            responseMethod.replaceInstruction(igetIndex + 1, "nop")
-            responseMethod.replaceInstruction(igetIndex + 2, "nop")
+            // Вставляем const/16 0x1 ПОСЛЕ move-result (как в модификации):
+            // результат isEmpty сразу переопределяется на 1.
+            postMethod.addInstructions(igetIndex + 3, "const/16 v$register, 0x1")
         }
 
-        // ─── Реклама в ленте/каналах (TL_feed_getSponsoredMessages) ───────
-        // В H1(I)V s09: ConnectionsManager.sendRequestTyped → move-result →
-        // bindRequestToGuid. Нопим все три — запрос рекламы в ленте не
-        // уходит, ответный обработчик (cm8.a) не трогаем. Защищён try/catch.
+        // ─── 3. Отчёт об удалении TTL-медиа: xp8.a4(JIJ)V ─────────────────
+        // Сохраняем posting zc4.b, после него вставляем return-void — условие
+        // отправки отчёта (fjf/Litf) становится невыполнимым.
         runCatching {
-            val feedMethod = GetFeedSponsoredMessagesFingerprint.methodOrNull
+            val ttlMethod = AntiTtlReportFingerprint.methodOrNull
                 ?: return@runCatching
-            val instructions = feedMethod.implementation?.instructions?.toList()
+            val instructions = ttlMethod.implementation?.instructions?.toList()
                 ?: return@runCatching
 
-            val connectionCalls = instructions.indices.filter { index ->
-                val instr = instructions[index]
-                if (instr.opcode != Opcode.INVOKE_VIRTUAL) return@filter false
-                val ref = (instr as? ReferenceInstruction)?.reference as? MethodReference
-                ref != null &&
-                    ref.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
-                    (ref.name == "sendRequestTyped" || ref.name == "bindRequestToGuid")
-            }
-            if (connectionCalls.isEmpty()) return@runCatching
-
-            connectionCalls.sortedDescending().forEach { index ->
-                feedMethod.replaceInstruction(index, "nop")
-            }
-
-            // move-result сразу после sendRequestTyped — иначе остаётся
-            // мусорный результат после nop'а.
-            val sendIndex = instructions.indexOfFirst { instruction ->
+            // Индекс invoke-virtual {...}, Lzc4;->b(Ljava/lang/Runnable;)V.
+            val zc4Index = instructions.indexOfFirst { instruction ->
                 instruction.opcode == Opcode.INVOKE_VIRTUAL &&
                     (instruction as? ReferenceInstruction)?.reference is MethodReference &&
                     (instruction.reference as MethodReference).let {
-                        it.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
-                            it.name == "sendRequestTyped"
+                        it.definingClass == "Lzc4;" && it.name == "b"
                     }
             }
-            if (sendIndex >= 0 && sendIndex + 1 < instructions.size &&
-                instructions[sendIndex + 1].opcode == Opcode.MOVE_RESULT
-            ) {
-                feedMethod.replaceInstruction(sendIndex + 1, "nop")
+            if (zc4Index < 0) return@runCatching
+
+            ttlMethod.addInstructions(zc4Index + 1, "return-void")
+        }
+
+        // ─── 4. Anti-TTL: gh8.C4()Z → const/4 v0, 0x0; return v0 ─────────
+        // Проверка TTL-сообщений всегда возвращает false — anti-TTL подавлен.
+        runCatching {
+            AntiTtlC4Fingerprint.methodOrNull?.apply {
+                addInstructions(0, "const/4 v0, 0x0\nreturn v0")
             }
         }
     }
-}
-
-private val IGET_RE = Regex("^iget-object\\s+[vp](\\d+),")
-
-/** Регистр цели инструкции iget-object (первый регистр в smali-строке). */
-private fun igetRegister(instruction: Instruction): Int? {
-    if (instruction.opcode != Opcode.IGET_OBJECT) return null
-    val m = IGET_RE.find(instruction.toString()) ?: return null
-    return m.groupValues[1].toInt()
 }

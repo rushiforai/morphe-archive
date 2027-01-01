@@ -11,10 +11,7 @@ import java.io.FileInputStream;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Chunked media uploader built on the single HTTP wrapper (StockHttpJsonEngine).
- * Implements upload2.json INIT -> APPEND -> FINALIZE -> STATUS and alt text metadata.
- */
+/** Chunked media uploader with alt text metadata. */
 public final class StockMediaUploader {
 
     private static final String TAG = "F4TStockP0";
@@ -171,7 +168,7 @@ public final class StockMediaUploader {
         }
         notifyProgress(progress, 88);
 
-        // 4. STATUS polling (required for async video/gif transcoding)
+        // 4. STATUS polling
         JSONObject proc = finRes.json.optJSONObject("processing_info");
         int polls = 0;
         int statusFailures = 0;
@@ -217,10 +214,7 @@ public final class StockMediaUploader {
         return new BackendTypes.MediaUploadResult(mediaId, mediaKey);
     }
 
-    /**
-     * Attaches alt text and/or sensitive_media_warning categories to an uploaded media ID
-     * via POST https://api.x.com/1.1/media/metadata/create.json.
-     */
+    /** Attaches alt text and sensitive media warning metadata. */
     public static boolean attachMetadataSync(long userId, String mediaId, String altText,
                                              java.util.List<String> sensitiveWarnings) {
         if (mediaId == null || mediaId.trim().isEmpty()) return false;

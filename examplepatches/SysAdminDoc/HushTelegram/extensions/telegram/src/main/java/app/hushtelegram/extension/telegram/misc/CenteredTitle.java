@@ -4,8 +4,14 @@
  */
 package app.hushtelegram.extension.telegram.misc;
 
+import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.style.DynamicDrawableSpan;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
@@ -38,8 +44,10 @@ public final class CenteredTitle {
             if (telegramCenters(bar) != 0 || shown(extraSubtitle(bar)) || holdsSomething(overlay(bar))) return;
             View[] lines = {title(bar), secondTitle(bar), subtitle(bar)};
             float[] widths = new float[lines.length];
-            for (int i = 0; i < lines.length; i++) widths[i] = shown(lines[i]) ? textWidth(lines[i]) : 0;
-            if (center(bar.getMeasuredWidth(), lines, widths)) {
+            for (int i = 0; i < lines.length; i++) {
+                widths[i] = shown(lines[i]) ? lineWidth(lines[i]) : 0;
+            }
+            if (center(bar, bar.getMeasuredWidth(), lines, widths)) {
                 HookStatus.counted(FamilyNames.HOLIDAY_LOOK, "title centered");
             }
         } catch (Throwable failure) {
@@ -49,21 +57,24 @@ public final class CenteredTitle {
 
     /**
      * Moves each shown line of [lines], whose text is [widths] wide, so its text sits in the middle
-     * of a bar [barWidth] wide, keeping its right edge. Either every shown line with text moves or
+     * of [bar], [barWidth] wide, keeping its right edge. Either every shown line with text moves or
      * none does, when one of them wouldn't fit inside the room it has. Answers whether they moved.
      * Telegram draws the title lines from their left edge (its top bar sets them to start on the
-     * left), so moving that edge moves the text.
+     * left), so moving that edge moves the text. A line inside a holder that sits or is shifted
+     * away from the bar's left edge is placed by where it shows on the bar.
      */
-    static boolean center(int barWidth, View[] lines, float[] widths) {
+    static boolean center(View bar, int barWidth, View[] lines, float[] widths) {
         int[] starts = new int[lines.length];
+        int[] shifts = new int[lines.length];
         boolean any = false;
         for (int i = 0; i < lines.length; i++) {
             View line = lines[i];
             starts[i] = NO_ROOM;
             int width = (int) Math.ceil(widths[i]);
             if (!shown(line) || width <= 0) continue;
-            int start = centeredStart(barWidth, line.getLeft() + line.getPaddingLeft(),
-                    line.getRight() - line.getPaddingRight(), width);
+            shifts[i] = Math.round(shiftOnBar(line, bar));
+            int start = centeredStart(barWidth, shifts[i] + line.getLeft() + line.getPaddingLeft(),
+                    shifts[i] + line.getRight() - line.getPaddingRight(), width);
             if (start == NO_ROOM) return false;
             starts[i] = start;
             any = true;
@@ -72,9 +83,27 @@ public final class CenteredTitle {
         for (int i = 0; i < lines.length; i++) {
             if (starts[i] == NO_ROOM) continue;
             View line = lines[i];
-            line.layout(starts[i] - line.getPaddingLeft(), line.getTop(), line.getRight(), line.getBottom());
+            line.layout(starts[i] - shifts[i] - line.getPaddingLeft(), line.getTop(), line.getRight(), line.getBottom());
         }
         return true;
+    }
+
+    /**
+     * How far right of [bar]'s left edge [line]'s holders put it: each holder's place in the one
+     * around it and its shift, up to the bar. A line that isn't inside the bar gets none. Telegram
+     * 13.4 keeps the top bar's titles in a holder and shifts it 4 dp right on the chat list, so a
+     * title centered by its place in the holder showed 4 dp right of the middle (device pass 4,
+     * 2026-12-31). The line's own shift is left out: Telegram animates a title by it.
+     */
+    static float shiftOnBar(View line, View bar) {
+        float shift = 0;
+        ViewParent holder = line.getParent();
+        while (holder instanceof View && holder != bar) {
+            View view = (View) holder;
+            shift += view.getLeft() + view.getTranslationX();
+            holder = view.getParent();
+        }
+        return holder == bar ? shift : 0;
     }
 
     /**
@@ -85,6 +114,52 @@ public final class CenteredTitle {
         if (barWidth <= 0 || width <= 0 || to <= from) return NO_ROOM;
         int start = (barWidth - width) / 2;
         return start >= from && start + width <= to ? start : NO_ROOM;
+    }
+
+    /** How wide [line], one of the bar's title lines, draws its text and the icons beside it. */
+    private static float lineWidth(View line) {
+        CharSequence text = text(line);
+        TextPaint paint = textPaint(line);
+        Drawable status = rightDrawable(line);
+        int empty = status != null && noStatus(status) != 0 ? rightDrawableWidth(line) : 0;
+        boolean others = leftDrawable(line) != null || secondRightDrawable(line) != null;
+        return drawnWidth(withoutEmptySlot(textWidth(line), text, paint, empty, others), text, paint);
+    }
+
+    /**
+     * getExactWidth's [exact] for a title line with [text] measured by [paint], less an emoji status
+     * slot that draws nothing. getExactWidth counts each icon beside the text at its own width and
+     * one drawable padding, takes one padding off when there's any icon, and counts the chat list's
+     * emoji status slot, Telegram's right icon there, even for an account with no emoji status and
+     * no Premium star, where it draws nothing: the empty 26 dp slot put the wordmark half its width
+     * left of the middle (device pass 4, 2026-12-31). [empty] is that slot's share (getRightDrawableWidth), or 0
+     * when the slot shows something or isn't there, and [others] says whether the line has another
+     * icon. With no other icon the line is its letters alone.
+     */
+    static float withoutEmptySlot(float exact, CharSequence text, Paint paint, int empty, boolean others) {
+        if (empty <= 0) return exact;
+        if (others) return exact - empty;
+        return text == null || paint == null ? exact : paint.measureText(text.toString());
+    }
+
+    /**
+     * How wide a title line whose whole text and icons measure [exact] (getExactWidth) draws, with
+     * [text] in it measured by [paint]. getExactWidth measures the letters, but a picture spanned
+     * over some of them draws in their place at its own width: the chat list's title is Telegram's
+     * wordmark spanned over the app name, in every language, so the wordmark sat 7 dp left of the
+     * middle in English and German and about 4 dp right of it in Arabic (device pass, 2026-12-31).
+     * A line with no picture in it keeps [exact].
+     */
+    static float drawnWidth(float exact, CharSequence text, Paint paint) {
+        if (!(text instanceof Spanned) || paint == null) return exact;
+        Spanned spanned = (Spanned) text;
+        float width = exact;
+        for (DynamicDrawableSpan picture : spanned.getSpans(0, spanned.length(), DynamicDrawableSpan.class)) {
+            int start = spanned.getSpanStart(picture), end = spanned.getSpanEnd(picture);
+            if (start < 0 || end <= start) continue;
+            width += picture.getSize(paint, spanned, start, end, null) - paint.measureText(spanned, start, end);
+        }
+        return width;
     }
 
     private static boolean shown(View view) {
@@ -130,4 +205,25 @@ public final class CenteredTitle {
 
     /** How wide [text], one of the bar's title lines, draws its whole text and icons. Replaced when patching. */
     public static float textWidth(View text) { return 0; }
+
+    /** The text [line], one of the bar's title lines, shows, pictures spanned over it included, or null. Replaced when patching. */
+    public static CharSequence text(View line) { return null; }
+
+    /** The paint [line], one of the bar's title lines, measures its text with, or null. Replaced when patching. */
+    public static TextPaint textPaint(View line) { return null; }
+
+    /** The icon [line], one of the bar's title lines, shows before its text, or null. Replaced when patching. */
+    public static Drawable leftDrawable(View line) { return null; }
+
+    /** The icon [line], one of the bar's title lines, shows after its text (the chat list's emoji status slot), or null. Replaced when patching. */
+    public static Drawable rightDrawable(View line) { return null; }
+
+    /** The second icon [line], one of the bar's title lines, can show after its text, or null. Replaced when patching. */
+    public static Drawable secondRightDrawable(View line) { return null; }
+
+    /** How much of getExactWidth the icon after [line]'s text takes, padding included. Replaced when patching. */
+    public static int rightDrawableWidth(View line) { return 0; }
+
+    /** Non-zero when [icon] is the emoji status slot with no emoji status or Premium star in it. Replaced when patching. */
+    public static int noStatus(Drawable icon) { return 0; }
 }

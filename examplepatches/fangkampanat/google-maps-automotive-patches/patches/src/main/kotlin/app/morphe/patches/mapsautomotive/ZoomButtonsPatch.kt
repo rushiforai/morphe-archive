@@ -35,7 +35,8 @@ import java.util.logging.Logger
 //   applies at once;
 // - follows Maps' screens from MapsActivity's onCreate, to put the trip card where the buttons were (TripCardEdge, which
 //   finds Maps' views by the ids checked here);
-// - adds the "Zoom buttons" row to Maps' Settings.
+// - adds the "Zoom buttons" row to Maps' Settings;
+// - keeps the driver's own zoom until the recenter button (KeptZoomHooks).
 // The boolean's other reader (iby) decides about a button that only cars with a rotary controller have; it is left alone.
 // Required anchors: a missing or ambiguous one, or another layout of the code, fails the patch.
 
@@ -64,7 +65,8 @@ private fun ClassDef.instanceFields() = fields.filter { !AccessFlags.STATIC.isSe
 val zoomButtonsPatch = bytecodePatch(
     name = "Zoom buttons",
     description = "Hides the + and - buttons beside the map and moves the arrival time card to the edge, so more of " +
-        "the map shows. The Zoom buttons row in Settings brings the buttons back or leaves the card where it was.",
+        "the map shows. The Zoom buttons row in Settings brings the buttons back or leaves the card where it was. " +
+        "The zoom you set also stays when you come back to Maps, until you tap the recenter button or start guidance.",
     default = true,
 ) {
     compatibleWith(compatibility)
@@ -86,6 +88,7 @@ val zoomButtonsPatch = bytecodePatch(
         passThroughShown(reader, index)
         addZoomRefresh(flag)
         installTripCardEdge()
+        keepZoom()
         IncludedFeatures.features += "zoom_buttons"
         IncludedFeatures.settingsRows += ZOOM_BUTTONS_CLASS
     }

@@ -1,0 +1,11 @@
+--- a/e/e/a/ShortsBrowser$1.smali
++++ b/e/e/a/ShortsBrowser$1.smali
+@@ -60,7 +60,7 @@
+ 
+     add-int/2addr p2, p3
+ 
+-    add-int/lit8 p4, p4, -0x4
++    add-int/lit8 p4, p4, -0xc
+ 
+     if-lt p2, p4, :cond_12
+ 

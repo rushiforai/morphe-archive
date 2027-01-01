@@ -54,6 +54,7 @@ public final class WordJudge {
     private volatile Set<String> userJapanese = Collections.emptySet();
     private volatile Set<String> userJapanesePrefixes = Collections.emptySet();
     private volatile Set<String> userRawKeys = Collections.emptySet();
+    private volatile Set<String> userSpelled = Collections.emptySet();
 
     public WordJudge(DictionaryLoader loader, RomajiDetector romaji, JapaneseLexicon lexicon) {
         this.romaji = romaji;
@@ -79,7 +80,9 @@ public final class WordJudge {
         this.japaneseDictKana = jpKana;
     }
 
-    public void updateUserDictionary(Collection<String> keys) {
+    /** [spelled]: words registered in Panta with their letters for a reading, all small. */
+    public void updateUserDictionary(Collection<String> keys, Collection<String> spelled) {
+        userSpelled = spelled == null ? Collections.emptySet() : new HashSet<>(spelled);
         if (keys == null || keys.isEmpty()) {
             userJapanese = Collections.emptySet();
             userJapanesePrefixes = Collections.emptySet();
@@ -116,6 +119,10 @@ public final class WordJudge {
 
     public boolean hasUserJapanesePrefix(String kana) {
         return userJapanesePrefixes.contains(kana);
+    }
+
+    public boolean isUserSpelled(String lower) {
+        return userSpelled.contains(lower);
     }
 
     public boolean isUserShortcutKey(String lowerRaw) {
@@ -180,7 +187,7 @@ public final class WordJudge {
         if (lower.length() < 3 || !Chars.allAsciiLower(lower)) return false;
         Boolean learned = learning.get(lower);
         if (learned != null) return learned;
-        if (englishDict.containsWord(lower) || properNouns.contains(lower)
+        if (englishDict.containsWord(lower) || properNouns.contains(lower) || isUserSpelled(lower)
             || (lower.length() >= 4 && isCommonEnglishWord(lower))) {
             return true;
         }
@@ -299,7 +306,7 @@ public final class WordJudge {
             char c = lower.charAt(0);
             return c == 'a' || c == 'i' || c == 'u' || c == 'r';
         }
-        if (englishDict.containsWord(lower) || properNouns.contains(lower)
+        if (englishDict.containsWord(lower) || properNouns.contains(lower) || isUserSpelled(lower)
             || isCommonEnglishWord(lower) || readableEnglish.containsWord(lower)) {
             return true;
         }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "patches": [
     {
       "name": "Allow transferring stickers to WhatsApp",
@@ -24,6 +24,40 @@
                 "ARMEABI_V7A": 2024804020,
                 "X86_64": 2024804020,
                 "X86": 2024804020
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore Support",
+      "description": "Restores Google Drive backup functionality. Requires Morphe MicroG 8. On Android 14+, enable \"Sign in with Google via MicroG\"",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "dev.hemanths.paisa",
+          "name": "Paisa",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "ba1d4a1e8b78c48578470ea226f5301f437daa2bac9ea0e21d0df7774f57c06a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.2600",
+              "versionCodes": {
+                "ARM64_V8A": 2026122600,
+                "ARMEABI_V7A": 2026122600,
+                "X86_64": 2026122600,
+                "X86": 2026122600
               },
               "isExperimental": false,
               "minSdk": null,

@@ -33,7 +33,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -50,6 +49,8 @@ import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketRuntime;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketCaptionSheetBridgeTest {
 
@@ -479,8 +480,7 @@ class LocketCaptionSheetBridgeTest {
     }
 
     private static void setStaticField(String name, Object value) throws Exception {
-        Field field = LocketPreferences.class.getDeclaredField(name);
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketPreferences.class, name);
         field.set(null, value);
     }
 }

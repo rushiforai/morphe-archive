@@ -1,0 +1,27 @@
+PASS: INTERNET permission removed; ACCESS_NETWORK_STATE and ACCESS_WIFI_STATE preserved.
+PASS: Output native library matches all 43 intended ARM64 instruction edits, with no unintended differences.
+Other permission changes: []
+Unchanged: lib/armeabi-v7a/libFirebaseCppAnalytics.so
+Unchanged: lib/armeabi-v7a/libFirebaseCppApp-12_10_1.so
+Unchanged: lib/armeabi-v7a/libFirebaseCppCrashlytics.so
+Unchanged: lib/armeabi-v7a/libFirebaseCppInstallations.so
+Unchanged: lib/armeabi-v7a/libFirebaseCppRemoteConfig.so
+Unchanged: lib/armeabi-v7a/libLottiePlugin.so
+Unchanged: lib/armeabi-v7a/lib_burst_generated.so
+Unchanged: lib/armeabi-v7a/libapminsighta.so
+Unchanged: lib/armeabi-v7a/libapminsightb.so
+Unchanged: lib/armeabi-v7a/libapplovin-native-crash-reporter.so
+Unchanged: lib/armeabi-v7a/libbuffer_pgl.so
+Unchanged: lib/armeabi-v7a/libcrashlytics-common.so
+Unchanged: lib/armeabi-v7a/libcrashlytics-handler.so
+Unchanged: lib/armeabi-v7a/libcrashlytics-trampoline.so
+Unchanged: lib/armeabi-v7a/libcrashlytics.so
+Unchanged: lib/armeabi-v7a/libdatastore_shared_counter.so
+Unchanged: lib/armeabi-v7a/libfile_lock_pgl.so
+Unchanged: lib/armeabi-v7a/libil2cpp.so
+Unchanged: lib/armeabi-v7a/libmain.so
+Unchanged: lib/armeabi-v7a/libnms.so
+Unchanged: lib/armeabi-v7a/libpglarmor.so
+Unchanged: lib/armeabi-v7a/libtt_ugen_layout.so
+Unchanged: lib/armeabi-v7a/libunity.so
+Verified 23 other-ABI library files.

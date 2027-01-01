@@ -99,6 +99,16 @@ export interface AiModelPickerProps
     /** Default "추론 강도". */
     reasoning?: string;
   };
+  /** The screen draws `AiReasoningRow` elsewhere: the reasoning still follows the model, with no slider here. */
+  reasoningElsewhere?: boolean;
+}
+
+export interface AiReasoningRowProps {
+  /** A selection as a writing model's picker has it. The row draws nothing while its model takes no reasoning value or cannot be told. */
+  selection: AiSelection;
+  onChange: (selection: AiSelection) => void;
+  /** Default "추론 강도". */
+  label?: string;
 }
 
 /** The picker's components, as the running plugin hands them out. */
@@ -109,6 +119,8 @@ export interface AiPicker {
   AiConnectionRow: Component<AiConnectionRowProps>;
   /** The choice of one model of a connection chosen elsewhere on the screen. */
   AiModelRow: Component<AiModelRowProps>;
+  /** How hard the model of a selection chosen elsewhere thinks. */
+  AiReasoningRow: Component<AiReasoningRowProps>;
 }
 
 /** The values a row's dropdown shows for a choice that names no listed connection. No connection has such an ID. */
@@ -425,6 +437,22 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
     );
   }
 
+  function AiReasoningRow(props: AiReasoningRowProps) {
+    const { selection } = props;
+    if (!useConnections()) {
+      return null;
+    }
+    const choice = asked(selection.connection, undefined);
+    return (
+      <Reasoning
+        selection={selection}
+        choice={choice}
+        label={props.label ?? '추론 강도'}
+        onChange={(next) => props.onChange(withReasoning(next, choice))}
+      />
+    );
+  }
+
   function AiModelPicker(props: AiModelPickerProps) {
     const { operation, selection, labels, inherited } = props;
     const choice = asked(selection.connection, inherited);
@@ -485,7 +513,9 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
             props.onChange(listed ? withReasoning(next, choice) : next, current);
           }}
         />
-        {operation === 'generate' && selection.reasoning !== undefined ? (
+        {operation === 'generate' &&
+        selection.reasoning !== undefined &&
+        !props.reasoningElsewhere ? (
           <Reasoning
             selection={selection}
             choice={choice}
@@ -497,5 +527,5 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
     );
   }
 
-  return { AiModelPicker, AiConnectionRow, AiModelRow };
+  return { AiModelPicker, AiConnectionRow, AiModelRow, AiReasoningRow };
 }

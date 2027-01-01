@@ -5,7 +5,7 @@
 // the `@` button sits next to Crack's cancel button and the chips are what the message would be
 // sent with now, which it keeps once the edit is confirmed and its reply's next reroll is given.
 // ChatInput gets the draft, cursor, and toolbar (`ExpandedArea`) as props (modules
-// 7180 and 8242), so the wrapper reads them there and writes drafts back through Crack's
+// 7211 and 8293), so the wrapper reads them there and writes drafts back through Crack's
 // callbacks. Other chats, and a Crack whose design system cannot be found, get the input as Crack
 // draws it.
 import type { App } from '../app.ts';
@@ -91,7 +91,7 @@ function useFocusInput(inputRef: ChatInputProps['inputRef']): () => void {
 /**
  * The player's newest message among the chat's messages last read, which is the one a reroll
  * answers (deliver/delivery.ts), or null while they are not in memory. Crack's list draws it in a
- * row of its own, above the row of its replies (module 7105).
+ * row of its own, above the row of its replies (module 7136).
  */
 function newestOwn(app: App, chatId: string): string | null {
   const recent = app.sessions.context(chatId).recent || [];
@@ -101,7 +101,7 @@ function newestOwn(app: App, chatId: string): string | null {
 
 /**
  * The input's text, and the text Crack saves when the edit in it is confirmed: the input with its
- * shortcut chip written out, as Crack composes it (modules 7347 and 8039). Null when
+ * shortcut chip written out, as Crack composes it (modules 7378 and 8068). Null when
  * Crack's hook for it has not loaded.
  */
 function useEditText(): { input: string; saved: string } | null {
@@ -207,7 +207,7 @@ function installEditConfirm(app: App): () => void {
   });
 }
 
-/** The props of a suggested reply the hold reads (MessageRecommendationItemView, module 8087). */
+/** The props of a suggested reply the hold reads (MessageRecommendationItemView, module 8098). */
 interface SuggestionProps {
   recommendation?: string;
   onPressText?: () => void;
@@ -215,7 +215,7 @@ interface SuggestionProps {
 
 /**
  * Wraps a suggested reply of a story chat. Choosing one sends its text without passing the draft
- * (module 8039), so the choice waits here for the recall of that text, as Send waits
+ * (module 8068), so the choice waits here for the recall of that text, as Send waits
  * for a draft's, before Crack sends it.
  */
 function installSuggestionHold(app: App): () => void {

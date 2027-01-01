@@ -1,14 +1,12 @@
 package app.laftel.extension.player;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PixelFormat;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -21,11 +19,21 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.Map;
+import java.util.WeakHashMap;
+
 import app.laftel.extension.moment.MomentTrim;
 import app.laftel.extension.settings.PatchSettings;
+import app.laftel.extension.shared.RoundIcon;
 import app.laftel.extension.shared.Utils;
 
 /**
@@ -37,8 +45,13 @@ import app.laftel.extension.shared.Utils;
  * <p>Unlike the controller rows of {@link PlayerOverlay} it does not follow the controller: it has
  * its own layer over the activity content, shown while a player is on screen and hidden while the
  * app's settings drawer is open, in picture-in-picture and on the moment editor.
+ *
+ * <p>Against burn-in it fades to {@link Bookmarks#getIdleTransparency} after
+ * {@link Bookmarks#getIdleDelay} without input, and is opaque again at the first input anywhere in
+ * the window. The app's views keep most touches to themselves, so a proxy on the activity's
+ * {@link Window.Callback} (as in SwipeControls) watches the input; it passes everything on.
  */
-final class BookmarkFloat {
+public final class BookmarkFloat {
 
     private static final String PREF_X = "bookmark.float_x_";
     private static final String PREF_Y = "bookmark.float_y_";
@@ -46,6 +59,12 @@ final class BookmarkFloat {
     private static final float DEFAULT_Y = 0.62f;
     private static final float SIZE_DP = 44;
     private static final long RECHECK_MS = 500;
+    private static final long FADE_MS = 400;
+    /** Below this the button cannot be seen, and touches go to what is under it. */
+    private static final float UNSEEN_ALPHA = 0.05f;
+
+    /** Windows that already have the input watcher; weak values as in SwipeControls. */
+    private static final Map<Window, WeakReference<InputWatcher>> watchers = new WeakHashMap<>();
 
     private BookmarkFloat() {
     }
@@ -87,10 +106,96 @@ final class BookmarkFloat {
         for (View root : roots) update(root);
     }
 
-    /** Whether the shown button covers window point (x, y). */
+    /** Shows the buttons opaque and counts the idle time again (an idle setting changed). */
+    static void wakeAll() {
+        for (View player : PlayerOverlay.attachedPlayers()) {
+            Host host = Host.find(player.getRootView());
+            if (host != null) host.wake();
+        }
+    }
+
+    /** Called by ActivityTracker on every activity resume. */
+    public static void onActivityResumed(Activity activity) {
+        try {
+            if (!Bookmarks.isAvailable()) return;
+            Window window = activity.getWindow();
+            if (window == null) return;
+            WeakReference<InputWatcher> installed = watchers.get(window);
+            if (installed != null && installed.get() != null) {
+                Host host = Host.find(window.peekDecorView());
+                if (host != null) host.wake();
+                return;
+            }
+            Window.Callback current = window.getCallback();
+            if (current == null) return;
+            InputWatcher watcher = new InputWatcher(current, window);
+            window.setCallback((Window.Callback) Proxy.newProxyInstance(
+                    Window.Callback.class.getClassLoader(), new Class<?>[]{Window.Callback.class}, watcher));
+            // Installed once per window; Sentry's later wrapper keeps it in the chain (TextCopy).
+            watchers.put(window, new WeakReference<>(watcher));
+            Utils.logDebug("Bookmark button: watching input of " + activity.getClass().getSimpleName());
+        } catch (Throwable ex) {
+            Utils.logException("Bookmark button: input watcher install failure", ex);
+        }
+    }
+
+    /** Window.Callback proxy: tells the window's button about input, forwards everything. */
+    private static final class InputWatcher implements InvocationHandler {
+        final Window.Callback delegate;
+        final WeakReference<Window> window;
+
+        InputWatcher(Window.Callback delegate, Window window) {
+            this.delegate = delegate;
+            this.window = new WeakReference<>(window);
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            String name = method.getName();
+            if ("dispatchTouchEvent".equals(name) && args != null && args.length == 1
+                    && args[0] instanceof MotionEvent) {
+                MotionEvent event = (MotionEvent) args[0];
+                try {
+                    // A finger that is down holds the button opaque; its moves say nothing new.
+                    if (event.getActionMasked() != MotionEvent.ACTION_MOVE) {
+                        Host host = host();
+                        if (host != null) host.onTouch(event);
+                    }
+                } catch (Throwable ex) {
+                    Utils.logException("Bookmark button: touch watcher failure", ex);
+                }
+                return delegate.dispatchTouchEvent(event);
+            }
+            if ("dispatchKeyEvent".equals(name) || "dispatchGenericMotionEvent".equals(name)) {
+                try {
+                    Host host = host();
+                    if (host != null) host.wake();
+                } catch (Throwable ex) {
+                    Utils.logException("Bookmark button: input watcher failure", ex);
+                }
+            }
+            if (method.getDeclaringClass() == Object.class) {
+                if ("equals".equals(name)) return proxy == args[0];
+                if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                if ("toString".equals(name)) return "BookmarkFloat.InputWatcher(" + delegate + ")";
+            }
+            try {
+                return method.invoke(delegate, args);
+            } catch (InvocationTargetException ex) {
+                throw ex.getCause() != null ? ex.getCause() : ex;
+            }
+        }
+
+        private Host host() {
+            Window w = window.get();
+            return w == null ? null : Host.find(w.peekDecorView());
+        }
+    }
+
+    /** Whether the shown button covers window point (x, y) and takes the touches there. */
     static boolean contains(View root, float x, float y) {
         Host host = Host.find(root);
-        if (host == null || host.layer.getVisibility() != View.VISIBLE) return false;
+        if (host == null || host.layer.getVisibility() != View.VISIBLE || host.letsTouchesThrough()) return false;
         int[] at = new int[2];
         host.button.getLocationInWindow(at);
         return x >= at[0] && y >= at[1] && x < at[0] + host.button.getWidth() && y < at[1] + host.button.getHeight();
@@ -121,6 +226,13 @@ final class BookmarkFloat {
         };
         private boolean dragging;
         private boolean loggedShown;
+        /** A finger is down in the window. */
+        private boolean touching;
+        /** The gesture began on a button that could not be seen: it is not for the button. */
+        private boolean passing;
+        /** Until then a new gesture may be the second tap of a double tap that began that way. */
+        private long passUntil;
+        private final Runnable fade = this::fade;
 
         static Host find(View root) {
             View content = root == null ? null : root.findViewById(android.R.id.content);
@@ -145,7 +257,13 @@ final class BookmarkFloat {
             layer.setFocusable(false);
             layer.setVisibility(View.GONE);
 
-            button = new View(context);
+            button = new View(context) {
+                @Override
+                public boolean dispatchTouchEvent(MotionEvent event) {
+                    if (event.getActionMasked() == MotionEvent.ACTION_DOWN && letsTouchesThrough()) return false;
+                    return super.dispatchTouchEvent(event);
+                }
+            };
             button.setBackground(new BookmarkIcon(density));
             button.setContentDescription("북마크 추가. 길게 누르면 마지막 북마크 삭제");
             button.setClickable(true);
@@ -166,6 +284,7 @@ final class BookmarkFloat {
             layer.setVisibility(View.GONE);
             layer.removeCallbacks(recheck);
             recheckPosted = false;
+            stopIdle();
             ViewTreeObserver observer = root.getViewTreeObserver();
             observer.removeOnGlobalLayoutListener(this);
             observer.removeOnPreDrawListener(this);
@@ -232,6 +351,7 @@ final class BookmarkFloat {
                 place(found);
                 if (layer.getVisibility() != View.VISIBLE) {
                     layer.setVisibility(View.VISIBLE);
+                    wake();
                     if (!loggedShown) {
                         loggedShown = true;
                         Utils.logDebug("Bookmark button shown");
@@ -250,7 +370,64 @@ final class BookmarkFloat {
         }
 
         private void hide() {
-            if (layer.getVisibility() != View.GONE) layer.setVisibility(View.GONE);
+            if (layer.getVisibility() == View.GONE) return;
+            layer.setVisibility(View.GONE);
+            stopIdle();
+        }
+
+        // ---- idle ----
+
+        /** A touch event of the window other than a move, before any view gets it. */
+        void onTouch(MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    passing = isUnseen() || event.getEventTime() < passUntil;
+                    touching = true;
+                    wake();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    passUntil = passing ? event.getEventTime() + ViewConfiguration.getDoubleTapTimeout() : 0;
+                    passing = false;
+                    touching = false;
+                    wake();
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        /** Input: opaque at once, and the idle time starts again (not while a finger is down). */
+        void wake() {
+            stopIdle();
+            if (touching || layer.getVisibility() != View.VISIBLE) return;
+            int delay = Bookmarks.getIdleDelay();
+            if (delay != Bookmarks.IDLE_NEVER) layer.postDelayed(fade, delay);
+        }
+
+        private void stopIdle() {
+            layer.removeCallbacks(fade);
+            button.animate().cancel();
+            button.setAlpha(1f);
+        }
+
+        private void fade() {
+            try {
+                if (touching || layer.getVisibility() != View.VISIBLE) return;
+                int transparency = Bookmarks.getIdleTransparency();
+                button.animate().alpha(1f - transparency / 100f).setDuration(FADE_MS).start();
+                Utils.logDebug("Bookmark button: idle, " + transparency + "% transparent");
+            } catch (Throwable ex) {
+                Utils.logException("Bookmark button: fade failure", ex);
+            }
+        }
+
+        private boolean isUnseen() {
+            return button.getAlpha() < UNSEEN_ALPHA;
+        }
+
+        boolean letsTouchesThrough() {
+            return passing || isUnseen();
         }
 
         /** Whether p fills the window (full screen), not the player page's player. */
@@ -386,6 +563,7 @@ final class BookmarkFloat {
             // Touch goes through the listener above; these also serve accessibility actions.
             button.setOnClickListener(v -> {
                 try {
+                    wake();
                     add();
                 } catch (Throwable ex) {
                     Utils.logException("Bookmark button: add failure", ex);
@@ -393,6 +571,7 @@ final class BookmarkFloat {
             });
             button.setOnLongClickListener(v -> {
                 try {
+                    wake();
                     removeLast();
                 } catch (Throwable ex) {
                     Utils.logException("Bookmark button: remove failure", ex);
@@ -443,48 +622,16 @@ final class BookmarkFloat {
         }
     }
 
-    /** A dark round button with a white bookmark ribbon and a plus. */
-    private static final class BookmarkIcon extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** A white bookmark ribbon with a plus. */
+    private static final class BookmarkIcon extends RoundIcon {
         private final Path path = new Path();
-        private final float density;
-        private int alpha = 255;
 
         BookmarkIcon(float density) {
-            this.density = density;
+            super(density);
         }
 
         @Override
-        protected boolean onStateChange(int[] state) {
-            invalidateSelf();
-            return true;
-        }
-
-        @Override
-        public boolean isStateful() {
-            return true;
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            android.graphics.Rect b = getBounds();
-            float cx = b.exactCenterX();
-            float cy = b.exactCenterY();
-            float radius = Math.min(b.width(), b.height()) / 2f;
-            boolean pressed = false;
-            for (int s : getState()) if (s == android.R.attr.state_pressed) pressed = true;
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(pressed ? 0xCC816BFF : 0x99000000);
-            paint.setAlpha(Math.round(paint.getAlpha() * alpha / 255f));
-            canvas.drawCircle(cx, cy, radius, paint);
-            // A light ring: the dark circle alone is invisible on a black picture (bm-1 D2).
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.5f * density);
-            paint.setColor(0x80FFFFFF);
-            paint.setAlpha(Math.round(paint.getAlpha() * alpha / 255f));
-            canvas.drawCircle(cx, cy, radius - 0.75f * density, paint);
-            paint.setStyle(Paint.Style.FILL);
-
+        protected void drawGlyph(Canvas canvas, float cx, float cy) {
             // Ribbon: 14 x 18dp, notch at the bottom.
             float w = 7 * density;
             float h = 9 * density;
@@ -495,13 +642,11 @@ final class BookmarkFloat {
             path.lineTo(cx, cy + h - 5 * density);
             path.lineTo(cx - w, cy + h);
             path.close();
-            paint.setColor(0xFFFFFFFF);
-            paint.setAlpha(alpha);
+            color(0xFFFFFFFF);
             canvas.drawPath(path, paint);
 
             // Plus, cut out in the ribbon's color of the background.
-            paint.setColor(0xFF333333);
-            paint.setAlpha(alpha);
+            color(0xFF333333);
             paint.setStrokeWidth(2 * density);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
@@ -509,22 +654,6 @@ final class BookmarkFloat {
             float arm = 3.5f * density;
             canvas.drawLine(cx - arm, py, cx + arm, py, paint);
             canvas.drawLine(cx, py - arm, cx, py + arm, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            this.alpha = alpha;
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter filter) {
-            paint.setColorFilter(filter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
         }
     }
 }

@@ -15,6 +15,12 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.io.File;
+import java.io.IOException;
+
+import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.photo.JxlImage;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /** Pieces shared by the pages of the backup vault. */
@@ -122,9 +128,19 @@ public final class VaultViews {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(path, options);
+        if (options.outWidth <= 0) return decodeJxl(new File(path), size);
         options.inSampleSize = 1;
         while (Math.min(options.outWidth, options.outHeight) / (options.inSampleSize * 2) >= size) options.inSampleSize *= 2;
         options.inJustDecodeBounds = false;
         return BitmapFactory.decodeFile(path, options);
+    }
+
+    private static Bitmap decodeJxl(File file, int size) {
+        try {
+            return JxlImage.matches(file) ? JxlImage.decode(file, size) : null;
+        } catch (IOException failure) {
+            NezumiLog.w(Patch.CHAT_FILE_KEEPER, "VaultViews", "JXL not decoded: " + failure.getMessage(), failure);
+            return null;
+        }
     }
 }

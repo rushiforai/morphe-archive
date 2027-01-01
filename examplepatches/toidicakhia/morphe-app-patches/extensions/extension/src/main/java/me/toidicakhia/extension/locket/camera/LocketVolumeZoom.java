@@ -26,12 +26,10 @@ import android.graphics.Rect;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 public final class LocketVolumeZoom {
 
@@ -69,7 +67,7 @@ public final class LocketVolumeZoom {
         // 🐉 volume-zoom-1011d6
     }
 
-    private static final class WindowCallbackWrapper implements InvocationHandler {
+    private static final class WindowCallbackWrapper implements ReflectProxy.Handler {
 
         private final Activity activity;
         private final Window.Callback delegate;
@@ -83,19 +81,18 @@ public final class LocketVolumeZoom {
 
         static boolean isWrapped(Window.Callback callback) {
             return callback != null
-                    && Proxy.isProxyClass(callback.getClass())
-                    && Proxy.getInvocationHandler(callback) instanceof WindowCallbackWrapper;
+                    && ReflectProxy.handlerOf(callback) instanceof WindowCallbackWrapper;
         }
 
         static Window.Callback wrap(Activity activity, Window.Callback delegate) {
-            return (Window.Callback) Proxy.newProxyInstance(
+            return ReflectProxy.newProxy(
                     Window.Callback.class.getClassLoader(),
-                    new Class<?>[] {Window.Callback.class},
+                    Window.Callback.class,
                     new WindowCallbackWrapper(activity, delegate));
         }
 
         @Override
-        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        public Object invoke(Object proxy, ReflectMethod method, Object[] args) {
             if (method.getDeclaringClass() == Object.class) {
                 String name = method.getName();
                 if ("equals".equals(name)) {
@@ -116,15 +113,7 @@ public final class LocketVolumeZoom {
                     return Boolean.TRUE;
                 }
             }
-            try {
-                return method.invoke(delegate, args);
-            } catch (InvocationTargetException e) {
-                Throwable cause = e.getTargetException();
-                if (cause != null) {
-                    throw cause;
-                }
-                throw e;
-            }
+            return method.invoke(delegate, args);
         }
 
         private boolean handleKeyEvent(KeyEvent event) {

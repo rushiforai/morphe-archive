@@ -22,9 +22,7 @@ import java.util.List;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Pending follow requests list with per-row Accept / Deny actions and cursor paging.
- */
+/** Follow requests list with accept/deny actions and pagination. */
 final class FollowRequestsPage implements HarpyPage {
 
     interface Host {
@@ -49,6 +47,7 @@ final class FollowRequestsPage implements HarpyPage {
     private final List<UserModel> users = new ArrayList<>();
     private boolean loading = true;
     private boolean loadError;
+    private String lastErrorDetail = "";
     private boolean loadingMore;
     private int generation;
     private String nextCursor = "";
@@ -140,34 +139,16 @@ final class FollowRequestsPage implements HarpyPage {
     }
 
     private View buildHeader() {
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), 0, dp(16), 0);
-
-        ImageView back = HarpyIcons.create(activity, HarpyIcons.Icon.BACK_CHEVRON,
-                dp(20), theme.text);
-        back.setPadding(dp(10), dp(10), dp(10), dp(10));
-        HarpyA11y.button(back, HarpyI18n.t("common.back", "back"));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                host.onFollowRequestsBack();
-            }
-        });
-        header.addView(back, new LinearLayout.LayoutParams(dp(40), dp(40)));
-
-        TextView title = new TextView(activity);
-        title.setText(HarpyI18n.t("settings.follow_requests", "Follow requests"));
-        title.setTextSize(19 + theme.fontDelta);
-        title.setTypeface(Fonts.comfortaaLight(activity));
-        title.setTextColor(theme.text);
-        title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tp.leftMargin = dp(8);
-        header.addView(title, tp);
-        return header;
+        return HarpyPageHeader.build(
+                activity, theme,
+                HarpyI18n.t("settings.follow_requests", "Follow requests"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        host.onFollowRequestsBack();
+                    }
+                }).root;
     }
 
     private void load(final boolean loadMore) {
@@ -217,7 +198,7 @@ final class FollowRequestsPage implements HarpyPage {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
@@ -228,6 +209,7 @@ final class FollowRequestsPage implements HarpyPage {
                                 if (!loadMore) {
                                     users.clear();
                                     loadError = true;
+                                    lastErrorDetail = ErrorRetryView.formatError("FollowRequests", err);
                                 } else {
                                     nextCursor = "";
                                 }
@@ -252,8 +234,9 @@ final class FollowRequestsPage implements HarpyPage {
         loadingBox.setVisibility(!hasUsers && loading ? View.VISIBLE : View.GONE);
         emptyBox.setVisibility(!hasUsers && !loading && !loadError
                 ? View.VISIBLE : View.GONE);
-        errorView.setVisibility(!hasUsers && !loading && loadError
-                ? View.VISIBLE : View.GONE);
+        boolean showErr = !hasUsers && !loading && loadError;
+        if (showErr) errorView.setDetail(lastErrorDetail);
+        errorView.setVisibility(showErr ? View.VISIBLE : View.GONE);
     }
 
     private void acceptRequest(final UserModel user, final TextView acceptBtn,

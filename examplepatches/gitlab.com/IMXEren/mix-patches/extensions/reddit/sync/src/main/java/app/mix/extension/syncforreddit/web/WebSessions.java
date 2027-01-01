@@ -40,7 +40,7 @@ public final class WebSessions {
             RedditWeb.WWW_BASE, RedditWeb.ROOT_BASE, RedditWeb.OAUTH_BASE
     };
     private static final String[] NAMES = {"reddit_session", "token_v2", "csrf_token"};
-    private static String active;
+    private static volatile String active;
     private static boolean initialized;
     private static volatile boolean pendingLogin;
     private static volatile boolean loginDetached;
@@ -53,6 +53,11 @@ public final class WebSessions {
             return WebViewTransport.SESSION_LOCK.tryLock();
         WebViewTransport.SESSION_LOCK.lock();
         return true;
+    }
+
+    /** Whether the cookie jar already holds the account's login. False while accounts are being switched. */
+    static boolean holds(String username) {
+        return !pendingLogin && username != null && username.toLowerCase(Locale.ROOT).equals(active);
     }
 
     static boolean activate(String username) {

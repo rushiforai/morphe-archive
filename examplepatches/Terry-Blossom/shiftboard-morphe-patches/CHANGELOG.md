@@ -1,3 +1,15 @@
+## [1.0.5](https://github.com/Terry-Blossom/shiftboard-morphe-patches/compare/v1.0.4...v1.0.5) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **export:** save workplace salary settings from the salary screen's group-list response (`Ly6/j.onSuccess`) and read the activity's fresh `GroupDto` list before the static list, so the snapshot is taken even when the parallel target-figure callback returns first; resolve the current salary term, normalize decimal/full-width/unit-suffixed amounts, derive `night_premium_percent` from the night wage amount, map close day `99` to `31`, and show GroupDto/snapshot counts in the export toast ([84ca354](https://github.com/Terry-Blossom/shiftboard-morphe-patches/commit/84ca354a4f1fe5149d2032239296f4ce03a5db8a))
+
+## [1.0.4](https://github.com/Terry-Blossom/shiftboard-morphe-patches/compare/v1.0.3...v1.0.4) (2026-12-31)
+
+### ✨ Features
+
+* **export:** persist workplace salary settings in a SharedPreferences snapshot taken right after the salary screen's GroupDto list is copied into memory, merge memory → saved snapshot → shop.db → shift history when exporting, and report matched salary-setting counts by source in the success toast ([dce2cd1](https://github.com/Terry-Blossom/shiftboard-morphe-patches/commit/dce2cd121cb05aff455a186053843cc269ef4883))
+
 ## [1.0.3](https://github.com/Terry-Blossom/shiftboard-morphe-patches/compare/v1.0.2...v1.0.3) (2026-12-31)
 
 ### 🐛 Bug Fixes

@@ -1,3 +1,9 @@
+## [3.0.2](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v3.0.1...v3.0.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **player,home:** fix video player controls and Continue Watching remove/watched on 3.132.2 ([cb0b9be](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/cb0b9be3cf5963da16349abb6da6b0afe9d3807b))
+
 ## [3.0.1](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v3.0.0...v3.0.1) (2026-12-30)
 
 ### 🐛 Bug Fixes

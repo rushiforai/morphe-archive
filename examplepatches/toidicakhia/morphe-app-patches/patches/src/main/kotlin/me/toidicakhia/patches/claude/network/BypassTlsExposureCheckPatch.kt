@@ -19,8 +19,8 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * no answer within 2s), sandbox WebViews (MCP apps, artifacts) are
  * withheld. Returning ALLOWED unconditionally marks the device cleared.
  */
-private object TlsExposureGateFingerprint : Fingerprint(definingClass = "Ll66/kr;", name = "H",
-    parameters = emptyList(), returnType = "Ll66/kq;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
+private object TlsExposureGateFingerprint : Fingerprint(definingClass = "Ll67/kk;", name = "H",
+    parameters = emptyList(), returnType = "Ll67/kj;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
  * TLS divert decision: true while the phone has not been proven to
@@ -28,7 +28,7 @@ private object TlsExposureGateFingerprint : Fingerprint(definingClass = "Ll66/kr
  * Cronet to the blocklist-aware OkHttp stack. Returning false keeps
  * calls on the default engine.
  */
-private object TlsDivertDecisionFingerprint : Fingerprint(definingClass = "Li61/bc_;", name = "B",
+private object TlsDivertDecisionFingerprint : Fingerprint(definingClass = "Li62/bc_;", name = "B",
     parameters = emptyList(), returnType = "Z", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
@@ -50,7 +50,7 @@ val claudeBypassTlsExposureCheckPatch = patch(
         TlsExposureGateFingerprint.match().method.addInstructions(
             0,
             """
-                sget-object v0, Ll66/kq;->CL:Ll66/kq;
+                sget-object v0, Ll67/kj;->CL:Ll67/kj;
                 return-object v0
             """.trimIndent(),
         )

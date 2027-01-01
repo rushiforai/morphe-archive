@@ -7,10 +7,12 @@ package app.morphe.extension.tiktok.interaction;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.feedfilter.SoundIdentity;
 import app.morphe.extension.tiktok.settings.L10n;
@@ -27,6 +29,10 @@ import app.morphe.extension.tiktok.settings.L10n;
  */
 public final class YouTubeMusicSearch {
     static final String PACKAGE = "com.google.android.apps.youtube.music";
+    /** Morphe's patched YouTube Music, which installs under its own name (#865). */
+    static final String MORPHE_PACKAGE = "app.morphe.android.apps.youtube.music";
+    /** Google's app first, so a phone with both opens the one it came with. */
+    private static final String[] PACKAGES = {PACKAGE, MORPHE_PACKAGE};
     static final String SEARCH_URL = "https://music.youtube.com/search?q=";
 
     private YouTubeMusicSearch() {
@@ -50,21 +56,47 @@ public final class YouTubeMusicSearch {
         return openQuery(query, context);
     }
 
-    /** Opens YouTube Music's search for {@code query}, such as a song Shazam named. */
+    /**
+     * Opens YouTube Music's search for {@code query}, such as a song Shazam named: Google's app
+     * when it's there, else Morphe's.
+     */
     static boolean openQuery(String query, Context context) {
         if (context == null || query == null || query.trim().isEmpty()) return false;
-        Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(SEARCH_URL + Uri.encode(query.trim())));
-        view.setPackage(PACKAGE);
-        view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Uri search = Uri.parse(SEARCH_URL + Uri.encode(query.trim()));
+        for (String target : PACKAGES) {
+            Intent view = new Intent(Intent.ACTION_VIEW, search);
+            view.setPackage(target);
+            view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                context.startActivity(view);
+                return true;
+            } catch (ActivityNotFoundException notInstalled) {
+                // Not this one; the next package may be installed.
+            } catch (RuntimeException failure) {
+                Logger.printException(() -> "Could not open YouTube Music", failure);
+                Utils.showToastLong(L10n.t("YouTube Music didn't open. Open it yourself to search."));
+                return false;
+            }
+        }
+        Utils.showToastShort(L10n.t("YouTube Music isn't installed"));
+        return false;
+    }
+
+    /**
+     * The name TikTok's "Add to music app" check should look for. It asks for Google's YouTube
+     * Music by name and leaves YouTube Music out when that's missing, so with only Morphe's on the
+     * phone this answers Morphe's name (#865). Any other package keeps the name TikTok asked for.
+     */
+    public static String installedName(PackageManager packages, String asked) {
+        if (!PACKAGE.equals(asked) || packages == null || Setting.isPaused()) return asked;
+        return !installed(packages, PACKAGE) && installed(packages, MORPHE_PACKAGE) ? MORPHE_PACKAGE : asked;
+    }
+
+    private static boolean installed(PackageManager packages, String name) {
         try {
-            context.startActivity(view);
+            packages.getApplicationInfo(name, 0);
             return true;
-        } catch (ActivityNotFoundException notInstalled) {
-            Utils.showToastShort(L10n.t("YouTube Music isn't installed"));
-            return false;
-        } catch (RuntimeException failure) {
-            Logger.printException(() -> "Could not open YouTube Music", failure);
-            Utils.showToastLong(L10n.t("YouTube Music didn't open. Open it yourself to search."));
+        } catch (PackageManager.NameNotFoundException | RuntimeException missing) {
             return false;
         }
     }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0",
+  "version": "1.16.0",
   "patches": [
     {
       "name": "Ambient mode",
@@ -261,6 +261,15 @@
           "key": "enableInVideoV2",
           "title": "Enable in video",
           "description": "Show the exact time under the caption in the video viewer.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "enableInTimelineV2",
+          "title": "Enable in timeline",
+          "description": "Show the exact age (for example 5h 23m) in the timeline header.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,

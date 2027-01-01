@@ -20,6 +20,7 @@ val disableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
     description = "Disables Cloudflare analytics and Firebase event logging.", default = true) {
     compatibleWith(WARP_COMPATIBILITY)
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
 
     execute {
         document("AndroidManifest.xml").use { manifest ->

@@ -119,7 +119,7 @@ export const PACKS: ReadonlyArray<Pack> = [
   {
     id: 'gemini-embedding-2',
     title: 'Gemini Embedding 2 (클라우드)',
-    note: '가장 잘 찾습니다. 내려받지 않고 AI 설정의 Gemini 연결로 Google에 보냅니다.',
+    note: '가장 잘 찾습니다. Google에 보냅니다.',
     queryPrefix: 'task: sentence similarity | query: ',
     passagePrefix: 'task: sentence similarity | query: ',
     cutoffs: { loosest: 0.78, looser: 0.79, standard: 0.8, stricter: 0.85, strictest: 0.87 },
@@ -129,7 +129,7 @@ export const PACKS: ReadonlyArray<Pack> = [
   {
     id: 'openai-3-small',
     title: 'OpenAI text-embedding-3-small (클라우드)',
-    note: '한국어에서는 가장 덜 정확합니다. 내려받지 않고 AI 설정의 OpenAI API나 OpenAI 호환 연결로 보냅니다.',
+    note: '한국어에서는 가장 덜 정확합니다. OpenAI나 OpenAI 호환 서버에 보냅니다.',
     queryPrefix: '',
     passagePrefix: '',
     cutoffs: { loosest: 0.35, looser: 0.37, standard: 0.39, stricter: 0.44, strictest: 0.52 },

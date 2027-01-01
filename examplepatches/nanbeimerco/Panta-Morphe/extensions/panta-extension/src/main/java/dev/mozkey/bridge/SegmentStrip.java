@@ -246,10 +246,12 @@ public final class SegmentStrip {
         try {
             if (strip == null || wrapper == null || !wrapper.isAttachedToWindow()) return;
             Tutorial.covered(0);
+            int edge = insets.contentTopInsets;  // PixelBoard moves it under the inverted corners
+            int notch = notch(edge);
             if (GlassLayer.active()) {  // on Panta's own screens too, where the strip keeps away
                 int[] at = new int[2];
                 wrapper.getLocationInWindow(at);
-                int top = insets.contentTopInsets - at[1];
+                int top = edge + notch - at[1];
                 if (top < 0 || top >= wrapper.getHeight() - 2) top = -1;
                 if (top != glassTop) {
                     glassTop = top;
@@ -269,6 +271,7 @@ public final class SegmentStrip {
             }
             if (strip.getParent() != wrapper && docked) restoreStrip();
             if (placeFloating(insets, loc, keyboardTop)) return;
+            keyboardTop += notch;
             boolean page = pageOpen;
             int header = hideCandidates ? findHeaderHeight(keyboardTop) : 0;
             if (!hideCandidates) pageOpen = false;  // the strip is above the row anyway
@@ -315,10 +318,21 @@ public final class SegmentStrip {
             boolean idle = strip.getVisibility() != View.VISIBLE;
             // The whole strip where it rests, unless it is only raised for a segment.
             boolean whole = header == 0 || pageOpen || WordOffer.editing();
-            insets.contentTopInsets = idle ? keyboardTop : Math.min(whole ? top : low, keyboardTop);
-            if (keyboardTop - insets.contentTopInsets != lastRoom) {
-                lastRoom = keyboardTop - insets.contentTopInsets;
+            insets.contentTopInsets = idle ? edge : Math.min(whole ? top : low, keyboardTop);
+            int room = idle ? 0 : keyboardTop - insets.contentTopInsets;
+            if (room != lastRoom) {
+                lastRoom = room;
                 MozkeyBridge.trace("strip room=" + lastRoom + " of " + stripHeight + (raised ? " raised" : " lowered"));
+            }
+            if (notch > 0 && !idle) {
+                // The app goes down to the strip, not to the corners over it. PixelBoard makes room
+                // for them only where the insets end at their top: not so then.
+                if (insets.contentTopInsets == edge) insets.contentTopInsets--;
+                insets.visibleTopInsets = insets.contentTopInsets;
+                if (insets.touchableInsets == InputMethodService.Insets.TOUCHABLE_INSETS_REGION && top > edge) {
+                    insets.touchableRegion.op(loc[0], edge, loc[0] + wrapper.getWidth(),
+                        Math.min(top, keyboardTop), Region.Op.DIFFERENCE);
+                }
             }
             insets.visibleTopInsets = Math.min(insets.visibleTopInsets, insets.contentTopInsets);
             boolean needTouch = strip.getVisibility() == View.VISIBLE && top < keyboardTop;
@@ -336,6 +350,34 @@ public final class SegmentStrip {
         } catch (Throwable t) {
             Log.e(TAG, "fixInsets", t);
         }
+    }
+
+    /**
+     * How far Gboard's rows start under the keyboard's top edge: PixelBoard's inverted corners
+     * (28dp) are a padding over them, which it takes off the insets after fixInsets. Without it
+     * the strip took the padding for the candidate row and left the real one in view.
+     */
+    private static int notch(int edge) {
+        if (gboardView == null) return 0;
+        Context ctx = gboardView.getContext();
+        int min = dp(ctx, 20), max = dp(ctx, 44), body = dp(ctx, 120), width = gboardView.getWidth();
+        java.util.ArrayDeque<View> todo = new java.util.ArrayDeque<>();
+        todo.add(gboardView);
+        int[] at = new int[2];
+        while (!todo.isEmpty()) {
+            View v = todo.poll();
+            if (v.getVisibility() != View.VISIBLE || !(v instanceof ViewGroup)) continue;
+            v.getLocationInWindow(at);
+            if (at[1] > edge + 2) continue;
+            int pad = v.getPaddingTop();
+            if (at[1] >= edge - 2 && v.getWidth() >= width * 9 / 10 && v.getHeight() >= body
+                    && pad >= min && pad <= max) {
+                return pad;
+            }
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) todo.add(g.getChildAt(i));
+        }
+        return 0;
     }
 
     /** Width of the floating keyboard the strip sits on, or 0 when the keyboard is docked. */

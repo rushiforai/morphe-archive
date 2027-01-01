@@ -68,18 +68,6 @@ jobs:
         with:
           python-version: '3.x'
 
-      # Persist the APKMirror cookie jar between runs. Cloudflare's clearance
-      # cookie is tied to the runner IP, so a run on a new IP still solves a
-      # fresh challenge; the restored jar only saves work when the runner
-      # keeps its address.
-      - name: Restore APKMirror cookie cache
-        uses: actions/cache@v6
-        with:
-          path: .cache/apkmirror-cookies.json
-          key: apkmirror-cookies-${{ github.run_id }}
-          restore-keys: |
-            apkmirror-cookies-
-
       - name: Wait for FlareSolverr
         run: |
           for attempt in $(seq 1 45); do
@@ -96,7 +84,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           FLARESOLVERR_URL: http://127.0.0.1:8192/v1
-          APKMIRROR_COOKIE_CACHE: .cache/apkmirror-cookies.json
           DRY_RUN: ${{ inputs.dry_run }}
           PACKAGES: ${{ inputs.packages }}
         run: |

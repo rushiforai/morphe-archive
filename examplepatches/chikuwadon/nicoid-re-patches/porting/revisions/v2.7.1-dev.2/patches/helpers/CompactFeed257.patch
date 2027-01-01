@@ -1,0 +1,21 @@
+--- e/e/a/CompactFeed257.smali
++++ e/e/a/CompactFeed257.smali
+@@ -1729,6 +1729,8 @@
+     invoke-direct {v3, v4, v5}, Le/e/a/CompactFeed257$Glyph;-><init>(II)V
+ 
+     invoke-virtual {v2, v3}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    sget v4, Le/e/a/IconMotion265;->MYLIST:I
++    invoke-static {v2, v4}, Le/e/a/ControlChrome270;->bindImage(Landroid/widget/ImageView;I)Z
+ 
+     .line 72
+     const-string v3, "Following"
+@@ -1846,6 +1848,9 @@
+     invoke-direct {v2, v3, v4}, Le/e/a/CompactFeed257$Glyph;-><init>(II)V
+ 
+     invoke-virtual {p0, v2}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
++    sget v3, Le/e/a/IconMotion265;->SELECT:I
++    invoke-static {p0, v3}, Le/e/a/ControlChrome270;->bindImage(Landroid/widget/ImageView;I)Z
++    invoke-static {p0, v3, v1}, Le/e/a/IconMotion265;->state(Landroid/view/View;II)V
+ 
+     sget v2, Landroid/os/Build$VERSION;->SDK_INT:I
+ 

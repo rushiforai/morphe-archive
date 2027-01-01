@@ -24,13 +24,13 @@ package me.toidicakhia.extension.locket.camera;
 import android.graphics.Bitmap;
 import android.media.MediaMetadataRetriever;
 import java.io.File;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.util.UUID;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 final class LocketDraftReflect {
 
@@ -41,80 +41,71 @@ final class LocketDraftReflect {
     static Object finalizeDraft(Object draftStore, UUID draftId, UUID session, File pendingImage, File pendingVideo)
             throws Exception {
         // 🐉 video-upload-826f9f
-        Class<?> captureClass = Class.forName("mdb");
-        Class<?> sourceClass = Class.forName("oo4");
-        Object source = sourceClass.getField("a").get(null);
-        Object capture = captureClass
-                .getConstructor(UUID.class, UUID.class, File.class, File.class, sourceClass)
+        Class<?> captureClass = Reflect.loadClass("mdb");
+        Class<?> sourceClass = Reflect.loadClass("oo4");
+        Object source = Reflect.field(sourceClass, "a").getStatic();
+        Object capture = Reflect.constructor(
+                        captureClass, UUID.class, UUID.class, File.class, File.class, sourceClass)
                 .newInstance(draftId, session, pendingImage, pendingVideo, source);
 
-        Class<?> functionClass = Class.forName("kotlin.jvm.functions.Function1");
-        Class<?> unitClass = Class.forName("kotlin.Unit");
-        Field unitField = null;
+        Class<?> functionClass = Reflect.loadClass("kotlin.jvm.functions.Function1");
+        Class<?> unitClass = Reflect.loadClass("kotlin.Unit");
+        ReflectField unitField = null;
         for (String name : new String[] {"INSTANCE", "a"}) {
-            try {
-                unitField = unitClass.getField(name);
+            unitField = Reflect.findField(unitClass, name);
+            if (unitField != null) {
                 break;
-            } catch (NoSuchFieldException ignored) {
             }
         }
-        Object unit = unitField != null ? unitField.get(null) : null;
-        InvocationHandler ignoreProgress = (proxy, method, args) -> {
-            String name = method.getName();
-            if (method.getDeclaringClass() == Object.class) {
-                if ("toString".equals(name)) {
-                    return "LocketDraftReflectProgress";
-                }
-                if ("hashCode".equals(name)) {
-                    return System.identityHashCode(proxy);
-                }
-                if ("equals".equals(name)) {
-                    return proxy == (args != null && args.length > 0 ? args[0] : null);
-                }
-            }
-            return unit;
-        };
-        Object callback = Proxy.newProxyInstance(
-                LocketDraftReflect.class.getClassLoader(), new Class<?>[] {functionClass}, ignoreProgress);
-        Method finalize = draftStore.getClass().getMethod("c", captureClass, functionClass);
+        Object unit = unitField != null ? unitField.getStatic() : null;
+        Object callback = ReflectProxy.newProxy(
+                LocketDraftReflect.class.getClassLoader(),
+                functionClass,
+                (proxy, method, args) -> {
+                    String name = method.getName();
+                    if (method.getDeclaringClass() == Object.class) {
+                        if ("toString".equals(name)) {
+                            return "LocketDraftReflectProgress";
+                        }
+                        if ("hashCode".equals(name)) {
+                            return System.identityHashCode(proxy);
+                        }
+                        if ("equals".equals(name)) {
+                            return proxy == (args != null && args.length > 0 ? args[0] : null);
+                        }
+                    }
+                    return unit;
+                });
+        ReflectMethod finalize = Reflect.method(draftStore.getClass(), "c", captureClass, functionClass);
         return finalize.invoke(draftStore, capture, callback);
     }
 
     static Object ensureDraftMetadata(Object draft, long durationMs, String sourceTag, String logTag) {
         long draftDurationMs = durationMs > 0L ? Math.min(durationMs, MAX_DRAFT_DURATION_MS) : 0L;
         try {
-            Class<?> cropClass = Class.forName("jib");
-            Constructor<?> cropCtor = cropClass.getConstructor(float.class, float.class, float.class);
+            Class<?> cropClass = Reflect.loadClass("jib");
+            ReflectConstructor cropCtor =
+                    Reflect.constructor(cropClass, float.class, float.class, float.class);
             Object crop = cropCtor.newInstance(0.5f, 0.5f, 1.0f);
 
-            Class<?> factsClass = Class.forName("fh2");
-            Constructor<?> factsCtor = null;
-            for (Constructor<?> candidate : factsClass.getDeclaredConstructors()) {
-                if (candidate.getParameterCount() == 5) {
-                    factsCtor = candidate;
-                    break;
-                }
-            }
+            Class<?> factsClass = Reflect.loadClass("fh2");
+            ReflectConstructor factsCtor = Reflect.findConstructorMatching(
+                    factsClass, candidate -> candidate.getParameterCount() == 5);
             if (factsCtor == null) {
                 return draft;
             }
-            factsCtor.setAccessible(true);
 
             Object triggerMethod = null;
-            Class<?> triggerClass = cropClass.getClassLoader().loadClass("vm2");
+            Class<?> triggerClass = Reflect.loadClass("vm2", cropClass.getClassLoader());
             try {
                 // vm2.b is SOFTWARE_TAP in Locket 2.6.2 (enum fields are obfuscated).
-                triggerMethod = triggerClass.getField("b").get(null);
+                triggerMethod = Reflect.field(triggerClass, "b").getStatic();
             } catch (Throwable ignored) {
-                Object[] constants = triggerClass.getEnumConstants();
-                if (constants != null && constants.length > 0) {
-                    triggerMethod = constants[0];
-                }
+                triggerMethod = Reflect.enumConstantAt(triggerClass, 0);
             }
             Object facts = factsCtor.newInstance(false, true, 1.0f, triggerMethod, null);
-            for (Method method : factsClass.getDeclaredMethods()) {
+            for (ReflectMethod method : Reflect.declaredMethods(factsClass)) {
                 if ("a".equals(method.getName()) && method.getParameterCount() == 7) {
-                    method.setAccessible(true);
                     facts = method.invoke(
                             null,
                             facts,
@@ -129,11 +120,10 @@ final class LocketDraftReflect {
             }
 
             Class<?> draftClass = draft.getClass();
-            for (Method method : draftClass.getDeclaredMethods()) {
+            for (ReflectMethod method : Reflect.declaredMethods(draftClass)) {
                 if ("a".equals(method.getName())
                         && method.getParameterCount() == 4
                         && method.getParameterTypes()[3] == int.class) {
-                    method.setAccessible(true);
                     return method.invoke(null, draft, crop, facts, 0);
                 }
             }
@@ -165,7 +155,7 @@ final class LocketDraftReflect {
             }
             try {
                 Object inner = readField(candidate, "a");
-                if (inner != null && inner.getClass().getMethod("getValue") != null) {
+                if (inner != null && Reflect.findMethod(inner.getClass(), "getValue") != null) {
                     candidate = inner;
                 }
             } catch (Throwable ignored) {
@@ -186,7 +176,7 @@ final class LocketDraftReflect {
 
     /** The draft and the unfinished capture on the camera screen, for {@link #hasNewerCapture}. */
     static Object[] currentCapture(Object captureVm) throws Exception {
-        return captureOf(findStateFlow(captureVm, Class.forName("um2"))[1]);
+        return captureOf(findStateFlow(captureVm, Reflect.loadClass("um2"))[1]);
     }
 
     private static Object[] captureOf(Object state) throws Exception {
@@ -216,7 +206,7 @@ final class LocketDraftReflect {
 
     private static boolean tryInstallDraft(Object captureVm, Object draft, Bitmap preview, long durationMs,
             Object[] before) throws Exception {
-        Class<?> captureStateClass = Class.forName("um2");
+        Class<?> captureStateClass = Reflect.loadClass("um2");
         Object[] flowAndState = findStateFlow(captureVm, captureStateClass);
         Object stateFlow = flowAndState[0];
         Object current = flowAndState[1];
@@ -227,11 +217,11 @@ final class LocketDraftReflect {
             throw new IllegalStateException("A newer capture is on screen");
         }
 
-        Class<?> draftClass = Class.forName("sb9");
-        Class<?> provisionalClass = Class.forName("w4c");
-        Class<?> phaseClass = Class.forName("gkg");
-        Method copy = captureStateClass.getMethod("a", captureStateClass, boolean.class, draftClass, Long.class,
-                Bitmap.class, provisionalClass, phaseClass, boolean.class, int.class);
+        Class<?> draftClass = Reflect.loadClass("sb9");
+        Class<?> provisionalClass = Reflect.loadClass("w4c");
+        Class<?> phaseClass = Reflect.loadClass("gkg");
+        ReflectMethod copy = Reflect.method(captureStateClass, "a", captureStateClass, boolean.class,
+                draftClass, Long.class, Bitmap.class, provisionalClass, phaseClass, boolean.class, int.class);
 
         int keepMask = 2 | 4 | 16 | 32 | 4096 | 32768 | 131072;
         Object next = copy.invoke(
@@ -245,7 +235,7 @@ final class LocketDraftReflect {
                 null,
                 false,
                 keepMask);
-        Method set = stateFlow.getClass().getMethod("m", Object.class, Object.class);
+        ReflectMethod set = Reflect.method(stateFlow.getClass(), "m", Object.class, Object.class);
         // Compare-and-set; a null expected value always writes.
         return !Boolean.FALSE.equals(set.invoke(stateFlow, before == null ? null : current, next));
     }
@@ -270,9 +260,7 @@ final class LocketDraftReflect {
         if (target == null) {
             return null;
         }
-        Field field = target.getClass().getField(name);
-        field.setAccessible(true);
-        return field.get(target);
+        return Reflect.readField(target, name);
     }
 
     static UUID readUuidField(Object target, String name) {
@@ -285,18 +273,14 @@ final class LocketDraftReflect {
     }
 
     static Object invokeNoArg(Object target, String name) throws Exception {
-        Method method = target.getClass().getMethod(name);
-        method.setAccessible(true);
-        return method.invoke(target);
+        return Reflect.method(target.getClass(), name).invoke(target);
     }
 
     static Object invokeFunction0(Object function) throws Exception {
         if (function == null) {
             return null;
         }
-        Method method = function.getClass().getMethod("invoke");
-        method.setAccessible(true);
-        return method.invoke(function);
+        return Reflect.method(function.getClass(), "invoke").invoke(function);
     }
 
     static void deleteTreeQuietly(File file) {

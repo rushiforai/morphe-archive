@@ -76,6 +76,7 @@ val messageTranslationPatch = bytecodePatch(
     description = "Adds a button beside Discord messages to translate text with DeepL, Google Cloud Translation, or LibreTranslate.",
     default = false,
 ) {
+    category("Messages")
     compatibleWith(
         Compatibility(
             name = "Discord",
@@ -87,7 +88,7 @@ val messageTranslationPatch = bytecodePatch(
             ),
         ),
     )
-    extendWith("extensions/extension.mpe")
+    extendWith("extensions/discord.mpe")
 
     execute {
         val holder = BodyHolderConstructor.classDef

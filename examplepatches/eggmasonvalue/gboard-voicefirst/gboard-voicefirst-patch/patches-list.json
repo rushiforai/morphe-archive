@@ -21,7 +21,7 @@
   },
   {
     "name": "Auto-Collapse to Voice-First Pill",
-    "description": "Automatically opens Gboard into the collapsed voice-first toolbar whenever a normal text field opens and starts Rambler dictation quickly (hot mic, 75ms delay, toggleable in settings and the overflow menu), cancels on keyboard deactivation, and never toggles off an already-listening session.",
+    "description": "Automatically opens Gboard into the collapsed voice-first toolbar whenever a normal text field opens and starts Rambler dictation quickly (hot mic, 75ms delay, toggleable in settings and the overflow menu), skips auto-listening while media playback or a call is active, cancels on keyboard deactivation, and never toggles off an already-listening session.",
     "use": true
   },
   {

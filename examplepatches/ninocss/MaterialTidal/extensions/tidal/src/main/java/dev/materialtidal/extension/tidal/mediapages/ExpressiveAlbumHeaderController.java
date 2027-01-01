@@ -603,6 +603,9 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
                 lastScrollY, heroCoverHeightPx, toolbarHeightPx, density);
         if (animatedAlbumCover != null && MaterialYouConfig.isPlaylistHeroCoverFadeEnabled()) {
             animatedAlbumCover.setTranslationY(lastScrollY * 0.35f);
+            if (fadeOverlay != null) {
+                fadeOverlay.setTranslationY(animatedAlbumCover.getTranslationY());
+            }
         }
         if (fadeOverlay != null) {
             fadeOverlay.setCollapseFraction(collapse);

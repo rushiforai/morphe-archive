@@ -8,7 +8,7 @@ import me.toidicakhia.patches.shared.Constants.VTVGOTV_COMPATIBILITY
 import me.toidicakhia.patches.shared.disablePlayStoreUpdatesPatch
 
 /**
- * Both the splash startup gate and MainActivity ask Lsr8;->v to turn the
+ * Both the splash startup gate and MainActivity ask Lo89;->I to turn the
  * remote min/latest version codes into NONE/SOFT/HARD. Returning NONE skips
  * both the soft update prompt and the blocking hard-update screen.
  */
@@ -24,7 +24,7 @@ val vtvgotvBypassForcedUpdatesPatch = patch(
         ForceUpdateLevelFingerprint.matchSingle().method.addInstructions(
             0,
             """
-                sget-object v0, Lhr2;->x:Lhr2;
+                sget-object v0, Lkr2;->x:Lkr2;
                 return-object v0
             """.trimIndent(),
         )
@@ -34,7 +34,7 @@ val vtvgotvBypassForcedUpdatesPatch = patch(
 /**
  * Sets the manifest versionCode to Int.MAX_VALUE so Google Play never
  * overwrites the patched app, while spoofing PackageInfo version-code reads
- * back to the genuine 260945. Build-time only, opt-in.
+ * back to the genuine 270101. Build-time only, opt-in.
  */
 @Suppress("unused")
 val vtvgotvDisablePlayStoreAutoUpdatesPatch = disablePlayStoreUpdatesPatch(

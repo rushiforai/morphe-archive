@@ -12,7 +12,7 @@ import java.util.Locale;
 /**
  * Fallback for the resource screen when the packed OBB is missing.
  *
- * Morphe 2.4 hands the OBB from any split app bundle, whatever the extension, to patches
+ * Morphe hands the OBB from any split app bundle, whatever the extension, to patches
  * as packageMetadata.obbFiles. BundleObbPatch copies it into the APK as a STORED asset
  * and EmbeddedObb is then the file Glu opens as a GPK, so this screen does not open.
  * What remains here is the old folder-and-download path: a plain APK with no OBB beside

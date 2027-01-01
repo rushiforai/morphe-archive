@@ -29,6 +29,7 @@ import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import app.southstar21.extension.shared.liquidglass.GlassShaders;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 import app.southstar21.extension.instagram.Health;
 
@@ -451,6 +452,7 @@ final class LiquidGlassDrawable extends Drawable {
         effectsValid = false;
         // The new clip node needs its outline set again.
         outlineW = outlineH = -1;
+        recordedSurfaces = -1;
     }
 
     @Override
@@ -516,6 +518,8 @@ final class LiquidGlassDrawable extends Drawable {
     /** The size and place the backdrop was last recorded for. */
     private int recordedW = -1, recordedH = -1;
     private float recordedX = Float.NaN, recordedY = Float.NaN;
+    /** The {@link Siblings#surfaceChanges} count the backdrop was recorded at. */
+    private int recordedSurfaces = -1;
 
     @Override
     public void invalidateSelf() {
@@ -608,13 +612,14 @@ final class LiquidGlassDrawable extends Drawable {
             originY = host.getTop() + host.getTranslationY() + pill.top;
         }
 
+        int surfaces = Siblings.surfaceChanges(host);
         boolean reuse = !recordAgain && backdrop.hasDisplayList() && recordedW == w && recordedH == h
-                && recordedX == originX && recordedY == originY;
+                && recordedX == originX && recordedY == originY && recordedSurfaces == surfaces;
         if (!reuse) {
             if (behind != null) {
-                recordBehind(w, h, pad, originX, originY);
+                recordBehind(w, h, pad, originX, originY, surfaces);
             } else {
-                recordBackdrop(parent, hostIndex, w, h, pad, originX, originY);
+                recordBackdrop(parent, hostIndex, w, h, pad, originX, originY, surfaces);
             }
         }
 
@@ -625,11 +630,12 @@ final class LiquidGlassDrawable extends Drawable {
     }
 
     /** Records {@link #behind} around the pill, {@code pad} px to spare on each side. */
-    private void recordBehind(int w, int h, int pad, float originX, float originY) {
+    private void recordBehind(int w, int h, int pad, float originX, float originY, int surfaces) {
         recordedW = w;
         recordedH = h;
         recordedX = originX;
         recordedY = originY;
+        recordedSurfaces = surfaces;
         RecordingCanvas rc = backdrop.beginRecording(w, h);
         loop.begin();
         try {
@@ -642,11 +648,13 @@ final class LiquidGlassDrawable extends Drawable {
     }
 
     /** Records the siblings below the bar around the pill, {@code pad} px to spare on each side. */
-    private void recordBackdrop(ViewGroup parent, int hostIndex, int w, int h, int pad, float originX, float originY) {
+    private void recordBackdrop(ViewGroup parent, int hostIndex, int w, int h, int pad,
+                                float originX, float originY, int surfaces) {
         recordedW = w;
         recordedH = h;
         recordedX = originX;
         recordedY = originY;
+        recordedSurfaces = surfaces;
         RecordingCanvas rc = backdrop.beginRecording(w, h);
         loop.begin();
         try {
@@ -657,11 +665,9 @@ final class LiquidGlassDrawable extends Drawable {
                 // The edge blur sits between content and bar; the glass blurs on its own.
                 if (child instanceof EdgeBlurView) continue;
                 if (!intersects(child, originX - pad, originY - pad, w, h)) continue;
-                int save = rc.save();
-                rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
                 RenderLoop.recorded(child);
-                child.draw(rc);
-                rc.restoreToCount(save);
+                // Without its videos' own views, which would move their surfaces (see Siblings).
+                Siblings.draw(rc, child, true);
             }
             // Videos playing under the bar are holes in the recording: fill them with copies
             // where those work, then the base color (for the window's background) everywhere

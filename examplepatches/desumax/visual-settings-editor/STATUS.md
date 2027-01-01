@@ -13,6 +13,26 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Merged for test 0.1.59** (Max, Dec 30: "the bloom animation is nowhere to be seen...did you merge everything?"). Found on the way: the light carried into an opening screen was painted twice (checks/24.js); once now (motion.css, `#scroller > .bloom > i`).
 - **Not tried:** a phone.
 
+## The menu's picture is there every time (branch `claude/hidden-status-bar`, Dec 31, on 0.1.59, checks/57.js)
+- **Request (Max, Dec 31):** "in some instances it feels like the image is not saved ... sometimes it shows the fade in/reload", in light mode; make it hold for several configurations and display types.
+- **Found on the emulator, two causes.** (1) A screen opened and left puts the page's classes back in another order when `ytlite` (the light theme) is among them. That read as another menu, and leaving the editor then deleted every picture. Dark does not have that class. (2) The first visit in a new theme, screen size or text size guesses the bars' room; a wrong guess deleted the pictures of all other themes and sizes too.
+- **Built:** the classes are sorted in the look; leaving deletes pictures only if the design (Original, Morphe, Glass) changed; a wrong guess deletes this screen's picture only (`MenuPicture.drop`); a new picture replaces the old one after it is written, not before; one stopped by a finger is asked for again; a short visit no longer throws away the picture the visit before it is still writing; it is taken about 0.15 s after the menu rests (was 0.5 s and an idle moment).
+- **Tried** (emulator, 3 to 5 visits each, a card opened in one of them, some left after 0.4 s): Max's phone's size in light and dark, 360x640, 800x1280 and 690x829 dp, text at 1.0 to 1.5, "Hide status bar" on and off. A picture was there at every opening but the first of a new theme, screen or text size; back in the first setting its picture was still there.
+- **Seen by the user:** a switch in the menu flipped just before leaving (sooner than 0.15 s) stands the old way in the next opening's picture until the page takes over. The first opening after the design changed right before leaving has no picture.
+- **Not tried:** a phone, with these two fixes in.
+
+## The status bar stays hidden in the editor (branch `claude/hidden-status-bar`, Dec 30, on 0.1.59, checks/57.js)
+- **Request (Max, Dec 30, on 0.1.58):** "the stutter is not fixed", read as the jump up and down when the editor opens.
+- **Found in his phone's log:** Morphe's "Hide status bar" is on. The settings screen opens without the bar, and 0.4 s later, as the editor's window takes over, the bar is back; it goes again when the editor closes.
+- **Built:** with that setting on, the editor's window has the bar hidden from the moment it is there (`hideStatusBar`), as Morphe's own settings pages do. The menu's picture and the kept room have their own copies for it (`_nobar`).
+- **Filmed** (emulator, the settings screen made to hide its bar as on the phone): the bar comes back in 3 of 3 openings of the old way, in 0 of 3 of the new one. The menu itself moved in none of them.
+- **The jump, seen on Max's phone** (0.1.58, 3 films at 120 frames a second, opened from YouTube's gear): the menu's kept picture slides in with its top at 103 px (the cutout), the menu that takes its place stands at 120 (the status bar), so all of it drops 17 px.
+  The first visit guessed 103, its picture was kept, and the picture was only made anew when the menu's contents changed.
+- **Built for it:** the room around the page counts as part of the look (`keepPicture`), and a first guess that was wrong throws its picture away at once (`letBarsGo`). This also covers phones with the bar showing.
+- **Seen by the user:** no clock or battery in the editor with "Hide status bar" on. The first opening after the update has no picture yet, so it waits once.
+- **Tried on Max's phone** (Dec 30, test build 0.1.59-height through Morphe Manager, his 154 patches): five openings filmed. The first after the install waited about 0.6 s on a dark screen and settled with the zoom; in the other four the menu stood still in every frame (shift 0), and the bar stayed away in all five. The test build is still installed.
+- **Not tried:** Android 14 and older (the cutout mode set there is from the documentation).
+
 ## The opening, round 2 (branch `claude/opening-round-2`, Dec 30, on 0.1.57, checks/57.js)
 - **Request (Max, Dec 30, on 0.1.57):** "The jump up and down when opening the redesign settings still happens"; the loading delay "is mostly fixed but...it sometimes happens anyway and it's hard to replicate".
 - **The jump:** likely the hidden gesture bar taking room for a moment (FAILED_APPROACHES.md). The room of the last visit now holds until 1.2 s after the editor shows. With such a bar simulated on the emulator the old

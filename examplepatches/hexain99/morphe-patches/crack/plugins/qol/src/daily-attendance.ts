@@ -1,7 +1,7 @@
 // Checks in for the daily attendance crackers when the user opens Crack or comes back to it.
 //
 // In Crack:
-//   - The 출석하기 button of the Cracker shop's free tab (useAttendance, module 6915) posts to
+//   - The 출석하기 button of the Cracker shop's free tab (useAttendance, module 6951) posts to
 //     /attendance on ApiInstance.CrackCash (module 1841). A GET of the same path answers with
 //     `attendanceStatus`: NOT_ATTENDED, ATTENDED, or ATTENDED_BY_ANOTHER_ACCOUNT.
 //   - A day of attendance starts at midnight in Korea.
@@ -10,7 +10,7 @@
 //   - useCurrentUserStore (module 1725) holds the signed-in user, or null. Crack sets it at launch
 //     and login once the API client has the user's token.
 //   - The shop reads the status and the balance through react-query, under keys that start with
-//     '@superChat', from the client module 4238 exports as `queryClient`.
+//     '@superChat', from the client module 4239 exports as `queryClient`.
 //
 // The feature asks for the status first and checks in only on NOT_ATTENDED. Once a day is settled for
 // a user it asks nothing more until the next day; after an error it tries again the next time the
@@ -39,7 +39,7 @@ function koreanDay(): string {
   return new Date(Date.now() + KOREA_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-/** Whether Crack's API refused because the user has yet to verify their identity (module 6926). */
+/** Whether Crack's API refused because the user has yet to verify their identity (module 6803). */
 function needsVerification(error: unknown): boolean {
   const metadata = isRecord(error) ? error.metadata : undefined;
   const response = isRecord(metadata) ? metadata.response : undefined;

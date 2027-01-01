@@ -38,7 +38,6 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -55,7 +54,6 @@ import me.toidicakhia.extension.locket.ui.LocketUiKit;
 public final class LocketPhotoEditor {
 
     private static final String TAG = "LocketPhotoEditor";
-    private static final String BUTTON_TAG = "locket_photo_edit_button";
     private static final int MAX_SOURCE_EDGE = 3000;
     private static final int MAX_OUTPUT_EDGE = 1920;
 
@@ -68,58 +66,14 @@ public final class LocketPhotoEditor {
     public static void apply(Activity activity) {
         hostRef = new WeakReference<>(activity);
         LocketCaptureBridge.addListener(LocketPhotoEditor::syncButton);
-        syncButton();
+        // Wait until Locket has set its content, which would replace the button.
+        new Handler(Looper.getMainLooper()).post(LocketPhotoEditor::syncButton);
     }
 
     public static void syncButton() {
         Activity activity = hostRef.get();
-        if (!LocketUiKit.isActivityAlive(activity)) {
-            return;
-        }
-        ViewGroup content = activity.findViewById(android.R.id.content);
-        if (content == null) {
-            return;
-        }
-        View button = content.findViewWithTag(BUTTON_TAG);
-        boolean show = LocketSettings.CROP_ROTATE.isActive() && LocketCaptureBridge.currentPhoto() != null;
-        if (!show) {
-            if (button != null) {
-                content.removeView(button);
-            }
-            return;
-        }
-        if (button == null) {
-            content.addView(createButton(activity));
-        }
-    }
-
-    private static View createButton(Activity activity) {
-        TextView button = new TextView(activity);
-        button.setTag(BUTTON_TAG);
-        button.setText(LocketStrings.t("locket.crop_rotate"));
-        button.setTextSize(12f);
-        button.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
-        button.setTypeface(LocketFonts.brandBold(activity));
-        button.setGravity(Gravity.CENTER);
-        button.setSingleLine(true);
-        int touch = LocketUiKit.dp(activity, LocketUiKit.TOUCH_TARGET_DP);
-        int inset = LocketUiKit.dp(activity, 7);
-        button.setMinimumHeight(touch);
-        button.setMinimumWidth(touch);
-        button.setPadding(LocketUiKit.dp(activity, 12), 0, LocketUiKit.dp(activity, 12), 0);
-        button.setBackground(new android.graphics.drawable.InsetDrawable(LocketUiKit.roundedRect(0xD91A1A1D,
-                LocketUiKit.dp(activity, 18), LocketUiKit.dp(activity, 1), 0x44FFFFFF), 0, inset, 0, inset));
-        button.setElevation(LocketUiKit.dp(activity, 6));
-        LocketUiKit.setButtonRole(button);
-        button.setOnClickListener(view -> openEditor(activity));
-
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        // Inside the photo's top corner: the title row above belongs to Locket's save button.
-        params.setMarginEnd(LocketUiKit.dp(activity, 34));
-        params.topMargin = LocketUiKit.dp(activity, 58) + topInset(activity);
-        button.setLayoutParams(params);
-        return button;
+        LocketReviewButtons.sync(activity, LocketReviewButtons.POSITION_CROP,
+                LocketSettings.CROP_ROTATE.isActive(), "locket.crop_rotate", () -> openEditor(activity));
     }
 
     private static WindowInsets insets(Activity activity) {
@@ -328,7 +282,7 @@ public final class LocketPhotoEditor {
         return output;
     }
 
-    private static Matrix matrix(LocketCropMath math, float window, float x, float y) {
+    static Matrix matrix(LocketCropMath math, float window, float x, float y) {
         Matrix matrix = new Matrix();
         matrix.postTranslate(-math.centerX(), -math.centerY());
         matrix.postScale(math.scale() * window, math.scale() * window);
@@ -347,6 +301,8 @@ public final class LocketPhotoEditor {
         private final ScaleGestureDetector pinch;
         private float lastX;
         private float lastY;
+        private float lastFocusX;
+        private float lastFocusY;
         private int activePointer = -1;
 
         CropView(Context context, Bitmap source, LocketCropMath math) {
@@ -358,8 +314,23 @@ public final class LocketPhotoEditor {
             setContentDescription(LocketStrings.t("locket.crop_photo_hint"));
             pinch = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 @Override
+                public boolean onScaleBegin(ScaleGestureDetector detector) {
+                    lastFocusX = detector.getFocusX();
+                    lastFocusY = detector.getFocusY();
+                    return true;
+                }
+
+                @Override
                 public boolean onScale(ScaleGestureDetector detector) {
-                    math.zoomBy(detector.getScaleFactor());
+                    float window = window();
+                    float focusX = detector.getFocusX();
+                    float focusY = detector.getFocusY();
+                    float focusDx = (focusX - getWidth() / 2f) / window;
+                    float focusDy = (focusY - getHeight() / 2f) / window;
+                    math.zoomAround(detector.getScaleFactor(), focusDx, focusDy);
+                    math.drag((focusX - lastFocusX) / window, (focusY - lastFocusY) / window);
+                    lastFocusX = focusX;
+                    lastFocusY = focusY;
                     invalidate();
                     return true;
                 }
@@ -404,18 +375,33 @@ public final class LocketPhotoEditor {
                 case MotionEvent.ACTION_DOWN:
                     follow(event, 0);
                     return true;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    lastFocusX = pinch.getFocusX();
+                    lastFocusY = pinch.getFocusY();
+                    return true;
                 case MotionEvent.ACTION_POINTER_UP:
                     if (event.getPointerId(event.getActionIndex()) == activePointer) {
                         follow(event, event.getActionIndex() == 0 ? 1 : 0);
+                    } else {
+                        int index = event.findPointerIndex(activePointer);
+                        if (index >= 0) {
+                            follow(event, index);
+                        }
                     }
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    int index = event.findPointerIndex(activePointer);
-                    if (index >= 0) {
-                        math.drag((event.getX(index) - lastX) / window(), (event.getY(index) - lastY) / window());
-                        follow(event, index);
-                        invalidate();
+                    if (!pinch.isInProgress() && event.getPointerCount() == 1) {
+                        int index = event.findPointerIndex(activePointer);
+                        if (index >= 0) {
+                            math.drag((event.getX(index) - lastX) / window(), (event.getY(index) - lastY) / window());
+                            follow(event, index);
+                            invalidate();
+                        }
                     }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    activePointer = -1;
                     return true;
                 default:
                     return true;

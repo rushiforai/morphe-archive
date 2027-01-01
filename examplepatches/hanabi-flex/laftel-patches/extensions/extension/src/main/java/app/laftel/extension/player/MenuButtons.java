@@ -30,6 +30,8 @@ import app.laftel.extension.shared.Utils;
  * press on the speed button picks "x 1.0" in that list and closes the menu. The quality button is
  * hidden for a downloaded episode, whose quality is fixed: the drawer's closed "화질 설정" row then
  * reads "<quality> · 다운로드됨".
+ *
+ * Live TV has only the quality button, without the value ({@link #addLiveQuality}): its drawer has no speed row.
  */
 public final class MenuButtons {
 
@@ -190,6 +192,27 @@ public final class MenuButtons {
             });
             row.addView(speed);
         }
+    }
+
+    /** Whether the live TV player gets the quality button. */
+    static boolean isLiveQualityShown() {
+        return isAvailable() && isQualityOn();
+    }
+
+    /**
+     * The quality button for live TV, with a fixed label: no view holds the current value. JS switches
+     * the live stream itself and never sets {@code PlaybackConfig.quality} there, and the live drawer
+     * gets its "화질 설정" row only when ⋮ is pressed (none before the first press, and the value from
+     * before the choice afterwards).
+     */
+    static void addLiveQuality(LinearLayout row, SeekButtons.PlayerSupplier supplier) {
+        if (!isLiveQualityShown()) return;
+        TextView quality = button(row.getContext());
+        quality.setOnClickListener(v -> {
+            if (isVisible(v)) AppMenu.openRow(v, playerView(supplier), AppMenu.ROW_QUALITY);
+        });
+        set(quality, "화질", "화질 설정");
+        row.addView(quality);
     }
 
     static View playerView(SeekButtons.PlayerSupplier supplier) {

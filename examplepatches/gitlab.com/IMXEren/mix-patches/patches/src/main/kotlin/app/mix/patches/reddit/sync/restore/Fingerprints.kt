@@ -17,6 +17,12 @@ internal object CommentsResponseFingerprint : Fingerprint(
     custom = { _, classDef -> classDef.sourceFile == "OAuthCommentsRequest.java" },
 )
 
+internal object MoreCommentsResponseFingerprint : Fingerprint(
+    returnType = "Lcom/android/volley/Response;",
+    parameters = listOf("Lcom/android/volley/NetworkResponse;"),
+    custom = { _, classDef -> classDef.sourceFile == "OAuthCommentsMoreRequest.java" },
+)
+
 internal object VideoViewFingerprint : Fingerprint(
     returnType = "V",
     strings = listOf("https://ap.syncforreddit.com/image?url=redgifs-"),

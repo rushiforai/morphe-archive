@@ -1,7 +1,64 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when release.yml runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "patches": [
+    {
+      "name": "Apple like now playing",
+      "description": "Redesigns the full-screen player with a full-bleed album cover, multi-tier progressive blur, frosted floating controls, and an Apple Music-inspired layout.",
+      "default": true,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.aspiro.tidal",
+          "name": "TIDAL",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.220.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appleBlurStrength",
+          "title": "Progressive blur strength",
+          "description": "Controls the blur depth and softness behind the track title and playback controls.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 1,
+          "values": {
+            "Subtle": 0,
+            "Balanced (Recommended)": 1,
+            "Strong": 2
+          }
+        },
+        {
+          "key": "appleBackdropDim",
+          "title": "Extra text contrast scrim",
+          "description": "Adds a soft adaptive gradient scrim behind white text and controls so bright covers stay crisp.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Compact scrolling dock (Apple Music style)",
       "description": "Moves the mini-player between the Menu and Search buttons when scrolling, returning with a spring animation and haptic feedback on scroll-up or Menu press.",

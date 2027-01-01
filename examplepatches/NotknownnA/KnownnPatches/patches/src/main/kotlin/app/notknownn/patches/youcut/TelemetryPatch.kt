@@ -16,13 +16,13 @@ val youcutTelemetryPatch = patch(
     compatibleWith(COMPATIBILITY_YOUCUT)
 
     execute {
-        // di/a.a(Bundle, String)V - every event the app's own pipeline sends.
+        // fi.1/a.a(Bundle, String)V - every event the app's own pipeline sends (1.730.1226: di/a).
         AnalyticsEventFingerprint.method.addInstructions(0, "return-void")
 
-        // di/a.b(UtAnalyticsException)V - every exception the app's own pipeline reports.
+        // fi.1/a.b(UtAnalyticsException)V - every exception the app's own pipeline reports.
         AnalyticsExceptionFingerprint.method.addInstructions(0, "return-void")
 
-        // instashot/v.a(...)V - the second GA4 sink (gg/a.a / gg/a.b / gg/a.d route here).
+        // instashot/v.a(String, Object[], Object[])V - the second GA4 sink (gg/a.a / gg/a.b / gg/a.d route here; 1.730.1226 had a leading Context parameter).
         SecondaryAnalyticsSinkFingerprint.method.addInstructions(0, "return-void")
 
         // AppTrack.kt facade - a(...) and b(...). Pure delegates; killing them also stops the

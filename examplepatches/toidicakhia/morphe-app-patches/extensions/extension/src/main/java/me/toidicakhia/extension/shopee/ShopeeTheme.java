@@ -58,12 +58,14 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Runtime dark / AMOLED theme for Shopee native surfaces.
@@ -680,8 +682,8 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
         Class<?> viewClass = view.getClass();
         if (viewClass.getName().equals("com.shopee.app.biz.home.ui.home.l0")) {
             try {
-                java.lang.reflect.Field paintField = viewClass.getField("J");
-                Object obj = paintField.get(view);
+                ReflectField paintField = Reflect.findField(viewClass, "J");
+                Object obj = paintField != null ? paintField.get(view) : null;
                 if (obj instanceof android.graphics.Paint) {
                     android.graphics.Paint paint = (android.graphics.Paint) obj;
                     int color = paint.getColor();
@@ -735,14 +737,10 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
                 if (!name.startsWith("com.shopee.")) {
                     break;
                 }
-                try {
-                    Field field = current.getDeclaredField("mBackgroundColor");
-                    if (field.getType() == int.class) {
-                        field.setAccessible(true);
-                        found = new CustomBackgroundBinding(field);
-                        break;
-                    }
-                } catch (Throwable ignored) {
+                ReflectField field = Reflect.findDeclaredField(current, "mBackgroundColor");
+                if (field != null && field.getType() == int.class) {
+                    found = new CustomBackgroundBinding(field);
+                    break;
                 }
             }
             cached = found != null ? found : NO_BINDING;
@@ -760,37 +758,23 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
                 if (!name.startsWith("com.shopee.leego.")) {
                     break;
                 }
-                try {
-                    Field field = current.getDeclaredField("mView");
+                ReflectField field = Reflect.findDeclaredField(current, "mView");
+                if (field != null) {
                     Class<?> type = field.getType();
                     if (type.getName().startsWith("com.shopee.")) {
-                        Method getter = findDeclaredMethod(type, "getBackground");
-                        Method setter = findDeclaredMethod(type, "setBackground", int.class);
+                        ReflectMethod getter = Reflect.findMethod(type, "getBackground");
+                        ReflectMethod setter = Reflect.findMethod(type, "setBackground", int.class);
                         if (getter != null && getter.getReturnType() == int.class && setter != null) {
-                            field.setAccessible(true);
-                            getter.setAccessible(true);
-                            setter.setAccessible(true);
                             found = new ViewBaseBinding(field, getter, setter);
                             break;
                         }
                     }
-                } catch (Throwable ignored) {
                 }
             }
             cached = found != null ? found : NO_BINDING;
             VIEW_BASE_BINDINGS.put(viewClass, cached);
         }
         return cached instanceof ViewBaseBinding ? (ViewBaseBinding) cached : null;
-    }
-
-    private static Method findDeclaredMethod(Class<?> type, String name, Class<?>... params) {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            try {
-                return current.getDeclaredMethod(name, params);
-            } catch (Throwable ignored) {
-            }
-        }
-        return null;
     }
 
     private static void themeTextView(TextView view, int mode) {
@@ -868,7 +852,10 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
 
     private static Object newColorSpan(Object original, int color, boolean foreground) {
         try {
-            java.lang.reflect.Constructor<?> constructor = original.getClass().getConstructor(int.class);
+            ReflectConstructor constructor = Reflect.findConstructor(original.getClass(), int.class);
+            if (constructor == null) {
+                return foreground ? new ForegroundColorSpan(color) : new BackgroundColorSpan(color);
+            }
             Object created = constructor.newInstance(color);
             if (foreground && created instanceof ForegroundColorSpan) {
                 return created;
@@ -1174,15 +1161,10 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
         if (cached == null) {
             DrawableBinding found = null;
             if (!drawableClass.getName().startsWith("android.")) {
-                try {
-                    Method setter = findDeclaredMethod(drawableClass, "setColor", int.class);
-                    Method getter = findDeclaredMethod(drawableClass, "getColor");
-                    if (setter != null && getter != null && getter.getReturnType() == int.class) {
-                        getter.setAccessible(true);
-                        setter.setAccessible(true);
-                        found = new DrawableBinding(getter, setter);
-                    }
-                } catch (Throwable ignored) {
+                ReflectMethod setter = Reflect.findMethod(drawableClass, "setColor", int.class);
+                ReflectMethod getter = Reflect.findMethod(drawableClass, "getColor");
+                if (setter != null && getter != null && getter.getReturnType() == int.class) {
+                    found = new DrawableBinding(getter, setter);
                 }
             }
             cached = found != null ? found : NO_BINDING;
@@ -1193,8 +1175,8 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
 
     private static Drawable themeMaterialShapeDrawable(Drawable drawable, int mode) {
         try {
-            Method getFill = drawable.getClass().getMethod("getFillColor");
-            if (getFill.getReturnType() != ColorStateList.class) {
+            ReflectMethod getFill = Reflect.findMethod(drawable.getClass(), "getFillColor");
+            if (getFill == null || getFill.getReturnType() != ColorStateList.class) {
                 return drawable;
             }
             ColorStateList fill = (ColorStateList) getFill.invoke(drawable);
@@ -1205,8 +1187,8 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
             ColorStateList mappedStroke = null;
             boolean strokeChanged = false;
             try {
-                Method getStroke = drawable.getClass().getMethod("getStrokeColor");
-                if (getStroke.getReturnType() == ColorStateList.class) {
+                ReflectMethod getStroke = Reflect.findMethod(drawable.getClass(), "getStrokeColor");
+                if (getStroke != null && getStroke.getReturnType() == ColorStateList.class) {
                     stroke = (ColorStateList) getStroke.invoke(drawable);
                     mappedStroke = mapStateList(stroke, mode, false);
                     strokeChanged = mappedStroke != stroke;
@@ -1219,10 +1201,18 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
             Drawable target = drawable.mutate();
             Class<?> targetClass = target.getClass();
             if (fillChanged) {
-                targetClass.getMethod("setFillColor", ColorStateList.class).invoke(target, mappedFill);
+                ReflectMethod setFill = Reflect.findMethod(targetClass, "setFillColor", ColorStateList.class);
+                if (setFill == null) {
+                    return drawable;
+                }
+                setFill.invoke(target, mappedFill);
             }
             if (strokeChanged) {
-                targetClass.getMethod("setStrokeColor", ColorStateList.class).invoke(target, mappedStroke);
+                ReflectMethod setStroke = Reflect.findMethod(targetClass, "setStrokeColor", ColorStateList.class);
+                if (setStroke == null) {
+                    return drawable;
+                }
+                setStroke.invoke(target, mappedStroke);
             }
             return target;
         } catch (Throwable ignored) {
@@ -1238,14 +1228,12 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
             int[] colors = null;
             int[][] states = null;
             try {
-                java.lang.reflect.Field colorsField =
-                        ColorStateList.class.getDeclaredField("mColors");
-                java.lang.reflect.Field statesField =
-                        ColorStateList.class.getDeclaredField("mStateSpecs");
-                colorsField.setAccessible(true);
-                statesField.setAccessible(true);
-                colors = (int[]) colorsField.get(list);
-                states = (int[][]) statesField.get(list);
+                ReflectField colorsField = Reflect.findDeclaredField(ColorStateList.class, "mColors");
+                ReflectField statesField = Reflect.findDeclaredField(ColorStateList.class, "mStateSpecs");
+                if (colorsField != null && statesField != null) {
+                    colors = colorsField.get(list);
+                    states = statesField.get(list);
+                }
             } catch (Throwable ignored) {
             }
             if (colors != null && states != null && colors.length > 0
@@ -1320,19 +1308,19 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
     }
 
     private static final class CustomBackgroundBinding {
-        final Field field;
+        final ReflectField field;
 
-        CustomBackgroundBinding(Field field) {
+        CustomBackgroundBinding(ReflectField field) {
             this.field = field;
         }
     }
 
     private static final class ViewBaseBinding {
-        final Field viewField;
-        final Method getBackground;
-        final Method setBackground;
+        final ReflectField viewField;
+        final ReflectMethod getBackground;
+        final ReflectMethod setBackground;
 
-        ViewBaseBinding(Field viewField, Method getBackground, Method setBackground) {
+        ViewBaseBinding(ReflectField viewField, ReflectMethod getBackground, ReflectMethod setBackground) {
             this.viewField = viewField;
             this.getBackground = getBackground;
             this.setBackground = setBackground;
@@ -1340,10 +1328,10 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
     }
 
     private static final class DrawableBinding {
-        final Method getColor;
-        final Method setColor;
+        final ReflectMethod getColor;
+        final ReflectMethod setColor;
 
-        DrawableBinding(Method getColor, Method setColor) {
+        DrawableBinding(ReflectMethod getColor, ReflectMethod setColor) {
             this.getColor = getColor;
             this.setColor = setColor;
         }

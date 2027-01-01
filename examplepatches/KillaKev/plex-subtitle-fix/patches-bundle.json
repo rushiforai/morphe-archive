@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-30T08:19:07",
+  "description": "## 1.0.0 (2026-12-30)\n\n### ✨ New Features\n\n* Add Plex patch to increase the subtitle size limit ([9a826f1](https://github.com/KillaKev/plex-subtitle-fix/commit/9a826f14b44946cd485828899048592ceb5b6125))",
+  "download_url": "https://github.com/KillaKev/plex-subtitle-fix/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "signature_download_url": "",
+  "version": "1.0.0"
+}

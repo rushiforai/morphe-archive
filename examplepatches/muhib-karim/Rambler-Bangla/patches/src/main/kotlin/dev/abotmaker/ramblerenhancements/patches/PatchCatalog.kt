@@ -12,7 +12,7 @@ object PatchCatalog {
         ramblerAppContextPatch, ramblerProductivityToolsPatch, ramblerVoiceOrbPatch,
         gboardRowSwipeUndoPatch, gboardUnlimitedUndoPatch, gboardUnlimitedTranslatePatch,
         gboardSpellCheckerChipsPatch, gboardFeaturesMenuAccessibilityPatch, ramblerBanglaAkkhorLayoutPatch,
-        ramblerSpoofVersionPatch,
+        ramblerBanglaRidmikLayoutsPatch, ramblerLiveThemesPatch, ramblerSpoofVersionPatch,
     )
 
     fun publishedInventory(version: String): String {

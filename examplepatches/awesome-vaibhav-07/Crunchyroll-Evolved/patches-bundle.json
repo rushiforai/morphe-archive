@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T09:19:21",
-  "description": "## [3.0.1](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v3.0.0...v3.0.1) (2026-12-30)\n\n### 🐛 Bug Fixes\n\n* **navbar:** fix double bottom inset on 3-button nav and oversized gap on gesture nav ([bbc2d32](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/bbc2d32e92de2406b47cc93026e10e81b51981a3))",
-  "download_url": "https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/releases/download/v3.0.1/patches-3.0.1.mpp",
+  "created_at": "2027-01-01T04:02:03",
+  "description": "## [3.0.2](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v3.0.1...v3.0.2) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* **player,home:** fix video player controls and Continue Watching remove/watched on 3.132.2 ([cb0b9be](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/cb0b9be3cf5963da16349abb6da6b0afe9d3807b))",
+  "download_url": "https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/releases/download/v3.0.2/patches-3.0.2.mpp",
   "signature_download_url": "",
-  "version": "3.0.1"
+  "version": "3.0.2"
 }

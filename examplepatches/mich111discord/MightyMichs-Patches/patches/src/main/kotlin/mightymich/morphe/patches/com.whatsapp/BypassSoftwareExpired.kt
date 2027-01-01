@@ -19,14 +19,15 @@ import com.android.tools.smali.dexlib2.AccessFlags
  *  - MessageHandlerCallback/.../handlesoftwareexpired
  *  - home/dialog software-expired, conversation/software-expired
  *
- * Soft-success. Server-side rejection of very old builds can still occur.
+ * Soft-success. Server-side rejection of modified / very old builds can still
+ * occur (see also Fix registration / OTP version block — issues #69, #74, #79, #118).
  */
 @Suppress("unused")
 val bypassSoftwareExpiredPatch = bytecodePatch(
     name = "Bypass software expired / force update",
     description = "Skips client-side software-expired, force-upgrade, and OTP " +
-        "version-block dialogs on 2.26.48.x (\"Something is wrong with your version…\"). " +
-        "Soft-success. Keep a current base APK.",
+        "version-block dialogs (\"Something is wrong with your version…\"). " +
+        "Soft-success. Use a current official base APK; pair with Fix registration / OTP.",
     default = true,
 ) {
     compatibleWith(WhatsAppCompatibility.WHATSAPP)
@@ -45,25 +46,40 @@ val bypassSoftwareExpiredPatch = bytecodePatch(
         """
 
         var hits = 0
-        val seen = mutableSetOf<String>()
+        val seenMethods = mutableSetOf<String>()
+
         val markers = listOf(
+            "Something is wrong with your version of WhatsApp",
+            "Please download the latest version from Google Play",
+            "This version of WhatsApp is no longer supported",
             "SOFTWARE_EXPIRED",
             "software_expired",
+            "SoftwareExpired",
             "SoftwareExpiration",
             "SoftwareExpirationManager",
+            "SoftwareExpirationWaSharedPreferences",
+            "dialog_software_expire_warning",
+            "conversation/software-expired",
+            "home/dialog software-expired",
+            "not-allowed/software-expired",
+            "handlesoftwareexpired",
+            "handlerconnected/handlesoftwareexpired",
+            "displaysoftwareexpired",
             "CustomForceUpgradeData",
             "CustomForceUpgradeDialog",
             "SoftwareExpiredDialogFragment",
             "CustomRegistrationBlockActivity",
             "showCustomFields",
-            "handlesoftwareexpired",
-            "not-allowed/software-expired",
-            "Something is wrong with your version",
-            "download the latest version from Google Play",
             "force_upgrade",
             "ForceUpgrade",
             "isSoftwareExpired",
             "softwareExpired",
+            "wrong_version",
+            "wrong-version",
+            "bad_version",
+            "outdated_version",
+            "version_too_old",
+            "FAIL_NOT_ALLOWED",
         )
 
         for (marker in markers) {
@@ -73,11 +89,10 @@ val bypassSoftwareExpiredPatch = bytecodePatch(
                 emptyList()
             }
             for (def in defs) {
-                if (!seen.add(def.type)) continue
                 val t = def.type
                 if (t.startsWith("Landroid") || t.startsWith("Landroidx") ||
                     t.startsWith("Ljava") || t.startsWith("Lkotlin") ||
-                    t.startsWith("Lcom/google")
+                    t.startsWith("Lcom/google") || t.startsWith("Lcom/facebook/litho")
                 ) {
                     continue
                 }
@@ -92,34 +107,68 @@ val bypassSoftwareExpiredPatch = bytecodePatch(
                 for (method in clazz.methods) {
                     if (AccessFlags.ABSTRACT.isSet(method.accessFlags)) continue
                     if (AccessFlags.NATIVE.isSet(method.accessFlags)) continue
+                    if (method.parameterTypes.size > 3) continue
+
+                    val key = "${def.type}->${method.name}${method.parameterTypes}${method.returnType}"
+                    if (!seenMethods.add(key)) continue
 
                     val n = method.name
                     val nl = n.lowercase()
+
                     try {
-                        if (method.returnType == "Z" && method.parameterTypes.size <= 2) {
-                            when {
-                                nl.contains("expired") || nl.contains("forceupgrade") ||
-                                    nl.contains("mustupgrade") || nl.contains("shouldblock") ||
-                                    nl.contains("isblocked") || nl.contains("registrationblock") ||
+                        when {
+                            method.returnType == "Z" && (
+                                nl.contains("expired") ||
+                                    nl.contains("forceupgrade") ||
+                                    nl.contains("mustupgrade") ||
+                                    nl.contains("shouldblock") ||
+                                    nl.contains("isblocked") ||
+                                    nl.contains("registrationblock") ||
+                                    nl.contains("wrongversion") ||
+                                    nl.contains("outdated") ||
                                     (nl.contains("software") && (nl.startsWith("is") || nl.startsWith("has") ||
-                                        nl.startsWith("check"))) -> {
-                                    method.addInstructions(0, returnFalse)
-                                    hits++
-                                }
-                                nl.contains("isallowed") || nl.contains("cancontinue") ||
-                                    nl.contains("isvalidversion") || nl.contains("isupported") -> {
-                                    method.addInstructions(0, returnTrue)
-                                    hits++
-                                }
+                                        nl.startsWith("check"))) ||
+                                    (nl.contains("version") && (nl.contains("block") || nl.contains("reject") ||
+                                        nl.contains("deny") || nl.contains("fail")))
+                                ) -> {
+                                method.addInstructions(0, returnFalse)
+                                hits++
                             }
-                        }
-                        if (method.returnType == "V" && method.parameterTypes.size <= 3) {
-                            if (nl.contains("show") && (nl.contains("expired") || nl.contains("upgrade") ||
-                                    nl.contains("force") || nl.contains("block")) ||
+                            method.returnType == "Z" && (
+                                nl.contains("versionsupported") ||
+                                    nl.contains("softwaresupported") ||
+                                    nl.contains("canregister") ||
+                                    nl.contains("registrationallowed") ||
+                                    nl.contains("appversionallowed") ||
+                                    nl.contains("clientallowed") ||
+                                    nl.contains("versionvalid") ||
+                                    nl.contains("isallowed") ||
+                                    nl.contains("cancontinue") ||
+                                    nl.contains("isvalidversion") ||
+                                    nl.contains("isupported")
+                                ) -> {
+                                method.addInstructions(0, returnTrue)
+                                hits++
+                            }
+                            method.returnType == "V" && method.parameterTypes.size <= 2 && (
                                 nl.contains("handlesoftwareexpired") ||
-                                nl.contains("showcustomfields") ||
-                                nl.contains("displayexception") && nl.contains("expired")
-                            ) {
+                                    nl.contains("displaysoftwareexpired") ||
+                                    nl.contains("showcustomfields") ||
+                                    (nl.contains("show") && (
+                                        nl.contains("expired") ||
+                                            nl.contains("upgrade") ||
+                                            nl.contains("force") ||
+                                            (nl.contains("update") && nl.contains("dialog")) ||
+                                            nl.contains("wrongversion") ||
+                                            nl.contains("unsupported")
+                                        )) ||
+                                    (nl.contains("block") && nl.contains("regist") &&
+                                        (nl.startsWith("show") || nl.startsWith("open") ||
+                                            nl.startsWith("start") || nl.startsWith("launch"))) ||
+                                    (nl.contains("software") && nl.contains("expir") &&
+                                        (nl.startsWith("show") || nl.startsWith("handle") ||
+                                            nl.startsWith("display")))
+                                ) -> {
                                 method.addInstructions(0, returnVoid)
                                 hits++
                             }

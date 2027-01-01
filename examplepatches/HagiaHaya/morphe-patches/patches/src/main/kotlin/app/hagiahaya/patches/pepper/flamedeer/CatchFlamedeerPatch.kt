@@ -7,7 +7,7 @@ import app.hagiahaya.patches.pepper.settings.settingsPatch
 import app.hagiahaya.patches.shared.Constants.COMPATIBILITY_PEPPER_SITES
 import app.hagiahaya.patches.shared.requireExtensionMethods
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
@@ -86,7 +86,7 @@ val catchFlamedeerPatch = patch(
         // Do not show the Flamedeer of a prize the patch caught already, which could not be claimed again.
         ShowFlamedeerFingerprint.method.let {
             val register = it.findFreeRegister(0)
-            it.addInstructionsWithLabels(
+            it.addInstructions(
                 0,
                 """
                     invoke-static/range { p0 .. p2 }, $EXTENSION_CLASS->hideFlamedeer(Landroid/app/Activity;J)Z

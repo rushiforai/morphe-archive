@@ -15,6 +15,7 @@
 package app.morphe.patches.brave
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatch
 import app.morphe.patcher.patch.ResourcePatch
 import app.morphe.patcher.patch.bytecodePatch
@@ -241,6 +242,7 @@ private val braveQuettaVideoPlayerResourcesPatch: ResourcePatch = resourcePatch(
         val script = loadVideoPlayerScript()
         val updated = installVideoPlayerIntoPak(pakFile.readBytes(), script)
         pakFile.writeBytes(updated)
+        writeMorphePatchMarker("video_player")
         println("[Quetta Video Player] Installed video-player.js into $BRAVE_RESOURCES_PAK_PATH (${updated.size} B)")
     }
 }
@@ -361,10 +363,34 @@ val braveQuettaVideoPlayerPatch: BytecodePatch = bytecodePatch(
             consoleHooks++
         }
 
-        // 4. Optional fail-soft backup hooks on WebContentsObserverProxy.
+        // 4. Optional fail-soft backup + video-page lifecycle hooks on WebContentsObserverProxy.
         var observerHooks = 0
+        var videoHooks = 0
         classesByType[WEB_CONTENTS_OBSERVER_PROXY_CLASS]?.let { observerClass ->
             val mutableObserver = mutableClassDefBy(observerClass)
+            for (m in mutableObserver.methods) {
+                if (m.implementation == null || AccessFlags.STATIC.isSet(m.accessFlags)) continue
+                when {
+                    m.name == "mediaStartedPlaying" &&
+                        m.returnType == "V" &&
+                        m.parameterTypes.map { it.toString() } == listOf("I", "Z", "Z") -> {
+                        m.addInstructions(
+                            0,
+                            "invoke-static/range {p0 .. p3}, $VIDEO_GESTURES_CLASS->onMediaStarted(Ljava/lang/Object;IZZ)V",
+                        )
+                        videoHooks++
+                    }
+                    m.name == "primaryPageChanged" ||
+                        m.name == "primaryMainFrameRenderProcessGone" ||
+                        m.name == "wasDiscarded" -> {
+                        m.addInstructions(
+                            0,
+                            "invoke-static/range {p0 .. p0}, $VIDEO_GESTURES_CLASS->documentGone(Ljava/lang/Object;)V",
+                        )
+                        videoHooks++
+                    }
+                }
+            }
             mutableObserver.methods.firstOrNull {
                 it.name == "didToggleFullscreenModeForTab" &&
                     it.parameterTypes.map { p -> p.toString() } == listOf("Z", "Z") &&
@@ -403,25 +429,153 @@ val braveQuettaVideoPlayerPatch: BytecodePatch = bytecodePatch(
             }
         }
 
+        // 4b. Safe native postMessageToMainFrame bridge (no evaluateJavaScript reflection).
+        val webContentsIface = "Lorg/chromium/content_public/browser/WebContents;"
+        val payloadType = "Lorg/chromium/content_public/browser/MessagePayload;"
+        val portArrayType = "[Lorg/chromium/content_public/browser/MessagePort;"
+        val wcClass = classesByType["Lorg/chromium/content/browser/webcontents/WebContentsImpl;"]
+            ?: classesByType.values.singleOrNull { cls ->
+                cls.interfaces.contains(webContentsIface) && !AccessFlags.INTERFACE.isSet(cls.accessFlags)
+            }
+            ?: error("Brave WebContents implementation not found")
+
+        val postParams = listOf(payloadType, "Ljava/lang/String;", "Ljava/lang/String;", portArrayType)
+        val postMethod = wcClass.methods.singleOrNull { m ->
+            m.implementation != null &&
+                m.returnType == "V" &&
+                AccessFlags.PUBLIC.isSet(m.accessFlags) &&
+                !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                m.parameterTypes.map { it.toString() } == postParams
+        } ?: error("No unique WebContents message API in this Brave release")
+
+        val payloadClass = classesByType[payloadType]
+        val hasStringPayloadCtor = payloadClass?.methods?.any { m ->
+            m.name == "<init>" &&
+                AccessFlags.PUBLIC.isSet(m.accessFlags) &&
+                m.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;")
+        } == true
+        if (!hasStringPayloadCtor) {
+            error("No string MessagePayload constructor")
+        }
+
+        val wcType = wcClass.type
+        val mutableWc = mutableClassDefBy(wcClass)
+        val postRef = "$wcType->${postMethod.name}(${postParams.joinToString("")})V"
+
+        var tabBindings = 0
+        classesByType["Lorg/chromium/chrome/browser/tab/TabImpl;"]?.let { tabClass ->
+            val wcField = tabClass.fields.singleOrNull { f ->
+                f.type == webContentsIface && !AccessFlags.STATIC.isSet(f.accessFlags)
+            } ?: return@let
+            val mutableTab = mutableClassDefBy(tabClass)
+            for (method in mutableTab.methods) {
+                val insns = method.implementation?.instructions?.toList() ?: continue
+                for (i in insns.indices.reversed()) {
+                    val insn = insns[i]
+                    if (insn.opcode != Opcode.IPUT_OBJECT) continue
+                    val twoReg = insn as? com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction ?: continue
+                    val fieldRef = (insn as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference ?: continue
+                    if (fieldRef.definingClass == tabClass.type &&
+                        fieldRef.name == wcField.name &&
+                        fieldRef.type == webContentsIface
+                    ) {
+                        val objReg = twoReg.registerB
+                        val valReg = (insn as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+                        method.addInstructions(
+                            i + 1,
+                            "invoke-static {v$objReg, v$valReg}, $VIDEO_GESTURES_CLASS->bindTab(Ljava/lang/Object;Ljava/lang/Object;)V",
+                        )
+                        tabBindings++
+                    }
+                }
+            }
+        }
+
+        val observerField = wcClass.fields.singleOrNull { f ->
+            f.type == WEB_CONTENTS_OBSERVER_PROXY_CLASS && !AccessFlags.STATIC.isSet(f.accessFlags)
+        }
+        if (observerField == null || tabBindings <= 0 || videoHooks <= 0) {
+            error("Unable to identify Brave tab lifecycle for safe video settings updates")
+        }
+
+        val playerMessages = 1
+        val helper = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                wcType,
+                "morphePostPlayerConfig",
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(
+                        "Ljava/lang/String;",
+                        null,
+                        null,
+                    ),
+                ),
+                "V",
+                AccessFlags.PUBLIC.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.builder.MutableMethodImplementation(6),
+            ),
+        )
+        helper.addInstructionsWithLabels(
+            0,
+            """
+                iget-object v0, p0, $wcType->${observerField.name}:$WEB_CONTENTS_OBSERVER_PROXY_CLASS
+                invoke-static {v0}, $VIDEO_GESTURES_CLASS->isVideoPage(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :done
+                new-instance v0, $payloadType
+                invoke-direct {v0, p1}, $payloadType-><init>(Ljava/lang/String;)V
+                const-string v1, ""
+                const-string v2, "*"
+                const/4 v3, 0x0
+                new-array v3, v3, $portArrayType
+                invoke-virtual {p0, v0, v1, v2, v3}, $postRef
+                :done
+                return-void
+            """.trimIndent(),
+        )
+        mutableWc.methods.add(helper)
+
         // 5. Optional fail-soft suppression of Chromium's "Drag from top... to exit full screen" bubble.
         var bubbleHooks = 0
+        var bubbleGuarded = 0
         classesByType["Lorg/chromium/chrome/browser/ui/ExclusiveAccessBubble;"]?.let { bubbleClass ->
             val mutableBubble = mutableClassDefBy(bubbleClass)
-            mutableBubble.methods.firstOrNull {
-                it.name == "show" && it.parameterTypes.isEmpty() && it.returnType == "V" && it.implementation != null
-            }?.let { m ->
-                m.addInstructions(0, "return-void")
+            fun installBubbleGuard(m: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
+                val impl = m.implementation ?: return
+                val paramSlots = (if (AccessFlags.STATIC.isSet(m.accessFlags)) 0 else 1) +
+                    m.parameterTypes.sumOf { p ->
+                        val t = p.toString()
+                        if (t == "J" || t == "D") 2 else 1
+                    }
+                if (impl.registerCount - paramSlots >= 1) {
+                    m.addInstructionsWithLabels(
+                        0,
+                        """
+                            invoke-static {}, $VIDEO_GESTURES_CLASS->shouldHideExitBubble()Z
+                            move-result v0
+                            if-eqz v0, :morphe_show_bubble
+                            return-void
+                            :morphe_show_bubble
+                            nop
+                        """.trimIndent(),
+                    )
+                    bubbleGuarded++
+                } else {
+                    m.addInstructions(0, "return-void")
+                }
                 bubbleHooks++
             }
+            mutableBubble.methods.firstOrNull {
+                it.name == "show" && it.parameterTypes.isEmpty() && it.returnType == "V" && it.implementation != null
+            }?.let(::installBubbleGuard)
             mutableBubble.methods.firstOrNull {
                 it.name == "update" &&
                     it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;", "Z") &&
                     it.returnType == "V" &&
                     it.implementation != null
-            }?.let { m ->
-                m.addInstructions(0, "return-void")
-                bubbleHooks++
-            }
+            }?.let(::installBubbleGuard)
         }
 
         check(delegateHooks > 0 || observerHooks > 0) {
@@ -432,7 +586,9 @@ val braveQuettaVideoPlayerPatch: BytecodePatch = bytecodePatch(
             "[Quetta Video Player] Merged pak player + native gestures: " +
                 "resume=${resumeOwner.type}@$resumeInsertAt, pause=${pauseOwner.type}, " +
                 "delegateFullscreen=$delegateHooks, consoleMenuSync=$consoleHooks, " +
-                "observerBackups=$observerHooks, suppressedExitBubble=$bubbleHooks",
+                "observerBackups=$observerHooks, tabBindings=$tabBindings, " +
+                "videoHooks=$videoHooks, playerMessages=$playerMessages, nativeEval=false, " +
+                "exitBubbleMethods=$bubbleHooks(guarded=$bubbleGuarded)",
         )
     }
 }

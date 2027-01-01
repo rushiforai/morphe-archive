@@ -226,7 +226,7 @@ public final class RamblerOfflineDevUnlockTest {
         for (int i = 1; i <= 15; i++) { fakeClockMs.addAndGet(50L); dispatchTap(root, b.exactCenterX(), b.exactCenterY(), 5_000L + i * 50L); }
         ShadowLooper.idleMainLooper();
         assertTrue(RamblerEnhancementsSettings.isOfflineVoiceAvailable(app) && off.enabled);
-        assertNotNull(off.c); assertNotNull(off.i); assertTrue(off.summary.toString().contains("On-device"));
+        assertNotNull(off.c); assertNotNull(off.i); assertTrue(off.summary.toString().contains("Setup needed"));
         off.c.a();
         assertTrue(RamblerEnhancementsSettings.isOfflineVoiceMode(app) && off.checked && !jetson.checked);
     }

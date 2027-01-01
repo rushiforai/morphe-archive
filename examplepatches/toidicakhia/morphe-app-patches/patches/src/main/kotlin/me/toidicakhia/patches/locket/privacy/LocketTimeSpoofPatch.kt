@@ -41,6 +41,12 @@ private object TimeCaptionFormatterFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
 )
 
+/**
+ * Clock references the spoof must not freeze: the upload engine times outbox retries with
+ * its own System.currentTimeMillis reference, and a frozen clock there stalls uploads.
+ */
+private val UNSPOOFED_CLOCK_CLASSES = setOf("Lwxa;")
+
 private const val SPOOFS = "Lme/toidicakhia/extension/locket/spoof/LocketSpoofs;"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val EXTENSION_PACKAGE_PREFIX = "Lme/toidicakhia/extension/"
@@ -72,6 +78,9 @@ val locketTimeSpoofPatch = patch(
 
         var hooked = 0
         for (match in CurrentTimeMillisReferenceFingerprint.matchAll()) {
+            if (match.classDef.type in UNSPOOFED_CLOCK_CLASSES) {
+                continue
+            }
             val candidates = match.classDef.methods.filter { candidate ->
                 candidate.name == "invoke" && candidate.parameterTypes.isEmpty()
             }

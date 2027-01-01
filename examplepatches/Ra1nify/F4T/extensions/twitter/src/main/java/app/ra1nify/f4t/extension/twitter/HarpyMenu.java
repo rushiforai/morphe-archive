@@ -15,10 +15,7 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.util.List;
 
-/**
- * Self-drawn Harpy popup menu aligned with rby_popup_menu tokens:
- * 12dp corners, zero elevation, solidCard1 surface, 48dp row height, ripple rows.
- */
+/** Popup menu with Harpy styling. */
 final class HarpyMenu {
 
     static final class Item {
@@ -131,10 +128,7 @@ final class HarpyMenu {
             panel.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
 
-        // Measure content explicitly, then create the window at that size.
-        // Anchors near the screen bottom (e.g. the floating action button) must
-        // open upward: showAsDropDown would clamp the height to the space left
-        // below the anchor and render a nearly invisible strip.
+        // Measure content and position popup, opening upward near screen bottom.
         int winWidthPx = HarpyLayout.windowWidthPx(ctx);
         int winHeightPx = HarpyLayout.windowHeightPx(ctx);
         int widthSpec = View.MeasureSpec.makeMeasureSpec(winWidthPx,

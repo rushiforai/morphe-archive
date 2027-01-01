@@ -11,15 +11,15 @@ import static app.morphe.extension.instagram.utils.IgStr.str;
 import android.app.AlertDialog;
 import android.content.Context;
 
-final class NavigationSettingsAccessWarning {
-    interface SaveAction {
+public final class NavigationSettingsAccessWarning {
+    public interface SaveAction {
         boolean save();
     }
 
     private NavigationSettingsAccessWarning() {
     }
 
-    static void show(Context context, SaveAction saveAction) {
+    public static void show(Context context, SaveAction saveAction) {
         AlertDialog warningDialog = new AlertDialog.Builder(context)
                 .setTitle(str("piko_navigation_settings_lockout_title"))
                 .setMessage(str("piko_navigation_settings_lockout_message"))

@@ -41,7 +41,8 @@ val locketUsernameLookupPatch = patch(
     description = "When App Check is unavailable, resolves username search through " +
         "Locket's public profile page and fetchUserV2 instead of the gated search " +
         "callable. Search results still appear on modified builds; adding the friend " +
-        "still uses the normal App Check protected endpoint.",
+        "goes through Locket's reCAPTCHA-backed sendFriendRequestV2 callable, which " +
+        "the server may still reject on modified builds.",
     default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

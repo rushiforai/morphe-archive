@@ -3,6 +3,7 @@ package com.topgboard.voicefirst.extension;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -44,8 +45,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  *  6. Auto-collapse EditorInfo guard (skips passwords, PINs, numbers, phones, emails, URIs).
  *  7. Hot mic: shortly after auto-collapse opens the voice-first pill, synthesizes the same
  *     LAUNCH_JETSON_IME (-10217) launch event a real tap on the pill's Rambler mic produces,
- *     so dictation starts listening without a tap. Generation-guarded and re-checked against
- *     the still-open voice pill, so field changes / manual keyboard expand cancel it.
+ *     so dictation starts listening without a tap. Generation-guarded, re-checked against the
+ *     still-open voice pill, and skipped while external media playback or a call is active.
  */
 public final class VoiceFirstRuntime {
 
@@ -829,6 +830,37 @@ public final class VoiceFirstRuntime {
         return true;
     }
 
+    /**
+     * Returns {@code true} when external media playback or a phone/VoIP call is active,
+     * so Hot Mic stays quiet instead of interrupting audio. Fail-open (returns {@code false})
+     * if {@link AudioManager} is unavailable.
+     */
+    static boolean isExternalAudioActive(Context context) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            Object service = context.getSystemService(Context.AUDIO_SERVICE);
+            if (!(service instanceof AudioManager)) {
+                return false;
+            }
+            AudioManager audioManager = (AudioManager) service;
+            if (audioManager.isMusicActive()) {
+                return true;
+            }
+            return isCallAudioMode(audioManager.getMode());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static boolean isCallAudioMode(int mode) {
+        return mode == AudioManager.MODE_RINGTONE
+                || mode == AudioManager.MODE_IN_CALL
+                || mode == AudioManager.MODE_IN_COMMUNICATION
+                || mode == AudioManager.MODE_CALL_SCREENING;
+    }
+
     public static void scheduleHotMic(final Object adca) {
         if (adca == null) {
             return;
@@ -852,6 +884,10 @@ public final class VoiceFirstRuntime {
                     }
                     try {
                         if (!isVoiceToolbarActive()) {
+                            return;
+                        }
+                        if (isExternalAudioActive(applicationContext())) {
+                            debugLog("scheduleHotMic: skipped (media or call audio active)");
                             return;
                         }
                         dispatchLaunchJetson(adca);

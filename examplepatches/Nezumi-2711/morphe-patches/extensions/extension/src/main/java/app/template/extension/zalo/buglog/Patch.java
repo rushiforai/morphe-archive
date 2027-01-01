@@ -26,8 +26,8 @@ public enum Patch {
     BYPASS_CONVERSATION_PROTECTION("bypass-conversation-protection", "chat.ChatOptions#isConversationProtectionBypassed"),
     CALL_RECORDING("call-recording", "call."),
     CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES("chat-heads-instead-of-android-bubbles", "chat.ChatHeadAction", "chat.MiniChatTheme", "chat.MiniChatKeyboard", "chat.CompactMiniChat"),
-    CHAT_REACTION_PICKER("chat-reaction-picker", "chat.ChatOptions#isReactionEnabled", "chat.DefaultReaction", "chat.ReactionChatRow",
-        "chat.ReactionGridDialog"),
+    CUSTOM_REACTIONS("custom-reactions", "chat.ChatOptions#isReactionEnabled", "chat.DefaultReaction", "chat.ReactionChatRow",
+        "chat.ReactionGridDialog", "chat.TextReactions", "chat.TextReactionSender"),
     CLONE_PACKAGE("clone-package"),
     CUSTOM_ACCENT_COLOR("custom-accent-color", "appearance.AccentColor", "appearance.AccentPalette",
         "appearance.AccentArsc", "appearance.AccentColorPage"),
@@ -60,6 +60,7 @@ public enum Patch {
     LIQUID_GLASS_NAVIGATION_BAR("liquid-glass-navigation-bar", "navigation.LiquidGlassNav", "navigation.liquidglass."),
     MARK_AS_READ_FROM_NOTIFICATIONS("mark-as-read-from-notifications", "chat.NotificationMarkAsRead"),
     MESSAGE_INPUT_LINES("message-input-lines", "chat.MessageInputLines"),
+    COLLAPSE_COMPOSER_BUTTONS("collapse-composer-buttons", "chat.ComposerCollapse", "chat.ComposerFold"),
     MODERN_UI("modern-ui", "modernui."),
     MUTE_ALL_NOTIFICATIONS("mute-all-notifications", "chat.MuteMentionAll"),
     NATIVE_SIGNATURE_FIX("native-signature-fix"),
@@ -94,7 +95,8 @@ public enum Patch {
     CUSTOM_AUTO_REPLIES("custom-auto-replies", "autoreply."),
     TRANSLATE_MESSAGES_WITH_GOOGLE("translate-messages-with-google", "translate."),
     SCHEDULE_MESSAGES("schedule-messages", "schedule."),
-    INSTALL_APK_FILES_FROM_CHATS("install-apk-files-from-chats");
+    INSTALL_APK_FILES_FROM_CHATS("install-apk-files-from-chats"),
+    SHOW_CALLS_IN_LIVE_UPDATES("show-calls-in-live-updates", "call.CallLiveUpdate");
 
     static final String EXTENSION_PACKAGE = "app.template.extension.zalo.";
 

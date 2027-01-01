@@ -107,6 +107,7 @@ def validate_card_hooks(source):
         ('calculate_joker', 'obj:calculate(self, context)'),
         ('can_use_consumeable', 'obj:can_use(self)'),
         ('use_consumeable', 'obj:use(self, area, copier)'),
+        ('get_chip_mult', 'self.ability.perma_mult'),
     ):
         body = source.partition('function Card:' + method + '(')[2].partition('\nfunction ')[0]
         if body.count(call) != 1:
@@ -130,6 +131,12 @@ def compile_rules(game, mods, dest, report, catalog):
                     entry['pattern']['times'] = 1
         for number, item in enumerate(rules, 1):
             kind, rule = next(iter(item.items()))
+            # The probability rules already rewrote Lucky Card before perma_bonus runs.
+            # Match that condition while retaining the upstream permanent Mult payload.
+            if path.endswith('/lovely/perma_bonus.toml') and '-- TARGET: get_chip_mult' in rule['payload']:
+                rule['pattern'] = rule['pattern'].replace(
+                    "pseudorandom('lucky_mult') < G.GAME.probabilities.normal/5",
+                    "SMODS.pseudorandom_probability(self, 'lucky_mult', 1, 5)")
             if rule.get('pattern', '').startswith('self.b_undiscovered = {'):
                 rule['pattern'] = rule['pattern'].replace('= {', '= self.b_undiscovered or {', 1)
             count = 1
@@ -171,7 +178,8 @@ def compile_rules(game, mods, dest, report, catalog):
         return Path(__file__).with_name(name + '.lua').read_text()
 
     profile = script('profile')
-    switch = script('switch')
+    # Only the offline sandbox build has the native reload handler.
+    switch = script('switch') if 'Morphe: no offline warning' in files['game.lua'] else ''
     files['engine/load_manager.lua'] = game.read('assets/engine/load_manager.lua').decode()
     for name in ['engine/load_manager.lua', 'engine/save_manager.lua', 'main.lua']:
         anchor = 'require "engine/string_packer"'
@@ -204,6 +212,9 @@ def write_assets(files, mods, dest, game_prefix):
 
 def android_asset(name, data):
     """Adapt desktop initialization, persistence and menu structure to AN1 1.9."""
+    if name == 'assets/Mods/Steamodded/localization/en-us.lua':
+        # SMODS.signed already supplies the sign for card_extra_mult.
+        data = data.replace(b'"{C:mult}#1#{} extra Mult"', b'"{C:mult}#1#{} Mult"')
     if name == "assets/Mods/Steamodded/config.lua":
         data = data.replace(b"return {", b"return {\n    vanilla_run_select = true,", 1)
     if name == 'assets/Mods/Steamodded/src/ui.lua':
@@ -212,9 +223,19 @@ def android_asset(name, data):
         anchor = b'    gameMainMenuRef(self, change_context)'
         data = data.replace(anchor, anchor + b'\n    if not G.title_top then return end\n    love.filesystem.remove("morphe-pokermon.loading")')
     if name == 'assets/Mods/Steamodded/src/utils.lua':
-        start = data.index(b'    if not love.filesystem.getInfo(G.SETTINGS.profile')
-        end = data.index(b'    meta.unlocked', start)
-        data = data[:start] + b"    local meta = G.FILES[G.SETTINGS.profile .. '/meta.jkr'] or {}\n" + data[end:]
+        # Android save_progress updates G.FILES in place. Saving fresh prototypes before
+        # reading their flags would erase discoveries on every mod injection.
+        start = data.index(b'function SMODS.SAVE_UNLOCKS()')
+        end = data.index(b'\nend\n', start)
+        restore = data[start:end]
+        save = b'    G:save_progress()'
+        if restore.count(save) != 1:
+            raise ValueError('Expected one save in SMODS.SAVE_UNLOCKS')
+        restore = restore.replace(save + b'\n', b'')
+        first = restore.index(b'    if not love.filesystem.getInfo(G.SETTINGS.profile')
+        last = restore.index(b'    meta.unlocked', first)
+        read = b"    local meta = G.FILES[G.SETTINGS.profile .. '/meta.jkr'] or {}\n"
+        data = data[:start] + restore[:first] + read + restore[last:] + b'\n' + save + data[end:]
     if name == 'assets/Mods/Pokermon/manifest.json':
         # Thunderstore metadata. Steamodded reads Pokermon.json.
         return None
@@ -286,9 +307,6 @@ end
     if name == 'assets/game.lua':
         data = data.replace(b'self.SETTINGS.GRAPHICS.texture_scaling = self.SETTINGS.GRAPHICS.texture_scaling or 2',
                             b'self.SETTINGS.GRAPHICS.texture_scaling = 1')
-        # Applying the overlay replaces game.lua, so retain the sandbox's offline behavior.
-        data = data.replace(b'if not G.offline_warned and love.platform and love.platform.isOffline then',
-                            b'if false then -- Morphe: no offline warning')
         data = data.replace(b"if G.SETTINGS.skip_splash == 'Yes' then", b'if true then -- Morphe: skip intro')
         # Mobile reuses tables on profile refresh. Build fresh vanilla pools before reinjection.
         for key in (b'SEALS', b'TAGS', b'STAKES', b'BLINDS', b'CARDS', b'CENTERS'):

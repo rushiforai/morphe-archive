@@ -1,3 +1,15 @@
+## [1.1.0](https://github.com/JibrilFr/truequeue/compare/v1.0.0...v1.1.0) (2026-12-31)
+
+### ✨ New Features
+
+* Add a search button to playlists, and keep the keyboard when going back ([17c01ff](https://github.com/JibrilFr/truequeue/commit/17c01ffa7c13ce861b3be27461a5ce933ece53ef))
+
+## [1.1.0-dev.1](https://github.com/JibrilFr/truequeue/compare/v1.0.0...v1.1.0-dev.1) (2026-12-31)
+
+### ✨ New Features
+
+* Add a search button to playlists, and keep the keyboard when going back ([17c01ff](https://github.com/JibrilFr/truequeue/commit/17c01ffa7c13ce861b3be27461a5ce933ece53ef))
+
 ## 1.0.0 (2026-12-29)
 
 ### ✨ New Features

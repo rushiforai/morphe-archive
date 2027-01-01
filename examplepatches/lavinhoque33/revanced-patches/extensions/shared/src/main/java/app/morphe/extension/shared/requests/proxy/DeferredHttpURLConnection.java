@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2510
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.shared.requests.proxy;
@@ -39,6 +40,7 @@ public final class DeferredHttpURLConnection extends DelegatingHttpURLConnection
 
     private synchronized void selectConnection() throws IOException {
         if (delegate != pendingConnection) {
+            checkRequest();
             return;
         }
 
@@ -70,6 +72,7 @@ public final class DeferredHttpURLConnection extends DelegatingHttpURLConnection
 
         pendingConnection.applyTo(selectedConnection, remainingConnectTimeout);
         delegate = selectedConnection;
+        checkRequest();
     }
 
     @Override

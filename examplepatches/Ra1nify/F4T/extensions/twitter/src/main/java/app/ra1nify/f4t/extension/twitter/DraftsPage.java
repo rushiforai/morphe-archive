@@ -27,11 +27,7 @@ import java.util.Set;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Drafts hub with three tabs: local-only drafts, server drafts and scheduled posts.
- * Local drafts open the composer via DraftStore id; server drafts open the composer
- * with their text/id and can be deleted; scheduled posts show time/state and delete.
- */
+/** Drafts hub with local drafts, server drafts, and scheduled posts. */
 final class DraftsPage implements HarpyPage {
 
     interface Host {
@@ -79,6 +75,7 @@ final class DraftsPage implements HarpyPage {
     private int activeTab = TAB_LOCAL;
     private boolean loading;
     private boolean loadError;
+    private String lastErrorDetail = "";
     private int generation;
     private boolean destroyed;
     private boolean shownOnce;
@@ -111,35 +108,20 @@ final class DraftsPage implements HarpyPage {
     }
 
     private View buildHeader() {
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), 0, dp(16), 0);
-
-        backView = HarpyIcons.create(activity, HarpyIcons.Icon.BACK_CHEVRON,
-                dp(20), theme.text);
-        backView.setPadding(dp(10), dp(10), dp(10), dp(10));
-        HarpyA11y.button(backView, HarpyI18n.t("common.back", "back"));
-        backView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                host.onDraftsBack();
-            }
-        });
-        header.addView(backView, new LinearLayout.LayoutParams(dp(40), dp(40)));
-
-        titleView = new TextView(activity);
-        titleView.setText(HarpyI18n.t("drafts.title", "Drafts"));
+        HarpyPageHeader.Parts parts = HarpyPageHeader.build(
+                activity, theme,
+                HarpyI18n.t("drawer.drafts_scheduled", "Drafts & scheduled"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        host.onDraftsBack();
+                    }
+                });
+        backView = parts.backView;
+        titleView = parts.titleView;
         titleView.setTextSize(20 + theme.fontDelta);
-        titleView.setTypeface(Fonts.comfortaaLight(activity));
-        titleView.setTextColor(theme.text);
-        titleView.setGravity(Gravity.CENTER_VERTICAL);
-        titleView.setSingleLine(true);
-        titleView.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tp.leftMargin = dp(4);
-        header.addView(titleView, tp);
-        return header;
+        return parts.root;
     }
 
     private View buildTabs() {
@@ -338,7 +320,6 @@ final class DraftsPage implements HarpyPage {
                                 @Override
                                 public void run() {
                                     if (gen != generation) return;
-                                    loading = false;
                                     loadError = false;
                                     serverDrafts.clear();
                                     if (items != null) {
@@ -346,7 +327,41 @@ final class DraftsPage implements HarpyPage {
                                             if (item != null) serverDrafts.add(item);
                                         }
                                     }
-                                    rendering();
+                                    // Merge drafts created on other devices.
+                                    try {
+                                        HarpyBackend.get().compose().fetchUnsyncedDrafts(
+                                                new BackendTypes.Callback<List<BackendTypes.DraftPostItem>>() {
+                                                    @Override
+                                                    public void onSuccess(
+                                                            final List<BackendTypes.DraftPostItem> unsynced) {
+                                                        postUi(new Runnable() {
+                                                            @Override
+                                                            public void run() {
+                                                                if (gen != generation) return;
+                                                                loading = false;
+                                                                mergeUnsyncedDrafts(unsynced);
+                                                                rendering();
+                                                            }
+                                                        });
+                                                    }
+
+                                                    @Override
+                                                    public void onError(
+                                                            BackendTypes.Error error) {
+                                                        postUi(new Runnable() {
+                                                            @Override
+                                                            public void run() {
+                                                                if (gen != generation) return;
+                                                                loading = false;
+                                                                rendering();
+                                                            }
+                                                        });
+                                                    }
+                                                });
+                                    } catch (Throwable ignored) {
+                                        loading = false;
+                                        rendering();
+                                    }
                                 }
                             });
                         }
@@ -359,6 +374,7 @@ final class DraftsPage implements HarpyPage {
                                     if (gen != generation) return;
                                     loading = false;
                                     loadError = true;
+                                    lastErrorDetail = ErrorRetryView.formatError("DraftsPage", error);
                                     rendering();
                                 }
                             });
@@ -369,6 +385,26 @@ final class DraftsPage implements HarpyPage {
             loadError = true;
             rendering();
         }
+    }
+
+    private void mergeUnsyncedDrafts(List<BackendTypes.DraftPostItem> unsynced) {
+        if (unsynced == null || unsynced.isEmpty()) return;
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (BackendTypes.DraftPostItem item : serverDrafts) {
+            seen.add(draftKey(item));
+        }
+        for (BackendTypes.DraftPostItem item : unsynced) {
+            if (item != null && seen.add(draftKey(item))) {
+                serverDrafts.add(item);
+            }
+        }
+    }
+
+    private String draftKey(BackendTypes.DraftPostItem item) {
+        if (item == null) return "";
+        if (item.restId != null && !item.restId.isEmpty()) return "r:" + item.restId;
+        if (item.id != null && !item.id.isEmpty()) return "i:" + item.id;
+        return "t:" + (item.text != null ? item.text : "") + "@" + item.createdAtMs;
     }
 
     private void loadScheduled(final boolean clearList) {
@@ -415,6 +451,7 @@ final class DraftsPage implements HarpyPage {
                                     if (gen != generation) return;
                                     loading = false;
                                     loadError = true;
+                                    lastErrorDetail = ErrorRetryView.formatError("DraftsPage", error);
                                     rendering();
                                 }
                             });
@@ -465,6 +502,7 @@ final class DraftsPage implements HarpyPage {
             emptyBox.setVisibility(showEmpty ? View.VISIBLE : View.GONE);
         }
         if (errorView != null) {
+            if (showError) errorView.setDetail(lastErrorDetail);
             errorView.setVisibility(showError ? View.VISIBLE : View.GONE);
         }
         if (adapter != null) adapter.notifyDataSetChanged();

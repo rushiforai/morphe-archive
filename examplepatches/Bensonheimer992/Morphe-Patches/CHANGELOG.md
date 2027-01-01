@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.5.0...v1.6.0) (2026-12-31)
+
+### ✨ New Features
+
+* School Planner 9.1.0 – WebDAV-Ordner für die Synchronisierung auswählen ([7f66b94](https://github.com/Bensonheimer992/Morphe-Patches/commit/7f66b947d16115166c53623658fe97b942d2e387))
+
 ## [1.5.0](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.4.2...v1.5.0) (2026-12-31)
 
 ### ✨ New Features

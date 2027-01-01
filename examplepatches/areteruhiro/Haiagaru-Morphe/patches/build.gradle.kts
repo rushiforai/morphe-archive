@@ -16,7 +16,6 @@ val stormRealmRuntime = configurations.create("stormRealmRuntime") { isTransitiv
 
 dependencies {
     add(stormRealmRuntime.name, "io.realm:realm-android-library:10.19.0@aar")
-    implementation("org.tukaani:xz:1.10")
     // Required due to smali, or build fails. Can be removed once smali is bumped.
     implementation(libs.guava)
 
@@ -101,4 +100,12 @@ val optionalImageVpnV2 = tasks.register<Zip>("optionalImageVpnV2") {
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }
-tasks.named("buildAndroid") { dependsOn(optionalImageNg, optionalImageVpn, optionalImageVpnV2, optionalStormRealmRuntime) }
+val optionalMaterialYou = tasks.register<Zip>("optionalMaterialYou") {
+    from("material-you") { into("material-you") }
+    archiveFileName.set("haiagaru-material-you.zip")
+    destinationDirectory.set(rootProject.layout.buildDirectory.dir("optional-assets"))
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+
+tasks.named("buildAndroid") { dependsOn(optionalImageNg, optionalImageVpn, optionalImageVpnV2, optionalStormRealmRuntime, optionalMaterialYou) }

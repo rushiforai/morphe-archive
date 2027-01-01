@@ -35,6 +35,7 @@ private const val TENOR_MEDIA = "Lapp/mix/extension/syncforreddit/media/provider
 private const val GIPHY_MEDIA = "Lapp/mix/extension/syncforreddit/media/providers/GiphyMedia;"
 private const val MEDIA_LINKS = "Lapp/mix/extension/syncforreddit/media/MediaLinks;"
 private const val THREAD_MEDIA = "Lapp/mix/extension/syncforreddit/media/cache/ThreadMedia;"
+private const val INBOX_IMAGES = "Lapp/mix/extension/syncforreddit/media/inline/InboxImages;"
 private const val CACHED_MEDIA = "Lapp/mix/extension/syncforreddit/media/cache/CachedMediaInterceptor;"
 
 
@@ -255,6 +256,7 @@ private fun installImagePlacement(
 private fun installMediaPrefetch(getterRef: String, previewRef: String) {
 
     installOkHttpInterceptor(THREAD_MEDIA)
+    installOkHttpInterceptor(INBOX_IMAGES)
     installOkHttpInterceptor(CACHED_MEDIA, GlideClientFingerprint.method)
     val threadMedia = mutableClassDefBy(THREAD_MEDIA)
     val preload = PreloadAllowedFingerprint.method

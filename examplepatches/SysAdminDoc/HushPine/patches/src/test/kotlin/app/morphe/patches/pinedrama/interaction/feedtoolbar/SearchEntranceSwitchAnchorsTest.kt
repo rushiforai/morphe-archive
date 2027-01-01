@@ -1,9 +1,12 @@
 package app.morphe.patches.pinedrama.interaction.feedtoolbar
 
 import app.morphe.Fixtures
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.takes
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -64,6 +67,34 @@ class SearchEntranceSwitchAnchorsTest {
                 .flatMap { callers["$it->${method.name}"].orEmpty() }.map { it.substringAfterLast('/') }
             assertTrue("${apk.name}: Home's icons don't ask it: $asking", "DramaTabConfigServiceImpl;" in asking)
             assertTrue("${apk.name}: Discover's service doesn't ask it: $asking", "MiniDramaHostServiceImpl;" in asking)
+        }
+    }
+
+    /**
+     * The search results tab builder is one method, and with the hook a yes from the switch jumps
+     * straight to its tab service call, past the listed-tab and module check (#16).
+     */
+    @Test
+    fun `the search tab builder is one method and a yes jumps to its tab service`() {
+        Fixtures.forEachDeclared { apk ->
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val builders = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .flatMap { it.methods.asSequence() }
+                .filter(::isSearchTabBuilder).toList()
+            assertEquals("${apk.name}: ${builders.map { "${it.definingClass}->${it.name}" }}", 1, builders.size)
+            val builder = MutableMethod(builders.single())
+            builder.skipSearchTabGate()
+            val instructions = builder.implementation!!.instructions.toList()
+            val ask = instructions[0].getReference<MethodReference>()
+            assertEquals("Lapp/morphe/extension/pinedrama/featurecontrols/FeatureControls;", ask?.definingClass)
+            assertEquals("keepSearchTabs", ask?.name)
+            assertEquals(Opcode.MOVE_RESULT, instructions[1].opcode)
+            assertEquals(Opcode.IF_NEZ, instructions[2].opcode)
+            val landing = instructions[(instructions[2] as BuilderOffsetInstruction).target.location.index]
+            assertEquals(Opcode.INVOKE_STATIC, landing.opcode)
+            assertEquals("Lcom/ss/android/ugc/aweme/search/df/api/vertical/ISearchVerticalTabAabService;",
+                landing.getReference<MethodReference>()?.returnType)
         }
     }
 }

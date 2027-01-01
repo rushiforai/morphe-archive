@@ -1,6 +1,8 @@
 package app.template.extension.zalo.chat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,17 +13,32 @@ import org.junit.Test;
 
 public class DefaultReactionTest {
     @Test
-    public void heartComesFirstAndOnce() {
-        assertEquals(Arrays.asList("/-heart", ":>", "/-strong"),
-            DefaultReaction.choices(Arrays.asList(":>", "/-heart", "/-strong", ":>"), ""));
-        assertEquals(Collections.singletonList("/-heart"), DefaultReaction.choices(Collections.emptyList(), ""));
+    public void chatsOwnReactionWinsOverTheOneForAllChats() {
+        assertEquals("", DefaultReaction.effective("", ""));
+        assertEquals("/-strong", DefaultReaction.effective("", "/-strong"));
+        assertEquals(":>", DefaultReaction.effective(":>", "/-strong"));
+        assertEquals(DefaultReaction.HEART, DefaultReaction.effective(DefaultReaction.HEART, "/-strong"));
     }
 
     @Test
-    public void chosenEmojiStaysWhenNoLongerAFavorite() {
+    public void onlyChoicesOfSingleChatsAreCleared() {
+        assertEquals(Arrays.asList("default_reaction:1:2", "default_reaction:3:group_4"), DefaultReaction.ownKeys(
+            Arrays.asList("default_reaction", "default_reaction:1:2", "unlock_icon_react", "default_reaction:3:group_4")));
+    }
+
+    @Test
+    public void heartComesFirstAndOnce() {
         assertEquals(Arrays.asList("/-heart", ":>", "/-strong"),
-            DefaultReaction.choices(Arrays.asList("/-heart", ":>"), "/-strong"));
-        assertEquals(Arrays.asList("/-heart", ":>"), DefaultReaction.choices(Arrays.asList("/-heart", ":>"), ":>"));
+            DefaultReaction.choices(Arrays.asList(":>", "/-heart", "/-strong", ":>")));
+        assertEquals(Collections.singletonList("/-heart"), DefaultReaction.choices(Collections.emptyList()));
+    }
+
+    @Test
+    public void textIsNotAmongTheEmojiOfTheGrid() {
+        List<Object> rows = Arrays.asList("Zalo", Arrays.asList("/-heart", ":>"));
+        assertTrue(ReactionGridDialog.isListed(rows, ":>"));
+        assertFalse(ReactionGridDialog.isListed(rows, "hello"));
+        assertFalse(ReactionGridDialog.isListed(rows, "Zalo"));
     }
 
     @Test

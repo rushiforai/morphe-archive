@@ -72,7 +72,7 @@ class Reddit2026_51_0_PatchTest {
 
         try {
             Patcher(PatcherConfig(baseApk, workspace)).use { patcher ->
-                patcher += setOf(blockNsfwContentPatch, removeDownloadOptionPatch, verifyPatch)
+                patcher += setOf(blockNsfwContentPatch, removeDownloadOptionPatch, removeSearchBarPatch, verifyPatch)
                 runBlocking {
                     patcher().collect { result ->
                         println("Patch result for ${result.patch.name}: exception=${result.exception}")

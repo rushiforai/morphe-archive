@@ -107,8 +107,9 @@ val spacesLocalMutePatch = bytecodePatch(
     name = "Spaces local mute",
     description = "Locally mute specific speakers on the listener side in Twitter/X Spaces and replays (via Space profile popups or header mute sheet) without affecting other listeners. Compatible standalone or alongside Piko.",
 ) {
+    category("Spaces")
     compatibleWith(twitterCompatibility)
-    extendWith("extensions/extension.mpe")
+    extendWith("extensions/twitter.mpe")
 
     execute {
         // 1. Space header mute pill + Space user profile local-mute row

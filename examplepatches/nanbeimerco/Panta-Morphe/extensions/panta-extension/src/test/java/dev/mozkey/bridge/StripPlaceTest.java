@@ -33,12 +33,15 @@ public class StripPlaceTest {
     private Activity activity;
     private View root;
     private FrameLayout header;
+    private LinearLayout keyboard;
+    private int notch;  // PixelBoard's inverted corners: a padding over the rows
+    private android.graphics.Region touch;
 
     @Before public void setUp() throws Exception {
         activity = Robolectric.buildActivity(Activity.class).setup().get();
         hide(true);
         FrameLayout gboard = new FrameLayout(activity);
-        LinearLayout keyboard = new LinearLayout(activity);
+        keyboard = new LinearLayout(activity);
         keyboard.setOrientation(LinearLayout.VERTICAL);
         header = new FrameLayout(activity);
         candidates();
@@ -116,10 +119,21 @@ public class StripPlaceTest {
         InputMethodService.Insets in = new InputMethodService.Insets();
         int[] at = new int[2];
         root.getLocationInWindow(at);
-        in.contentTopInsets = in.visibleTopInsets = at[1] + TOP;
+        int edge = at[1] + TOP - notch;
+        in.contentTopInsets = in.visibleTopInsets = edge;
         in.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_VISIBLE;
+        if (notch > 0) {
+            in.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION;
+            in.touchableRegion.set(at[0], edge, at[0] + W, at[1] + H);
+        }
         SegmentStrip.fixInsets(null, in);
         assertEquals("visible follows content", in.contentTopInsets, in.visibleTopInsets);
+        if (notch > 0 && in.contentTopInsets == edge) {  // as PixelBoard's adjustKeyboardInsets
+            in.contentTopInsets = edge + notch;
+            in.touchableRegion.op(at[0], edge, at[0] + W, edge + notch, android.graphics.Region.Op.DIFFERENCE);
+        }
+        touch = in.touchableRegion;
+        touch.translate(-at[0], -at[1]);
         in.contentTopInsets -= at[1];
         return TOP - in.contentTopInsets;
     }
@@ -145,6 +159,31 @@ public class StripPlaceTest {
         sentence(1, "今日は", "晴れる");
         assertEquals("a selected segment does not move the app", typing, place());
         assertEquals("raised off the candidates", 0, above());
+    }
+
+    /** PixelBoard's inverted corners put 28dp over the rows: the strip still lies on the candidates. */
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)  // Region
+    @Test public void invertedCornersAreNotTheRow() throws Exception {
+        notch = 84;
+        keyboard.setPadding(0, notch, 0, 0);
+        keyboard.getLayoutParams().height = HEADER + BODY + notch;
+        keyboard.requestLayout();
+        assertEquals("idle", 0, place());
+        assertEquals(TOP, touch.getBounds().top);
+        sentence(-1, "今日は", "晴れる");
+        int typing = place();
+        assertEquals("on the candidate row", -HEADER, above());
+        assertEquals(Math.max(0, strip("stripHeight") - HEADER), typing);
+        assertEquals("the app has its touches down to the strip", TOP - typing, touch.getBounds().top);
+        sentence(1, "今日は", "晴れる");
+        assertEquals("a selected segment does not move the app", typing, place());
+        assertEquals("raised off the candidates", 0, above());
+        assertEquals("the strip has its touches", TOP - strip("stripHeight"), touch.getBounds().top);
+        hide(false);
+        SegmentStrip.onSettingsChanged();
+        assertEquals(strip("stripHeight"), place());
+        sentence(-1);
+        assertEquals("nothing left behind", 0, place());
     }
 
     @Test public void shownRowGetsRoomForTheStrip() throws Exception {

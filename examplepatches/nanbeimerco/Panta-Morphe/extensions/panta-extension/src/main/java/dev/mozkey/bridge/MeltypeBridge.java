@@ -50,7 +50,7 @@ public final class MeltypeBridge {
     private static volatile boolean historyLearning = true;
 
     // Last user dictionary keys cached until detector finishes initializing
-    private static volatile Collection<String> pendingUserDictKeys;
+    private static volatile Collection<String> pendingUserDictKeys, pendingUserSpelled;
 
     private MeltypeBridge() {}
 
@@ -74,7 +74,7 @@ public final class MeltypeBridge {
                     }
                 );
                 Collection<String> keys = pendingUserDictKeys;
-                if (keys != null) det.words.updateUserDictionary(keys);
+                if (keys != null) det.words.updateUserDictionary(keys, pendingUserSpelled);
                 memory = mem;
                 detector = det;
                 Log.i(TAG, "Meltype detector ready in " + (System.currentTimeMillis() - t0) + " ms");
@@ -124,11 +124,13 @@ public final class MeltypeBridge {
         englishNameContext = Chars.isEnglishNameContext(before);
     }
 
-    static void updateUserDictKeys(Collection<String> keys) {
+    /** The readings registered: [keys], and [spelled], words the user types in letters. */
+    static void updateUserDictKeys(Collection<String> keys, Collection<String> spelled) {
+        pendingUserSpelled = spelled;
         pendingUserDictKeys = keys;
         CompositionDetector det = detector;
         if (det != null) {
-            det.words.updateUserDictionary(keys);
+            det.words.updateUserDictionary(keys, spelled);
         }
     }
 

@@ -81,6 +81,7 @@
     ],
     "Always show publish date": [
       "ALWAYS_SHOW_PUBLISH_DATE",
+      "HIDE_PUBLISH_DATE",
       "PUBLISH_DATE_EXACT_TIME",
       "PUBLISH_DATE_TIME_ZONE",
       "PUBLISH_DATE_SHORT_DATE",
@@ -117,7 +118,8 @@
     ],
     "App lock": [
       "APP_LOCK",
-      "APP_LOCK_TIMEOUT"
+      "APP_LOCK_TIMEOUT",
+      "APP_LOCK_INBOX_ONLY"
     ],
     "Automatic video advance": [
       "AUTO_ADVANCE",
@@ -188,12 +190,14 @@
       "COMMENT_SORT_BY_LIKES"
     ],
     "Comment tools": [
+      "COLOR_COMMENT_TEXT",
       "PAUSE_ON_COMMENTS",
       "COMMENT_KEYWORD_FILTER",
       "COMMENT_BLOCKED_KEYWORDS",
       "COMMENT_BLOCKED_USERS",
       "FIND_COMMENTER",
       "HIGHLIGHTED_COMMENTERS",
+      "OPEN_ALL_REPLIES",
       "BLOCK_FROM_COMMENT",
       "BLOCK_FROM_COMMENT_MENU",
       "COUNTRY_FROM_COMMENT_MENU",
@@ -229,6 +233,7 @@
       "SHOW_POLL_RESULTS",
       "CAPTION_OPENS_COMMENTS",
       "CAPTION_ABOVE_COMMENTS",
+      "CAPTION_ROW_LABELS",
       "HIDE_COMMENT_SEARCH_SUGGESTIONS",
       "COMPACT_COMMENT_HEADER",
       "HIDE_COMMENT_CLOSE_BUTTON",
@@ -426,6 +431,7 @@
       "HIDE_VERIFIED",
       "HIDE_SERIES",
       "HIDE_MINI_DRAMAS",
+      "HIDE_PINEDRAMA_BUTTON",
       "HIDE_PLAYLIST_BAR",
       "HIDE_EVENT_BADGE",
       "HIDE_INSERTED_CARDS",
@@ -433,6 +439,7 @@
       "HIDE_SUBSCRIBER_ONLY",
       "HIDE_PLAYABLE_GAMES",
       "LIVE_FEED_FILTER",
+      "LIVE_HIDE_AGE_RESTRICTED",
       "LIVE_HIDE_BATTLES",
       "LIVE_HIDE_GAMING",
       "LIVE_HIDE_SHOPPING",
@@ -448,20 +455,28 @@
     "Feed tab navigation": [
       "FEED_NAVIGATION",
       "FEED_NAVIGATION_TABS",
+      "FEED_TAB_ORDER",
       "FEED_NAVIGATION_BLOCK_NEW_TABS",
       "BOTTOM_NAVIGATION",
       "BOTTOM_NAVIGATION_TABS",
       "BOTTOM_NAVIGATION_BLOCK_NEW_TABS",
+      "LITE_SEARCH_TAB",
       "DISCOVER_BOTTOM_TAB",
       "FRIENDS_TOP_TAB",
       "COMMUNITY_BOTTOM_TAB",
       "SHOP_BOTTOM_TAB",
+      "COMMUNITY_TOP_TAB",
+      "SHOP_TOP_TAB",
+      "STEM_TOP_TAB",
+      "SERIES_TOP_TAB",
+      "NEARBY_TOP_TAB",
       "BOTTOM_TAB_ICON_STYLE",
       "BOTTOM_BAR_HEIGHT",
       "HIDE_TAB_BADGES",
       "HIDE_INBOX_BUBBLE",
       "BADGE_HIDDEN_KINDS",
       "HIDE_BOTTOM_TAB_LABELS",
+      "COLOR_BOTTOM_BAR",
       "BOTTOM_TAB_NAME_HOME",
       "BOTTOM_TAB_NAME_FRIENDS",
       "BOTTOM_TAB_NAME_INBOX",
@@ -528,7 +543,8 @@
       "KEEP_MIDDLE_VIDEO_TO_SCREEN",
       "CENTER_TALL_VIDEOS",
       "SHIFT_WIDE_VIDEOS",
-      "WIDE_VIDEO_BACKDROP"
+      "WIDE_VIDEO_BACKDROP",
+      "KEEP_VIDEO_ZOOM"
     ],
     "Foldable split comment view": [
       "FOLDABLE_SPLIT_VIEW",
@@ -645,6 +661,10 @@
       "PIN_MORE_CHATS",
       "UNREAD_COUNT_EDITS",
       "SHOW_MESSAGE_TIMES",
+      "HIDE_CHAT_TIME_LINES",
+      "HIDE_CHAT_FORWARD_BUTTON",
+      "GLASS_CHAT_BARS",
+      "STORY_RING_VISIT_PROFILE",
       "SHOW_SEEN_TIMES",
       "SAY_WHEN_BLOCKED",
       "KEEP_CHAT_PLACE"
@@ -735,6 +755,7 @@
       "LIQUID_GLASS_BOTTOM_BAR",
       "GLASS_TAB_LENS",
       "GLASS_SHEETS",
+      "GLASS_NO_DIM",
       "COMMENT_SHEET_OPACITY",
       "COMMENT_SHEET_BLUR",
       "SHARE_SHEET_OPACITY",
@@ -743,7 +764,9 @@
       "GLASS_REFRACTION",
       "GLASS_EDGE_LIGHT",
       "GLASS_BAR_MOTION",
+      "GLASS_BAR_SHRINK",
       "GLASS_BLUR_STRENGTH",
+      "GLASS_BLUR_SMOOTH",
       "GLASS_OPACITY",
       "GLASS_BAR_HEIGHT",
       "GLASS_BAR_WIDTH",
@@ -758,10 +781,12 @@
       "BURN_IN_GUARD_LEVEL",
       "HIDE_SHARE_GUIDE",
       "HIDE_RAIL_FOLLOW",
+      "VIDEO_BUTTONS_ON_OPENED",
       "VIDEO_BUTTONS_PLACE",
       "HIDE_RAIL_LIKE",
       "HIDE_RAIL_COMMENTS",
       "HIDE_RAIL_FAVOURITE",
+      "LITE_FAVORITES_FOR_SAVE",
       "HIDE_RAIL_MUSIC",
       "HIDE_RAIL_SHARE",
       "HIDE_RAIL_COUNTS",
@@ -791,6 +816,17 @@
       "BLACK_LIVE_BUTTON",
       "FEED_BUTTON_COLOR",
       "OUTLINE_FEED_BUTTONS",
+      "COLOR_LIKE_BUTTON",
+      "COLOR_COMMENTS_BUTTON",
+      "COLOR_SAVE_BUTTON",
+      "COLOR_SHARE_BUTTON",
+      "COLOR_LIKE_COUNT",
+      "COLOR_COMMENTS_COUNT",
+      "COLOR_SAVE_COUNT",
+      "COLOR_SHARE_COUNT",
+      "GLASS_VIDEO_BUTTONS",
+      "COLOR_LIVE_BUTTON",
+      "COLOR_FEED_TABS",
       "FADE_TOP_TABS_OPACITY",
       "FADE_BOTTOM_BAR_OPACITY"
     ],
@@ -804,6 +840,7 @@
     "Keep a streak going": [
       "AUTO_STREAK",
       "AUTO_STREAK_RECIPIENT",
+      "AUTO_STREAK_EVERYONE",
       "AUTO_STREAK_MINUTE",
       "AUTO_STREAK_RANDOM",
       "AUTO_STREAK_LATEST_MINUTE",
@@ -904,6 +941,8 @@
       "AUTO_RECORD_LIVE",
       "LIVE_RECORD_QUALITY",
       "LIVE_RECORD_SOURCE",
+      "PREVIEW_GIFTS",
+      "HIDE_COIN_BALANCE",
       "LIVE_AUTO_TAP",
       "LIVE_AUTO_TAP_RATE",
       "LIVE_BUTTONS_IN_MENU",
@@ -926,6 +965,7 @@
       "RAIL_HOLD_COMMENT",
       "RAIL_HOLD_SHARE",
       "RAIL_HOLD_FAVORITES",
+      "LIKE_HOLD_REPOST",
       "HOLD_SAVE_TO_DOWNLOAD",
       "HOLD_SAVE_WITH",
       "LONG_PRESS_FULL_MENU_ON_PROFILES",
@@ -940,6 +980,7 @@
     ],
     "Mute feed videos": [
       "FEED_MUTED",
+      "FEED_MUTED_AT_LAUNCH",
       "FEED_MUTE_BUTTON",
       "FEED_MUTE_BUTTON_POSITION",
       "FOCUS_WAITS_FOR_VIDEO",
@@ -981,6 +1022,7 @@
     ],
     "Paused video buttons": [
       "PAUSED_FIND_SONG",
+      "PAUSED_SEARCH_WORDS",
       "PAUSED_TRANSLATE"
     ],
     "Picture-in-picture": [
@@ -1109,6 +1151,7 @@
       "SHARE_ACTION_LAYOUT",
       "LONG_PRESS_ACTION_LAYOUT",
       "SHARE_FULL_HEIGHT",
+      "SHARE_COMPACT",
       "SHARE_SHEET_HEIGHT",
       "LONG_PRESS_FULL_HEIGHT",
       "SHARE_VISIBLE_ACTIONS",
@@ -1117,6 +1160,7 @@
       "SHARE_BLOCK_AUTHOR",
       "PROFILE_IN_HOLD_MENU",
       "FEED_TAB_IN_HOLD_MENU",
+      "REPEAT_IN_HOLD_MENU",
       "HIDE_SHARE_CONTACTS",
       "SHARE_TAP_COPIES_LINK",
       "HIDE_SHARE_NEW_GROUP",
@@ -1145,7 +1189,8 @@
       "REGION_CODE_KEEP_TWO",
       "SHOW_COMMENTER_HANDLE",
       "SHOW_COMMENTER_REGION",
-      "COLOR_COMMENTER_NAMES"
+      "COLOR_COMMENTER_NAMES",
+      "COLOR_COMMENT_NAMES"
     ],
     "Show engagement rate": [
       "SHOW_ENGAGEMENT_RATE"
@@ -1164,6 +1209,7 @@
       "HIDE_FOLLOWERS_TAB",
       "HIDE_FOLLOWING_TAB",
       "SHOW_PROFILE_CHANGES",
+      "PROFILE_LIKES_HEART",
       "YELLOW_PRIVATE_LISTS",
       "LOCAL_PROFILE_COUNTS",
       "LOCAL_OTHER_PROFILES",
@@ -1173,6 +1219,7 @@
       "FOLLOW_HISTORY",
       "LOCAL_PROFILE_COUNT_VALUES",
       "LOCAL_OTHER_PROFILE_VALUES",
+      "MY_PROFILE_NAMES",
       "HIDE_MY_PROFILE_PHOTO",
       "HIDE_PROFILE_PHOTO_PLUS",
       "DEFAULT_PROFILE_PHOTO_ROW"
@@ -1186,6 +1233,8 @@
       "SEEKBAR_TIME_PLACEMENT",
       "SEEKBAR_FULL_WIDTH",
       "SEEKBAR_BIG_HANDLE",
+      "COLOR_PROGRESS_BAR",
+      "GLASS_SEEKBAR",
       "SEEKBAR_SMOOTH",
       "STORY_SEEKBAR",
       "SOUND_SEEKBAR"
@@ -1250,7 +1299,9 @@
     "Story controls": [
       "STORY_LOOP",
       "STORY_PHOTO_HOLD",
-      "STORY_LIKE_COUNT"
+      "STORY_LIKE_COUNT",
+      "STORY_CLEAR_DISPLAY",
+      "STORY_HIDE_REPLY"
     ],
     "Subtitle tools": [
       "DOWNLOAD_SUBTITLES",
@@ -1323,6 +1374,7 @@
     "LAUNCHER_SHORTCUTS_REMOVED": "Runtime state or legacy migration data; not a configurable feature default.",
     "REMOTE_CONFIG_STAMP": "Runtime state or legacy migration data; not a configurable feature default.",
     "AUTO_STREAK_STATE": "Runtime state or legacy migration data; not a configurable feature default.",
+    "AUTO_STREAK_FOUND": "Runtime state or legacy migration data; not a configurable feature default.",
     "AUTO_STREAK_MISSED": "Runtime state or legacy migration data; not a configurable feature default.",
     "REGION_FORCED_COUNTRY": "Runtime state or legacy migration data; not a configurable feature default.",
     "AMOLED_SWITCH_BUILT_IN": "Runtime state or legacy migration data; not a configurable feature default.",
@@ -1333,6 +1385,7 @@
     "BOTTOM_NAVIGATION_OBSERVED_TABS": "Runtime state or legacy migration data; not a configurable feature default.",
     "COMMENT_TRANSLATE_BUTTON_TURNED_ON": "Runtime state or legacy migration data; not a configurable feature default.",
     "COMMENT_TRANSLATION_TURNED_OFF": "Runtime state or legacy migration data; not a configurable feature default.",
+    "MOTION_CUES_EXPLAINED": "Runtime state or legacy migration data; not a configurable feature default.",
     "ORIGINAL_AUDIO_TURNED_DUBBING_OFF": "Runtime state or legacy migration data; not a configurable feature default.",
     "COMMENTS_LEFT_EXPANDED": "Runtime state or legacy migration data; not a configurable feature default.",
     "COUNTRY_DATE_COUNTRY_OPENED": "Runtime state or legacy migration data; not a configurable feature default.",

@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BaseSettings;
+import app.morphe.extension.pinedrama.captions.DramaLanguage;
 import app.morphe.extension.pinedrama.settings.Settings;
 import app.morphe.extension.pinedrama.spoof.sim.SimPreset;
 import app.morphe.extension.pinedrama.spoof.sim.SimPresets;
@@ -158,6 +159,7 @@ public final class RegionSpoof {
     public static void requestPath(@Nullable String path) {
         try {
             mark(Utils.getContext() == null ? 0 : fillOf(path));
+            if (Utils.getContext() != null) DramaLanguage.mark(path);
         } catch (RuntimeException error) {
             Logger.printException(() -> "Region spoof could not read a request's path", error);
         }
@@ -197,6 +199,7 @@ public final class RegionSpoof {
 
     /** From the common-parameter handler, once the request's parameters are built. */
     public static void requestDone() {
+        DramaLanguage.done();
         long[] mark = MARK.get();
         if (mark != null && --mark[1] <= 0) clearMark();
     }
@@ -324,6 +327,7 @@ public final class RegionSpoof {
     public static void requestParams(Map params) {
         try {
             if (params == null || Utils.getContext() == null) return;
+            DramaLanguage.apply(params);
             long fill = markedFill();
             if (fill == FEED_FILL) {
                 realSimFields(params);

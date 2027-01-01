@@ -36,7 +36,7 @@ import app.template.extension.zalo.ui.ZaloUi;
  * <p>The panel is made of the button's glass, and the menu's own glass fades in over it as it grows: the panel
  * starts and ends looking exactly like the button it replaces.
  */
-final class HeaderMenu extends FrameLayout {
+public final class HeaderMenu extends FrameLayout {
     /** One entry: a header button of Zalo or of another patch, clicked on the user's behalf. */
     static final class Item {
         final View button;
@@ -300,7 +300,7 @@ final class HeaderMenu extends FrameLayout {
         if (oldW != 0 && w != oldW) post(this::dismiss);
     }
 
-    private static boolean animationsOn(Context context) {
+    public static boolean animationsOn(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) return ValueAnimator.areAnimatorsEnabled();
         return Settings.Global.getFloat(context.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f;
     }

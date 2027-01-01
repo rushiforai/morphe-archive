@@ -22,6 +22,8 @@ jobs:
       packages: read
     outputs:
       results: ${{ steps.check.outputs.results }}
+      feature_results: ${{ steps.features.outputs.results }}
+      fixture_feature_results: ${{ steps.fixture_features.outputs.results }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -59,6 +61,8 @@ jobs:
           done
           printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk_root" "$sdk_root" >> "$GITHUB_ENV"
           printf '%s\n' "$cmdline_bin" "$build_tools" "$platform_tools" >> "$GITHUB_PATH"
+      - name: Install fixture probe compilation platform
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' >/dev/null
       - name: Obtain pinned Morphe CLI
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,70 +75,25 @@ jobs:
       - name: Start disposable offline emulator
         id: emulator
         shell: bash
-        run: |
-          emulator="$ANDROID_HOME/emulator/emulator"
-          serial=emulator-5554
-          device_adb() { timeout 10s adb -s "$serial" "$@"; }
-          unavailable() {
-            echo "::warning::Emulator unavailable: $1. Patch application checks still run."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          }
-          if [[ ! -c /dev/kvm ]] || ! sudo chmod a+rw /dev/kvm; then
-            unavailable "KVM access failed"
-          fi
-          if ! sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64' >/dev/null 2>&1; then
-            unavailable "Android emulator or system image installation failed"
-          fi
-          # QEMU links libpulse even when emulator audio is disabled.
-          if ! sudo apt-get update -qq || ! sudo apt-get install -y --no-install-recommends libpulse0; then
-            unavailable "Emulator host library installation failed"
-          fi
-          if ! "$emulator" -version >/dev/null 2>&1; then
-            unavailable "Emulator executable could not load"
-          fi
-          if ! "$emulator" -accel-check >/dev/null 2>&1; then
-            unavailable "Emulator hardware acceleration check failed"
-          fi
-          # Make both SDK tools use the same per-run AVD location, removed by cleanup.
-          export ANDROID_USER_HOME="$RUNNER_TEMP/patch-health/android-user"
-          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
-          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          if ! echo no | avdmanager create avd -n patch-health -k 'system-images;android-35;google_apis;x86_64' -p "$ANDROID_AVD_HOME/patch-health.avd" >/dev/null 2>&1; then
-            unavailable "AVD creation failed"
-          fi
-          if [[ ! -f "$ANDROID_AVD_HOME/patch-health.ini" ]]; then
-            unavailable "AVD metadata not created in explicit directory"
-          fi
-          # Use the current software renderer rather than deprecated swiftshader_indirect.
-          "$emulator" -avd patch-health -port 5554 -no-window -noaudio -no-snapshot -no-boot-anim -gpu software -accel on >"$RUNNER_TEMP/patch-health/emulator.log" 2>&1 &
-          emulator_pid=$!
-          deadline=$((SECONDS + 600))
-          while (( SECONDS < deadline )); do
-            if ! kill -0 "$emulator_pid" 2>/dev/null; then
-              unavailable "Emulator process exited before boot completed"
-            fi
-            if [[ "$(device_adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] &&
-               device_adb shell pm path android 2>/dev/null | grep -q "^package:"; then
-              if device_adb shell svc wifi disable >/dev/null 2>&1 &&
-                 device_adb shell svc data disable >/dev/null 2>&1; then
-                echo "ANDROID_SERIAL=$serial" >> "$GITHUB_ENV"
-                echo "ready=true" >> "$GITHUB_OUTPUT"
-                echo "Emulator booted; package manager ready and network disabled."
-                exit 0
-              fi
-              unavailable "Could not disable emulator network access"
-            fi
-            sleep 5
-          done
-          unavailable "Timed out waiting for Android boot and package manager readiness"
+        run: bash .github/patch-health/start-emulator.sh
       - name: Verify patch application and launch
         id: check
         env:
           VSCO_SIGNER_SHA256: ${{ vars.VSCO_SIGNER_SHA256 }}
           EMULATOR_READY: ${{ steps.emulator.outputs.ready }}
         run: python3 .github/patch-health/health.py check
+      - name: Test installed fixture features and independent selection
+        id: fixture_features
+        if: ${{ !cancelled() && steps.check.outputs.results != '' }}
+        env:
+          EMULATOR_READY: ${{ steps.emulator.outputs.ready }}
+        run: python3 -B .github/patch-health/fixture_features.py
+      - name: Run offline synthetic feature regression probes
+        id: features
+        if: ${{ !cancelled() }}
+        env:
+          EMULATOR_READY: ${{ steps.emulator.outputs.ready }}
+        run: python3 -B .github/patch-health/features.py
       - name: Clean up private test data
         if: always()
         shell: bash
@@ -145,7 +104,7 @@ jobs:
 
   report:
     needs: health
-    if: always() && needs.health.outputs.results != ''
+    if: always() && (needs.health.outputs.results != '' || needs.health.outputs.feature_results != '' || needs.health.outputs.fixture_feature_results != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -156,10 +115,24 @@ jobs:
         with:
           persist-credentials: false
       - name: Report repeated failures
+        if: needs.health.outputs.results != ''
         env:
           GH_TOKEN: ${{ github.token }}
           HEALTH_RESULTS: ${{ needs.health.outputs.results }}
         run: python3 .github/patch-health/report.py
+      - name: Report repeated synthetic feature failures
+        if: ${{ !cancelled() && needs.health.outputs.feature_results != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FEATURE_RESULTS: ${{ needs.health.outputs.feature_results }}
+        run: python3 -B .github/patch-health/feature_report.py
+
+      - name: Report repeated version-specific feature failures
+        if: ${{ !cancelled() && needs.health.outputs.fixture_feature_results != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIXTURE_FEATURE_RESULTS: ${{ needs.health.outputs.fixture_feature_results }}
+        run: python3 -B .github/patch-health/fixture_report.py
 
   diagnose:
     needs: health
@@ -189,3 +162,152 @@ jobs:
             Do not disclose suspected security vulnerabilities, personal data or secrets.
             Do not change files, create issues, approve or merge.
             Your output may be public; refer sensitive findings to the maintainer privately.
+
+  repair_plan:
+    needs: [health, report]
+    if: ${{ !cancelled() && needs.report.result == 'success' && vars.PATCH_HEALTH_REPAIR == 'true' && (contains(needs.health.outputs.results, 'patch-failed') || contains(needs.health.outputs.results, 'install-failed') || contains(needs.health.outputs.results, 'launch-failed')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      status: ${{ steps.plan.outputs.status }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Select one eligible failure from the tested revision
+        id: plan
+        env:
+          HEALTH_RESULTS: ${{ needs.health.outputs.results }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/patch-health/repair.py plan
+
+  repair_propose:
+    needs: repair_plan
+    if: ${{ !cancelled() && needs.repair_plan.result == 'success' && needs.repair_plan.outputs.version != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: patch-health-diagnosis
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Propose a minimal public source repair
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1.16
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ':workspace'
+          safety-strategy: drop-sudo
+          allow-bots: 'true'
+          prompt: |
+            Follow AGENTS.md. A declared supported VSCO version
+            ${{ needs.repair_plan.outputs.version }} repeatedly returned
+            ${{ needs.repair_plan.outputs.status }} in patch health.
+            This is a symptom, not proof of a root cause.
+            Examine public source only. No APK, private data, raw logs, host
+            bytecode, or device is available. Leave the checkout unchanged
+            unless a concrete defect explaining the symptom is apparent.
+            If justified, make a minimal edit to existing Java runtime files
+            directly inside extensions/vsco/src/main/java/com/rov3r/extension/vsco/.
+            At most three files and 100 added plus removed lines.
+            Do not change host references, method signatures, compatibility,
+            fingerprints, stubs, dependencies, tests, privacy/security behavior,
+            CI, or generated metadata. Do not add files, commit, push, approve,
+            create a PR, download an APK or claim runtime verification.
+            If insufficient evidence or a sensitive vulnerability is suspected,
+            do not edit; leave diagnosis to the maintainer privately.
+      - name: Collect candidate diff only
+        id: collect
+        shell: bash
+        run: |
+          git diff --no-ext-diff --no-textconv --no-renames --binary "$GITHUB_SHA" -- > "$RUNNER_TEMP/repair-candidate.patch"
+          if [[ ! -s "$RUNNER_TEMP/repair-candidate.patch" ]]; then
+            echo "No source-backed repair proposed."
+            exit 0
+          fi
+          if (( $(wc -c < "$RUNNER_TEMP/repair-candidate.patch") > 32768 )); then
+            echo "::error::Candidate exceeds size limit."
+            exit 1
+          fi
+          echo "candidate=true" >> "$GITHUB_OUTPUT"
+      - name: Transfer untrusted candidate data
+        if: steps.collect.outputs.candidate == 'true'
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repair-candidate-${{ github.run_attempt }}.patch
+          path: ${{ runner.temp }}/repair-candidate.patch
+          archive: false
+          retention-days: 1
+          if-no-files-found: error
+
+  repair_validate:
+    needs: repair_propose
+    if: ${{ !cancelled() && needs.repair_propose.result == 'success' && needs.repair_propose.outputs.artifact-id != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.repair_propose.outputs.artifact-id }}
+          path: ${{ runner.temp }}/repair-input
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Independently enforce candidate scope
+        run: python3 -B .github/patch-health/repair.py validate "$RUNNER_TEMP/repair-input"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build candidate without fixture or publishing credentials
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+  repair_publish:
+    needs: [repair_plan, repair_propose, repair_validate]
+    if: ${{ !cancelled() && needs.repair_validate.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: patch-health-repair-publish
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.repair_propose.outputs.artifact-id }}
+          path: ${{ runner.temp }}/repair-input
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Revalidate candidate before obtaining any write token
+        run: python3 -B .github/patch-health/repair.py validate "$RUNNER_TEMP/repair-input"
+      - name: Mint dedicated repair App token
+        id: repair-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.PATCH_REPAIR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PATCH_REPAIR_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Recheck staged files and open a draft PR (never execute candidate)
+        env:
+          GH_TOKEN: ${{ steps.repair-token.outputs.token }}
+          REPAIR_VERSION: ${{ needs.repair_plan.outputs.version }}
+          REPAIR_STATUS: ${{ needs.repair_plan.outputs.status }}
+        run: python3 -B .github/patch-health/repair.py publish

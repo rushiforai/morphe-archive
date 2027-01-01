@@ -1,0 +1,11 @@
+--- a/e/e/a/UiDialogs.smali
++++ b/e/e/a/UiDialogs.smali
+@@ -6521,7 +6521,7 @@
+     return-void
+ .end method
+ 
+-.method private static glassInfoButton35(Landroid/widget/Button;Z)V
++.method static glassInfoButton35(Landroid/widget/Button;Z)V
+     .registers 15
+ 
+     invoke-static {p0}, Le/e/a/InfoSplitGlass265;->isManaged(Landroid/view/View;)Z

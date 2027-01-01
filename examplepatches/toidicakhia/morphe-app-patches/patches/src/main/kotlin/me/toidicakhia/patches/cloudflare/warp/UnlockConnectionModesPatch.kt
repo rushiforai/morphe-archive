@@ -13,6 +13,8 @@ val unlockConnectionModesPatch = patch(
 ) {
     compatibleWith(WARP_COMPATIBILITY)
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         // p11=switch_locked, p13=managed_mode, p14=allow_mode_switch, p17=allowed_to_leave.
@@ -20,10 +22,14 @@ val unlockConnectionModesPatch = patch(
         AppConfigurationConstructorFingerprint.method.addInstructions(
             0,
             """
-                sget-object p11, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-                sget-object p13, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-                sget-object p14, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-                sget-object p17, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+                invoke-static {p11}, $WARP_EXTRA_RUNTIME->unlockSwitchLocked(Ljava/lang/Boolean;)Ljava/lang/Boolean;
+                move-result-object p11
+                invoke-static/range {p13 .. p13}, $WARP_EXTRA_RUNTIME->unlockManagedMode(Ljava/lang/Boolean;)Ljava/lang/Boolean;
+                move-result-object p13
+                invoke-static/range {p14 .. p14}, $WARP_EXTRA_RUNTIME->unlockAllowModeSwitch(Ljava/lang/Boolean;)Ljava/lang/Boolean;
+                move-result-object p14
+                invoke-static/range {p17 .. p17}, $WARP_EXTRA_RUNTIME->unlockAllowedToLeave(Ljava/lang/Boolean;)Ljava/lang/Boolean;
+                move-result-object p17
             """.trimIndent(),
         )
     }

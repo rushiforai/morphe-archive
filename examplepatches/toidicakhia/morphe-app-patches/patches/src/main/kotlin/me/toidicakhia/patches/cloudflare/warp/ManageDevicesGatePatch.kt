@@ -17,6 +17,8 @@ val manageDevicesGatePatch = patch(
 ) {
     compatibleWith(WARP_COMPATIBILITY)
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         val permissionsClass = mutableClassDefBy(ROLE_PERMISSIONS)
@@ -28,11 +30,16 @@ val manageDevicesGatePatch = patch(
         ctor.addInstructions(
             0,
             """
-                const/4 p1, 0x1
-                const/4 p2, 0x1
-                const/4 p3, 0x1
-                const/4 p4, 0x1
-                const/4 p5, 0x1
+                invoke-static {p1}, $WARP_EXTRA_RUNTIME->manageDevicesPermission(Z)Z
+                move-result p1
+                invoke-static {p2}, $WARP_EXTRA_RUNTIME->manageDevicesPermission(Z)Z
+                move-result p2
+                invoke-static {p3}, $WARP_EXTRA_RUNTIME->manageDevicesPermission(Z)Z
+                move-result p3
+                invoke-static {p4}, $WARP_EXTRA_RUNTIME->manageDevicesPermission(Z)Z
+                move-result p4
+                invoke-static {p5}, $WARP_EXTRA_RUNTIME->manageDevicesPermission(Z)Z
+                move-result p5
             """.trimIndent(),
         )
     }

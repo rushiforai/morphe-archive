@@ -22,7 +22,6 @@ package me.toidicakhia.extension.locket;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
-import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -50,6 +49,8 @@ import me.toidicakhia.extension.shared.settings.ChoiceSetting;
 import me.toidicakhia.extension.shared.settings.IntSetting;
 import me.toidicakhia.extension.shared.settings.LongSetting;
 import me.toidicakhia.extension.shared.settings.StringSetting;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Handles settings for Locket.
@@ -155,7 +156,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting BYPASS_RECAPTCHA = new FeatureBoolSetting("locket_extra_bypass_recaptcha",
                     true, LocketPreferences.PROVIDER, "bypassRecaptcha")
             .desc(
-                    "Skips client-side reCAPTCHA on supported account and social actions. Applies after restart; server checks may still apply.", "locket.skips_client_side_recaptcha_on_supported_account_and_social");
+                    "Skips client-side reCAPTCHA on supported account and social actions (friend requests keep reCAPTCHA). Applies after restart; server checks may still apply.", "locket.skips_client_side_recaptcha_on_supported_account_and_social");
     public static final FeatureBoolSetting CAMERA_BRIGHTNESS_BOOST = new FeatureBoolSetting(
                     "locket_extra_camera_brightness_boost", false, LocketPreferences.PROVIDER, "cameraBrightnessBoost")
             .desc("Sets screen brightness while composing in the camera, then restores it on exit. Takes effect immediately.", "locket.camera_brightness_boost_description");
@@ -180,6 +181,10 @@ public final class LocketSettings {
                     "locket_extra_hold_shutter_video", true, LocketPreferences.PROVIDER, "holdShutterVideo")
             .desc("Hold the Photo shutter to record video and lift your finger to stop.",
                     "locket.hold_shutter_video_description");
+    public static final FeatureBoolSetting HIDE_CAMERA_MODE_PILL = new FeatureBoolSetting(
+                    "locket_extra_hide_camera_mode_pill", false, LocketPreferences.PROVIDER, "recordVideo")
+            .desc("Hides the Photo/Video switcher pill on the camera screen. Hold shutter for video still works.",
+                    "locket.hide_camera_mode_pill_description");
     public static final FeatureBoolSetting MUSIC_CAPTION = new FeatureBoolSetting(
                     "locket_extra_music_caption", true, LocketPreferences.PROVIDER, "musicCaption")
             .desc("Restores the stock Now Playing music-caption card. Availability of music recognition and content is unchanged. Applies after restart.", "locket.music_caption_description");
@@ -305,7 +310,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting MOMENT_DRAFTS_SHOW_PILL = new FeatureBoolSetting(
                     "locket_extra_moment_drafts_show_pill", true, LocketPreferences.PROVIDER, "momentDrafts")
             .desc(
-                    "Shows a quick-access drafts button on the camera screen when drafts are saved. Takes effect immediately.", "locket.shows_a_quick_access_drafts_button_on_the_camera_screen_when");
+                    "Shows the Draft button on the Send screen, and the Drafts button on the camera screen when drafts are saved. Takes effect immediately.", "locket.shows_a_quick_access_drafts_button_on_the_camera_screen_when");
     public static final FeatureBoolSetting MONTHLY_REWIND = new FeatureBoolSetting("locket_extra_monthly_rewind", true,
                     LocketPreferences.PROVIDER, "monthlyRewind")
             .desc(
@@ -406,6 +411,9 @@ public final class LocketSettings {
     public static final FeatureBoolSetting WIDGET_HIDE_BADGES = new FeatureBoolSetting(
                     "locket_extra_widget_hide_badges", true, LocketPreferences.PROVIDER, "customWidget")
             .desc("Hides badge and streak overlays on the home screen widget.", "locket.hides_badge_and_streak_overlays_on_the_home_screen_widget");
+    public static final FeatureBoolSetting WIDGET_HIDE_TIMESTAMP = new FeatureBoolSetting(
+                    "locket_extra_widget_hide_timestamp", false, LocketPreferences.PROVIDER, "customWidget")
+            .desc("Hide the post’s age or exact posting time on the widget.", "locket.desc_widget_hide_timestamp");
     public static final FeatureBoolSetting WIDGET_EXACT_TIMESTAMP = new FeatureBoolSetting(
                     "locket_extra_widget_exact_timestamp", false, LocketPreferences.PROVIDER, "customWidget")
             .desc("Show the post’s local date and time. Turn off to show how long ago it was posted.",
@@ -484,7 +492,7 @@ public final class LocketSettings {
                                     ? LocketStrings.t("locket.one_minute")
                                     : LocketStrings.t("locket.d_minutes", seconds / 60));
     public static final FeatureChoiceSetting<Integer> VIDEO_SIZE = new FeatureChoiceSetting<>("locket_extra_video_size",
-                    0, LocketPreferences.PROVIDER, "videoCrop", 0, 720, 576, 480, 368, 256, 176)
+                    0, LocketPreferences.PROVIDER, "videoCrop", 0, 1080, 720, 576, 480, 368, 256, 176)
             .describe(size -> size <= 0
                     ? "Auto (fit 6 MiB). Applies to the next video."
                     : size + "x" + size + ". Applies to the next video.")
@@ -690,7 +698,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting QUICK_ACTION_PILL = new FeatureBoolSetting("locket_extra_quick_action_pill",
                     true, LocketPreferences.PROVIDER, "historyBridge")
             .desc(
-                    "Shows the floating quick-action pill on Viewfinder (Bookmark, Search) and History (Bookmark, Search, Add to VIP). Takes effect immediately.", "locket.shows_the_floating_quick_action_pill_on_viewfinder_bookmark");
+                    "Shows the floating quick-action pill on Viewfinder and History. Choose its buttons below. Takes effect immediately.", "locket.shows_the_floating_quick_action_pill_on_viewfinder_bookmark");
     public static final FeatureBoolSetting PILL_SHOW_BOOKMARK = new FeatureBoolSetting(
                     "locket_extra_pill_show_bookmark", true, LocketPreferences.PROVIDER, "historySearchBookmarks")
             .desc("Shows the Bookmark icon in the floating quick-action pill. Takes effect immediately.", "locket.shows_the_bookmark_icon_in_the_floating_quick_action_pill_ta");
@@ -700,6 +708,18 @@ public final class LocketSettings {
     public static final FeatureBoolSetting PILL_SHOW_VIP = new FeatureBoolSetting("locket_extra_pill_show_vip", true,
                     LocketPreferences.PROVIDER, "vipAutoSave")
             .desc("Shows the Add to VIP icon in the History floating quick-action pill. Takes effect immediately.", "locket.shows_the_add_to_vip_icon_in_the_history_floating_quick_acti");
+    public static final FeatureBoolSetting PILL_SHOW_GHOST_VIEW = new FeatureBoolSetting(
+                    "locket_extra_pill_show_ghost_view", true, LocketPreferences.PROVIDER, "ghostLockets")
+            .desc("Shows the Mark as viewed icon in the History pill while Ghost mode for Lockets is on. Takes effect immediately.", "locket.desc_pill_show_ghost_view");
+    public static final FeatureBoolSetting PILL_SHOW_EXPORT = new FeatureBoolSetting("locket_extra_pill_show_export",
+                    true, LocketPreferences.PROVIDER, "historyBridge")
+            .desc("Shows the Export animation icon in the History pill on friends' videos. Takes effect immediately.", "locket.desc_pill_show_export");
+    public static final FeatureBoolSetting PILL_SHOW_METADATA = new FeatureBoolSetting(
+                    "locket_extra_pill_show_metadata", true, LocketPreferences.PROVIDER, "historyBridge")
+            .desc("Shows the EXIF & Metadata icon in the History pill. Takes effect immediately.", "locket.desc_pill_show_metadata");
+    public static final FeatureBoolSetting PILL_SHOW_SHUFFLE = new FeatureBoolSetting("locket_extra_pill_show_shuffle",
+                    true, LocketPreferences.PROVIDER, "historySearchBookmarks")
+            .desc("Shows the Shuffle icon in the History pill. Takes effect immediately.", "locket.desc_pill_show_shuffle");
     public static final FeatureBoolSetting VIEWFINDER_ICONS_VISIBLE = new FeatureBoolSetting(
                     "locket_extra_viewfinder_icons_visible", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
             .desc("Shows the collapsible viewfinder tools drawer on the camera screen. Takes effect immediately.", "locket.shows_the_collapsible_viewfinder_tools_drawer_on_the_camera");
@@ -715,6 +735,9 @@ public final class LocketSettings {
     public static final FeatureBoolSetting DRAWER_SHOW_DRAFTS = new FeatureBoolSetting(
                     "locket_extra_drawer_show_drafts", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
             .desc("Shows the drafts shortcut inside the viewfinder drawer. Takes effect immediately.", "locket.shows_the_drafts_shortcut_inside_the_viewfinder_drawer_takes");
+    public static final FeatureBoolSetting DRAWER_SHOW_DUAL = new FeatureBoolSetting("locket_extra_drawer_show_dual",
+                    true, LocketPreferences.PROVIDER, "dualCamera")
+            .desc("Shows the dual camera tool inside the viewfinder drawer. Takes effect immediately.", "locket.desc_drawer_show_dual");
     public static final FeatureBoolSetting ALWAYS_ON_FLASH = new FeatureBoolSetting("locket_extra_always_on_flash",
                     true, LocketPreferences.PROVIDER, "alwaysOnFlash")
             .desc(
@@ -1464,8 +1487,7 @@ public final class LocketSettings {
             return null;
         }
         try {
-            Field senderField = message.getClass().getDeclaredField("b");
-            senderField.setAccessible(true);
+            ReflectField senderField = Reflect.declaredField(message.getClass(), "b");
             Object sender = senderField.get(message);
             return Boolean.valueOf(uid.equals(sender));
         } catch (Throwable ignored) {

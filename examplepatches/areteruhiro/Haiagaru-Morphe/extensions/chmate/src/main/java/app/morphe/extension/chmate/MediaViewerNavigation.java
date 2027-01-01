@@ -41,6 +41,7 @@ public final class MediaViewerNavigation {
         if(video!=null)selected=video;
         ArrayList<String> all=ExtraQuickFilters.threadMedia(activity,selected);
         if(all==null||all.size()<2)return null;
+        all=threadVideoLinks(activity,all,selected);
         int position=all.indexOf(PreviewUrls.normalize(selected));
         return position<0?null:new NativeSelection(all,position);
     }
@@ -48,9 +49,15 @@ public final class MediaViewerNavigation {
         final ArrayList<String> source,links;final String selected;
         ThreadGallery(ArrayList<String> source,String selected,ArrayList<String> links){this.source=source;this.selected=selected;this.links=links;}
     }
+    private static ArrayList<String> threadVideoLinks(android.content.Context context,ArrayList<String> links,String selected){
+        if(VideoViewerSettings.threadVideoPolicy(context)!=VideoViewerSettings.THREAD_VIDEO_SKIP)return links;
+        ArrayList<String> filtered=new ArrayList<>(links);
+        filtered.removeIf(url->DirectVideoUrls.supported(url)&&!Objects.equals(url,selected));
+        return filtered;
+    }
     private static WeakReference<TextView> body=new WeakReference<>(null);
     private static long touched;
-    private static final class Swipe {float x,y;boolean dragging,blocked,cancelling;int next,previous;boolean custom,canPage,horizontalPriority;String selected;MediaViewerBackGesture back;}
+    private static final class Swipe {float x,y;boolean dragging,blocked,cancelling;int next,previous;boolean custom,canPage,horizontalPriority,splitAxes;String selected;MediaViewerBackGesture back;}
     private static final WeakHashMap<Activity,WeakReference<Object>> MODELS=new WeakHashMap<>();
 
     static void rememberBody(TextView view,MotionEvent event) {
@@ -82,7 +89,11 @@ public final class MediaViewerNavigation {
         Activity source=sourceActivity(context);
         if(source!=null&&source.getClass().getName().equals("jp.syoboi.a2chMate.activity.ImageListActivity")
                 &&VideoViewerSettings.prefs(context).getBoolean(VideoViewerSettings.THREAD_MEDIA,false)){
-            ArrayList<String> gallery=MediaGallery.links(nativeLinks,nativeLinks.get(index),4096);
+            String selected=nativeLinks.get(index);
+            ArrayList<String> gallery=threadVideoLinks(context,MediaGallery.links(nativeLinks,selected,4096),selected);
+            int position=gallery.indexOf(PreviewUrls.normalize(selected));
+            if(position>=0&&VideoViewerSettings.threadVideoPolicy(context)==VideoViewerSettings.THREAD_VIDEO_SKIP)
+                intent.putStringArrayListExtra("links",gallery).putExtra("index",position);
             intent.putStringArrayListExtra(EXTRA,gallery).putExtra(THREAD_EXTRA,true);
             if(!copyOrigin(source.getIntent(),intent)){
                 attachOrigin(intent,ExtraQuickFilters.threadMediaSelection(source,nativeLinks.get(index)),false);
@@ -149,8 +160,9 @@ public final class MediaViewerNavigation {
         ExtraQuickFilters.ThreadMediaSelection selection=ExtraQuickFilters.threadMediaSelection(context,selected);
         if(selection==null)return false;
         attachOrigin(intent,selection,true);
-        ArrayList<String> links=selection.links();
-        if(links.size()<2)return false;
+        ArrayList<String> original=selection.links();
+        if(original.size()<2)return false;
+        ArrayList<String> links=threadVideoLinks(context,original,PreviewUrls.normalize(selected));
         intent.putStringArrayListExtra(EXTRA,links).putExtra(THREAD_EXTRA,true);return true;
     }
     private static void attachOrigin(Intent intent,ExtraQuickFilters.ThreadMediaSelection selection,boolean direct){
@@ -305,7 +317,9 @@ public final class MediaViewerNavigation {
         if(GifAutoFetchPolicy.supported(url)&&!VideoViewerSettings.nativeGif(activity))intent.setClass(activity,GifViewerActivity.class).setData(Uri.parse(url));
         else if(DirectVideoUrls.supported(url)&&!VideoViewerSettings.nativeVideo(activity)) {
             intent.setData(Uri.parse(url));
-            if (VideoPlaybackDestination.supported(activity) && VideoPlaybackDestination.external(activity)) VideoPlaybackDestination.route(intent, activity);
+            boolean internal=intent.getBooleanExtra(THREAD_EXTRA,false)
+                    &&VideoViewerSettings.threadVideoPolicy(activity)==VideoViewerSettings.THREAD_VIDEO_INTERNAL;
+            if (VideoPlaybackDestination.supported(activity) && VideoPlaybackDestination.external(activity)&&!internal) VideoPlaybackDestination.route(intent, activity);
             else intent.setClass(activity,VideoViewerActivity.class);
         }
         else {
@@ -356,9 +370,32 @@ public final class MediaViewerNavigation {
     static boolean move(Activity activity,int step) {
         return move(activity,step,current(activity),false);
     }
+    static int adjacentMediaIndex(ArrayList<String> links,int current,int step,boolean skipVideo){
+        int next=current+step;
+        if(step!=0&&skipVideo)
+            while(next>=0&&next<links.size()&&DirectVideoUrls.supported(links.get(next)))next+=step;
+        return next;
+    }
     private static boolean move(Activity activity,int step,String selected,boolean closeAtEdge){
-        ArrayList<String> links=links(activity);int current=links.indexOf(selected),next=current+step;
+        return move(activity,step,selected,closeAtEdge,false);
+    }
+    private static boolean move(Activity activity,int step,String selected,boolean closeAtEdge,boolean sameResponse){
+        ArrayList<String> links=links(activity);int current=links.indexOf(selected);
         if(current<0)return false;
+        boolean skipVideo=activity.getIntent().getBooleanExtra(THREAD_EXTRA,false)
+                &&VideoViewerSettings.threadVideoPolicy(activity)==VideoViewerSettings.THREAD_VIDEO_SKIP;
+        int next=adjacentMediaIndex(links,current,step,skipVideo);
+        if(sameResponse){
+            Intent origin=activity.getIntent();
+            String[] urls=origin.getStringArrayExtra(ORIGIN_URLS);
+            int[] numbers=origin.getIntArrayExtra(ORIGIN_NUMBERS);
+            int response=responseFor(urls,numbers,selected);
+            if(response<=0)return false;
+            java.util.HashSet<String> sameResponseUrls=new java.util.HashSet<>();
+            for(int i=0;i<urls.length;i++)if(numbers[i]==response)sameResponseUrls.add(urls[i]);
+            while(next>=0&&next<links.size()&&!sameResponseUrls.contains(links.get(next)))
+                next=adjacentMediaIndex(links,next,step,skipVideo);
+        }
         if(next<0||next>=links.size()){
             if(closeAtEdge)activity.finish();
             return closeAtEdge;
@@ -367,6 +404,11 @@ public final class MediaViewerNavigation {
         activity.startActivity(target);
         if(target.getComponent()==null||!ExternalVideoPlaybackActivity.class.getName().equals(target.getComponent().getClassName()))activity.finish();
         activity.overridePendingTransition(0,0);return true;
+    }
+    private static int responseFor(String[] urls,int[] numbers,String url){
+        if(url==null||urls==null||numbers==null||urls.length!=numbers.length)return 0;
+        for(int i=0;i<urls.length;i++)if(url.equals(urls[i]))return numbers[i];
+        return 0;
     }
     private static final java.util.Map<Activity,MediaViewerBackGesture> STILL_BACK=new java.util.WeakHashMap<>();
     public static boolean onNativeTouch(Activity activity,MotionEvent event) {
@@ -423,7 +465,10 @@ public final class MediaViewerNavigation {
             boolean canPage=paging&&links(activity).size()>=2;
             if(!canPage&&!doubleBack)return false;
             swipe=new Swipe();swipe.canPage=canPage;swipe.selected=current(activity);swipe.x=event.getRawX();swipe.y=event.getRawY();
-            swipe.custom=NativeImagePaging.enabled(activity);
+            swipe.splitAxes=activity.getIntent().getBooleanExtra(THREAD_EXTRA,false)
+                    &&OptionalRuntimeAssets.supported(activity)
+                    &&VideoViewerSettings.prefs(activity).getBoolean(VideoViewerSettings.THREAD_SPLIT_AXES,false);
+            swipe.custom=!swipe.splitAxes&&NativeImagePaging.enabled(activity);
             if(swipe.custom){
                 android.content.SharedPreferences prefs=VideoViewerSettings.prefs(activity);
                 swipe.next=NativeImagePaging.direction(prefs,NativeImagePaging.NEXT);
@@ -444,7 +489,9 @@ public final class MediaViewerNavigation {
         if(swipe.blocked){if(action==MotionEvent.ACTION_UP)SWIPES.remove(activity);return swipe.dragging;}
         float dx=event.getRawX()-swipe.x,dy=event.getRawY()-swipe.y;
         float threshold=Math.max(48,48*activity.getResources().getDisplayMetrics().density);
-        boolean pageFlick=swipe.canPage&&swipe.horizontalPriority&&NativeImagePaging.step(NativeImagePaging.axis(dx,dy,ViewConfiguration.get(activity).getScaledTouchSlop()),swipe.next,swipe.previous)!=0;
+        int axis=NativeImagePaging.axis(dx,dy,ViewConfiguration.get(activity).getScaledTouchSlop());
+        boolean pageFlick=swipe.canPage&&(swipe.splitAxes&&axis!=0
+                ||swipe.horizontalPriority&&NativeImagePaging.step(axis,swipe.next,swipe.previous)!=0);
         if(!pageFlick&&swipe.back!=null&&swipe.back.dispatch(event)){SWIPES.remove(activity);return true;}
         if(!swipe.canPage){if(action==MotionEvent.ACTION_UP)SWIPES.remove(activity);return false;}
         boolean backPriority=!pageFlick&&swipe.back!=null&&swipe.back.active();
@@ -453,6 +500,7 @@ public final class MediaViewerNavigation {
         int step=swipe.custom?NativeImagePaging.step(NativeImagePaging.axis(dx,dy,threshold),swipe.next,swipe.previous)
                 :MediaGallery.gestureStep(dx,dy,threshold,
                 activity.getIntent().getBooleanExtra(THREAD_EXTRA,false));
+        boolean sameResponse=swipe.splitAxes&&(axis==NativeImagePaging.LEFT||axis==NativeImagePaging.RIGHT);
         // The Back recognizer has its own event stream. Cancel the native canvas
         // even while it is active, or 242 may dismiss before a non-Back swipe can
         // page. Keep forwarding events to Back above until its result is known.
@@ -468,9 +516,9 @@ public final class MediaViewerNavigation {
                         final Swipe completed=swipe;
                         // Native recognizers post completion to the main Handler.
                         activity.getWindow().getDecorView().post(()->{
-                            if(!completed.back.returned()&&!activity.isFinishing()&&!activity.isDestroyed())move(activity,step,completed.selected,completed.custom);
+                            if(!completed.back.returned()&&!activity.isFinishing()&&!activity.isDestroyed())move(activity,step,completed.selected,completed.custom,sameResponse);
                         });
-                    }else move(activity,step,swipe.selected,swipe.custom);
+                    }else move(activity,step,swipe.selected,swipe.custom,sameResponse);
                 }return true;}
         }
         return swipe.dragging;

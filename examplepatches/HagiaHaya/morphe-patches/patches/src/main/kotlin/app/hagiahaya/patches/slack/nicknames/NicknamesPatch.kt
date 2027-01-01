@@ -5,7 +5,6 @@ import app.hagiahaya.patches.shared.requireExtensionMethods
 import app.hagiahaya.patches.slack.settings.addPatchedFeature
 import app.hagiahaya.patches.slack.settings.settingsPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.patch
@@ -60,7 +59,7 @@ val nicknamesPatch = patch(
             method.findInstructionIndicesReversedOrThrow(opcode(Opcode.RETURN_OBJECT)).forEach { index ->
                 val pairRegister = method.getInstruction<OneRegisterInstruction>(index).registerA
                 val freeRegister = method.findFreeRegister(index, pairRegister, nicknameRegister)
-                method.addInstructionsWithLabels(
+                method.addInstructions(
                     index,
                     """
                         if-eqz v$nicknameRegister, :original

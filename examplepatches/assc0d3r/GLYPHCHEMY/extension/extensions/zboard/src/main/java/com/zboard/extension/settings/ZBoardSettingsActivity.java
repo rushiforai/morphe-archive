@@ -41,6 +41,9 @@ import com.zboard.extension.theme.ZBoardPalette;
 import com.zboard.extension.theme.ZBoardPrefs;
 import com.zboard.extension.theme.CouiTypefaceLoader;
 import com.zboard.extension.theme.HctColorUtil;
+import com.zboard.extension.fix.ZBoardFixes;
+import com.zboard.extension.runtime.ZBoardKeyboardRuntime;
+import com.zboard.extension.wallpaper.ZBoardWallpaperManager;
 
 /**
  * Live customization screen for Z-Board Gboard settings, styled with Z-Board grouped cards,
@@ -56,10 +59,14 @@ public final class ZBoardSettingsActivity extends Activity {
             0xFFFF453A  // Crimson Coral
     };
 
-    private static final int REQ_IMPORT_FONT = 4101;
-    private static final int REQ_IMPORT_EMOJI = 4102;
-    private TextView activeFontPreview;
-    private TextView activeEmojiPreview;
+    private static final int REQ_IMPORT_WALLPAPER = 4103;
+    private static final int REQ_EXPORT_SETTINGS = 4104;
+    private static final int REQ_IMPORT_SETTINGS = 4105;
+    private static final String APP_VERSION = "3.2.4";
+    private static final String LAUNCHER_ALIAS_CLASS = "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
+    private static final String GITHUB_LATEST_API = "https://api.github.com/repos/ZarakiTweaks/zboard-gboard-patches/releases/latest";
+    private static final String GITHUB_RELEASES_URL = "https://github.com/ZarakiTweaks/zboard-gboard-patches/releases";
+    private ImageView wallpaperPreviewImg;
 
     private float density;
     private boolean uiDark;
@@ -74,6 +81,9 @@ public final class ZBoardSettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Ensure LauncherActivity is always enabled so Settings never locks out or redirects to App Info.
+        ensureLauncherActivityEnabled();
+        ZBoardFixes.setActiveSettingsActivity(this);
         density = getResources().getDisplayMetrics().density;
         fontRegular = CouiTypefaceLoader.getKeyTypeface();
         fontMedium = CouiTypefaceLoader.getUiMedium();
@@ -196,6 +206,7 @@ public final class ZBoardSettingsActivity extends Activity {
         resetBtn.setBackground(resetGlass);
         resetBtn.setOnClickListener(v -> {
             ZBoardPrefs.resetDefaults(this);
+            ZBoardKeyboardRuntime.forceRefreshActiveSession();
             Toast.makeText(this, "Z-Board Tweaks reset to defaults", Toast.LENGTH_SHORT).show();
             rebuildUi();
         });
@@ -223,7 +234,7 @@ public final class ZBoardSettingsActivity extends Activity {
         configureSystemBars(pageBg, !uiDark);
     }
 
-    private void rebuildUi() {
+    public void rebuildUi() {
         buildUi();
     }
 
@@ -261,91 +272,69 @@ public final class ZBoardSettingsActivity extends Activity {
                 new String[]{"Auto", "Dark Glass", "Light Glass"},
                 cfg.themeMode, idx -> saveInt(ZBoardPrefs.KEY_THEME_MODE, idx, true));
 
-        // 2. Keycap & UI Fonts (folds standalone OPPO Sans / One Sans toggle here — no duplicates)
-        addSectionHeader("Keycap & UI Fonts");
-        LinearLayout fontsCard = addGroupCard();
-        TextView fontPreview = new TextView(this);
-        activeFontPreview = fontPreview;
-        fontPreview.setText("Aa Bb Cc  The quick brown fox  0123456789");
-        fontPreview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        fontPreview.setTextColor(uiDark ? 0xFFF2F5FA : 0xFF14171D);
-        fontPreview.setPadding(dp(20), dp(14), dp(20), dp(14));
-        fontPreview.setTypeface(fontRegular);
-        fontsCard.addView(fontPreview);
-        addDivider(fontsCard);
-        addSwitchRow(fontsCard, "OPPO Sans / One Sans font",
-                "Use native Z-Board system typography across all keys",
-                cfg.oppoFontEnabled, v -> saveBool(ZBoardPrefs.KEY_OPPO_FONT, v, false));
-        addDivider(fontsCard);
-        addDownloadRow(fontsCard, "Poppins (OFL · 160 KB)", "poppins",
-                "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Regular.ttf", false, fontPreview);
-        addDivider(fontsCard);
-        addDownloadRow(fontsCard, "Outfit (OFL · 111 KB)", "outfit",
-                "https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/Outfit%5Bwght%5D.ttf", false, fontPreview);
-        addDivider(fontsCard);
-        addDownloadRow(fontsCard, "Inter — iOS SF Pro Style (OFL · 877 KB)", "inter",
-                "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf", false, fontPreview);
-        addDivider(fontsCard);
-        addDownloadRow(fontsCard, "Plus Jakarta Sans (OFL · 176 KB)", "plusjakartasans",
-                "https://raw.githubusercontent.com/google/fonts/main/ofl/plusjakartasans/PlusJakartaSans%5Bwght%5D.ttf", false, fontPreview);
-        addDivider(fontsCard);
-        addDownloadRow(fontsCard, "Space Grotesk (OFL · 137 KB)", "spacegrotesk",
-                "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf", false, fontPreview);
-        addDivider(fontsCard);
-        addDownloadRow(fontsCard, "JetBrains Mono — iOS SF Mono Style (OFL · 187 KB)", "jetbrainsmono",
-                "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf", false, fontPreview);
-        addDivider(fontsCard);
-        addDownloadRow(fontsCard, "Nunito — iOS SF Rounded Style (OFL · 277 KB)", "nunito",
-                "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito%5Bwght%5D.ttf", false, fontPreview);
-        addDivider(fontsCard);
-        addInfoActionRow(fontsCard, "iOS SF Pro / SF Rounded (Custom)", "Import .ttf/.otf/.zip or HTTPS URL", "Import / URL",
-                () -> showImportOrUrlChooser(false, fontPreview));
-        addDivider(fontsCard);
-        addInfoActionRow(fontsCard, "+ Import Font (.ttf / .otf / .zip)", "Select a local font or Magisk module zip", "Import",
-                () -> launchPackPicker(false));
-        addDivider(fontsCard);
-        addInfoActionRow(fontsCard, "+ Download Font from URL", "Direct HTTPS link to .ttf, .otf, or .zip", "URL",
-                () -> showUrlDownloadDialog(false, fontPreview));
-
-        // 2b. Emoji Style Packs
-        addSectionHeader("Emoji Style Packs");
-        LinearLayout emojiCard = addGroupCard();
-        TextView emojiNote = new TextView(this);
-        emojiNote.setText("Applies inside Z-Board's emoji picker, search grid, recent strip & preview popups (non-root Android apps render sent messages via /system/fonts/NotoColorEmoji.ttf).");
-        emojiNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        emojiNote.setTextColor(uiDark ? 0x99FFFFFF : 0x99000000);
-        emojiNote.setPadding(dp(20), dp(12), dp(20), dp(8));
-        emojiCard.addView(emojiNote);
-        TextView emojiPreview = new TextView(this);
-        activeEmojiPreview = emojiPreview;
-        emojiPreview.setText("😀 😂 🥰 🔥 🎉 🚀 ✨ ❤️");
-        emojiPreview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
-        emojiPreview.setPadding(dp(20), dp(6), dp(20), dp(12));
-        emojiCard.addView(emojiPreview);
-        addDivider(emojiCard);
-        addDownloadRow(emojiCard, "Twemoji (COLR · 1.4 MB)", "twemoji",
-                "https://github.com/mozilla/twemoji-colr/releases/download/v0.7.0/Twemoji.Mozilla.ttf", true, emojiPreview);
-        addDivider(emojiCard);
-        addDownloadRow(emojiCard, "OpenMoji Color (CBDT · 6.8 MB)", "openmoji",
-                "https://raw.githubusercontent.com/hfg-gmuend/openmoji/master/font/OpenMoji-color-cbdt/OpenMoji-color-cbdt.ttf", true, emojiPreview);
-        addDivider(emojiCard);
-        addDownloadRow(emojiCard, "Noto Color Emoji 2D (CBDT · 10.7 MB)", "noto2d",
-                "https://raw.githubusercontent.com/googlefonts/noto-emoji/main/2D/fonts/NotoColorEmoji.ttf", true, emojiPreview);
-        addDivider(emojiCard);
-        addInfoActionRow(emojiCard, "iOS Emoji Style", "Use CBDT/COLR .ttf or Magisk .zip", "Import / URL",
-                () -> showImportOrUrlChooser(true, emojiPreview));
-        addDivider(emojiCard);
-        addInfoActionRow(emojiCard, "Samsung One UI Emoji", "Use CBDT/COLR .ttf or Magisk .zip", "Import / URL",
-                () -> showImportOrUrlChooser(true, emojiPreview));
-        addDivider(emojiCard);
-        addInfoActionRow(emojiCard, "OnePlus / ColorOS Emoji", "Use CBDT/COLR .ttf or Magisk .zip", "Import / URL",
-                () -> showImportOrUrlChooser(true, emojiPreview));
-        addDivider(emojiCard);
-        addInfoActionRow(emojiCard, "+ Import Emoji Pack (.ttf / .otf / .zip)", "Select a local emoji pack or Magisk zip", "Import",
-                () -> launchPackPicker(true));
-        addDivider(emojiCard);
-        addInfoActionRow(emojiCard, "+ Download from HTTPS URL", "Direct HTTPS link to .ttf, .otf, or .zip", "URL",
-                () -> showUrlDownloadDialog(true, emojiPreview));
+        // 1b. Custom Wallpaper
+        addSectionHeader("Custom wallpaper");
+        LinearLayout wpCard = addGroupCard();
+        FrameLayout wpPreviewWrap = new FrameLayout(this);
+        wpPreviewWrap.setBackground(makeSquircle(uiDark ? 0xFF24242A : 0xFFE5E7EC, dp(18)));
+        wallpaperPreviewImg = new ImageView(this);
+        wallpaperPreviewImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        wallpaperPreviewImg.setClipToOutline(true);
+        wallpaperPreviewImg.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(18));
+            }
+        });
+        wpPreviewWrap.addView(wallpaperPreviewImg, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        TextView wpPlaceholder = new TextView(this);
+        wpPlaceholder.setText(cfg.wallpaperPath.isEmpty() ? "No custom wallpaper selected" : "Active Wallpaper");
+        wpPlaceholder.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        wpPlaceholder.setTypeface(fontMedium);
+        wpPlaceholder.setGravity(Gravity.CENTER);
+        wpPlaceholder.setTextColor(uiDark ? 0xBBFFFFFF : 0xBB111111);
+        if (!cfg.wallpaperPath.isEmpty()) {
+            wpPlaceholder.setBackgroundColor(uiDark ? 0x55000000 : 0x55FFFFFF);
+        }
+        wpPreviewWrap.addView(wpPlaceholder, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        refreshWallpaperPreview(cfg);
+        LinearLayout.LayoutParams wpLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(104));
+        wpLp.setMargins(dp(16), dp(14), dp(16), dp(8));
+        wpCard.addView(wpPreviewWrap, wpLp);
+        addInfoActionRow(wpCard, "Choose custom wallpaper",
+                "Pick any photo or gradient image from your device", "Pick Image",
+                this::launchWallpaperPicker);
+        if (!cfg.wallpaperPath.isEmpty()) {
+            addDivider(wpCard);
+            addInfoActionRow(wpCard, "Remove wallpaper",
+                    "Return to pure frosted glass backdrop", "Remove",
+                    () -> {
+                        ZBoardWallpaperManager.removeWallpaper(this);
+                        Toast.makeText(this, "Wallpaper removed", Toast.LENGTH_SHORT).show();
+                        rebuildUi();
+                    });
+        }
+        addDivider(wpCard);
+        addSliderRow(wpCard, "Wallpaper blur", 0, 25, cfg.wallpaperBlurRadius, "px",
+                val -> {
+                    saveInt(ZBoardPrefs.KEY_WALLPAPER_BLUR, val, false);
+                    refreshWallpaperPreview(ZBoardPrefs.snapshot(this));
+                });
+        addDivider(wpCard);
+        addSliderRow(wpCard, "Wallpaper opacity", 0, 100, cfg.wallpaperOpacity, "%",
+                val -> {
+                    saveInt(ZBoardPrefs.KEY_WALLPAPER_OPACITY, val, false);
+                    refreshWallpaperPreview(ZBoardPrefs.snapshot(this));
+                });
+        addDivider(wpCard);
+        addSliderRow(wpCard, "Readability dim", 0, 80, cfg.wallpaperDim, "%",
+                val -> {
+                    saveInt(ZBoardPrefs.KEY_WALLPAPER_DIM, val, false);
+                    refreshWallpaperPreview(ZBoardPrefs.snapshot(this));
+                });
 
         // 2c. Inline Calculator (clean settings only — live capsule renders inside keyboard center slot)
         addSectionHeader("Inline Calculator");
@@ -472,7 +461,7 @@ public final class ZBoardSettingsActivity extends Activity {
         addSectionHeader("Motion, popups & haptics");
         LinearLayout motionCard = addGroupCard();
         addSegmentRow(motionCard, "Key press popups",
-                new String[]{"Minimal Monochrome", "Stock Gboard"},
+                new String[]{"Minimal Monochrome", "Stock Z-Board"},
                 cfg.popupMode == ZBoardPrefs.POPUP_STOCK ? 1 : 0,
                 idx -> saveInt(ZBoardPrefs.KEY_POPUP_MODE,
                         idx == 1 ? ZBoardPrefs.POPUP_STOCK : ZBoardPrefs.POPUP_GLASS, false));
@@ -480,6 +469,9 @@ public final class ZBoardSettingsActivity extends Activity {
         addSwitchRow(motionCard, "Neighbor key proximity glow",
                 "Adjacent keys illuminate toward your pressed key",
                 cfg.neighborGlowEnabled, v -> saveBool(ZBoardPrefs.KEY_NEIGHBOR_GLOW, v, false));
+        addDivider(motionCard);
+        addSliderRow(motionCard, "Adjacent key glow intensity", 10, 200, cfg.neighborGlowIntensity, "%",
+                val -> saveInt(ZBoardPrefs.KEY_NEIGHBOR_GLOW_INTENSITY, val, false));
         addDivider(motionCard);
         addSwitchRow(motionCard, "120fps spring key press",
                 "Area-weighted squeeze and elastic rebound on tap",
@@ -503,6 +495,106 @@ public final class ZBoardSettingsActivity extends Activity {
         addSwitchRow(motionCard, "Respect battery saver & reduce motion",
                 "Automatically switch to low-power rendering when enabled",
                 cfg.respectPowerMode, v -> saveBool(ZBoardPrefs.KEY_RESPECT_POWER_MODE, v, false));
+
+        // 6b. Z Rambler (Native Spacebar Voice Trigger, Waveform & Dictation Stats)
+        addSectionHeader("Z Rambler");
+        LinearLayout ramblerCard = addGroupCard();
+        addSwitchRow(ramblerCard, "Enable Z Rambler",
+                "Long-press spacebar to start voice dictation directly",
+                cfg.zRamblerEnabled, v -> {
+                    saveBool(ZBoardPrefs.KEY_Z_RAMBLER_ENABLED, v, false);
+                    saveBool(ZBoardPrefs.KEY_SPACEBAR_WAVEFORM, v, false);
+                });
+        addDivider(ramblerCard);
+        addSwitchRow(ramblerCard, "Spacebar waveform icon",
+                "Show Z-Board 7-bar audio waveform on the spacebar",
+                cfg.spacebarWaveformEnabled, v -> saveBool(ZBoardPrefs.KEY_SPACEBAR_WAVEFORM, v, false));
+        addDivider(ramblerCard);
+        addSwitchRow(ramblerCard, "Compact Rambler toolbar",
+                "Keep dictation mic and pinned controls tightly grouped",
+                cfg.zRamblerCompactBar, v -> {
+                    saveBool(ZBoardPrefs.KEY_Z_RAMBLER_COMPACT_BAR, v, false);
+                    saveBool(ZBoardPrefs.KEY_RIGHT_ALIGN_TOOLBAR, v, false);
+                });
+        addDivider(ramblerCard);
+        addInfoActionRow(ramblerCard, "Dictation stats",
+                com.zboard.extension.rambler.ZBoardRamblerRuntime.getStatsSummary(this),
+                "Reset",
+                () -> {
+                    com.zboard.extension.rambler.ZBoardRamblerRuntime.resetStats(this);
+                    Toast.makeText(this, "Z Rambler stats cleared", Toast.LENGTH_SHORT).show();
+                    rebuildUi();
+                });
+        addDivider(ramblerCard);
+        addInfoActionRow(ramblerCard, "Test voice dictation",
+                "Trigger Z Rambler voice input immediately",
+                "Test",
+                () -> {
+                    com.zboard.extension.rambler.ZBoardRamblerRuntime.triggerDictation(this, rootLayout);
+                    rebuildUi();
+                });
+        addDivider(ramblerCard);
+        addInfoActionRow(ramblerCard, "Voice & keyboard settings",
+                "Configure speech languages & offline dictation packs",
+                "Open",
+                this::openVoiceSettings);
+
+        // 6c. AI Writer (PixelBoard 1.4.3 Writing Tools & Proofread)
+        addSectionHeader("AI Writer (Writing Tools)");
+        LinearLayout aiCard = addGroupCard();
+        boolean nanoReady = com.zboard.extension.ai.ZBoardAiWritingToolsRuntime.isOnDeviceNanoSupported();
+        addSwitchRow(aiCard, "Enable AI Writer",
+                "Proofread, rewrite, and adjust tone right from the keyboard toolbar",
+                cfg.aiWriterEnabled, v -> {
+                    saveBool(ZBoardPrefs.KEY_AI_WRITER_ENABLED, v, false);
+                    Toast.makeText(this, "Restart keyboard if toolbar button doesn't update immediately", Toast.LENGTH_SHORT).show();
+                });
+        addDivider(aiCard);
+        addSwitchRow(aiCard, "All keyboards & languages",
+                "Allow AI Writing Tools and Proofread across every language layout",
+                cfg.aiWriterAllKeyboards, v -> saveBool(ZBoardPrefs.KEY_AI_WRITER_ALL_KEYBOARDS, v, false));
+        addDivider(aiCard);
+        addSegmentRow(aiCard,
+                nanoReady ? "AI processing backend" : "AI processing backend (Server recommended)",
+                new String[]{"Server", "AICore", "Astrea"},
+                cfg.aiWriterBackend, idx -> {
+                    saveInt(ZBoardPrefs.KEY_AI_WRITER_BACKEND, idx, false);
+                    if (idx != 0 && !nanoReady) {
+                        Toast.makeText(this, "Non-Pixel device detected: falling back to Server backend automatically", Toast.LENGTH_SHORT).show();
+                    }
+                });
+        addDivider(aiCard);
+        addInfoActionRow(aiCard, "Official Writing Tools settings",
+                "Open keyboard settings to manage proofreading & toolbar shortcuts",
+                "Open",
+                () -> {
+                    try {
+                        Intent intent = new Intent();
+                        intent.setClassName(getPackageName(),
+                                "com.google.android.apps.inputmethod.latin.preference.SettingsActivity");
+                        startActivity(intent);
+                    } catch (Throwable ignored) {
+                        Toast.makeText(this, "Could not open keyboard settings", Toast.LENGTH_SHORT).show();
+                    }
+                });
+
+        // 7. Backup & Restore (Import / Export Settings)
+        addSectionHeader("Backup & restore");
+        LinearLayout backupCard = addGroupCard();
+        addInfoActionRow(backupCard, "Export settings",
+                "Save all Z-Board Tweaks to a JSON backup file", "Export",
+                this::launchExportSettings);
+        addDivider(backupCard);
+        addInfoActionRow(backupCard, "Import settings",
+                "Restore Z-Board Tweaks from a JSON backup file", "Import",
+                this::launchImportSettings);
+
+        // 8. App Updates
+        addSectionHeader("App updates");
+        LinearLayout updatesCard = addGroupCard();
+        addInfoActionRow(updatesCard, "Z-Board v" + APP_VERSION,
+                "Check GitHub for the latest release", "Check",
+                this::checkForAppUpdates);
     }
 
     private int mapAccentToSegment(int mode) {
@@ -795,9 +887,12 @@ public final class ZBoardSettingsActivity extends Activity {
                     sp.edit()
                             .putInt(ZBoardPrefs.KEY_ENTER_CUSTOM_COLOR, color)
                             .putInt(ZBoardPrefs.KEY_ENTER_ACCENT_MODE, ZBoardPrefs.ACCENT_CUSTOM)
-                            .apply();
+                            .commit();
                     ZBoardPrefs.notifyChanged();
+                    ZBoardKeyboardRuntime.forceRefreshActiveSession();
                     rebuildUi();
+                } else {
+                    Toast.makeText(this, "Unlock device to save settings", Toast.LENGTH_SHORT).show();
                 }
             });
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(34), dp(34));
@@ -811,9 +906,13 @@ public final class ZBoardSettingsActivity extends Activity {
 
     private void saveBool(String key, boolean value, boolean rebuild) {
         SharedPreferences sp = ZBoardPrefs.prefs(this);
-        if (sp == null) return;
-        sp.edit().putBoolean(key, value).apply();
+        if (sp == null) {
+            Toast.makeText(this, "Unlock device to save settings", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        sp.edit().putBoolean(key, value).commit();
         ZBoardPrefs.notifyChanged();
+        ZBoardKeyboardRuntime.forceRefreshActiveSession();
         if (rebuild) {
             rebuildUi();
         }
@@ -821,9 +920,13 @@ public final class ZBoardSettingsActivity extends Activity {
 
     private void saveInt(String key, int value, boolean rebuild) {
         SharedPreferences sp = ZBoardPrefs.prefs(this);
-        if (sp == null) return;
+        if (sp == null) {
+            Toast.makeText(this, "Unlock device to save settings", Toast.LENGTH_SHORT).show();
+            return;
+        }
         sp.edit().putInt(key, value).apply();
         ZBoardPrefs.notifyChanged();
+        ZBoardKeyboardRuntime.forceRefreshActiveSession();
         if (rebuild) {
             rebuildUi();
         }
@@ -983,32 +1086,146 @@ public final class ZBoardSettingsActivity extends Activity {
         card.addView(row);
     }
 
-    private void showImportOrUrlChooser(boolean isEmojiPack, TextView preview) {
-        new AlertDialog.Builder(this)
-                .setTitle(isEmojiPack ? "Load Emoji Pack" : "Load Font")
-                .setItems(new String[]{"Import .ttf / .otf / .zip file", "Download from HTTPS URL"}, (d, which) -> {
-                    if (which == 0) launchPackPicker(isEmojiPack);
-                    else showUrlDownloadDialog(isEmojiPack, preview);
-                })
-                .show();
+    private void ensureLauncherActivityEnabled() {
+        try {
+            android.content.ComponentName cn = new android.content.ComponentName(this, LAUNCHER_ALIAS_CLASS);
+            int state = getPackageManager().getComponentEnabledSetting(cn);
+            if (state == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                getPackageManager().setComponentEnabledSetting(
+                        cn,
+                        android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                        android.content.pm.PackageManager.DONT_KILL_APP);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
-    private void launchPackPicker(boolean isEmojiPack) {
+    private void openVoiceSettings() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS));
+        } catch (Throwable ignored) {
+            Toast.makeText(this, "Open Android Settings > Languages & Input", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void checkForAppUpdates() {
+        Toast.makeText(this, "Checking GitHub for updates...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            java.net.HttpURLConnection conn = null;
+            try {
+                conn = (java.net.HttpURLConnection) new java.net.URL(GITHUB_LATEST_API).openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                int code = conn.getResponseCode();
+                if (code != 200) {
+                    runOnUiThread(() -> Toast.makeText(this, "Update check failed (HTTP " + code + ")", Toast.LENGTH_SHORT).show());
+                    return;
+                }
+                java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                org.json.JSONObject json = new org.json.JSONObject(sb.toString());
+                String tag = json.optString("tag_name", "");
+                String url = json.optString("html_url", GITHUB_RELEASES_URL);
+                String notes = json.optString("body", "");
+                String cleanTag = tag.startsWith("v") ? tag.substring(1) : tag;
+                runOnUiThread(() -> {
+                    if (cleanTag.isEmpty() || cleanTag.equals(APP_VERSION)) {
+                        Toast.makeText(this, "You are on the latest version (v" + APP_VERSION + ")", Toast.LENGTH_SHORT).show();
+                    } else {
+                        dialogBuilder()
+                                .setTitle("Update available: " + tag)
+                                .setMessage(notes.isEmpty() ? "A new Z-Board release is available on GitHub." : notes)
+                                .setPositiveButton("Download", (d, w) -> {
+                                    try {
+                                        startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+                                    } catch (Throwable ignored) {
+                                    }
+                                })
+                                .setNegativeButton("Later", null)
+                                .show();
+                    }
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> Toast.makeText(this, "Offline — could not check updates", Toast.LENGTH_SHORT).show());
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }, "ZBoardUpdateCheck").start();
+    }
+
+    private AlertDialog.Builder dialogBuilder() {
+        int themeRes = uiDark
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        return new AlertDialog.Builder(this, themeRes);
+    }
+
+    private void launchWallpaperPicker() {
         try {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            startActivityForResult(intent, isEmojiPack ? REQ_IMPORT_EMOJI : REQ_IMPORT_FONT);
+            intent.setType("image/*");
+            startActivityForResult(intent, REQ_IMPORT_WALLPAPER);
         } catch (Throwable t) {
-            Toast.makeText(this, "Cannot open file picker", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Cannot open image picker", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void refreshWallpaperPreview(ZBoardPrefs.Config cfg) {
+        if (wallpaperPreviewImg == null) return;
+        try {
+            if (cfg != null && cfg.wallpaperPath != null && !cfg.wallpaperPath.isEmpty()) {
+                android.graphics.Bitmap bm = ZBoardWallpaperManager.getOrLoadBitmap(
+                        cfg.wallpaperPath, cfg.wallpaperBlurRadius);
+                if (bm != null) {
+                    wallpaperPreviewImg.setImageBitmap(bm);
+                    wallpaperPreviewImg.setAlpha(cfg.wallpaperOpacity / 100f);
+                    return;
+                }
+            }
+            wallpaperPreviewImg.setImageDrawable(null);
+            wallpaperPreviewImg.setAlpha(1f);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private Typeface loadSavedPreviewTypeface(String prefKey, Typeface fallback) {
+        try {
+            SharedPreferences sp = ZBoardPrefs.prefs(this);
+            String path = sp != null ? sp.getString(prefKey, "") : "";
+            if (path != null && !path.isEmpty()) {
+                java.io.File f = new java.io.File(path);
+                if (f.exists()) {
+                    Typeface tf = Typeface.createFromFile(f);
+                    if (tf != null) return tf;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return fallback;
+    }
+
+    private void clearSavedPack(boolean isEmoji, TextView preview) {
+        String key = isEmoji ? "active_emoji_pack_path" : "active_keycap_font_path";
+        SharedPreferences sp = ZBoardPrefs.prefs(this);
+        if (sp != null) {
+            sp.edit().remove(key).apply();
+        }
+        ZBoardKeyboardRuntime.clearFontCache();
+        if (preview != null) {
+            preview.setTypeface(isEmoji ? Typeface.DEFAULT : fontRegular);
+        }
+        Toast.makeText(this, isEmoji ? "Reset to system emoji" : "Reset to system font", Toast.LENGTH_SHORT).show();
     }
 
     private void showUrlDownloadDialog(boolean isEmojiPack, TextView preview) {
         EditText input = new EditText(this);
         input.setHint("https://example.com/pack.ttf or .zip");
         input.setSingleLine(true);
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle(isEmojiPack ? "Download Emoji Pack (HTTPS)" : "Download Font (HTTPS)")
                 .setView(input)
                 .setPositiveButton("Download", (d, w) -> {
@@ -1029,22 +1246,148 @@ public final class ZBoardSettingsActivity extends Activity {
                 .show();
     }
 
+    private void launchExportSettings() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_TITLE, "zboard-settings.json");
+            startActivityForResult(intent, REQ_EXPORT_SETTINGS);
+        } catch (Throwable t) {
+            Toast.makeText(this, "Cannot open save dialog", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void launchImportSettings() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "*/*"});
+            startActivityForResult(intent, REQ_IMPORT_SETTINGS);
+        } catch (Throwable t) {
+            Toast.makeText(this, "Cannot open file picker", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void exportSettingsToUri(android.net.Uri uri) {
+        SharedPreferences sp = ZBoardPrefs.prefs(this);
+        if (sp == null) {
+            Toast.makeText(this, "Unlock device to export settings", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            org.json.JSONObject root = new org.json.JSONObject();
+            root.put("app", "Z-Board");
+            root.put("version", APP_VERSION);
+            org.json.JSONObject prefsObj = new org.json.JSONObject();
+            for (java.util.Map.Entry<String, ?> entry : sp.getAll().entrySet()) {
+                Object val = entry.getValue();
+                if (val == null) continue;
+                org.json.JSONObject item = new org.json.JSONObject();
+                if (val instanceof Boolean) {
+                    item.put("t", "b").put("v", val);
+                } else if (val instanceof Integer) {
+                    item.put("t", "i").put("v", val);
+                } else if (val instanceof Long) {
+                    item.put("t", "l").put("v", val);
+                } else if (val instanceof Float) {
+                    item.put("t", "f").put("v", ((Float) val).doubleValue());
+                } else if (val instanceof String) {
+                    item.put("t", "s").put("v", val);
+                } else {
+                    continue;
+                }
+                prefsObj.put(entry.getKey(), item);
+            }
+            root.put("prefs", prefsObj);
+            byte[] bytes = root.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            try (java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) {
+                    Toast.makeText(this, "Cannot write selected file", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                out.write(bytes);
+                out.flush();
+            }
+            Toast.makeText(this, "Settings exported successfully!", Toast.LENGTH_SHORT).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, "Export failed: " + t.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void importSettingsFromUri(android.net.Uri uri) {
+        SharedPreferences sp = ZBoardPrefs.prefs(this);
+        if (sp == null) {
+            Toast.makeText(this, "Unlock device to import settings", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            StringBuilder sb = new StringBuilder();
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) {
+                    Toast.makeText(this, "Cannot read selected file", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                java.io.BufferedReader br = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                String line;
+                while ((line = br.readLine()) != null) {
+                    sb.append(line).append('\n');
+                }
+            }
+            org.json.JSONObject root = new org.json.JSONObject(sb.toString());
+            org.json.JSONObject prefsObj = root.optJSONObject("prefs");
+            if (prefsObj == null) {
+                Toast.makeText(this, "Invalid Z-Board settings file", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            SharedPreferences.Editor editor = sp.edit();
+            int count = 0;
+            java.util.Iterator<String> keys = prefsObj.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                org.json.JSONObject item = prefsObj.optJSONObject(k);
+                if (item == null) continue;
+                String t = item.optString("t", "");
+                if ("b".equals(t)) {
+                    editor.putBoolean(k, item.optBoolean("v", false));
+                    count++;
+                } else if ("i".equals(t)) {
+                    editor.putInt(k, item.optInt("v", 0));
+                    count++;
+                } else if ("l".equals(t)) {
+                    editor.putLong(k, item.optLong("v", 0L));
+                    count++;
+                } else if ("f".equals(t)) {
+                    editor.putFloat(k, (float) item.optDouble("v", 0.0));
+                    count++;
+                } else if ("s".equals(t)) {
+                    editor.putString(k, item.optString("v", ""));
+                    count++;
+                }
+            }
+            editor.commit();
+            ZBoardPrefs.notifyChanged();
+            ZBoardKeyboardRuntime.forceRefreshActiveSession();
+            Toast.makeText(this, "Imported " + count + " settings!", Toast.LENGTH_SHORT).show();
+            rebuildUi();
+        } catch (Throwable t) {
+            Toast.makeText(this, "Import failed: " + t.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
-        boolean isEmoji;
-        TextView preview;
-        if (requestCode == REQ_IMPORT_FONT) {
-            isEmoji = false;
-            preview = activeFontPreview;
-        } else if (requestCode == REQ_IMPORT_EMOJI) {
-            isEmoji = true;
-            preview = activeEmojiPreview;
-        } else {
-            return;
+        if (requestCode == REQ_IMPORT_WALLPAPER) {
+            ZBoardFixes.importWallpaperAsync(this, data.getData());
+        } else if (requestCode == REQ_EXPORT_SETTINGS) {
+            exportSettingsToUri(data.getData());
+        } else if (requestCode == REQ_IMPORT_SETTINGS) {
+            importSettingsFromUri(data.getData());
         }
-        importFromUri(data.getData(), isEmoji, preview);
     }
 
     private void importFromUri(android.net.Uri uri, boolean isEmoji, TextView preview) {
@@ -1121,8 +1464,8 @@ public final class ZBoardSettingsActivity extends Activity {
         String key = isEmoji ? "active_emoji_pack_path" : "active_keycap_font_path";
         getSharedPreferences(ZBoardPrefs.PREFS_NAME, MODE_PRIVATE)
                 .edit().putString(key, file.getAbsolutePath()).apply();
-        // Bump config version so live keyboard immediately reloads the new font/emoji typeface
-        ZBoardPrefs.notifyChanged();
+        // Bump config version and flush cached typefaces so live keyboard immediately reloads
+        ZBoardKeyboardRuntime.clearFontCache();
         try {
             Typeface tf = Typeface.createFromFile(file);
             if (tf != null && preview != null) preview.setTypeface(tf);

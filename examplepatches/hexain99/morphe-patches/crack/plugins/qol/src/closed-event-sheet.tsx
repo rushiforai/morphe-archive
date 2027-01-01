@@ -1,6 +1,6 @@
 // Keeps the closed event flow sheet (이벤트 흐름) of a story chat off the screen.
 //
-// In Crack, PlotEventFlowSheet (module 8268) is a bottom sheet that every story chat keeps mounted,
+// In Crack, PlotEventFlowSheet (module 8319) is a bottom sheet that every story chat keeps mounted,
 // empty until it first opens. The sheet library hides a closed sheet by its position alone: the height
 // the screen had when Crack started, or the height the chat had when the sheet closed. On a foldable
 // that was folded then, the unfolded screen is taller, and the sheet's top shows over the input.

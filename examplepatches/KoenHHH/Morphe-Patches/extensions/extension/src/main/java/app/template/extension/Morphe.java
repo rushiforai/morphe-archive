@@ -19,8 +19,24 @@ import java.util.WeakHashMap;
 public final class Morphe implements Application.ActivityLifecycleCallbacks {
     private final WeakHashMap<Activity, String> applied = new WeakHashMap<>();
 
+    private static boolean started;
+
     public static void init(Application app) {
+        if (started) return;
+        started = true;
+        AmazeSkin.sync(app);
         app.registerActivityLifecycleCallbacks(new Morphe());
+    }
+
+    /** For apps without their own Application class. */
+    public static void init(Activity a) {
+        init(a.getApplication());
+    }
+
+    /** Comma separated color names a patch stored in a string resource. */
+    static String[] names(Context c, String string) {
+        int id = res(c, string, "string");
+        return id == 0 ? new String[0] : c.getString(id).split(",");
     }
 
     static SharedPreferences prefs(Context c) {

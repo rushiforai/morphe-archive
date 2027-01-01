@@ -48,7 +48,7 @@ private val musicCardManifestPatch = resourcePatch {
 @Suppress("unused")
 val musicCardPatch = bytecodePatch(
     name = "Music card",
-    description = "Shows the song that plays in one of three corners of the map while Maps is full screen: its cover, name and " +
+    description = "Shows the song that plays in one of three corners of the map while Maps is full screen or in a launcher's frame: its cover, name and " +
         "artist, with previous, play or pause, and next. After the car starts, its play button starts the music app you choose, or the one " +
         "that played last. " +
         "Works with music apps as they are. Off by default: turn it on in the Music card row in Settings, which asks for " +

@@ -321,8 +321,8 @@ interface Layout {
 const idsOf = (items: Array<TileItem>) => items.map((item) => item.id).join('\n');
 
 /**
- * The layout without the items that are gone, whose rows keep the others, or an empty one when the
- * items differ in any other way.
+ * The layout without the items that are gone, whose rows keep the others until useRows closes the
+ * gaps, or an empty one when the items differ in any other way.
  */
 function layoutFor(ids: string, items: Array<TileItem>, was: Layout): Layout {
   const present = new Set(items.map((item) => item.id));
@@ -344,8 +344,10 @@ function layoutFor(ids: string, items: Array<TileItem>, was: Layout): Layout {
 /**
  * A hook: the rows of a list's items, laid out again as images load or turn out missing. Once the
  * user scrolls, the rows on screen keep their layout, so nothing there moves: an image that loads
- * into one shows whole within the tile it has, and a missing one leaves its row to the other. Rows below take their images' shapes at once, and rows above when
- * the list rests, where maintainVisibleContentPosition makes up for the height they gain or lose.
+ * into one shows whole within the tile it has. Rows below take their images' shapes at once, and
+ * rows above when the list rests, where maintainVisibleContentPosition makes up for the height they
+ * gain or lose. Only a missing image moves what is on screen: the images after it close its gap, at
+ * once from a row on screen or below, and when the list rests from one above.
  */
 function useRows(items: Array<TileItem>) {
   const [, setTick] = useState(0);
@@ -409,7 +411,21 @@ function useRows(items: Array<TileItem>) {
     ? passed
     : rowsOf(items, placeholder, 0, kept.length ? kept[0].start : 0);
   const next = kept.length ? endOf(kept[kept.length - 1]) : 0;
-  laid.current.rows = [...above, ...kept, ...rowsOf(items, placeholder, next, items.length)];
+  const rows = [...above, ...kept, ...rowsOf(items, placeholder, next, items.length)];
+  const isBanner = (item: TileItem) => (shapes.get(item.uri) ?? 0) > BANNER_RATIO;
+  // A tile alone in its row leaves a gap, unless it or the one after it is a banner.
+  const gap = rows.findIndex(
+    (row, at) =>
+      at >= (moving.current ? passed.length : 0) &&
+      at < rows.length - 1 &&
+      row.items.length < COLUMNS &&
+      !isBanner(row.items[0]) &&
+      !isBanner(rows[at + 1].items[0]),
+  );
+  laid.current.rows =
+    gap < 0
+      ? rows
+      : [...rows.slice(0, gap), ...rowsOf(items, placeholder, rows[gap].start, items.length)];
   return { rows: laid.current.rows, onRatio, listeners };
 }
 

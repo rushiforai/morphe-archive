@@ -151,6 +151,15 @@ public final class TidalHttpCachePolicy {
     }
 
     private static Category matchCategory(String path, String lowerFullUrl) {
+        if (path.contains("/mixes")
+                || path.contains("/pages/mix")
+                || path.contains("/history")
+                || path.contains("/listening")
+                || path.contains("/most-listened")
+                || path.contains("/most_listened")
+                || path.contains("/recent")) {
+            return Category.NONE;
+        }
         if (path.contains("/pages/home") || path.contains("/v2/home") || path.equals("/home")) {
             return Category.HOME;
         }

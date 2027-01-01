@@ -62,7 +62,7 @@ public final class ZBoardSettingsActivity extends Activity {
     private static final int REQ_IMPORT_WALLPAPER = 4103;
     private static final int REQ_EXPORT_SETTINGS = 4104;
     private static final int REQ_IMPORT_SETTINGS = 4105;
-    private static final String APP_VERSION = "3.2.2";
+    private static final String APP_VERSION = "3.2.4";
     private static final String LAUNCHER_ALIAS_CLASS = "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
     private static final String GITHUB_LATEST_API = "https://api.github.com/repos/ZarakiTweaks/zboard-gboard-patches/releases/latest";
     private static final String GITHUB_RELEASES_URL = "https://github.com/ZarakiTweaks/zboard-gboard-patches/releases";

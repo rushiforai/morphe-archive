@@ -4,16 +4,15 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 /**
  * Runtime support for the T2S "Search rules" patch.
@@ -42,16 +41,15 @@ public final class T2sRuleSearch {
     private static volatile Object queryLiveData;
     private static volatile Object onValueChange;
     private static volatile Object unit;
-    private static volatile Method renderTextMethod;
+    private static volatile ReflectMethod renderTextMethod;
     private static final HashMap<Integer, Object> textLambdas = new HashMap<>();
 
     private static volatile String queryNeedle = "";
-    private static volatile Method liveDataSetter;
     private static volatile RuleIndex customIndex;
     private static volatile FilterResult customFilter;
-    private static final ConcurrentHashMap<Class<?>, Field[]> RULE_FIELDS = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Field[]> ENTITY_FIELDS = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Method[]> PREMADE_METHODS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, ReflectField[]> RULE_FIELDS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, ReflectField[]> ENTITY_FIELDS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, ReflectMethod[]> PREMADE_METHODS = new ConcurrentHashMap<>();
 
     private static final class RuleIndex {
         final Object source;
@@ -90,10 +88,8 @@ public final class T2sRuleSearch {
         synchronized (T2sRuleSearch.class) {
             if (queryLiveData == null) {
                 try {
-                    Class<?> stateClass = Class.forName("l.si3");
-                    Constructor<?> ctor = stateClass.getConstructor(Object.class);
-                    ctor.setAccessible(true);
-                    queryLiveData = ctor.newInstance("");
+                    Class<?> stateClass = Reflect.loadClass("l.si3");
+                    queryLiveData = Reflect.constructor(stateClass, Object.class).newInstance("");
                 } catch (Throwable t) {
                     throw new RuntimeException("T2S search: cannot create query state", t);
                 }
@@ -117,22 +113,19 @@ public final class T2sRuleSearch {
         synchronized (T2sRuleSearch.class) {
             if (onValueChange == null) {
                 try {
-                    Class<?> functionClass = Class.forName("l.q52");
-                    onValueChange = Proxy.newProxyInstance(
+                    Class<?> functionClass = Reflect.loadClass("l.q52");
+                    onValueChange = ReflectProxy.newProxy(
                             functionClass.getClassLoader(),
-                            new Class<?>[]{functionClass},
-                            new InvocationHandler() {
-                                @Override
-                                public Object invoke(Object proxy, Method method, Object[] args) {
-                                    if (method.getDeclaringClass() == Object.class) {
-                                        return objectMethod(proxy, method, args);
-                                    }
-                                    if ("M".equals(method.getName()) && args != null && args.length == 1) {
-                                        setQuery(args[0] instanceof String ? (String) args[0] : "");
-                                        return unit();
-                                    }
-                                    return null;
+                            functionClass,
+                            (proxy, method, args) -> {
+                                if (method.getDeclaringClass() == Object.class) {
+                                    return objectMethod(proxy, method, args);
                                 }
+                                if ("M".equals(method.getName()) && args != null && args.length == 1) {
+                                    setQuery(args[0] instanceof String ? (String) args[0] : "");
+                                    return unit();
+                                }
+                                return null;
                             });
                 } catch (Throwable t) {
                     throw new RuntimeException("T2S search: cannot create text callback", t);
@@ -149,22 +142,19 @@ public final class T2sRuleSearch {
                 return cached;
             }
             try {
-                Class<?> composerLambda = Class.forName("l.e62");
-                Object lambda = Proxy.newProxyInstance(
+                Class<?> composerLambda = Reflect.loadClass("l.e62");
+                Object lambda = ReflectProxy.newProxy(
                         composerLambda.getClassLoader(),
-                        new Class<?>[]{composerLambda},
-                        new InvocationHandler() {
-                            @Override
-                            public Object invoke(Object proxy, Method method, Object[] args) {
-                                if (method.getDeclaringClass() == Object.class) {
-                                    return objectMethod(proxy, method, args);
-                                }
-                                if ("i0".equals(method.getName()) && args != null && args.length == 2) {
-                                    renderText(stringRes, args[0]);
-                                    return unit();
-                                }
-                                return null;
+                        composerLambda,
+                        (proxy, method, args) -> {
+                            if (method.getDeclaringClass() == Object.class) {
+                                return objectMethod(proxy, method, args);
                             }
+                            if ("i0".equals(method.getName()) && args != null && args.length == 2) {
+                                renderText(stringRes, args[0]);
+                                return unit();
+                            }
+                            return null;
                         });
                 textLambdas.put(stringRes, lambda);
                 return lambda;
@@ -197,7 +187,7 @@ public final class T2sRuleSearch {
                     continue;
                 }
                 try {
-                    Method[] methods = premadeMethods(rule.getClass());
+                    ReflectMethod[] methods = premadeMethods(rule.getClass());
                     Object title = methods[0] == null ? null : methods[0].invoke(rule);
                     Object summary = methods[1] == null ? null : methods[1].invoke(rule);
                     if (containsLower(resources.getString(number(title)), needle)
@@ -260,7 +250,7 @@ public final class T2sRuleSearch {
     }
 
     private static boolean matchesRule(Object rule, String needle) {
-        Field[] fields = ruleFields(rule.getClass());
+        ReflectField[] fields = ruleFields(rule.getClass());
         if (containsLower(readString(fields[0], rule), needle)
                 || containsLower(readString(fields[1], rule), needle)) {
             return true;
@@ -269,7 +259,7 @@ public final class T2sRuleSearch {
         if (entity == null) {
             return false;
         }
-        Field[] entityFields = entityFields(entity.getClass());
+        ReflectField[] entityFields = entityFields(entity.getClass());
         return containsLower(readString(entityFields[0], entity), needle)
                 || containsLower(readString(entityFields[1], entity), needle);
     }
@@ -304,13 +294,13 @@ public final class T2sRuleSearch {
     }
 
     private static String ruleKey(Object rule) {
-        Field[] fields = ruleFields(rule.getClass());
+        ReflectField[] fields = ruleFields(rule.getClass());
         StringBuilder builder = new StringBuilder(32);
         appendLower(builder, readString(fields[0], rule));
         appendLower(builder, readString(fields[1], rule));
         Object entity = readObject(fields[2], rule);
         if (entity != null) {
-            Field[] entityFields = entityFields(entity.getClass());
+            ReflectField[] entityFields = entityFields(entity.getClass());
             appendLower(builder, readString(entityFields[0], entity));
             appendLower(builder, readString(entityFields[1], entity));
         }
@@ -327,43 +317,43 @@ public final class T2sRuleSearch {
         builder.append(value.toLowerCase(Locale.ROOT));
     }
 
-    private static Field[] ruleFields(Class<?> type) {
-        Field[] cached = RULE_FIELDS.get(type);
+    private static ReflectField[] ruleFields(Class<?> type) {
+        ReflectField[] cached = RULE_FIELDS.get(type);
         if (cached != null) {
             return cached;
         }
-        Field[] fields = new Field[]{
-                findField(type, "a"),
-                findField(type, "b"),
-                findField(type, "c"),
+        ReflectField[] fields = new ReflectField[]{
+                Reflect.findField(type, "a"),
+                Reflect.findField(type, "b"),
+                Reflect.findField(type, "c"),
         };
-        Field[] existing = RULE_FIELDS.putIfAbsent(type, fields);
+        ReflectField[] existing = RULE_FIELDS.putIfAbsent(type, fields);
         return existing != null ? existing : fields;
     }
 
-    private static Field[] entityFields(Class<?> type) {
-        Field[] cached = ENTITY_FIELDS.get(type);
+    private static ReflectField[] entityFields(Class<?> type) {
+        ReflectField[] cached = ENTITY_FIELDS.get(type);
         if (cached != null) {
             return cached;
         }
-        Field[] fields = new Field[]{
-                findField(type, "e"),
-                findField(type, "f"),
+        ReflectField[] fields = new ReflectField[]{
+                Reflect.findField(type, "e"),
+                Reflect.findField(type, "f"),
         };
-        Field[] existing = ENTITY_FIELDS.putIfAbsent(type, fields);
+        ReflectField[] existing = ENTITY_FIELDS.putIfAbsent(type, fields);
         return existing != null ? existing : fields;
     }
 
-    private static Method[] premadeMethods(Class<?> type) {
-        Method[] cached = PREMADE_METHODS.get(type);
+    private static ReflectMethod[] premadeMethods(Class<?> type) {
+        ReflectMethod[] cached = PREMADE_METHODS.get(type);
         if (cached != null) {
             return cached;
         }
-        Method[] methods = new Method[]{
-                findMethod(type, "getTitle", new Class<?>[0]),
-                findMethod(type, "d", new Class<?>[0]),
+        ReflectMethod[] methods = new ReflectMethod[]{
+                Reflect.findMethod(type, "getTitle"),
+                Reflect.findMethod(type, "d"),
         };
-        Method[] existing = PREMADE_METHODS.putIfAbsent(type, methods);
+        ReflectMethod[] existing = PREMADE_METHODS.putIfAbsent(type, methods);
         return existing != null ? existing : methods;
     }
 
@@ -376,38 +366,29 @@ public final class T2sRuleSearch {
         queryNeedle = normalize(text);
         try {
             Object state = getQueryLiveData();
-            Method setter = liveDataSetter;
-            if (setter == null) {
-                setter = findMethod(state.getClass(), "q", new Class<?>[]{Object.class});
-                if (setter == null) {
-                    return;
-                }
-                setter.setAccessible(true);
-                liveDataSetter = setter;
+            ReflectMethod setter = Reflect.findMethod(state.getClass(), "q", Object.class);
+            if (setter != null) {
+                setter.invoke(state, text);
             }
-            setter.invoke(state, text);
         } catch (Throwable ignored) {
         }
     }
 
     private static void renderText(int stringRes, Object composer) {
         try {
-            Method method = renderTextMethod;
+            ReflectMethod method = renderTextMethod;
             if (method == null) {
-                Class<?> textClass = Class.forName("l.xk0");
-                for (Method candidate : textClass.getDeclaredMethods()) {
-                    Class<?>[] parameters = candidate.getParameterTypes();
-                    if (candidate.getName().equals("c")
-                            && parameters.length == 20
-                            && parameters[0] == int.class) {
-                        method = candidate;
-                        break;
-                    }
-                }
+                Class<?> textClass = Reflect.loadClass("l.xk0");
+                method = Reflect.findDeclaredMethodMatching(
+                        textClass,
+                        "c",
+                        candidate -> {
+                            Class<?>[] parameters = candidate.getParameterTypes();
+                            return parameters.length == 20 && parameters[0] == int.class;
+                        });
                 if (method == null) {
                     return;
                 }
-                method.setAccessible(true);
                 renderTextMethod = method;
             }
             method.invoke(null,
@@ -441,16 +422,16 @@ public final class T2sRuleSearch {
             return value;
         }
         try {
-            Class<?> unitClass = Class.forName("l.he6");
-            Field field = unitClass.getField("a");
-            unit = field.get(null);
+            Class<?> unitClass = Reflect.loadClass("l.he6");
+            ReflectField field = Reflect.findField(unitClass, "a");
+            unit = field != null ? field.getStatic() : null;
         } catch (Throwable ignored) {
             unit = new Object();
         }
         return unit;
     }
 
-    private static Object objectMethod(Object proxy, Method method, Object[] args) {
+    private static Object objectMethod(Object proxy, ReflectMethod method, Object[] args) {
         String name = method.getName();
         if ("hashCode".equals(name)) {
             return System.identityHashCode(proxy);
@@ -464,7 +445,7 @@ public final class T2sRuleSearch {
         return null;
     }
 
-    private static Object readObject(Field field, Object target) {
+    private static Object readObject(ReflectField field, Object target) {
         if (field == null) {
             return null;
         }
@@ -475,35 +456,9 @@ public final class T2sRuleSearch {
         }
     }
 
-    private static String readString(Field field, Object target) {
+    private static String readString(ReflectField field, Object target) {
         Object value = readObject(field, target);
         return value instanceof String ? (String) value : null;
-    }
-
-    private static Field findField(Class<?> type, String name) {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            try {
-                Field field = current.getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException ignored) {
-            } catch (Throwable ignored) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    private static Method findMethod(Class<?> type, String name, Class<?>[] parameterTypes) {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            try {
-                Method method = current.getDeclaredMethod(name, parameterTypes);
-                method.setAccessible(true);
-                return method;
-            } catch (NoSuchMethodException ignored) {
-            }
-        }
-        return null;
     }
 
     private static int number(Object value) {

@@ -3,6 +3,26 @@
   "asset_dir": "extensions/rambler-enhancements/src/main/resources/rambler_ml",
   "assets": [
     {
+      "asset_name": "avro_autocorrect.bin.gz",
+      "java_class": "GboardRamblerAvroData",
+      "java_asset_field": "AUTOCORRECT_ASSET_NAME",
+      "java_sha256_field": "AUTOCORRECT_ASSET_SHA256",
+      "gz_bytes": 13420,
+      "gz_sha256": "e72ffe98b4153ec2308a5f481912a0059f144f5141bcb0123d1a6a797bdbcc9f",
+      "raw_bytes": 30410,
+      "raw_sha256": "d6695e3a2a7fda900e9e4331b9f2ae8a640aae5a0e85d9f604295f0a1926efeb"
+    },
+    {
+      "asset_name": "avro_phonetic.bin.gz",
+      "java_class": "GboardRamblerAvroData",
+      "java_asset_field": "PHONETIC_ASSET_NAME",
+      "java_sha256_field": "PHONETIC_ASSET_SHA256",
+      "gz_bytes": 1747,
+      "gz_sha256": "1a304bab7639ff737252ca98088634e1f7be8834498427d16481d75f26d6ebd3",
+      "raw_bytes": 5812,
+      "raw_sha256": "229c671afe86f135a1345fd2d33ee99391b81f7136bbba1a2cfe0a2d8585a83d"
+    },
+    {
       "asset_name": "banglish.bin.gz",
       "java_class": "GboardRamblerBanglishData",
       "java_asset_field": "ASSET_NAME",

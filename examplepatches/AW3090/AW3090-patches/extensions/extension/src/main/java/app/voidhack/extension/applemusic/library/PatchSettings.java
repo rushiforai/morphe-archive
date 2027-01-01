@@ -1,5 +1,10 @@
 package app.voidhack.extension.applemusic.library;
 
+import java.util.Locale;
+import java.text.Normalizer;
+import android.text.TextWatcher;
+import android.text.Editable;
+import android.graphics.Color;
 import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import app.voidhack.extension.applemusic.appearance.AccentText;
 import app.voidhack.extension.applemusic.appearance.AppleToggle;
@@ -13,6 +18,7 @@ import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.text.InputType;
+import android.view.ViewGroup;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
@@ -90,6 +96,9 @@ public final class PatchSettings {
             List<LicenseDocument> licenses = LicenseDocument.forPatches(
                     LyricsFeatures.pronunciation(), AudioQualityFeatures.usbDacOutput(), sing());
             if (canvas()) licenses.add(LicenseDocument.spotifyCanvas());
+            if (app.voidhack.extension.applemusic.effects.ReverbUi.installed()) {
+                licenses.add(LicenseDocument.musicEffect());
+            }
 
             Object action = MusicReflection.action(() -> {
                 Activity current = reference.get();
@@ -98,7 +107,7 @@ public final class PatchSettings {
                 }
             });
             Object row = MusicReflection.create("com.apple.android.music.settings2.model.b$b$b",
-                    TITLE, null, false, null, null, action, 382);
+                    label(activity, "title"), null, false, null, null, action, 382);
             Object category = MusicReflection.create("com.apple.android.music.settings2.model.b$a",
                     null, Collections.singletonList(row), null, 59);
             List<Object> result = new ArrayList<>(items);
@@ -153,7 +162,8 @@ public final class PatchSettings {
         private final LinearLayout body = createScrollBody();
 
         Page(Activity activity, String lyricsTitle, List<LicenseDocument> licenses) {
-            super(activity, TITLE, backLabel(activity));
+            super(activity, label(activity, "title"), backLabel(activity));
+            addSearch();
             group("appearance", this::showAppearance);
             group("navigation", this::showNavigation);
             group("now_playing", this::showNowPlaying);
@@ -219,6 +229,68 @@ public final class PatchSettings {
             aw3090Profile.setTint(primary);
             addActionRow(links, label(activity, "profile"), "@AW3090", aw3090Profile,
                     () -> openLink(AW3090_PROFILE));
+        }
+
+        private EditText search;
+        private TextView empty;
+
+        private void addSearch() {
+            search = SearchField.create(activity, label(activity, "search"),
+                    Color.luminance(background) < 0.5f, primary);
+            LinearLayout.LayoutParams field = new LinearLayout.LayoutParams(-1, dp(53));
+            field.setMargins(0, 0, 0, dp(8));
+            body.addView(search, field);
+            empty = text(label(activity, "no_results"), 15, false, secondary);
+            empty.setVisibility(View.GONE);
+            body.addView(empty);
+            search.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                @Override public void afterTextChanged(Editable s) { filter(); }
+            });
+        }
+
+        /** Body holds the search box, the empty notice, then header and group pairs. */
+        private void filter() {
+            String query = fold(search.getText().toString().trim());
+            boolean any = false;
+            for (int i = 2; i + 1 < body.getChildCount(); i += 2) {
+                TextView header = (TextView) body.getChildAt(i);
+                LinearLayout group = (LinearLayout) body.getChildAt(i + 1);
+                // The header's text is upper-cased; folding lower-cases it again.
+                boolean whole = query.isEmpty() || fold(header.getText().toString()).contains(query);
+                boolean shown = false;
+                for (int j = 0; j < group.getChildCount(); j++) {
+                    View row = group.getChildAt(j);
+                    boolean separator = !(row instanceof ViewGroup) && !(row instanceof TextView);
+                    boolean match = separator ? query.isEmpty() : whole || fold(textOf(row)).contains(query);
+                    row.setVisibility(match ? View.VISIBLE : View.GONE);
+                    shown |= match && !separator;
+                }
+                int visibility = whole || shown ? View.VISIBLE : View.GONE;
+                header.setVisibility(visibility);
+                group.setVisibility(visibility);
+                any |= whole || shown;
+            }
+            empty.setVisibility(any ? View.GONE : View.VISIBLE);
+        }
+
+        private String textOf(View view) {
+            if (view instanceof TextView) return ((TextView) view).getText().toString();
+            StringBuilder result = new StringBuilder();
+            if (view instanceof ViewGroup) {
+                ViewGroup parent = (ViewGroup) view;
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    result.append(textOf(parent.getChildAt(i))).append(' ');
+                }
+            }
+            return result.toString();
+        }
+
+        /** Ignores case and accents, so "am thanh" finds "Âm thanh". */
+        private String fold(String value) {
+            return Normalizer.normalize(value.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}+", "").replace('đ', 'd');
         }
 
         private Drawable icon(String name) {
@@ -288,6 +360,8 @@ public final class PatchSettings {
                 ((View) control.getParent()).setPadding(0, dp(15), 0, dp(15));
                 if (enabled) MenuSettings.addMinimizedLeftTabRow(this, group, refresh);
             }
+            // Rows rebuilt while a search is active must be filtered again.
+            if (search.length() > 0) filter();
         }
 
         private void showNowPlaying(LinearLayout group) {

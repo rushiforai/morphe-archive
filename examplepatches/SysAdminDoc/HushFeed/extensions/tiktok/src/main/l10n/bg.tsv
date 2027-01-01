@@ -670,7 +670,7 @@ Hide the "Search this image" prompt shown over videos. The feed search button an
 The Activity row of likes and comments on your posts leaves the Inbox. Notifications about them still arrive.	Редът „Активност“ с харесванията и коментарите по твоите публикации изчезва от „Входящи“. Известията за тях продължават да идват.
 The Archive row leaves the Inbox. Archived chats are kept.	Редът „Архив“ изчезва от „Входящи“. Архивираните чатове се запазват.
 Hide the LIVE button	Скриване на бутона LIVE
-Hide the LIVE button in the top left corner of the feed.	Скрива бутона LIVE в горния ляв ъгъл на лентата.
+Hide the LIVE button at the top of the feed.	Скрива бутона LIVE в горната част на лентата.
 Hide the side menu button	Скриване на бутона за страничното меню
 Hide the button at the top left of the feed that opens TikTok's side menu, with Your orders, TikTok Minis and more.	Скрива бутона горе вляво в лентата, който отваря страничното меню на TikTok с „Твоите поръчки“, TikTok Minis и още.
 Hide LIVE videos from the feed.	Скрива LIVE видеата от лентата.
@@ -3235,7 +3235,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	Скриване или пренареждане на разделите в профила
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	Избери разделите, които да скриеш от лентата над видеата на профила, например „Повторни публикации“ или „Харесани видеа“, и със стрелките подреди останалите както искаш. Един раздел винаги остава. Рестартирай TikTok, за да се приложи това.
 Hide tips on your profile	Скриване на подсказките в твоя профил
-Hide the Add bio and Add college prompts, the post ideas above your videos and the tip bubbles TikTok points at things on your own profile. You can still add a bio or college from Edit profile.	Скрива подканите „Добави биография“ и „Добави колеж“, идеите за публикации над видеата ти и балончетата с подсказки, които TikTok насочва към неща в твоя профил. Пак можеш да добавиш биография или колеж от „Редактирай профила“.
+Hide the Add bio and Add college prompts, the post ideas above your videos, the pop-up by the bottom bar that asks for a photo, name or bio, and the tip bubbles TikTok points at things on your own profile. You can still add a bio or college from Edit profile.	Скрива подканите „Добави биография“ и „Добави колеж“, идеите за публикации над видеата ти, изскачащия прозорец до долната лента, който иска снимка, име или биография, и балончетата с подсказки, които TikTok насочва към неща в твоя профил. Пак можеш да добавиш биография или колеж от „Редактирай профила“.
 Show the picture before saving	Показване на снимката преди запазване
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	Когато запазването с дълго натискане е включено, задържането на профилна снимка я отваря на цял екран в пълен размер, с бутон „Запази“ под нея.
 The profile picture couldn't be loaded. Try again.	Профилната снимка не можа да се зареди. Опитай пак.
@@ -3330,7 +3330,7 @@ The buttons, caption and tabs fade away instead of vanishing at once, and a touc
 Date instead of age	Дата вместо изминало време
 Recent videos show the date they were posted by the creator's name, like 10-12, in place of an age like 2d ago. Day before month and Write the month as a word change it the same way.	Скорошните видеа показват датата на публикуване до името на създателя, например 10-12, вместо изминалото време, например преди 2 д. „Ден преди месеца“ и „Изписване на месеца с дума“ я променят по същия начин.
 Use this date format everywhere	Използване на този формат на датата навсякъде
-Writes the dates on comments, the date headers in chats and the dates on search results the way the three rows above write the date by the creator's name.	Изписва датите на коментарите, заглавията с дати в чатовете и датите в резултатите от търсенето така, както трите реда по-горе изписват датата до името на създателя.
+Writes the dates on comments, reposts, your Activity, search results and chat headers the way the rows above write the date by the creator's name. Show the time to the second adds the time there too.	Изписва датите на коментарите, репостовете, Активност, резултатите от търсенето и заглавията в чатовете така, както редовете по-горе изписват датата до името на създателя. Показване на часа до секундата добавя часа и там.
 # context: #503 Keep your place in chats, an Inbox switch under Show message times; the down arrow is the button that jumps a chat to its newest message
 Keep your place in chats	Запазване на мястото ти в чатовете
 A chat you've scrolled up in stays where you were when you come back from a video or send a reply. Sending a regular message or tapping the down arrow still takes you to the newest.	Ако превъртиш нагоре в чат, той остава на същото място, когато се върнеш от видео или изпратиш отговор. Изпращането на обикновено съобщение или докосването на стрелката надолу пак те води до най-новото.
@@ -3422,7 +3422,7 @@ A profile's share sheet gets an Account facts button. It shows what TikTok alrea
 # context: Settings toggle title: a profile's Followers or Following count shows in yellow when that list is private
 Yellow counts for private lists	Жълти бройки за скрити списъци
 # context: Settings toggle summary for Yellow counts for private lists; it also applies to your own profile
-On a profile that keeps its followers or following list private, that count shows in yellow, so you can tell it's private before you tap it. Yours too.	В профил, който държи списъка си с последователи или следвани скрит, тази бройка е в жълто, така че знаеш, че е скрит, преди да я докоснеш. Твоят също.
+On a profile that keeps its followers or following list private, that count shows in yellow, so you can tell it's private before you tap it. Yours too. In LIVE, the card that opens when you tap a name does the same, after asking TikTok for that profile.	В профил, който държи списъка си с последователи или следвани скрит, тази бройка е в жълто, така че знаеш, че е скрит, преди да я докоснеш. Твоят също. В LIVE картата, която се отваря при докосване на име, прави същото, след като поиска профила от TikTok.
 # context: Settings toggle title: another app's username in a profile bio (IG, Snap, YT, X, Twitch, Threads, FB) becomes a tappable pill that opens its public page
 Links to other apps in bios	Връзки към други приложения в биографиите
 # context: Settings toggle summary for Links to other apps in bios; IG, Snap, YT, X, Twitch, Threads and FB are the short names people type in bios and stay as written
@@ -3935,7 +3935,7 @@ The ring around a story you haven't watched yet. Rings around stories you've see
 # context: Inbox page: switch that hides the Thoughts circles (accounts' note bubbles) in the stories tray at the top of the Inbox (#449). Thoughts is TikTok's feature name; follow the existing 'Hide Thoughts on profiles' entry
 Hide Thoughts in the Inbox	Скриване на „Мисли“ във Входящи
 # context: Inbox page: note under 'Hide Thoughts in the Inbox' (#449). 'Hide Thoughts on profiles' is another Hushfeed switch's title; use its translation
-The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.	Кръговете „Мисли“ в реда с истории изчезват заедно с балончетата си. Балончето над профилна снимка се скрива от „Скриване на „Мисли“ в профилите“.
+The Thoughts circles in the stories tray go, note bubbles and all. The note bubbles in the chat list go too, once you restart TikTok. Hide Thoughts on profiles covers the bubble above a profile picture.	Кръговете „Мисли“ в реда с истории изчезват заедно с балончетата си. Балончетата в списъка с чатове също изчезват след рестартиране на TikTok. Балончето над профилна снимка се скрива от „Скриване на „Мисли“ в профилите“.
 Count my likes and follows	Брой моите харесвания и следвания
 After each like or follow you send, a short note says how many you've sent in the last 24 hours. Unlikes and unfollows don't count. The count stays on this phone.	След всяко харесване или следване, което изпратиш, кратка бележка казва колко си изпратил през последните 24 часа. Премахнатите харесвания и следвания не се броят. Броят остава на този телефон.
 Daily like limit	Дневен лимит за харесвания
@@ -4329,7 +4329,7 @@ Long-press actions in view	Видими действия при задържан
 Share actions in view	Видими действия при споделяне
 Choose how many actions to show at first. Zero keeps TikTok's layout. Full height takes priority.	Избери колко действия да се виждат в началото. Нула запазва изгледа на TikTok. Пълната височина е с предимство.
 Separate download buttons	Отделни бутони за изтегляне
-Replace Download in Share with two choices for this video. Your usual watermark setting stays the same.	Вместо Изтегляне в менюто за споделяне ще видите два избора за този клип. Настройката за водния знак не се променя.
+Replace Download in Share with two choices, with and without the watermark, for videos and photo posts. Your usual watermark setting stays the same.	Вместо Изтегляне в менюто за споделяне ще видите два избора, със и без воден знак, за клипове и публикации със снимки. Настройката за водния знак не се променя.
 Download with watermark	Изтегли с воден знак
 Download without watermark	Изтегли без воден знак
 Create a streak card	Създай карта на поредицата
@@ -4394,7 +4394,7 @@ Show the country under the @username. If TikTok only gives a posting location, y
 Hide the floating Inbox count	Скрий плаващия брояч над Входящи
 Hide the bubble above Inbox and keep the count on the tab.	Скрий балончето над Входящи и запази брояча в раздела.
 Show full Activity text	Показвай целия текст в Активност
-Read long notifications in Activity without opening them.	Прочети дългите известия в Активност, без да ги отваряш.
+Read long notifications in Activity without opening them. The notification rows in the Inbox list get a second line.	Прочети дългите известия в Активност, без да ги отваряш. Редовете с известия в списъка на Входящи получават втори ред текст.
 Delay video covers	Отложи показването на кориците на видеата
 Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.	Спри примигването на кориците при плъзгане. Те пак ще се показват, ако видеото се зарежда бавно.
 Saved collections	Запазени колекции
@@ -4409,7 +4409,7 @@ Separate names with | to show them first in both lists. Other collections keep t
 Hide Create new collection	Скриване на Създаване на нова колекция
 Remove the create button from the full list and from Collections on your profile.	Премахва бутона за създаване от пълния списък и от Колекции в профила ви.
 Glass feed tabs	Стъклени раздели на канала
-Show glass behind Following, For You and the other tabs at the top of the feed.	Показва стъклен фон зад Следвани, За вас и другите раздели в горната част на канала.
+Show glass behind Following, For You and the other tabs at the top of the feed, and round glass behind LIVE and Search.	Показва стъклен фон зад Следвани, За вас и другите раздели в горната част на канала и кръгло стъкло зад LIVE и Търсене.
 Choose streak friends	Избери приятели за серията
 Saved sticker	Запазен стикер
 Choose a saved sticker for your streaks.	Избери запазен стикер за сериите си.
@@ -4426,7 +4426,7 @@ No one to unfollow in the scanned list.	Няма кого да спреш да �
 Show inactive or restricted accounts (%1$d)	Показвай неактивните или ограничените профили (%1$d)
 Inactive or restricted (%1$s)	Неактивен или ограничен профил (%1$s)
 Allow hardware decoding at startup	Разреши хардуерно декодиране при стартиране
-Lets TikTok use your phone's video decoder from the first video. It can still switch to software when needed.	TikTok може да използва видеодекодера на телефона още от първото видео. При нужда може да премине към софтуерно декодиране.
+Lets TikTok use your phone's video decoder from the first video, even where its server picks software. It can still switch to software when needed.	TikTok може да използва видеодекодера на телефона още от първото видео, дори когато сървърът му избира софтуерно декодиране. При нужда може да премине към него.
 Decode videos at low priority	Декодиране на видео с нисък приоритет
 Opens your phone's video decoder without real-time priority. Try it if videos keep freezing for a moment on a phone with a new Snapdragon chip. If playback gets worse, turn it off.	Отваря видеодекодера на телефона без приоритет в реално време. Опитай, ако видеата често замръзват за момент на телефон с нов чип Snapdragon. Ако възпроизвеждането се влоши, го изключи.
 Disable QUIC	Изключване на QUIC
@@ -4771,14 +4771,14 @@ Couldn't open the default photo. Try again.	Снимката не се отво�
 Keep your LIVE going in a small window	Продължи своя LIVE в малък прозорец
 Before you go LIVE, turn on the small window in TikTok's LIVE settings and let TikTok show over other apps. Your camera LIVE then keeps going in a small window while you use another app. It doesn't work with guests, a co-host or Shop LIVEs.	Преди да започнеш LIVE, включи малкия прозорец в LIVE настройките на TikTok и позволи на TikTok да се показва върху други приложения. Тогава LIVE с камерата продължава в малък прозорец, докато използваш друго приложение. Не работи с гости, съводещ или Shop LIVE.
 Mark with a bin instead	Отбелязване с кошче вместо това
-A kept message ends with a small bin instead of the word (unsent), so it takes less room.	Запазеното съобщение завършва с малко кошче вместо думата (оттеглено), така заема по-малко място.
+A small red bin sits under a kept message instead, photos and stickers included, and its text stays as it was sent.	Вместо това под запазеното съобщение стои малко червено кошче, и при снимки и стикери, а текстът му остава такъв, какъвто е изпратен.
 My profile photo on this phone	Моята профилна снимка на този телефон
 Pick a picture to show as your profile photo, only on this phone. It's never uploaded, so everyone else still sees your real one.	Изберете снимка, която да се показва като ваша профилна снимка само на този телефон. Никога не се качва, така че всички останали виждат истинската ви.
 Remove my photo on this phone	Премахване на моята снимка на този телефон
 Your real profile photo shows again on this phone.	Истинската ви профилна снимка се показва отново на този телефон.
 Your real photo is back	Истинската ви снимка е обратно
 Keep a notification log	Запазване на дневник на известията
-Keeps the time, title and text of each notification TikTok shows, on this phone only. A like or follow request that's taken back stays in the log after TikTok removes its notification. Uploads, LIVEs and other ongoing ones are left out.	Запазва часа, заглавието и текста на всяко известие, което TikTok показва, само на този телефон. Харесване или заявка за следване, които са оттеглени, остават в дневника, след като TikTok премахне известието. Качванията, LIVE излъчванията и другите текущи известия не се запазват.
+Keeps what TikTok tells you about on this phone only, with its time: notifications, the alerts that slide in while TikTok is open, and what your Activity list shows. A like or follow request that's taken back stays in the log, unless it was taken back before this phone heard of it.	Запазва само на този телефон това, за което TikTok ви уведомява, с часа му: известия, съобщенията, които се плъзгат, докато TikTok е отворен, и показаното в списъка Активност. Харесване или заявка за следване, които са оттеглени, остават в дневника, освен ако не са оттеглени, преди телефонът да научи за тях.
 Show the notification log	Показване на дневника на известията
 Lists the notifications kept, newest first.	Показва запазените известия, най-новите първи.
 The notification log is empty	Дневникът на известията е празен
@@ -5032,3 +5032,140 @@ Restart to use @%1$s's settings	Рестартирай, за да използв
 Restart to use this account's settings	Рестартирай, за да използваш настройките на този акаунт
 # context: The same button when the restart loads the shared settings
 Restart to use the shared settings	Рестартирай, за да използваш общите настройки
+# context: Note under Sort loaded videos on profile grids in TikTok Lite, whose grid has no automatic loading or grid button
+Sorts the videos a profile grid has loaded, with pinned videos first. Videos that load as you scroll are sorted in with the rest.	Подрежда видеата, които мрежата на профила е заредила, като закачените видеа са първи. Видеата, които се зареждат при превъртане, се подреждат заедно с останалите.
+audio delay, audio drift, out of sync, lip sync	закъснение на звука, разминаване на звука, несинхронизиран, синхрон на устните
+Start every launch muted	Всяко стартиране без звук
+Each time TikTok starts, the feed starts muted, even if you turned the sound on last time.	При всяко стартиране на TikTok лентата започва без звук, дори ако последния път сте пуснали звука.
+Taken back at %1$s	Оттеглено на %1$s
+Heart for the likes count	Сърце за броя харесвания
+On a profile, a heart goes with the likes count instead of the word Likes.	В профил до броя харесвания стои сърце вместо думата Харесвания.
+Keep a video zoomed	Видеото остава увеличено
+Pinch a video bigger and it stays that way when you let go, until you pinch it back or move to another one. Restart TikTok to apply this.	Увеличи видео с два пръста и то остава така, когато ги вдигнеш, докато не го намалиш обратно или не минеш на друго. Рестартирай TikTok, за да се приложи това.
+Hide age-restricted LIVEs	Скриване на LIVE с възрастово ограничение
+Skip LIVEs TikTok marks as only for adults. One without the mark stays in the feed.	Прескача LIVE, които TikTok отбелязва като само за възрастни. Тези без отметка остават в емисията.
+Hide the PineDrama button	Скриване на бутона PineDrama
+In a mini drama's episode list, TikTok's own Add to Favorites comes back in place of the button that opens the PineDrama app.	В списъка с епизоди на мини драма собственият бутон на TikTok за добавяне в „Любими“ се връща на мястото на бутона, който отваря приложението PineDrama.
+Hold Like to repost	Задържане на „Харесване“ за препубликуване
+Press and hold Like and TikTok reposts the video without asking, as it does for some accounts. Let go early to stop it. Accounts with a Repost button in the right column keep using that.	Задръжте „Харесване“ и TikTok препубликува видеото, без да пита, както прави при някои акаунти. Пуснете по-рано, за да го спрете. Акаунтите с бутон за препубликуване в дясната колона продължават да ползват него.
+Move them on opened videos too	Преместване и при отворени видеа
+A video you open from a profile, your favorites or a message has its buttons in the same place as on the feed.	Бутоните на видео, което отваряш от профил, от любимите си или от съобщение, са на същото място като във фийда.
+Hide the publish date	Скриване на датата на публикуване
+No date by the creator's name anywhere, also on videos opened from a profile or search. Wins over Always show publish date.	Никъде няма дата до името на автора, включително при видеа, отворени от профил или търсене. Има предимство пред „Винаги показване на датата на публикуване“.
+Photo or Live Photo, effects and templates like CapCut, and See translation, even when they're hidden on the feed.	Снимка или Live Photo, ефекти и шаблони като CapCut и „Виж превода“, дори когато са скрити в емисията.
+Live Photo	Live Photo
+See translation	Виж превода
+Caption labels above comments	Етикети на надписа над коментарите
+Compact Share sheet	Компактно меню за споделяне
+Hides the bar above the rows, with the title, the search and the close button. Use Back or swipe down to close Share.	Скрива лентата над редовете със заглавието, търсенето и бутона за затваряне. Използвай „Назад“ или плъзни надолу, за да затвориш споделянето.
+Show the suggested search on paused videos	Показване на предложеното търсене върху спрени видеа
+Put the words TikTok suggests searching for under the play icon while a video is paused. Tap them to search. They show even with the search bar below videos hidden.	Поставя думите, които TikTok предлага да търсиш, под иконата за пускане, докато видеото е спряно. Докосни ги, за да търсиш. Показват се дори когато лентата за търсене под видеата е скрита.
+Clear display for stories	Изчистен изглед за историите
+Watch stories without the progress bars, name, Close button and bottom row, one after another. Tapping still moves on, and Back leaves the story.	Гледай историите една след друга без лентите за напредък, името, бутона за затваряне и долния ред. Докосването пак минава напред, а „Назад“ излиза от историята.
+Hide the reply box on stories	Скриване на полето за отговор в историите
+Hide the message box under a story. The like and share buttons beside it stay.	Скрива полето за съобщение под историята. Бутоните за харесване и споделяне до него остават.
+Message every chat with a streak	Съобщение до всеки чат с поредица
+Adds every friend you have a streak with, so you don't have to pick them. It checks who that is once a day, right before the first message goes out.	Добавя всеки приятел, с когото имаш поредица, така че не е нужно да ги избираш. Проверява кои са веднъж на ден, точно преди първото съобщение.
+Chats with a streak at the last look: %1$d.	Чатове с поредица при последната проверка: %1$d.
+No chat has a streak right now. It looks again at %1$s.	В момента няма чат с поредица. Ще провери отново в %1$s.
+Hide the time lines between messages	Скриване на редовете с час между съобщенията
+Takes out the dates and times TikTok writes in the middle of a chat. Open the chat again to see it. Show message times still puts a time under each message.	Премахва датите и часовете, които TikTok пише по средата на чата. Отвори чата отново, за да видиш промяната. „Показване на часа на съобщенията“ пак слага час под всяко съобщение.
+Hide the forward button beside messages	Скриване на бутона за препращане до съобщенията
+Hides the small arrow next to photos, videos and other messages. Hold a message to forward it.	Премахва малката стрелка до снимки, видеа и други съобщения. Задръж съобщение, за да го препратиш.
+Visit profile	Към профила
+Visit profile in the story ring menu	Към профила в менюто на кръга с история
+Hold a story circle at the top of the Inbox and the menu with Mute starts with Visit profile, which opens that account's profile.	Задръж кръг с история най-горе във Входящи и менюто за заглушаване ще започва с „Към профила“, което отваря профила на този акаунт.
+Glass title bar and message box	Стъклена заглавна лента и поле за съобщения
+Your messages and the wallpaper show through the bar at the top of a chat and the box you type in, blurred on Android 12 and up. Glass opacity on the Feed screen page sets how much. Open the chat again to see it.	Съобщенията и тапетът се виждат през лентата най-горе в чата и през полето, в което пишеш, замъглени от Android 12 нататък. „Плътност на стъклото“ на страницата „Екран на лентата“ определя колко. Отвори чата отново, за да видиш промяната.
+Favorites or Save	Любими или Запазване
+Favorites in place of Save	Любими вместо Запазване
+TikTok Lite gives some accounts a Save button in the right column, for watching offline, where others have Favorites. With this on you get Favorites there, and Save moves to the share menu. Restart TikTok to see the change.	TikTok Lite дава на някои акаунти бутон Запазване в дясната колона, за гледане офлайн, а други имат там Любими. С тази настройка там са Любими, а Запазване отива в менюто за споделяне. Рестартирай TikTok, за да видиш промяната.
+Hide the Add comment bar under videos you open from a profile, its reposts or a chat. The video keeps its size, so the strip under it stays empty. The comment button on the right still opens comments.	Скрива лентата „Добави коментар“ под видеата, които отваряш от профил, от репостовете му или от чат. Видеото запазва размера си, затова ивицата под него остава празна. Бутонът за коментари вдясно пак отваря коментарите.
+Search in place of Explore	Търсене вместо Разглеждане
+The Explore tab in the bottom bar turns into Search, and a tap opens the same page as the magnifier at the top.	Разделът Разглеждане в долната лента става Търсене, а докосване отваря същата страница като лупата горе.
+No dimming behind glass	Без затъмняване зад стъклото
+Keep the screen behind a glass sheet, menu or dialog as bright as it was. The blur stays. Needs Glass sheets and menus.	Екранът зад стъклен панел, меню или прозорец остава също толкова ярък. Размиването остава. Изисква Стъклени панели и менюта.
+Smoother glass blur	По-гладко стъклено размиване
+Draw the blur in glass bars, buttons and sheets finer, with the colors behind the glass a little stronger. Needs Android 12 or newer and uses a bit more power.	Рисува размиването в стъклените ленти, бутони и панели по-фино, с малко по-силни цветове зад стъклото. Изисква Android 12 или по-нов и харчи малко повече енергия.
+Glass progress bar	Стъклена лента за напредък
+Run the progress bar through a round strip of glass. Android 12 and up blurs the video behind it.	Лентата за напредък минава през заоблена стъклена ивица. На Android 12 и по-нов видеото зад нея се размива.
+Community in the top tabs	„Общност“ в горните раздели
+Shop in the top tabs	Shop в горните раздели
+STEM in the top tabs	STEM в горните раздели
+Drama and Series in the top tabs	„Драми и сериали“ в горните раздели
+Nearby in the top tabs	„Наблизо“ в горните раздели
+Adds this tab above the feed. If it's in your bottom bar, it stays there.	Добавя този раздел над емисията. Ако е в долната ви лента, остава там.
+Adds this tab above the feed. What it shows depends on your region.	Добавя този раздел над емисията. Какво показва зависи от региона ви.
+Preview gifts	Преглед на подаръците
+Sending a gift in a LIVE plays it on your phone only. Nothing is sent and no coins are spent. Turn it off to send gifts for real.	Когато изпратиш подарък в LIVE, той се показва само на твоя телефон. Нищо не се изпраща и не се харчат монети. Изключи го, за да изпращаш подаръци наистина.
+Preview only. Nothing was sent.	Само преглед. Нищо не е изпратено.
+This gift can't be previewed. Nothing was sent.	Този подарък не може да се покаже. Нищо не е изпратено.
+Hide your coin balance	Скриване на баланса с монети
+Shows dots instead of your coin count when you open the gifts in a LIVE.	Показва точки вместо броя на монетите ти, когато отвориш подаръците в LIVE.
+Coin balance hidden	Балансът с монети е скрит
+These dots are Vehicle motion cues	Това са „Знаци за движението на превозното средство“
+Repeat a section	Повтаряй откъс
+Repeat a section from the hold menu	Повтаряй откъс от менюто при задържане
+Press and hold a video to pick a start and an end. The video loops between them until you scroll away.	Задръж видео, за да избереш начало и край. Видеото се повтаря между тях, докато не превъртиш нататък.
+Section start	Начало на откъса
+Section end	Край на откъса
+Start earlier	По-ранно начало
+Start later	По-късно начало
+End earlier	По-ранен край
+End later	По-късен край
+Repeat	Повтаряй
+Stop repeating	Спри повтарянето
+Repeating %1$s to %2$s	Повтаря се от %1$s до %2$s
+That video isn't playing anymore	Това видео вече не се възпроизвежда
+Only lock the Inbox	Заключвай само Входящи
+The feed opens without asking. The Inbox, chats, notification pages and Hushfeed settings ask for the unlock, and again once you've been away from them for the time above. Calls still ring and can be answered.	Емисията се отваря без въпрос. Входящи, чатовете, страниците с известия и Настройки на Hushfeed искат отключване, и отново, щом си бил извън тях за времето по-горе. Обажданията пак звънят и можеш да отговориш.
+Your Inbox is locked	Входящи е заключена
+Hushfeed settings are locked	Настройки на Hushfeed са заключени
+Not now	Не сега
+That file made App lock cover only the Inbox	Този файл направи Заключване на приложението да пази само Входящи
+Open every reply at once	Отваряне на всички отговори наведнъж
+Press and hold a comment with replies, then tap Show all replies. The rest of the thread opens page by page, up to 2,000 loaded comments.	Задръж коментар с отговори и докосни Показване на всички отговори. Останалите отговори се отварят страница по страница, до 2000 заредени коментара.
+Show all replies	Показване на всички отговори
+Stop opening replies	Спиране на отварянето на отговори
+All replies are open	Всички отговори са отворени
+TikTok didn't send the rest of the replies	TikTok не изпрати останалите отговори
+Stopped at %1$s loaded comments	Спряно при %1$s заредени коментара
+Turn them off in Hushfeed settings > App	Изключи ги в настройките на Hushfeed > Приложение
+Recently hidden posts	Наскоро скрити публикации
+Posts your feed filters hide show up here	Публикациите, които филтрите ти скриват, се показват тук
+List cleared	Списъкът е изчистен
+See which rule hid a post, and open it once without changing the rule. The list empties when TikTok closes and leaves out ads and LIVEs.	Виж кое правило е скрило публикацията и я отвори веднъж, без да променяш правилото. Списъкът се изпразва, когато TikTok се затвори, и не включва реклами и LIVE.
+Loaded posts these words would hide: %1$s of %2$s	Заредени публикации, които тези думи биха скрили: %1$s от %2$s
+Loaded For You posts these words would keep: %1$s of %2$s	Заредени публикации в „За вас“, които тези думи биха оставили: %1$s от %2$s
+Adding TikTok's watermark	Водният знак на TikTok се добавя
+Adding TikTok's watermark: %1$s	Водният знак на TikTok се добавя: %1$s
+No watermark added. Saved TikTok's copy to %1$s	Без воден знак. Копието на TikTok е в %1$s
+TikTok has no watermarked copy of these photos	TikTok няма копие на тези снимки с воден знак
+My name on this phone	Моето име на този телефон
+Show another display name or username on your own profile, only on this phone. Nothing is sent to TikTok, so everyone else still sees your real ones.	Показвайте друго име или потребителско име в собствения си профил само на този телефон. До TikTok не се изпраща нищо, така че всички останали виждат истинските ви.
+Smaller bar while you scroll	По-малка лента при превъртане
+The whole bar gets smaller while you swipe through videos or scroll a page, then springs back to full size when it stops.	Цялата лента се смалява, докато прелиствате видеа или превъртате страница, и се връща с отскок до пълния си размер, когато спрете.
+Like button color	Цвят на бутона за харесване
+Comments button color	Цвят на бутона за коментари
+Favorites button color	Цвят на бутона за любими
+Share button color	Цвят на бутона за споделяне
+Like count color	Цвят на броя харесвания
+Comment count color	Цвят на броя коментари
+Favorites count color	Цвят на броя любими
+Share count color	Цвят на броя споделяния
+Glass behind the video buttons	Стъкло зад бутоните на видеото
+LIVE button color	Цвят на бутона LIVE
+Feed tab name color	Цвят на имената на разделите над лентата
+Bottom bar color	Цвят на долната лента
+Progress bar color	Цвят на лентата за напредък
+Commenter name color	Цвят на имената на коментиращите
+Comment text color	Цвят на текста на коментарите
+Colors this button beside a video. A video you've liked or saved keeps its usual color.	Оцветява този бутон до видеото. Видео, което сте харесали или запазили, остава с обичайния си цвят.
+Colors the number under this button.	Оцветява числото под този бутон.
+Puts a strip of glass behind the buttons beside a video, so they stand out on a bright one. Glass opacity sets how dark it is. Android 12 and up blurs the video behind it.	Поставя ивица стъкло зад бутоните до видеото, за да се виждат добре и върху светло видео. Плътност на стъклото определя колко е тъмна. На Android 12 и по-нов видеото зад нея се размива.
+Colors the LIVE icon above the feed.	Оцветява иконата LIVE над лентата.
+Colors Following, For You and the other names above the feed. The open tab stays brighter.	Оцветява Following, For You и другите имена над лентата. Отвореният раздел остава по-ярък.
+Colors the icons and names in the bottom bar. The create button keeps its look.	Оцветява иконите и имената в долната лента. Бутонът за създаване остава същият.
+Colors the played part of the progress bar and its handle, from the next video on.	Оцветява изгледаната част от лентата за напредък и плъзгача ѝ, от следващото видео нататък.
+One color for every commenter's name. Goes before Color commenter names.	Един цвят за имената на всички коментиращи. Има предимство пред Оцветяване на имената на коментиращите.
+Colors the words of comments and replies. Links and @names keep their own color.	Оцветява думите в коментарите и отговорите. Връзките и @имената запазват своя цвят.

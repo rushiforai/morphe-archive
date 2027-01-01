@@ -25,8 +25,6 @@ import android.os.Handler;
 import android.os.Looper;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -38,6 +36,9 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketUsernameLookup;
 import me.toidicakhia.extension.locket.privacy.LocketPrivateUpload;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Sends one blank "Only me" photo on a day without a Locket, so the streak does not end.
@@ -160,7 +161,7 @@ public final class LocketStreakKeeper {
         } finally {
             bitmap.recycle();
         }
-        Object store = Class.forName("po4").getConstructor(File.class).newInstance(drafts);
+        Object store = Reflect.constructor(Reflect.loadClass("po4"), File.class).newInstance(drafts);
         Object draft = LocketDraftReflect.finalizeDraft(store, draftId, UUID.randomUUID(), image, null);
         if (draft == null) {
             throw new IllegalStateException("Draft finalization returned null");
@@ -170,17 +171,16 @@ public final class LocketStreakKeeper {
 
     /** What the repository's own send (Lrm;->c) starts, with "Only me" as the only recipient. */
     private static void send(Object repo, Object draft) throws Exception {
-        Object selection = Class.forName("r4e")
-                .getConstructor(List.class, boolean.class, Class.forName("j67"), Integer.class)
+        Object selection = Reflect.constructor(Reflect.loadClass("r4e"), List.class, boolean.class, Reflect.loadClass("j67"), Integer.class)
                 .newInstance(Collections.singletonList(LocketPrivateUpload.ONLY_ME), false, null, 0);
-        Constructor<?> constructor = Class.forName("dm").getConstructor(repo.getClass(), draft.getClass(),
-                Class.forName("qd2"), selection.getClass(), Class.forName("em3"));
+        ReflectConstructor constructor = Reflect.constructor(Reflect.loadClass("dm"), repo.getClass(), draft.getClass(),
+                Reflect.loadClass("qd2"), selection.getClass(), Reflect.loadClass("em3"));
         Object work = constructor.newInstance(repo, draft, null, selection, null);
         Object scope = LocketDraftReflect.readField(LocketDraftReflect.readField(repo, "b"), "b");
-        Object io = Class.forName("l34").getField("c").get(null);
-        Method start = Class.forName("kod").getMethod("h", Class.forName("ep3"),
-                Class.forName("kotlin.coroutines.CoroutineContext"), Class.forName("hp3"),
-                Class.forName("kotlin.jvm.functions.Function2"), int.class);
+        Object io = Reflect.field(Reflect.loadClass("l34"), "c").get(null);
+        ReflectMethod start = Reflect.method(Reflect.loadClass("kod"), "h", Reflect.loadClass("ep3"),
+                Reflect.loadClass("kotlin.coroutines.CoroutineContext"), Reflect.loadClass("hp3"),
+                Reflect.loadClass("kotlin.jvm.functions.Function2"), int.class);
         start.invoke(null, scope, io, null, work, 2);
     }
 

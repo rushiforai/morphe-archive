@@ -1,0 +1,20 @@
+{
+  "id": "builtin.datetime",
+  "name": "Date and Time",
+  "version": "1.0",
+  "author": "Expressive Keyboard",
+  "description": "Insert date and time, shortcuts :date, :time, :now",
+  "icon": "📅",
+  "actions": [
+    { "title": "Today", "icon": "📅", "type": "insert", "text": "{date}" },
+    { "title": "Now", "icon": "🕒", "type": "insert", "text": "{time}" },
+    { "title": "Date and time", "icon": "🗓️", "type": "insert", "text": "{datetime}" },
+    { "title": "ISO date", "icon": "#", "type": "insert", "text": "{date:yyyy-MM-dd}" },
+    { "title": "Day of week", "icon": "📆", "type": "insert", "text": "{date:EEEE}" }
+  ],
+  "shortcuts": {
+    ":date": "{date}",
+    ":time": "{time}",
+    ":now": "{datetime}"
+  }
+}

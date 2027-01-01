@@ -1,0 +1,13 @@
+--- a/SelectionD4$Header.smali
++++ b/SelectionD4$Header.smali
+@@ -208,6 +208,10 @@
+ 
+     invoke-virtual {p1, p2}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
+ 
++    const/16 p2, 0x1b
++
++    invoke-static {p1, p2}, Le/e/a/ControlChrome270;->bindImage(Landroid/widget/ImageView;I)Z
++
+     iget-object p1, p0, Le/e/a/SelectionD4$Header;->close:Landroid/widget/ImageButton;
+ 
+     const/16 p2, 0xc

@@ -26,10 +26,7 @@ import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 
-/**
- * Mentions / Notifications tab (PAGE_MENTIONS): refresh-only top action bar,
- * renders both UrtNotification (g0) notification cards and mixed TweetModel (j1) cards.
- */
+/** Notifications tab with refresh and notification cards. */
 final class MentionsPage implements HarpyPage, TweetCardView.Listener {
 
     private static final class Entry {
@@ -153,6 +150,7 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
         listView.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {
+                InlineMediaPlayer.onScrollStateChanged(scrollState);
             }
 
             @Override
@@ -395,7 +393,7 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
@@ -407,42 +405,18 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
                                     showingLoading = false;
                                     if (loadingBox != null) loadingBox.setVisibility(View.GONE);
                                 }
-                                boolean isError = true || true;
-                                boolean emptyOrError = isError
-                                        || (isInitial && java.util.Collections.<TweetModel>emptyList().isEmpty());
-                                if (emptyOrError) {
-                                    if (pullRefresh != null) pullRefresh.setRefreshing(false);
-                                    if (isInitial && (adapter == null || adapter.getCount() == 0)) {
-                                        if (isError) {
-                                            loadError = true;
-                                            if (emptyBox != null) emptyBox.setVisibility(View.GONE);
-                                            if (errorView != null) {
-                                                errorView.setVisibility(View.VISIBLE);
-                                            }
-                                        } else {
-                                            loadError = false;
-                                            if (errorView != null) {
-                                                errorView.setVisibility(View.GONE);
-                                            }
-                                            if (emptyBox != null) {
-                                                emptyBox.setVisibility(View.VISIBLE);
-                                            }
-                                        }
-                                    }
-                                    return;
-                                }
-                                loadError = false;
-                                if (errorView != null) errorView.setVisibility(View.GONE);
-                                nextCursor = "";
-                                if (isInitial) {
-                                    directItems.clear();
-                                    directItems.addAll(java.util.Collections.<TweetModel>emptyList());
-                                } else {
-                                    appendUnique(directItems, java.util.Collections.<TweetModel>emptyList());
-                                }
                                 if (pullRefresh != null) pullRefresh.setRefreshing(false);
-                                host.onNotificationsUpdated(new ArrayList<Object>(directItems));
-                                submitItems(directItems);
+                                String detail = ErrorRetryView.formatError("MentionsPage", err);
+                                if (isInitial && (adapter == null || adapter.getCount() == 0)) {
+                                    loadError = true;
+                                    if (emptyBox != null) emptyBox.setVisibility(View.GONE);
+                                    if (errorView != null) {
+                                        errorView.setDetail(detail);
+                                        errorView.setVisibility(View.VISIBLE);
+                                    }
+                                } else {
+                                    HarpyToast.show(activity, theme, detail, true);
+                                }
                             }
                         });
                     
@@ -638,6 +612,9 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
                     host.openNotificationUrl(notif.url);
                 } else if (targetTweet != null) {
                     host.openTweetDetail(targetTweet);
+                } else if (host != null && notif.notificationId != null
+                        && !notif.notificationId.isEmpty()) {
+                    host.openNotificationDetail(notif);
                 }
             }
         });
@@ -920,6 +897,7 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;
@@ -944,6 +922,7 @@ final class MentionsPage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;

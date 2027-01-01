@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Ported to RVX by lavinhoque33, 2026-12-19.
  * Written by lavin33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.music.layout.font
@@ -37,7 +38,6 @@ private const val FONT_FILE_TAG = "app.morphe.extension.shared.settings.preferen
 val customFontPatch = bytecodePatch(
     CUSTOM_FONT.title,
     CUSTOM_FONT.summary,
-    default = false,
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
 

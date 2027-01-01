@@ -11,9 +11,10 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0x84BD00,
         targets = listOf(
-            // Only 40.0 is supported: it is the last pre-PairIP release (PairIP first
-            // appears in 41.0). Newer versions are not supported — their native PairIP
-            // check in libpairipcore.so prevents re-signed builds from starting at all.
+            AppTarget(
+                version = "43.0.1",
+            ),
+            // Last pre-PairIP release line (PairIP first appears in 41.0).
             AppTarget(
                 version = "40.0",
             ),

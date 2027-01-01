@@ -1,0 +1,145 @@
+name: Gboard Clink builds and releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing version tag to publish. Leave blank to build only.
+        required: false
+        type: string
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+
+concurrency:
+  group: gboard-clink-release
+  cancel-in-progress: false
+
+jobs:
+  patches:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Check the Android SDK platform
+        run: test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+      - name: Build and test the Morphe bundle
+        run: ./gradlew :patches:buildAndroid :patches:generatePatchesList test --no-daemon
+      - name: Stage the Morphe bundle
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*([^[:space:]]+).*$/\1/p' gradle.properties)
+          test -n "$version"
+          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "v$version" ]]; then
+            echo 'The tag must match the patch version in gradle.properties.' >&2
+            exit 1
+          fi
+          mkdir -p dist
+          cp "patches/build/libs/patches-$version.mpp" dist/
+          cp patches-list.json dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: morphe-patches
+          path: dist/
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: clink-desktop
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          install: mingw-w64-x86_64-gcc
+      - name: Install the Windows Rust toolchain
+        run: rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+      - name: Build and test Windows x64
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          toolchain=+stable-x86_64-pc-windows-gnu
+          cargo "$toolchain" test --locked --all-targets
+          cargo "$toolchain" build --locked --release --bin gboard-clink
+      - name: Stage Windows executable
+        shell: pwsh
+        run: |
+          $metadata = cargo metadata --locked --filter-platform x86_64-pc-windows-gnu --format-version 1 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the Windows version' }
+          $version = ($metadata.packages | Where-Object name -eq 'clink-desktop').version
+          if ($env:RELEASE_TAG -and $env:RELEASE_TAG -ne "v$version") {
+              throw 'The tag must match the version in clink-desktop/Cargo.toml.'
+          }
+          Copy-Item -LiteralPath 'target/release/gboard-clink.exe' -Destination 'Gboard-Clink-Windows-x64.exe'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          path: clink-desktop/Gboard-Clink-Windows-x64.exe
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.release_tag)
+    needs: [patches, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+      - name: Publish both builds and update the Morphe source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$RELEASE_TAG"
+          patch="patches-${tag#v}.mpp"
+          windows=Gboard-Clink-Windows-x64.exe
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              "dist/morphe-patches/$patch" "dist/windows-x64/$windows" \
+              --verify-tag --title "Gboard Clink $tag" --generate-notes
+          fi
+          release=$(gh release view "$tag" --json publishedAt,body,assets)
+          for asset in "$patch" "$windows"; do
+            jq -e --arg asset "$asset" 'any(.assets[]; .name == $asset and .state == "uploaded")' <<< "$release" >/dev/null
+          done
+          if [[ -f patches-bundle.json ]]; then
+            current=$(jq -r '.version' patches-bundle.json)
+            if [[ $(printf '%s\n' "$current" "${tag#v}" | sort -V | tail -n 1) != "${tag#v}" ]]; then
+              echo "Keeping the newer Morphe source version $current."
+              exit 0
+            fi
+          fi
+          jq --arg version "${tag#v}" --arg patch "$patch" '
+            {created_at: .publishedAt, description: .body,
+             download_url: (.assets[] | select(.name == $patch) | .url),
+             signature_download_url: "", version: $version}
+          ' <<< "$release" > patches-bundle.json
+          cp dist/morphe-patches/patches-list.json patches-list.json
+          git add patches-bundle.json patches-list.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "chore: update Morphe source for $tag"
+            git push origin HEAD:main
+          fi

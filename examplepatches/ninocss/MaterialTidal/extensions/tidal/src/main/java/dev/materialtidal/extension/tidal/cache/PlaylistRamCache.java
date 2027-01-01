@@ -102,10 +102,13 @@ public final class PlaylistRamCache {
             boolean forceRefresh = DynamicCacheRegistry.isPullToRefreshActive("PLAYLIST");
             if (!forceRefresh) {
                 Entry hit = getIfFresh(key, now);
-                if (hit != null && hit.jsonList != null) {
+                if (hit != null && hit.jsonList != null && hasElements(hit.jsonList)) {
                     restorePagerCursorState(owner, hit);
                     DynamicCacheRegistry.recordRamObjectHit();
                     return rx1JustMethod.invoke(null, hit.jsonList);
+                }
+                if (hit != null && !hasElements(hit.jsonList)) {
+                    removeKey(key);
                 }
             } else {
                 removeKey(key);
@@ -121,7 +124,7 @@ public final class PlaylistRamCache {
     }
 
     public static void onItemEmitted(String key, long ttlMs, Object owner, Object jsonList) {
-        if (key == null || jsonList == null || ttlMs <= 0L) {
+        if (key == null || jsonList == null || ttlMs <= 0L || !hasElements(jsonList)) {
             return;
         }
         try {
@@ -212,6 +215,36 @@ public final class PlaylistRamCache {
         synchronized (LOCK) {
             CACHE.remove(key);
         }
+    }
+
+    private static boolean hasElements(Object jsonList) {
+        if (jsonList == null) {
+            return false;
+        }
+        if (jsonList instanceof java.util.Collection) {
+            return !((java.util.Collection<?>) jsonList).isEmpty();
+        }
+        if (jsonList.getClass().isArray()) {
+            return java.lang.reflect.Array.getLength(jsonList) > 0;
+        }
+        try {
+            java.lang.reflect.Method sizeMethod = jsonList.getClass().getMethod("size");
+            Object size = sizeMethod.invoke(jsonList);
+            if (size instanceof Integer) {
+                return ((Integer) size) > 0;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            java.lang.reflect.Field sizeField = jsonList.getClass().getDeclaredField("size");
+            sizeField.setAccessible(true);
+            Object size = sizeField.get(jsonList);
+            if (size instanceof Integer) {
+                return ((Integer) size) > 0;
+            }
+        } catch (Throwable ignored) {
+        }
+        return true;
     }
 
     private static void evictToLimitLocked(int limit) {

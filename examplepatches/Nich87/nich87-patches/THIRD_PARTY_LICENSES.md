@@ -61,6 +61,6 @@ served as a model compatibility reference.
 
 ## Other credits
 
-- The [Liquid Glass shaders](extensions/extension/src/main/java/app/voidhack/extension/applemusic/glass/GlassShaders.java) port QuartzCore shader effects to Android. The reference files do not specify a license.
+- The [Liquid Glass shaders](extensions/applemusic/glass/src/main/java/app/voidhack/extension/applemusic/glass/GlassShaders.java) port QuartzCore shader effects to Android. The reference files do not specify a license.
 - The settings page uses the [GitHub mark](https://github.com/logos) for links to GitHub.
 - External lyrics come from [LRCLIB](https://lrclib.net). Recommendations use [MusicBrainz data](https://musicbrainz.org/doc/About/Data_License) and optional release credits from Discogs. See the [Discogs attribution and API terms](DEVELOPMENT.md#music-recommendations).

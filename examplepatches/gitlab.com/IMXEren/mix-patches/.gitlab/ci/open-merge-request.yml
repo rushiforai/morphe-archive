@@ -3,6 +3,8 @@ open_merge_request:
   image: alpine:3.25
   needs: []
   rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_OPEN_MERGE_REQUESTS'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "web"'
   before_script:

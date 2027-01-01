@@ -1,0 +1,20 @@
+--- a/e/e/a/ModernShorts.smali
++++ b/e/e/a/ModernShorts.smali
+@@ -2235,7 +2235,7 @@
+ 
+     move-result v1
+ 
+-    const/16 v0, 0x3c
++    const/16 v0, 0x64
+ 
+     if-lt v1, v0, :cond_14
+ 
+@@ -5586,7 +5586,7 @@
+     invoke-static {p4}, Le/e/a/ModernShorts;->remember(Le/e/a/ModernShorts$Feed;)V
+ 
+     .line 399
+-    const/4 p4, 0x3
++    const/4 p4, 0x5
+ 
+     iput p4, p2, Le/e/a/ModernShorts$Home;->initialPages:I
+ 

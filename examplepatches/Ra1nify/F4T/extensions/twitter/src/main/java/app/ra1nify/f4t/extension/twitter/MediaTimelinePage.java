@@ -17,15 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Media timeline: every media item from the captured timeline items, URL-deduplicated.
- *
- * Framework approximation of Harpy's adaptive waterfall: a ScrollView holding two
- * (mobile) or three (tablet) balanced columns; single-column list mode is supported
- * through the header toggle. Column count and tile sizes reflow on window changes.
- * The top inset and action row live inside the scroll content so they yield to the
- * feed when the floating app bar hides.
- */
+/** Media timeline grid of URL-deduplicated media items. */
 final class MediaTimelinePage implements HarpyPage {
 
     private final Activity activity;
@@ -145,7 +137,7 @@ final class MediaTimelinePage implements HarpyPage {
             }
         }
         if (byUrl.isEmpty() && !urls.isEmpty()) {
-            // Preserve existing media tiles across empty intermediate refresh callbacks.
+            // Retains tiles on empty refresh.
             return;
         }
         urls = new ArrayList<>(byUrl.keySet());

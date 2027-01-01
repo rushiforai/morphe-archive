@@ -3,14 +3,16 @@ package me.toidicakhia.patches.shared.gms
 
 internal object GmsConstants {
     /**
-     * MicroG-RE 7.x vendor group ID. Kept as the default so patches stay
-     * compatible with existing MicroG-RE installs; Morphe MicroG 8.x uses
-     * [MORPHE_GMS_CORE_VENDOR_GROUP_ID] and is selectable in the options.
+     * MicroG-RE 7.x vendor group ID. Selectable in the options for users who
+     * still have MicroG-RE installed.
      */
     const val GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
     const val GMS_CORE_PACKAGE_NAME = "$GMS_CORE_VENDOR_GROUP_ID.android.gms"
 
-    /** Morphe MicroG 8.x vendor group ID (package `app.morphe.android.gms`). */
+    /**
+     * Morphe MicroG 8.x vendor group ID (package `app.morphe.android.gms`).
+     * This is the default provider for every MicroG-support patch.
+     */
     const val MORPHE_GMS_CORE_VENDOR_GROUP_ID = "app.morphe"
     const val MORPHE_GMS_CORE_PACKAGE_NAME = "$MORPHE_GMS_CORE_VENDOR_GROUP_ID.android.gms"
 

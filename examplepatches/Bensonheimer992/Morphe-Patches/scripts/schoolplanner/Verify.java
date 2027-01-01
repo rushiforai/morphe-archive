@@ -26,6 +26,8 @@ class Verify {
     static final String APPLICATION = APP + "utilities/MyApplication;";
     static final String EXT = "Lapp/bensonheimer/backup/";
     static final String SYNC = EXT + "PlannerSync;";
+    static final String FOLDERS = EXT + "WebDavFolders;";
+    static final String DAV_REQUEST = "Lokhttp3/OkHttpClient$Builder;->listWebDavFolders";
     static final Map<String, String> BACKUP_CALLS = Map.ofEntries(
         Map.entry(SCREEN + "->onCreate", EXT + "PlannerBackup;->attach("),
         Map.entry(SCREEN + "->onActivityResult", EXT + "PlannerBackup;->result("),
@@ -42,6 +44,11 @@ class Verify {
         Map.entry(SYNC + "->schedule", "->setPeriodic("),
         Map.entry(SYNC + "->sync", EXT + "SyncTransfer;->run("),
         Map.entry(EXT + "SyncSettings;->cipher", "->updateAAD("),
+        Map.entry(FOLDERS + "->request", DAV_REQUEST),
+        Map.entry(DAV_REQUEST, "PROPFIND"),
+        Map.entry(FOLDERS + "->a", FOLDERS + "->failed("),
+        Map.entry(FOLDERS + "->b", FOLDERS + "->response("),
+        Map.entry(FOLDERS + "->response", FOLDERS + "->parse("),
         Map.entry("Lio/realm/z0;->writeSnapshot", "OsSharedRealm;->writeCopy("),
         Map.entry("Ldi/r;->restoreFile", "Lu7/q0;->d("),
         Map.entry(WORKER + "->a", EXT + "BackupFiles;->directory("),
@@ -175,6 +182,7 @@ class Verify {
             for (var key : BACKUP_CALLS.keySet()) check(patched.backupHooks.contains(key), "Missing hook " + key);
             for (String key : List.of("local worker", "activity_backup_v2", "dialog_edittext", "scroll focused field",
                     "sync service", "commit guard", SYNC, EXT + "PlannerData;", EXT + "SyncSettings;",
+                    EXT + "WebDavPath;", FOLDERS,
                     APPLICATION + EXT + "PlannerData$Host;", "Lio/realm/z0;" + EXT + "PlannerData$Database;",
                     EXT + "PlannerBackup;", EXT + "WebDav;", EXT + "BackupFiles;",
                     SCREEN + EXT + "PlannerBackup$Host;", "Lio/realm/z0;" + EXT + "PlannerBackup$Snapshot;")) {

@@ -1,0 +1,55 @@
+--- e/e/a/CommentSearchUi268$State.smali
++++ e/e/a/CommentSearchUi268$State.smali
+@@ -203,7 +203,10 @@
+ 
+     iput-object v3, p0, Le/e/a/CommentSearchUi268$State;->icon:Landroid/widget/ImageButton;
+ 
+-    sget v5, Le/e/a/IconMotion265;->TAG:I
++    iput-object v3, v1, Le/e/a/CommentSearchUi268$Glyph;->owner:Landroid/view/View;
++    sget v5, Le/e/a/IconMotion265;->SEARCH:I
++    const/4 v6, 0x0
++    invoke-static {v3, v5, v6}, Le/e/a/IconMotion265;->baseline(Landroid/view/View;II)V
+ 
+     invoke-static {v3, v1, v5}, Le/e/a/IconMotion265;->wrap(Landroid/view/View;Landroid/graphics/drawable/Drawable;I)Landroid/graphics/drawable/Drawable;
+ 
+@@ -534,6 +537,8 @@
+ 
+     iget-object v3, p0, Le/e/a/CommentSearchUi268$State;->icon:Landroid/widget/ImageButton;
+ 
++    sget v4, Le/e/a/IconMotion265;->SEARCH:I
++    invoke-static {v3, v4, v2}, Le/e/a/IconMotion265;->state(Landroid/view/View;II)V
+     invoke-virtual {v3}, Landroid/widget/ImageButton;->invalidate()V
+ 
+     iget-object v3, p0, Le/e/a/CommentSearchUi268$State;->icon:Landroid/widget/ImageButton;
+@@ -730,7 +735,12 @@
+ .end method
+ 
+ .method public onViewAttachedToWindow(Landroid/view/View;)V
+-    .registers 2
++    .registers 5
++
++    iget-object v0, p0, Le/e/a/CommentSearchUi268$State;->icon:Landroid/widget/ImageButton;
++    sget v1, Le/e/a/IconMotion265;->SEARCH:I
++    iget-boolean v2, p0, Le/e/a/CommentSearchUi268$State;->open:Z
++    invoke-static {v0, v1, v2}, Le/e/a/IconMotion265;->baseline(Landroid/view/View;II)V
+ 
+     return-void
+ .end method
+@@ -836,6 +846,8 @@
+ 
+     iget-object p1, p0, Le/e/a/CommentSearchUi268$State;->icon:Landroid/widget/ImageButton;
+ 
++    sget v1, Le/e/a/IconMotion265;->SEARCH:I
++    invoke-static {p1, v1, v0}, Le/e/a/IconMotion265;->baseline(Landroid/view/View;II)V
+     invoke-virtual {p1}, Landroid/widget/ImageButton;->invalidate()V
+ 
+     iget-object p1, p0, Le/e/a/CommentSearchUi268$State;->icon:Landroid/widget/ImageButton;
+@@ -1003,6 +1015,8 @@
+ 
+     iget-object v0, p0, Le/e/a/CommentSearchUi268$State;->icon:Landroid/widget/ImageButton;
+ 
++    sget v3, Le/e/a/IconMotion265;->SEARCH:I
++    invoke-static {v0, v3, v2}, Le/e/a/IconMotion265;->state(Landroid/view/View;II)V
+     invoke-virtual {v0}, Landroid/widget/ImageButton;->invalidate()V
+ 
+     iget-object v0, p0, Le/e/a/CommentSearchUi268$State;->icon:Landroid/widget/ImageButton;

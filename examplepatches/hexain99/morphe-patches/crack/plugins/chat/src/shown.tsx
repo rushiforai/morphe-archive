@@ -3,9 +3,9 @@
 // It is the chat plugin that does this, for the blocks of every plugin and for replies that hold one.
 //
 // A story chat draws each row, its footer, and its menu from what EpisodeChatMessageProvider is given
-// as `messageGroup`, the versions of one turn (modules 8109 and 8111), so copying and editing start
+// as `messageGroup`, the versions of one turn (modules 8149 and 8151), so copying and editing start
 // from the text shown too. A character chat draws the player's message in ChatUserMessage, from the
-// first of `group` (module 7111). Its replies never hold a block.
+// first of `group` (module 7142). Its replies never hold a block.
 import type { Room } from './api.ts';
 import type { Messages } from './messages.ts';
 import { useChatIdOfScreen } from '../../lib/chat-screen.ts';

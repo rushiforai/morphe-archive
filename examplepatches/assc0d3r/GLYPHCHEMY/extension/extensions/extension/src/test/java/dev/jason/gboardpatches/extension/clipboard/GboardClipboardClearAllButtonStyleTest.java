@@ -51,7 +51,7 @@ public final class GboardClipboardClearAllButtonStyleTest {
         LinearLayout header = new LinearLayout(context);
         ImageButton button = new ImageButton(context);
 
-        GboardClipboardClearAllButton.applySiblingChipStyle(header, button);
+        GboardClipboardClearAllButton.applySiblingChipStyle(header, button, android.graphics.Color.BLACK);
 
         assertTrue(GboardToolbarRoundChipsRuntime.isToolbarChipsEnabled(context));
         assertTrue(button.getBackground() instanceof GradientDrawable);

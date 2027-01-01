@@ -72,7 +72,8 @@ public final class StoryShareSave {
     public static List<?> actions(Object sharePackage, List<?> actions) {
         try {
             if (actions == null || !enabled()) return actions;
-            Object story = Reflect.readField(sharePackage, "aweme");
+            // By type: 48.3.4's AwemeSharePackage names its post field LLILLL.
+            Object story = Reflect.readFieldOfType(sharePackage, Aweme.class);
             if (!isStory(story) || hasSave(actions)) return actions;
             Activity activity = Utils.getVisibleActivity();
             if (activity == null) return actions;

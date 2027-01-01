@@ -24,6 +24,12 @@ class Arm64DecoderTest {
     }
 
     @Test
+    fun distinguishesLoadsFromStores() {
+        assertEquals("ldr", Arm64Decoder.decode(0xF94003E0.toInt(), 0x1000).mnemonic)
+        assertEquals("str", Arm64Decoder.decode(0xF90003E0.toInt(), 0x1000).mnemonic)
+    }
+
+    @Test
     fun resolvesConditionalBranchTargets() {
         assertEquals(0x1004, Arm64Decoder.decode(0x34000020, 0x1000).branchTarget)
         assertEquals(0x1004, Arm64Decoder.decode(0x36000020, 0x1000).branchTarget)

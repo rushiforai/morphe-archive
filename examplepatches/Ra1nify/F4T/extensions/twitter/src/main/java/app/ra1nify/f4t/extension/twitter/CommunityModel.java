@@ -3,9 +3,7 @@ package app.ra1nify.f4t.extension.twitter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Pure DTO representing an X Community (mapped from GraphQL CommunityFragment).
- */
+/** Community data model. */
 public final class CommunityModel {
 
     public static final class Rule {

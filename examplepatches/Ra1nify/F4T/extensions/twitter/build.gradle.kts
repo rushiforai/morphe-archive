@@ -7,13 +7,12 @@ android {
     namespace = "app.ra1nify.f4t.extension.twitter"
 
     defaultConfig {
-        // Match the host minSdk so R8 does not synthesize default-package API bridge
-        // classes that collide with host classes in the patched APK.
+        // Match host minSdk.
         minSdk = 28
     }
 }
 
-// The Kotlin standard library is unused here and would add ~2 MB to every patched APK.
+// Exclude unused Kotlin standard library.
 configurations.configureEach {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")

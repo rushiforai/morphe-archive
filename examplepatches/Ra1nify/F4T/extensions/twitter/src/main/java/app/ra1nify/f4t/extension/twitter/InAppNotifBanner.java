@@ -17,10 +17,7 @@ import android.widget.TextView;
 
 import java.util.Calendar;
 
-/**
- * Floating top in-app notification banner attached to the activity decor view.
- * Respects user preferences ("inAppNotifBanner", "dmReturnBanner", "quietHoursEnabled").
- */
+/** In-app notification banner with preference checks. */
 final class InAppNotifBanner {
 
     private static final String PREFS = "f4t_harpy";

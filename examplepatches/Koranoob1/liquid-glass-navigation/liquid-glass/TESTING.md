@@ -334,3 +334,88 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - The circles look and move as before: while swiping, after a like, with the clear screen, over image posts and with the added buttons. The buttons and the video below them still react to touch.
 - A video that hardly changes behind the buttons: the circles follow a cut within about 0.2 seconds.
 - logcat, twice for each start of the app after a minute of Shorts: `v12.46 Shorts video glass in 60 s: copied ..., drawn ...`. Before, both were about 600.
+
+## V12.47 Shorts videos that are not as tall as the screen
+- A square video: the buttons over the video have its colors, those over the black below it are dark like the circles at the top. A button on the edge is dark from there.
+- A wide video that no button is over: all circles are dark, also right after a Short that fills the screen, and get the colors again with the next one that does.
+- A video that fills the screen looks as before.
+
+## V12.48 less work for the player glass with the render quality "Eco"
+- Liquid Glass settings, render quality "Eco", restart: the glass of the player buttons follows the video a bit less smoothly, but its picture is never older than about a tenth of a second. It comes and goes, swells when touched and has the same look as before.
+- "Balanced" and "High": as smooth as before.
+- logcat: `v12.48 player glass follows the video; pictures/s=... slow` with 12 to 17 pictures a second for "Eco" (also when the device is warm), and up to about 30 without `slow` otherwise.
+
+## V12.50 player button glass without the official glass code
+- Nothing may look or move differently from V12.49: buttons in portrait and full screen, the time, the quick actions (like, share) in full screen, the round glass at the top, the SponsorBlock skip button, the swipe overlay, the buttons of the official patches at the bottom, press, fade in and out.
+- "Glass player control buttons" tint (official setting): none, a color, and the colors of the video. The last one now reads the picture behind the glass instead of a copy of its own.
+- With the official Liquid glass and its player buttons on, the official glass is drawn after a restart, also in the miniplayer.
+- "Player button glass" off: the official glass (or the black circles) as before.
+
+## V12.51 the seekbar glass is taken out
+- Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
+- The glass of the buttons is as in V12.50.
+
+## V12.59 held buttons after many Shorts
+- Scroll through 20 Shorts and hold a button on each: it always works. Leave the Shorts, come back, and open a Short from Home and from Subscriptions: it still works.
+- Rotate the screen or change the theme of the system (the app is created again), then hold a button of a Short.
+
+## V12.58 held circles become a pill
+- Hold like, comments, share and remix: the circle stretches to both sides into a pill, the icon stays in its middle, and the count or name below is not covered. It swings back to the same circle as before.
+- An image post: the same. Search and more at the top still grow as circles.
+- The pill is not cut off at the right edge of the screen or at its left side.
+
+## V12.57 held circles and texts
+- Hold like, comments, share and remix: the circle ends just above its count or name and below the text of the button above.
+- With an added button (clear screen) in the column: hold like, the circle stays below the text of the added button.
+- An image post: the same.
+- Official 2.9.0-dev.2 and later, with the official glass player buttons off: the heatmap above the seekbar is drawn by the app as before while seeking, not as glass.
+
+## V12.56 held buttons at the top, on image posts, and not missed
+- Hold search and more at the top of a Short: the circle grows a little (less than those on the right, as it is close to the edge of the screen and to the next button), is not cut off at any side, and goes back. No grey disc of the app in it.
+- Hold the buttons of an image post: as on a video, but without the bent edge.
+- Hold a button on the right for some seconds and move the finger a little: it stays large. Slide away (about 20dp): it goes back.
+- Many Shorts in a row, hold a different button on each, right after a swipe too: it works every time.
+- After leaving the Shorts: the top bars of Home and other pages have no circles and their buttons have their own press effect.
+
+## V12.55 held Shorts buttons
+- Hold like, dislike, comments, share, remix and the added button (clear screen): the circle grows by about a half, becomes clear with a brighter edge, and swings back when the finger leaves. The circles that are not held stay as they are.
+- A short tap shows it for a moment, and the button still works. Double taps, likes with the heart animation, and opening the comments are as before.
+- Swipe to the next Short with the finger starting on a button: no circle swells, and the swipe is as smooth as before.
+- Slide the finger off a held button: the circle goes back at once. Leave the Short while holding: no swollen circle is left when coming back.
+- White, dark and colorful videos: the white icon stays readable. No grey disc of the app inside the clear glass.
+- With "Shorts video glass" off and in battery saver: a thin film with a bright rim swells instead.
+- With the animations of Android turned off: the circle changes its size at once.
+- With "Copy text" or the hold gesture of the player included: both still work.
+- logcat: `v12.55 Shorts button pressed` once after the first press.
+
+## V12.54 menu glass without the official glass code
+- Nothing may look different from V12.53: the menu of a video on Home, the player settings and quality menus, the menus in Shorts, the sheets of Morphe, light and dark theme.
+- The edges bend what is behind them, the text stays readable, the rim is brightest at the top left.
+- Scroll with a menu open, drag a sheet down and up again, open a menu inside a menu: no flash of another glass and no square corners.
+- Battery saver: the menu has the glass of the phone or a plain blur instead. Turned off again, the next menu bends its edges again.
+- With the official "Liquid glass" patch also included: the menus are still ours.
+- logcat: `v12.54 menu glass` once after the first menu.
+
+## V12.53 Shorts button glass without the official Shorts code
+- Nothing may look or work differently from V12.52: circles behind like, dislike, comments, share and remix (not the sound), search and "more" at the top, image posts, and the added button (clear screen) above them.
+- Swipe through Shorts quickly and slowly, like and unlike, open the comments and close them, pause, long press for the faster speed, turn the clear screen on and off.
+- With "Hide action button labels": the buttons are closer together and each circle is behind its icon, also right after a swipe.
+- With all added buttons turned off: the circles are still there.
+- Leave the Shorts for another tab and come back; open a Short from Home and from Subscriptions.
+
+## V12.52 navigation bar glass without the official glass code
+- Nothing may look or move differently from V12.51: the bar at rest and while scrolling, tab changes (also quick ones), a press on another tab, dragging the pill to another tab, Create, long press on You, hiding and showing on scroll, the miniplayer, the bar in the Shorts player, light and dark theme, battery saver.
+- The preview in the Liquid Glass settings follows the sliders, and shows the official glass when Liquid Glass is off.
+- Rotate, open the search and go back, and close and open the app: the bar is glass again and its tabs react.
+- Liquid Glass off (restart): the official glass bar as before, sliding out on scroll.
+- logcat: `v12.52 navigation bar glass` once for each bar.
+
+## V12.67 모르페 토큰 API 제거
+
+- YouTube: "Morphe MicroG 스트림 스푸핑"에 끔과 로컬만 있고 로컬이 골라져 있는지, 영상이 1분 넘게 재생되는지.
+- 번들 안에 `not with a fork`와 `app.morphe.microg.api`가 없는지.
+
+## V12.68 유튜브 전용 번들
+
+- Manager에서 이 번들에 YouTube Music과 Reddit이 안 보이고, YouTube 패치 목록은 전과 같은지.
+- 번들 비교: 전 번들과 견줘 빠진 파일은 music·reddit뿐이고 `extensions/youtube.mpe`가 같은지.

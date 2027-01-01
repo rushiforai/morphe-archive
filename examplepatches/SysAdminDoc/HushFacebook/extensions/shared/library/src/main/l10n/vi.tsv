@@ -322,8 +322,8 @@ Only reels from accounts I follow	Chỉ reel từ tài khoản tôi theo dõi
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Tab Reels chỉ hiện reel của những người và Trang bạn theo dõi, bắt đầu từ đợt tiếp theo Facebook tải. Tab có thể lâu đầy hơn. Mặc định tắt.
 Filters ran out of reels, so these aren't filtered.	Bộ lọc hết reel, nên các reel này không được lọc.
 Home ends here. Suggested posts past it are hidden.	Trang chủ kết thúc ở đây. Bài gợi ý đã bị ẩn.
-Home ends here. Posts past it are ones you've seen.	Trang chủ kết thúc ở đây. Bạn đã xem các bài sau đó rồi.
-Home ends here. Suggested and seen posts past it are hidden.	Trang chủ kết thúc ở đây. Bài gợi ý và bài đã xem đã bị ẩn.
+Home ends here. Posts past it are ones you've seen.	Trang chủ kết thúc ở đây. Phần còn lại bạn đã xem.
+Home ends here. Suggested and seen posts are hidden.	Trang chủ kết thúc ở đây. Đã ẩn bài gợi ý và đã xem.
 Download quality	Chất lượng tải xuống
 Choose quality on each save	Chọn chất lượng mỗi lần lưu
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Nút Tải xuống của reel và mục Tải về điện thoại của video sẽ hiện các mức chất lượng trước, rồi lưu mức bạn chọn. Chất lượng tải xuống vẫn giữ nguyên.
@@ -633,6 +633,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	Biểu tượng khi nút không vừa
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Khi các nút dưới bài viết không đủ chỗ cho cả biểu tượng và chữ, chúng giữ biểu tượng thay cho chữ. Thay đổi hiện trên các bài viết hiển thị sau đó.
+Icons only on post buttons	Chỉ biểu tượng trên nút bài viết
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	Các nút dưới bài viết chỉ hiện biểu tượng, không có chữ, kể cả khi đủ chỗ cho cả hai. Số lượng vẫn còn. Thay đổi hiện trên các bài viết hiển thị sau đó.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	Không mở được ở đây. Nhấn giữ logo Facebook.
@@ -2508,8 +2510,8 @@ Shows when a reel or a video you open full screen was posted, at the end of its 
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	Giữ nút Bình luận trên các reel đã tắt bình luận, để bạn vẫn đọc được các bình luận đã có. Thay đổi có hiệu lực từ reel tiếp theo.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	Nút bên cạnh video dài
-# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names
-Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.	Đưa lại Thích, Bình luận, Chia sẻ và Lưu ở cạnh video dài trong trình xem Reels, nơi Facebook bỏ chúng đi. Thay đổi có hiệu lực từ video tiếp theo.
+# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names, and Saved is its list of saved videos. On some accounts the first reel opened from there plays with no buttons, name or caption until it ends
+Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.	Đưa lại Thích, Bình luận, Chia sẻ và Lưu trên video dài, và hiện các nút này ngay từ đầu ở thước phim đầu tiên bạn mở từ mục Đã lưu, nơi Facebook có thể ẩn chúng cho đến khi thước phim kết thúc. Thay đổi có hiệu lực từ video tiếp theo.
 Select part of a post's text	Chọn một phần văn bản của bài viết
 Holding a post's text opens it in a box where you can select just the part you want and copy that, or copy all of it. The hold itself copies nothing.	Nhấn giữ văn bản của bài viết sẽ mở nó trong một hộp để bạn chọn đúng phần mình muốn và sao chép, hoặc sao chép tất cả. Chỉ nhấn giữ thì không sao chép gì.
 Hold a feed photo to react	Nhấn giữ ảnh trên bảng tin để bày tỏ cảm xúc
@@ -2813,7 +2815,10 @@ Couldn't open Block for this comment.	Không mở được Chặn cho bình lu�
 Block button on reaction lists	Nút chặn ở danh sách cảm xúc
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Trong danh sách những người đã bày tỏ cảm xúc với bài viết, nút ở mỗi dòng, như Thêm bạn bè hoặc Nhắn tin, trở thành Chặn. Chạm một lần sẽ mở màn hình chặn của Facebook.
 Hold a profile picture to see it bigger	Nhấn giữ ảnh đại diện để xem lớn hơn
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Trong danh sách những người đã bày tỏ cảm xúc về bài viết, nhấn giữ ảnh của một người để xem ảnh lớn. Chạm hoặc Quay lại để đóng, còn chạm thường vẫn mở trang cá nhân của họ. Khi bật tùy chọn này, danh sách tải ảnh lớn hơn.
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Trong danh sách những người đã bày tỏ cảm xúc về bài viết, nhấn giữ ảnh của một người để xem ảnh lớn. Trước và Tiếp lần lượt mở ảnh của mọi người theo thứ tự danh sách. Chạm hoặc Quay lại để đóng, còn chạm thường vẫn mở trang cá nhân của họ. Khi bật tùy chọn này, danh sách tải ảnh lớn hơn.
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	Trước
+Next	Tiếp
 Open the picture with a tap	Chạm để mở ảnh
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Khi bật Nhấn giữ ảnh đại diện để xem lớn hơn, chạm một lần vào ảnh của một người cũng mở ảnh lớn. Chạm vào tên hoặc chỗ khác trên hàng vẫn mở trang cá nhân của họ.
 Couldn't open Block for this person.	Không mở được Chặn cho người này.
@@ -3865,11 +3870,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	Xóa hàng loạt bài viết của bạn
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Lưu danh sách các bài viết của bạn mà trang cá nhân hiện ra khi bạn cuộn, để bạn chọn một số bài và xóa. Không có gì bị xóa cho đến khi bạn nhấn Xóa bên dưới danh sách.
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	Lưu danh sách các bài viết của bạn mà trang cá nhân hiện ra khi bạn cuộn, để bạn chọn một số bài rồi xóa hoặc đổi người có thể xem. Không có gì xảy ra cho đến khi bạn nhấn một nút bên dưới danh sách.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Số bài xóa mỗi ngày
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Bài viết và lượt xem xét bình luận có chung giới hạn từ %1$s đến %2$s mỗi ngày. Để trống để dùng %3$s.
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Bài viết bạn xóa hoặc đổi và lượt xem xét bình luận có chung giới hạn từ %1$s đến %2$s mỗi ngày. Để trống để dùng %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	Tối đa %1$s mỗi ngày, cách nhau 3 đến 6 giây. Sau khi có lỗi, tối đa 25 mỗi ngày, cách nhau 5 đến 9 giây.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3884,7 +3889,7 @@ Daily limit reached.	Đã đạt giới hạn trong ngày.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Bài viết của bạn để xóa
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	Chọn bài viết của bạn theo loại và ngày, đọc danh sách rồi xóa.
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	Chọn bài viết của bạn theo loại và ngày, đọc danh sách, rồi xóa hoặc đổi người có thể xem.
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	Bài viết
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3915,6 +3920,13 @@ This build can't delete posts from here.	Bản dựng này không thể xóa bà
 Deleted %1$d of %2$d, %3$d failed	Đã xóa %1$d/%2$d, %3$d lỗi
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	Đã xóa bài viết: %1$d
+Change who can see %1$d	Đổi người xem %1$d bài
+Changed %1$d of %2$d, %3$d failed	Đã đổi %1$d/%2$d, %3$d lỗi
+Posts changed: %1$d	Đã đổi bài viết: %1$d
+Stopped. Posts changed: %1$d	Đã dừng. Đã đổi bài viết: %1$d
+Daily limit reached. Posts changed: %1$d	Đã đạt giới hạn ngày. Đã đổi: %1$d
+Only me	Chỉ mình tôi
+Public	Công khai
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	Đã dừng. Đã xóa bài viết: %1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
@@ -4149,7 +4161,7 @@ How big the reaction faces under posts, at the top of comments and on comments a
 Reaction faces show at %1$s percent of Facebook's size.	Biểu tượng cảm xúc hiện ở %1$s phần trăm kích thước của Facebook.
 Full-screen videos and reels lose the count under their Like icon too.	Video toàn màn hình và reel cũng mất con số bên dưới biểu tượng Thích.
 Mark as read	Đánh dấu là đã đọc
-Marked as read. Home won't show it again.	Đã đánh dấu là đã đọc. Trang chủ sẽ không hiện lại bài này.
+Marked as read. Home won't show it again.	Đã đánh dấu đã đọc. Trang chủ sẽ không hiện lại.
 Show seen posts until Facebook restarts	Hiện bài đã xem cho đến khi Facebook khởi động lại
 Seen posts are hidden again.	Bài đã xem lại bị ẩn.
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Bài đã xem hiện trên Trang chủ cho đến khi Facebook khởi động lại. Kéo Trang chủ xuống để tải.
@@ -4159,3 +4171,57 @@ This phone doesn't have it. Install it, then restart Facebook.	Điện thoại n
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Điện thoại này có %1$s thay vào đó. Hãy cài bản nêu ở trên, hoặc vá lại Facebook với %1$s được chọn trong %2$s.
 Ambient mode behind reels	Chế độ ánh nền sau Reels
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Các dải đen quanh Reels hoặc video toàn màn hình không lấp đầy màn hình sẽ hiện một bản màu mềm, tối hơn của chính video đó. Toàn bộ hình vẫn giữ nguyên.
+Lock breaks	Khóa giờ nghỉ
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Khi một lần nghỉ do thời gian, số Reels hoặc số bài viết của bạn bắt đầu, nó không thể bị rút ngắn. Màn hình nghỉ mất nút Thêm 5 phút và Cài đặt nghỉ, còn các hàng này, Tạm dừng Hushfacebook và Nhập cài đặt sẽ chờ đến khi hết giờ nghỉ. Tổng thời gian mỗi ngày và Giờ ban đêm không bị khóa.
+Your break is locked until %1$s.	Giờ nghỉ của bạn bị khóa đến %1$s.
+Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Nghỉ giải lao và các hàng bị làm mờ bên dưới sẽ mở khóa lúc đó, Tạm dừng Hushfacebook và Nhập cài đặt cũng vậy.
+Pausing waits until your locked break ends at %1$s.	Tạm dừng sẽ chờ đến khi giờ nghỉ bị khóa kết thúc lúc %1$s.
+Importing settings waits until your locked break ends at %1$s.	Nhập cài đặt sẽ chờ đến khi giờ nghỉ bị khóa kết thúc lúc %1$s.
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	Nghỉ cả sau bài viết
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	Một lần nghỉ cũng bắt đầu khi bạn đã cuộn qua số bài viết bạn chọn trên Trang chủ hoặc Bảng feed, nếu điều đó đến trước. Mỗi bài viết chỉ được tính một lần, reel và tin không được tính.
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	Số bài viết trước khi nghỉ
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d bài viết
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	Một lần nghỉ bắt đầu khi bạn đã cuộn qua %1$d bài viết khác nhau.
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	Khi bật Nghỉ cả sau bài viết, một lần nghỉ sẽ bắt đầu sau %1$d bài viết.
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	Chất lượng khi dùng dữ liệu di động
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	Khi dùng dữ liệu di động, video theo dòng Chất lượng mặc định.
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	%1$s khi dùng dữ liệu di động. Wi-Fi theo Chất lượng mặc định, còn chất lượng reel hoặc tin được ưu tiên khi đã đặt.
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	Khi dùng dữ liệu di động, video sẽ phát ở Chất lượng mặc định.
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	Chất lượng khi dùng dữ liệu di động sẽ được đặt thành %1$s.
+# context: a switch under Take breaks; with it on, a small line on Home, Feeds, Video and Reels shows how long they've been browsed today
+Show today's time	Hiện thời gian hôm nay
+# context: summary of Show today's time
+A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	Một dòng nhỏ trên Trang chủ, Bảng feed, Video và Reels cho biết hôm nay bạn đã lướt chúng bao lâu. Đây là cùng bộ đếm mà Tổng thời gian mỗi ngày dùng, và nó bắt đầu lại lúc nửa đêm.
+# context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
+%1$d h %2$d min	%1$d giờ %2$d phút
+# context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min
+%1$s today	Hôm nay %1$s
+# context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
+Time on Facebook today, %1$s	Thời gian trên Facebook hôm nay, %1$s
+Fix dark text in dark mode	Sửa chữ tối trong chế độ tối
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	Một số bộ lọc, như khoảng tuổi trong Hẹn hò, vẫn giữ chữ tối trên các trang tối của Facebook. Tùy chọn này làm chữ sáng lên. Chế độ sáng không đổi.
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	Xóa siêu dữ liệu của ảnh
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	Ảnh bạn tải lên sẽ không kèm vị trí, ngày chụp, máy ảnh và các chi tiết ẩn khác. Ảnh không xóa được các chi tiết đó sẽ không được gửi. Video vẫn giữ chi tiết của mình.
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	Chưa gửi ảnh. Không xóa được siêu dữ liệu.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	Xem video trực tiếp mà không bị tính
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Bỏ video trực tiếp ra khỏi thông điệp mà Facebook dùng để đếm người xem, nên số người xem có thể không hiện ở video trực tiếp bạn xem. Bình luận hoặc bày tỏ cảm xúc vẫn để lộ bạn. Danh sách người xem của người phát chưa được kiểm tra, nên bạn vẫn có thể có tên trong đó.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Nhớ bộ lọc Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	Giá, cách sắp xếp, tình trạng, ngày đăng và tình trạng còn hàng bạn chọn trong Bộ lọc của Marketplace vẫn được giữ cho lần tìm kiếm tiếp theo. Đặt lại tất cả ở đó sẽ xóa chúng.

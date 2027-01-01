@@ -242,7 +242,8 @@ public class ActionBarPatch {
             UserData userData = new UserData(userObject);
             Boolean isSelfProfile = userData.getUserId().equals(userSession.getUserId());
 
-            if(pref.contains(Constants.AB_SETTINGS_ICON) && isSelfProfile) {
+            if (pref.contains(Constants.AB_SETTINGS_ICON) && isSelfProfile
+                    && !SharedPref.getBooleanPref(Settings.HIDE_SETTINGS_FROM_PROFILE)) {
                 UI.pikoSettingsGear(viewGroup);
             }
 

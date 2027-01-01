@@ -2,6 +2,8 @@ package com.rov3r.extension.vsco;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
@@ -50,12 +52,22 @@ public final class PatchSettings {
     static final String HIDE_SUGGESTED_USERS = "hide_suggested_users";
     static final String HIDE_MEMBERSHIP_PROMOTIONS = "hide_membership_promotions";
     static final String HIDE_PROMOTIONAL_CARDS = "hide_promotional_cards";
+    static final String FORCE_FULL_RESOLUTION = "force_full_resolution";
     static final String DISABLE_VIDEO_AUTOPLAY = "disable_video_autoplay";
     static final String ALWAYS_UNMUTE_VIDEO = "always_unmute_video";
     static final String BLOCK_USAGE_ANALYTICS = "block_usage_analytics";
     static final String BLOCK_MARKETING_ATTRIBUTION = "block_marketing_attribution";
 
     static final String DEFAULT_FILE_NAME_TEMPLATE = "vsco_{id}";
+
+    private static final Set<String> FEATURE_KEYS = setOf(
+        DOWNLOAD_TOOLS, COPY_LINK_BUTTON, SHARE_LINK_BUTTON, PROFILE_PHOTO_VIEWER,
+        HIDE_ACTION_FAVORITE, HIDE_ACTION_REPOST, HIDE_ACTION_MESSAGE,
+        HIDE_PROFILE_FOLLOW, HIDE_PROFILE_MESSAGE, HIDE_MEMBER_BADGE,
+        HIDE_SUGGESTED_USERS, HIDE_MEMBERSHIP_PROMOTIONS, HIDE_PROMOTIONAL_CARDS,
+        FORCE_FULL_RESOLUTION, DISABLE_VIDEO_AUTOPLAY, ALWAYS_UNMUTE_VIDEO, BLOCK_USAGE_ANALYTICS,
+        BLOCK_MARKETING_ATTRIBUTION
+    );
 
     private static final String MENU_TAG = "rov3r_morphe_patch_settings";
     private static final long FALLBACK_SCAN_INTERVAL_MS = 1000L;
@@ -137,7 +149,29 @@ public final class PatchSettings {
     }
 
     static boolean enabled(Context context, String key, boolean defaultValue) {
+        if (FEATURE_KEYS.contains(key)) {
+            if (!available(context, key)) {
+                return false;
+            }
+            // Optional features are opt-in in the patch installer. Once selected,
+            // they start enabled unless the user already saved a preference.
+            // Copy/share always have menu actions; their row shortcuts stay opt-in.
+            defaultValue = !COPY_LINK_BUTTON.equals(key) && !SHARE_LINK_BUTTON.equals(key);
+        }
         return preferences(context).getBoolean(key, defaultValue);
+    }
+
+    static boolean available(Context context, String key) {
+        return !FEATURE_KEYS.contains(key) || context.getResources().getIdentifier(
+            "rov3r_vsco_feature_" + key, "bool", context.getPackageName()
+        ) != 0;
+    }
+
+    private static boolean anyAvailable(Context context, String... keys) {
+        for (String key : keys) {
+            if (available(context, key)) return true;
+        }
+        return false;
     }
 
     static String text(Context context, String key, String defaultValue) {
@@ -148,9 +182,8 @@ public final class PatchSettings {
         View decor = activity.getWindow().getDecorView();
         attachMenuEntry(activity, decor);
         applyPreferences(activity, decor);
-        if (enabled(activity, DISABLE_VIDEO_AUTOPLAY, false)) {
-            applyAutoplayPreference(activity, true);
-        }
+        // Restore a prior backup when the autoplay patch is deselected on update.
+        applyAutoplayPreference(activity, enabled(activity, DISABLE_VIDEO_AUTOPLAY, false));
         applyAnalyticsPreferences();
 
         WeakReference<ViewTreeObserver.OnGlobalLayoutListener> existing = OBSERVERS.get(activity);
@@ -200,57 +233,103 @@ public final class PatchSettings {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(padding, dp(activity, 8), padding, dp(activity, 8));
 
-        addSection(content, "Download organization");
-        addSwitch(content, prefs, "Enable download tools", DOWNLOAD_TOOLS, true, null);
-        addSwitch(content, prefs, "Organize downloads by username", ORGANIZE_BY_USERNAME, true, null);
-        addSwitch(content, prefs, "Include timestamps in filenames", INCLUDE_TIMESTAMP, true, null);
-
-        TextView templateLabel = label(activity, "Filename template");
-        content.addView(templateLabel);
+        boolean hasDownloads = anyAvailable(activity, DOWNLOAD_TOOLS, PROFILE_PHOTO_VIEWER);
         EditText template = new EditText(activity);
-        template.setSingleLine(true);
-        template.setInputType(InputType.TYPE_CLASS_TEXT);
-        template.setText(text(activity, FILE_NAME_TEMPLATE, DEFAULT_FILE_NAME_TEMPLATE));
-        template.setHint("vsco_{id}");
-        template.setContentDescription("Filename template. Available fields: id, username, type, timestamp");
-        content.addView(template, matchWrap());
-        TextView templateHelp = label(
-            activity,
-            "Fields: {id}, {username}, {type}, {timestamp}. Location is never included."
+        if (hasDownloads) {
+            addSection(content, "Download organization");
+            addSwitch(content, prefs, "Enable download tools", DOWNLOAD_TOOLS, true, null);
+            addSwitch(content, prefs, "Organize downloads by username", ORGANIZE_BY_USERNAME, true, null);
+            addSwitch(content, prefs, "Include timestamps in filenames", INCLUDE_TIMESTAMP, true, null);
+
+            TextView templateLabel = label(activity, "Filename template");
+            content.addView(templateLabel);
+            template.setSingleLine(true);
+            template.setInputType(InputType.TYPE_CLASS_TEXT);
+            template.setText(text(activity, FILE_NAME_TEMPLATE, DEFAULT_FILE_NAME_TEMPLATE));
+            template.setHint("vsco_{id}");
+            template.setContentDescription("Filename template. Available fields: id, username, type, timestamp");
+            content.addView(template, matchWrap());
+            TextView templateHelp = label(
+                activity,
+                "Fields: {id}, {username}, {type}, {timestamp}. Location is never included."
+            );
+            templateHelp.setTextSize(12f);
+            content.addView(templateHelp);
+
+            Button chooseFolder = new Button(activity);
+            chooseFolder.setText("Choose download folder");
+            chooseFolder.setOnClickListener(view -> DownloadPostsPatch.chooseDownloadDestination(activity));
+            content.addView(chooseFolder, matchWrap());
+
+            TextView diagnosticsHelp = label(
+                activity,
+                "Download diagnostics keep the last 20 completed attempts locally. "
+                    + "They contain no media links, usernames, filenames or account credentials."
+            );
+            diagnosticsHelp.setTextSize(12f);
+            content.addView(diagnosticsHelp);
+            Button copyDiagnostics = new Button(activity);
+            copyDiagnostics.setText("Copy download diagnostics");
+            copyDiagnostics.setOnClickListener(view -> {
+                ClipboardManager clipboard =
+                    (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText(
+                        "Download diagnostics", DownloadDiagnostics.report(activity)
+                    ));
+                    Toast.makeText(activity, "Download diagnostics copied", Toast.LENGTH_SHORT).show();
+                }
+            });
+            content.addView(copyDiagnostics, matchWrap());
+
+            Button clearDiagnostics = new Button(activity);
+            clearDiagnostics.setText("Clear download diagnostics");
+            clearDiagnostics.setOnClickListener(view -> {
+                DownloadDiagnostics.clear(activity);
+                Toast.makeText(activity, "Download diagnostics cleared", Toast.LENGTH_SHORT).show();
+            });
+            content.addView(clearDiagnostics, matchWrap());
+        }
+
+        addFeatureSection(
+            content, "Post action row", HIDE_ACTION_FAVORITE, HIDE_ACTION_REPOST,
+            HIDE_ACTION_MESSAGE, COPY_LINK_BUTTON, SHARE_LINK_BUTTON
         );
-        templateHelp.setTextSize(12f);
-        content.addView(templateHelp);
-
-        Button chooseFolder = new Button(activity);
-        chooseFolder.setText("Choose download folder");
-        chooseFolder.setOnClickListener(view -> DownloadPostsPatch.chooseDownloadDestination(activity));
-        content.addView(chooseFolder, matchWrap());
-
-        addSection(content, "Post action row");
         addSwitch(content, prefs, "Hide Favorite action", HIDE_ACTION_FAVORITE, false, null);
         addSwitch(content, prefs, "Hide Repost action", HIDE_ACTION_REPOST, false, null);
         addSwitch(content, prefs, "Hide Message action", HIDE_ACTION_MESSAGE, false, null);
         addSwitch(content, prefs, "Show Copy direct-link action", COPY_LINK_BUTTON, false, null);
         addSwitch(content, prefs, "Show Share direct-link action", SHARE_LINK_BUTTON, false, null);
-        TextView actionHelp = label(
-            activity,
-            "Copy and Share use space freed by hidden native actions. Both remain available in the post's three-dot menu."
-        );
-        actionHelp.setTextSize(12f);
-        content.addView(actionHelp);
+        if (anyAvailable(activity, COPY_LINK_BUTTON, SHARE_LINK_BUTTON)) {
+            TextView actionHelp = label(
+                activity,
+                "Installed link actions are available in the post's three-dot menu. Row shortcuts use space freed by hidden native actions."
+            );
+            actionHelp.setTextSize(12f);
+            content.addView(actionHelp);
+        }
 
-        addSection(content, "Profile controls");
+        addFeatureSection(
+            content, "Profile controls", PROFILE_PHOTO_VIEWER, HIDE_PROFILE_FOLLOW,
+            HIDE_PROFILE_MESSAGE, HIDE_MEMBER_BADGE
+        );
         addSwitch(content, prefs, "Full-quality profile photo viewer", PROFILE_PHOTO_VIEWER, true, null);
         addSwitch(content, prefs, "Hide Follow/Following button", HIDE_PROFILE_FOLLOW, false, null);
         addSwitch(content, prefs, "Hide Message button", HIDE_PROFILE_MESSAGE, false, null);
         addSwitch(content, prefs, "Hide membership badge", HIDE_MEMBER_BADGE, false, null);
 
-        addSection(content, "Feed cleanup");
+        addFeatureSection(
+            content, "Feed cleanup", HIDE_SUGGESTED_USERS, HIDE_MEMBERSHIP_PROMOTIONS,
+            HIDE_PROMOTIONAL_CARDS
+        );
         addSwitch(content, prefs, "Hide suggested-user carousels", HIDE_SUGGESTED_USERS, false, null);
         addSwitch(content, prefs, "Hide membership promotions", HIDE_MEMBERSHIP_PROMOTIONS, false, null);
         addSwitch(content, prefs, "Hide promotional cards", HIDE_PROMOTIONAL_CARDS, false, null);
 
-        addSection(content, "Media controls");
+        addFeatureSection(
+            content, "Media controls", FORCE_FULL_RESOLUTION, DISABLE_VIDEO_AUTOPLAY, ALWAYS_UNMUTE_VIDEO
+        );
+        addSwitch(content, prefs, "Force full-resolution photos", FORCE_FULL_RESOLUTION, false, null);
         addSwitch(
             content,
             prefs,
@@ -261,7 +340,7 @@ public final class PatchSettings {
         );
         addSwitch(content, prefs, "Always unmute videos", ALWAYS_UNMUTE_VIDEO, false, null);
 
-        addSection(content, "Privacy controls");
+        addFeatureSection(content, "Privacy controls", BLOCK_USAGE_ANALYTICS, BLOCK_MARKETING_ATTRIBUTION);
         addSwitch(
             content,
             prefs,
@@ -278,12 +357,14 @@ public final class PatchSettings {
             false,
             checked -> applyAnalyticsPreferences()
         );
-        TextView privacyHelp = label(
-            activity,
-            "These controls leave account, network, messaging, and crash-handling components intact."
-        );
-        privacyHelp.setTextSize(12f);
-        content.addView(privacyHelp);
+        if (anyAvailable(activity, BLOCK_USAGE_ANALYTICS, BLOCK_MARKETING_ATTRIBUTION)) {
+            TextView privacyHelp = label(
+                activity,
+                "These controls leave account, network, messaging, and crash-handling components intact."
+            );
+            privacyHelp.setTextSize(12f);
+            content.addView(privacyHelp);
+        }
 
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(content);
@@ -295,19 +376,31 @@ public final class PatchSettings {
             .create();
         dialog.setOnShowListener(ignored -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-                String value = template.getText().toString().trim();
-                prefs.edit()
-                    .putString(
-                        FILE_NAME_TEMPLATE,
-                        value.isEmpty() ? DEFAULT_FILE_NAME_TEMPLATE : value
-                    )
-                    .apply();
+                if (hasDownloads) {
+                    String value = template.getText().toString().trim();
+                    prefs.edit()
+                        .putString(
+                            FILE_NAME_TEMPLATE,
+                            value.isEmpty() ? DEFAULT_FILE_NAME_TEMPLATE : value
+                        )
+                        .apply();
+                }
                 applyPreferences(activity, activity.getWindow().getDecorView());
                 dialog.dismiss();
             });
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(view -> {
                 applyAutoplayPreference(activity, false);
-                prefs.edit().clear().apply();
+                SharedPreferences.Editor editor = prefs.edit();
+                for (String key : FEATURE_KEYS) {
+                    if (available(activity, key)) editor.remove(key);
+                }
+                if (hasDownloads) {
+                    editor.remove(ORGANIZE_BY_USERNAME).remove(INCLUDE_TIMESTAMP)
+                        .remove(FILE_NAME_TEMPLATE).remove(DESTINATION_KEY);
+                }
+                editor.apply();
+                if (hasDownloads) DownloadDiagnostics.clear(activity);
+                applyAutoplayPreference(activity, enabled(activity, DISABLE_VIDEO_AUTOPLAY, false));
                 applyAnalyticsPreferences();
                 applyPreferences(activity, activity.getWindow().getDecorView());
                 Toast.makeText(activity, "Patch settings restored", Toast.LENGTH_SHORT).show();
@@ -330,9 +423,12 @@ public final class PatchSettings {
         boolean defaultValue,
         ToggleListener listener
     ) {
+        if (!available(parent.getContext(), key)) {
+            return;
+        }
         Switch toggle = new Switch(parent.getContext());
         toggle.setText(title);
-        toggle.setChecked(prefs.getBoolean(key, defaultValue));
+        toggle.setChecked(enabled(parent.getContext(), key, defaultValue));
         toggle.setPadding(0, dp(parent.getContext(), 8), 0, dp(parent.getContext(), 8));
         toggle.setOnCheckedChangeListener((button, checked) -> {
             prefs.edit().putBoolean(key, checked).apply();
@@ -341,6 +437,12 @@ public final class PatchSettings {
             }
         });
         parent.addView(toggle, matchWrap());
+    }
+
+    private static void addFeatureSection(LinearLayout parent, String title, String... keys) {
+        if (anyAvailable(parent.getContext(), keys)) {
+            addSection(parent, title);
+        }
     }
 
     private static void addSection(LinearLayout parent, String title) {
@@ -559,7 +661,8 @@ public final class PatchSettings {
     @SuppressWarnings("unchecked")
     private static synchronized void applyAnalyticsPreferences() {
         Context context = currentContext();
-        if (context == null) {
+        if (context == null || (!anyAvailable(context, BLOCK_USAGE_ANALYTICS, BLOCK_MARKETING_ATTRIBUTION)
+            && REMOVED_ANALYTICS.isEmpty())) {
             return;
         }
         try {

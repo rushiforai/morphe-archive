@@ -30,16 +30,16 @@ object NusukGooglePlayServicesAvailabilityFingerprint : Fingerprint(
     returnType = "I"
 )
 
-// pz6.a(Object, boolean): picks the AndroidX Credentials provider for a request.
+// tz6.a(Object, boolean): picks the AndroidX Credentials provider for a request.
 // On Android 14+ it normally picks the system provider for Google sign-in, which
 // rejects MicroG's GoogleIdService as not being an allowed system provider.
 // Let Google sign-in use the in-app Play Services provider instead, which talks
 // to MicroG's Identity Credentials service.
 object NusukCredentialProviderSelectorFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/pz6;",
+    definingClass = "Lcom/moh/nusukapp/tz6;",
     name = "a",
     parameters = listOf("Ljava/lang/Object;", "Z"),
-    returnType = "Lcom/moh/nusukapp/zy6;"
+    returnType = "Lcom/moh/nusukapp/dz6;"
 )
 
 // AndroidX Credentials API 34+ helpers. On Android 14+ these only accept the framework
@@ -47,27 +47,27 @@ object NusukCredentialProviderSelectorFingerprint : Fingerprint(
 // result Intent. MicroG RE 8 returns the pre-34 Bundle format
 // (androidx.credentials.provider.extra.EXTRA_CREDENTIAL_TYPE/DATA), so Nusuk otherwise
 // sees no response and reports "No provider data returned".
-// c8l$b$a.d(Intent): GetCredentialResponse -> z4c (credential wrapper)
-// c8l$b$a.c(Intent): GetCredentialException -> t4c (error wrapper)
+// q8l$b$a.d(Intent): GetCredentialResponse -> c5c (credential wrapper)
+// q8l$b$a.c(Intent): GetCredentialException -> w4c (error wrapper)
 object NusukCredentialResponseParserFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/c8l\$b\$a;",
+    definingClass = "Lcom/moh/nusukapp/q8l\$b\$a;",
     name = "d",
     parameters = listOf("Landroid/content/Intent;"),
-    returnType = "Lcom/moh/nusukapp/z4c;"
+    returnType = "Lcom/moh/nusukapp/c5c;"
 )
 
 object NusukCredentialExceptionParserFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/c8l\$b\$a;",
+    definingClass = "Lcom/moh/nusukapp/q8l\$b\$a;",
     name = "c",
     parameters = listOf("Landroid/content/Intent;"),
-    returnType = "Lcom/moh/nusukapp/t4c;"
+    returnType = "Lcom/moh/nusukapp/w4c;"
 )
 
-// Fallbacks to the pre-34 Bundle-format parsers (c8l$a$a.e / c8l$a$a.d) when MicroG
+// Fallbacks to the pre-34 Bundle-format parsers (q8l$a$a.e / q8l$a$a.d) when MicroG
 // answered with a Bundle instead of a framework parcelable.
 private const val BUNDLE_CREDENTIAL_RESPONSE_FALLBACK = """
-    sget-object v0, Lcom/moh/nusukapp/c8l${'$'}a;->Companion:Lcom/moh/nusukapp/c8l${'$'}a${'$'}a;
-    invoke-virtual {v0, p1}, Lcom/moh/nusukapp/c8l${'$'}a${'$'}a;->e(Landroid/content/Intent;)Lcom/moh/nusukapp/z4c;
+    sget-object v0, Lcom/moh/nusukapp/q8l${'$'}a;->Companion:Lcom/moh/nusukapp/q8l${'$'}a${'$'}a;
+    invoke-virtual {v0, p1}, Lcom/moh/nusukapp/q8l${'$'}a${'$'}a;->e(Landroid/content/Intent;)Lcom/moh/nusukapp/c5c;
     move-result-object v0
     if-nez v0, :nusuk_bundle_response_fallback_continue
     return-object v0
@@ -75,8 +75,8 @@ private const val BUNDLE_CREDENTIAL_RESPONSE_FALLBACK = """
 """
 
 private const val BUNDLE_CREDENTIAL_EXCEPTION_FALLBACK = """
-    sget-object v0, Lcom/moh/nusukapp/c8l${'$'}a;->Companion:Lcom/moh/nusukapp/c8l${'$'}a${'$'}a;
-    invoke-virtual {v0, p1}, Lcom/moh/nusukapp/c8l${'$'}a${'$'}a;->d(Landroid/content/Intent;)Lcom/moh/nusukapp/t4c;
+    sget-object v0, Lcom/moh/nusukapp/q8l${'$'}a;->Companion:Lcom/moh/nusukapp/q8l${'$'}a${'$'}a;
+    invoke-virtual {v0, p1}, Lcom/moh/nusukapp/q8l${'$'}a${'$'}a;->d(Landroid/content/Intent;)Lcom/moh/nusukapp/w4c;
     move-result-object v0
     if-nez v0, :nusuk_bundle_exception_fallback_continue
     return-object v0
@@ -84,11 +84,11 @@ private const val BUNDLE_CREDENTIAL_EXCEPTION_FALLBACK = """
 """
 
 private const val FORCE_IN_APP_PROVIDER_FOR_GOOGLE_SIGN_IN = """
-    instance-of v0, p1, Lcom/moh/nusukapp/x4c;
+    instance-of v0, p1, Lcom/moh/nusukapp/a5c;
     if-eqz v0, :nusuk_no_google_sign_in_option
     move-object v0, p1
-    check-cast v0, Lcom/moh/nusukapp/x4c;
-    iget-object v0, v0, Lcom/moh/nusukapp/x4c;->a:Ljava/util/List;
+    check-cast v0, Lcom/moh/nusukapp/a5c;
+    iget-object v0, v0, Lcom/moh/nusukapp/a5c;->a:Ljava/util/List;
     invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
     move-result-object v0
     :nusuk_google_sign_in_loop
@@ -99,7 +99,7 @@ private const val FORCE_IN_APP_PROVIDER_FOR_GOOGLE_SIGN_IN = """
     move-result-object v1
     instance-of v1, v1, Lcom/google/android/libraries/identity/googleid/GetSignInWithGoogleOption;
     if-eqz v1, :nusuk_google_sign_in_loop
-    invoke-virtual {p0}, Lcom/moh/nusukapp/pz6;->l()Lcom/moh/nusukapp/zy6;
+    invoke-virtual {p0}, Lcom/moh/nusukapp/tz6;->l()Lcom/moh/nusukapp/dz6;
     move-result-object p0
     return-object p0
     :nusuk_no_google_sign_in_option

@@ -1,7 +1,7 @@
-// The Palace plugin: a memory plugin a player switches on per chat, next to the lore injector, or
-// that every chat uses in an app without the lore injector. It holds the choice and the room's view of authored rules, and shows above the chat's input what the
-// draft would be reminded of. A chat that also allowed it sends its messages with those reminders
-// and edits them out once the reply has started.
+// The Palace plugin: a memory plugin a player switches on per chat, next to the lore injector or
+// without it. It holds the choice and the
+// room's memories, and shows above the chat's input what the draft would be reminded of. A chat that
+// uses it sends its messages with those reminders and takes them out once the reply has started.
 import { createApp } from './app.ts';
 import { watchEdits } from './hook/edit.ts';
 import { crackChat } from './platform/crack.ts';
@@ -40,12 +40,9 @@ palace.plugin({
     } catch {
       logger.warn('The ai plugin is not in the app, so nothing is learned from chats');
     }
-    // Every embedded plugin registers before Crack's bundle runs, so one missing now is not in the app.
-    const everyRoom = !palace.plugins.list().some((plugin) => plugin.id === 'lore-injector');
     const binary = nativeBinary();
     const outgoing = getChat();
     const app = createApp(db, warn, {
-      everyRoom,
       switchedOn: (chatId) => outgoing.enabled('hyperthymesia', { chatId, kind: 'episode' }),
       reader: chat,
       listedName: chat.listedName,
@@ -80,17 +77,14 @@ palace.plugin({
       outgoing.contribute('hyperthymesia', {
         name: UI_TITLE,
         AutoChips: DraftMemories,
-        position: () => (app.inReply.common() ? 'reply' : 'after'),
+        position: () => 'reply',
         // A character chat's messages are on another API, which this plugin does not read.
         supports: (room) => room.kind === 'episode',
-        // A chat that allowed reminders before it had a switch in the chat plugin keeps sending them.
         defaultOn: (room) => app.allows(room.chatId),
         openSettings: (room) => openRoom(app, room.chatId),
         onChange(invalidate) {
           const stops = [
-            app.consents.onChange(() => invalidate(null)),
             app.choices.onChange(() => invalidate(null)),
-            app.inReply.onChange(() => invalidate(null)),
             app.composer.onChange(() => invalidate(null)),
             app.learner.onChange(() => invalidate(null)),
             app.semantic?.onChange(() => invalidate(null)) ?? (() => {}),
@@ -178,6 +172,13 @@ palace.plugin({
     onCleanup(installSettingsUi(app));
     if (ai) {
       onCleanup(ai.registerFeatures(PLUGIN, () => aiFeatures(app)));
+      onCleanup(
+        ai.onChange(() => {
+          if (app.rewriting.on()) {
+            app.composer.reset();
+          }
+        }),
+      );
     }
     onCleanup(installComposerUi(app));
     onCleanup(installMessageUi(app));

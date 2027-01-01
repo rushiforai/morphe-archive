@@ -55,6 +55,24 @@ val kuromojiNoticeResources = tasks.register<Sync>("kuromojiNoticeResources") {
 }
 sourceSets["main"].resources.srcDir(kuromojiNoticeResources)
 
+val buildInfoResources = tasks.register("buildInfoResources") {
+    val patchVersion = rootProject.version.toString()
+    val gitCommitProvider = providers.exec {
+        commandLine("git", "rev-parse", "--short", "HEAD")
+    }.standardOutput.asText.map(String::trim)
+    val outputDir = layout.buildDirectory.dir("generated/buildInfoResources")
+
+    inputs.property("patchVersion", patchVersion)
+    outputs.dir(outputDir)
+
+    doLast {
+        val file = outputDir.get().file("applemusic/settings/build-info.properties").asFile
+        file.parentFile.mkdirs()
+        file.writeText("patchVersion=$patchVersion\ngitCommit=${gitCommitProvider.get()}\n")
+    }
+}
+sourceSets["main"].resources.srcDir(buildInfoResources)
+
 // The patcher's own classpath also contains LICENSE and NOTICE at its root.
 tasks.processResources {
     from(rootProject.files("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md")) {

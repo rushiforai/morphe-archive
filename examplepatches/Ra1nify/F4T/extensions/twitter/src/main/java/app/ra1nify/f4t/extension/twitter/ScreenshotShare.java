@@ -14,10 +14,7 @@ import android.view.View;
 
 import java.io.OutputStream;
 
-/**
- * Captures the current Harpy Activity window and opens the Android share sheet.
- * Uses MediaStore scoped storage on API 29+ (no legacy storage permission required).
- */
+/** Captures the current window and opens the Android share sheet. */
 final class ScreenshotShare {
 
     private ScreenshotShare() {
@@ -75,7 +72,7 @@ final class ScreenshotShare {
     }
 
     private static Uri saveToMediaStore(Activity activity, Bitmap bitmap) {
-        // Host manifest minSdk is raised to 31, so scoped MediaStore is always available.
+        // Use scoped MediaStore.
         if (Build.VERSION.SDK_INT < 29) return null;
         Uri uri = null;
         OutputStream os = null;

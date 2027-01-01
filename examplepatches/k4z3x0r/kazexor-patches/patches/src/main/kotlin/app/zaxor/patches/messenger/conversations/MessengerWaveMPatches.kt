@@ -191,7 +191,7 @@ val x0rGmsCorePushRoutingPatch = bytecodePatch(
 
     val gmsPackage by app.morphe.patcher.patch.stringOption(
         key = "gmsPackage",
-        default = "app.revanced.android.gms",
+        default = "app.morphe.android.gms",
         title = "GmsCore / MicroG package name",
         description = "Target MicroG or GmsCore package name for FCM push routing on de-Googled devices.",
     )

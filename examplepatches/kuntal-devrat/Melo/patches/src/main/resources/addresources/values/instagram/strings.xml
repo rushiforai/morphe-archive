@@ -283,6 +283,8 @@
     <string name="piko_glass_extra_headers_desc">Adds glass icon circles and cleaner dividers to Profile, DM Inbox, and Notifications headers</string>
     <string name="piko_glass_dm_thread">Glass DM chat thread</string>
     <string name="piko_glass_dm_thread_desc">Turns DM conversation composer bars and header action buttons into frosted glass</string>
+    <string name="piko_stories_thicker_progress_bar">Thicker story progress bar</string>
+    <string name="piko_stories_thicker_progress_bar_desc">Makes the Story viewer progress indicators thicker</string>
     <string name="piko_glass_story_bar">Glass Story reply bar &amp; controls</string>
     <string name="piko_glass_story_bar_desc">Turns the Story reply field into blurred frosted glass and adds glass discs to Story buttons</string>
     <string name="piko_glass_feed_pills">Glass feed &amp; carousel badges</string>
@@ -406,6 +408,10 @@
     <string name="piko_prefer_dash_format_desc">Downloads videos as the sharpest DASH rendition Instagram lists, up to 1080p AV1, instead of the 720p H.264 file</string>
     <string name="piko_dash_audio_aac_lc">Convert DASH audio to AAC</string>
     <string name="piko_dash_audio_aac_lc_desc">Re-encodes the xHE-AAC sound of DASH downloads as AAC-LC at 192 kbps, which every player can play</string>
+    <string name="piko_compatible_video_format">Save compatible MP4 videos</string>
+    <string name="piko_compatible_video_format_desc">Prefers SDR H.264 + AAC so downloaded videos share directly on WhatsApp and edit smoothly in CapCut</string>
+    <string name="piko_convert_video_to_h264">Convert VP9/AV1 to H.264 for HD</string>
+    <string name="piko_convert_video_to_h264_desc">When the highest resolution is only VP9 or AV1, converts it on-device to H.264 MP4 (falls back to H.264 on failure or videos over 3 min)</string>
     <string name="piko_embed_download_metadata">Embed video metadata</string>
     <string name="piko_embed_download_metadata_desc">Adds the caption, post link, creator, and upload date to downloaded MP4 files</string>
     <string name="piko_download_conflict_policy">When media already exists</string>
@@ -1026,4 +1032,6 @@
     <string name="piko_rounded_story_corner_radius">Story corner radius</string>
     <string name="piko_rounded_reel_corner_radius">Reel corner radius</string>
     <string name="piko_rounded_corner_radius_desc">Choose how rounded the corners should look</string>
+    <string name="piko_hide_settings_from_profile">Hide Meloneko settings from profile</string>
+    <string name="piko_hide_settings_from_profile_desc">Hides the Meloneko Settings button and icon from your profile. You can still open settings from the app icon shortcut or another action bar.</string>
 </resources>

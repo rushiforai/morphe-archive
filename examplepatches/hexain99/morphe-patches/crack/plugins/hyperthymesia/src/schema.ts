@@ -1,11 +1,11 @@
 // The plugin's tables, from which migrations.mjs writes its migrations.
 //
 // `opt_in` is the per-room choice of whether to use the plugin, `setting` what every room shares,
-// and `chat_override` a room's own value of the switches it may set for itself. `delivery` records
+// and `chat_override` names the rooms that use it without memories in their messages. `delivery` records
 // the reminders the newest reply to a message was written with, and `chat_name` what the rooms'
 // chats are called. The rest is the memory graph: checkpoints form chains, one per room and one per
 // collection, and every change is a revision that belongs to one checkpoint and is never updated. A
-// room reads the changes along its own chain plus those of the collection releases its chain pins
+// room reads the changes along its own chain plus those of the collections its chain pins
 // (store/view.ts).
 import { sql } from 'drizzle-orm/sql';
 import {
@@ -26,7 +26,7 @@ export const optIn = sqliteTable('opt_in', {
   on: integer('on', { mode: 'boolean' }).notNull().default(true),
 });
 
-/** A room's own value of a switch every other room takes from `setting`: `inline` or `learn`. */
+/** The rooms that use the plugin without memories in their messages, as `inline` off, from when that was a switch of its own (room/choice.ts). */
 export const chatOverride = sqliteTable(
   'chat_override',
   {
@@ -151,7 +151,10 @@ export const chatName = sqliteTable('chat_name', {
   name: text('name').notNull(),
 });
 
-/** Which release of a collection a room's chain uses from this checkpoint on. No release turns the collection off. */
+/**
+ * That a room's chain uses a collection from this checkpoint on, with the release that was its newest
+ * then. The room reads the collection's newest release. No release turns the collection off.
+ */
 export const pin = sqliteTable(
   'pin',
   {
@@ -330,8 +333,7 @@ export const extractionWork = sqliteTable('extraction_work', {
 });
 
 /**
- * What the plugin keeps for every room, by name: the switches and learning choices every room
- * shares unless `chat_override` holds its own, the encoder pack rooms find by semantic search with
+ * What the plugin keeps for every room, by name: the switches and learning choices, the encoder pack rooms find by semantic search with
  * (`encoder`, '' for none), and the AI connections and models they ask.
  */
 export const setting = sqliteTable('setting', {

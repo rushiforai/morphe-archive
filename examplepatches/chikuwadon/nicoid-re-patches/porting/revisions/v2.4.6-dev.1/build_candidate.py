@@ -10,7 +10,9 @@ from zipfile import ZipFile
 import draw, rows, runtime
 
 HERE = Path(__file__).resolve().parent
-BASE = HERE.parent / 'v2.4.5-release/inputs/patches-2.4.5.mpp'
+sys.path.insert(0,str(HERE.parents[1]/'history'))
+from archive import archived_file
+BASE = 'porting/revisions/v2.4.5-release/inputs/patches-2.4.5.mpp'
 VERSION = '2.4.6-dev.1'
 HELPERS = 'nicoid/helpers.mpe'
 MANIFEST = 'META-INF/MANIFEST.MF'
@@ -31,10 +33,10 @@ def classpath(tools):
 
 
 def build(tools, output, *, version=VERSION, extra=(), bundle_step=None, additions=frozenset(), equivalent=None):
-    if sha256(BASE.read_bytes()).hexdigest() != 'de797b43c5bf5d5b15a71e4df3bdf11577925e194bc4f68556d44a4edb3cf37d':
-        raise ValueError('Unexpected 2.4.5 input')
     java = ['java', '-Xmx1500m', '-cp', classpath(tools)]
-    with TemporaryDirectory() as tmp, ZipFile(BASE) as old:
+    with archived_file(BASE) as base, TemporaryDirectory() as tmp, ZipFile(base) as old:
+        if sha256(base.read_bytes()).hexdigest() != 'de797b43c5bf5d5b15a71e4df3bdf11577925e194bc4f68556d44a4edb3cf37d':
+            raise ValueError('Unexpected 2.4.5 input')
         root = Path(tmp)
         dex = root / 'helpers.mpe'
         dex.write_bytes(old.read(HELPERS))

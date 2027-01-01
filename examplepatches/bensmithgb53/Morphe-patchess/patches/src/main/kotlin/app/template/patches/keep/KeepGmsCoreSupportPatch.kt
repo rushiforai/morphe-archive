@@ -87,6 +87,16 @@ val keepGmsCoreSupportPatch = patch(
             """
         )
 
+        // 3b. MicroG RE throws SecurityException ("missing google package permission for ACCOUNT")
+        // on IAuthManagerService.requestGoogleAccountsAccess for re-signed APKs; return true directly.
+        RequestGoogleAccountsAccessFingerprint.method.addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                return v0
+            """
+        )
+
         // 4. Update AndroidManifest.xml permissions, queries, and MicroG RE spoof metadata.
         document("AndroidManifest.xml").use { document ->
             val manifest = document.documentElement

@@ -20,7 +20,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * model, Android ID, carrier, …) while reporting no root evidence and
  * a release build tag.
  *
- * 1.261228.19 no longer ships the separate device/build signal lambda
+ * Since 1.261228.19 the app no longer ships the separate device/build signal lambda
  * groups that the patch used to fake (ADB, device-secure, VPN, proxy,
  * SIM, boot count, Android ID, memory, sensors, su, qemu, debugger and
  * shell getprop/service dumps). The remaining Sift payload is the
@@ -28,7 +28,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * are cleaned below.
  */
 private object SiftDevicePropertiesInitFingerprint : Fingerprint(
-    definingClass = "Lk26/c;",
+    definingClass = "Lk27/c;",
     name = "<init>",
     parameters = listOf(
         "Ljava/lang/String;",
@@ -48,7 +48,7 @@ private object SiftDevicePropertiesInitFingerprint : Fingerprint(
 
 private fun cleanPropertiesSmali(owner: String): String =
     """
-        sget-object v0, Lq31/b8;->CH:Lq31/b8;
+        sget-object v0, Lq32/b8;->CH:Lq32/b8;
         iput-object v0, p0, $owner->N:Ljava/util/List;
         iput-object v0, p0, $owner->P:Ljava/util/List;
         iput-object v0, p0, $owner->Q:Ljava/util/List;

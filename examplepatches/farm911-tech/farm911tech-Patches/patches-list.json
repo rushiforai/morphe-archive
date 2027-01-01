@@ -1,0 +1,162 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.1.5",
+  "patches": [
+    {
+      "name": "Disable PairIP check",
+      "description": "Bypasses Ezan Vakti's Java PairIP signature check (SignatureCheck.verifyIntegrity/verifySignatureMatches). The native PairIP VM check in pairipcore may still react to re-signed builds. Tested on 9.5.22-ps (755).",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilexsoft.ezanvakti",
+          "name": "Ezan Vakti",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0E7C3A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.5.22-ps",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.5.22",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Ads",
+      "description": "Disables Mackolik ads by forcing the ads-blocked gates (wr/b i/S0) and the overlay interstitial gate (wr/b A2) to true. Tested on 8.5.9 (8590).",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.kokteyl.mackolik",
+          "name": "Mackolik",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#00B140",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.5.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Ads",
+      "description": "Disables Ezan Vakti ads by forcing the ads-enabled gates (Lis/d1;->g/f) to false. Tested on 9.5.22-ps (755).",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilexsoft.ezanvakti",
+          "name": "Ezan Vakti",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0E7C3A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.5.22-ps",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.5.22",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks Mackolik PRO by forcing the ads-blocked/PRO gates (wr/b i/S0), the pro-account prefs (R/Z) and the per-sport isPro header getters to true. Tested on 8.5.9 (8590).",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.kokteyl.mackolik",
+          "name": "Mackolik",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#00B140",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.5.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks Ezan Vakti premium by forcing the RevenueCat entitlement check and the persisted subscriber (isabone) gates to true. Tested on 9.5.22-ps (755).",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilexsoft.ezanvakti",
+          "name": "Ezan Vakti",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0E7C3A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.5.22-ps",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.5.22",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

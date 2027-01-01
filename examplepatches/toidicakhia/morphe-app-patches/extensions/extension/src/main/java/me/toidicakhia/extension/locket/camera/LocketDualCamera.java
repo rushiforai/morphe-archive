@@ -24,7 +24,10 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.ImageFormat;
+import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -38,6 +41,8 @@ import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.params.StreamConfigurationMap;
+import android.media.Image;
+import android.media.ImageReader;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -53,7 +58,13 @@ import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketStrings;
@@ -67,12 +78,20 @@ import me.toidicakhia.extension.locket.ui.LocketUiKit;
 public final class LocketDualCamera {
 
     private static final String TAG = "LocketDualCamera";
-    private static final int OUTPUT_EDGE = 1440;
+    private static final int OUTPUT_EDGE = 1920;
+    private static final int STILL_MAX_WIDTH = 2560;
+    private static final int PREVIEW_MAX_WIDTH = 1440;
+    private static final int CONCURRENT_MAX_WIDTH = 960;
+    private static final int MAX_OPEN_RETRIES = 3;
+    private static final long CAMERA_CLOSE_SETTLE_MS = 180L;
+    private static final long RETRY_DELAY_MS = 250L;
+    private static final long STILL_TIMEOUT_MS = 2_000L;
     static final float INSET_SIZE = 0.32f;
     static final float INSET_MARGIN = 0.03f;
     private static final float INSET_RADIUS = 0.16f;
 
     private static LocketDualCamera current;
+    private static volatile WeakReference<Object> activeCamera;
 
     private final Activity activity;
     private final CameraManager manager;
@@ -85,8 +104,65 @@ public final class LocketDualCamera {
     private final Handler cameraHandler;
     private final Feed back;
     private final Feed front;
-    private final boolean together;
+    private final Object pausedLocketCamera;
+    private boolean together;
     private boolean closed;
+
+    /** Hooked at the start of {@code Lza2;->w(ZZ)V} to track Locket's active CameraX controller. */
+    @SuppressWarnings("unused")
+    public static void trackCamera(Object controller) {
+        if (controller != null) {
+            activeCamera = new WeakReference<>(controller);
+        }
+    }
+
+    /** Hooked at the start of {@code Lza2;->w(ZZ)V} to block CameraX rebinds while Dual Camera is open. */
+    @SuppressWarnings("unused")
+    public static boolean shouldSuppressLocketCamera(Object controller) {
+        trackCamera(controller);
+        return current != null && !current.closed;
+    }
+
+    private static Object pauseLocketCamera() {
+        WeakReference<Object> ref = activeCamera;
+        Object controller = ref == null ? null : ref.get();
+        if (controller == null) {
+            return null;
+        }
+        try {
+            Field providerField = controller.getClass().getDeclaredField("O0");
+            providerField.setAccessible(true);
+            Object provider = providerField.get(controller);
+            if (provider == null) {
+                return null;
+            }
+            Method unbind = controller.getClass().getDeclaredMethod("i1", providerField.getType());
+            unbind.setAccessible(true);
+            unbind.invoke(controller, provider);
+            return controller;
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Could not pause Locket camera before dual camera", error);
+            return null;
+        }
+    }
+
+    private static void resumeLocketCamera(Activity activity, Object controller) {
+        if (controller == null || !LocketUiKit.isActivityAlive(activity)) {
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            if (!LocketUiKit.isActivityAlive(activity)) {
+                return;
+            }
+            try {
+                Method rebind = controller.getClass().getDeclaredMethod("w", boolean.class, boolean.class);
+                rebind.setAccessible(true);
+                rebind.invoke(controller, Boolean.FALSE, Boolean.FALSE);
+            } catch (Throwable error) {
+                LocketLogger.w(TAG, "Could not resume Locket camera after dual camera", error);
+            }
+        });
+    }
 
     /** Called from the viewfinder drawer. */
     static void open(Activity activity) {
@@ -148,9 +224,10 @@ public final class LocketDualCamera {
         this.manager = manager;
         thread.start();
         cameraHandler = new Handler(thread.getLooper());
+        pausedLocketCamera = pauseLocketCamera();
         together = canRunTogether(manager, backId, frontId);
-        back = new Feed(backId);
-        front = new Feed(frontId);
+        back = new Feed(backId, together);
+        front = new Feed(frontId, together);
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -212,17 +289,19 @@ public final class LocketDualCamera {
             return;
         }
         if (together) {
-            if (back.ready && front.ready) {
-                back.freeze();
-                front.freeze();
+            if (back.ready && front.ready && !back.capturing && !front.capturing) {
+                back.capture(this::refresh);
+                front.capture(this::refresh);
             }
         } else if (back.photo == null) {
-            if (back.ready) {
-                back.freeze();
-                front.start();
+            if (back.ready && !back.capturing) {
+                back.capture(() -> {
+                    front.start();
+                    refresh();
+                });
             }
-        } else if (front.ready) {
-            front.freeze();
+        } else if (front.ready && !front.capturing) {
+            front.capture(this::refresh);
         }
         refresh();
     }
@@ -232,7 +311,9 @@ public final class LocketDualCamera {
             return;
         }
         boolean done = back.photo != null && front.photo != null;
-        boolean canShoot = together ? back.ready && front.ready : back.photo == null ? back.ready : front.ready;
+        boolean busy = back.capturing || front.capturing;
+        boolean canShoot = !busy
+                && (together ? back.ready && front.ready : back.photo == null ? back.ready : front.ready);
         shutter.setEnabled(done || canShoot);
         shutter.setAlpha(done || canShoot ? 1f : 0.4f);
         shutter.setText(LocketStrings.t(done ? "locket.use_photo" : "locket.take_photo"));
@@ -254,6 +335,24 @@ public final class LocketDualCamera {
         });
     }
 
+    private void fallbackToSequential(String reason) {
+        activity.runOnUiThread(() -> {
+            if (closed || !together) {
+                return;
+            }
+            LocketLogger.w(TAG, reason + "; falling back to sequential capture");
+            together = false;
+            back.stop();
+            front.stop();
+            back.photo = null;
+            front.photo = null;
+            back.updateSize(false);
+            front.updateSize(false);
+            back.start(CAMERA_CLOSE_SETTLE_MS);
+            refresh();
+        });
+    }
+
     private void close() {
         if (closed) {
             return;
@@ -262,7 +361,10 @@ public final class LocketDualCamera {
         current = null;
         back.stop();
         front.stop();
-        cameraHandler.post(thread::quitSafely);
+        cameraHandler.post(() -> {
+            resumeLocketCamera(activity, pausedLocketCamera);
+            thread.quitSafely();
+        });
     }
 
     /** Puts the small photo over the large one exactly as it is shown on the stage. */
@@ -293,16 +395,60 @@ public final class LocketDualCamera {
         return Math.max(INSET_MARGIN, Math.min(1f - INSET_SIZE - INSET_MARGIN, position));
     }
 
-    /** Closest 4:3 size to 1440 x 1080: every phone that runs two cameras supports it for both. */
+    /** Closest 4:3 size to 1440 x 1080 (or 960 x 720 in concurrent mode, within Android's 720p guarantee). */
     static Size pickSize(Size[] sizes) {
+        return pickSize(sizes, false);
+    }
+
+    static Size pickSize(Size[] sizes, boolean concurrent) {
+        return pick4x3Size(sizes, concurrent ? CONCURRENT_MAX_WIDTH : PREVIEW_MAX_WIDTH);
+    }
+
+    static Size pickStillSize(Size[] sizes) {
+        return pick4x3Size(sizes, STILL_MAX_WIDTH);
+    }
+
+    private static Size pick4x3Size(Size[] sizes, int maxWidth) {
         Size best = null;
         for (Size size : sizes) {
-            boolean fits = size.getWidth() * 3 == size.getHeight() * 4 && size.getWidth() <= 1440;
+            boolean fits = size.getWidth() * 3 == size.getHeight() * 4 && size.getWidth() <= maxWidth;
             if (fits && (best == null || size.getWidth() > best.getWidth())) {
                 best = size;
             }
         }
         return best != null ? best : new Size(640, 480);
+    }
+
+    private static Bitmap decodeSquareStill(byte[] jpegBytes, int sensorOrientation, boolean mirror) {
+        Bitmap raw = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.length);
+        if (raw == null) {
+            return null;
+        }
+        Matrix matrix = new Matrix();
+        if (sensorOrientation != 0) {
+            matrix.postRotate(sensorOrientation);
+        }
+        if (mirror) {
+            matrix.postScale(-1f, 1f);
+        }
+        Bitmap oriented = (sensorOrientation != 0 || mirror)
+                ? Bitmap.createBitmap(raw, 0, 0, raw.getWidth(), raw.getHeight(), matrix, true)
+                : raw;
+        if (oriented != raw) {
+            raw.recycle();
+        }
+        int edge = Math.min(oriented.getWidth(), oriented.getHeight());
+        Bitmap square = Bitmap.createBitmap(oriented, (oriented.getWidth() - edge) / 2,
+                (oriented.getHeight() - edge) / 2, edge, edge);
+        if (square != oriented) {
+            oriented.recycle();
+        }
+        return square;
+    }
+
+    static boolean isRetryableCameraError(int code) {
+        return code == CameraDevice.StateCallback.ERROR_CAMERA_IN_USE
+                || code == CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE;
     }
 
     /** One camera: its live preview and, after the shutter, its frozen photo. */
@@ -311,19 +457,36 @@ public final class LocketDualCamera {
         final String id;
         final FrameLayout view;
         final TextureView texture;
-        final Size size;
+        private final Size[] supportedSizes;
+        private final Size stillSize;
+        private final int sensorOrientation;
+        private final boolean frontFacing;
+        Size size;
         /** Square photo, or null while live. Main thread only. */
         Bitmap photo;
         boolean ready;
+        boolean capturing;
         private boolean wanted;
         private boolean opening;
+        private int generation;
+        private int openRetries;
         private CameraDevice device;
+        private CameraCaptureSession session;
+        private ImageReader stillReader;
+        private Runnable pendingCaptureDone;
 
-        Feed(String id) throws CameraAccessException {
+        Feed(String id, boolean concurrent) throws CameraAccessException {
             this.id = id;
-            StreamConfigurationMap map =
-                    manager.getCameraCharacteristics(id).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
-            size = pickSize(map == null ? new Size[0] : map.getOutputSizes(SurfaceTexture.class));
+            CameraCharacteristics chars = manager.getCameraCharacteristics(id);
+            StreamConfigurationMap map = chars.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            supportedSizes = map == null ? new Size[0] : map.getOutputSizes(SurfaceTexture.class);
+            Size[] jpegSizes = map == null ? new Size[0] : map.getOutputSizes(ImageFormat.JPEG);
+            stillSize = pickStillSize(jpegSizes == null ? new Size[0] : jpegSizes);
+            Integer orient = chars.get(CameraCharacteristics.SENSOR_ORIENTATION);
+            sensorOrientation = orient == null ? 90 : orient;
+            Integer facing = chars.get(CameraCharacteristics.LENS_FACING);
+            frontFacing = facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT;
+            size = pickSize(supportedSizes, concurrent);
             texture = new TextureView(activity);
             texture.setSurfaceTextureListener(this);
             view = new FrameLayout(activity) {
@@ -359,48 +522,154 @@ public final class LocketDualCamera {
             view.addView(texture);
         }
 
+        void updateSize(boolean concurrent) {
+            size = pickSize(supportedSizes, concurrent);
+            SurfaceTexture target = texture.getSurfaceTexture();
+            if (target != null) {
+                target.setDefaultBufferSize(size.getWidth(), size.getHeight());
+            }
+            view.requestLayout();
+        }
+
         void start() {
+            start(pausedLocketCamera != null ? CAMERA_CLOSE_SETTLE_MS : 0L);
+        }
+
+        void start(long delayMs) {
             wanted = true;
+            openRetries = 0;
             if (device == null && !opening && texture.isAvailable()) {
-                openCamera();
+                openCamera(delayMs);
             }
         }
 
         void stop() {
             wanted = false;
+            opening = false;
             ready = false;
+            capturing = false;
+            pendingCaptureDone = null;
+            generation++;
             CameraDevice open = device;
             device = null;
-            if (open != null) {
-                cameraHandler.post(open::close);
+            session = null;
+            ImageReader reader = stillReader;
+            stillReader = null;
+            if (open != null || reader != null) {
+                cameraHandler.post(() -> {
+                    if (open != null) {
+                        try {
+                            open.close();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (reader != null) {
+                        try {
+                            reader.close();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
             }
         }
 
-        void freeze() {
-            // Render at photo size, not at the size it has on screen.
-            Bitmap full = texture.getBitmap(size.getHeight(), size.getWidth());
-            if (full == null) {
+        /** Captures a full-resolution JPEG still when available, falling back to TextureView grab. */
+        void capture(Runnable onCaptured) {
+            CameraDevice open = device;
+            CameraCaptureSession activeSession = session;
+            ImageReader reader = stillReader;
+            if (open == null || activeSession == null || reader == null) {
+                freezeFromPreview();
+                onCaptured.run();
                 return;
             }
+            capturing = true;
+            pendingCaptureDone = onCaptured;
+            final int gen = generation;
+            // Fallback timeout in case the HAL never delivers a still frame.
+            cameraHandler.postDelayed(() -> activity.runOnUiThread(() -> {
+                if (capturing && gen == generation && !closed) {
+                    LocketLogger.w(TAG, "Still capture " + id + " timed out; using preview frame");
+                    finishCapture(gen, grabPreviewBitmap());
+                }
+            }), STILL_TIMEOUT_MS);
+            cameraHandler.post(() -> {
+                if (closed || gen != generation) {
+                    return;
+                }
+                try {
+                    CaptureRequest.Builder still = open.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
+                    still.addTarget(reader.getSurface());
+                    still.set(CaptureRequest.CONTROL_AF_MODE, continuousFocus());
+                    still.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
+                    still.set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_AUTO);
+                    still.set(CaptureRequest.JPEG_QUALITY, (byte) 95);
+                    still.set(CaptureRequest.JPEG_ORIENTATION, 0);
+                    activeSession.capture(still.build(), null, cameraHandler);
+                } catch (Throwable error) {
+                    LocketLogger.w(TAG, "Still capture " + id + " failed; using preview frame", error);
+                    activity.runOnUiThread(() -> finishCapture(gen, grabPreviewBitmap()));
+                }
+            });
+        }
+
+        private void finishCapture(int gen, Bitmap captured) {
+            if (!capturing || gen != generation || closed) {
+                return;
+            }
+            Runnable done = pendingCaptureDone;
+            pendingCaptureDone = null;
+            capturing = false;
+            photo = captured != null ? captured : grabPreviewBitmap();
+            stop();
+            if (done != null) {
+                done.run();
+            }
+        }
+
+        private Bitmap grabPreviewBitmap() {
+            Bitmap full = texture.getBitmap(size.getHeight(), size.getWidth());
+            if (full == null) {
+                return null;
+            }
             int edge = Math.min(full.getWidth(), full.getHeight());
-            photo = Bitmap.createBitmap(full, (full.getWidth() - edge) / 2, (full.getHeight() - edge) / 2, edge, edge);
+            return Bitmap.createBitmap(full, (full.getWidth() - edge) / 2, (full.getHeight() - edge) / 2, edge, edge);
+        }
+
+        private void freezeFromPreview() {
+            photo = grabPreviewBitmap();
             stop();
         }
 
-        private void openCamera() {
+        private void openCamera(long delayMs) {
             opening = true;
+            final int gen = ++generation;
+            Runnable task = () -> openCameraOnHandler(gen);
+            if (delayMs > 0L) {
+                cameraHandler.postDelayed(task, delayMs);
+            } else {
+                cameraHandler.post(task);
+            }
+        }
+
+        private void openCameraOnHandler(int gen) {
+            if (closed || gen != generation) {
+                return;
+            }
             try {
                 manager.openCamera(id, new CameraDevice.StateCallback() {
                     @Override
                     public void onOpened(CameraDevice opened) {
                         activity.runOnUiThread(() -> {
-                            opening = false;
-                            if (!wanted || closed) {
+                            if (gen != generation || !wanted || closed) {
+                                opening = false;
                                 closeQuietly(opened);
                                 return;
                             }
+                            opening = false;
+                            openRetries = 0;
                             device = opened;
-                            startPreview(opened);
+                            startPreview(opened, gen);
                         });
                     }
 
@@ -408,6 +677,9 @@ public final class LocketDualCamera {
                     public void onDisconnected(CameraDevice lost) {
                         lost.close();
                         activity.runOnUiThread(() -> {
+                            if (gen != generation) {
+                                return;
+                            }
                             opening = false;
                             if (device == lost) {
                                 device = null;
@@ -419,12 +691,38 @@ public final class LocketDualCamera {
                     @Override
                     public void onError(CameraDevice broken, int code) {
                         broken.close();
-                        fail("Camera " + id + " error " + code, null);
+                        handleOpenFailure(gen, "Camera " + id + " error " + code, isRetryableCameraError(code), null);
                     }
                 }, cameraHandler);
-            } catch (CameraAccessException | SecurityException | IllegalArgumentException error) {
-                fail("Camera " + id + " did not open", error);
+            } catch (CameraAccessException error) {
+                int reason = error.getReason();
+                boolean retryable = reason == CameraAccessException.CAMERA_IN_USE
+                        || reason == CameraAccessException.MAX_CAMERAS_IN_USE;
+                handleOpenFailure(gen, "Camera " + id + " did not open (" + reason + ")", retryable, error);
+            } catch (SecurityException | IllegalArgumentException error) {
+                handleOpenFailure(gen, "Camera " + id + " did not open", false, error);
             }
+        }
+
+        private void handleOpenFailure(int gen, String message, boolean retryable, Throwable error) {
+            activity.runOnUiThread(() -> {
+                if (closed || gen != generation) {
+                    return;
+                }
+                opening = false;
+                device = null;
+                if (retryable && openRetries < MAX_OPEN_RETRIES) {
+                    openRetries++;
+                    LocketLogger.w(TAG, message + "; retry " + openRetries + "/" + MAX_OPEN_RETRIES);
+                    openCamera(RETRY_DELAY_MS);
+                    return;
+                }
+                if (together) {
+                    fallbackToSequential(message);
+                    return;
+                }
+                fail(message, error);
+            });
         }
 
         private void closeQuietly(CameraDevice open) {
@@ -433,40 +731,119 @@ public final class LocketDualCamera {
             }
         }
 
-        private void startPreview(CameraDevice open) {
+        private void startPreview(CameraDevice open, int gen) {
+            startPreview(open, gen, true);
+        }
+
+        private void startPreview(CameraDevice open, int gen, boolean withStillReader) {
             SurfaceTexture target = texture.getSurfaceTexture();
             if (target == null) {
                 return;
             }
             target.setDefaultBufferSize(size.getWidth(), size.getHeight());
             Surface surface = new Surface(target);
+            ImageReader reader = null;
+            if (withStillReader) {
+                reader = ImageReader.newInstance(stillSize.getWidth(), stillSize.getHeight(), ImageFormat.JPEG, 2);
+                final ImageReader boundReader = reader;
+                reader.setOnImageAvailableListener(r -> {
+                    Image image = null;
+                    byte[] bytes = null;
+                    try {
+                        image = r.acquireLatestImage();
+                        if (image != null) {
+                            ByteBuffer buffer = image.getPlanes()[0].getBuffer();
+                            bytes = new byte[buffer.remaining()];
+                            buffer.get(bytes);
+                        }
+                    } catch (Throwable error) {
+                        LocketLogger.w(TAG, "Still image read failed for camera " + id, error);
+                    } finally {
+                        if (image != null) {
+                            image.close();
+                        }
+                    }
+                    Bitmap decoded = bytes == null ? null
+                            : decodeSquareStill(bytes, sensorOrientation, frontFacing);
+                    activity.runOnUiThread(() -> {
+                        if (boundReader == stillReader) {
+                            finishCapture(gen, decoded);
+                        }
+                    });
+                }, cameraHandler);
+                stillReader = reader;
+            }
+            final ImageReader createdReader = reader;
             try {
                 CaptureRequest.Builder request = open.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
                 request.addTarget(surface);
                 request.set(CaptureRequest.CONTROL_AF_MODE, continuousFocus());
-                open.createCaptureSession(Collections.singletonList(surface),
+                request.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
+                request.set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_AUTO);
+                List<Surface> outputs = createdReader != null
+                        ? Arrays.asList(surface, createdReader.getSurface())
+                        : Collections.singletonList(surface);
+                open.createCaptureSession(outputs,
                         new CameraCaptureSession.StateCallback() {
                             @Override
-                            public void onConfigured(CameraCaptureSession session) {
+                            public void onConfigured(CameraCaptureSession configured) {
+                                if (closed || gen != generation) {
+                                    configured.close();
+                                    return;
+                                }
+                                session = configured;
                                 try {
-                                    session.setRepeatingRequest(request.build(), null, cameraHandler);
+                                    configured.setRepeatingRequest(request.build(), null, cameraHandler);
                                 } catch (CameraAccessException | IllegalStateException error) {
                                     LocketLogger.w(TAG, "Preview " + id + " stopped", error);
                                 }
                             }
 
                             @Override
-                            public void onConfigureFailed(CameraCaptureSession session) {
-                                fail("Preview " + id + " was refused", null);
+                            public void onConfigureFailed(CameraCaptureSession failed) {
+                                surface.release();
+                                if (createdReader != null) {
+                                    if (stillReader == createdReader) {
+                                        stillReader = null;
+                                    }
+                                    createdReader.close();
+                                }
+                                activity.runOnUiThread(() -> {
+                                    if (closed || gen != generation) {
+                                        return;
+                                    }
+                                    if (withStillReader) {
+                                        LocketLogger.w(TAG, "Camera " + id + " refused still+preview; retrying preview only");
+                                        startPreview(open, gen, false);
+                                    } else if (together) {
+                                        fallbackToSequential("Preview " + id + " concurrent session refused");
+                                    } else {
+                                        fail("Preview " + id + " was refused", null);
+                                    }
+                                });
                             }
 
                             @Override
-                            public void onClosed(CameraCaptureSession session) {
+                            public void onClosed(CameraCaptureSession closedSession) {
+                                if (session == closedSession) {
+                                    session = null;
+                                }
                                 surface.release();
                             }
                         }, cameraHandler);
             } catch (CameraAccessException | IllegalStateException | IllegalArgumentException error) {
-                fail("Preview " + id + " did not start", error);
+                surface.release();
+                if (createdReader != null) {
+                    if (stillReader == createdReader) {
+                        stillReader = null;
+                    }
+                    createdReader.close();
+                }
+                if (together) {
+                    fallbackToSequential("Preview " + id + " did not start");
+                } else {
+                    fail("Preview " + id + " did not start", error);
+                }
             }
         }
 

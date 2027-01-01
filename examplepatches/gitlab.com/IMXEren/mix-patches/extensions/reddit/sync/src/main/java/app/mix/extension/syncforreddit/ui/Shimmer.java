@@ -69,6 +69,23 @@ public final class Shimmer extends Drawable {
         canvas.clipPath(SHAPE);
         FILL.setColor(FILL_ALPHA << 24 | color);
         canvas.drawRect(0, 0, width, height, FILL);
+        moveBand(color, width);
+        canvas.drawRect(0, 0, width, height, BAND);
+        canvas.restore();
+    }
+
+    /** Draws a single shimmer across all of [shapes], which span [width], at an [opacity] from 0 to 1. */
+    static void draw(Canvas canvas, int color, Path shapes, int width, float opacity) {
+        color &= 0x00FFFFFF;
+        FILL.setColor(Math.round(FILL_ALPHA * opacity) << 24 | color);
+        canvas.drawPath(shapes, FILL);
+        moveBand(color, width);
+        BAND.setAlpha(Math.round(0xFF * opacity));
+        canvas.drawPath(shapes, BAND);
+        BAND.setAlpha(0xFF);
+    }
+
+    private static void moveBand(int color, int width) {
         int band = Math.max(1, width / 2);
         if (BAND.getShader() == null || bandColor != color || bandWidth != band) {
             BAND.setShader(new LinearGradient(0, 0, band, 0,
@@ -79,8 +96,6 @@ public final class Shimmer extends Drawable {
         float progress = SystemClock.uptimeMillis() % CYCLE_MS / (float) CYCLE_MS;
         POSITION.setTranslate(-band + progress * (width + band), 0);
         BAND.getShader().setLocalMatrix(POSITION);
-        canvas.drawRect(0, 0, width, height, BAND);
-        canvas.restore();
     }
 
     @Override

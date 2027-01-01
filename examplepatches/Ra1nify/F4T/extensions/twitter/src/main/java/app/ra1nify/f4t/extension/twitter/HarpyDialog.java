@@ -12,10 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/**
- * Self-drawn Harpy modal dialog replacing stock MD2 AlertDialog.
- * Follows rby RbyDialog tokens: 12dp corners, solidCard1 surface, zero dividers, Comfortaa title.
- */
+/** Modal dialog with Harpy styling. */
 final class HarpyDialog {
 
     interface OnItemClickListener {

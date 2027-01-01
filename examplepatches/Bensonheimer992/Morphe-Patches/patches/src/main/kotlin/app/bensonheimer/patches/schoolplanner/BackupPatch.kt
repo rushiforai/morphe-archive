@@ -29,7 +29,7 @@ private const val PARAMETERS = "Landroidx/work/WorkerParameters;"
 @Suppress("unused")
 val localAndWebDavBackupPatch = patch(
     name = "Local and WebDAV backups",
-    description = "Adds local file backups and automatic one-way WebDAV sync. Choose a sender or a read-only receiver, " +
+    description = "Adds local file backups and automatic one-way WebDAV sync. Choose a WebDAV folder, a sender or a read-only receiver, " +
         "a background interval and whether to upload after edits. Receiving replaces local data.",
     default = false
 ) {
@@ -121,6 +121,7 @@ val localAndWebDavBackupPatch = patch(
         """)
 
         addWebDavSync(realm.classDef)
+        addWebDavFolders()
 
         // Submit a separate request to the same WorkManager and LiveData that
         // the activity already observes. Never mutate the Drive folder or login state.

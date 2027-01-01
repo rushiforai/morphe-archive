@@ -146,10 +146,16 @@ public class ChatHidingTest {
     public static final class Supplier {
         public int count;
         int subscribed;
+        /** How often the extension asked for the next page, the call a route's third part names (#454). */
+        int more;
 
         private static void subscribe(Supplier supplier, boolean retry) {
             assertTrue(retry);
             supplier.subscribed++;
+        }
+
+        private void more() {
+            more++;
         }
     }
 

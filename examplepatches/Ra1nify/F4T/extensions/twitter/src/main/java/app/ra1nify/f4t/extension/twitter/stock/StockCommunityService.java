@@ -12,6 +12,7 @@ import org.json.JSONObject;
 
 import java.util.List;
 
+/** Community backend using GraphQL community operations. */
 final class StockCommunityService implements BackendServices.CommunityService {
 
     private final StockHarpyBackend.ActiveUserProvider env;

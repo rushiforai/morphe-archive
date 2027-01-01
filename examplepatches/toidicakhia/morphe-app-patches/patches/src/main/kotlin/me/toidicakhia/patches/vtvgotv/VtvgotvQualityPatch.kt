@@ -15,9 +15,9 @@ import me.toidicakhia.patches.shared.Constants.VTVGOTV_COMPATIBILITY
 /**
  * Unlocks the FullHD/2K/4K rows of the player's quality picker.
  *
- * The picker model (Lon8;) marks a row as premium by storing the required
- * plan IDs in its lockedContentIds list; Lon8.a() reports whether the row is
- * locked. The selection handler (tw5) and the auto-fallback (py5) both consult
+ * The picker model (Lmn8;) marks a row as premium by storing the required
+ * plan IDs in its lockedContentIds list; Lmn8.a() reports whether the row is
+ * locked. The selection handler (vw5) and the auto-fallback (ry5) both consult
  * a(), so making it return false clears the lock label and lets the choice
  * apply. On low-RAM devices the player engine additionally forces a 1280x720
  * video-track cap in its constructor; those two boolean checks are also
@@ -32,7 +32,7 @@ val vtvgotvUnlock1080pPatch = patch(
     compatibleWith(VTVGOTV_COMPATIBILITY)
 
     execute {
-        // Lon8.a(): return lockedContentIds != null.
+        // Lmn8.a(): return lockedContentIds != null.
         QualityOptionLockFingerprint.matchSingle().method.returnEarly(false)
 
         val method = PlayerEngineConstructorFingerprint.matchSingle().method
@@ -49,7 +49,7 @@ val vtvgotvUnlock1080pPatch = patch(
                 val instruction = instructions[index]
                 if (instruction.opcode != Opcode.INVOKE_STATIC) continue
                 val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                if (reference?.definingClass != "Lqk1;" || reference.name != "E") continue
+                if (reference?.definingClass != "Lmg4;" || reference.name != "w") continue
                 if (reference.parameterTypes.size != 1 ||
                     reference.parameterTypes[0].toString() != "Landroid/content/Context;" ||
                     reference.returnType != "Z"

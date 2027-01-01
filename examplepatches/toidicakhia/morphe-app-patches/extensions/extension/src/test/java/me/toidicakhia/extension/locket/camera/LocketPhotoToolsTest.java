@@ -49,6 +49,18 @@ class LocketPhotoToolsTest {
     }
 
     @Test
+    void editButtonFollowsTheHeaderWhenShortScreensShrinkThePhoto() {
+        assertEquals(56, LocketReviewButtons.headerAbovePhotoDp(1080, 1080));
+        assertEquals(32, LocketReviewButtons.headerAbovePhotoDp(960, 1080));
+    }
+
+    @Test
+    void restoredReviewUsesTheHeaderEvenWithoutALivePreview() {
+        assertEquals(36, LocketReviewButtons.headerBelowStatusBarDp(1080, 2374));
+        assertEquals(23, LocketReviewButtons.headerBelowStatusBarDp(1080, 1201));
+    }
+
+    @Test
     void photoFollowsTheFingerAtAnyAngle() {
         LocketCropMath math = new LocketCropMath(1000, 1500);
         math.zoomBy(3f);
@@ -61,6 +73,30 @@ class LocketPhotoToolsTest {
             assertEquals(0.05f, moved[0], 1e-3);
             assertEquals(-0.03f, moved[1], 1e-3);
             math.rotateQuarter();
+        }
+    }
+
+    @Test
+    void zoomAroundKeepsOffCenterFocusPointAnchored() {
+        float focusDx = 0.25f;
+        float focusDy = -0.2f;
+        for (int turn = 0; turn < 2; turn++) {
+            LocketCropMath math = new LocketCropMath(1200, 1600);
+            if (turn == 1) {
+                math.rotateQuarter();
+            }
+            math.zoomAround(2f, 0f, 0f);
+            double rad = Math.toRadians(-math.angle());
+            float photoX = math.centerX()
+                    + (float) (focusDx * Math.cos(rad) - focusDy * Math.sin(rad)) / math.scale();
+            float photoY = math.centerY()
+                    + (float) (focusDx * Math.sin(rad) + focusDy * Math.cos(rad)) / math.scale();
+
+            math.zoomAround(1.5f, focusDx, focusDy);
+            float[] projected = project(math, photoX, photoY);
+            assertEquals(focusDx, projected[0], 1e-3);
+            assertEquals(focusDy, projected[1], 1e-3);
+            assertCovered(math, 1200, 1600);
         }
     }
 

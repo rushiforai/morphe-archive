@@ -12,6 +12,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.os.SystemClock;
 
 import android.text.style.ReplacementSpan;
 import android.view.View;
@@ -23,6 +24,7 @@ import androidx.annotation.NonNull;
 
 import org.json.JSONObject;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -32,6 +34,7 @@ import java.util.Objects;
 import java.util.WeakHashMap;
 import java.util.regex.Pattern;
 
+import app.mix.extension.syncforreddit.SyncTheme;
 import app.morphe.extension.shared.Utils;
 
 @SuppressWarnings("unused")
@@ -274,25 +277,31 @@ public final class RemovalIndicator {
      * including one it lays out later in the background (as when a comment is highlighted).
      */
     public static void decoratePost(TextView view, Object post, Object builder) {
-        mark(post, builder);
+        mark(view, post, builder, true);
         decorate(view, post, true);
     }
 
     public static void decorateComment(TextView view, Object comment, Object builder) {
-        mark(comment, builder);
+        mark(view, comment, builder, false);
         decorate(view, comment, false);
     }
 
-    private static void mark(Object item, Object builder) {
+    private static void mark(TextView view, Object item, Object builder, boolean post) {
         ContentValues values = values(item);
         String id = normalize(values == null ? null : values.getAsString("_id"));
         Entry entry = id == null ? null : entry(id);
-        if (entry == null) return;
-        // Removed items show their removal marker. Hidden items carry no reason, so they use the
-        // unhide marker instead.
-        String indicator = !entry.reason.isEmpty() ? entry.reason
+        boolean loading = id != null && isRestoring(id, post);
+        // The normal badge records the removal reason, not the result of the lookup.
+        String indicator = entry == null ? null : !entry.reason.isEmpty() ? entry.reason
                 : ARCHIVE.equals(entry.archived) && UndeleteSettings.archiveMarker() ? HIDDEN : null;
-        if (indicator != null) appendStyled(builder, "\uFFFC", new Object[]{new IndicatorSpan(SEPARATOR + indicator)});
+        if (indicator != null || loading) {
+            appendStyled(builder, "\uFFFC", new Object[]{new IndicatorSpan(indicator, loading ? id : null, post, view)});
+        }
+    }
+
+    private static boolean isRestoring(String id, boolean post) {
+        return post ? LazyFeedRestore.isRestoring(id) || LazyThreadRestore.isRestoringPost(id)
+                : LazyThreadRestore.isRestoring(id);
     }
 
     // Bridge to Sync's text builder, filled in by the patch.
@@ -375,23 +384,62 @@ public final class RemovalIndicator {
     }
 
     private static final class IndicatorSpan extends ReplacementSpan {
+        private static final long TURN_MS = 720;
         private final String indicator;
+        private final String id;
+        private final boolean post;
+        private final WeakReference<TextView> view;
+        private final Paint stroke;
 
-        IndicatorSpan(String indicator) {
-            this.indicator = indicator;
+        IndicatorSpan(String indicator, String id, boolean post, TextView view) {
+            this.indicator = indicator == null ? null : SEPARATOR + indicator;
+            this.id = id;
+            this.post = post;
+            this.view = id == null ? null : new WeakReference<>(view);
+            stroke = id == null ? null : new Paint(Paint.ANTI_ALIAS_FLAG);
         }
 
         @Override
         public int getSize(@NonNull Paint paint, @NonNull CharSequence text,
                            int start, int end, Paint.FontMetricsInt metrics) {
-            return (int) Math.ceil(paint.measureText(indicator));
+            float normalSize = indicator == null ? 0 : paint.measureText(indicator);
+            float pendingSize = id == null ? 0 : loadingOffset(paint) + diameter(paint);
+            return (int) Math.ceil(Math.max(normalSize, pendingSize));
         }
 
         @Override
         public void draw(@NonNull Canvas canvas, @NonNull CharSequence text,
                          int start, int end, float x, int top, int y, int bottom,
                          @NonNull Paint paint) {
-            canvas.drawText(indicator, x, y, paint);
+            if (id != null && isRestoring(id, post)) {
+                drawLoading(canvas, x, y, paint);
+            } else if (indicator != null) {
+                canvas.drawText(indicator, x, y, paint);
+            }
+        }
+
+        private void drawLoading(Canvas canvas, float x, int y, Paint paint) {
+            canvas.drawText(SEPARATOR, x, y, paint);
+            float size = diameter(paint);
+            float left = x + loadingOffset(paint);
+            float centerY = y + (paint.ascent() + paint.descent()) / 2;
+            stroke.setColor(SyncTheme.accent());
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(size * 0.14f);
+            stroke.setStrokeCap(Paint.Cap.ROUND);
+            float startAngle = 360f * (SystemClock.uptimeMillis() % TURN_MS) / TURN_MS;
+            canvas.drawArc(left, centerY - size / 2, left + size, centerY + size / 2,
+                    startAngle, 245, false, stroke);
+            TextView target = view.get();
+            if (target != null && target.isShown()) target.postInvalidateOnAnimation();
+        }
+
+        private static float loadingOffset(Paint paint) {
+            return paint.measureText(SEPARATOR) + paint.getTextSize() * 0.2f;
+        }
+
+        private static float diameter(Paint paint) {
+            return paint.getTextSize() * 0.76f;
         }
     }
 

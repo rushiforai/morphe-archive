@@ -24,6 +24,7 @@ public final class PosterHighlight {
     static final String PREFS="haiagaru.poster-highlight";
     static final int COLOR_PREVIEW_TAG=0x48690d01;
     private static final int ITEM=0x7e484b01;
+    private static final int ICON_ITEM=0x7e484b03;
     private static final Map<Object, PosterHighlightRules.Poster> FIRST=Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<MenuItem, Identity> MENU_TARGETS=Collections.synchronizedMap(new WeakHashMap<>());
     private static final int[] COLORS=PosterHighlightRules.COLORS;
@@ -172,7 +173,8 @@ public final class PosterHighlight {
     public static Spanned decorate(Spanned source,Object owner,Object response) {
         if(context==null || source==null || source.length()==0)return source;
         try {
-            return decorateResponse(source,response,board(owner),hasStarterRule()?starter(owner,response):null);
+            Spanned result=decorateResponse(source,response,board(owner),hasStarterRule()?starter(owner,response):null);
+            return MaterialYouAppearance.mark(result,owner,response,number(response));
         }catch(Exception error){report(error);return source;}
     }
     static Spanned decorateResponse(Spanned source,Object response,Object board,PosterHighlightRules.Poster first) throws Exception {
@@ -228,10 +230,16 @@ public final class PosterHighlight {
         text.setSpan(new Applied(),0,text.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return text;
     }
+    static boolean hasResponseIdentity(Spanned text) {
+        return text.getSpans(0,text.length(),Identity.class).length!=0;
+    }
+
     static void apply(TextView view) {
-        if(view instanceof EditText || !(view.getText() instanceof Spanned))return;
+        if(view instanceof EditText)return;
+        if(!(view.getText() instanceof Spanned)){MaterialYouAppearance.response(view,null);return;}
         Spanned text=(Spanned)view.getText();
         Identity[] identities=text.getSpans(0,text.length(),Identity.class);
+        MaterialYouAppearance.response(view,identities.length==0?null:identities[0].poster);
         if(identities.length==0)return;
         Applied[] applied=text.getSpans(0,text.length(),Applied.class);
         if(applied.length>0 && applied[0].revision==revision)return;
@@ -240,25 +248,43 @@ public final class PosterHighlight {
         if(text instanceof Spannable)styled((Spannable)text,identities[0]);
         else view.setText(styled(copyStyles(text),identities[0]),TextView.BufferType.SPANNABLE);
     }
+    static void applyMaterialBody(TextView header) {
+        if(!header.isAttachedToWindow() || !(header.getText() instanceof Spanned))return;
+        Spanned text=(Spanned)header.getText();
+        Identity[] identities=text.getSpans(0,text.length(),Identity.class);
+        if(identities.length!=0)MaterialYouAppearance.responseBody(header,identities[0].poster);
+    }
     public static void append(Object menuObject,Object response,Object nativeBoard) {
         RedIdAutoNg.appendMenu(menuObject,response);
         if(context==null || !(menuObject instanceof Menu) || response==null || nativeBoard==null)return;
         Menu menu=(Menu)menuObject;
-        if(!ResponseMenuSettings.visible(ITEM) || menu.findItem(ITEM)!=null)return;
         try {
             Identity identity=new Identity(response,nativeBoard,number(response)==1?poster(response):FIRST.get(response));
-            MenuItem item=menu.add(Menu.NONE,ITEM,ResponseMenuSettings.order(ITEM,menu.size()),"この人の書き込みを強調");
-            MENU_TARGETS.put(item,identity);
-            item.setOnMenuItemClickListener(PosterHighlight::handle);
+            if(ResponseMenuSettings.visible(ITEM) && menu.findItem(ITEM)==null) {
+                MenuItem item=menu.add(Menu.NONE,ITEM,ResponseMenuSettings.order(ITEM,menu.size()),"この人の書き込みを強調");
+                MENU_TARGETS.put(item,identity);
+                item.setOnMenuItemClickListener(PosterHighlight::handle);
+            }
+            if(MaterialYouThemes.enabled() && identity.poster.iconKey()!=null && menu.findItem(ICON_ITEM)==null) {
+                MenuItem item=menu.add(Menu.NONE,ICON_ITEM,menu.size(),"この人のレスアイコンを設定")
+                        .setIcon(android.R.drawable.ic_menu_edit);
+                MENU_TARGETS.put(item,identity);
+                item.setOnMenuItemClickListener(PosterHighlight::handle);
+            }
         }catch(Exception error){report(error);}
     }
     /** Native icon/Compose menus may bypass MenuItem's own listener. */
     public static boolean handle(Object object) {
         if(RedIdAutoNg.handleMenu(object))return true;
-        if(!(object instanceof MenuItem) || ((MenuItem)object).getItemId()!=ITEM)return false;
+        if(!(object instanceof MenuItem))return false;
+        int itemId=((MenuItem)object).getItemId();
+        if(itemId!=ITEM&&itemId!=ICON_ITEM)return false;
         Identity identity=MENU_TARGETS.get((MenuItem)object);
         Activity activity=Haiagaru.toolbarActivity(null);
-        if(identity!=null)choose(activity,identity);
+        if(identity!=null) {
+            if(itemId==ICON_ITEM)MaterialYouEditor.choosePosterIcon(activity,identity.poster);
+            else choose(activity,identity);
+        }
         else if(activity!=null)toast(activity,"投稿者を取得できません。レスのメニューを開き直してください");
         return true;
     }
@@ -267,6 +293,9 @@ public final class PosterHighlight {
             Identity identity=new Identity(response,nativeBoard,number(response)==1?poster(response):FIRST.get(response));
             ResponseArchive.appendSheetAction(builder,"この人の書き込みを強調",android.R.drawable.btn_star_big_on,
                     ()->choose(Haiagaru.toolbarActivity(null),identity));
+            if(MaterialYouThemes.enabled()&&identity.poster.iconKey()!=null)
+                ResponseArchive.appendSheetAction(builder,"この人のレスアイコンを設定",android.R.drawable.ic_menu_edit,
+                        ()->MaterialYouEditor.choosePosterIcon(Haiagaru.toolbarActivity(null),identity.poster));
         }catch(Exception error){report(error);}
     }
     /** 242 also has an ordinary response dialog, separate from its ViewModel sheet. */

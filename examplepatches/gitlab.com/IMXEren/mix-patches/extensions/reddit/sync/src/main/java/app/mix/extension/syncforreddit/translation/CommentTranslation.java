@@ -38,7 +38,7 @@ public final class CommentTranslation {
             return html;
         }
         // Bound either way, so translating from the menu can show the comment again.
-        AutoTranslation.bind(view, id, () -> redrawNative(view, comment, highlight));
+        AutoTranslation.bind(view, id, shown -> redrawNative(shown, comment, highlight));
         if (!AutoTranslation.wanted(id)) {
             if (toggle != null) toggle.setVisibility(View.GONE);
             return html;
@@ -56,7 +56,7 @@ public final class CommentTranslation {
             AutoTranslation.unbind(view);
             return html;
         }
-        AutoTranslation.bind(view, id, () -> redrawListNative(view, options, comment));
+        AutoTranslation.bind(view, id, shown -> redrawListNative(shown, options, comment));
         if (!AutoTranslation.wanted(id)) return html;
         String translated = AutoTranslation.translated(id, PART, html);
         return translated == null ? html : translated;

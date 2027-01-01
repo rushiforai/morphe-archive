@@ -2,11 +2,14 @@ package app.hushmessenger.extension;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.SystemClock;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,7 +36,55 @@ public final class MessageLogSent {
     /** Each binder class's name getter, empty when none was found. */
     private static final Map<Class<?>, Optional<Method>> NAMES = new ConcurrentHashMap<>();
 
+    /** How many chat names are kept, and how often the chat list is read for them. */
+    static final int MAX_NAMED = 200;
+    static final long LOOK_MILLIS = 2000;
+    /**
+     * What the chat list last called each chat, by key. The log names a chat from the messages that come in, so a chat
+     * holding only yours read as an unknown chat (#441). The newest reads go last, and the oldest go once it's full.
+     */
+    private static final Map<String, String> NAMED = new LinkedHashMap<String, String>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > MAX_NAMED;
+        }
+    };
+    private static volatile long nextLook;
+
     private MessageLogSent() {}
+
+    static synchronized void resetForTests() {
+        NAMED.clear();
+        nextLook = 0;
+    }
+
+    /**
+     * The chat list just read [rows]: each chat's name the way the list shows it without [self], the account, while the
+     * switch is on. Never throws.
+     */
+    static void listed(ChatHiding.Route target, List<?> rows, String self) {
+        try {
+            if (self == null || rows.isEmpty() || !wanted()) return;
+            long now = SystemClock.uptimeMillis();
+            if (now < nextLook) return;
+            nextLook = now + LOOK_MILLIS;
+            for (Object row : rows) {
+                if (!target.summary.isInstance(row)) continue;
+                remember(target.key(row), target.name(row, self));
+            }
+        } catch (Throwable error) {
+            Settings.hookFailedPrivately(MessageLog.KEY, "Can't read the chat names for messages you send", error);
+        }
+    }
+
+    static synchronized void remember(String thread, String name) {
+        if (thread != null && !thread.isEmpty() && name != null && !name.trim().isEmpty()) NAMED.put(thread, name.trim());
+    }
+
+    /** What the chat list called [thread], empty when it hasn't listed it. */
+    static synchronized String named(String thread) {
+        String name = NAMED.get(thread);
+        return name == null ? "" : name;
+    }
 
     /** The switch on, and the log itself on and usable. */
     static boolean wanted() {
@@ -51,16 +102,17 @@ public final class MessageLogSent {
             if (retry != 0 || thread == null || message == null || !wanted()) return;
             String chat = thread.toString();
             if (chat == null || chat.isEmpty()) return;
+            String called = named(chat);
             CharSequence words = words(message);
             if (words != null && words.length() > 0) {
-                MessageLog.recordOwn(words.toString(), chat, false);
+                MessageLog.recordOwn(words.toString(), chat, called, false);
                 return;
             }
             String kind = kind(name(binder));
             // A text message with no words has nothing to keep.
             if (kind == null) return;
             Context context = Settings.appContext;
-            MessageLog.recordOwn(context == null ? "" : new SettingsText(context).get(kind), chat, true);
+            MessageLog.recordOwn(context == null ? "" : new SettingsText(context).get(kind), chat, called, true);
         } catch (Throwable error) {
             // The message goes out whatever happens here.
             Settings.hookFailedPrivately(MessageLog.KEY, "Can't log a message you sent", error);

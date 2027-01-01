@@ -390,9 +390,9 @@ public final class CouiGlassKeyDrawable extends Drawable {
                 }
             }
 
-            // Signature Gemini 4-point sparkle logo centered on spacebar
+            // ZT brand monogram emblem centered on spacebar (replaces Gemini sparkle icon visually only)
             if (role == ROLE_SPACE && showSpacebarWaveform && w > 40 && h > 20) {
-                drawSpacebarGeminiLogo(canvas, w, h);
+                drawSpacebarZtLogo(canvas, w, h);
             }
         } catch (Throwable ignored) {
             // Never escape View draw traversal
@@ -401,22 +401,82 @@ public final class CouiGlassKeyDrawable extends Drawable {
         }
     }
 
-    private void drawSpacebarGeminiLogo(Canvas canvas, int w, int h) {
+    /**
+     * Draws a crisp, scalable monochrome vector ZT brand emblem (open circular ring +
+     * angular interlocked Z & T monogram) centered inside the spacebar.
+     */
+    private void drawSpacebarZtLogo(Canvas canvas, int w, int h) {
+        float size = Math.min(h * 0.62f, 26f * density);
+        if (size < 10f) return;
+
         float cx = w * 0.5f;
         float cy = h * 0.5f;
-        float outer = Math.min(h * 0.28f, 9.5f * density);
-        float inner = outer * 0.26f;
+        float half = size * 0.5f;
+        int primary = dark ? 0xEBFFFFFF : 0xD9111827;
+        int facet = dark ? 0xB8DDE6F5 : 0x991F2937;
 
-        Path sparkle = new Path();
-        sparkle.moveTo(cx, cy - outer);
-        sparkle.quadTo(cx + inner * 0.15f, cy - inner * 0.15f, cx + outer, cy);
-        sparkle.quadTo(cx + inner * 0.15f, cy + inner * 0.15f, cx, cy + outer);
-        sparkle.quadTo(cx - inner * 0.15f, cy + inner * 0.15f, cx - outer, cy);
-        sparkle.quadTo(cx - inner * 0.15f, cy - inner * 0.15f, cx, cy - outer);
-        sparkle.close();
+        int saved = canvas.save();
+        canvas.translate(cx - half, cy - half);
+        float s = size / 100f;
 
-        waveformPaint.setColor(dark ? 0xE6FFFFFF : 0xCC000000);
-        canvas.drawPath(sparkle, waveformPaint);
+        // 1. Open circular emblem ring (characteristic openings at top-right & bottom-left)
+        waveformPaint.setStyle(Paint.Style.STROKE);
+        waveformPaint.setStrokeCap(Paint.Cap.BUTT);
+        waveformPaint.setStrokeWidth(7.2f * s);
+        waveformPaint.setColor(primary);
+        RectF ringRect = new RectF(8f * s, 8f * s, 92f * s, 92f * s);
+        // Upper-left to top arc
+        canvas.drawArc(ringRect, 158f, 152f, false, waveformPaint);
+        // Lower-right to bottom arc
+        canvas.drawArc(ringRect, -22f, 152f, false, waveformPaint);
+
+        // 2. Angular bold Z monogram (left-center, interlocked toward center)
+        waveformPaint.setStyle(Paint.Style.FILL);
+        waveformPaint.setColor(primary);
+        Path zPath = new Path();
+        // Top bar of Z
+        zPath.moveTo(22f * s, 30f * s);
+        zPath.lineTo(54f * s, 30f * s);
+        zPath.lineTo(50f * s, 39f * s);
+        zPath.lineTo(22f * s, 39f * s);
+        zPath.close();
+        // Diagonal stem of Z
+        zPath.moveTo(43f * s, 39f * s);
+        zPath.lineTo(54f * s, 39f * s);
+        zPath.lineTo(35f * s, 62f * s);
+        zPath.lineTo(24f * s, 62f * s);
+        zPath.close();
+        // Bottom bar of Z
+        zPath.moveTo(20f * s, 62f * s);
+        zPath.lineTo(52f * s, 62f * s);
+        zPath.lineTo(48f * s, 71f * s);
+        zPath.lineTo(20f * s, 71f * s);
+        zPath.close();
+        canvas.drawPath(zPath, waveformPaint);
+
+        // 3. Angular bold T monogram (right-center, subtly faceted & interlocked with Z)
+        waveformPaint.setColor(facet);
+        Path tPath = new Path();
+        // Top crossbar of T
+        tPath.moveTo(48f * s, 30f * s);
+        tPath.lineTo(80f * s, 30f * s);
+        tPath.lineTo(76f * s, 39f * s);
+        tPath.lineTo(44f * s, 39f * s);
+        tPath.close();
+        canvas.drawPath(tPath, waveformPaint);
+
+        waveformPaint.setColor(primary);
+        Path tStem = new Path();
+        // Slight geometric slanted vertical stem of T
+        tStem.moveTo(58f * s, 39f * s);
+        tStem.lineTo(68f * s, 39f * s);
+        tStem.lineTo(60f * s, 71f * s);
+        tStem.lineTo(50f * s, 71f * s);
+        tStem.close();
+        canvas.drawPath(tStem, waveformPaint);
+
+        waveformPaint.setStyle(Paint.Style.FILL);
+        canvas.restoreToCount(saved);
     }
 
     private void drawSpacebarWaveform(Canvas canvas, int w, int h) {

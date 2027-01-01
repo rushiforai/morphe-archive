@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "patches": [
     {
       "name": "Add settings",
@@ -2386,6 +2386,35 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Thicker story progress bar",
+      "description": "Adds a Story settings toggle to make the Story viewer progress bar thicker.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Unlock developer options",

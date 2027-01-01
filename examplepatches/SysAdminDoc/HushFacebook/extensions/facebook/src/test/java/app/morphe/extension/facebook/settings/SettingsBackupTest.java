@@ -168,6 +168,9 @@ public class SettingsBackupTest {
                         + "file can't carry the font itself, and the name alone would point at nothing on another phone.");
         out.put("hushfacebook_emoji_font_source",
                 "it names the emoji font file, whose copy only this install holds, the same way the text font's does.");
+        out.put("hushfacebook_marketplace_filters_kept",
+                "it's the price, condition and other filters last picked in Marketplace on this phone, not a choice made "
+                        + "in Hushfacebook settings.");
         out.put("hushfacebook_translate_to",
                 "it's a language pick for the person on this phone, and left empty it follows the phone's own language.");
         out.put("hushfacebook_translate_leave_alone",
@@ -290,6 +293,7 @@ public class SettingsBackupTest {
         Settings.BREAK_AFTER.resetToDefault();
         Settings.BREAK_LENGTH.resetToDefault();
         Settings.BREAK_REELS.resetToDefault();
+        Settings.BREAK_POSTS.resetToDefault();
         Settings.BREAK_DAILY_LIMIT.resetToDefault();
         Settings.BREAK_NIGHT_FROM.resetToDefault();
         Settings.BREAK_NIGHT_UNTIL.resetToDefault();
@@ -388,9 +392,9 @@ public class SettingsBackupTest {
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
-                Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
+                Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.MOBILE_DATA_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
-                Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.BREAK_DAILY_LIMIT, Settings.BREAK_NIGHT_FROM,
+                Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.BREAK_POSTS, Settings.BREAK_DAILY_LIMIT, Settings.BREAK_NIGHT_FROM,
                 Settings.BREAK_NIGHT_UNTIL, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR, Settings.MESSENGER_BADGE_COLOR,
                 Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR, Settings.BUTTON_COLOR,
                 Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR), SettingsBackup.VALUES);
@@ -2049,6 +2053,26 @@ public class SettingsBackupTest {
             JSONObject fine = new JSONObject(file);
             fine.getJSONObject("settings").put(Settings.AUDIO_DELAY_MS.key, kept);
             assertEquals(kept, SettingsBackup.parse(fine.toString()).numbers.get(SettingsBackup.SOUND_DELAY));
+        }
+    }
+
+    /** The switch goes with a file. What it remembers of one phone's searches doesn't, and an import leaves it. */
+    @Test
+    public void rememberedMarketplaceFiltersStayOnThisPhone() throws Exception {
+        Settings.REMEMBER_MARKETPLACE_FILTERS.save(true);
+        Settings.MARKETPLACE_FILTERS_KEPT.save("max_price=4000");
+        try {
+            String file = SettingsBackup.create();
+            JSONObject written = new JSONObject(file).getJSONObject("settings");
+            assertEquals(Boolean.TRUE, written.get(Settings.REMEMBER_MARKETPLACE_FILTERS.key));
+            assertFalse(written.has(Settings.MARKETPLACE_FILTERS_KEPT.key));
+            Settings.REMEMBER_MARKETPLACE_FILTERS.save(false);
+            assertEquals(1, SettingsBackup.apply(SettingsBackup.parse(file)));
+            assertTrue(Settings.REMEMBER_MARKETPLACE_FILTERS.get());
+            assertEquals("max_price=4000", Settings.MARKETPLACE_FILTERS_KEPT.savedValue());
+        } finally {
+            Settings.REMEMBER_MARKETPLACE_FILTERS.resetToDefault();
+            Settings.MARKETPLACE_FILTERS_KEPT.resetToDefault();
         }
     }
 
@@ -3928,6 +3952,30 @@ public class SettingsBackupTest {
                 SettingsBackupPreference.breakDailySentence(BreakTimer.Daily.TWO_HOURS));
         assertTrue(SettingsBackupPreference.nightHourSentence(QuietHour.H23, true).startsWith("Night hours will start at "));
         assertTrue(SettingsBackupPreference.nightHourSentence(QuietHour.H6, false).startsWith("Night hours will end at "));
+    }
+
+    @Test
+    public void thePostCountRoundTripsAndItsSwitchTravels() throws Exception {
+        assertTrue(SettingsBackup.ALLOWLIST.contains(Settings.BREAK_AFTER_POSTS));
+        Settings.BREAK_POSTS.save(BreakTimer.Posts.HUNDRED);
+        String file = SettingsBackup.create();
+        assertEquals("100_posts", new JSONObject(file).getJSONObject("settings").get(SettingsBackup.BREAK_POSTS.key));
+        Settings.BREAK_POSTS.save(BreakTimer.Posts.TWENTY);
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(BreakTimer.Posts.HUNDRED, snapshot.breakPosts);
+        assertEquals(1, SettingsBackup.apply(snapshot));
+        assertEquals(BreakTimer.Posts.HUNDRED, Settings.BREAK_POSTS.savedValue());
+        assertEquals("With Also break after posts on, a break will start after 100 posts.",
+                SettingsBackupPreference.breakPostsSentence(BreakTimer.Posts.HUNDRED));
+
+        JSONObject hostile = new JSONObject(file);
+        hostile.getJSONObject("settings").put(SettingsBackup.BREAK_POSTS.key, "40_posts");
+        try {
+            SettingsBackup.parse(hostile.toString());
+            fail("a file with a post count of 40_posts was read");
+        } catch (SettingsBackup.Rejected rejected) {
+            assertEquals(SettingsBackup.Reason.VALUE, rejected.reason);
+        }
     }
 
     @Test

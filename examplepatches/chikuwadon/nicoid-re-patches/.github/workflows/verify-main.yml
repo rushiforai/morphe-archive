@@ -44,6 +44,7 @@ jobs:
         run: |
           python3 porting/tests/VerifyReleaseBaseline.py
           python3 -B porting/patcher-compat/ci/current_stable.py lint
+          python3 -B porting/history/test_archive.py
 
       - name: Verify helper source ownership before release
         run: python3 porting/tests/VerifyCanonicalHelpers.py

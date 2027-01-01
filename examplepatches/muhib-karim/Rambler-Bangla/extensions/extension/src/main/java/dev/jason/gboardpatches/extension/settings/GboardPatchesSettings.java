@@ -9,6 +9,8 @@ import dev.jason.gboardpatches.extension.keypresshaptics.GboardKeypressHapticsSe
 
 public final class GboardPatchesSettings {
     public static final String PREF_FILE = "gboard_patches_settings", PREF_KEY_SETTINGS_UI_LANGUAGE = "pref_settings_ui_language";
+    public static final String PREF_KEY_DETAILED_MENU = "pref_detailed_menu_enabled";
+    public static final boolean DEFAULT_DETAILED_MENU = false;
     public static final String DEFAULT_SETTINGS_UI_LANGUAGE = GboardSettingsLocaleManager.LANGUAGE_SYSTEM;
     public interface Storage { SharedPreferences preferences(Context context); }
     private static volatile Storage storage = GboardPatchesSettings::appPreferences;
@@ -32,6 +34,14 @@ public final class GboardPatchesSettings {
     }
     public static boolean writeKeypressHapticsEnabled(Context c, boolean en) {
         try { SharedPreferences p = preferencesOrNull(c); return p != null && p.edit().putBoolean(GboardKeypressHapticsSettings.PREF_KEY_ENABLED, en).commit(); }
+        catch (Throwable ignored) { return false; }
+    }
+    public static boolean readDetailedMenuEnabled(Context c) {
+        try { SharedPreferences p = preferencesOrNull(c); return p == null ? DEFAULT_DETAILED_MENU : p.getBoolean(PREF_KEY_DETAILED_MENU, DEFAULT_DETAILED_MENU); }
+        catch (Throwable ignored) { return DEFAULT_DETAILED_MENU; }
+    }
+    public static boolean writeDetailedMenuEnabled(Context c, boolean en) {
+        try { SharedPreferences p = preferencesOrNull(c); return p != null && p.edit().putBoolean(PREF_KEY_DETAILED_MENU, en).commit(); }
         catch (Throwable ignored) { return false; }
     }
     public static void ensureDefaults(Context c) { if (c != null) ensureDefaults(preferencesOrNull(c)); }

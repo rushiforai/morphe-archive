@@ -1,11 +1,11 @@
 {
-  "version": "3.0.272",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.272/patches-3.0.272.mpp",
-  "created_at": "2026-12-26T11:17:21+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The glass of the Shorts buttons uses less battery: only the column of the buttons is drawn again instead of the whole screen, and a video that hardly changes behind the buttons is copied half as often and not drawn again\n\n---\n\nUnofficial Liquid Glass Navigation build from a68693429ba9c90ecf9d438fa0aba82ab600bd39; upstream v2.8.0 (8a75ee32c0dbe64e1172174682c547ba483f0a77). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.304",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.304/patches-3.0.304.mpp",
+  "created_at": "2026-12-31T10:28:44+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** This bundle is for YouTube only now. The patches of YouTube Music and Reddit are taken out, which makes it about a third smaller. For those apps use the official Morphe patches. The patches of YouTube are as before\n\n---\n\nUnofficial Liquid Glass Navigation build from f3d86a684e0c1486a3ad21bdbde67493d36a65a2; upstream v2.8.0 (8a75ee32c0dbe64e1172174682c547ba483f0a77). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.8.0",
   "upstream_commit": "8a75ee32c0dbe64e1172174682c547ba483f0a77",
-  "source_commit": "a68693429ba9c90ecf9d438fa0aba82ab600bd39"
+  "source_commit": "f3d86a684e0c1486a3ad21bdbde67493d36a65a2"
 }

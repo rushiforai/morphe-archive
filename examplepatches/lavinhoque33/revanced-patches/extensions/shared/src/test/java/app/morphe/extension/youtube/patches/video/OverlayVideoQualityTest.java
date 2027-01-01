@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-29.
@@ -27,6 +28,7 @@ import android.net.NetworkInfo.DetailedState;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 
 import org.junit.Before;
@@ -60,6 +62,7 @@ import app.morphe.extension.youtube.patches.video.VideoQualityPatch.AutomaticVid
 import app.morphe.extension.youtube.patches.video.VideoQualityPatch.VideoQualityInterface;
 import app.morphe.extension.youtube.patches.video.VideoQualityPatch.VideoQualityMenuInterface;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.ScrollableOverlayButtonsContainer;
 import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.utils.VideoUtils;
@@ -489,6 +492,19 @@ public class OverlayVideoQualityTest {
         Settings.OVERLAY_BUTTONS_MAX_LANDSCAPE.save(5);
         assertTrue(VideoQualityDialogButton.replacesTimestampQuality(timestamp));
         assertFalse(VideoQualityDialogButton.replacesTimestampQuality(new View(context)));
+
+        var scroll = new ScrollableOverlayButtonsContainer(controls.getContext());
+        scroll.setTopRow(true);
+        var row = new LinearLayout(controls.getContext());
+        scroll.addView(row);
+        View button = controls.findViewById(QUALITY_BUTTON_ID);
+        controls.removeView(button);
+        row.addView(button);
+        Settings.OVERLAY_BUTTONS_TOP_MAX_LANDSCAPE.save(0);
+        assertFalse(VideoQualityDialogButton.replacesTimestampQuality(timestamp));
+        Settings.OVERLAY_BUTTONS_MAX_LANDSCAPE.save(0);
+        Settings.OVERLAY_BUTTONS_TOP_MAX_LANDSCAPE.save(1);
+        assertTrue(VideoQualityDialogButton.replacesTimestampQuality(timestamp));
     }
 
     private static VideoQualityLabelButton installOverlay(FrameLayout controls) {

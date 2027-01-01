@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.GZIPInputStream;
 
+import app.template.extension.zalo.photo.JxlImage;
+
 /** What a decrypted object is, from its first bytes: objects have no name or type of their own. */
 final class VaultContent {
     private VaultContent() { }
@@ -23,7 +25,7 @@ final class VaultContent {
     static int typeOf(byte[] head) {
         if (head.length == 0 || isMessageBackup(head)) return MESSAGES;
         switch (extension(head)) {
-            case "jpg": case "png": case "gif": case "webp": case "heic": return PHOTO;
+            case "jpg": case "png": case "gif": case "webp": case "heic": case "jxl": return PHOTO;
             case "mp4": return VIDEO;
             case "m4a": case "aac": case "amr": case "ogg": case "mp3": case "wav": return VOICE;
             default: return FILE;
@@ -49,6 +51,7 @@ final class VaultContent {
     /** File name extension without the dot; "bin" when the content is not recognised. */
     static String extension(byte[] head) {
         if (starts(head, 0, 0xFF, 0xD8, 0xFF)) return "jpg";
+        if (JxlImage.matches(head)) return "jxl";
         if (starts(head, 0, 0x89, 'P', 'N', 'G')) return "png";
         if (starts(head, 0, 'G', 'I', 'F', '8')) return "gif";
         if (starts(head, 0, 'R', 'I', 'F', 'F')) {

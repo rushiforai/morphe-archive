@@ -165,6 +165,7 @@ public final class ExpressivePlayerView extends View {
         int lyricsActiveText;
         int lyricsInactiveText;
         int shadowBase;
+        float avgLuma = 0.35f;
     }
 
     private static final class LyricsScrollSnapshot {
@@ -271,6 +272,12 @@ public final class ExpressivePlayerView extends View {
     private float coverFadeAlpha = 1f;
     private boolean suppressNextCoverTransition;
     private final CoverLiquidTransitionRenderer coverLiquidRenderer = new CoverLiquidTransitionRenderer();
+    private final AppleNowPlayingBackdropRenderer appleBackdropRenderer = new AppleNowPlayingBackdropRenderer();
+    private boolean lastAppleModeActive = false;
+    private boolean appleSlideActive = false;
+    private float appleSlideX = 0f;
+    private float appleSlideV = 0f;
+    private float appleHoldSec = 0f;
     private int coverTransitionDir = CoverLiquidTransitionRenderer.DIR_NEXT;
     private float coverTransitionSeed = 0.7f;
 
@@ -1215,8 +1222,17 @@ public final class ExpressivePlayerView extends View {
     }
 
     private static String makePaletteKey(String resourceId) {
+        if (MaterialYouConfig.isAppleLikeNowPlayingEnabled()) {
+            return resourceId + "#APPLE"
+                    + (MaterialYouConfig.isAppleBackdropDimEnabled() ? "#DIM" : "#RAW");
+        }
         return resourceId + "#" + MaterialYouConfig.getPlayerColorStyle()
                 + (MaterialYouColorEngine.isLightMode() ? "#L" : "#D");
+    }
+
+    private boolean isAppleNowPlayingActive() {
+        return MaterialYouConfig.isAppleLikeNowPlayingEnabled()
+                && layoutMode != PlayerDesktopLayoutSolver.MODE_DESKTOP_LANDSCAPE;
     }
 
     public static void prewarmArtwork(final String resourceId) {
@@ -2454,6 +2470,21 @@ public final class ExpressivePlayerView extends View {
         });
     }
 
+    private void startAppleSlide() {
+        float width = Math.max(1, getWidth());
+        float dirSign = coverTransitionDir == CoverLiquidTransitionRenderer.DIR_NEXT ? 1f : -1f;
+        float curVisX = appleSlideActive
+                ? appleSlideX
+                : (Math.abs(coverDragX) < 0.4f ? 0f : 0.85f * coverDragX);
+        appleSlideX = curVisX + dirSign * width;
+        if (!appleSlideActive) {
+            appleSlideV = 0f;
+        }
+        appleSlideActive = true;
+        coverDragX = 0f;
+        coverDragVel = 0f;
+    }
+
     private void applyNewArtAndBlur(
             Bitmap cover,
             Bitmap blurred,
@@ -2490,6 +2521,9 @@ public final class ExpressivePlayerView extends View {
             } else {
                 coverFadeAlpha = 1f;
             }
+        }
+        if (isAppleNowPlayingActive() && prevCoverBitmap != null && coverFadeAlpha < 1f) {
+            startAppleSlide();
         }
         if (currentBlurredBitmap != blurred && blurred != null) {
             prevBlurredBitmap = currentBlurredBitmap;
@@ -2745,6 +2779,9 @@ public final class ExpressivePlayerView extends View {
         int monetSeed = MaterialYouColorEngine.getNavbarActivePillColor();
         float[] hsl = new float[3];
         rgbToHsl(monetSeed, hsl);
+        if (MaterialYouConfig.isAppleLikeNowPlayingEnabled()) {
+            return buildApplePaletteForHsl(hsl[0], Math.max(0.48f, hsl[1]), 0.36f, -1f, 0f, 0f);
+        }
         return buildPaletteForHsl(hsl[0], Math.max(0.45f, hsl[1]), 0.40f, style);
     }
 
@@ -2824,7 +2861,11 @@ public final class ExpressivePlayerView extends View {
             }
         }
 
+        if (MaterialYouConfig.isAppleLikeNowPlayingEnabled()) {
+            return buildApplePaletteForHsl(domHue, domSat, avgLuma, secondHue, secondScore, bestW);
+        }
         PlayerPalette pal = buildPaletteForHsl(domHue, domSat, avgLuma, style);
+        pal.avgLuma = avgLuma;
         if (secondHue >= 0f && secondScore > bestW * 0.18f) {
             // Harmonize center play/pause squircle with cover's own secondary accent
             if (style == MaterialYouConfig.PLAYER_STYLE_DARK_BLUR && MaterialYouColorEngine.isLightMode()) {
@@ -2931,6 +2972,55 @@ public final class ExpressivePlayerView extends View {
         p.lyricsActiveText = p.primaryDeep;
         p.lyricsInactiveText = MaterialYouColorEngine.withAlpha(p.secondaryText, 0x88);
         p.shadowBase = 0x3D000000;
+        p.avgLuma = avgLuma;
+        return p;
+    }
+
+    /**
+     * Builds the Apple-like Now Playing palette tuned to match the concept design:
+     * crisp white typography &amp; waveform over progressive blurred cover art, frosted
+     * translucent top/action pills, deep cover-hue tonal buttons, pastel complementary
+     * Play/Pause pill, and a frosted 3-segment bottom capsule with subtle glass rim.
+     */
+    private static PlayerPalette buildApplePaletteForHsl(
+            float hue,
+            float sat,
+            float avgLuma,
+            float secondHue,
+            float secondScore,
+            float bestW
+    ) {
+        PlayerPalette p = new PlayerPalette();
+        float playHue = (secondHue >= 0f && secondScore > bestW * 0.22f)
+                ? secondHue
+                : (hue + 48f) % 360f;
+        float accentSat = Math.min(0.76f, Math.max(0.42f, sat * 0.96f));
+
+        p.blurWashColor = MaterialYouColorEngine.withAlpha(
+                hslToRgb(hue, Math.min(0.45f, sat * 0.60f), 0.14f), 0x88);
+        p.primaryDeep = 0xFFFFFFFF;
+        p.secondaryText = 0xDEFFFFFF;
+        p.sideBtnBg = hslToRgb(hue, accentSat, 0.27f);
+        p.sideBtnIcon = 0xFFFFFFFF;
+        p.centerPlayBg = hslToRgb(playHue, 0.66f, 0.84f);
+        p.centerPlayIcon = hslToRgb(playHue, 0.62f, 0.13f);
+        p.glassPillBg = MaterialYouColorEngine.withAlpha(
+                hslToRgb(hue, Math.min(0.16f, sat * 0.22f), 0.90f), 0x66);
+        p.glassPillActiveBg = p.sideBtnBg;
+        p.glassPillActiveIcon = 0xFFFFFFFF;
+        p.capsuleFrameBg = MaterialYouColorEngine.withAlpha(
+                hslToRgb(hue, Math.min(0.24f, sat * 0.30f), 0.10f), 0x44);
+        p.capsuleSegmentBg = MaterialYouColorEngine.withAlpha(
+                hslToRgb(hue, Math.min(0.12f, sat * 0.16f), 0.84f), 0x9C);
+        p.badgeBg = MaterialYouColorEngine.withAlpha(
+                hslToRgb(hue, Math.min(0.16f, sat * 0.22f), 0.34f), 0xB8);
+        p.badgeText = 0xF5FFFFFF;
+        p.lyricsCardBg = MaterialYouColorEngine.withAlpha(
+                hslToRgb(hue, Math.min(0.32f, sat * 0.45f), 0.12f), 0xC4);
+        p.lyricsActiveText = 0xFFFFFFFF;
+        p.lyricsInactiveText = 0x99FFFFFF;
+        p.shadowBase = 0x48000000;
+        p.avgLuma = avgLuma;
         return p;
     }
 
@@ -2953,6 +3043,7 @@ public final class ExpressivePlayerView extends View {
         dst.lyricsActiveText = src.lyricsActiveText;
         dst.lyricsInactiveText = src.lyricsInactiveText;
         dst.shadowBase = src.shadowBase;
+        dst.avgLuma = src.avgLuma;
     }
 
     private static void interpolatePalette(PlayerPalette a, PlayerPalette b, float t, PlayerPalette out) {
@@ -2974,6 +3065,7 @@ public final class ExpressivePlayerView extends View {
         out.lyricsActiveText = MaterialYouColorEngine.blendRgb(a.lyricsActiveText, b.lyricsActiveText, t);
         out.lyricsInactiveText = MaterialYouColorEngine.blendRgb(a.lyricsInactiveText, b.lyricsInactiveText, t);
         out.shadowBase = MaterialYouColorEngine.blendRgb(a.shadowBase, b.shadowBase, t);
+        out.avgLuma = a.avgLuma + (b.avgLuma - a.avgLuma) * t;
     }
 
     private static void rgbToHsl(int color, float[] hsl) {
@@ -3494,8 +3586,38 @@ public final class ExpressivePlayerView extends View {
             }
         }
 
+        // 10a. Apple-like filmstrip: springy slide of the incoming cover (velocity-continuous on rapid skips)
+        if (appleSlideActive) {
+            if (!isAppleNowPlayingActive()) {
+                appleSlideActive = false;
+                appleSlideX = 0f;
+                appleSlideV = 0f;
+            } else {
+                stepSpringExact(appleSlideX, appleSlideV, 0f, 300f, 0.78f, dt, res);
+                appleSlideX = res[0];
+                appleSlideV = res[1];
+                if (Math.abs(appleSlideX) < 0.5f && Math.abs(appleSlideV) < 12f) {
+                    appleSlideActive = false;
+                    appleSlideX = 0f;
+                    appleSlideV = 0f;
+                    if (coverFadeAlpha >= 1f) {
+                        prevCoverBitmap = null;
+                    }
+                }
+                settled = false;
+            }
+        }
+
         // 10. Cover horizontal swipe spring snap-back
-        if (!isSwipingCover && (Math.abs(coverDragX) > 0.4f || Math.abs(coverDragVel) > 1f)) {
+        if (isAppleNowPlayingActive() && coverSwipeCommitted && !isSwipingCover
+                && !appleSlideActive && appleHoldSec < 0.7f && coverPeekDir != 0) {
+            appleHoldSec += dt;
+            float holdTarget = coverPeekDir * 0.26f * Math.max(1, getWidth());
+            res = stepSpring(coverDragX, coverDragVel, holdTarget, 300f, 0.85f, dt);
+            coverDragX = res[0];
+            coverDragVel = res[1];
+            settled = false;
+        } else if (!isSwipingCover && (Math.abs(coverDragX) > 0.4f || Math.abs(coverDragVel) > 1f)) {
             res = stepSpring(coverDragX, coverDragVel, 0f, 360f, 0.74f, dt);
             coverDragX = res[0];
             coverDragVel = res[1];
@@ -3506,10 +3628,11 @@ public final class ExpressivePlayerView extends View {
             coverPeekDir = 0;
             coverSwipeCommitted = false;
             coverPeekCommitFade = 1f;
+            appleHoldSec = 0f;
         }
 
         // 11. Cover, blur & palette crossfades
-        if (coverSwipeCommitted && coverPeekCommitFade > 0f) {
+        if (coverSwipeCommitted && coverPeekCommitFade > 0f && !isAppleNowPlayingActive()) {
             coverPeekCommitFade = Math.max(0f, coverPeekCommitFade - dt / 0.11f);
             settled = false;
         }
@@ -3519,7 +3642,7 @@ public final class ExpressivePlayerView extends View {
                     ? 0.14f
                     : ((prevCoverBitmap != null) ? 0.62f : 0.22f);
             coverFadeAlpha = Math.min(1f, coverFadeAlpha + dt / coverDur);
-            if (coverFadeAlpha >= 1f) {
+            if (coverFadeAlpha >= 1f && !appleSlideActive) {
                 prevCoverBitmap = null;
             }
             settled = false;
@@ -3606,6 +3729,31 @@ public final class ExpressivePlayerView extends View {
         return new float[]{pos, vel};
     }
 
+    private static void stepSpringExact(
+            float pos,
+            float vel,
+            float target,
+            float stiffness,
+            float dampingRatio,
+            float dt,
+            float[] out
+    ) {
+        float x = pos - target;
+        float naturalFreq = (float) Math.sqrt(stiffness);
+        float decay = dampingRatio * naturalFreq;
+        float dampedFreq = naturalFreq * (float) Math.sqrt(1f - dampingRatio * dampingRatio);
+        float b = (vel + decay * x) / dampedFreq;
+        float angle = dampedFreq * dt;
+        float cos = (float) Math.cos(angle);
+        float sin = (float) Math.sin(angle);
+        float envelope = (float) Math.exp(-decay * dt);
+        float oscillation = x * cos + b * sin;
+        out[0] = target + envelope * oscillation;
+        out[1] = envelope * (
+                (b * dampedFreq - decay * x) * cos
+                        + (-x * dampedFreq - decay * b) * sin);
+    }
+
     private static boolean isSettled(float pos, float vel, float target) {
         return Math.abs(pos - target) < 0.001f && Math.abs(vel) < 0.005f;
     }
@@ -3633,6 +3781,7 @@ public final class ExpressivePlayerView extends View {
         super.onDetachedFromWindow();
         removeCallbacks(frameTick);
         isAnimating = false;
+        appleBackdropRenderer.release();
         if (!isPreviewInstance) {
             JamSessionManager.removeListener(jamStateListener);
             MAIN_HANDLER.removeCallbacks(deferredAdjacentRefreshRunnable);
@@ -3674,6 +3823,28 @@ public final class ExpressivePlayerView extends View {
             computeTabletPortraitLayout(w, h);
         } else {
             computePhonePortraitLayout(w, h);
+        }
+
+        boolean appleNow = isAppleNowPlayingActive();
+        if (appleNow != lastAppleModeActive) {
+            lastAppleModeActive = appleNow;
+            if (currentCoverBitmap != null && !currentCoverBitmap.isRecycled()) {
+                PlayerPalette refreshed = derivePaletteFromCover(currentCoverBitmap);
+                if (coverId != null && !coverId.isEmpty()) {
+                    PALETTE_CACHE.put(makePaletteKey(coverId), refreshed);
+                }
+                startPalette = refreshed;
+                targetPalette = refreshed;
+                copyPalette(refreshed, activePalette);
+                paletteMorph = 1f;
+                syncSystemBarsForPalette(refreshed);
+            } else {
+                PlayerPalette refreshed = buildDefaultPalette();
+                startPalette = refreshed;
+                targetPalette = refreshed;
+                copyPalette(refreshed, activePalette);
+                paletteMorph = 1f;
+            }
         }
     }
 
@@ -3766,16 +3937,21 @@ public final class ExpressivePlayerView extends View {
             titleAreaRect.set(sidePad, infoTop, moreBtnRect.left - 12f * density, infoBot);
         }
 
-        // 6. Hero Cover Squircle (centered in remaining middle viewport)
-        float headerToCoverGap = 18f * density * compact;
-        float coverToInfoGap = 18f * density * compact;
-        float availCoverTop = collapseRect.bottom + headerToCoverGap;
-        float availCoverBot = infoTop - coverToInfoGap;
-        float availCoverH = Math.max(150f * density, availCoverBot - availCoverTop);
-        float maxCoverW = w - sidePad * 2f;
-        float coverSize = Math.min(maxCoverW, availCoverH);
-        float coverTop = availCoverTop + (availCoverH - coverSize) * 0.5f;
-        coverRect.set(cx - coverSize * 0.5f, coverTop, cx + coverSize * 0.5f, coverTop + coverSize);
+        // 6. Hero Cover area (full-bleed swipe zone in Apple mode, squircle card in standard M3 mode)
+        if (isAppleNowPlayingActive()) {
+            float swipeBottom = Math.max(collapseRect.bottom + 80f * density, infoTop - 8f * density);
+            coverRect.set(0f, 0f, w, swipeBottom);
+        } else {
+            float headerToCoverGap = 18f * density * compact;
+            float coverToInfoGap = 18f * density * compact;
+            float availCoverTop = collapseRect.bottom + headerToCoverGap;
+            float availCoverBot = infoTop - coverToInfoGap;
+            float availCoverH = Math.max(150f * density, availCoverBot - availCoverTop);
+            float maxCoverW = w - sidePad * 2f;
+            float coverSize = Math.min(maxCoverW, availCoverH);
+            float coverTop = availCoverTop + (availCoverH - coverSize) * 0.5f;
+            coverRect.set(cx - coverSize * 0.5f, coverTop, cx + coverSize * 0.5f, coverTop + coverSize);
+        }
 
         // 7. Full-Screen Lyrics Target Layout & Morph Interpolation
         float miniSize = 46f * density;
@@ -3946,16 +4122,21 @@ public final class ExpressivePlayerView extends View {
             titleAreaRect.set(m.contentLeft, infoTop, moreBtnRect.left - 12f * density, infoBot);
         }
 
-        // 6. Hero Cover Squircle (capped at 440dp centered)
-        float headerToCoverGap = 20f * density * compact;
-        float coverToInfoGap = 20f * density * compact;
-        float availCoverTop = collapseRect.bottom + headerToCoverGap;
-        float availCoverBot = infoTop - coverToInfoGap;
-        float availCoverH = Math.max(160f * density, availCoverBot - availCoverTop);
-        float availCoverW = m.contentRight - m.contentLeft;
-        float coverSize = Math.min(m.maxCoverSize, Math.min(availCoverW, availCoverH));
-        float coverTop = availCoverTop + (availCoverH - coverSize) * 0.5f;
-        coverRect.set(cx - coverSize * 0.5f, coverTop, cx + coverSize * 0.5f, coverTop + coverSize);
+        // 6. Hero Cover area (full-bleed swipe zone in Apple mode, squircle card in standard M3 mode)
+        if (isAppleNowPlayingActive()) {
+            float swipeBottom = Math.max(collapseRect.bottom + 80f * density, infoTop - 8f * density);
+            coverRect.set(0f, 0f, w, swipeBottom);
+        } else {
+            float headerToCoverGap = 20f * density * compact;
+            float coverToInfoGap = 20f * density * compact;
+            float availCoverTop = collapseRect.bottom + headerToCoverGap;
+            float availCoverBot = infoTop - coverToInfoGap;
+            float availCoverH = Math.max(160f * density, availCoverBot - availCoverTop);
+            float availCoverW = m.contentRight - m.contentLeft;
+            float coverSize = Math.min(m.maxCoverSize, Math.min(availCoverW, availCoverH));
+            float coverTop = availCoverTop + (availCoverH - coverSize) * 0.5f;
+            coverRect.set(cx - coverSize * 0.5f, coverTop, cx + coverSize * 0.5f, coverTop + coverSize);
+        }
 
         // 7. Full-Screen Lyrics Target Layout (centered reading measure up to 620dp)
         float lLeft = m.lyricsColLeft;
@@ -4405,7 +4586,9 @@ public final class ExpressivePlayerView extends View {
         }
 
         // 3b. Heavily blurred cover backdrop crossfading in directly (zero offscreen saveLayer)
-        float bgAlpha = smoothstep(0.02f, 0.34f, p);
+        float bgAlpha = isAppleNowPlayingActive()
+                ? smoothstep(0.0f, 0.10f, p)
+                : smoothstep(0.02f, 0.34f, p);
         if (bgAlpha > 0.01f) {
             float bgZoom = 1f + (1f - easeOutCubic(p)) * 0.05f;
             float bgShiftY = sheetTop * 0.28f - overshoot * 10f * density;
@@ -4545,6 +4728,33 @@ public final class ExpressivePlayerView extends View {
         }
 
         // 3e. Monotonic Curved-Arc Shared-Element Hero Album Cover Morph
+        // In Apple-like Now Playing mode the full-bleed progressive-blur cover already
+        // occupies the sheet backdrop, so fade out the compact mini artwork gracefully.
+        if (isAppleNowPlayingActive()) {
+            float miniArtFade = 1f - smoothstep(0.0f, 0.28f, p);
+            if (miniArtFade > 0.01f) {
+                Bitmap coverBmp = currentCoverBitmap;
+                if ((coverBmp == null || coverBmp.isRecycled()) && miniPlayer != null) {
+                    coverBmp = miniPlayer.getCurrentArtworkBitmap();
+                }
+                if (coverBmp != null && !coverBmp.isRecycled()) {
+                    float mScale = 1f + (1f - miniArtFade) * 0.20f;
+                    float mW = startArtRect.width() * mScale;
+                    float mH = startArtRect.height() * mScale;
+                    float mCx = startArtRect.centerX();
+                    float mCy = startArtRect.centerY() - undershoot * 120f * density;
+                    tempRect.set(mCx - mW * 0.5f, mCy - mH * 0.5f, mCx + mW * 0.5f, mCy + mH * 0.5f);
+                    auxPath.reset();
+                    auxPath.addRoundRect(tempRect, startArtRadius, startArtRadius, Path.Direction.CW);
+                    canvas.save();
+                    canvas.clipPath(auxPath);
+                    bitmapPaint.setAlpha(Math.round(255f * miniArtFade));
+                    canvas.drawBitmap(coverBmp, null, tempRect, bitmapPaint);
+                    bitmapPaint.setAlpha(255);
+                    canvas.restore();
+                }
+            }
+        } else {
         float artX_T = easeOutCubic(Math.min(1f, p / 0.86f));
         float artY_T = p;
         float artSizeT = p;
@@ -4602,6 +4812,7 @@ public final class ExpressivePlayerView extends View {
             canvas.drawBitmap(coverBmp, null, tempRect, bitmapPaint);
         }
         canvas.restore();
+        }
 
         // 3f. Expressive Top Pill Drag Handle & 1dp Sheet Shoulder Rim
         float handleAlpha = smoothstep(0.03f, 0.16f, p) * (1f - smoothstep(0.84f, 0.98f, p));
@@ -4664,6 +4875,67 @@ public final class ExpressivePlayerView extends View {
     private void drawBlurredBackground(Canvas canvas, int w, int h, float alpha) {
         float a = Math.max(0f, Math.min(1f, alpha));
         if (a <= 0.004f) {
+            return;
+        }
+
+        if (isAppleNowPlayingActive() && !lyricsFullscreen) {
+            boolean trans = appleSlideActive
+                    && prevCoverBitmap != null && !prevCoverBitmap.isRecycled()
+                    && currentCoverBitmap != null && !currentCoverBitmap.isRecycled();
+            float curX;
+            float prevX = 0f;
+            float prevAlphaV = 1f;
+            float curAlphaV = 1f;
+            Bitmap peekBmp = null;
+            float peekX = 0f;
+            float peekAlphaV = 0f;
+            if (trans) {
+                float dirSign = coverTransitionDir == CoverLiquidTransitionRenderer.DIR_NEXT ? 1f : -1f;
+                curX = appleSlideX;
+                prevX = curX - dirSign * w;
+                float q = Math.max(0f, Math.min(1f, 1f - Math.abs(appleSlideX) / w));
+                curAlphaV = smoothstep(0f, 0.7f, q);
+                prevAlphaV = 1f - smoothstep(0.25f, 1f, q);
+            } else {
+                curX = Math.abs(coverDragX) < 0.4f ? 0f : 0.85f * coverDragX;
+                if (coverPeekDir < 0 && isNextEnabled && coverDragX < -1f) {
+                    peekBmp = nextQueueCoverBitmap;
+                    peekX = w + curX;
+                } else if (coverPeekDir > 0 && coverDragX > 1f) {
+                    peekBmp = prevQueueCoverBitmap;
+                    peekX = -w + curX;
+                }
+                if (peekBmp != null && !peekBmp.isRecycled()) {
+                    peekAlphaV = smoothstep(0f, 0.7f, Math.abs(curX) / w);
+                } else {
+                    peekBmp = null;
+                }
+            }
+            appleBackdropRenderer.draw(
+                    canvas,
+                    w,
+                    h,
+                    density,
+                    collapseRect.bottom,
+                    titleAreaRect.top,
+                    prevCoverBitmap,
+                    currentCoverBitmap,
+                    trans,
+                    prevX,
+                    curX,
+                    prevAlphaV,
+                    curAlphaV,
+                    prevBlurredBitmap,
+                    currentBlurredBitmap,
+                    blurFadeAlpha,
+                    peekBmp,
+                    peekX,
+                    peekAlphaV,
+                    activePalette.blurWashColor | 0xFF000000,
+                    activePalette.avgLuma,
+                    lyricsReveal,
+                    a
+            );
             return;
         }
 
@@ -4919,6 +5191,39 @@ public final class ExpressivePlayerView extends View {
     }
 
     private void drawMorphingCover(Canvas canvas) {
+        if (isAppleNowPlayingActive()) {
+            // In Apple-like Now Playing mode the full-bleed cover is rendered by
+            // appleBackdropRenderer. Only fade in the compact top-left thumbnail when
+            // morphing open into full-screen lyrics.
+            if (lyricsReveal <= 0.02f) {
+                return;
+            }
+            float lThumbAlpha = smoothstep(0.18f, 0.85f, lyricsReveal);
+            if (lThumbAlpha <= 0.01f) {
+                return;
+            }
+            float radius = 12f * density;
+            int thumbSave = lThumbAlpha < 0.99f
+                    ? saveTightLayerAlpha(canvas, lyricsMiniCoverRect.left, lyricsMiniCoverRect.top,
+                            lyricsMiniCoverRect.right, lyricsMiniCoverRect.bottom, lThumbAlpha, 4f * density)
+                    : -1;
+            clipPath.reset();
+            clipPath.addRoundRect(lyricsMiniCoverRect, radius, radius, Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(clipPath);
+            fillPaint.setStyle(Paint.Style.FILL);
+            fillPaint.setColor(activePalette.capsuleSegmentBg);
+            canvas.drawRect(lyricsMiniCoverRect, fillPaint);
+            if (currentCoverBitmap != null && !currentCoverBitmap.isRecycled()) {
+                bitmapPaint.setAlpha(255);
+                canvas.drawBitmap(currentCoverBitmap, null, lyricsMiniCoverRect, bitmapPaint);
+            }
+            canvas.restore();
+            if (thumbSave >= 0) {
+                canvas.restoreToCount(thumbSave);
+            }
+            return;
+        }
         float lr = (layoutMode == PlayerDesktopLayoutSolver.MODE_DESKTOP_LANDSCAPE)
                 ? 0f
                 : easeInOutCubic(lyricsReveal);
@@ -6002,6 +6307,12 @@ public final class ExpressivePlayerView extends View {
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(activePalette.capsuleFrameBg);
         canvas.drawRoundRect(bottomCapsuleRect, capR, capR, fillPaint);
+        if (isAppleNowPlayingActive()) {
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeWidth(0.85f * density);
+            strokePaint.setColor(0x36FFFFFF);
+            canvas.drawRoundRect(bottomCapsuleRect, capR, capR, strokePaint);
+        }
 
         float outerR = shuffleRect.height() * 0.5f;
         float innerR = 7f * density;
@@ -7162,7 +7473,6 @@ public final class ExpressivePlayerView extends View {
         if (!jamRect.isEmpty() && containsWithSlop(jamRect, x, y, 3f * density)) return HIT_JAM;
         if (containsWithSlop(castRect, x, y, 3f * density)) return HIT_CAST;
         if (containsWithSlop(queueRect, x, y, 3f * density)) return HIT_QUEUE;
-        if (containsWithSlop(coverRect, x, y, 0f)) return HIT_COVER;
         if (isEffectiveShowLyricsButton() && containsWithSlop(lyricsBtnRect, x, y, 3f * density)) return HIT_LYRICS_BTN;
         if (containsWithSlop(moreBtnRect, x, y, 3f * density)) return HIT_MORE_BTN;
         if (containsWithSlop(titleAreaRect, x, y, 4f * density)) return HIT_TITLE_AREA;
@@ -7174,6 +7484,7 @@ public final class ExpressivePlayerView extends View {
         if (containsWithSlop(shuffleRect, x, y, 3f * density)) return HIT_SHUFFLE;
         if (containsWithSlop(repeatRect, x, y, 3f * density)) return HIT_REPEAT;
         if (containsWithSlop(favoriteRect, x, y, 3f * density)) return HIT_FAVORITE;
+        if (containsWithSlop(coverRect, x, y, 0f)) return HIT_COVER;
         return HIT_NONE;
     }
 
@@ -7414,8 +7725,10 @@ public final class ExpressivePlayerView extends View {
                         CoverLiquidTransitionRenderer.recordSkipDirection(CoverLiquidTransitionRenderer.DIR_PREVIOUS);
                         ExpressivePlayerBridge.dispatchSimpleEvent(ExpressivePlayerBridge.ACTION_PREVIOUS);
                     }
-                    coverDragVel = -finalDragX * 5.5f;
-                    coverSwipeCommitted = (finalDragX <= -triggerPx && isNextEnabled) || finalDragX >= triggerPx;
+                    boolean swipeCommitted = (finalDragX <= -triggerPx && isNextEnabled) || finalDragX >= triggerPx;
+                    coverDragVel = (swipeCommitted && isAppleNowPlayingActive()) ? 0f : -finalDragX * 5.5f;
+                    coverSwipeCommitted = swipeCommitted;
+                    appleHoldSec = 0f;
                     startAnimationLoop();
                     return true;
                 }

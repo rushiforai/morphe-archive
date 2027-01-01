@@ -105,6 +105,14 @@ public final class OpeningBook {
         Log.i(TAG, "Opening book: " + map.size() + " lines");
     }
 
+    /** Preloads the opening book off the UI thread so the first review doesn't block on gzip decode. */
+    public static void prewarm() {
+        if (lines != null) return;
+        Thread t = new Thread(OpeningBook::load, "MorpheOpeningBook");
+        t.setDaemon(true);
+        t.start();
+    }
+
     /** Number of named openings (0 if the book failed to load). */
     public static int size() {
         load();

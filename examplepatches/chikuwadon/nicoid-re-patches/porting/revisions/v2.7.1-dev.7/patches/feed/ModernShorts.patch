@@ -1,0 +1,453 @@
+--- a/e/e/a/ModernShorts.smali
++++ b/e/e/a/ModernShorts.smali
+@@ -976,6 +976,9 @@
+ 
+     iget-object v3, v2, Le/e/a/ModernShorts$Home;->root:Landroid/widget/LinearLayout;
+ 
++    iput-object v2, v0, Le/e/a/ModernShorts$State;->homeView:Le/e/a/ModernShorts$Home;
++
++
+     invoke-virtual {p0, v3}, Landroid/app/Activity;->setContentView(Landroid/view/View;)V
+ 
+     iget-object v3, v2, Le/e/a/ModernShorts$Home;->progress:Landroid/widget/ProgressBar;
+@@ -1681,6 +1684,7 @@
+     .line 714
+     :cond_11
+     const/4 v0, 0x0
++    iput-object v0, p0, Le/e/a/ModernShorts$State;->requestAccount:Ljava/lang/String;
+ 
+     iput-boolean v0, p0, Le/e/a/ModernShorts$State;->busy:Z
+ 
+@@ -1700,6 +1704,8 @@
+     if-nez v0, :cond_37
+ 
+     invoke-static {p1}, Le/e/a/ModernShorts;->cancelRequest(Le/e/a/ModernShorts$State;)V
++
++    invoke-static {p0, p1, p2}, Le/e/a/ModernShorts;->scopeHome277(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)Z
+ 
+     const/4 v0, 0x0
+ 
+@@ -2171,12 +2177,6 @@
+     return-void
+ 
+     :cond_14
+-    iget v0, p2, Le/e/a/ModernShorts$Home;->initialPages:I
+-
+-    add-int/lit8 v0, v0, -0x1
+-
+-    iput v0, p2, Le/e/a/ModernShorts$Home;->initialPages:I
+-
+     invoke-static {p0, p1, p2}, Le/e/a/ModernShorts;->loadMoreHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V
+ 
+     :cond_1d
+@@ -3544,7 +3544,17 @@
+ 
+     .line 445
+     :cond_b
++    invoke-static {p1, p0, p2}, Le/e/a/ModernShorts;->scopeHome277(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)Z
++    move-result v0
++    if-eqz v0, :same_scope
++    iget-boolean v0, p0, Le/e/a/ModernShorts$State;->homeVisible:Z
++    if-eqz v0, :scope_changed
+     const/4 v0, 0x0
++    invoke-static {p1, p0, p2, v0}, Le/e/a/ModernShorts;->loadFeed(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;Z)V
++    :scope_changed
++    return-void
++    :same_scope
++    const/4 v0, 0x0
+ 
+     iput-boolean v0, p0, Le/e/a/ModernShorts$State;->busy:Z
+ 
+@@ -3560,6 +3570,8 @@
+ 
+     iput-boolean v0, p2, Le/e/a/ModernShorts$Home;->loadingMore:Z
+ 
++    iput-object v0, p2, Le/e/a/ModernShorts$Home;->pendingAnchor:Ljava/lang/String;
++    iput-boolean v0, p2, Le/e/a/ModernShorts$Home;->pendingInitial:Z
+     if-nez p4, :cond_3b
+ 
+     iget-object p4, p0, Le/e/a/ModernShorts$State;->feed:Le/e/a/ModernShorts$Feed;
+@@ -3585,7 +3597,16 @@
+     :cond_31
+     invoke-static {p4}, Le/e/a/ModernShorts;->remember(Le/e/a/ModernShorts$Feed;)V
+ 
++    iget-object v1, p2, Le/e/a/ModernShorts$Home;->grid:Landroid/widget/GridView;
++    invoke-static {v1}, Le/e/a/ShortsChrome274;->capture(Landroid/widget/GridView;)Le/e/a/ShortsChrome274$Anchor;
++    move-result-object p4
++    const/4 v1, 0x1
++    iput-boolean v1, p0, Le/e/a/ModernShorts$State;->busy:Z
+     invoke-static {p1, p0, p2}, Le/e/a/ModernShorts;->renderHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V
++    iget-object v1, p2, Le/e/a/ModernShorts$Home;->grid:Landroid/widget/GridView;
++    invoke-static {v1, p4}, Le/e/a/ShortsChrome274;->restore(Landroid/widget/GridView;Le/e/a/ShortsChrome274$Anchor;)V
++    const/4 v1, 0x0
++    iput-boolean v1, p0, Le/e/a/ModernShorts$State;->busy:Z
+ 
+     invoke-static {p1, p0, p2}, Le/e/a/ModernShorts;->fillInitialHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V
+ 
+@@ -3595,6 +3616,7 @@
+     const/4 v0, 0x1
+ 
+     :cond_3c
++    invoke-static {p2}, Le/e/a/ModernShorts;->cooldown277(Le/e/a/ModernShorts$Home;)V
+     const/4 v2, 0x0
+ 
+     iput v2, p2, Le/e/a/ModernShorts$Home;->initialPages:I
+@@ -3759,6 +3781,13 @@
+ .method static synthetic lambda$2(Le/e/a/ModernShorts$State;Landroid/app/Activity;Le/e/a/ModernShorts$Home;)V
+     .registers 4
+ 
++    invoke-static {p1, p0, p2}, Le/e/a/ModernShorts;->scopeHome277(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)Z
++    move-result v0
++    if-eqz v0, :same_account
++    const/4 v0, 0x0
++    invoke-static {p1, p0, p2, v0}, Le/e/a/ModernShorts;->loadFeed(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;Z)V
++    return-void
++    :same_account
+     .line 316
+     iget-object v0, p0, Le/e/a/ModernShorts$State;->feed:Le/e/a/ModernShorts$Feed;
+ 
+@@ -3773,6 +3802,7 @@
+     invoke-static {p1, p0, p2}, Le/e/a/ModernShorts;->renderHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V
+ 
+     :cond_d
++    invoke-static {p1, p0, p2}, Le/e/a/ModernShorts;->fillInitialHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V
+     return-void
+ .end method
+ 
+@@ -4149,7 +4179,7 @@
+ .end method
+ 
+ .method static synthetic lambda$28(Le/e/a/NetworkTask;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Result;Ljava/util/ArrayList;Ljava/lang/Exception;)V
+-    .registers 6
++    .registers 8
+ 
+     .line 718
+     invoke-virtual {p0}, Le/e/a/NetworkTask;->cancelled()Z
+@@ -4170,6 +4200,20 @@
+ 
+     .line 719
+     :cond_f
++    iget-object v0, p1, Le/e/a/ModernShorts$State;->requestAccount:Ljava/lang/String;
++    invoke-static {}, Le/e/a/ModernShorts;->cookie()Ljava/lang/String;
++    move-result-object v1
++    invoke-static {v0, v1}, Ljava/util/Objects;->equals(Ljava/lang/Object;Ljava/lang/Object;)Z
++    move-result v0
++    const/4 v1, 0x0
++    iput-object v1, p1, Le/e/a/ModernShorts$State;->requestAccount:Ljava/lang/String;
++    if-nez v0, :current_account
++    new-instance p3, Ljava/util/ArrayList;
++    invoke-direct {p3}, Ljava/util/ArrayList;-><init>()V
++    new-instance p4, Ljava/lang/IllegalStateException;
++    const-string v0, "Account changed"
++    invoke-direct {p4, v0}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
++    :current_account
+     const/4 p0, 0x0
+ 
+     iput-object p0, p1, Le/e/a/ModernShorts$State;->request:Le/e/a/NetworkTask;
+@@ -4287,6 +4331,8 @@
+     invoke-virtual {p1, v2}, Ljava/net/HttpURLConnection;->setConnectTimeout(I)V
+ 
+     invoke-virtual {p1, v2}, Ljava/net/HttpURLConnection;->setReadTimeout(I)V
++    const/4 v2, 0x0
++    invoke-virtual {p1, v2}, Ljava/net/URLConnection;->setUseCaches(Z)V
+ 
+     .line 731
+     const-string v2, "X-Frontend-Id"
+@@ -4437,9 +4483,10 @@
+     .line 742
+     :cond_d3
+     :try_start_d3
+-    invoke-virtual {p2, v2}, Lorg/json/JSONArray;->getJSONObject(I)Lorg/json/JSONObject;
++    invoke-virtual {p2, v2}, Lorg/json/JSONArray;->optJSONObject(I)Lorg/json/JSONObject;
+ 
+     move-result-object v3
++    if-eqz v3, :goto_11a
+ 
+     const-string v4, "watchId"
+ 
+@@ -4502,6 +4549,9 @@
+     invoke-static {v3}, Le/e/a/PaidVideos;->remember(Lorg/json/JSONObject;)V
+ 
+     .line 749
++    if-nez v5, :meta_source
++    move-object v5, v3
++    :meta_source
+     new-instance v8, Le/e/a/ModernShorts$Item;
+ 
+     invoke-static {v3, v5}, Le/e/a/ModernShorts;->thumbnail(Lorg/json/JSONObject;Lorg/json/JSONObject;)Ljava/lang/String;
+@@ -5377,6 +5427,15 @@
+ 
+     .line 393
+     :cond_e
++    invoke-static {p1, p0, p2}, Le/e/a/ModernShorts;->scopeHome277(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)Z
++    move-result v1
++    if-eqz v1, :same_scope
++    iget-boolean v1, p0, Le/e/a/ModernShorts$State;->homeVisible:Z
++    if-eqz v1, :scope_changed
++    invoke-static {p1, p0, p2, v0}, Le/e/a/ModernShorts;->loadFeed(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;Z)V
++    :scope_changed
++    return-void
++    :same_scope
+     iget-object v1, p2, Le/e/a/ModernShorts$Home;->progress:Landroid/widget/ProgressBar;
+ 
+     const/16 v2, 0x8
+@@ -5404,35 +5463,28 @@
+ 
+     invoke-static {p4}, Le/e/a/ModernShorts;->remember(Le/e/a/ModernShorts$Feed;)V
+ 
++    .line 399
++    const/4 p4, 0x3
++    iput p4, p2, Le/e/a/ModernShorts$Home;->initialPages:I
++    const-wide/16 p4, 0x0
++    iput-wide p4, p2, Le/e/a/ModernShorts$Home;->prefetchDeadline:J
++    const/4 v1, 0x1
++    iput-boolean v1, p0, Le/e/a/ModernShorts$State;->busy:Z
+     invoke-static {p1, p0, p2}, Le/e/a/ModernShorts;->renderHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V
+-
+-    .line 399
+-    if-nez p3, :cond_33
+-
+-    const/4 p4, 0x3
+-
+-    iput p4, p2, Le/e/a/ModernShorts$Home;->initialPages:I
+-
++    const/4 v1, 0x0
++    iput-boolean v1, p0, Le/e/a/ModernShorts$State;->busy:Z
++    if-eqz p3, :fill
++    iget-object p3, p0, Le/e/a/ModernShorts$State;->feed:Le/e/a/ModernShorts$Feed;
++    iget-object p3, p3, Le/e/a/ModernShorts$Feed;->items:Ljava/util/ArrayList;
++    invoke-virtual {p3}, Ljava/util/ArrayList;->isEmpty()Z
++    move-result p3
++    if-nez p3, :fill
++    invoke-static {p0, p2}, Le/e/a/ShortsBrowser;->firstIndex277(Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)I
++    move-result v0
++    invoke-static {p1, p0, v0}, Le/e/a/ModernShorts;->launch(Landroid/app/Activity;Le/e/a/ModernShorts$State;I)V
++    return-void
++    :fill
+     invoke-static {p1, p0, p2}, Le/e/a/ModernShorts;->fillInitialHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V
+-
+-    goto :goto_40
+-
+-    :cond_33
+-    iget-object p2, p0, Le/e/a/ModernShorts$State;->feed:Le/e/a/ModernShorts$Feed;
+-
+-    iget-object p2, p2, Le/e/a/ModernShorts$Feed;->items:Ljava/util/ArrayList;
+-
+-    invoke-virtual {p2}, Ljava/util/ArrayList;->isEmpty()Z
+-
+-    move-result p2
+-
+-    if-nez p2, :cond_40
+-
+-    invoke-static {p1, p0, v0}, Le/e/a/ModernShorts;->launch(Landroid/app/Activity;Le/e/a/ModernShorts$State;I)V
+-
+-    .line 400
+-    :cond_40
+-    :goto_40
+     return-void
+ 
+     .line 395
+@@ -5673,6 +5725,8 @@
+ .method private static loadFeed(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;Z)V
+     .registers 6
+ 
++    invoke-static {p1}, Le/e/a/ModernShorts;->cancelPrefetch277(Le/e/a/ModernShorts$State;)V
++
+     .line 386
+     iget-boolean v0, p1, Le/e/a/ModernShorts$State;->busy:Z
+ 
+@@ -5686,6 +5740,7 @@
+ 
+     .line 387
+     :cond_9
++    invoke-static {p0, p1, p2}, Le/e/a/ModernShorts;->scopeHome277(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)Z
+     const/4 v1, 0x0
+ 
+     iput-boolean v1, p2, Le/e/a/ModernShorts$Home;->searching:Z
+@@ -5711,9 +5766,9 @@
+     .line 388
+     iget-object v0, p2, Le/e/a/ModernShorts$Home;->message:Landroid/widget/TextView;
+ 
+-    const-string/jumbo v1, "\u30b7\u30e7\u30fc\u30c8\u52d5\u753b\u3092\u8aad\u307f\u8fbc\u3093\u3067\u3044\u307e\u3059\u2026"
+-
+-    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++    const/4 v1, 0x0
++
++    invoke-static {v0, v1}, Le/e/a/ShortsChrome274;->loading(Landroid/widget/TextView;Z)V
+ 
+     .line 389
+     new-instance v0, Le/e/a/ModernShorts$$ExternalSyntheticLambda28;
+@@ -5741,8 +5796,27 @@
+ .end method
+ 
+ .method static loadMoreHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V
+-    .registers 7
+-
++    .registers 10
++
++    iget-boolean v0, p1, Le/e/a/ModernShorts$State;->homeVisible:Z
++    if-eqz v0, :cond_25
++    iget-boolean v0, p1, Le/e/a/ModernShorts$State;->launching:Z
++    if-nez v0, :cond_25
++    invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
++    move-result v0
++    if-nez v0, :cond_25
++    invoke-static {p0, p1, p2}, Le/e/a/ModernShorts;->scopeHome277(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)Z
++    move-result v0
++    if-eqz v0, :scope_ok
++    const/4 v0, 0x0
++    invoke-static {p0, p1, p2, v0}, Le/e/a/ModernShorts;->loadFeed(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;Z)V
++    return-void
++    :scope_ok
++    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
++    move-result-wide v4
++    iget-wide v2, p2, Le/e/a/ModernShorts$Home;->prefetchDeadline:J
++    cmp-long v0, v4, v2
++    if-ltz v0, :cond_25
+     iget-boolean v0, p1, Le/e/a/ModernShorts$State;->busy:Z
+ 
+     if-nez v0, :cond_25
+@@ -5759,8 +5833,21 @@
+ 
+     move-result-object v0
+ 
+-    if-eqz v0, :cond_25
+-
++    if-nez v0, :anchor_ok
++    const/4 v1, 0x0
++    iput v1, p2, Le/e/a/ModernShorts$Home;->initialPages:I
++    return-void
++    :anchor_ok
++    iput-object v0, p2, Le/e/a/ModernShorts$Home;->pendingAnchor:Ljava/lang/String;
++    iget v1, p2, Le/e/a/ModernShorts$Home;->initialPages:I
++    const/4 v2, 0x0
++    iput-boolean v2, p2, Le/e/a/ModernShorts$Home;->pendingInitial:Z
++    if-lez v1, :budget_ok
++    add-int/lit8 v1, v1, -0x1
++    iput v1, p2, Le/e/a/ModernShorts$Home;->initialPages:I
++    const/4 v2, 0x1
++    iput-boolean v2, p2, Le/e/a/ModernShorts$Home;->pendingInitial:Z
++    :budget_ok
+     const/4 v1, 0x1
+ 
+     iput-boolean v1, p1, Le/e/a/ModernShorts$State;->busy:Z
+@@ -6404,6 +6491,8 @@
+ 
+     move-result-object v3
+ 
++    iput-object v3, p0, Le/e/a/ModernShorts$State;->requestAccount:Ljava/lang/String;
++
+     .line 724
+     new-instance v6, Le/e/a/NetworkTask;
+ 
+@@ -6436,6 +6525,10 @@
+ 
+ .method private static requestSearch(Le/e/a/ModernShorts$State;Ljava/lang/String;Le/e/a/ModernShorts$Result;)V
+     .registers 6
++
++    invoke-static {}, Le/e/a/ModernShorts;->cookie()Ljava/lang/String;
++    move-result-object v0
++    iput-object v0, p0, Le/e/a/ModernShorts$State;->requestAccount:Ljava/lang/String;
+ 
+     .line 756
+     new-instance v0, Le/e/a/NetworkTask;
+@@ -6802,6 +6895,8 @@
+     iput-object v1, p2, Le/e/a/ModernShorts$Home;->recommendationAnchor:Le/e/a/ShortsChrome274$Anchor;
+ 
+     :cond_25
++    invoke-static {p0, p1, p2}, Le/e/a/ModernShorts;->scopeHome277(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)Z
++    invoke-static {p1}, Le/e/a/ModernShorts;->cancelPrefetch277(Le/e/a/ModernShorts$State;)V
+     invoke-static {p1}, Le/e/a/ModernShorts;->cancelRequest(Le/e/a/ModernShorts$State;)V
+ 
+     .line 440
+@@ -6832,9 +6927,9 @@
+     .line 441
+     iget-object v1, p2, Le/e/a/ModernShorts$Home;->message:Landroid/widget/TextView;
+ 
+-    const-string/jumbo v2, "\u30b7\u30e7\u30fc\u30c8\u52d5\u753b\u3092\u691c\u7d22\u3057\u3066\u3044\u307e\u3059\u2026"
+-
+-    invoke-virtual {v1, v2}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++    const/4 v2, 0x1
++
++    invoke-static {v1, v2}, Le/e/a/ShortsChrome274;->loading(Landroid/widget/TextView;Z)V
+ 
+     iget-object v1, p2, Le/e/a/ModernShorts$Home;->rows:Landroid/widget/LinearLayout;
+ 
+@@ -8663,3 +8758,77 @@
+     :goto_6f
+     return-void
+ .end method
++
++.method private static scopeHome277(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)Z
++    .registers 6
++    invoke-static {}, Le/e/a/ModernShorts;->cookie()Ljava/lang/String;
++    move-result-object v0
++    iget-object v1, p2, Le/e/a/ModernShorts$Home;->account:Ljava/lang/String;
++    iput-object v0, p2, Le/e/a/ModernShorts$Home;->account:Ljava/lang/String;
++    if-eqz v1, :same
++    invoke-static {v0, v1}, Ljava/util/Objects;->equals(Ljava/lang/Object;Ljava/lang/Object;)Z
++    move-result v0
++    if-nez v0, :same
++    invoke-static {p1}, Le/e/a/ModernShorts;->cancelRequest(Le/e/a/ModernShorts$State;)V
++    const/4 v0, 0x0
++    iput-object v0, p1, Le/e/a/ModernShorts$State;->resumeRequest:Ljava/lang/Runnable;
++    iput-object v0, p2, Le/e/a/ModernShorts$Home;->recommendations:Le/e/a/ModernShorts$Feed;
++    iput-object v0, p2, Le/e/a/ModernShorts$Home;->recommendationAnchor:Le/e/a/ShortsChrome274$Anchor;
++    iput-object v0, p2, Le/e/a/ModernShorts$Home;->anchors:Ljava/util/LinkedHashSet;
++    iput-object v0, p2, Le/e/a/ModernShorts$Home;->pendingAnchor:Ljava/lang/String;
++    iput-boolean v0, p2, Le/e/a/ModernShorts$Home;->pendingInitial:Z
++    iput-boolean v0, p2, Le/e/a/ModernShorts$Home;->loadingMore:Z
++    iput-boolean v0, p2, Le/e/a/ModernShorts$Home;->searching:Z
++    iput v0, p2, Le/e/a/ModernShorts$Home;->initialPages:I
++    const-wide/16 v0, 0x0
++    iput-wide v0, p2, Le/e/a/ModernShorts$Home;->prefetchDeadline:J
++    new-instance v0, Le/e/a/ModernShorts$Feed;
++    invoke-direct {v0}, Le/e/a/ModernShorts$Feed;-><init>()V
++    iput-object v0, p1, Le/e/a/ModernShorts$State;->feed:Le/e/a/ModernShorts$Feed;
++    invoke-static {p0, p1, p2}, Le/e/a/ModernShorts;->renderHome(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V
++    const/4 v0, 0x1
++    return v0
++    :same
++    const/4 v0, 0x0
++    return v0
++.end method
++
++.method static cancelPrefetch277(Le/e/a/ModernShorts$State;)V
++    .registers 5
++    iget-object v0, p0, Le/e/a/ModernShorts$State;->homeView:Le/e/a/ModernShorts$Home;
++    if-eqz v0, :done
++    iget-boolean v1, v0, Le/e/a/ModernShorts$Home;->loadingMore:Z
++    if-eqz v1, :done
++    invoke-static {p0}, Le/e/a/ModernShorts;->cancelRequest(Le/e/a/ModernShorts$State;)V
++    iget-object v1, v0, Le/e/a/ModernShorts$Home;->pendingAnchor:Ljava/lang/String;
++    iget-object v2, v0, Le/e/a/ModernShorts$Home;->anchors:Ljava/util/LinkedHashSet;
++    if-eqz v1, :clear
++    if-eqz v2, :clear
++    invoke-virtual {v2,v1}, Ljava/util/LinkedHashSet;->remove(Ljava/lang/Object;)Z
++    :clear
++    iget-boolean v1, v0, Le/e/a/ModernShorts$Home;->pendingInitial:Z
++    if-eqz v1, :no_refund
++    iget v1, v0, Le/e/a/ModernShorts$Home;->initialPages:I
++    add-int/lit8 v1, v1, 0x1
++    iput v1, v0, Le/e/a/ModernShorts$Home;->initialPages:I
++    :no_refund
++    const/4 v1, 0x0
++    iput-boolean v1, v0, Le/e/a/ModernShorts$Home;->pendingInitial:Z
++    iput-object v1, v0, Le/e/a/ModernShorts$Home;->pendingAnchor:Ljava/lang/String;
++    iput-boolean v1, v0, Le/e/a/ModernShorts$Home;->loadingMore:Z
++    iget-object v1, v0, Le/e/a/ModernShorts$Home;->progress:Landroid/widget/ProgressBar;
++    const/16 v2, 0x8
++    invoke-virtual {v1,v2}, Landroid/view/View;->setVisibility(I)V
++    :done
++    return-void
++.end method
++
++.method private static cooldown277(Le/e/a/ModernShorts$Home;)V
++    .registers 5
++    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
++    move-result-wide v0
++    const-wide/16 v2, 0x1388
++    add-long/2addr v0, v2
++    iput-wide v0, p0, Le/e/a/ModernShorts$Home;->prefetchDeadline:J
++    return-void
++.end method

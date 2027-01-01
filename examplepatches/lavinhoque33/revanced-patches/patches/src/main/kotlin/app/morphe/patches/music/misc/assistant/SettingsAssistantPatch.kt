@@ -26,7 +26,6 @@ import app.morphe.patches.shared.misc.assistant.supportsSettingsAssistant
 val settingsAssistantPatch = bytecodePatch(
     name = SETTINGS_ASSISTANT.title,
     description = SETTINGS_ASSISTANT.summary,
-    default = false,
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
     dependsOn(settingsPatch, settingsAssistantExtension)

@@ -56,6 +56,20 @@ internal object EpisodePanelRowBindFingerprint : Fingerprint(
     custom = { method, _ -> method.parameterTypes.size == 1 && !AccessFlags.BRIDGE.isSet(method.accessFlags) },
 )
 
+/** A cell of the mix player's number sheet (DramaMixVideoDialog), a name PineDrama keeps. */
+internal const val EPISODE_PANEL_NUMBER_CELL = "Lcom/ss/android/ugc/aweme/episodepanel/EpisodePanelNumberCell;"
+
+/**
+ * The number sheet's cell bind: EpisodePanelNumberCell's own onBindItemView, which casts its row
+ * (X/05fY on 48.3.4, holding X/05fL with the episode's number and id but no paid flags) and draws it.
+ */
+internal object EpisodePanelNumberBindFingerprint : Fingerprint(
+    definingClass = EPISODE_PANEL_NUMBER_CELL,
+    name = "onBindItemView",
+    returnType = "V",
+    custom = { method, _ -> method.parameterTypes.size == 1 && !AccessFlags.BRIDGE.isSet(method.accessFlags) },
+)
+
 /** A cell of the in-player panel's numbered episode grid, a name PineDrama keeps. */
 internal const val SERIES_EPISODE_GRID_CELL =
     "Lcom/ss/android/ugc/aweme/minidrama/common/component/innerfeed/playlist/cell/SeriesPanelSquareItemCell;"
@@ -230,6 +244,14 @@ internal fun MutableMethod.hookEpisodeRowPick(superclassOf: (String) -> String?)
  */
 internal fun MutableMethod.hookEpisodeGridPick(superclassOf: (String) -> String?) =
     hookRowPick(superclassOf, "bindEpisode")
+
+/**
+ * The same hand-over for a cell of the mix player's number sheet, whose row holds only the
+ * episode's number and id: the picker looks the id up among the posts PineDrama has loaded and
+ * gives anything else, a locked episode included, no circle. Nothing is fetched for these cells.
+ */
+internal fun MutableMethod.hookEpisodeNumberPick(superclassOf: (String) -> String?) =
+    hookRowPick(superclassOf, "bindNumber")
 
 private fun MutableMethod.hookRowPick(superclassOf: (String) -> String?, entry: String) {
     episodeRowPickProblem(superclassOf)?.let { throw PatchException("Advanced downloads: $it.") }

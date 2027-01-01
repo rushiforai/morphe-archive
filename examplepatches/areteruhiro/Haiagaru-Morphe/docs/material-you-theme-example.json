@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "values": {
+    "materialYouPalette": "#EDF1F7,#182230,#3976B4",
+    "materialYouResponseStyle": 3,
+    "materialYouReplyIconStyle": 5,
+    "materialYouResponseDetails": 0,
+    "materialYouComposerStyle": 2
+  }
+}

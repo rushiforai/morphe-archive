@@ -56,7 +56,7 @@
 | 세로 목록 | `PlayerOverlay` 세로 열(이동 버튼 줄 아래), `BookmarkViews.Bar` | "북마크" 스위치 + 시간순 칩(가로 스크롤). 탭 = 이동, 길게 = 이동 후 모먼트, ✕ = 삭제 |
 | 모먼트 에디터 | `MomentTrim.Host` 패널 셋째 줄 | "북마크 01:23 · 04:56" (보기 전용, 최대 3줄) |
 | 저장 | `SharedPreferences laftel_patches_bookmarks` / `data` (JSON) | 추가 순서 유지(마지막 삭제용), 표시는 시간순 |
-| 백업 | `BookmarkBackup` | 클립보드 복사·붙여넣기, SAF `ACTION_CREATE_DOCUMENT`/`ACTION_OPEN_DOCUMENT`. 결과는 플랫폼 `android.app.Fragment`(헤드리스)로 받는다. 파일 읽기·쓰기는 백그라운드 스레드. `MainActivity.onCreate`가 `super.onCreate(null)`을 불러(jadx `MainActivity.java:65`) 프래그먼트가 복원되지 않으므로, 선택 화면이 열린 동안 액티비티가 다시 만들어지면 결과가 사라진다(다시 하면 됨). 복원은 합치기(삭제 없음) |
+| 백업 | `JsonBackup` (2026-12-31 이전 이름은 `BookmarkBackup`) | 클립보드 복사·붙여넣기, SAF `ACTION_CREATE_DOCUMENT`/`ACTION_OPEN_DOCUMENT`. 결과는 플랫폼 `android.app.Fragment`(헤드리스)로 받는다. 파일 읽기·쓰기는 백그라운드 스레드. `MainActivity.onCreate`가 `super.onCreate(null)`을 불러(jadx `MainActivity.java:65`) 프래그먼트가 복원되지 않으므로, 선택 화면이 열린 동안 액티비티가 다시 만들어지면 결과가 사라진다(다시 하면 됨). 복원은 합치기(삭제 없음) |
 
 백업 JSON:
 ```json

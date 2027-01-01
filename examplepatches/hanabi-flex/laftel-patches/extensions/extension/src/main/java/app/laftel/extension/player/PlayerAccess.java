@@ -26,6 +26,12 @@ public interface PlayerAccess {
      */
     boolean patch_hasOsMediaControls();
 
+    /**
+     * Whether JS allows picture-in-picture ({@code PlaybackConfig.pipEnabled}). Among the players
+     * without OS media controls it is on for live TV and off for the premiere (literals in both bundles).
+     */
+    boolean patch_isPipEnabled();
+
     /** The quality that JS last set ({@code PlaybackConfig.quality}): "auto", a height label, or null. */
     String patch_getQuality();
 }

@@ -1897,7 +1897,7 @@ Dubs	Dublajlar
 Dub priority	Dublaj üstünlüyü
 Language codes in the order you want them, separated by commas, like en, original. original means the video's own audio. Used when a video starts playing.	İstədiyiniz sıra ilə dil kodları, vergüllə ayrılmış, məsələn en, original. original videonun öz səsi deməkdir. Video oynamağa başlayanda istifadə olunur.
 Force dub	Dublajı məcburi et
-Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual.	Dublaj sönülü olsa belə, videoda olan siyahınızdakı ilk dublajı həmişə işlədir. Heç biri olmayan video adi qaydada oynayır.
+Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual. With a language first on your list, dramas come in that language, voice and subtitles, starting with the next ones to load.	Dublaj sönülü olsa belə, videoda olan siyahınızdakı ilk dublajı həmişə işlədir. Heç biri olmayan video adi qaydada oynayır. Siyahınızın əvvəlində bir dil olanda dramlar həmin dildə, səsi və altyazısı ilə, növbəti yüklənənlərdən başlayaraq gəlir.
 Force original dub	Orijinal səsi məcburi et
 Always play the video's own audio, never an AI dub.	Həmişə videonun öz səsini oynadır, heç vaxt AI dublajını yox.
 Original voices on dubbed copies	Dublyajlı nüsxələrdə orijinal səslər
@@ -1994,13 +1994,13 @@ PineDrama's size	PineDrama-nın ölçüsü
 %1$s point	%1$s punkt
 %1$s points	%1$s punkt
 Caption height	Başlıq hündürlüyü
-Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.	Telefon şaquli olanda danışılan başlıqları PineDrama-nın yerindən yuxarı qaldırır. PineDrama-nın yeri üçün 0, ən çox %1$d yazın.
+Moves spoken captions up from PineDrama's spot while the phone is upright, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.	Telefon şaquli olanda danışılan başlıqları PineDrama-nın yerindən yuxarı, mənfi rəqəmlə isə aşağı çəkir. PineDrama-nın yeri üçün 0, -%1$d ilə %1$d arası yazın.
 Caption height in landscape	Üfüqi vəziyyətdə başlıq hündürlüyü
-Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.	Telefon üfüqi olanda danışılan başlıqları PineDrama-nın yerindən yuxarı qaldırır. PineDrama-nın yeri üçün 0, ən çox %1$d yazın.
+Moves spoken captions up from PineDrama's spot while the phone is sideways, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.	Telefon üfüqi olanda danışılan başlıqları PineDrama-nın yerindən yuxarı, mənfi rəqəmlə isə aşağı çəkir. PineDrama-nın yeri üçün 0, -%1$d ilə %1$d arası yazın.
 Keep captions in Clear display	Təmiz ekranda başlıqları saxlayın
 Show the current spoken caption while the other controls are hidden.	Digər idarəetmələr gizlədiləndə cari danışılan başlığı göstərin.
 Caption height in Clear display	Təmiz ekranda başlıq hündürlüyü
-Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	Təmiz ekranda saxlanan başlığı adi yerindən yuxarı qaldırır. Adi yer üçün 0, ən çox %1$d yazın.
+Moves the kept caption up from its usual spot in Clear display, or down with a minus number. Use 0 for the usual spot, or -%1$d to %1$d.	Təmiz ekranda saxlanan başlığı adi yerindən yuxarı, mənfi rəqəmlə isə aşağı çəkir. Adi yer üçün 0, -%1$d ilə %1$d arası yazın.
 Caption boldness	Başlıq qalınlığı
 Light	İncə
 Normal	Normal
@@ -2009,6 +2009,17 @@ Semi-bold	Yarımqalın
 Bold	Qalın
 Extra bold	Çox qalın
 Caption background	Başlıq fonu
+Caption color	Başlıq rəngi
+White	Ağ
+Yellow	Sarı
+Cyan	Firuzəyi
+Green	Yaşıl
+Pink	Çəhrayı
+Orange	Narıncı
+Caption outline	Başlıq konturu
+Draws a black edge around each letter. Use 0 for none, or 1 to %1$d for a thicker edge. Applies to the next caption.	Hər hərfin ətrafına qara kənar çəkir. Kənarsız üçün 0, daha qalın kənar üçün 1 - %1$d aralığında yazın. Növbəti başlığa tətbiq olunur.
+%1$s step	%1$s addım
+%1$s steps	%1$s addım
 Transparent	Şəffaf
 Dark	Tünd
 Black	Qara

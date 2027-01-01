@@ -2,7 +2,9 @@ package app.laftel.extension.player;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
@@ -35,7 +37,9 @@ import java.util.Collections;
 import java.util.List;
 
 import app.laftel.extension.settings.PatchSettings;
-import app.laftel.extension.shared.SwitchDrawable;
+import app.laftel.extension.shared.Chevron;
+import app.laftel.extension.shared.FloatingButton;
+import app.laftel.extension.shared.RoundIcon;
 import app.laftel.extension.shared.Utils;
 
 /**
@@ -53,8 +57,8 @@ import app.laftel.extension.shared.Utils;
  *
  * <p>The box (a bar, the rows and the input) can be moved by dragging its bar and resized by
  * dragging the bar's corner grip; position and size are saved as fractions of the window and dp.
- * The bar's "채팅" switch hides the rows and the input (the switch stays). The switch and the row
- * text size are also in the patch settings.
+ * The bar's arrow folds the rows away (the input stays), its ✕ closes the chat: a round button
+ * stays that opens it again. Whether it is shown and the row text size are also in the patch settings.
  */
 public final class FullScreenChat {
 
@@ -70,6 +74,8 @@ public final class FullScreenChat {
     private static final long SEND_GAP_MS = 1500;
 
     private static final String PREF_SHOWN = "chat.fullscreen_shown";
+    private static final String PREF_FOLDED = "chat.fullscreen_folded";
+    private static final String PREF_BUTTON = "chat.fullscreen_button";
     private static final String PREF_FONT = "chat.fullscreen_font";
     /** Box left edge, fraction of the window width. */
     private static final String PREF_LEFT = "chat.fullscreen_left";
@@ -100,7 +106,7 @@ public final class FullScreenChat {
     private FullScreenChat() {
     }
 
-    /** Whether the chat is shown (the bar's switch and the setting). */
+    /** Whether the chat is shown (the setting; off once its ✕ was tapped, on again with the round button). */
     public static boolean isShown() {
         SharedPreferences prefs = PatchSettings.prefs();
         return prefs == null || prefs.getBoolean(PREF_SHOWN, true);
@@ -109,6 +115,17 @@ public final class FullScreenChat {
     public static boolean setShown(boolean shown) {
         SharedPreferences prefs = PatchSettings.prefs();
         return prefs != null && prefs.edit().putBoolean(PREF_SHOWN, shown).commit();
+    }
+
+    /** Whether the rows are folded away, leaving the bar and the input. */
+    private static boolean isFolded() {
+        SharedPreferences prefs = PatchSettings.prefs();
+        return prefs != null && prefs.getBoolean(PREF_FOLDED, false);
+    }
+
+    private static void setFolded(boolean folded) {
+        SharedPreferences prefs = PatchSettings.prefs();
+        if (prefs != null) prefs.edit().putBoolean(PREF_FOLDED, folded).apply();
     }
 
     public static int getFontSize() {
@@ -143,8 +160,11 @@ public final class FullScreenChat {
     /** Back to the default position and size. */
     public static boolean resetLayout() {
         SharedPreferences prefs = PatchSettings.prefs();
-        return prefs != null && prefs.edit().remove(PREF_LEFT).remove(PREF_BOTTOM).remove(PREF_WIDTH)
-                .remove(PREF_HEIGHT).commit();
+        if (prefs == null) return false;
+        SharedPreferences.Editor editor = prefs.edit().remove(PREF_LEFT).remove(PREF_BOTTOM).remove(PREF_WIDTH)
+                .remove(PREF_HEIGHT);
+        FloatingButton.resetPlace(editor, PREF_BUTTON);
+        return editor.commit();
     }
 
     private static float prefFloat(String key) {
@@ -185,7 +205,7 @@ public final class FullScreenChat {
         Host host = Host.find(root);
         if (host == null || host.layer.getVisibility() != View.VISIBLE) return false;
         int[] at = new int[2];
-        for (View part : new View[]{host.chip, host.handle, host.grip, host.input}) {
+        for (View part : new View[]{host.button, host.handle, host.fold, host.close, host.grip, host.input}) {
             if (!part.isShown()) continue;
             part.getLocationInWindow(at);
             if (x >= at[0] && y >= at[1] && x < at[0] + part.getWidth() && y < at[1] + part.getHeight()) return true;
@@ -200,14 +220,17 @@ public final class FullScreenChat {
         private final FrameLayout layer;
         private final LinearLayout box;
         private final LinearLayout header;
-        private final TextView chip;
-        private final SwitchDrawable chipSwitch;
-        private final View handle;
+        private final TextView handle;
+        private final View fold;
+        private final Chevron foldIcon;
+        private final TextView close;
         private final TextView grip;
         private final LinearLayout panel;
         private final TextView[] rows = new TextView[MAX_ROWS];
         private final String[] shownRows = new String[MAX_ROWS];
         private final EditText input;
+        /** Stays when the chat was closed. */
+        private final FloatingButton button;
         private final float density;
         private final Handler handler = new Handler(Looper.getMainLooper());
         private final Runnable tickRunnable = this::tick;
@@ -231,6 +254,7 @@ public final class FullScreenChat {
         private boolean releasing;
         private int appliedFont;
         private Boolean appliedShown;
+        private boolean appliedFolded;
         /** From the last place(), window px: box left, input bottom (as placed by the user), width, rows' max height. */
         private int curLeft;
         private int curInputBottom;
@@ -275,52 +299,32 @@ public final class FullScreenChat {
             box.setClickable(false);
             box.setFocusable(false);
 
-            // The bar: the "채팅" switch, a drag handle (moves the box) and the corner grip (resizes it).
+            // The bar: a drag handle (moves the box), fold and close, and the corner grip (resizes it).
             header = new LinearLayout(context);
             header.setOrientation(LinearLayout.HORIZONTAL);
             header.setGravity(Gravity.CENTER_VERTICAL);
-            chip = new TextView(context);
-            chip.setText("채팅");
-            chip.setTextColor(Color.WHITE);
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            chip.setShadowLayer(3f, 0f, 1f, 0xCC000000);
-            chip.setGravity(Gravity.CENTER_VERTICAL);
-            chip.setPadding(dp(10), dp(4), dp(8), dp(4));
-            chip.setBackground(rounded(0x80000000));
-            chipSwitch = new SwitchDrawable(density);
-            chip.setCompoundDrawablesWithIntrinsicBounds(null, null, chipSwitch, null);
-            chip.setCompoundDrawablePadding(dp(6));
-            SwitchDrawable.announceAsSwitch(chip, FullScreenChat::isShown);
-            chip.setOnClickListener(v -> {
-                try {
-                    setShown(!isShown());
-                    Utils.logDebug("Full screen chat: shown = " + isShown());
-                    update();
-                } catch (Throwable ex) {
-                    Utils.logException("Full screen chat: switch failure", ex);
-                }
-            });
-            header.addView(chip, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            TextView dots = new TextView(context);
-            dots.setText("• • •");
-            dots.setTextColor(0x99FFFFFF);
-            dots.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-            dots.setGravity(Gravity.CENTER);
-            dots.setContentDescription("채팅 옮기기");
-            handle = dots;
-            // Only the handle and the grip take touches: the rest of the bar lets taps through to the
+            header.setBackground(rounded(0x40000000));
+            handle = barButton(context, "• • •   채팅", 12, "채팅 옮기기");
+            handle.setTextColor(0xB3FFFFFF);
+            handle.setSingleLine(true);
+            handle.setPadding(dp(10), 0, dp(10), 0);
+            // With a large font: the buttons beside it must stay in the narrowest box.
+            handle.setMaxWidth(dp(MIN_WIDTH_DP - 32 - 2 * 36));
+            // Only the handle and the buttons take touches: the rest of the bar lets taps through to the
             // player (show the controls, double tap to seek).
             handle.setOnTouchListener(new Drag(false));
+            header.addView(handle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
             header.addView(new android.widget.Space(context), new LinearLayout.LayoutParams(0, 1, 1f));
-            header.addView(handle, new LinearLayout.LayoutParams(dp(72), dp(28)));
-            header.addView(new android.widget.Space(context), new LinearLayout.LayoutParams(0, 1, 1f));
-            grip = new TextView(context);
-            grip.setText("◢");
-            grip.setTextColor(0xCCFFFFFF);
-            grip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            grip.setGravity(Gravity.CENTER);
-            grip.setContentDescription("채팅 크기 바꾸기");
+            foldIcon = new Chevron(density);
+            fold = new View(context);
+            fold.setBackground(foldIcon);
+            fold.setContentDescription("채팅 목록 접기");
+            fold.setOnClickListener(v -> change("fold", () -> setFolded(!isFolded())));
+            header.addView(fold, new LinearLayout.LayoutParams(dp(36), dp(28)));
+            close = barButton(context, "✕", 13, "채팅 닫기");
+            close.setOnClickListener(v -> change("close", () -> setShown(false)));
+            header.addView(close, new LinearLayout.LayoutParams(dp(36), dp(28)));
+            grip = barButton(context, "◢", 14, "채팅 크기 바꾸기");
             grip.setOnTouchListener(new Drag(true));
             header.addView(grip, new LinearLayout.LayoutParams(dp(32), dp(28)));
             box.addView(header, new LinearLayout.LayoutParams(
@@ -410,11 +414,68 @@ public final class FullScreenChat {
             layer.addView(input, new FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP | Gravity.START));
 
+            button = new FloatingButton(context, new ChatIcon(density), "채팅 열기", "Full screen chat", new ButtonOwner())
+                    .fadeWhenIdle();
+            button.addTo(layer);
+
             content.addView(layer, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             focusGuard = this::onGlobalFocusChanged;
             root.getViewTreeObserver().addOnGlobalFocusChangeListener(focusGuard);
             Utils.logInfo("Full screen chat installed");
+        }
+
+        private TextView barButton(Context context, String text, float size, String description) {
+            TextView view = new TextView(context);
+            view.setText(text);
+            view.setTextColor(0xCCFFFFFF);
+            view.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
+            view.setShadowLayer(3f, 0f, 1f, 0xCC000000);
+            view.setGravity(Gravity.CENTER);
+            view.setContentDescription(description);
+            return view;
+        }
+
+        /** A tap on one of the bar's buttons or the round button. */
+        private void change(String what, Runnable change) {
+            try {
+                change.run();
+                Utils.logDebug("Full screen chat: " + what + ", shown = " + isShown() + ", folded = " + isFolded());
+                update();
+            } catch (Throwable ex) {
+                Utils.logException("Full screen chat: " + what + " failure", ex);
+            }
+        }
+
+        /** The round button keeps clear of the controller's rows, like the box; by default at the bottom left. */
+        private final class ButtonOwner implements FloatingButton.Owner {
+            @Override
+            public int[] room(int size) {
+                int width = root.getWidth();
+                int height = root.getHeight();
+                if (width == 0 || height == 0) return null;
+                int[] layerAt = new int[2];
+                layer.getLocationInWindow(layerAt);
+                int bottom = Math.max(0, height - dp(BOTTOM_RESERVE_DP) - size);
+                // Split screen: as in place(), the bottom row is the one that is kept free.
+                int top = bottom >= dp(TOP_RESERVE_DP) ? dp(TOP_RESERVE_DP) : Math.min(dp(8), bottom);
+                return new int[]{-layerAt[0], top - layerAt[1], width - size - layerAt[0], bottom - layerAt[1]};
+            }
+
+            @Override
+            public float[] defaultPlace(int[] room, int size) {
+                return new float[]{room[0] + dp(16), room[3]};
+            }
+
+            @Override
+            public String placeKey() {
+                return PREF_BUTTON;
+            }
+
+            @Override
+            public void onTap() {
+                change("open", () -> setShown(true));
+            }
         }
 
         private void styleRow(TextView row) {
@@ -595,10 +656,13 @@ public final class FullScreenChat {
             }
             if (PlayerOverlay.needsFront(content, layer)) layer.bringToFront();
             applyFont();
-            boolean shown = isShown();
-            applyShown(shown);
-            place();
-            if (shown) showRows(findAppList(app));
+            applyState(isShown(), isFolded());
+            if (appliedShown) {
+                place();
+                if (!appliedFolded) showRows(findAppList(app));
+            } else {
+                button.place();
+            }
             syncState(app);
             if (!input.hasFocus()) syncFromApp(app);
             if (layer.getVisibility() != View.VISIBLE) {
@@ -638,28 +702,28 @@ public final class FullScreenChat {
             java.util.Arrays.fill(shownRows, null);
         }
 
-        /** Off: only the bar's switch stays, without the handle and the grip. */
-        private void applyShown(boolean shown) {
-            if (appliedShown != null && appliedShown == shown) return;
+        /** Closed: only the round button. Folded: the bar and the input, without the rows and the grip. */
+        private void applyState(boolean shown, boolean folded) {
+            if (appliedShown != null && appliedShown == shown && appliedFolded == folded) return;
             appliedShown = shown;
-            chipSwitch.setOn(shown);
-            chip.setTextColor(shown ? Color.WHITE : 0xB3FFFFFF);
-            handle.setVisibility(shown ? View.VISIBLE : View.GONE);
-            grip.setVisibility(shown ? View.VISIBLE : View.GONE);
-            header.setBackground(shown ? rounded(0x40000000) : null);
-            if (!shown) {
-                if (input.hasFocus()) {
-                    InputMethodManager imm = (InputMethodManager) input.getContext()
-                            .getSystemService(Context.INPUT_METHOD_SERVICE);
-                    if (imm != null) imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
-                }
-                if (input.hasFocus()) clearWithoutRefocus(input);
-                input.setVisibility(View.GONE);
-                panel.setVisibility(View.GONE);
-            } else {
-                input.setVisibility(View.VISIBLE);
-                panel.setVisibility(View.INVISIBLE); // Until the rows are shown.
+            appliedFolded = folded;
+            if (!shown && input.hasFocus()) {
+                InputMethodManager imm = (InputMethodManager) input.getContext()
+                        .getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
+                clearWithoutRefocus(input);
             }
+            button.setVisibility(shown ? View.GONE : View.VISIBLE);
+            box.setVisibility(shown ? View.VISIBLE : View.GONE);
+            input.setVisibility(shown ? View.VISIBLE : View.GONE);
+            foldIcon.setDown(folded);
+            fold.setContentDescription(folded ? "채팅 목록 펼치기" : "채팅 목록 접기");
+            grip.setVisibility(folded ? View.GONE : View.VISIBLE);
+            panel.setVisibility(folded ? View.GONE : View.INVISIBLE); // Invisible until the rows are shown.
+        }
+
+        private boolean showsRows() {
+            return appliedShown != null && appliedShown && !appliedFolded;
         }
 
         /** Moves the box (bar) or resizes it (grip). A tap without movement does nothing. */
@@ -688,9 +752,6 @@ public final class FullScreenChat {
                 try {
                     switch (event.getActionMasked()) {
                         case MotionEvent.ACTION_DOWN:
-                            // Only at the start: a drag that is on when the chat is switched off still
-                            // gets its UP and ends (final review).
-                            if (!isShown() && !resize) return false;
                             pointerId = event.getPointerId(0);
                             downX = event.getRawX();
                             downY = event.getRawY();
@@ -721,7 +782,7 @@ public final class FullScreenChat {
                             }
                             place();
                             ScrollView list = appList.get();
-                            if (list != null && list.isAttachedToWindow()) showRows(list);
+                            if (showsRows() && list != null && list.isAttachedToWindow()) showRows(list);
                             return true;
                         }
                         case MotionEvent.ACTION_POINTER_UP:
@@ -817,7 +878,6 @@ public final class FullScreenChat {
             int height = root.getHeight();
             int[] layerAt = new int[2];
             layer.getLocationInWindow(layerAt);
-            boolean shown = appliedShown == null || appliedShown;
             int inputHeight = input.getHeight() > 0 ? input.getHeight() : dp(40);
             int headerHeight = header.getHeight() > 0 ? header.getHeight() : dp(28);
 
@@ -856,7 +916,7 @@ public final class FullScreenChat {
             int layerBottom = layerAt[1] + (layer.getHeight() > 0 ? layer.getHeight() : height);
             int inputBottom = Math.min(userBottom, Math.min(layerBottom, height - ime) - dp(8));
             // Keep the input and the bar on screen even when little is left above the keyboard.
-            inputBottom = Math.max(inputBottom, inputHeight + (shown ? minAbove : dp(4)));
+            inputBottom = Math.max(inputBottom, inputHeight + minAbove);
             drawnInputBottom = inputBottom;
             int inputTop = inputBottom - inputHeight - layerAt[1];
             boolean imeShown = ime > dp(80);
@@ -867,9 +927,8 @@ public final class FullScreenChat {
             input.setTranslationX(left - layerAt[0]);
             input.setTranslationY(inputTop);
 
-            // The box ends above the input; with the chat off (only the switch) where the input was.
-            int boxBottom = shown ? inputTop - dp(6) : inputTop + inputHeight;
-            setWidth(box, shown ? boxWidth : ViewGroup.LayoutParams.WRAP_CONTENT);
+            int boxBottom = inputTop - dp(6);
+            setWidth(box, boxWidth);
             // Below the controller's top row; while the keyboard is open (little room) up to the window top.
             int topLimit = imeShown ? dp(8) : topReserve;
             int free = boxBottom - headerHeight - dp(2) - (topLimit - layerAt[1]);
@@ -879,7 +938,7 @@ public final class FullScreenChat {
                 curMaxPanel = maxPanel;
             }
             rowRoom = Math.max(0, Math.min(free, maxPanel) - panel.getPaddingTop() - panel.getPaddingBottom());
-            rowWidth = Math.max(1, (shown ? boxWidth : 0) - panel.getPaddingLeft() - panel.getPaddingRight());
+            rowWidth = Math.max(1, boxWidth - panel.getPaddingLeft() - panel.getPaddingRight());
             box.setTranslationX(left - layerAt[0]);
             int layerHeight = layer.getHeight() > 0 ? layer.getHeight() : height;
             setBottomMargin(box, Math.max(0, layerHeight - boxBottom));
@@ -1051,9 +1110,7 @@ public final class FullScreenChat {
                 shownRows[i] = null;
                 if (rows[i].getVisibility() != View.GONE) rows[i].setVisibility(View.GONE);
             }
-            if (appliedShown == null || appliedShown) {
-                panel.setVisibility(shown > 0 ? View.VISIBLE : View.INVISIBLE);
-            }
+            panel.setVisibility(shown > 0 ? View.VISIBLE : View.INVISIBLE);
         }
 
         /**
@@ -1224,6 +1281,32 @@ public final class FullScreenChat {
             } finally {
                 forwarding = false;
             }
+        }
+    }
+
+    /** A speech bubble with three dots. */
+    private static final class ChatIcon extends RoundIcon {
+        private final RectF bubble = new RectF();
+        private final android.graphics.Path tail = new android.graphics.Path();
+
+        ChatIcon(float density) {
+            super(density);
+        }
+
+        @Override
+        protected void drawGlyph(Canvas canvas, float cx, float cy) {
+            float d = density;
+            color(0xFFFFFFFF);
+            bubble.set(cx - 10 * d, cy - 9 * d, cx + 10 * d, cy + 5 * d);
+            canvas.drawRoundRect(bubble, 4 * d, 4 * d, paint);
+            tail.reset();
+            tail.moveTo(cx - 6 * d, cy + 4 * d);
+            tail.lineTo(cx - 6 * d, cy + 10 * d);
+            tail.lineTo(cx, cy + 4 * d);
+            tail.close();
+            canvas.drawPath(tail, paint);
+            color(0xFF333333);
+            for (int i = -1; i <= 1; i++) canvas.drawCircle(cx + i * 5 * d, cy - 2 * d, 1.5f * d, paint);
         }
     }
 }

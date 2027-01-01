@@ -1,7 +1,9 @@
 package me.toidicakhia.extension.t2s;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectionException;
 
 /**
  * Runtime support for the T2S "Fix speech engine initialization loop" patch.
@@ -122,7 +124,7 @@ public final class T2sTtsInit {
 
     private static Object currentEngineState() {
         try {
-            Class<?> sg5 = Class.forName("l.sg5");
+            Class<?> sg5 = Reflect.loadClass("l.sg5");
             Object ck5 = staticField(sg5, "a");
             if (ck5 == null) {
                 return null;
@@ -146,11 +148,10 @@ public final class T2sTtsInit {
 
     private static int readState(Object engineState) {
         try {
-            Method getState = findMethod(engineState.getClass(), "getState");
+            ReflectMethod getState = Reflect.findMethod(engineState.getClass(), "getState");
             if (getState == null) {
                 return -1;
             }
-            getState.setAccessible(true);
             Object value = getState.invoke(engineState);
             return value instanceof Number ? ((Number) value).intValue() : -1;
         } catch (Throwable ignored) {
@@ -158,73 +159,40 @@ public final class T2sTtsInit {
         }
     }
 
-    private static void invokeCallback(Object callback, boolean success) throws Exception {
-        Method method = null;
-        for (Method candidate : callback.getClass().getDeclaredMethods()) {
-            if (candidate.getName().equals("a")
-                && candidate.getParameterTypes().length == 1
-                && (candidate.getParameterTypes()[0] == boolean.class
-                    || candidate.getParameterTypes()[0] == Boolean.class)) {
-                method = candidate;
-                break;
-            }
-        }
+    private static void invokeCallback(Object callback, boolean success) {
+        ReflectMethod method = Reflect.findDeclaredMethodMatching(
+                callback.getClass(),
+                "a",
+                candidate -> {
+                    Class<?>[] parameters = candidate.getParameterTypes();
+                    return parameters.length == 1
+                            && (parameters[0] == boolean.class || parameters[0] == Boolean.class);
+                });
         if (method == null) {
-            throw new NoSuchMethodException("callback.a(boolean)");
+            throw new ReflectionException("callback.a(boolean) not found");
         }
-        method.setAccessible(true);
         method.invoke(callback, success);
     }
 
-    private static void invokeNoArg(Object target, String name) throws Exception {
-        Method method = findMethod(target.getClass(), name);
+    private static void invokeNoArg(Object target, String name) {
+        ReflectMethod method = Reflect.findMethodByCount(target.getClass(), name, 0);
         if (method == null) {
-            throw new NoSuchMethodException(name);
+            throw new ReflectionException("Method '" + name + "' not found on " + target.getClass().getName());
         }
-        method.setAccessible(true);
         method.invoke(target);
     }
 
-    private static Method findMethod(Class<?> type, String name) {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            for (Method method : current.getDeclaredMethods()) {
-                if (method.getName().equals(name) && method.getParameterTypes().length == 0) {
-                    return method;
-                }
-            }
-        }
-        return null;
+    private static Object staticField(Class<?> type, String name) {
+        ReflectField field = Reflect.findField(type, name);
+        return field == null ? null : field.getStatic();
     }
 
-    private static Object staticField(Class<?> type, String name) throws Exception {
-        Field field = findField(type, name);
-        if (field == null) {
-            return null;
-        }
-        field.setAccessible(true);
-        return field.get(null);
-    }
-
-    private static Object field(Object target, String name) throws Exception {
+    private static Object field(Object target, String name) {
         if (target == null) {
             return null;
         }
-        Field field = findField(target.getClass(), name);
-        if (field == null) {
-            return null;
-        }
-        field.setAccessible(true);
-        return field.get(target);
+        ReflectField field = Reflect.findField(target.getClass(), name);
+        return field == null ? null : field.get(target);
     }
 
-    private static Field findField(Class<?> type, String name) {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            try {
-                return current.getDeclaredField(name);
-            } catch (NoSuchFieldException ignored) {
-                // Try the superclass.
-            }
-        }
-        return null;
-    }
 }

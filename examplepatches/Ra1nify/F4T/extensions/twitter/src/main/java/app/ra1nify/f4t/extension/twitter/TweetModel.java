@@ -13,14 +13,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Reflective view over one host timeline item.
- *
- * The host item wraps the actual post object (its {@code postResult} field, exposed
- * through the shared post interface with {@code getText}/{@code getId} accessors).
- * Fields are resolved by interface methods first and by toString labels second, so a
- * single host update degrades individual fields instead of failing the whole card.
- */
+/** Reflective view over a host timeline item. */
 public final class TweetModel {
 
     public String entryId = "";
@@ -73,6 +66,7 @@ public final class TweetModel {
     public boolean promoted;
     public boolean liked;
     public boolean retweeted;
+    public boolean downvoted;
     public boolean bookmarked;
     public boolean authorVerified;
     public boolean authorProtected;
@@ -266,7 +260,7 @@ public final class TweetModel {
                     "view_count", "impressions");
         }
         try {
-            // Host counts ride on inline action objects: actionType=X, count=N.
+            // Parse host inline action counts.
             if (model.replyCount < 0) {
                 model.replyCount = extractInlineCount(all, "Reply");
             }
@@ -478,20 +472,17 @@ public final class TweetModel {
         return MediaResolver.toWireKind(MediaResolver.classifyUrl(url));
     }
 
-    /** True only for URLs VideoView may play; excludes image thumbnails such as tweet_video_thumb. */
+    /** Returns whether VideoView can play the URL. */
     static boolean isPlayableVideoUrl(String url) {
         return MediaResolver.isPlayableVideoUrl(url);
     }
 
-    /** True for looping tweet_video mp4 or gif URLs, not pbs thumbnails. */
+    /** Returns whether the URL is a looping GIF. */
     static boolean isGifPlaybackUrl(String url) {
         return MediaResolver.isGifPlaybackUrl(url);
     }
 
-    /**
-     * Parses rich link-preview fields from a GraphQL card block or a host model dump:
-     * title / description / thumbnail and the destination url when bindings expose them.
-     */
+    /** Parses link-preview fields from a card block or model dump. */
     static void fillCardData(TweetModel model, String raw) {
         if (model == null || raw == null || raw.isEmpty()) return;
         int cardPos = raw.indexOf("card=");
@@ -917,10 +908,7 @@ public final class TweetModel {
         return !bestMp4.isEmpty() ? bestMp4 : fallback;
     }
 
-    /**
-     * Extracts the playable mp4 variants of a host media item, ordered by
-     * bitrate descending and mapped to Harpy's best/normal/small tiers.
-     */
+    /** Extracts video variants ordered by bitrate. */
     private static java.util.Map<String, String> extractVariantUrls(String raw) {
         java.util.Map<String, String> result = new java.util.LinkedHashMap<>();
         if (raw == null) return result;
@@ -1020,7 +1008,7 @@ public final class TweetModel {
             }
         }
         if (out.isEmpty()) {
-            // Fallback: media URLs also appear verbatim in the model toString tree.
+            // Extract media URLs from model toString.
             String all = safeToString(post);
             int from = 0;
             while (true) {
@@ -1318,10 +1306,7 @@ public final class TweetModel {
         }
     }
 
-    /**
-     * Tolerant dual-format poll parser: supports classic Twitter card bindings
-     * (choice1_label..choice4_label + choiceN_count) and typed Kotlin PollChoice data classes.
-     */
+    /** Parses poll card bindings and typed PollChoice data. */
     private static Poll extractPoll(String raw) {
         if (raw == null || raw.isEmpty()) return null;
         Poll poll = new Poll();

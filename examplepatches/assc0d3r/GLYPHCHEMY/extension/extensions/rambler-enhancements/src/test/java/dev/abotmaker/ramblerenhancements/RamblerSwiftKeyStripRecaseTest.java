@@ -111,10 +111,10 @@ public final class RamblerSwiftKeyStripRecaseTest {
     public void titleModeRecasesEveryCandidateAndTagsTheTapPayload() {
         FakeCandidate hello = new FakeCandidate("hello", null);
         FakeCandidate help = new FakeCandidate("help", null);
-        FakeCandidate bangla = new FakeCandidate("বাংলা", null);
+        FakeCandidate hindi = new FakeCandidate("नमस्ते", null);
         FakeCandidate mention = new FakeCandidate("@grok", null);
         List<Object> candidates = new ArrayList<Object>(
-                Arrays.asList(hello, help, bangla, mention));
+                Arrays.asList(hello, help, hindi, mention));
 
         int recased = RamblerSwiftKeyStripRecase.recaseInPlace(
                 candidates, FakeCandidate.class, textField, payloadField,
@@ -123,9 +123,9 @@ public final class RamblerSwiftKeyStripRecaseTest {
         assertEquals("both predictions must be re-cased, not just one", 2, recased);
         assertEquals("Hello", hello.text.toString());
         assertEquals("Help", help.text.toString());
-        // Non-casable suggestions (Bangla script, @mentions) stay exactly as Gboard produced them.
-        assertEquals("বাংলা", bangla.text.toString());
-        assertNull(bangla.payload);
+        // Non-casable suggestions (non-Latin script, @mentions) stay exactly as Gboard produced them.
+        assertEquals("नमस्ते", hindi.text.toString());
+        assertNull(hindi.payload);
         assertEquals("@grok", mention.text.toString());
         assertNull(mention.payload);
 

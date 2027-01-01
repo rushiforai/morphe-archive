@@ -37,13 +37,10 @@ public final class AccountSwitch {
         }
         switchTo(activity, saved[0], saved[1]);
         Toast.makeText(activity.getApplicationContext(), "Switched to u/" + saved[0], Toast.LENGTH_SHORT).show();
-        Intent main = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
-        if (main == null) return false;
-        main.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         Intent screen = new Intent(intent);
         screen.removeExtra(EXTRA_SWITCH);
         screen.setFlags(0);
-        activity.startActivities(new Intent[]{main, screen});
+        activity.startActivities(ChatEntry.notificationStack(activity, screen, true));
         activity.finish();
         return true;
     }

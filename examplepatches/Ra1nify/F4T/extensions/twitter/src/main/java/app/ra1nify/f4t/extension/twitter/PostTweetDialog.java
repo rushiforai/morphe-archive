@@ -9,12 +9,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/**
- * Harpy PostTweetDialog (vol 16 section 7):
- * Non-dismissible modal dialog showing media upload / posting stage progress,
- * error state with reason, and success state ("tweet sent successfully!").
- * Ready for direct-post host bridge integration when available.
- */
+/** Non-dismissible posting progress dialog with error and success states. */
 final class PostTweetDialog {
 
     interface Listener {
@@ -46,7 +41,7 @@ final class PostTweetDialog {
 
         View scrim = new View(activity);
         scrim.setBackgroundColor(0x99000000);
-        // Barrier is non-dismissible while tweeting is in progress.
+        // Block dismissal while posting.
         scrim.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

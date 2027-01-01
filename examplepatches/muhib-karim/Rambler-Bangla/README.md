@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/banner.svg" alt="Rambler Bangla v44.4.14 — Voice-first Bangla typing for Gboard" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="Rambler Bangla v47.1.0 — Voice-first Bangla typing for Gboard" width="100%"></p>
 
 <h1 align="center">Bangla typing that feels natural.</h1>
 
-<p align="center"><b>Speak Bangla, mix in English, or type it your way — with a floating Voice Orb, smarter Bangla layouts, and privacy built in.</b></p>
+<p align="center"><b>Speak Bangla, mix in English, or type it your way — with 40 animated Live Themes, a floating Voice Orb, smarter Bangla layouts, and privacy built in.</b></p>
 
 <p align="center">
   <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest"><b>Download APK</b></a> ·
@@ -23,10 +23,10 @@
   <a href="https://buymeacoffee.com/muhib.karim"><img src="docs/badge-coffee.svg" alt="Buy Me a Coffee"></a>
 </p>
 
-> **v44.4.14** · Gboard 18.5.4 · arm64-v8a · verified on Android 15 · GPL-3.0
+> **v47.1.0** · Gboard 18.5.4 · arm64-v8a · verified on Android 15 · GPL-3.0
 > Core Bangla typing runs on your phone with no account, no API key, no telemetry, and no required model downloads.
 
-Rambler Bangla installs alongside stock Gboard as its own app. It turns natural Bangla speech into clean, punctuated text, keeps English words and brands where they belong, and adds a floating Voice Orb plus practical keyboard tools that stay out of your way.
+Rambler Bangla installs alongside stock Gboard as its own app. It turns natural Bangla speech into clean, punctuated text, keeps English words and brands where they belong, and adds **40 animated Live Themes**, a floating Voice Orb, and practical keyboard tools that stay out of your way.
 
 <p align="center"><img src="docs/assets/install-banner.png" alt="Install Rambler Bangla — signed APK, Morphe patch, Obtainium, and in-app updates" width="100%"></p>
 
@@ -36,8 +36,8 @@ Installs side by side with stock Gboard as **Rambler Bangla** using its own <spa
 
 | Method | Best for | How to install |
 | --- | --- | --- |
-| **Signed APK** | One-tap setup | Download `RamblerBangla-v44.4.14-gboard-18.5.4-arm64-v8a.apk` from **[GitHub Releases](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)**. Future updates verify `SHA256SUMS.txt` in **Settings → About → App updates**. |
-| **Morphe Manager** | Patching your own Gboard | **[Add this patch source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)**, choose Gboard `18.5.4.993608717-release-arm64-v8a`, and tap **Patch**. Prebuilt bundle: `patches-44.4.14.mpp` on Releases. |
+| **Signed APK** | One-tap setup | Download `RamblerBangla-v47.1.0-gboard-18.5.4-arm64-v8a.apk` from **[GitHub Releases](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)**. Future updates verify `SHA256SUMS.txt` in **Settings → About → App updates**. |
+| **Morphe Manager** | Patching your own Gboard | **[Add this patch source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)**, choose Gboard `18.5.4.993608717-release-arm64-v8a`, and tap **Patch**. Prebuilt bundle: `patches-47.1.0.mpp` on Releases. |
 | **Obtainium** | Automatic updates | **[One-tap add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.aidev2024.ramblerbangla%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2FRambler-Bangla%22%2C%22author%22%3A%22muhib-karim%22%2C%22name%22%3A%22Rambler%20Bangla%22%7D)**, or add the repository URL in Obtainium. |
 
 **Compatibility:** Gboard 18.5.4 on `arm64-v8a`, verified on Android 15. After installing, enable Rambler Bangla in Android's keyboard settings and choose **Rambler+** under **Settings → Voice typing**.
@@ -54,13 +54,29 @@ Keep just three keyboards under Gboard **Languages**. Core dictation runs on-dev
 | **`বাংলা (বাংলাদেশ)` · `abc → বাংলা`** | **Mixed Bangla + English** | Speaks Bangla while keeping English words, brands, names, and acronyms exactly where they belong. |
 | **`English (US)` · `QWERTY`** | **Untouched English** | Leaves English and phonetic Latin exactly as typed or spoken. |
 
+## Live Themes & Effects
+
+<p align="center"><img src="docs/live-themes-showcase.svg" alt="Rambler Bangla v47.1.0 Live Themes &amp; Effects gallery: Koi Under Glass, Neko Tactile, Aurora Liquid Lens, and Porcelain Ceramic" width="100%"></p>
+
+Turn Gboard into a tactile, animated canvas without extra apps or asset packs — **off by default**, with **0% idle drain** when hidden and a live interactive preview right inside **Patches → Appearance & Theme → Live Themes & Effects**.
+
+| Component | Included options |
+| --- | --- |
+| **40 curated presets** | *Koi Under Glass*, *Liquid Glass Lens*, *Neko Tactile*, *Bengal Cub*, *Tok Companion*, *Shiba Tactile*, *Android Bot*, *Aurora Borealis*, *Matrix Rain*, *Tokyo Cyber Rain*, *Bioluminescent Jellyfish*, *Nothing Dot Matrix*, *Porcelain Ceramic*, *Titanium Machined*, *Vintage Typewriter*, *Cyborg Industrial*, *Obsidian Magma*, *Winter Snowfall*, *Solar Dune Sunset*, *Retro Desktop 98*, *Matcha Cream*, *Sakura Daylight*, and 18 more. |
+| **33 animated scenes** | Ponds, sakura, fireflies, monsoon storm, lanterns, Saturn cosmos, aurora, matrix rain, cyber rain, jellyfish, dot matrix, magma, snowfall, desert dunes, walnut, titanium, circuit board, porcelain, matcha paper, classic Win98, and more. |
+| **8 keycap surfaces** | Translucent Glass (Dark/Light), **Liquid Lens** specular rim, beveled **Matte 3D** (Dark/Light), **Brushed Metal**, **Retro Bevel**, or Stock — with scene-aware header icon contrast, styled Enter/Shift/Backspace keys, and uniform key opacity. |
+| **14 tap effects & 5 buddies** | Water ripples, paw prints, sakura bursts, prism rings, ember sparks, frost crystals, matrix glyphs, and swipe glow trails — plus interactive **Neko Cat**, **Bengal Cub**, **Tok Spacebar**, **Shiba Pup**, and **Android Bot** buddies. |
+| **13 sounds & 7 haptics** | Zero-asset procedural polyphonic `SoundPool` packs (incl. *Pebble*, *Thock*, *Click*, *Lo-Fi Chords*, *Kalimba*, *Porcelain Chime*, *Vintage Typewriter* with carriage ding, and *Marimba* chords) plus API 26–33 `VibrationEffect` haptic profiles. |
+| **Harmony-aware builder** | Mix and match any layer, or tap **Surprise Me** — dark scenes stay paired with crisp dark keys and light scenes with light keys (Win98 pairs with Retro Bevel). |
+
 ## Features
 
 | Area | What it gives you |
 | --- | --- |
 | **Voice, your way** | Three natural dictation modes, spoken punctuation and formatting, optional **Offline Voice (Beta)**, Auto Translation, and opt-in on-device Bangla AI. |
 | **Floating Voice Orb** | A draggable Voice Toolbar that shrinks to a compact orb, a hold-and-slide quick wheel, hands-free editing commands, and themes that match your keyboard. |
-| **Bangla layouts that fit** | Stock Bangla and optional **Akkhor** layouts, a clean full-width Spacebar, a working hide/show ZWNJ–ZWJ key, and backgrounds that follow your Gboard theme. |
+| **Live Themes & Effects** | **40 animated, touch-reactive themes**, 33 scenes, 8 keycap surfaces, 14 tap effects, 5 buddies, 13 procedural sound packs, 7 haptic profiles, and an interactive preview — off by default. |
+| **Bangla layouts that fit** | Stock Bangla, optional **Akkhor**, and **Avro / Probhat / Jatiya**, a clean full-width Spacebar, a working hide/show ZWNJ–ZWJ key, and backgrounds that follow your Gboard theme. |
 | **Everyday power tools** | Clipboard history search, unlimited clipboard, personalized `@`/`#`/`/snippets` strip, inline calculator, undo/redo, row swipe, emoji shortcuts, and opt-in SwiftKey-style typing. |
 | **Make it yours** | AMOLED black, Frosted Glass, automatic Day/Night themes, per-app themes, reorderable toolbars, voice animations, sounds, and backup/restore. |
 | **Private by default** | On-device core typing, zero telemetry, protected password/PIN/OTP/incognito fields, and optional features that stay off until you turn them on. |
@@ -97,8 +113,13 @@ Open **Patches → Layout & Toolbar → Keyboard Layouts → Bangla ZWNJ/ZWJ Key
 
 ## Roadmap
 
-**Current release: [v44.4.14](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.4.14)** — the latest production release for Gboard 18.5.4.
+**Current release: [v47.1.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v47.1.0)** — the latest production release for Gboard 18.5.4.
 
+- **v47.1.0 — Live Themes visibility fixes & 40 curated themes:** Fixes suggestion-strip/header icon contrast on mixed dark-scene + light-surface themes, removes stock pill collisions on Enter/Shift/CapsLock, prevents nested `.keytop` double-opacity, adds harmony-aware **Surprise Me**, and expands **Live Themes & Effects** to **40 presets**, **33 animated scenes**, **8 keycap surfaces** (new *Liquid Lens*, *Brushed Metal*, *Retro Bevel*), **14 tap effects**, **5 buddies** (new *Shiba Pup* & *Android Bot*), and **13 sound packs** (new *Porcelain Chime*, *Vintage Typewriter* & *Marimba* chords).
+- **v47.0.0 — Rambler Live Themes & Effects launch:** Introduces the opt-in animated theme engine with 22 presets inspired by KliKey and One4Keys, procedural `SoundPool` synth packs, API 26–33 `VibrationEffect` haptics, and a live interactive preview card inside **Patches → Appearance & Theme → Live Themes & Effects**.
+- **v46.0.1–v46.0.3 — Avro/Ridmik chip-tap, Dari auto-space & Easy/Detailed menu:** Hooks `LatinIme.t` for clean chip taps with next-word predictions, resolves swapped `gh`/`gg` cursor methods and wraps `LatinIme.p` for universal Dari (`।`) auto-space across all Bangla layouts, adds the **Detailed menu** toggle, and pairs TinyASR Bangla + Parakeet English for offline Mix fusion.
+- **v46.0.0 — TinyASR offline engine & Avro geometry fixes:** Clean 3-row keyboard groups match stock English QWERTY key sizes and Number Row; keeps Avro composing and suggestions intact across async IME selection updates; adds 1-char/mid-word phonetic suggestions, next-word predictions, fast typing preload, `।` auto-dari handling, and Bengali voice ASR vowel-glide & orthography repairs.
+- **v45.0.0 — Avro Phonetic & Ridmik-style Bangla layouts:** Adds four opt-in layouts under **Gboard Settings → Languages → Bangla (Bangladesh)** — **Avro (অভ্র)** with deterministic OmicronLab Avro Phonetic 5, live preview & smart suggestions, **Probhat (প্রভাত)**, **Jatiya (2018) / UniJoy**, and **Jatiya (জাতীয়)** — all defaulting to Pure Bangla voice typing, with full settings under **Patches → Layout & Toolbar → Keyboard Layouts → Bangla Typing Suite (Avro & Ridmik)**.
 - **v44.4.14 — Spoof Version & past-10-issue hardening:** Adds opt-in **Spoof Version** (`default = false`) to suppress Play Store updates when patching the original Gboard package name; fixes single-page toolbar edit-button reconciliation, Bangla AI chip clearing on English switch, anchored SwiftKey Smart Space Trim, broader Bangla voice conjunct repairs, cached Akkhor marker lookup, and Ridmik spacebar swipe cancel-on-backtrack.
 - **v44.4.13 — Latest Morphe Manager support:** Self-patching with Morphe Manager 2.14 and Patcher 2.10 now succeeds; helper methods with exception handlers accept Patcher-supplied try/catch metadata while keeping older Morphe Manager compatibility.
 - **v44.4.12 — Theme-matched Bangla keyboards:** The Bangla and Akkhor keyboards now follow your active Gboard theme, matching English instead of falling back to stock teal.
@@ -143,7 +164,7 @@ flowchart LR
     VERIFY --> OUT[/"Signed APK or patch bundle"/]
 ```
 
-Rambler Bangla is built on Morphe 2.6 with 71 focused patches plus extension runtimes for the on-device Bangla engine, Voice Orb, clipboard tools, themes, and updates. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full blueprint and [`patches-list.json`](patches-list.json) for the patch inventory.
+Rambler Bangla is built on Morphe 2.6 with 73 focused patches plus extension runtimes for the on-device Bangla engine, Voice Orb, Live Themes & Effects, clipboard tools, themes, and updates. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full blueprint and [`patches-list.json`](patches-list.json) for the patch inventory.
 
 ### Device-free CI
 
@@ -175,6 +196,6 @@ This **source-only** git repository contains **zero APKs**, DEX dumps, model wei
 
 ### Included Patches
 
-Rambler Bangla includes 71 focused patches plus the on-device extension runtime. The full inventory lives in [`patches-list.json`](patches-list.json). Representative public patches include `Long-Press Editing Shortcuts`, `Enable OCR / Scan Text`, `Use Bluetooth Microphone`, `Latin Globe Key Ignore Interval`, `Advanced Voice Typing`, `Package Rename`, `Second Toolbar Row`, `Frosted Glass`, and `Snippets & Scripts`.
+Rambler Bangla includes 73 focused patches plus the on-device extension runtime. The full inventory lives in [`patches-list.json`](patches-list.json). Representative public patches include `Rambler Live Themes & Effects`, `Long-Press Editing Shortcuts`, `Enable OCR / Scan Text`, `Use Bluetooth Microphone`, `Latin Globe Key Ignore Interval`, `Advanced Voice Typing`, `Package Rename`, `Second Toolbar Row`, `Frosted Glass`, `Rambler Bangla Avro & Ridmik Layouts`, `Spoof Version`, and `Snippets & Scripts`.
 
 </details>

@@ -69,9 +69,12 @@ class ViewJsonFixtureTest {
             val missing = context.resolveViewJson().missing
             assertTrue("$name: $missing", missing != null && "getUserFull" in missing)
             val warnings = PatchLogCapture.warnings { messageMenuPatch.execute(context) }
-            assertEquals("$name: $warnings", 1, warnings.size)
-            assertTrue(warnings.single(), "goes on without View JSON" in warnings.single())
+            // Ask assistant about unread messages reads the user's no-saving marks through the same getter.
+            assertEquals("$name: $warnings", listOf("goes on without View JSON", "goes on without Ask assistant about unread messages"),
+                warnings.map { it.substringAfter("The patch ").removeSuffix(".") })
+            assertTrue("$name: $warnings", warnings.all { "getUserFull" in it })
             assertTrue("$name: the build flag stays off", context.flag("viewJson") != 1L)
+            assertTrue("$name: the unread flag stays off", context.flag("assistantUnread") != 1L)
             assertEquals("$name: the menu's own flag", 1L, context.flag("messageMenuRepeat"))
             assertTrue("$name: the stub stays empty", context.stub("userFull").none { it.controlRef() == VJ_GET_USER_FULL })
         }

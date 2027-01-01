@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Verify preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
+
+      - name: Determine release version
+        id: ver
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          NOW="$(date -u +%Y-%m-%dT%H:%M:%S)"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "created_at=$NOW" >> "$GITHUB_OUTPUT"
+
+      - name: Build .mpp patch bundle and generate patches-list.json
+        env:
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: ./gradlew --no-daemon :patches:buildAndroid :patches:generatePatchesList -PreleaseVersion="${{ steps.ver.outputs.version }}"
+
+      - name: Verify bundle with morphe-desktop CLI
+        run: |
+          MORPHE_CLI_VERSION="2.9.0"
+          CLI_JAR="$RUNNER_TEMP/morphe-desktop-${MORPHE_CLI_VERSION}-all.jar"
+          curl -fsSL -o "$CLI_JAR" \
+            "https://github.com/MorpheApp/morphe-cli/releases/download/v${MORPHE_CLI_VERSION}/morphe-desktop-${MORPHE_CLI_VERSION}-all.jar"
+          java -jar "$CLI_JAR" list-patches \
+            --patches "patches/build/libs/gdiscover-lawnchair-morphe-${{ steps.ver.outputs.version }}.mpp" \
+            --with-options --with-packages
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          MPP="patches/build/libs/gdiscover-lawnchair-morphe-${{ steps.ver.outputs.version }}.mpp"
+          ASSETS=("$MPP")
+          if [ -f "${MPP}.asc" ]; then
+            ASSETS+=("${MPP}.asc")
+          fi
+          gh release create "${{ steps.ver.outputs.tag }}" "${ASSETS[@]}" \
+            --title "gdiscover-lawnchair-morphe ${{ steps.ver.outputs.tag }}" \
+            --notes "Morphe patch bundle for side-by-side Google Discover (-1) integration via Morphe MicroG / ReVanced GmsCore / upstream microG, plus Lawnchair launcher fixes and enhancements. Works with Morphe Manager and morphe-desktop CLI 2.9+." \
+            || gh release upload "${{ steps.ver.outputs.tag }}" "${ASSETS[@]}" --clobber
+
+      - name: Update patches-bundle.json and patches-list.json on main
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          VER="${{ steps.ver.outputs.version }}"
+          CREATED="${{ steps.ver.outputs.created_at }}"
+          URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/gdiscover-lawnchair-morphe-${VER}.mpp"
+          SIG_URL=""
+          if [ -f "patches/build/libs/gdiscover-lawnchair-morphe-${VER}.mpp.asc" ]; then
+            SIG_URL="${URL}.asc"
+          fi
+          cp patches-list.json "$RUNNER_TEMP/patches-list.json"
+          git fetch origin main
+          git checkout main
+          cp "$RUNNER_TEMP/patches-list.json" patches-list.json
+          cat <<EOF > patches-bundle.json
+          {
+            "version": "${TAG}",
+            "created_at": "${CREATED}",
+            "description": "Side-by-side Google Discover (-1) via MicroG/GmsCore (third-party launchers, pagination fix, Android 17 QPR2 relay, experimental in-app Custom Tabs) plus Lawnchair patches (activity starts, Custom Tabs/Google App search, Gemini mic fix, web search order/hide Play Store, app drawer folders to home, add apps to folder, inline rename/delete folders, hide app).",
+            "download_url": "${URL}",
+            "signature_download_url": "${SIG_URL}"
+          }
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json patches-list.json
+          git diff --cached --quiet || (git commit -m "chore: update patches-bundle.json and patches-list.json for ${TAG}" && git push origin main)

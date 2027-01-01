@@ -23,8 +23,6 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
@@ -41,8 +39,9 @@ import app.template.extension.zalo.ui.ZaloUi;
  * the visibility Zalo gives it, which is what the menu lists, and a tap in the menu clicks the button itself.
  *
  * <p>The list is not moved either. Banners, the sticky date, jump buttons and the saved scroll position all depend
- * on its place, so it only draws past its top edge: it lays out extra rows above it ({@link #extraSpace}), and its
- * clip is extended up to the top of the screen.
+ * on its place, so it only draws past its top edge ({@link ListBleed}).
+ *
+ * <p>The pinned-message bar under the header gets the same glass while the header floats ({@link PinnedBar}).
  */
 final class FloatingHeader {
     private static final String TAG = "FloatingHeader";
@@ -58,24 +57,22 @@ final class FloatingHeader {
     private static final String HEADER_BUTTON = "com.zing.zalo.ui.chat.actionbar.ChatViewActionBarButton";
     private static final String MORE_ICON = "zds_ic_more_vertical_line_24";
 
-    /** Extra rows above the list, in px, by layout manager. Main thread only. */
-    private static final Map<Object, Integer> EXTRA_SPACE = new WeakHashMap<>();
-
     private final ViewGroup bar;
     private final FrameLayout holder;
     private final ViewGroup frame;
     private final View list;
     private final WeakReference<Object> chatView;
-    private final int overScrollMode;
+    private final ListBleed bleed;
+    private final PinnedBar pinned;
     private final int middleId;
     private final int titleId;
     private final int trailingId;
     private final int[] location = new int[2];
-    private final Rect clip = new Rect();
 
     private String madeFor;
     private ModernChat.Look look;
     private View scrim;
+    private boolean themed;
     private FrameLayout back;
     private FrameLayout middle;
     private FrameLayout more;
@@ -91,7 +88,8 @@ final class FloatingHeader {
         this.frame = frame;
         this.list = list;
         this.chatView = new WeakReference<>(chatView);
-        overScrollMode = list.getOverScrollMode();
+        bleed = ListBleed.of(frame, list);
+        pinned = new PinnedBar(holder, frame, list);
         middleId = id("actionbar_middle_container");
         titleId = id("actionbar_txtTitle");
         trailingId = id("actionbar_trailing_container");
@@ -113,18 +111,12 @@ final class FloatingHeader {
         return new FloatingHeader(bar, holder, frame, list, chatView);
     }
 
-    /** {@code calculateExtraLayoutSpace} of the chat list: rows behind the header stay laid out. */
-    static void extraSpace(Object layoutManager, int[] extra) {
-        if (EXTRA_SPACE.isEmpty()) return;
-        Integer space = EXTRA_SPACE.get(layoutManager);
-        if (space != null) extra[0] = Math.max(extra[0], space);
-    }
-
     // ==================== on and off ====================
 
     /** {@code themed}: the chat has a background of its own. The fade over it is dark, for white status bar icons. */
     void show(ModernChat.Look newLook, boolean themed) {
         look = newLook;
+        this.themed = themed;
         String wanted = themed + "/" + look.dark + "/" + look.headerSurface + "/" + look.headerTitle;
         if (!wanted.equals(madeFor)) {
             removeBlocks();
@@ -137,11 +129,6 @@ final class FloatingHeader {
         more.setTranslationZ(0f);
         bar.setOnTouchListener(this::onBarTouch);
         holder.setClipChildren(false);
-        frame.setClipChildren(false);
-        // Otherwise a row is not drawn at all while it lies entirely above the list's top edge.
-        ((ViewGroup) list).setClipChildren(false);
-        // The stretch at the end of a scroll draws the list through a layer of its own size, without those rows.
-        list.setOverScrollMode(View.OVER_SCROLL_NEVER);
         sync();
     }
 
@@ -153,11 +140,7 @@ final class FloatingHeader {
         bar.setTranslationZ(0f);
         bar.setOnTouchListener(null);
         holder.setClipChildren(true);
-        frame.setClipChildren(true);
-        ((ViewGroup) list).setClipChildren(true);
-        list.setClipBounds(null);
-        list.setOverScrollMode(overScrollMode);
-        setExtraSpace(0);
+        bleed.top(0);
         View trailing = child(trailingId);
         if (trailing != null) {
             if (trailing.getVisibility() == View.INVISIBLE) trailing.setVisibility(View.VISIBLE);
@@ -200,7 +183,7 @@ final class FloatingHeader {
     }
 
     private FrameLayout block(int index, int widthDp, int gravity, int leftDp, int rightDp) {
-        LiquidGlassView block = HeaderSurface.create(bar.getContext(), look, frame, list, false);
+        LiquidGlassView block = HeaderSurface.create(bar.getContext(), look, frame, list, themed, false);
         block.setCornerRadius(dp(BLOCK_DP) / 2f);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(widthDp < 0 ? widthDp : dp(widthDp), dp(BLOCK_DP), gravity);
         params.setMargins(dp(leftDp), 0, dp(rightDp), dp(BLOCK_BOTTOM_DP));
@@ -217,6 +200,7 @@ final class FloatingHeader {
 
     private void removeBlocks() {
         if (menu != null) menu.dismiss();
+        pinned.release();
         for (View view : new View[] { scrim, back, middle, more }) {
             if (view != null) holder.removeView(view);
         }
@@ -239,10 +223,10 @@ final class FloatingHeader {
 
         syncBar(!buttons.isEmpty());
         syncMore(buttons);
+        pinned.sync(look, themed, shown);
 
-        clip.set(0, -list.getTop(), list.getWidth(), list.getHeight());
-        if (!clip.equals(list.getClipBounds())) list.setClipBounds(clip);
-        setExtraSpace(bar.getHeight());
+        // At least 1: the list is unclipped from the moment the header floats.
+        bleed.top(Math.max(1, bar.getHeight()));
     }
 
     /** Shifts the back button, avatar and texts of Zalo's bar into the blocks. */
@@ -302,17 +286,6 @@ final class FloatingHeader {
         more.setContentDescription(only == null ? ModernChatHeader.moreLabel(bar.getContext()) : label(only));
     }
 
-    private void setExtraSpace(int space) {
-        try {
-            Object layoutManager = list.getClass().getMethod("getLayoutManager").invoke(list);
-            if (layoutManager == null) return;
-            Integer old = space == 0 ? EXTRA_SPACE.remove(layoutManager) : EXTRA_SPACE.put(layoutManager, space);
-            if ((old == null ? 0 : old) != space) list.requestLayout();
-        } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "messages do not scroll behind the header", failure);
-        }
-    }
-
     // ==================== touch ====================
 
     /** The whole bar opens the chat info in Zalo; here only the middle block does. */
@@ -325,7 +298,7 @@ final class FloatingHeader {
     }
 
     /** The touched block gives a little and springs back. */
-    private static boolean press(MotionEvent event, View block, View content) {
+    static boolean press(MotionEvent event, View block, View content) {
         int action = event.getActionMasked();
         if (block == null) return false;
         if (action == MotionEvent.ACTION_DOWN) {
@@ -369,8 +342,8 @@ final class FloatingHeader {
         more.setScaleY(1f);
         more.getLocationInWindow(location);
         Rect origin = new Rect(location[0], location[1], location[0] + more.getWidth(), location[1] + more.getHeight());
-        menu = new HeaderMenu((ViewGroup) window, HeaderSurface.create(bar.getContext(), look, frame, list, false),
-            HeaderSurface.create(bar.getContext(), look, frame, list, true),
+        menu = new HeaderMenu((ViewGroup) window, HeaderSurface.create(bar.getContext(), look, frame, list, themed, false),
+            HeaderSurface.create(bar.getContext(), look, frame, list, themed, true),
             look, items, dotsIcon(), origin, () -> {
                 menu = null;
                 if (more != null) more.setVisibility(View.VISIBLE);

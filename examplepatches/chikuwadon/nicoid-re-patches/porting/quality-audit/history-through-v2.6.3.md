@@ -1,3 +1,5 @@
+> Historical files no longer in the active checkout: see [preserved archive index and reproducibility](../history/README.md).
+
 # 版別の参照と検証記録（v2.6.3 時点の旧入口から移管）
 
 歴史的な候補、失敗、承認は、新しい候補の公開許可・実機試験・CI 合格を意味しない。下記の「現在」「最新」「未完了」は記録当時を指す。旧公開物を変更しない。

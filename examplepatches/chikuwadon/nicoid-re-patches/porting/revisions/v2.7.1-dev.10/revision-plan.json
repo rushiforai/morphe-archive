@@ -1,0 +1,77 @@
+{
+  "effective_changed": [
+    "Le/e/a/CatalogReorder98;",
+    "Le/e/a/MyPageLayout298;",
+    "Le/e/a/PlaylistCatalogD2;",
+    "Le/e/a/SelectionD4$Header;",
+    "Le/e/a/SelectionD4;",
+    "Le/e/a/v0;"
+  ],
+  "helper_add": [],
+  "helper_remove": [],
+  "patches": [
+    {
+      "after": "82f6a1029d7a513da9aa72d8876f17d6eb17488a4f02cb87196cffacdc1e9f8f",
+      "before": "f7a1ce06a85986f1ae5f709d75fb6ba31ceb8315f715f4cf33c1e7c9792101bc",
+      "member": "native",
+      "methods": [
+        ".method public static a(Landroid/content/Context;Ljava/lang/String;[I)V"
+      ],
+      "owner": "Le/e/a/v0;",
+      "path": "patches/v0.patch"
+    },
+    {
+      "after": "aac23c6a04d1544961fbcdc7976f46b15c07397736aa8fed71b3220c5c7b9dc0",
+      "before": "da50a3c2f0cba2e42783b7724650462b7ae0843325380a7f1ed73d08c1e081a2",
+      "member": "helper",
+      "methods": [
+        ".method static action(Landroid/widget/TextView;I)V",
+        ".method static startIcon(Landroid/widget/ImageButton;Z)V"
+      ],
+      "owner": "Le/e/a/SelectionD4;",
+      "path": "patches/SelectionD4.patch"
+    },
+    {
+      "after": "c1de6943df9cb1b509bdc46cbf26d246fad1e81e3f43f559485029c6dcf0104a",
+      "before": "25f023c83081d308f46a2212b2190e2339aa0467ae37bba2228792249455b46f",
+      "member": "helper",
+      "methods": [
+        ".method constructor <init>(Landroid/widget/TextView;Ljava/lang/Runnable;Ljava/lang/Runnable;Ljava/lang/Runnable;)V"
+      ],
+      "owner": "Le/e/a/SelectionD4$Header;",
+      "path": "patches/SelectionD4$Header.patch"
+    },
+    {
+      "after": "ab9f3e41d59f9bc168f106283abcc23ea48689f785adac717ca92cb6e0a9ee27",
+      "before": "df24e504cfda03f13affcb0e8ea15075fb6460585744ecafcb5b3f86c5a9c799",
+      "member": "material",
+      "methods": [
+        ".method private static addService(Landroid/app/Activity;Ljava/util/ArrayList;ILjava/lang/String;IZ)V"
+      ],
+      "owner": "Le/e/a/MyPageLayout298;",
+      "path": "patches/MyPageLayout298.patch"
+    },
+    {
+      "after": "eaf2ead9547073b1d4d6ae60d096ab5c73c80f79a3d4e221e0d861741980bfa6",
+      "before": "b054f8b67970890592ecf16180cdae6468a2978ab5476835ecb0780f3ca78622",
+      "member": "helper",
+      "methods": [
+        ".method constructor <init>(Le/e/a/CatalogReorder98;)V",
+        ".method row(Landroid/view/View;Le/e/a/CatalogReorder98$Item;Ljava/util/HashMap;)V"
+      ],
+      "owner": "Le/e/a/PlaylistCatalogD2;",
+      "path": "patches/PlaylistCatalogD2.patch"
+    },
+    {
+      "after": "b0c765d5858281f811e6d49b97fa5223a3df482236683a8b2c3087be5a5dc6a7",
+      "before": "b4e74ec28eaaaf574a8ac5be7444353bf18718af8c08042145688bbabc5ab40b",
+      "member": "helper",
+      "methods": [
+        ".method enter()V"
+      ],
+      "owner": "Le/e/a/CatalogReorder98;",
+      "path": "patches/CatalogReorder98.patch"
+    }
+  ],
+  "source_sha256": {}
+}

@@ -10,7 +10,7 @@ import app.notknownn.patches.youcut.Constants.COMPATIBILITY_YOUCUT
 // were never decoded to the working directory, native libraries included.
 private const val ENGINE_LIBRARY = "lib/arm64-v8a/libisvideoengine.so"
 
-// Size of the library in the 1.730.1226 build (`libisvideoengine.so`, SHA-256
+// Size of the library in the 1.730.1226 and 1.731.1227 builds (identical bytes: `libisvideoengine.so`, SHA-256
 // 912EF568...36F28EE). Used only as an identity check next to the opcode guard below.
 private const val ENGINE_LIBRARY_SIZE = 793_424
 
@@ -77,7 +77,7 @@ val youcutNativeSignaturePatch = patch(
         if (engineBytes.size != ENGINE_LIBRARY_SIZE) {
             throw PatchException(
                 "Unexpected $ENGINE_LIBRARY size: expected $ENGINE_LIBRARY_SIZE bytes, found " +
-                    "${engineBytes.size}. This patch was written for YouCut 1.730.1226."
+                    "${engineBytes.size}. This patch was written for YouCut 1.730.1226 / 1.731.1227."
             )
         }
 

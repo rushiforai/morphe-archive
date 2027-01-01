@@ -5,6 +5,7 @@
 package me.toidicakhia.extension.locket.displaytime;
 
 import java.time.Instant;
+import me.toidicakhia.extension.shared.reflect.Reflect;
 
 /** One native history-byline capture argument; no model, upload, clock, or network operation. */
 public final class PostCaptureTimeBridge {
@@ -21,9 +22,9 @@ public final class PostCaptureTimeBridge {
     public static Instant captureTimeWithRevision(Object composer, Object stockInstant) {
         if (composer != null) {
             try {
-                composer.getClass().getMethod("i", Object.class)
+                Reflect.method(composer.getClass(), "i", Object.class)
                         .invoke(composer, captureTimeRevision());
-            } catch (ReflectiveOperationException ignored) {
+            } catch (Throwable ignored) {
                 // The supported class and method are verified during patching.
             }
         }

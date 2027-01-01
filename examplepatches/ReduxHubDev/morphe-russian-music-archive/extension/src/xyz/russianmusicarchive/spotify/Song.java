@@ -9,6 +9,8 @@ import java.net.URL;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -17,14 +19,17 @@ import java.util.concurrent.Executors;
  */
 final class Song extends MediaDataSource {
     static final int HEAD = 65536;
-    private static final int BLOCK = 512 * 1024;
-    private static final int KEEP = 24;
+    private static final int BLOCK = 128 * 1024;
+    private static final int AHEAD = 4;
+    private static final int KEEP = 96;
     private static final int TRIES = 3;
 
     private final String url;
     private final long skip;
     private final long size;
-    private final ExecutorService ahead = Executors.newSingleThreadExecutor();
+    private final ExecutorService ahead = Executors.newFixedThreadPool(2);
+    private final Map<Long, Object> locks = new ConcurrentHashMap<>();
+    private final Set<Long> queued = ConcurrentHashMap.newKeySet();
     private final Map<Long, byte[]> blocks = Collections.synchronizedMap(new LinkedHashMap<Long, byte[]>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Long, byte[]> eldest) {
@@ -48,6 +53,12 @@ final class Song extends MediaDataSource {
         return new Song(url, skip < total[0] ? skip : 0, total[0] - (skip < total[0] ? skip : 0));
     }
 
+    /** Плеер на старте читает начало и самый конец: качаем их сразу и вместе. */
+    void warm() {
+        preload(0);
+        preload((size - 1) / BLOCK);
+    }
+
     /** Длина ID3v2 вместе с заголовком. */
     static long tag(byte[] h) {
         if (h.length < 10 || h[0] != 'I' || h[1] != 'D' || h[2] != '3') return 0;
@@ -60,27 +71,32 @@ final class Song extends MediaDataSource {
         if (position >= size) return -1;
         long index = position / BLOCK;
         byte[] block = block(index);
-        if ((index + 1) * BLOCK < size && !blocks.containsKey(index + 1) && !closed) {
-            try {
-                ahead.execute(() -> {
-                    try {
-                        block(index + 1);
-                    } catch (IOException ignored) {
-                        // Не вышло заранее: скачаем, когда дойдёт очередь.
-                    }
-                });
-            } catch (java.util.concurrent.RejectedExecutionException ignored) {
-                // Песню уже закрыли.
-            }
-        }
+        for (long next = index + 1; next <= index + AHEAD && next * BLOCK < size; next++) preload(next);
         int from = (int) (position - index * BLOCK);
         int n = Math.min(length, block.length - from);
         System.arraycopy(block, from, buffer, offset, n);
         return n;
     }
 
+    private void preload(long index) {
+        if (closed || blocks.containsKey(index) || !queued.add(index)) return;
+        try {
+            ahead.execute(() -> {
+                try {
+                    block(index);
+                } catch (IOException ignored) {
+                    // Не вышло заранее: скачаем, когда дойдёт очередь.
+                } finally {
+                    queued.remove(index);
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // Песню уже закрыли.
+        }
+    }
+
     private byte[] block(long index) throws IOException {
-        synchronized (this) {
+        synchronized (locks.computeIfAbsent(index, i -> new Object())) {
             byte[] ready = blocks.get(index);
             if (ready != null) return ready;
             long from = index * BLOCK;

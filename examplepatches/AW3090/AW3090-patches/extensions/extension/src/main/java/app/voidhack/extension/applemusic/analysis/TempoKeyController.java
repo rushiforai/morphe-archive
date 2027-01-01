@@ -188,8 +188,10 @@ public final class TempoKeyController
             unwatch();
             watched = decor;
             decor.getViewTreeObserver().addOnPreDrawListener(this);
-            decor.invalidate();
         }
+        // A quiet screen may never redraw on its own; without this nudge the label can
+        // get stuck invisible until something unrelated happens to invalidate the window.
+        decor.invalidate();
         MAIN.postDelayed(this, 300);
     }
 
@@ -213,7 +215,8 @@ public final class TempoKeyController
         // Không dựa vào ảnh bìa hay tên bài: ở tab lời và danh sách phát chúng không còn hiện.
         View found = find(a, a.getWindow().getDecorView(), "player_root");
         ViewGroup root = found instanceof ViewGroup ? (ViewGroup) found : null;
-        View controls = root == null ? null : find(a, root, "player_controls");
+        // Lyrics and queue pages can add their own copy, so take the one on screen.
+        View controls = root == null ? null : shown(root, id(a, "player_controls"));
         TextView view = label.get();
 
         if (!enabled(a) || controls == null || !controls.isShown() || text.isEmpty()) {
@@ -224,8 +227,9 @@ public final class TempoKeyController
         if (view == null || view.getParent() != root) {
             if (view != null && view.getParent() != null) ((ViewGroup) view.getParent()).removeView(view);
             view = new TextView(a);
+            view.setTag("voidhack_tempo_key");
             view.setTextSize(13);
-            view.setTextColor(0xB3FFFFFF);
+            view.setTextColor(0x99FFFFFF);
             view.setShadowLayer(4 * d, 0, d, 0x66000000);
             view.setSingleLine(true);
             view.setIncludeFontPadding(false);
@@ -237,7 +241,9 @@ public final class TempoKeyController
         }
         View container = find(a, root, "player_container");
         matchFont(view, textIn(container == null ? null : find(a, container, "subtitle")));
-        if (!text.contentEquals(view.getText())) view.setText(text);
+        String shown = TempoKeyText.atSpeed(text,
+                app.voidhack.extension.applemusic.effects.FxSpeed.current());
+        if (!shown.contentEquals(view.getText())) view.setText(shown);
 
         // Player ẩn khi đang chạy Canvas thì chữ mờ dần rồi tắt.
         float target = CanvasController.isPlayerHidden() ? 0f : 1f;
@@ -312,6 +318,19 @@ public final class TempoKeyController
             if (id != 0) IDS.put(name, id);
         }
         return id;
+    }
+
+    private static View shown(View view, int id) {
+        if (id == 0 || !view.isShown()) return null;
+        if (view.getId() == id) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = shown(group.getChildAt(i), id);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static View find(Activity a, View in, String name) {

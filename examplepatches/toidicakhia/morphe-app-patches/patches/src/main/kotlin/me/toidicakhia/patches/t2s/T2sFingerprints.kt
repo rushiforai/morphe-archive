@@ -318,15 +318,17 @@ internal object T2sRuleListFingerprint : Fingerprint(
 )
 
 /**
- * Pre-made rules section header lambda (Ll/ew5;->I(Object,Object,Object)Object).
- * Patched to render the search field above the header.
+ * Custom rules section header trailing content (Ll/uv5;->e(Ll/uv5;Ll/xo4;Ll/fn0;I)V):
+ * renders the overflow menu (3-dot) button at the end of the "Custom rules"
+ * header row; patched to render the search field right before the button,
+ * between the "Custom rules" title and the 3-dot menu.
  */
-internal object T2sRuleSearchHeaderFingerprint : Fingerprint(
-    definingClass = "Ll/ew5;",
-    name = "I",
-    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
-    returnType = "Ljava/lang/Object;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+internal object T2sRuleCustomHeaderTrailingFingerprint : Fingerprint(
+    definingClass = "Ll/uv5;",
+    name = "e",
+    parameters = listOf("Ll/uv5;", "Ll/xo4;", "Ll/fn0;", "I"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
 )
 
 /**

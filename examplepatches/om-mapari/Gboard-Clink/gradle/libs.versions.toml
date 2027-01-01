@@ -1,0 +1,11 @@
+[versions]
+morphe-patcher = "2.9.2"
+#noinspection GradleDependency
+smali = "a68ae1212f"
+gson = "2.13.1"
+
+[libraries]
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+# The Morphe Gradle plugin adds this dependency during the build.
+# The entry is here because the plugin reads the version from the catalog.
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }

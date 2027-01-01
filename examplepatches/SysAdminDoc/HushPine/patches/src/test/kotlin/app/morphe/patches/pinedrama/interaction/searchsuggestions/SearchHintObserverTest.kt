@@ -1,8 +1,13 @@
 package app.morphe.patches.pinedrama.interaction.searchsuggestions
 
 import app.morphe.Fixtures
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,5 +57,34 @@ class SearchHintObserverTest {
             assertTrue("$hintModel has no one-word constructor", classes.single { it.type == hintModel }.methods.any {
                 it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
             })
+        }
+
+    /**
+     * The drama search page's board loader is one method, and with the guard it asks the switch
+     * first and returns before building the board, while a no lands on the host's own first
+     * instruction.
+     */
+    @Test
+    fun `the drama search board loader stays one method and returns first while hidden`() =
+        Fixtures.forEachDeclared { apk ->
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val loaders = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .flatMap { classDef -> classDef.methods.asSequence().filter { isDramaSearchBoardLoader(it, classDef) } }
+                .toList()
+            assertEquals("drama search board loaders ${loaders.map { "${it.definingClass}->${it.name}" }}", 1, loaders.size)
+            val loader = MutableMethod(loaders.single())
+            val stockFirst = loader.implementation!!.instructions.first().opcode
+            loader.guardDramaSearchBoard()
+            val instructions = loader.implementation!!.instructions.toList()
+            val ask = instructions[0].getReference<MethodReference>()
+            assertEquals("shouldHide", ask?.name)
+            assertEquals("Lapp/morphe/extension/pinedrama/search/SearchSuggestions;", ask?.definingClass)
+            assertEquals(Opcode.MOVE_RESULT, instructions[1].opcode)
+            assertEquals(Opcode.IF_EQZ, instructions[2].opcode)
+            assertEquals(Opcode.RETURN_VOID, instructions[3].opcode)
+            val through = (instructions[2] as BuilderOffsetInstruction).target.location.index
+            assertEquals(Opcode.NOP, instructions[through].opcode)
+            assertEquals(stockFirst, instructions[through + 1].opcode)
         }
 }

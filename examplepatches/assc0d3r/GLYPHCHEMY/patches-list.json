@@ -1,5 +1,5 @@
 {
-  "version": "2.0.2",
+  "version": "2.3.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -74,9 +74,9 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a",
           "18.5.4.993608717-release-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
+          "18.8.3.1022711984-arm64-v8a"
         ]
       },
       "options": [
@@ -117,7 +117,7 @@
     },
     {
       "name": "At-mention suggestions",
-      "description": "Learn the @handles and email domains you type and offer them in Gboard's own suggestion strip. Ported from Rambler Bangla (MIT).",
+      "description": "Learn the @handles and email domains you type and offer them in Gboard's own suggestion strip. Ported from Rambler (MIT).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -212,20 +212,6 @@
     {
       "name": "Candidate Emoji Vibrancy",
       "description": "Draws emoji in the suggestion strip at full opacity with vivid colours instead of inheriting the translucent secondary candidate text colour.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Change Emoji Size",
-      "description": "自訂 Gboard Emoji 顯示大小\nCustomize Gboard emoji display size.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -1364,7 +1350,7 @@
     },
     {
       "name": "Rambler AI Write & Saved Prompts",
-      "description": "Save your own AI prompts and use them with one tap. Choose which built-in styles to show, or use your own AI service. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "description": "Save your own AI prompts and use them with one tap. Choose which built-in styles to show, or use your own AI service.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -1379,9 +1365,11 @@
     },
     {
       "name": "Rambler Contact Names",
-      "description": "Helps Rambler spell your contacts' names, if you allow access to contacts. Needs Rambler Personal Dictionary. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "description": "Auto-seeds up to 1,000 phone contacts into Rambler's voice dictionary when Contacts permission is granted.",
       "use": true,
-      "dependencies": [],
+      "dependencies": [
+        "Rambler Personal Dictionary"
+      ],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
           "18.5.4.993608717-release-arm64-v8a",
@@ -1409,7 +1397,7 @@
     },
     {
       "name": "Rambler Productivity Tools",
-      "description": "More ways to dictate: hold or swipe the space bar, a toolbar button, pause, translation, shortcuts, sounds, history, find and replace, backup and more. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "description": "Long-press Spacebar trigger, opt-in Dictation Sounds (5 styles) & Haptics, Auto-Learn (Beta), Smart Search Bars, Toolbar button, Voice Send/Search, Snippets, Find & Replace, Stats & History (1-Tap Fix & Learn), Auto Retry, Longer Sessions & JSON Backup.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -1439,7 +1427,7 @@
     },
     {
       "name": "Rambler Waveform Animation",
-      "description": "Replaces Rambler's light bar with animations you can pick and color. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "description": "Replaces Rambler's light bar with Hex Dot Scope / Android Wave (listening) and Flow / Pulse / Sweep (processing) animations, custom colors, and glow tuning.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -1930,7 +1918,7 @@
     },
     {
       "name": "SwiftKey Mode",
-      "description": "Mirror Gboard's Shift key into the suggestion strip: each tap cycles the predictions for the word at the cursor lower → Title → UPPER, and the text changes only when a suggestion is tapped. Gboard's own Shift and Caps Lock keep their stock behaviour. Also trims the space before punctuation and counts typing stats on the device. Select the At-Mention & Email Strip Suggestions patch with it: this one turns the strip's Shift re-casing on, but the hooks that draw the strip come from that patch, which is not selected for you. Ported from Rambler Bangla (MIT).",
+      "description": "Mirror Gboard's Shift key into the suggestion strip: each tap cycles the predictions for the word at the cursor lower → Title → UPPER, and the text changes only when a suggestion is tapped. Gboard's own Shift and Caps Lock keep their stock behaviour. Also trims the space before punctuation and counts typing stats on the device. Select the At-Mention & Email Strip Suggestions patch with it: this one turns the strip's Shift re-casing on, but the hooks that draw the strip come from that patch, which is not selected for you. Ported from Rambler (MIT).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -2517,37 +2505,6 @@
       "options": []
     },
     {
-      "name": "Mozkey Japanese Engine",
-      "description": "Replace Gboard's Japanese IME engine with Mozkey + Zenz neural conversion, SoftCommit, SegmentStrip, and built-in Mozkey Settings (dictionary & Zenz model downloadable in-app).",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": [
-        {
-          "key": "mozc_data_path",
-          "title": "Optional mozc.data path",
-          "description": "Optional local path to mozc.data to embed at patch time. Leave empty to download or import mozc.data from Mozkey Settings after installation.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": null,
-          "values": null
-        },
-        {
-          "key": "zenz_model_path",
-          "title": "Optional zenz.gguf path",
-          "description": "Optional local path to zenz.gguf to embed at patch time. Leave empty to download or import zenz.gguf from Mozkey Settings after installation.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": null,
-          "values": null
-        }
-      ]
-    },
-    {
       "name": "Panta Branding",
       "description": "Apply Panta launcher icon and labels across settings and keyboard UI.",
       "use": true,
@@ -2561,7 +2518,7 @@
     },
     {
       "name": "Panta Offline Mode",
-      "description": "Remove the INTERNET permission: the keyboard cannot connect to any server. Online voice typing, GIF and sticker search, language pack downloads and in-app dictionary/model downloads stop working (import those files from storage instead).",
+      "description": "Remove the INTERNET permission: the keyboard cannot connect to any server. Online voice typing, GIF and sticker search and language pack downloads stop working.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -2602,6 +2559,250 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Liquid Glass Keys",
+      "description": "Render keyboard keys with a real-time AGSL liquid glass shader (Fresnel rim, angled glare, chromatic dispersion, pressed-key lens, and spring squish) that pairs cleanly with Frosted Glass.\n???????????? ??????? ? ????? ??????? ?????? ? ??????? AGSL-??????? (???????????? ????, ?????, ????????????? ?????????, ?????? ????? ??? ??????? ? ????????? ??????).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler App Context",
+      "description": "Shares active app name, input type, and field hint with Rambler so it adapts formatting (live toggle).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Cursor-Aware Editing",
+      "description": "Cursor-aware & selection-only voice edits, smart cursor placement after mid-text edits (18.8+), ping-pong undo transcript toggle, and Append-only dictation.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Custom Instructions",
+      "description": "Persistent default, per-app, and per-language (locale) custom style rules, searchable app picker, disabled apps, and per-app behavior overrides. Includes an opt-in native Indic script preference for online and on-device dictation.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Personal Dictionary",
+      "description": "Live MUSE_STATS voice dictionary with add, .txt import/export, strict anti-hallucination guard, and experimental dual-stream phonetic arbitration.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Text Shortcuts",
+      "description": "Add Samsung Keyboard-style case-sensitive Text Shortcuts with top-bar suggestion pill, optional Space auto-replace, and a quick-access tile in the toolbar grid.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Access Points menu style",
+      "description": "Switch between the new and legacy Access Points menu styles.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Change Emoji Size",
+      "description": "自訂 Gboard Emoji 顯示大小\nCustomize Gboard emoji display size.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Quick Insert",
+      "description": "Enable the Quick Insert panel and toolbar access point.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Spoof Version",
+      "description": "Raises AndroidManifest android:versionCode (default 2100000000) while keeping android:versionName intact so Google Play Store stops offering Gboard updates when patching with the original package name (com.google.android.inputmethod.latin). Off by default so side-by-side installs keep the stock versionCode. Verified on Gboard 18.5.4; newer versions are best-effort and unverified.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a",
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a"
+        ]
+      },
+      "options": [
+        {
+          "key": "version_code",
+          "title": "Version code",
+          "description": "Positive 32-bit integer versionCode (1–2147483647). Default 2100000000 matches Google Play's maximum so Play Store stops showing Gboard updates without Int.MAX_VALUE overflow.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "2100000000",
+          "values": {
+            "2100000000": "2100000000",
+            "2147483647": "2147483647",
+            "999999999": "999999999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TalkBack Features Menu Fix",
+      "description": "Fixes TalkBack accessibility focus and window-state announcements when opening Gboard's 4-square features menu (AccessPointsPanel) by setting a pane title and moving accessibility focus to the first actionable tool button (ported from PixelBoard, GPL-3.0). Applied to Gboard 18.8.3; newer versions are best-effort and verified by fail-closed resolution.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Unlimited Undo History",
+      "description": "Removes Gboard's chunk-count and 65,536-character Undo stack eviction caps with a live toggle in Rambler Enhancements so long typing/dictation sessions stay undoable. Also enables Gboard's proactive undo flags when Proactive Undo is switched on (ported from PixelBoard, GPL-3.0). Applied to Gboard 18.8.3; newer versions are best-effort and verified by fail-closed resolution.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Row Swipe Undo & Redo",
+      "description": "Adds horizontal left/right swipe gestures on the 2nd (A-L) and 3rd (Z-M) keyboard rows to Undo (or Delete previous word, Flexboard style) and Redo via Gboard's native Undo engine with Android editor fallback. Leaves Top-Row Swipe, Shift, Backspace, Spacebar, and long-press popups untouched. Controls live in Rambler Enhancements > Dictation & reliability > Dictation behavior.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Phonetic & Multilingual Engine",
+      "description": "Deterministic post-ASR phonetic and multilingual engine for English, Hindi/Devanagari and Hinglish voice typing. Normalizes Devanagari and mixed-script text (Unicode NFC), optionally transliterates Romanized Hinglish words into Devanagari (keeping common English words in Latin script), optionally romanizes Devanagari into Hinglish, and optionally converts digits to Devanagari numerals for Devanagari text. Preserves URLs, emails, #hashtags and @handles and bypasses sensitive fields. Controls live in Rambler Enhancements > Rambler output script.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Script Policy",
+      "description": "Controls the script rule used by Gboard Rambler / Jetson Lite cleanup prompts for English, Hindi/Devanagari and Hinglish. Auto mode preserves native Indic scripts (Devanagari for Hindi) when a native Indic language is enabled, keeps Romanized Hinglish when only a Latin-script Indic variant (such as hi-Latn) is enabled, and drops the Hinglish override when no Indic language is enabled. Additional modes force native Indic script preservation, Romanized Hinglish, or strict English/Latin output. Controls live in Rambler Enhancements > Rambler output script.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Hinglish Keyboard Layout",
+      "description": "Adds an optional Hinglish Devanagari keyboard layout (11-11-9 two-page Shift layout) under Hindi in Gboard's language settings, based on the existing QWERTY key positions. Stays off by default so existing Hindi users keep their stock layout until they explicitly pick Hinglish. Also hides Gboard's stock Hindi ZWNJ/ZWJ key (slot A06) by default on the Hinglish and stock Hindi layouts; an optional toggle under Rambler Enhancements > Dictation behavior restores it.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },

@@ -31,11 +31,6 @@ import android.content.SharedPreferences;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -50,8 +45,14 @@ import java.util.function.Function;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketCameraControls;
+import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 class LocketQuickActionPillTest {
 
@@ -620,11 +621,10 @@ class LocketQuickActionPillTest {
 
     @Test
     void composeHistoryEmptyStatePublicContractExistsAndIsNullSafe() throws NoSuchMethodException {
-        Method m = LocketQuickActionPill.class.getMethod(
-                "composeHistoryEmptyState", Object.class, Object.class);
+        ReflectMethod m = Reflect.method(LocketQuickActionPill.class, "composeHistoryEmptyState", Object.class, Object.class);
         assertNotNull(m);
-        assertTrue(Modifier.isPublic(m.getModifiers()));
-        assertTrue(Modifier.isStatic(m.getModifiers()));
+        assertTrue(m.isPublic());
+        assertTrue(m.isStatic());
         assertEquals(void.class, m.getReturnType());
 
         assertDoesNotThrow(() -> LocketQuickActionPill.composeHistoryEmptyState(null, null));
@@ -843,6 +843,40 @@ class LocketQuickActionPillTest {
         assertEquals(2, harness.clickLambdas.size());
     }
 
+    @Test
+    void eachHistoryPillSwitchHidesExactlyItsOwnButton() throws Exception {
+        enableAllHistoryPillButtons();
+        PillComposeHarness harness = installComposeHarness(true);
+        FakeComposer composer = new FakeComposer();
+        FakeBoxWithConstraintsScope boxScope = new FakeBoxWithConstraintsScope(360f, 800f);
+        FakeAo7 viewer = new FakeAo7(new FakeWl7("received", "friend", "", "", 0L, "Alex", false, true,
+                "https://storage.googleapis.com/locket/video.mp4"), null, null);
+        FeatureBoolSetting[] switches = {
+                LocketSettings.PILL_SHOW_BOOKMARK, LocketSettings.PILL_SHOW_SEARCH, LocketSettings.PILL_SHOW_VIP,
+                LocketSettings.PILL_SHOW_GHOST_VIEW, LocketSettings.PILL_SHOW_EXPORT,
+                LocketSettings.PILL_SHOW_METADATA, LocketSettings.PILL_SHOW_SHUFFLE
+        };
+        harness.emittedBoxes.clear();
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, viewer);
+        assertEquals(1 + switches.length, harness.emittedBoxes.size());
+
+        SharedPreferences prefs = LocketPreferences.get();
+        for (FeatureBoolSetting hidden : switches) {
+            prefs.edit().putBoolean(hidden.key(), false).apply();
+            harness.emittedBoxes.clear();
+            LocketQuickActionPill.composeHistoryPill(composer, boxScope, viewer);
+            assertEquals(switches.length, harness.emittedBoxes.size(), hidden.key());
+            prefs.edit().putBoolean(hidden.key(), true).apply();
+        }
+
+        for (FeatureBoolSetting hidden : switches) {
+            prefs.edit().putBoolean(hidden.key(), false).apply();
+        }
+        harness.emittedBoxes.clear();
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, viewer);
+        assertTrue(harness.emittedBoxes.isEmpty());
+    }
+
     private static void enableAllHistoryPillButtons() throws Exception {
         LocketSettings.markApplied("historyBridge");
         LocketSettings.markApplied("historySearchBookmarks");
@@ -862,14 +896,12 @@ class LocketQuickActionPillTest {
     }
 
     private static void setPrefs(SharedPreferences prefs) throws Exception {
-        Field f = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        f.setAccessible(true);
+        ReflectField f = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         f.set(null, prefs);
     }
 
     private static void resetComposeBridgeForTest() throws Exception {
-        Method reset = LocketComposeBridge.class.getDeclaredMethod("resetForTest");
-        reset.setAccessible(true);
+        ReflectMethod reset = Reflect.declaredMethod(LocketComposeBridge.class, "resetForTest");
         reset.invoke(null);
     }
 
@@ -878,58 +910,48 @@ class LocketQuickActionPillTest {
         PillComposeHarness harness = new PillComposeHarness();
         PillComposeStaticOps.activeHarness = harness;
 
-        Class<?> handlesClass = Class.forName(LocketComposeBridge.class.getName() + "$Handles");
-        Class<?> callbackAdapterClass = Class.forName(LocketComposeBridge.class.getName() + "$CallbackAdapter");
+        Class<?> handlesClass = Reflect.loadClass(LocketComposeBridge.class.getName() + "$Handles");
+        Class<?> callbackAdapterClass = Reflect.loadClass(LocketComposeBridge.class.getName() + "$CallbackAdapter");
 
-        Method start = FakeComposer.class.getDeclaredMethod("h0", int.class);
-        Method end = FakeComposer.class.getDeclaredMethod("r", boolean.class);
-        Method lp1Align = FakeBoxScope.class.getDeclaredMethod("a", Object.class, Object.class);
-        Method mp1Align = FakeBoxScopeInstance.class.getDeclaredMethod("a", Object.class, Object.class);
-        Method mp1MatchParent = FakeBoxScopeInstance.class.getDeclaredMethod("b", Object.class);
-        Method np1Align = FakeBoxWithConstraintsScope.class.getDeclaredMethod("a", Object.class, Object.class);
-        Method np1MaxH = FakeBoxWithConstraintsScope.class.getDeclaredMethod("c");
-        Method np1MaxW = FakeBoxWithConstraintsScope.class.getDeclaredMethod("d");
-        Method padding = PillComposeStaticOps.class.getDeclaredMethod(
-                "L", Object.class, float.class, float.class, float.class, float.class);
-        Method sizeWh = PillComposeStaticOps.class.getDeclaredMethod(
-                "n", Object.class, float.class, float.class);
-        Method sizeSquare = PillComposeStaticOps.class.getDeclaredMethod(
-                "m", Object.class, float.class);
-        Method rounded = PillComposeStaticOps.class.getDeclaredMethod("rounded", float.class);
-        Method clip = PillComposeStaticOps.class.getDeclaredMethod("clip", Object.class, Object.class);
-        Method drawBehind = PillComposeStaticOps.class.getDeclaredMethod("drawBehind", Object.class, Object.class);
-        Method clickable = PillComposeStaticOps.class.getDeclaredMethod(
-                "clickable", Object.class, boolean.class, String.class, Object.class, Object.class, int.class);
-        Method clickableNoInd = PillComposeStaticOps.class.getDeclaredMethod(
-                "clickableNoInd", Object.class, Object.class, Object.class, boolean.class,
+        ReflectMethod start = Reflect.declaredMethod(FakeComposer.class, "h0", int.class);
+        ReflectMethod end = Reflect.declaredMethod(FakeComposer.class, "r", boolean.class);
+        ReflectMethod lp1Align = Reflect.declaredMethod(FakeBoxScope.class, "a", Object.class, Object.class);
+        ReflectMethod mp1Align = Reflect.declaredMethod(FakeBoxScopeInstance.class, "a", Object.class, Object.class);
+        ReflectMethod mp1MatchParent = Reflect.declaredMethod(FakeBoxScopeInstance.class, "b", Object.class);
+        ReflectMethod np1Align = Reflect.declaredMethod(FakeBoxWithConstraintsScope.class, "a", Object.class, Object.class);
+        ReflectMethod np1MaxH = Reflect.declaredMethod(FakeBoxWithConstraintsScope.class, "c");
+        ReflectMethod np1MaxW = Reflect.declaredMethod(FakeBoxWithConstraintsScope.class, "d");
+        ReflectMethod padding = Reflect.declaredMethod(PillComposeStaticOps.class, "L", Object.class, float.class, float.class, float.class, float.class);
+        ReflectMethod sizeWh = Reflect.declaredMethod(PillComposeStaticOps.class, "n", Object.class, float.class, float.class);
+        ReflectMethod sizeSquare = Reflect.declaredMethod(PillComposeStaticOps.class, "m", Object.class, float.class);
+        ReflectMethod rounded = Reflect.declaredMethod(PillComposeStaticOps.class, "rounded", float.class);
+        ReflectMethod clip = Reflect.declaredMethod(PillComposeStaticOps.class, "clip", Object.class, Object.class);
+        ReflectMethod drawBehind = Reflect.declaredMethod(PillComposeStaticOps.class, "drawBehind", Object.class, Object.class);
+        ReflectMethod clickable = Reflect.declaredMethod(PillComposeStaticOps.class, "clickable", Object.class, boolean.class, String.class, Object.class, Object.class, int.class);
+        ReflectMethod clickableNoInd = Reflect.declaredMethod(PillComposeStaticOps.class, "clickableNoInd", Object.class, Object.class, Object.class, boolean.class,
                 String.class, Object.class, Object.class);
-        Method combinedClickable = PillComposeStaticOps.class.getDeclaredMethod(
-                "combinedClickable", Object.class, Object.class, boolean.class, String.class,
+        ReflectMethod combinedClickable = Reflect.declaredMethod(PillComposeStaticOps.class, "combinedClickable", Object.class, Object.class, boolean.class, String.class,
                 Object.class, Object.class, Object.class, int.class);
-        Method emitBox = PillComposeStaticOps.class.getDeclaredMethod(
-                "emitBox", Object.class, Object.class, int.class);
-        Method tween = PillComposeStaticOps.class.getDeclaredMethod(
-                "tween", int.class, int.class, Object.class, int.class);
-        Method animFloat = PillComposeStaticOps.class.getDeclaredMethod(
-                "animateFloatAsState", float.class, Object.class, float.class, String.class,
+        ReflectMethod emitBox = Reflect.declaredMethod(PillComposeStaticOps.class, "emitBox", Object.class, Object.class, int.class);
+        ReflectMethod tween = Reflect.declaredMethod(PillComposeStaticOps.class, "tween", int.class, int.class, Object.class, int.class);
+        ReflectMethod animFloat = Reflect.declaredMethod(PillComposeStaticOps.class, "animateFloatAsState", float.class, Object.class, float.class, String.class,
                 Object.class, Object.class, int.class, int.class);
-        Method getValue = FakeState.class.getDeclaredMethod("getValue");
-        Method graphicsLayer = includeGraphicsLayer
-                ? PillComposeStaticOps.class.getDeclaredMethod("graphicsLayer", Object.class, Object.class)
+        ReflectMethod getValue = Reflect.declaredMethod(FakeState.class, "getValue");
+        ReflectMethod graphicsLayer = includeGraphicsLayer
+                ? Reflect.declaredMethod(PillComposeStaticOps.class, "graphicsLayer", Object.class, Object.class)
                 : null;
-        Method graphicsLayerSetAlpha = includeGraphicsLayer
-                ? FakeGraphicsLayerScope.class.getDeclaredMethod("c", float.class)
+        ReflectMethod graphicsLayerSetAlpha = includeGraphicsLayer
+                ? Reflect.declaredMethod(FakeGraphicsLayerScope.class, "c", float.class)
                 : null;
 
-        Constructor<?> targetCtor = null;
-        for (Constructor<?> ctor : handlesClass.getDeclaredConstructors()) {
+        ReflectConstructor targetCtor = null;
+        for (ReflectConstructor ctor : Reflect.declaredConstructors(handlesClass)) {
             if (ctor.getParameterCount() == 42) {
                 targetCtor = ctor;
                 break;
             }
         }
         assertNotNull(targetCtor, "Expected 42-arg Handles constructor with graphicsLayer handles");
-        targetCtor.setAccessible(true);
 
         Object handles = targetCtor.newInstance(
                 "UNIT",
@@ -976,23 +998,16 @@ class LocketQuickActionPillTest {
                 graphicsLayerSetAlpha
         );
 
-        Method setHandles = LocketComposeBridge.class.getDeclaredMethod("setHandlesForTest", handlesClass);
-        setHandles.setAccessible(true);
+        ReflectMethod setHandles = Reflect.declaredMethod(LocketComposeBridge.class, "setHandlesForTest", handlesClass);
         setHandles.invoke(null, handles);
 
-        Method dispatchRunnable = LocketComposeBridge.class.getDeclaredMethod(
-                "dispatchRunnable", Runnable.class, Object.class);
-        dispatchRunnable.setAccessible(true);
-        Method dispatchDrawScope = LocketComposeBridge.class.getDeclaredMethod(
-                "dispatchDrawScope", Object.class, LocketComposeBridge.DrawCallback.class, handlesClass);
-        dispatchDrawScope.setAccessible(true);
-        Method dispatchGlAlpha = LocketComposeBridge.class.getDeclaredMethod(
-                "dispatchGraphicsLayerAlpha", Object.class, Object.class, handlesClass);
-        dispatchGlAlpha.setAccessible(true);
+        ReflectMethod dispatchRunnable = Reflect.declaredMethod(LocketComposeBridge.class, "dispatchRunnable", Runnable.class, Object.class);
+        ReflectMethod dispatchDrawScope = Reflect.declaredMethod(LocketComposeBridge.class, "dispatchDrawScope", Object.class, LocketComposeBridge.DrawCallback.class, handlesClass);
+        ReflectMethod dispatchGlAlpha = Reflect.declaredMethod(LocketComposeBridge.class, "dispatchGraphicsLayerAlpha", Object.class, Object.class, handlesClass);
 
-        Object adapter = Proxy.newProxyInstance(
+        Object adapter = ReflectProxy.newProxy(
                 LocketComposeBridge.class.getClassLoader(),
-                new Class<?>[]{callbackAdapterClass},
+                callbackAdapterClass,
                 (proxy, method, args) -> {
                     String name = method.getName();
                     if ("wrapRunnable".equals(name)) {
@@ -1026,9 +1041,7 @@ class LocketQuickActionPillTest {
                     return null;
                 }
         );
-        Method setAdapter = LocketComposeBridge.class.getDeclaredMethod(
-                "setCallbackAdapterForTest", callbackAdapterClass);
-        setAdapter.setAccessible(true);
+        ReflectMethod setAdapter = Reflect.declaredMethod(LocketComposeBridge.class, "setCallbackAdapterForTest", callbackAdapterClass);
         setAdapter.invoke(null, adapter);
 
         return harness;

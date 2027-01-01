@@ -6,7 +6,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.GBOARD_SETTINGS_XML_PATH
 import com.akshaykadam.pixelboard.patches.gboard.shared.childElements
 import com.akshaykadam.pixelboard.patches.gboard.shared.setAndroidAttribute
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
-import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.PANTA_FULL_RELEASES
 import com.akshaykadam.pixelboard.patches.shared.ResourcePatchContext
 import com.akshaykadam.pixelboard.patches.shared.resourcePatch
 import org.w3c.dom.Document
@@ -48,9 +48,9 @@ internal val mozkeySettingsResourcePatch = resourcePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     finalize {
-        // FitSettingsFragment is made for this version's (renamed) settings pages. Without its page the
+        // FitSettingsFragment is made for these versions' (renamed) settings pages. Without its page the
         // 12-key keyboard's shape cannot be turned on.
-        val fits = packageMetadata.versionName == GBOARD_1883_RELEASE
+        val fits = packageMetadata.versionName in PANTA_FULL_RELEASES
         addTypoSettings()
         if (fits) addFitPage()
         installSettingsIcon()

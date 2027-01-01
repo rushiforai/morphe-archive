@@ -33,6 +33,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -337,6 +338,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         showSupportedLinks();
         SaveControl.watch(saves);
         showSaves();
+        FeedPages.unlockWhenOver(this);
     }
 
     @Override
@@ -393,6 +395,27 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** Shows what the switches are saved as, after an import wrote them. */
     void refreshSwitches() {
         updateUIToSettingValues();
+    }
+
+    /** A locked break keeps Take breaks and the rows it locks greyed out whatever else changes on the page. */
+    @Override
+    protected void updatePreferenceAvailability(Preference pref, Setting<?> setting) {
+        if (lockedByABreak(setting) && BreakTimer.lockedUntil(pref.getContext()) != null) {
+            pref.setEnabled(false);
+            return;
+        }
+        super.updatePreferenceAvailability(pref, setting);
+    }
+
+    /** The settings under Take breaks a locked break leaves usable: the day's total, today's time and the night's hours. */
+    private static final Set<Setting<?>> NEVER_LOCKED = new HashSet<>(Arrays.asList(Settings.BREAK_DAILY,
+            Settings.BREAK_DAILY_LIMIT, Settings.BREAK_TODAY_READOUT, Settings.BREAK_NIGHT, Settings.BREAK_NIGHT_FROM,
+            Settings.BREAK_NIGHT_UNTIL));
+
+    /** Whether a locked break holds [setting]: Take breaks, or one under it that starts or shapes its breaks. */
+    static boolean lockedByABreak(Setting<?> setting) {
+        return setting == Settings.TAKE_BREAKS
+                || setting.getParentSettings().contains(Settings.TAKE_BREAKS) && !NEVER_LOCKED.contains(setting);
     }
 
     @Override
@@ -2069,6 +2092,44 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return L10n.f("A break starts once you've watched %1$d different reels.", reels.count);
     }
 
+    /** How many posts start a posts break, under Also break after posts. Its values are the setting's own names. */
+    static BreakRow breakPostsRow(Context context) {
+        BreakRow row = new BreakRow(context, value -> breakPostsSummary(breakPosts(value)),
+                Settings.TAKE_BREAKS, Settings.BREAK_AFTER_POSTS);
+        row.setKey(Settings.BREAK_POSTS.key);
+        row.setTitle(L10n.t("Posts before a break"));
+        row.setDialogTitle(L10n.t("Posts before a break"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        BreakTimer.Posts[] choices = BreakTimer.Posts.values();
+        CharSequence[] entries = new CharSequence[choices.length];
+        CharSequence[] values = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            entries[i] = postsLabel(choices[i]);
+            values[i] = choices[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.BREAK_POSTS.savedValue().name());
+        return row;
+    }
+
+    private static BreakTimer.Posts breakPosts(@Nullable String name) {
+        for (BreakTimer.Posts posts : BreakTimer.Posts.values()) {
+            if (posts.name().equals(name)) return posts;
+        }
+        return BreakTimer.Posts.THIRTY;
+    }
+
+    /** What the posts list calls [posts]. */
+    static String postsLabel(BreakTimer.Posts posts) {
+        return L10n.f("%1$d posts", posts.count);
+    }
+
+    /** What the post count does, for its row's summary. */
+    static String breakPostsSummary(BreakTimer.Posts posts) {
+        return L10n.f("A break starts once you've scrolled past %1$d different posts.", posts.count);
+    }
+
     /** How long Daily total lets browsing go in a day, under its switch. Its values are the setting's own names. */
     static BreakRow breakDailyRow(Context context) {
         BreakRow row = new BreakRow(context, value -> breakDailySummary(breakDaily(value)),
@@ -3674,7 +3735,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** Delete your posts in bulk's Deletes a day row (#635): the day's limit, three digits, blank for 50. */
     static ValueRows.PercentRow deletesADayRow(Context context) {
         return percentRow(context, Settings.DELETE_POSTS_A_DAY, L10n.t("Deletes a day"),
-                L10n.f("Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
+                L10n.f("Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
                         1, BulkDelete.MAX_CAP, BulkDelete.DEFAULT_CAP),
                 BulkDelete.DEFAULT_CAP, HushfacebookPreferenceFragment::deletesADaySummary);
     }
@@ -4000,7 +4061,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
      */
     static SurfaceQualityRow surfaceQualityRow(Context context, boolean reels) {
         EnumSetting<SurfaceQuality> setting = reels ? Settings.REELS_PLAYBACK_QUALITY : Settings.STORIES_PLAYBACK_QUALITY;
-        SurfaceQualityRow row = new SurfaceQualityRow(context, reels);
+        SurfaceQualityRow row = new SurfaceQualityRow(context, choice -> surfaceQualitySummary(choice, reels));
         row.setKey(setting.key);
         String title = reels ? L10n.t("Reels quality") : L10n.t("Stories quality");
         row.setTitle(title);
@@ -4033,6 +4094,39 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         }
         return reels ? L10n.t("Reels follow the Default quality row.")
                 : L10n.t("Video stories follow the Default quality row.");
+    }
+
+    /**
+     * The quality videos start at on mobile data: the same as Default quality, the default, or one
+     * of the playback qualities, Auto included. Its values are the setting's own names.
+     */
+    static SurfaceQualityRow mobileDataQualityRow(Context context) {
+        SurfaceQualityRow row = new SurfaceQualityRow(context, HushfacebookPreferenceFragment::mobileDataQualitySummary);
+        row.setKey(Settings.MOBILE_DATA_PLAYBACK_QUALITY.key);
+        String title = L10n.t("Quality on mobile data");
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        SurfaceQuality[] choices = SurfaceQuality.values();
+        CharSequence[] entries = new CharSequence[choices.length];
+        CharSequence[] values = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            PlaybackQuality quality = choices[i].quality;
+            entries[i] = quality == null ? L10n.t("Same as default") : playbackQualityLabel(quality);
+            values[i] = choices[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.MOBILE_DATA_PLAYBACK_QUALITY.savedValue().name());
+        pickTurnsOn(row, Settings.MOBILE_DATA_PLAYBACK_QUALITY, Settings.DEFAULT_PLAYBACK_QUALITY);
+        return row;
+    }
+
+    /** What the mobile data quality row says [choice] does. */
+    static String mobileDataQualitySummary(SurfaceQuality choice) {
+        if (choice.quality == null) return L10n.t("On mobile data, videos follow the Default quality row.");
+        return L10n.f("%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.",
+                playbackQualityLabel(choice.quality));
     }
 
     /**

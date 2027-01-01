@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.settings.preference;
@@ -12,64 +13,13 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class OverlayButtonDragMathTest {
-    private static final int ROW = 100;
-    private static final int COUNT = 16;
-
-    /** The slot of a finger at the vertical center of the row that is at this place in an unscrolled list. */
-    private static float centerOf(int row) {
-        return row * ROW + ROW / 2f;
-    }
-
     @Test
-    public void scrollOffsetCountsTheRowsAboveAndTheCutOffPartOfTheFirstRow() {
-        assertEquals(0, OverlayButtonDragMath.scrollOffset(0, 0, ROW));
-        assertEquals(0, OverlayButtonDragMath.scrollOffset(3, 300, ROW));
-        assertEquals(1000 + 30, OverlayButtonDragMath.scrollOffset(10, -30, ROW));
-    }
-
-    @Test
-    public void draggingDownByTwoRowsLandsTwoSlotsLowerWithoutScroll() {
-        int start = OverlayButtonDragMath.slotAt(centerOf(0), 0, ROW, COUNT);
-        int end = OverlayButtonDragMath.slotAt(centerOf(2), 0, ROW, COUNT);
-        assertEquals(0, start);
-        assertEquals(2, end);
-    }
-
-    @Test
-    public void draggingUpByTwoRowsLandsTwoSlotsHigher() {
-        int start = OverlayButtonDragMath.slotAt(centerOf(9), 0, ROW, COUNT);
-        int end = OverlayButtonDragMath.slotAt(centerOf(7), 0, ROW, COUNT);
-        assertEquals(9, start);
-        assertEquals(7, end);
-    }
-
-    @Test
-    public void slotIsTheSameForAnyScrollOffsetOfTheSameContentPoint() {
-        // The row 7 is under a finger at y=170 when the list is scrolled by 530, whichever way it got there.
-        int offset = OverlayButtonDragMath.scrollOffset(5, -30, ROW);
-        assertEquals(530, offset);
-        assertEquals(7, OverlayButtonDragMath.slotAt(170, offset, ROW, COUNT));
-
-        // The same finger position after the list scrolled by two more rows is two slots lower.
-        assertEquals(9, OverlayButtonDragMath.slotAt(170, offset + 2 * ROW, ROW, COUNT));
-    }
-
-    @Test
-    public void draggingDownByTwoRowsWithAScrolledListLandsTwoSlotsLower() {
-        int offset = OverlayButtonDragMath.scrollOffset(4, -20, ROW);
-        int startY = 150;
-        int start = OverlayButtonDragMath.slotAt(startY, offset, ROW, COUNT);
-        int end = OverlayButtonDragMath.slotAt(startY + 2 * ROW, offset, ROW, COUNT);
-        assertEquals(start + 2, end);
-    }
-
-    @Test
-    public void slotIsClampedToTheListAtBothEnds() {
-        assertEquals(0, OverlayButtonDragMath.slotAt(-500, 0, ROW, COUNT));
-        assertEquals(0, OverlayButtonDragMath.slotAt(-1, 0, ROW, COUNT));
-        assertEquals(COUNT - 1, OverlayButtonDragMath.slotAt(COUNT * ROW + 500, 0, ROW, COUNT));
-        assertEquals(COUNT - 1, OverlayButtonDragMath.slotAt(50, (COUNT - 1) * ROW, ROW, COUNT));
-        assertEquals(-1, OverlayButtonDragMath.slotAt(50, 0, ROW, 0));
+    public void dropsRespectIconMidpointsAndEmptySpaceAtBothEnds() {
+        assertEquals(0, OverlayButtonDragMath.insertionIndex(100, 48, 0));
+        assertEquals(0, OverlayButtonDragMath.insertionIndex(-50, 48, 4));
+        assertEquals(1, OverlayButtonDragMath.insertionIndex(71, 48, 4));
+        assertEquals(2, OverlayButtonDragMath.insertionIndex(73, 48, 4));
+        assertEquals(4, OverlayButtonDragMath.insertionIndex(250, 48, 4));
     }
 
     @Test

@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/** Compose backend for posting, media, polls, drafts, and schedules. */
 final class StockComposeService implements BackendServices.ComposeService {
 
     private static final String POLL_CARD_CREATE_URL =
@@ -560,6 +561,35 @@ final class StockComposeService implements BackendServices.ComposeService {
     }
 
     @Override
+    public void fetchUnsyncedDrafts(final BackendTypes.Callback<List<BackendTypes.DraftPostItem>> callback) {
+        final long uid = env.getActiveUserId();
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    StockHttpJsonEngine.HttpJsonResult res =
+                            StockHttpJsonEngine.executeGraphqlPostRead(uid, "unsyncedDrafts", new JSONObject());
+                    if (!res.ok) {
+                        StockHttpJsonEngine.postError(callback, StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    List<BackendTypes.DraftPostItem> items =
+                            TwitterJsonParser.parseDraftPosts(res.json);
+                    if (items.isEmpty() && StockHarpyBackend.hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback, StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, items);
+                } catch (Throwable t) {
+                    Log.w(StockHarpyBackend.TAG, "backend task failed", t);
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, t.getMessage()));
+                }
+            }
+        });
+    }
+
+    @Override
     public void createDraftPost(final String text, final long replyToTweetId,
                                 final String quoteUrl, final List<String> mediaIds,
                                 final BackendTypes.Callback<String> callback) {
@@ -725,8 +755,7 @@ final class StockComposeService implements BackendServices.ComposeService {
                     JSONObject vars = new JSONObject();
                     vars.put("post", StockHarpyBackend.buildPostTweetRequestInput(
                             text, replyToTweetId, quoteUrl, mediaIds));
-                    // In 12.53 the app passes kotlin.time.Instant.a (epoch seconds) as
-                    // execute_at (Int53) the same way CreateScheduledPost does.
+                    // execute_at is epoch seconds (Int53).
                     vars.put("execute_at", Long.valueOf(executeAtMs / 1000L));
                     StockHttpJsonEngine.HttpJsonResult res =
                             StockHttpJsonEngine.executeGraphqlPost(uid, "scheduledCreate", vars);

@@ -18,7 +18,9 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -54,24 +56,25 @@ public final class MessageTranslator {
     private static final ExecutorService AUTO = Executors.newSingleThreadExecutor();
     private static final ExecutorService MANUAL = Executors.newSingleThreadExecutor();
 
-    private static final class Item {
+    static final class Item {
         final Object message;
         final String key;
         final String chatId;
         final String text;
+        final String target;
 
-        Item(Object message, String key, String chatId, String text) {
+        Item(Object message, String key, String chatId, String text, String target) {
             this.message = message;
             this.key = key;
             this.chatId = chatId;
             this.text = text;
+            this.target = target;
         }
     }
 
     private static final List<Item> waiting = new ArrayList<>();
-    /** Messages waiting, being translated, or already in the target language ({@link #settledTarget}). */
+    /** Messages waiting, being translated, or already in the target language, as {@link #settledKey}. */
     private static final Set<String> settled = new HashSet<>();
-    private static String settledTarget;
     /** The open chat whose latest messages were already queued. */
     private static WeakReference<Object> opened = new WeakReference<>(null);
     private static String openedChat;
@@ -118,7 +121,7 @@ public final class MessageTranslator {
             String chatId = TranslateBridge.chatId(presenter);
             if (!TranslateSettings.isOn(context) || !TranslateSettings.isChatOn(context, chatId)) return false;
             if (SystemClock.elapsedRealtime() >= pausedUntil) {
-                queue(message, chatId, TranslateSettings.target(context), TranslateSettings.hidden(context));
+                queue(message, chatId, TranslateSettings.target(context, chatId), TranslateSettings.hidden(context));
             }
             return true;
         } catch (RuntimeException | LinkageError failure) {
@@ -136,8 +139,10 @@ public final class MessageTranslator {
             if (text == null) return true;
             String key = key(message);
             TranslateSettings.setHidden(context, key, false);
-            Item item = new Item(message, key, null, text);
-            String target = language != null ? language : TranslateSettings.target(context);
+            // A message's thread id is its chat's uid, also in groups.
+            String chatId = TranslateBridge.threadId(message);
+            String target = language != null ? language : TranslateSettings.target(context, chatId);
+            Item item = new Item(message, key, chatId, text, target);
             TranslateBridge.setPending(translator, message, true);
             TranslateBridge.refresh(message);
             MANUAL.execute(() -> {
@@ -150,7 +155,7 @@ public final class MessageTranslator {
                 }
                 GoogleTranslate.Result translated = result;
                 Exception cause = failure;
-                MAIN.post(() -> finishManual(translator, item, target, translated, cause));
+                MAIN.post(() -> finishManual(translator, item, translated, cause));
             });
         } catch (RuntimeException | LinkageError failure) {
             NezumiLog.w(PATCH, TAG, "manual translation failed to start", failure);
@@ -249,8 +254,23 @@ public final class MessageTranslator {
         opened = new WeakReference<>(null);
     }
 
+    /** The user chose another language for this chat: translates its latest untranslated messages now if it is on. */
+    static void onLanguageChanged(String chatId) {
+        try {
+            Object presenter = opened.get();
+            Context context = context();
+            if (presenter == null || !chatId.equals(openedChat) || !chatId.equals(TranslateBridge.chatId(presenter))
+                || !TranslateSettings.isOn(context) || !TranslateSettings.isChatOn(context, chatId)
+                || SystemClock.elapsedRealtime() < pausedUntil) return;
+            List<?> groups = TranslateBridge.groups(presenter);
+            if (groups != null) queueLatest(context, chatId, groups);
+        } catch (RuntimeException | LinkageError failure) {
+            NezumiLog.w(PATCH, TAG, "messages not queued for the new language", failure);
+        }
+    }
+
     private static void queueLatest(Context context, String chatId, List<?> groups) {
-        String target = TranslateSettings.target(context);
+        String target = TranslateSettings.target(context, chatId);
         Set<String> hidden = TranslateSettings.hidden(context);
         int left = MAX_ON_OPEN;
         for (int group = groups.size() - 1; group >= 0; group--) {
@@ -262,31 +282,38 @@ public final class MessageTranslator {
     }
 
     private static boolean queue(Object message, String chatId, String target, Set<String> hidden) {
-        if (!target.equals(settledTarget)) {
-            settled.clear();
-            settledTarget = target;
-        }
         if (message == null || TranslateBridge.isOwn(message) || !TranslateBridge.isTranslatable(message)
             || TranslateBridge.hasTranslation(message)) return false;
         String key = key(message);
-        if (hidden.contains(key) || settled.contains(key)) return false;
+        if (hidden.contains(key) || settled.contains(settledKey(target, key))) return false;
         String text = TranslateBridge.text(message);
         if (!GoogleTranslate.worthTranslating(text)) return false;
-        settled.add(key);
+        settled.add(settledKey(target, key));
         if (waiting.isEmpty()) MAIN.postDelayed(MessageTranslator::flush, GATHER_MS);
-        waiting.add(new Item(message, key, chatId, text));
+        waiting.add(new Item(message, key, chatId, text, target));
         return true;
     }
 
     private static void flush() {
         List<Item> items = new ArrayList<>(waiting);
         waiting.clear();
-        String target = settledTarget;
-        AUTO.execute(() -> translateAll(items, target));
+        for (List<Item> group : byChatAndTarget(items)) AUTO.execute(() -> translateAll(group));
     }
 
-    /** Worker thread. */
-    private static void translateAll(List<Item> items, String target) {
+    /** Splits {@code items}, in order: a request has one target language, and one chat to check the switch of. */
+    static List<List<Item>> byChatAndTarget(List<Item> items) {
+        Map<String, List<Item>> groups = new LinkedHashMap<>();
+        for (Item item : items) groups.computeIfAbsent(item.target + "/" + item.chatId, unused -> new ArrayList<>()).add(item);
+        return new ArrayList<>(groups.values());
+    }
+
+    private static String settledKey(String target, String key) {
+        return target + "/" + key;
+    }
+
+    /** Worker thread. {@code items} share a chat and a target language. */
+    private static void translateAll(List<Item> items) {
+        String target = items.get(0).target;
         List<Item> foreign = new ArrayList<>();
         List<String> texts = new ArrayList<>();
         for (Item item : items) {
@@ -305,11 +332,16 @@ public final class MessageTranslator {
                 }
                 List<GoogleTranslate.Result> results = GoogleTranslate.translate(texts.subList(range[0], range[1]), target);
                 MAIN.post(() -> {
+                    // Another language was chosen meanwhile, whose own request must win.
+                    if (!target.equals(TranslateSettings.target(context, batch.get(0).chatId))) {
+                        release(batch);
+                        return;
+                    }
                     for (int index = 0; index < batch.size(); index++) {
                         Item item = batch.get(index);
                         try {
                             if (TranslateBridge.hasTranslation(item.message)) continue;
-                            store(item, target, results.get(index));
+                            store(item, results.get(index));
                         } catch (RuntimeException | LinkageError failure) {
                             NezumiLog.swallowedOnce(PATCH, TAG, "translation not stored", failure);
                         }
@@ -324,7 +356,7 @@ public final class MessageTranslator {
     }
 
     private static void release(List<Item> items) {
-        for (Item item : items) settled.remove(item.key);
+        for (Item item : items) settled.remove(settledKey(item.target, item.key));
     }
 
     /** Stops automatic requests for a while; the chat's latest messages are queued again after that. */
@@ -357,18 +389,18 @@ public final class MessageTranslator {
     // ==================== results ====================
 
     /** False when there is nothing to show: same language, or the message was edited or recalled meanwhile. */
-    private static boolean store(Item item, String target, GoogleTranslate.Result result) {
-        if (result.source.equals(target) || result.text.trim().equals(item.text.trim())
+    private static boolean store(Item item, GoogleTranslate.Result result) {
+        if (result.source.equals(item.target) || result.text.trim().equals(item.text.trim())
             || !item.text.equals(TranslateBridge.text(item.message))) return false;
-        TranslateBridge.store(item.message, result.source, target, result.text, GOOGLE);
+        TranslateBridge.store(item.message, result.source, item.target, result.text, GOOGLE);
         TranslateBridge.refresh(item.message);
         return true;
     }
 
-    private static void finishManual(Object translator, Item item, String target, GoogleTranslate.Result result, Exception failure) {
+    private static void finishManual(Object translator, Item item, GoogleTranslate.Result result, Exception failure) {
         try {
             TranslateBridge.setPending(translator, item.message, false);
-            if (result != null && store(item, target, result)) return;
+            if (result != null && store(item, result)) return;
             TranslateBridge.refresh(item.message);
             if (result != null) {
                 toast("Tin nhắn này không cần dịch", "This message needs no translation");

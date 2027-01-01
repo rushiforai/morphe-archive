@@ -171,13 +171,14 @@ public final class ChatStore {
      * longer lists are forgotten with their messages. A room the sync left unnamed or undated keeps the
      * name, time, preview and kind stored for it, so it doesn't show as an id or sort to the bottom.
      */
-    public static synchronized List<ChatRepository.Room> replace(String account, List<ChatRepository.Room> live) {
+    public static synchronized List<ChatRepository.Room> replace(String account, List<ChatRepository.Room> live,
+                                                               long startedAt) {
         load(account);
         List<ChatRepository.Room> merged = new ArrayList<>();
         Map<String, Stored> next = new LinkedHashMap<>();
         for (ChatRepository.Room room : live) {
             Stored known = rooms.get(room.id);
-            ChatRepository.Room filled = known == null ? room : fill(room, known.room);
+            ChatRepository.Room filled = known == null ? room : fill(room, known.room, startedAt);
             merged.add(filled);
             next.put(filled.id, new Stored(filled, peerOf(filled.id, known)));
         }
@@ -191,11 +192,21 @@ public final class ChatStore {
         return merged;
     }
 
+    /** Saves a confirmed send before the next room sync arrives. */
+    static synchronized void recordSent(String account, String roomId, String preview, long timestamp) {
+        ChatRepository.Room room = room(account, roomId);
+        if (room == null || room.isRequest() || room.timestamp > timestamp) return;
+        ChatRepository.Room updated = new ChatRepository.Room(room.id, room.title, preview, timestamp,
+                room.avatar, room.unread, account, room.kind, room.pinned, room.muted);
+        updated.people.addAll(room.people);
+        put(account, updated);
+    }
+
     /** Stores a room worked out after the sync, such as its name, time or other person. */
     public static synchronized void put(String account, ChatRepository.Room room) {
         load(account);
         Stored known = rooms.get(room.id);
-        ChatRepository.Room filled = known == null ? room : fill(room, known.room);
+        ChatRepository.Room filled = known == null ? room : fill(room, known.room, Long.MAX_VALUE);
         Stored stored = new Stored(filled, peerOf(room.id, known));
         rooms.put(room.id, stored);
         String owner = key(account);
@@ -208,13 +219,15 @@ public final class ChatStore {
     }
 
     /** [room] with whatever it lacks taken from [known]. */
-    private static ChatRepository.Room fill(ChatRepository.Room room, ChatRepository.Room known) {
+    private static ChatRepository.Room fill(ChatRepository.Room room, ChatRepository.Room known, long startedAt) {
         boolean named = !room.title.equals(room.id);
         boolean dated = room.timestamp > 0;
+        // A sync already in flight must not replace activity recorded after it started.
+        boolean useLive = dated && !(known.timestamp >= startedAt && known.timestamp > room.timestamp);
         ChatRepository.Room filled = new ChatRepository.Room(room.id, named ? room.title : known.title,
-                dated ? room.preview : known.preview, dated ? room.timestamp : known.timestamp,
+                useLive ? room.preview : known.preview, useLive ? room.timestamp : known.timestamp,
                 room.avatar != null && !room.avatar.isEmpty() ? room.avatar : known.avatar,
-                dated ? room.unread : known.unread, dated ? room.sender : known.sender,
+                dated ? room.unread : known.unread, useLive ? room.sender : known.sender,
                 // An accepted request is listed as joined with no kind, so it must not stay a request.
                 room.kind.isEmpty() && !known.isRequest() ? known.kind : room.kind, room.pinned, room.muted);
         filled.people.addAll(room.people.isEmpty() ? known.people : room.people);
@@ -468,7 +481,8 @@ public final class ChatStore {
         JSONObject json = new JSONObject().put("id", message.id).put("sender", message.sender)
                 .put("name", message.senderName).putOpt("avatar", message.avatar).put("body", message.body)
                 .put("ts", message.timestamp).put("mine", message.mine).putOpt("reply", message.replyId)
-                .putOpt("html", message.html).put("reactions", new JSONObject(message.reactions))
+                .putOpt("html", message.html).putOpt("richText", message.richText)
+                .put("reactions", new JSONObject(message.reactions))
                 .put("own", new JSONObject(message.myReactions));
         if (message.threadReplies > 0) json.put("thread", message.threadReplies);
         if (message.media != null) json.put("media", new JSONObject().put("url", message.media.url)
@@ -479,10 +493,17 @@ public final class ChatStore {
     private static ChatRepository.Message message(String raw) {
         try {
             JSONObject json = new JSONObject(raw);
+            String html = json.optString("html", null);
+            String richText = json.optString("richText", null);
+            // Older builds saved RTJSON in the HTML field without its format.
+            if (richText == null && html != null && html.trim().startsWith("{")) {
+                richText = html;
+                html = null;
+            }
             ChatRepository.Message message = new ChatRepository.Message(json.getString("id"),
                     json.optString("sender"), json.optString("name"), json.optString("avatar", null),
                     json.optString("body"), json.optLong("ts"), json.optBoolean("mine"),
-                    json.optString("reply", null), json.optString("html", null));
+                    json.optString("reply", null), html, richText);
             JSONObject reactions = json.optJSONObject("reactions");
             if (reactions != null) for (java.util.Iterator<String> it = reactions.keys(); it.hasNext(); ) {
                 String reaction = it.next();

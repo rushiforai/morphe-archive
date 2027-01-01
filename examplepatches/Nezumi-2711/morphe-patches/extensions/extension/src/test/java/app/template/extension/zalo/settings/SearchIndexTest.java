@@ -1,12 +1,18 @@
 package app.template.extension.zalo.settings;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.junit.Test;
 
@@ -25,9 +31,9 @@ public class SearchIndexTest {
     public void onlyGroupsWithAppliedRowsAreShown() {
         EnumSet<Location> always = EnumSet.of(Location.GENERAL, Location.SETTINGS_BACKUP, Location.UPDATES);
         assertEquals(always, groups(0));
-        EnumSet<Location> withChat = EnumSet.copyOf(always);
-        withChat.add(Location.CHAT);
-        assertEquals(withChat, groups(NezumiSettingsPage.FEATURE_LOCKED_CHATS));
+        EnumSet<Location> withPrivacy = EnumSet.copyOf(always);
+        withPrivacy.add(Location.PRIVACY);
+        assertEquals(withPrivacy, groups(NezumiSettingsPage.FEATURE_LOCKED_CHATS));
         assertEquals(EnumSet.complementOf(EnumSet.of(Location.PAGE, Location.MAIN)), groups(-1L));
     }
 
@@ -45,6 +51,31 @@ public class SearchIndexTest {
         assertEquals(SearchIndex.count(), checked);
         for (Location location : Location.values()) {
             if (location.icon != null) assertTrue(location.name(), bundled.contains("nezumi_ic_" + location.icon + ".xml"));
+        }
+    }
+
+    @Test
+    public void noIconRepeatsOnAPage() {
+        Map<Location, Map<String, String>> pages = new EnumMap<>(Location.class);
+        int checked = 0;
+        for (int id = SearchIndex.BASE_ID; checked < SearchIndex.count() && id < SearchIndex.BASE_ID + 10000; id++) {
+            SearchIndex.Entry entry = SearchIndex.byId(id);
+            if (entry == null) continue;
+            // Both are four rounded squares.
+            String icon = entry.icon().equals("grid_view") ? "more_grid" : entry.icon();
+            String other = pages.computeIfAbsent(entry.location(), location -> new HashMap<>())
+                .put(icon, entry.key());
+            assertNull(entry.location() + " " + entry.icon() + ": " + other + " and " + entry.key(), other);
+            checked++;
+        }
+        assertEquals(SearchIndex.count(), checked);
+    }
+
+    @Test
+    public void noTwoGroupButtonsShareAnIcon() {
+        Set<String> icons = new HashSet<>();
+        for (Location location : Location.values()) {
+            if (location.icon != null) assertTrue(location.name(), icons.add(location.icon));
         }
     }
 

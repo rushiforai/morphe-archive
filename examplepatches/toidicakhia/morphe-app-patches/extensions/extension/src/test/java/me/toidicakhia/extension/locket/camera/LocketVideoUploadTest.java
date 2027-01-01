@@ -70,6 +70,28 @@ class LocketVideoUploadTest {
         assertThrows(IllegalArgumentException.class, () -> frames.range(0, 0));
     }
 
+    static final class FailureWithExceptionField {
+        final Throwable exception;
+
+        FailureWithExceptionField(Throwable exception) {
+            this.exception = exception;
+        }
+
+        @Override
+        public String toString() {
+            return "Failure(wrapped: " + exception.getMessage() + ")";
+        }
+    }
+
+    @Test
+    void transcodeFailureCauseUnwrapsThrowableAndResultWrappers() {
+        IllegalStateException direct = new IllegalStateException("Video frame processing error");
+        assertEquals(direct, LocketVideoUpload.transcodeFailureCause(direct));
+        assertEquals(direct, LocketVideoUpload.transcodeFailureCause(new FailureWithExceptionField(direct)));
+        assertNull(LocketVideoUpload.transcodeFailureCause(null));
+        assertNull(LocketVideoUpload.transcodeFailureCause("Failure(text only)"));
+    }
+
     @Test
     void abandonedTranscodeDefersCleanupUntilFinish() throws Exception {
         File draftDir = new File(tempDir, "draft");

@@ -52,7 +52,7 @@ public final class ZBoardUndoThemeHelper {
     }
 
     public static void applyRecursive(View root, boolean isDark) {
-        if (root == null) return;
+        if (root == null || isEmojiOrMediaView(root)) return;
         try {
             if (isUndoOrRedoView(root)) {
                 styleUndoView(root, isDark);
@@ -156,7 +156,10 @@ public final class ZBoardUndoThemeHelper {
         }
     }
 
-    private static boolean isEmojiOrMediaView(View v) {
+    public static boolean isEmojiOrMediaView(View v) {
+        if (v == null) return false;
+        if (v instanceof ImageView iv
+                && iv.getDrawable() instanceof android.graphics.drawable.BitmapDrawable) return true;
         if (v instanceof TextView tv && tv.getText() != null) {
             String text = tv.getText().toString();
             for (int i = 0; i < text.length(); ) {

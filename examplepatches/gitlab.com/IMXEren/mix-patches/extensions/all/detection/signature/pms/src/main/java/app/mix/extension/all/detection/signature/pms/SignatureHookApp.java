@@ -36,25 +36,14 @@ public class SignatureHookApp extends Application {
         try {
             Signature fakeSignature = new Signature(Base64.decode(signature, Base64.DEFAULT));
 
-            // HiddenApiBypass uses Unsafe to walk ART internals — the internal
-            // structure layouts change across Android versions and OEM ROMs.
-            // Wrong offsets cause memory corruption manifesting as
-            // GetObjectClass(null) SIGABRT in native code.
-            // Only enable on the narrow range where it's known to work
-            // (AOSP-like ART on API 28-30). On newer/older versions or OEM
-            // ROMs, the field access via setAccessible(true) usually works.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                    && Build.VERSION.SDK_INT <= 30) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 try {
                     HiddenApiBypass.addHiddenApiExemptions(
                             "Landroid/os/Parcel;",
                             "Landroid/content/pm",
                             "Landroid/app"
                     );
-                } catch (Throwable t) {
-                    // HiddenApiBypass can throw Error (ExceptionInInitializerError)
-                    // or crash entirely (SIGSEGV from bad Unsafe access).
-                    // Absorb all failures silently.
+                } catch (Throwable ignored) {
                 }
             }
             clearPackageInfoCache();

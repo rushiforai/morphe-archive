@@ -1,0 +1,48 @@
+PASS HOUSE_ADS: metadata v31; 3 validated instructions
+ShowAdsAfterGameCo: 0x01f6c87c 54ffe1ad -> 17ffff0d
+ShowAdsBetweenLevelsCo: 0x020239b4 54fff6ad -> 17ffffb5
+Startup cross-promotion: 0x01f6b030 97ffc72e -> d503201f
+PASS ONLINE_ADS: metadata v31; 8 validated instructions
+AdsManager.IsInterstitialReady +0: 0x01defd2c a9be57fe -> 52800000
+AdsManager.IsInterstitialReady +4: 0x01defd30 a9014ff4 -> d65f03c0
+AdsManager.ReadyToShowBanner +0: 0x01def118 a9be57fe -> 52800000
+AdsManager.ReadyToShowBanner +4: 0x01def11c a9014ff4 -> d65f03c0
+Controller.CanShowBannerAd +0: 0x01f667f4 f81e0ffe -> 52800000
+Controller.CanShowBannerAd +4: 0x01f667f8 a9014ff4 -> d65f03c0
+AdsManager.ShowBanner +0: 0x01def1d0 a9be57fe -> d65f03c0
+Controller.ShowBannerAdImmediately +0: 0x01f66910 d10143ff -> d65f03c0
+PASS REPORT_REACHABLE: metadata v31; 4 validated instructions
+Application.get_internetReachability +0: 0x03d70a78 a9bf4ffe -> 52800040
+Application.get_internetReachability +4: 0x03d70a7c 90003e73 -> d65f03c0
+ApplicationUtil.IsAndroidAirplaneModeOn +0: 0x01db6d94 d10503ff -> 52800000
+ApplicationUtil.IsAndroidAirplaneModeOn +4: 0x01db6d98 a90f7bfd -> d65f03c0
+PASS REWARDED_LOCAL: metadata v31; 28 validated instructions
+Controller.IsRewardedAdReady +0: 0x01f67900 f81e0ffe -> 52800020
+Controller.IsRewardedAdReady +4: 0x01f67904 a9014ff4 -> d65f03c0
+AdsManager.IsRewardedAdReady +0: 0x01df023c a9be57fe -> 52800020
+AdsManager.IsRewardedAdReady +4: 0x01df0240 a9014ff4 -> d65f03c0
+Controller.ShowRewardedAd local reward +0: 0x01f6799c d10143ff -> b40000e1
+Controller.ShowRewardedAd local reward +4: 0x01f679a0 a9025ffe -> f9402020
+Controller.ShowRewardedAd local reward +8: 0x01f679a4 a90357f6 -> f9401423
+Controller.ShowRewardedAd local reward +12: 0x01f679a8 a9044ff4 -> f9400c24
+Controller.ShowRewardedAd local reward +16: 0x01f679ac f0012e54 -> 52800021
+Controller.ShowRewardedAd local reward +20: 0x01f679b0 f0011836 -> aa1f03e2
+Controller.ShowRewardedAd local reward +24: 0x01f679b4 aa0103f5 -> d61f0080
+Controller.ShowRewardedAd local reward +28: 0x01f679b8 394dd288 -> d65f03c0
+GameViewExt.ShowRewardedAd local reward +0: 0x02116998 d10183ff -> b40000e1
+GameViewExt.ShowRewardedAd local reward +4: 0x0211699c a9016ffe -> f9402020
+GameViewExt.ShowRewardedAd local reward +8: 0x021169a0 a90267fa -> f9401423
+GameViewExt.ShowRewardedAd local reward +12: 0x021169a4 a9035ff8 -> f9400c24
+GameViewExt.ShowRewardedAd local reward +16: 0x021169a8 a90457f6 -> 52800021
+GameViewExt.ShowRewardedAd local reward +20: 0x021169ac a9054ff4 -> aa1f03e2
+GameViewExt.ShowRewardedAd local reward +24: 0x021169b0 b00120f4 -> d61f0080
+GameViewExt.ShowRewardedAd local reward +28: 0x021169b4 d0010b17 -> d65f03c0
+AdsManager.ShowRewardedAd local reward +0: 0x01df0334 fc1b0fe8 -> b40000e2
+AdsManager.ShowRewardedAd local reward +4: 0x01df0338 a90167fe -> f9402040
+AdsManager.ShowRewardedAd local reward +8: 0x01df033c a9025ff8 -> f9401443
+AdsManager.ShowRewardedAd local reward +12: 0x01df0340 a90357f6 -> f9400c44
+AdsManager.ShowRewardedAd local reward +16: 0x01df0344 a9044ff4 -> 52800021
+AdsManager.ShowRewardedAd local reward +20: 0x01df0348 b0013a15 -> aa1f03e2
+AdsManager.ShowRewardedAd local reward +24: 0x01df034c 900123b6 -> d61f0080
+AdsManager.ShowRewardedAd local reward +28: 0x01df0350 aa0203f3 -> d65f03c0
+PASS combined native output exactly matches the 43 intended instruction edits

@@ -1,6 +1,6 @@
 # Feature guide
 
-Technical rules, thresholds, and fallback logic for the patches covered in the [README](../README.md).
+Technical rules, thresholds, and fallback logic for the Stremio Intro Skip and Morphe patches on Android phones, Android TV, Google TV, Fire TV, and Vimu covered in the [README](../README.md).
 
 ## Skipping
 
@@ -127,7 +127,7 @@ If you have no default player set and Vimu is not installed, Android displays th
 * **Player clock:** Newer Stremio TV versions (`1.10.4`+) already include Stremio's built-in player clock, so the `Player clock` patch cleanly no-ops on those versions.
 * **Remember tracks:** Saves the language only, does not remember "Subtitles off", and requires Stremio's built-in "auto select" option to be enabled.
 * **Avoid SDH:** Strips hearing-impaired cues from subtitle text on the ExoPlayer engine, and enables mpv's built-in SDH filter on the mpv engine.
-* **Skip broken styled subtitle lines:** Applies on builds with un-obfuscated Media3 `SsaParser` (`1.6.12`, `1.10.4`, and `2.4.0`).
+* **Skip broken styled subtitle lines:** Applies on `1.6.12`, `1.10.4`, `2.4.0`, `2.5.0`, and `2.7.1` (including R8-obfuscated Media3 `SsaParser` builds).
 * **Next episode launch:** Starts the next episode immediately if it was prepared during playback; otherwise, opens the next episode's stream screen where `Auto-pick` starts it.
 
 ## Vimu patches

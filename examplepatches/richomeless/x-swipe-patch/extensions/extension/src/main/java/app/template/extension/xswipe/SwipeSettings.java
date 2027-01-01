@@ -31,7 +31,11 @@ public final class SwipeSettings {
     private static final String REGISTRY = "app.morphe.extension.crimera.settings.SettingsRegistry";
     private static final String SHARED_UTILS = "app.morphe.extension.shared.Utils";
 
-    private static final String CATEGORY = "swipepatches";
+    public static final String PIN_TIME = "swipepatches.pin_time";
+    public static final String SECOND_UNIT = "swipepatches.second_unit";
+
+    static final String CATEGORY = "swipepatches";
+    private static final String GROUP_TIMELINE = "swipepatches.timeline";
     private static final String GROUP_VIDEO = "swipepatches.video";
     private static final String GROUP_AUDIO = "swipepatches.audio";
     private static final String GROUP_ACCOUNT = "swipepatches.account";
@@ -141,6 +145,7 @@ public final class SwipeSettings {
             if ((Boolean) reg.getMethod("isLoaded").invoke(null)) return;
             if (!resourcesExist()) return;   // a missing resource would make load() throw at startup
 
+            ExtrasEntry.install();
             call(reg, "registerCategory", new Class<?>[]{String.class, String.class, String.class, String.class, int.class},
                     CATEGORY, "swipepatches_category_title", "swipepatches_category_summary", ICON, 700);
 
@@ -149,7 +154,14 @@ public final class SwipeSettings {
             // toggle(reg, GROUP_VIDEO, SWIPE, "swipepatches_swipe_title", "swipepatches_swipe_summary", 100, true);
             // toggle(reg, GROUP_VIDEO, HAPTIC, "swipepatches_haptic_title", "swipepatches_haptic_summary", 200, true);
             // toggle(reg, GROUP_VIDEO, ROTATION, "swipepatches_rotation_title", "swipepatches_rotation_summary", 400, true);
-            group(reg, GROUP_VIDEO, "swipepatches_group_video_title", "swipepatches_group_video_summary", 100);
+            group(reg, GROUP_TIMELINE, "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
+                    "xs_ic_clock", 50);
+            toggle(reg, GROUP_TIMELINE, PIN_TIME, "swipepatches_pin_time_title", "swipepatches_pin_time_summary", 100);
+            toggle(reg, GROUP_TIMELINE, SECOND_UNIT, "swipepatches_second_unit_title",
+                    "swipepatches_second_unit_summary", 200);
+
+            group(reg, GROUP_VIDEO, "swipepatches_group_video_title", "swipepatches_group_video_summary",
+                    "xs_ic_video", 100);
             toggle(reg, GROUP_VIDEO, AMBIENT, "swipepatches_ambient_title", "swipepatches_ambient_summary", 300, true);
             // Reach and blur are single-choice lists. Each one is registered on its own, and only when Piko
             // has every call it needs, so an older Piko just goes without them (the glow keeps its defaults).
@@ -181,7 +193,8 @@ public final class SwipeSettings {
                     "swipepatches_app_icon_title", "swipepatches_app_icon_summary", 320,
                     "Lapp/template/extension/xswipe/AppIconAction;");
 
-            group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary", 300);
+            group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary",
+                    "xs_ic_account", 300);
             action(reg, GROUP_ACCOUNT, "swipepatches.account.export_token",
                     "swipepatches_export_token_title", "swipepatches_export_token_summary", 100,
                     "Lapp/template/extension/xswipe/LoginTokenActions$Export;");
@@ -204,9 +217,9 @@ public final class SwipeSettings {
         toggle(reg, parent, id, title, summary, order);
     }
 
-    private static void group(Class<?> reg, String id, String title, String summary, int order) throws Exception {
+    private static void group(Class<?> reg, String id, String title, String summary, String icon, int order) throws Exception {
         call(reg, "registerGroup", new Class<?>[]{String.class, String.class, String.class, String.class, String.class, int.class},
-                CATEGORY, id, title, summary, ICON, order);
+                CATEGORY, id, title, summary, icon, order);
     }
 
     private static void toggle(Class<?> reg, String parent, String id, String title, String summary, int order) throws Exception {
@@ -250,6 +263,9 @@ public final class SwipeSettings {
     }
 
     private static final String[] STRINGS = {
+            "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
+            "swipepatches_pin_time_title", "swipepatches_pin_time_summary",
+            "swipepatches_second_unit_title", "swipepatches_second_unit_summary",
             "swipepatches_category_title", "swipepatches_category_summary",
             "swipepatches_group_video_title", "swipepatches_group_video_summary",
             "swipepatches_group_audio_title", "swipepatches_group_audio_summary",
@@ -277,6 +293,9 @@ public final class SwipeSettings {
             String pkg = c.getPackageName();
             for (String s : STRINGS) {
                 if (r.getIdentifier(s, "string", pkg) == 0) return false;
+            }
+            for (String d : new String[]{"xs_ic_clock", "xs_ic_video", "xs_ic_account"}) {
+                if (r.getIdentifier(d, "drawable", pkg) == 0) return false;
             }
             return r.getIdentifier(ICON, "drawable", pkg) != 0;
         } catch (Throwable t) {

@@ -48,6 +48,7 @@ public final class VideoGestures {
     private static final String TAG = "VideoGestures";
     private static final String MENU_OPEN_TOKEN = "__bvp_menu:1";
     private static final String MENU_CLOSE_TOKEN = "__bvp_menu:0";
+    private static final String SYNC_TOKEN = "__bvp_sync";
     private static final int STREAM_MUSIC = AudioManager.STREAM_MUSIC;
     private static final long HUD_HIDE_MS = 750L;
 
@@ -57,6 +58,10 @@ public final class VideoGestures {
     private static final int GESTURE_FORWARDING = 3;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final java.util.Map<Object, WeakReference<Object>> TABS = new java.util.WeakHashMap<>();
+    private static final java.util.Set<Object> VIDEO_PAGES =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private static final Runnable SYNC = VideoGestures::syncVisibleTab;
     private static volatile boolean sCallbacksRegistered;
     private static volatile boolean sDelegateFullscreen;
     private static volatile boolean sMenuOpen;
@@ -68,7 +73,105 @@ public final class VideoGestures {
 
     private VideoGestures() {}
 
-    /** Called from {@code WebContentsDelegateAndroid.addMessageToConsole} when JS menu opens/closes. */
+    /** Returns true when the ExclusiveAccessBubble fullscreen exit hint should be suppressed. */
+    public static boolean shouldHideExitBubble() {
+        return MorphePrefs.isVideoExitBubbleHidden();
+    }
+
+    /** Hooked after TabImpl writes its WebContents field so only live visible tabs receive messages. */
+    public static void bindTab(Object tab, Object webContents) {
+        if (tab == null || Looper.myLooper() != Looper.getMainLooper()) return;
+        if (webContents == null) {
+            TABS.remove(tab);
+        } else {
+            TABS.put(tab, new WeakReference<>(webContents));
+        }
+    }
+
+    /** Hooked from {@code WebContentsObserverProxy.mediaStartedPlaying(IZZ)V}. */
+    public static void onMediaStarted(Object observer, int id, boolean hasAudio, boolean hasVideo) {
+        if (hasVideo) {
+            markVideoPage(observer);
+        }
+    }
+
+    /** Hooked from {@code primaryPageChanged}, {@code primaryMainFrameRenderProcessGone}, {@code wasDiscarded}, and {@code webContentsDestroyed}. */
+    public static void documentGone(Object observer) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            VIDEO_PAGES.remove(observer);
+        }
+    }
+
+    /** Called by generated {@code WebContentsImpl.morphePostPlayerConfig(String)V}. */
+    public static boolean isVideoPage(Object observer) {
+        return observer != null
+                && Looper.myLooper() == Looper.getMainLooper()
+                && VIDEO_PAGES.contains(observer);
+    }
+
+    private static void markVideoPage(Object observer) {
+        if (observer == null || Looper.myLooper() != Looper.getMainLooper()) return;
+        VIDEO_PAGES.add(observer);
+        pushConfigToActiveTab(null);
+    }
+
+    private static String playerMessage(Context context) {
+        StringBuilder sb = new StringBuilder("__bvp_cfg_v3:");
+        sb.append(MorphePrefs.isVideoPlayerEnabled(context) ? "1" : "0");
+        sb.append(MorphePrefs.isVideoFloatingBarEnabled(context) ? "1" : "0");
+        sb.append(MorphePrefs.isVideoLongPressSpeedEnabled(context) ? "1" : "0");
+        sb.append(MorphePrefs.isVideoDoubleTapSeekEnabled(context) ? "1" : "0");
+        sb.append(MorphePrefs.isVideoFitToScreenEnabled(context) ? "1" : "0");
+        return sb.toString();
+    }
+
+    private static boolean flag(Object target, String methodName) {
+        try {
+            return Boolean.TRUE.equals(target.getClass().getMethod(methodName).invoke(target));
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    private static void syncVisibleTab() {
+        Activity activity = sCurrentActivity.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || VIDEO_PAGES.isEmpty()) {
+            return;
+        }
+        for (Object tab : new java.util.ArrayList<>(TABS.keySet())) {
+            WeakReference<Object> wcRef = TABS.get(tab);
+            Object wc = wcRef != null ? wcRef.get() : null;
+            if (wc == null) continue;
+            try {
+                if (flag(tab, "isHidden")
+                        || flag(tab, "isDestroyed")
+                        || flag(tab, "isClosing")
+                        || !flag(tab, "isInitialized")
+                        || flag(tab, "isFrozen")
+                        || flag(tab, "isNativePage")) {
+                    continue;
+                }
+                Object currentWc = tab.getClass().getMethod("getWebContents").invoke(tab);
+                if (wc != currentWc || flag(wc, "isDestroyed")) {
+                    continue;
+                }
+                java.lang.reflect.Method post = wc.getClass().getMethod("morphePostPlayerConfig", String.class);
+                post.invoke(wc, playerMessage(activity));
+                return;
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            }
+        }
+    }
+
+    /** Schedules a debounced config post to the active visible video tab (no script eval). */
+    public static void pushConfigToActiveTab(Activity activity) {
+        if (sCurrentActivity.get() == null || VIDEO_PAGES.isEmpty()) return;
+        if (!MAIN.hasCallbacks(SYNC)) {
+            MAIN.postDelayed(SYNC, 50L);
+        }
+    }
+
+    /** Called from {@code WebContentsDelegateAndroid.addMessageToConsole} when JS menu opens/closes or requests config sync. */
     public static void onConsoleMessage(String message) {
         if (message == null) return;
         try {
@@ -80,6 +183,8 @@ public final class VideoGestures {
                 }
             } else if (MENU_CLOSE_TOKEN.equals(message)) {
                 sMenuOpen = false;
+            } else if (SYNC_TOKEN.equals(message)) {
+                pushConfigToActiveTab(sCurrentActivity.get());
             }
         } catch (Throwable t) {
             Log.w(TAG, "onConsoleMessage failed", t);
@@ -90,8 +195,10 @@ public final class VideoGestures {
     public static void onActivityResumed(Activity activity) {
         if (activity == null) return;
         try {
+            MorphePrefs.init(activity);
             registerCallbacksOnce(activity.getApplication());
             sCurrentActivity = new WeakReference<>(activity);
+            pushConfigToActiveTab(activity);
             if (hasAnyFullscreen()) {
                 MAIN.post(() -> attachOverlayIfNeeded(activity));
             }
@@ -104,6 +211,8 @@ public final class VideoGestures {
     public static void onActivityPaused(Activity activity) {
         try {
             if (activity == null || sCurrentActivity.get() == activity || sOverlayOwner.get() == activity) {
+                sCurrentActivity.clear();
+                MAIN.removeCallbacks(SYNC);
                 clearFullscreenAndDetach();
             }
         } catch (Throwable t) {
@@ -119,6 +228,7 @@ public final class VideoGestures {
             MAIN.post(() -> {
                 Activity activity = sCurrentActivity.get();
                 if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                    pushConfigToActiveTab(activity);
                     attachOverlayIfNeeded(activity);
                 }
             });
@@ -162,6 +272,7 @@ public final class VideoGestures {
     public static void videoFullscreen(Object observer, boolean active) {
         try {
             if (active) {
+                markVideoPage(observer);
                 sFullscreenVideo = new WeakReference<>(observer);
                 Log.i(TAG, "videoFullscreen=true");
                 MAIN.post(() -> {
@@ -185,6 +296,7 @@ public final class VideoGestures {
     /** Backup hook from {@code WebContentsObserverProxy.webContentsDestroyed()V}. */
     public static void observerDestroy(Object observer) {
         try {
+            documentGone(observer);
             boolean changed = false;
             if (sFullscreenObserver.get() == observer) {
                 sFullscreenObserver.clear();
@@ -250,7 +362,8 @@ public final class VideoGestures {
                     detachOverlay();
                 }
                 if (sCurrentActivity.get() == a) {
-                    sCurrentActivity = new WeakReference<>(null);
+                    sCurrentActivity.clear();
+                    MAIN.removeCallbacks(SYNC);
                 }
             }
         });
@@ -258,6 +371,10 @@ public final class VideoGestures {
 
     private static void attachOverlayIfNeeded(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (!MorphePrefs.isVideoGesturesEnabled(activity)) {
+            detachOverlay();
+            return;
+        }
         if (activity.isInPictureInPictureMode()) {
             detachOverlay();
             return;
@@ -443,7 +560,7 @@ public final class VideoGestures {
         public boolean onTouchEvent(MotionEvent event) {
             if (isForwarding || event == null) return false;
             try {
-                if (activity.isInPictureInPictureMode()) {
+                if (activity.isInPictureInPictureMode() || !MorphePrefs.isVideoGesturesEnabled(activity)) {
                     handler.removeCallbacks(holdForwardRunnable);
                     forwardDirect(event);
                     return false;

@@ -28,7 +28,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -48,6 +47,8 @@ import me.toidicakhia.extension.locket.LocketRuntime;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.history.LocketQuickActionPill;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketGhostModeTest {
 
@@ -270,6 +271,107 @@ class LocketGhostModeTest {
     }
 
     @Test
+    void directChatCaptureBlocksReadReceiptUntilManualBypassAndLaunchesDirectRead() {
+        AtomicReference<Object> launchedVm = new AtomicReference<>();
+        AtomicReference<String> launchedPeer = new AtomicReference<>();
+        AtomicReference<String> launchedConv = new AtomicReference<>();
+        LocketGhostMode.setTestHooks(
+                fakeNowMs::get,
+                5_000L,
+                null,
+                null,
+                (vm, peerId, convId) -> {
+                    launchedVm.set(vm);
+                    launchedPeer.set(peerId);
+                    launchedConv.set(convId);
+                }
+        );
+
+        FakeDirectChatVm chatVm = new FakeDirectChatVm("peer_9", "conv_direct_7");
+        LocketGhostMode.captureDirectChat(chatVm);
+        assertTrue(LocketGhostMode.hasActiveChat());
+        assertEquals("conv_direct_7", LocketGhostMode.getActiveConversationId());
+
+        // The 2.6.2 direct READ receipt collector (Lv8.a) is blocked while Ghost chat is on.
+        FakeDirectReadReceipt receipt = new FakeDirectReadReceipt("conv_direct_7");
+        assertTrue(LocketGhostMode.shouldBlockDirectRead(receipt));
+
+        // One-shot bypass token lets exactly one receipt through.
+        LocketGhostMode.armChatBypassToken("conv_direct_7");
+        assertFalse(LocketGhostMode.shouldBlockDirectRead(receipt));
+        assertTrue(LocketGhostMode.shouldBlockDirectRead(receipt));
+
+        // Manual eye tap flips local state synchronously and sends the direct READ command.
+        assertFalse(LocketGhostMode.isActiveChatMarkedRead());
+        long startNs = System.nanoTime();
+        boolean ok = LocketGhostMode.markActiveChatAsReadNow();
+        long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
+        assertTrue(ok);
+        assertTrue(elapsedMs < 16L, "Expected synchronous direct chat flip <16ms, took " + elapsedMs + "ms");
+        assertTrue(LocketGhostMode.isActiveChatMarkedRead());
+        assertEquals(chatVm, launchedVm.get());
+        assertEquals("peer_9", launchedPeer.get());
+        assertEquals("conv_direct_7", launchedConv.get());
+        // Direct chat does not arm a bypass token: the next automatic READ receipt is
+        // still blocked so the manual mark cannot leak a later auto-read.
+        assertTrue(LocketGhostMode.shouldBlockDirectRead(receipt));
+
+        // Leaving the chat (Ltf4.d onCleared) clears active chat state.
+        LocketGhostMode.clearActiveChat(chatVm);
+        assertFalse(LocketGhostMode.hasActiveChat());
+        assertFalse(LocketGhostMode.markActiveChatAsReadNow());
+
+        // Ghost chat OFF: READ receipts are never blocked.
+        setGhostChat(false);
+        assertFalse(LocketGhostMode.shouldBlockDirectRead(new FakeDirectReadReceipt("conv_direct_7")));
+    }
+
+    @Test
+    void directReadReceiptWithoutConversationFallsBackToActiveChatAndFailsClosed() {
+        FakeDirectChatVm chatVm = new FakeDirectChatVm("peer_1", "conv_fallback");
+        LocketGhostMode.captureDirectChat(chatVm);
+
+        // Receipt object without a readable conversation id falls back to the active chat.
+        assertTrue(LocketGhostMode.shouldBlockDirectRead(new Object()));
+        LocketGhostMode.armChatBypassToken("conv_fallback");
+        assertFalse(LocketGhostMode.shouldBlockDirectRead(new Object()));
+
+        // No active chat and no conversation id: still blocked while Ghost chat is on.
+        LocketGhostMode.clearActiveChat(chatVm);
+        assertTrue(LocketGhostMode.shouldBlockDirectRead(new Object()));
+    }
+
+    @Test
+    void leavingConversationRouteClearsActiveChatAndReopenCapturesAgain() {
+        FakeDirectChatVm chatVm = new FakeDirectChatVm("peer_7", "conv_route_1");
+        LocketGhostMode.captureDirectChat(chatVm);
+        assertTrue(LocketGhostMode.hasActiveChat());
+
+        // Still on a conversation route: state is kept.
+        FakeHost host = new FakeHost(new FakeStack(new d7(new qpe())));
+        LocketGhostMode.onNavigationRouteChanged(host);
+        assertTrue(LocketGhostMode.hasActiveChat());
+
+        // Back to the chat list (not a conversation route): state is cleared, and the
+        // outgoing conversation composable cannot recapture while it is still composed
+        // during its exit animation.
+        LocketGhostMode.onNavigationRouteChanged(new FakeHost(new FakeStack(new Object())));
+        assertFalse(LocketGhostMode.hasActiveChat());
+        LocketGhostMode.captureDirectChat(chatVm);
+        assertFalse(LocketGhostMode.hasActiveChat());
+
+        // Re-entering the conversation route then recaptures the retained ViewModel.
+        LocketGhostMode.onNavigationRouteChanged(new FakeHost(new FakeStack(new d7(new qpe()))));
+        LocketGhostMode.captureDirectChat(chatVm);
+        assertTrue(LocketGhostMode.hasActiveChat());
+        assertEquals("conv_route_1", LocketGhostMode.getActiveConversationId());
+
+        // Group conversation route is also treated as a conversation screen.
+        LocketGhostMode.onNavigationRouteChanged(new FakeHost(new FakeStack(new d7(new spe()))));
+        assertTrue(LocketGhostMode.hasActiveChat());
+    }
+
+    @Test
     void ghostShowMarkIconToggleIsIndependentFromGhostBlocking() {
         setGhostLockets(true);
         setGhostChat(true);
@@ -362,8 +464,7 @@ class LocketGhostModeTest {
     }
 
     private static void setPrefs(SharedPreferences prefs) throws Exception {
-        Field f = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        f.setAccessible(true);
+        ReflectField f = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         f.set(null, prefs);
     }
 
@@ -384,6 +485,68 @@ class LocketGhostModeTest {
 
         FakeChatVm(String conversationId) {
             this.b = conversationId;
+        }
+    }
+
+    /** Mirrors Ltf4 field layout: b=repo, c=own uid, d=peer uid, e=conversation id. */
+    @SuppressWarnings("unused")
+    private static final class FakeDirectChatVm {
+        public final Object b = new Object();
+        public final String c = "own_uid";
+        public final String d;
+        public final String e;
+
+        FakeDirectChatVm(String peerId, String conversationId) {
+            this.d = peerId;
+            this.e = conversationId;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeHost {
+        public final FakeStack j;
+
+        FakeHost(FakeStack stack) {
+            this.j = stack;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeStack {
+        private final Object top;
+
+        FakeStack(Object top) {
+            this.top = top;
+        }
+
+        public Object c() {
+            return top;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class d7 {
+        public final Object a;
+
+        d7(Object destination) {
+            this.a = destination;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class qpe {}
+
+    @SuppressWarnings("unused")
+    private static final class spe {}
+
+    /** Mirrors Lv8 fields read by shouldBlockDirectRead: c holds the conversation id. */
+    @SuppressWarnings("unused")
+    private static final class FakeDirectReadReceipt {
+        public final Object b = new Object();
+        public final String c;
+
+        FakeDirectReadReceipt(String conversationId) {
+            this.c = conversationId;
         }
     }
 }

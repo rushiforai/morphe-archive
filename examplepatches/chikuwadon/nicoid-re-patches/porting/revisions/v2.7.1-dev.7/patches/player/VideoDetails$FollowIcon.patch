@@ -1,0 +1,23 @@
+--- a/e/e/a/VideoDetails$FollowIcon.smali
++++ b/e/e/a/VideoDetails$FollowIcon.smali
+@@ -97,6 +97,12 @@
+     .line 67
+     iput-boolean p1, p0, Le/e/a/VideoDetails$FollowIcon;->followed:Z
+ 
++    invoke-static {p0}, Le/e/a/ShortsPlayer276;->socialBackground(Landroid/view/View;)Z
++
++    move-result p1
++
++    if-nez p1, :short_skin_done
++
+     const/4 p1, 0x0
+ 
+     invoke-virtual {p0, p1}, Le/e/a/VideoDetails$FollowIcon;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+@@ -121,6 +127,7 @@
+ 
+     invoke-static {p0, p1}, Le/e/a/FlatUi191;->follow234(Landroid/view/View;Landroid/graphics/drawable/Drawable;)V
+ 
++    :short_skin_done
+     invoke-virtual {p0}, Le/e/a/VideoDetails$FollowIcon;->invalidate()V
+ 
+     return-void

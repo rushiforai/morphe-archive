@@ -1,0 +1,30 @@
+--- a/e/e/a/ModernShorts$2.smali
++++ b/e/e/a/ModernShorts$2.smali
+@@ -119,6 +119,17 @@
+ .method public onActivityPaused(Landroid/app/Activity;)V
+     .registers 5
+ 
++    invoke-static {}, Le/e/a/ModernShorts;->access$1()Ljava/util/WeakHashMap;
++    move-result-object v0
++    invoke-virtual {v0, p1}, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, Le/e/a/ModernShorts$State;
++    if-eqz v0, :resume_paused
++    const/4 v1, 0x0
++    iput-boolean v1, v0, Le/e/a/ModernShorts$State;->homeVisible:Z
++    invoke-static {v0}, Le/e/a/ModernShorts;->cancelPrefetch277(Le/e/a/ModernShorts$State;)V
++    :resume_paused
++
+     .line 837
+     # getter for: Le/e/a/ModernShorts;->REFRESH_MONITORS:Ljava/util/WeakHashMap;
+     invoke-static {}, Le/e/a/ModernShorts;->access$4()Ljava/util/WeakHashMap;
+@@ -188,6 +199,9 @@
+     if-eqz v2, :cond_16
+ 
+     iput-boolean v1, v0, Le/e/a/ModernShorts$State;->launching:Z
++
++    const/4 v2, 0x1
++    iput-boolean v2, v0, Le/e/a/ModernShorts$State;->homeVisible:Z
+ 
+     .line 817
+     :cond_16

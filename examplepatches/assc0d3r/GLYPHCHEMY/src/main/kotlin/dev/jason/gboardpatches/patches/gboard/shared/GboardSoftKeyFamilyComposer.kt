@@ -117,6 +117,13 @@ internal enum class GboardSoftKeyFamilyFeature(
             RuntimeCallId.TOOLBAR_ROUND_CHIPS_RUNTIME_AFTER_SOFT_KEY_BIND,
         ),
     ),
+    LIQUID_GLASS(
+        beforeOrder = null,
+        afterOrder = 920,
+        afterRuntimeCalls = listOf(
+            RuntimeCallId.LIQUID_GLASS_RUNTIME_AFTER_SOFT_KEY_BIND,
+        ),
+    ),
     TOP_ROW_NUMBER_HINTS(
         beforeOrder = null,
         afterOrder = 930,
@@ -409,6 +416,7 @@ internal fun GboardSoftKeyFamilyFeature.beforeDelegate(): String = when (this) {
     GboardSoftKeyFamilyFeature.ZHUYIN_BOTTOM_ROW ->
         emitSoftKeyRuntimeCall(beforeRuntimeCalls.single(), "p0")
     GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS,
+    GboardSoftKeyFamilyFeature.LIQUID_GLASS,
     GboardSoftKeyFamilyFeature.TOP_ROW_NUMBER_HINTS,
     GboardSoftKeyFamilyFeature.SAMSUNG_SPACEBAR_GESTURES,
     GboardSoftKeyFamilyFeature.EXPRESSIVE_KEYBOARD,
@@ -423,6 +431,7 @@ internal fun GboardSoftKeyFamilyFeature.afterDelegate(): String = when (this) {
     GboardSoftKeyFamilyFeature.ZHUYIN_BOTTOM_ROW,
     GboardSoftKeyFamilyFeature.ZHUYIN_TOGGLE,
     GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS,
+    GboardSoftKeyFamilyFeature.LIQUID_GLASS,
     GboardSoftKeyFamilyFeature.TOP_ROW_NUMBER_HINTS,
     -> emitSoftKeyRuntimeCall(afterRuntimeCalls.single(), "p0")
     GboardSoftKeyFamilyFeature.SAMSUNG_SPACEBAR_GESTURES ->

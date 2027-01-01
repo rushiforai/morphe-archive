@@ -48,9 +48,15 @@ private val DONE_SUBSCRIBE_PARAMS = listOf(INBOX_SUPPLIER, INBOX_DONE, "Z")
  */
 private fun observerInit(withDone: Boolean) = if (withDone) "<init>($INBOX_SUPPLIER${INBOX_DONE}I)V" else "<init>(${INBOX_SUPPLIER}I)V"
 
-/** The supplier's static subscribe call and the int its list observer sets once rows arrive, as the extension reads them. */
-internal data class InboxRefreshRoute(val subscribe: String, val listed: String) {
-    override fun toString() = "$subscribe|$listed"
+/** The supplier's load-more call starts by tracing under this name. */
+internal const val INBOX_LOAD_MORE_TRACE = "ThreadListItemSupplierImplementation.legacyStartLoadMoreThreads"
+
+/**
+ * The supplier's static subscribe call and the int its list observer sets once rows arrive, as the extension reads them,
+ * then its load-more call when the supplier has one (#454: a chat filter that empties a page asks for the next one).
+ */
+internal data class InboxRefreshRoute(val subscribe: String, val listed: String, val more: String? = null) {
+    override fun toString() = listOfNotNull(subscribe, listed, more).joinToString("|")
 }
 
 private fun routeChanged(): Nothing =
@@ -124,7 +130,12 @@ internal fun resolveInboxRefresh(items: Method, classOf: (String) -> ClassDef?):
         items.implementation!!.instructions.none { it.opcode == Opcode.IGET && (it as ReferenceInstruction).reference.toString() == listed }) {
         routeChanged()
     }
-    return InboxRefreshRoute(subscribe.hookId(), listed)
+    // The load-more call the footer runs: an instance call with no arguments whose first instruction names its trace.
+    val more = supplier.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == "V" &&
+            method.implementation?.instructions?.firstOrNull()?.string() == INBOX_LOAD_MORE_TRACE
+    }.singleOrNull()?.hookId()
+    return InboxRefreshRoute(subscribe.hookId(), listed, more)
 }
 
 /**

@@ -97,6 +97,9 @@ public final class QuotaLedgerScreen {
         MorpheUiPrimitives.addInfoCard(activity, layout, d, theme, "Backup Identity & Quota Policy",
                 "Active Profile: " + DeviceSpoofHelper.getProfileDisplayName() + "\n"
                         + "Effective Spoof: " + DeviceSpoofHelper.getModel() + " (" + DeviceSpoofHelper.getDevice() + ")\n"
+                        + (DeviceSpoofHelper.isHybridAiEnabled()
+                                ? "AI Spoof: " + DeviceSpoofHelper.getAiModel() + " (" + DeviceSpoofHelper.getAiDevice() + ")\n"
+                                : "")
                         + "Quota Pipeline: " + quotaExpectation);
 
         MorpheUiPrimitives.addInfoCard(activity, layout, d, theme, "On-Device Library Ledger (" + db.sourceDb + ")",

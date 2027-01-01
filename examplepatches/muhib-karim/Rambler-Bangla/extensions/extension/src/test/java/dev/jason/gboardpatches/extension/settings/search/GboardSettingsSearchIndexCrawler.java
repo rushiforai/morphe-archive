@@ -8,6 +8,7 @@ import java.lang.reflect.*;
 import java.util.*;
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsTestHost;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsFeatureRegistry;
@@ -33,8 +34,16 @@ final class GboardSettingsSearchIndexCrawler {
         final List<CrawledEntry> entries = new ArrayList<CrawledEntry>(); final Map<String, String> failures = new LinkedHashMap<String, String>();
     }
     static Result crawl(Context context) {
-        markEveryFeaturePatched(context); Result result = new Result(); Set<String> seen = new LinkedHashSet<String>();
-        crawlSiblings(context, GboardPatchesSettingsFeatureRegistry.allFeatures(context), new ArrayList<String>(), result, seen); return result;
+        markEveryFeaturePatched(context);
+        boolean prevDetailed = GboardPatchesSettings.readDetailedMenuEnabled(context);
+        GboardPatchesSettings.writeDetailedMenuEnabled(context, true);
+        try {
+            Result result = new Result(); Set<String> seen = new LinkedHashSet<String>();
+            crawlSiblings(context, GboardPatchesSettingsFeatureRegistry.allFeatures(context), new ArrayList<String>(), result, seen);
+            return result;
+        } finally {
+            GboardPatchesSettings.writeDetailedMenuEnabled(context, prevDetailed);
+        }
     }
     private static void crawlSiblings(Context context, List<GboardPatchesSettingsContract.Feature> siblings, List<String> parentPath, Result result, Set<String> seen) {
         for (int index = 0; index < siblings.size(); index++) {

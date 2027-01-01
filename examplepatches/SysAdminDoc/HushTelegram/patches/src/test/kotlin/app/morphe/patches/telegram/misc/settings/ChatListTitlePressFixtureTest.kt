@@ -129,7 +129,7 @@ class ChatListTitlePressFixtureTest {
         assertTrue(warnings.single(), warnings.single().contains("read by 0 screens"))
     }
 
-    /** The holiday check's class, the snow flag's readers (the action bar among them) and the chat list. */
+    /** The holiday check's class, the snow flag's readers (the action bar among them), the chat list and its emoji status slot. */
     private fun owners(build: File): List<ClassDef> {
         val check = FixtureDex.classesWhere(build, HAT_CENSUS, { true }) { method -> method.body().any { it.reference() == NEW_YEAR_HAT } }
         assertEquals("${build.name}: the holiday check", 1, check.size)
@@ -149,7 +149,11 @@ class ChatListTitlePressFixtureTest {
         val drawables = readers.flatMap { it.methods }.filter { it.origName == "getTextStartX" }.flatMap { method ->
             method.body().mapNotNull { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.type } }
             .filter { it.startsWith("L") && !it.startsWith("Landroid/") && !it.startsWith("Ljava/") }.toSet()
-        return (check + readers + FixtureDex.classes(build, loaders + drawables).values).distinctBy { it.type }
+        // The holiday look's Centered titles read the chat list's emoji status slot, which the top bar's title setter takes.
+        val statuses = readers.filter { reader -> reader.methods.any { it.origName == "drawChild" } }.flatMap { it.methods }.filter { method ->
+            method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == "Ljava/lang/CharSequence;" }
+            .map { it.parameterTypes[1].toString() }.filter { it.startsWith("L") && !it.startsWith("Landroid/") && !it.startsWith("Ljava/") }.toSet()
+        return (check + readers + FixtureDex.classes(build, loaders + drawables + statuses).values).distinctBy { it.type }
     }
 
     private fun contextFor(build: File): BytecodePatchContext = PatchContexts.of(ExtensionDex.classes() + owners(build))

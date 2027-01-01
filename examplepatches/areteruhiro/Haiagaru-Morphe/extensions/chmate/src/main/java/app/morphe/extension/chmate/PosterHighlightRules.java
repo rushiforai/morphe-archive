@@ -28,11 +28,12 @@ final class PosterHighlightRules {
     }
 
     static final class Poster {
-        final String id, slip, suffix, trip;
+        final String id, name, slip, suffix, trip;
         Poster(String id, String name, String date) {
             String candidate = id == null ? "" : id.trim();
             if (candidate.startsWith("ID:")) candidate = candidate.substring(3);
             this.id = candidate.isEmpty() || EMPTY_ID.matcher(candidate).matches() ? "" : candidate;
+            this.name = name == null ? "" : name.trim();
             String header = (name == null ? "" : name) + " " + (date == null ? "" : date);
             Matcher matcher = SLIP.matcher(header);
             slip = matcher.find() ? matcher.group(1) : "";
@@ -40,6 +41,16 @@ final class PosterHighlightRules {
             matcher = TRIP.matcher(name == null ? "" : name);
             // ◇ can be typed by anyone; only the native solid trip marker is accepted.
             trip = matcher.find() ? matcher.group(1) : "";
+        }
+        String iconKey() {
+            String value, kind;
+            if (!trip.isEmpty()) { kind="trip"; value=trip; }
+            else if (!id.isEmpty()) { kind="id"; value=id; }
+            else if (!slip.isEmpty()) { kind="slip"; value=slip; }
+            else if (!name.isEmpty()) { kind="name"; value=name; }
+            else return null;
+            if (value.length() > 128) value=value.substring(0,128);
+            return kind + ":" + value;
         }
         String value(int kind) {
             switch (kind) {

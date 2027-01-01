@@ -20,10 +20,7 @@ import android.view.inputmethod.InputMethodManager;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 
-/**
- * Search landing page: search field, users/tweets entry cards, trends header
- * and an honest empty trends state. Search execution opens the host X screens.
- */
+/** Search landing page with query entry, trends, and history. */
 final class SearchPage implements HarpyPage {
 
     interface Host {
@@ -58,6 +55,7 @@ final class SearchPage implements HarpyPage {
     private String selectedLocationName = "worldwide";
     private boolean trendsRefreshing;
     private boolean trendsError;
+    private String trendsErrorDetail = "";
     private boolean trendsFetched;
     private int trendsGeneration;
     private final java.util.List<String[]> trendRows = new java.util.ArrayList<>();
@@ -207,36 +205,26 @@ final class SearchPage implements HarpyPage {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
-                        final java.util.List<String[]> trends = null;
-
-                if (destroyed) return;
-                activity.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed) return;
-                        if (generation != trendsGeneration || requestedWoeid != selectedWoeid) {
-                            trendsRefreshing = false;
-                            updateRefreshState();
-                            renderTrends();
-                            return;
-                        }
-                        trendsRefreshing = false;
-                        trendsFetched = true;
-                        updateRefreshState();
-                        if (trends != null && !trends.isEmpty()) {
-                            trendsError = false;
-                            trendRows.clear();
-                            trendRows.addAll(trends);
-                            sortTrendRows();
-                            renderTrends();
-                        } else {
-                            trendsError = trends == null;
-                            renderTrends();
-                        }
-                    }
-                });
-            
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                if (generation != trendsGeneration || requestedWoeid != selectedWoeid) {
+                                    trendsRefreshing = false;
+                                    updateRefreshState();
+                                    renderTrends();
+                                    return;
+                                }
+                                trendsRefreshing = false;
+                                trendsFetched = true;
+                                updateRefreshState();
+                                trendsError = true;
+                                trendsErrorDetail = ErrorRetryView.formatError("SearchPage", err);
+                                renderTrends();
+                            }
+                        });
                     }
                 });
     }
@@ -286,20 +274,31 @@ final class SearchPage implements HarpyPage {
         topSpacer.setLayoutParams(new LinearLayout.LayoutParams(-1, topInsetPx));
         content.addView(topSpacer, new LinearLayout.LayoutParams(-1, topInsetPx));
 
+        LinearLayout.LayoutParams searchBarParams = new LinearLayout.LayoutParams(-1, -2);
+        searchBarParams.topMargin = dp(8);
+        content.addView(buildInlineSearchCard(), searchBarParams);
+
         LinearLayout.LayoutParams exploreParams = new LinearLayout.LayoutParams(-1, -2);
-        exploreParams.topMargin = dp(8);
+        exploreParams.topMargin = dp(12);
         content.addView(buildExploreCard(), exploreParams);
-        content.addView(spacer(12));
-        content.addView(buildEntryCard(
-                "users", HarpyI18n.t("search.users", "users")));
+
+        LinearLayout quickRow = new LinearLayout(activity);
+        quickRow.setOrientation(LinearLayout.HORIZONTAL);
+        quickRow.addView(buildQuickPill("users", HarpyI18n.t("search.users", "users")),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams rightPill = new LinearLayout.LayoutParams(0, -2, 1f);
+        rightPill.leftMargin = dp(12);
+        quickRow.addView(buildQuickPill("tweets", HarpyI18n.t("search.tweets", "tweets")),
+                rightPill);
+        LinearLayout.LayoutParams quickParams = new LinearLayout.LayoutParams(-1, -2);
+        quickParams.topMargin = dp(12);
+        content.addView(quickRow, quickParams);
+
         recentUsersHolder = new LinearLayout(activity);
         recentUsersHolder.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams usersParams = new LinearLayout.LayoutParams(-1, -2);
         usersParams.topMargin = dp(12);
         content.addView(recentUsersHolder, usersParams);
-        content.addView(spacer(16));
-        content.addView(buildEntryCard(
-                "tweets", HarpyI18n.t("search.tweets", "tweets")));
         recentTweetsHolder = new LinearLayout(activity);
         recentTweetsHolder.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams tweetsParams = new LinearLayout.LayoutParams(-1, -2);
@@ -320,6 +319,100 @@ final class SearchPage implements HarpyPage {
         trendsBox.setOrientation(LinearLayout.VERTICAL);
         content.addView(trendsBox, new LinearLayout.LayoutParams(-1, -2));
         renderTrends();
+    }
+
+    private View buildInlineSearchCard() {
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(8), dp(8), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(theme.card);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(Math.max(1, dp(1)), HarpyTheme.withAlpha(theme.divider, 0x55));
+        card.setBackground(bg);
+
+        ImageView icon = HarpyIcons.create(activity, HarpyIcons.Icon.SEARCH,
+                dp(19), theme.subtext);
+        card.addView(icon, new LinearLayout.LayoutParams(dp(19), dp(19)));
+
+        final EditText input = new EditText(activity);
+        input.setSingleLine(true);
+        input.setBackground(null);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        input.setHint(HarpyI18n.t("search.input_hint", "search posts or @users"));
+        input.setHintTextColor(theme.subtext);
+        input.setTextColor(theme.text);
+        input.setTextSize(15 + theme.fontDelta);
+        input.setTypeface(Fonts.openSans(activity, false));
+        input.setPadding(dp(10), dp(6), dp(8), dp(6));
+        input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH
+                        || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                                && event.getAction() == KeyEvent.ACTION_DOWN)) {
+                    String q = input.getText() != null ? input.getText().toString().trim() : "";
+                    if (!q.isEmpty()) {
+                        InputMethodManager imm = (InputMethodManager) activity
+                                .getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+                        if (imm != null) {
+                            imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
+                        }
+                        if (q.startsWith("@") && !q.contains(" ")) {
+                            host.onOpenUserSearch(q.substring(1));
+                        } else {
+                            host.onOpenTweetSearch(q);
+                        }
+                    }
+                    return true;
+                }
+                return false;
+            }
+        });
+        card.addView(input, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        ImageView filterBtn = HarpyIcons.create(activity, HarpyIcons.Icon.FILTER,
+                dp(19), theme.accent);
+        filterBtn.setPadding(dp(9), dp(9), dp(9), dp(9));
+        filterBtn.setBackground(HarpyButtons.transparentRipple(activity, theme, 18));
+        HarpyA11y.button(filterBtn, HarpyI18n.t("timeline.change_filter", "search filters"));
+        filterBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                host.onOpenTweetSearchFilter();
+            }
+        });
+        card.addView(filterBtn, new LinearLayout.LayoutParams(dp(37), dp(37)));
+        return card;
+    }
+
+    private View buildQuickPill(final String mode, String label) {
+        LinearLayout pill = new LinearLayout(activity);
+        pill.setOrientation(LinearLayout.HORIZONTAL);
+        pill.setGravity(Gravity.CENTER);
+        pill.setPadding(dp(12), dp(11), dp(12), dp(11));
+        pill.setBackground(HarpyButtons.cardRipple(activity, theme));
+        pill.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                submit(mode);
+            }
+        });
+        HarpyIcons.Icon ic = "users".equals(mode) ? HarpyIcons.Icon.PERSON : HarpyIcons.Icon.SEARCH;
+        ImageView icon = HarpyIcons.create(activity, ic, dp(16), theme.text);
+        pill.addView(icon, new LinearLayout.LayoutParams(dp(16), dp(16)));
+        TextView text = new TextView(activity);
+        text.setText(label);
+        text.setTextSize(14 + theme.fontDelta);
+        text.setTypeface(Fonts.comfortaa(activity, false));
+        text.setTextColor(theme.text);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = dp(8);
+        pill.addView(text, lp);
+        HarpyA11y.button(pill, label);
+        return pill;
     }
 
     private View buildExploreCard() {
@@ -508,8 +601,8 @@ final class SearchPage implements HarpyPage {
                     }
 
                     @Override
-                    public void onOpenExploreInX() {
-                        NavIntents.openUrl(activity, "https://x.com/explore");
+                    public void onOpenExplore() {
+                        if (host != null) host.onOpenExplore();
                     }
                 });
     }
@@ -568,6 +661,7 @@ final class SearchPage implements HarpyPage {
             if (trendsError) {
                 trendsBox.addView(new ErrorRetryView(activity, theme,
                         HarpyI18n.t("search.error_trends", "error requesting trends"),
+                        trendsErrorDetail,
                         new Runnable() {
                             @Override
                             public void run() {

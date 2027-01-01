@@ -2,6 +2,7 @@ package dev.mozkey.bridge;
 
 import android.content.Context;
 import android.util.Log;
+import dev.mozkey.bridge.meltype.RomajiDetector;
 import java.io.File;
 import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
@@ -26,11 +27,17 @@ final class UserDictTracker {
         final String key;
         final String value;
         final int pos;
+        final String asKana;  // what the letters of [key] become when typed as Japanese, or null
 
         Entry(String key, String value, int pos) {
+            this(key, value, pos, null);
+        }
+
+        Entry(String key, String value, int pos, String asKana) {
             this.key = key;
             this.value = value;
             this.pos = pos;
+            this.asKana = asKana;
         }
     }
 
@@ -77,6 +84,9 @@ final class UserDictTracker {
                 // Non-shortcut entry (e.g. default POS): only raise on exact reading match when
                 // live conversion did not already select the registered value.
                 if (e.key.equals(fullReading) || e.key.equals(lastReading)) return true;
+                // Registered with letters, typed without the English detection: obsidian is
+                // おbしぢあん then, and Mozc has the word first for it.
+                if (fullReading.equals(e.asKana)) return true;
             }
         }
         return false;
@@ -93,16 +103,24 @@ final class UserDictTracker {
             return cachedEntries;
         }
         List<Entry> parsed = new ArrayList<>(parseStorageFile(file, len));
-        for (WordStore.Entry e : WordStore.list(ctx)) parsed.add(new Entry(e.reading, e.value, 1));
+        final int gboards = parsed.size();
+        RomajiDetector romaji = new RomajiDetector();
+        for (WordStore.Entry e : WordStore.list(ctx)) {
+            parsed.add(new Entry(e.reading, e.value, 1,
+                WordMaker.spelled(e.reading) ? romaji.convertLenient(e.reading, true) : null));
+        }
         cachedWords = words;
         cachedMtime = mtime;
         cachedLen = len;
         cachedEntries = parsed;
-        List<String> keys = new ArrayList<>(parsed.size());
-        for (Entry e : parsed) {
-            if (e.pos != POS_SUPPRESSION && !e.key.isEmpty()) keys.add(e.key);
+        List<String> keys = new ArrayList<>(parsed.size()), spelled = new ArrayList<>();
+        for (int i = 0; i < parsed.size(); i++) {
+            Entry e = parsed.get(i);
+            if (e.pos == POS_SUPPRESSION || e.key.isEmpty()) continue;
+            // Letters registered here are a word typed in English, not a shortcut typed in kana.
+            (i >= gboards && WordMaker.spelled(e.key) ? spelled : keys).add(e.key);
         }
-        MeltypeBridge.updateUserDictKeys(keys);
+        MeltypeBridge.updateUserDictKeys(keys, spelled);
         MozkeyBridge.rowWords(rowWords(parsed));
         return parsed;
     }

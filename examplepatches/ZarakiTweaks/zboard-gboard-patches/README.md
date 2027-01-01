@@ -6,7 +6,10 @@
 
 **Z-Board** is a customized, frosted-glass keyboard built on Gboard (`com.zboard.gboard`) with a **hybrid Java + Rust native core** (`libzboard_core.so`, `arm64-v8a`), targeting **Android 12–16** with **16 KB ELF page alignment**.
 
-## Highlights in v3.2.2
+## Highlights in v3.2.4
+
+- **ZT Brand Spacebar Emblem**: Crisp monochrome scalable vector ZT monogram (open circular ring + angular interlocked Z & T) centered on the spacebar, replacing the visual Gemini sparkle icon without affecting Gemini, AI Writer, or voice features.
+- **Floating Voice-Typing Bar Alignment**: Horizontally centered relative to actual screen/panel width with equal `16dp` margins (`CENTER_HORIZONTAL`) and clean separation above the keyboard number row.
 
 - **Waveform Alignment & Clipping**: `36dp–40dp` pill height, `12dp` margins, `6dp` vertical padding, `2.5dp` rounded bars with `2.5dp` gap, symmetric peak centering, and clean rounded corner clipping.
 - **Battery Drain Fixes**: Throttled voice waveform updates to `~30fps`, stops immediately on pause/dismiss/hide/`ACTION_SCREEN_OFF`, detaches `OnPreDrawListener` immediately in `onServiceFinishInputView()`, and throttles idle `globalLayout` refreshes.

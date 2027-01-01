@@ -41,7 +41,8 @@ private const val FULL_SCREEN_CHAT_GROUP = "fullscreen_chat"
 val fullScreenChatPatch = patch(
     name = PATCH_NAME,
     description = "(실험적) 같이보기를 가로 전체 화면으로 볼 때 영상 위에 채팅을 보여 주고, " +
-        "채팅을 입력해 보낼 수 있게 합니다. 보낼 때는 앱의 채팅 입력창을 그대로 거칩니다.",
+        "채팅을 입력해 보낼 수 있게 합니다. 보낼 때는 앱의 채팅 입력창을 그대로 거칩니다. " +
+        "채팅 목록을 접거나 채팅을 닫을 수 있고, 닫으면 둥근 버튼이 남아 다시 열 수 있습니다.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_LAFTEL)

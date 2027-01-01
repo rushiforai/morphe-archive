@@ -206,17 +206,6 @@ internal object SortChipIconFingerprint : Fingerprint(
 )
 
 /**
- * Fills the sort dialog with the sorts available for what is being viewed.
- */
-internal object SortOptionsFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC),
-    returnType = "V",
-    parameters = emptyList(),
-    strings = listOf("Hot", "New", "Top", "Comments"),
-    custom = { _, classDef -> classDef.sourceFile == "SubredditSortAccessDialogBottomSheet.java" }
-)
-
-/**
  * Whether a name is a subreddit that shows an icon, as opposed to a custom feed or a special page
  * such as the frontpage, which do not.
  */

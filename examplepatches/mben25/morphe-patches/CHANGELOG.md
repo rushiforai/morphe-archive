@@ -1,3 +1,39 @@
+## [1.32.2](https://github.com/mben25/morphe-patches/compare/v1.32.1...v1.32.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* render the AMOLED theme in pure black instead of dark gray ([30b7f80](https://github.com/mben25/morphe-patches/commit/30b7f80e3dcbfac3991a44424363b834dfa5afa6))
+
+## [1.32.1](https://github.com/mben25/morphe-patches/compare/v1.32.0...v1.32.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* open the Mben patches settings from a Menu tab card and an app icon shortcut ([e13a701](https://github.com/mben25/morphe-patches/commit/e13a70128754218ac294d8b13ee433c660ee1e6a))
+
+## [1.32.0](https://github.com/mben25/morphe-patches/compare/v1.31.1...v1.32.0) (2027-01-01)
+
+### ✨ New Features
+
+* hide the rating pop-up and turn the AMOLED theme on by default with a black login screen ([c186053](https://github.com/mben25/morphe-patches/commit/c186053d93848cdc0ffa1125e12aa37e85849140))
+
+## [1.31.1](https://github.com/mben25/morphe-patches/compare/v1.31.0...v1.31.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* stop WIN crashing on launch because the extension code was stripped from the build ([414e521](https://github.com/mben25/morphe-patches/commit/414e521d3cb3fb2ae1bdf890584bf69a35fa2918))
+
+## [1.31.0](https://github.com/mben25/morphe-patches/compare/v1.30.0...v1.31.0) (2026-12-31)
+
+### ✨ New Features
+
+* remove Facebook and Google sign-in, skip forced update and maintenance screens, and hide promotions ([b1a337e](https://github.com/mben25/morphe-patches/commit/b1a337ed69256d017af81428aef5aea706cf67fa))
+
+## [1.30.0](https://github.com/mben25/morphe-patches/compare/v1.29.0...v1.30.0) (2026-12-31)
+
+### ✨ New Features
+
+* add WIN by inwi telemetry blocking and a Mben patches settings section with AMOLED theme and system font ([dae54f0](https://github.com/mben25/morphe-patches/commit/dae54f0a1cc84db6d6e19e0d4672e997d289445f))
+
 ## [1.29.0](https://github.com/mben25/morphe-patches/compare/v1.28.0...v1.29.0) (2026-12-24)
 
 ### ✨ New Features

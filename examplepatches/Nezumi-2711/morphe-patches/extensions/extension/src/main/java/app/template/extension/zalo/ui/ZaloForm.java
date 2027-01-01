@@ -132,7 +132,7 @@ public final class ZaloForm {
      * One form input: a rounded, filled box with a 1 dp outline that turns Zalo blue (2 dp) while
      * focused, 48 dp tall, and a "Show"/"Hide" toggle for password fields. Returns the EditText.
      */
-    private static EditText field(Context context, boolean dark, LinearLayout parent, int inputType, String value,
+    public static EditText field(Context context, boolean dark, LinearLayout parent, int inputType, String value,
             String hint, boolean last, boolean vi) {
         boolean password = (inputType & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_PASSWORD;
         boolean multiLine = (inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;

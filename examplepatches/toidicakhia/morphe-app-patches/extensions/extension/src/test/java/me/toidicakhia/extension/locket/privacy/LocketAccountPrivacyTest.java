@@ -6,9 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +14,9 @@ import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 class LocketAccountPrivacyTest {
 
@@ -186,26 +186,22 @@ class LocketAccountPrivacyTest {
     }
 
     private static void setPreferencesField(String name, Object value) throws Exception {
-        Field field = LocketPreferences.class.getDeclaredField(name);
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketPreferences.class, name);
         field.set(null, value);
     }
 
     private static void setPausedForTest(Boolean value) throws Exception {
-        Method setter = LocketSettings.class.getDeclaredMethod("setPausedForTest", Boolean.class);
-        setter.setAccessible(true);
+        ReflectMethod setter = Reflect.declaredMethod(LocketSettings.class, "setPausedForTest", Boolean.class);
         setter.invoke(null, value);
     }
 
     private static void resetComposeBridgeForTest() throws Exception {
-        Method reset = LocketComposeBridge.class.getDeclaredMethod("resetForTest");
-        reset.setAccessible(true);
+        ReflectMethod reset = Reflect.declaredMethod(LocketComposeBridge.class, "resetForTest");
         reset.invoke(null);
     }
 
     private static void setSettingsTickStateForTest(Object state) throws Exception {
-        Method setter = LocketComposeBridge.class.getDeclaredMethod("setSettingsTickStateForTest", Object.class);
-        setter.setAccessible(true);
+        ReflectMethod setter = Reflect.declaredMethod(LocketComposeBridge.class, "setSettingsTickStateForTest", Object.class);
         setter.invoke(null, state);
     }
 }

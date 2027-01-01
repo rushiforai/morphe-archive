@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "patches": [
     {
       "name": "Authenticator code prompt",
@@ -106,7 +106,7 @@
     },
     {
       "name": "Unlock Recipe Keeper Pro",
-      "description": "Unlocks all Pro features (unlimited recipes and cross-device sync) by forcing the licensing checks in RecipeKeeper.Core to report a Pro licence. For testing on your own device.",
+      "description": "Unlocks all Pro features (unlimited recipes and cross-device sync) by forcing the licensing checks to report a Pro licence. For testing on your own device.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -133,7 +133,7 @@
     },
     {
       "name": "Unlock merged chats",
-      "description": "Removes the free-tier limit on how many chats can be merged, so chat merging is unrestricted.",
+      "description": "Removes the free-tier limit on how many chats can be merged, then completes each merge locally: a background watcher promotes the pending room union Beeper leaves dormant while it waits for a paid server confirmation, keeping Signal the active network, so the merged chat actually shows.",
       "default": true,
       "category": null,
       "compatiblePackages": [

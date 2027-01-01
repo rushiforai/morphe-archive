@@ -124,12 +124,5 @@ export default {
           " && git push origin HEAD:${branch.name}",
       },
     ],
-    [
-      "@cleyrop-org/semantic-release-backmerge",
-      {
-        backmergeBranches: [{ from: "main", to: "dev" }],
-        clearWorkspace: true,
-      },
-    ],
   ],
 };

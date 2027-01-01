@@ -1,0 +1,185 @@
+{
+  "effective_changed": [
+    "Le/e/a/ControlChrome270$Glyph;",
+    "Le/e/a/ControlChrome270;",
+    "Le/e/a/ModernShorts;",
+    "Le/e/a/NgWidgets269$FieldRow;",
+    "Le/e/a/NormalVideoInsets;",
+    "Le/e/a/PlaybackPresentation;",
+    "Le/e/a/Review181$2;",
+    "Le/e/a/Review181;",
+    "Le/e/a/ShortsBrowser$Card;",
+    "Le/e/a/ShortsBrowser;",
+    "Le/e/a/ShortsCard274$BottomInk;",
+    "Le/e/a/ShortsCard274;",
+    "Le/e/a/ShortsChrome274$Overlay;",
+    "Le/e/a/ShortsChrome274;",
+    "Le/e/a/ShortsPlayer276$Layout;",
+    "Le/e/a/ShortsPlayer276;",
+    "Le/e/a/VideoDetails;"
+  ],
+  "helper_add": [
+    "Le/e/a/ShortsPlayer276$Layout;",
+    "Le/e/a/ShortsPlayer276;"
+  ],
+  "helper_remove": [],
+  "patches": [
+    {
+      "after": "4fc09d4b944ed3dda8691146c50584c5b64c460908fae4c99dc8be3d67e094b0",
+      "before": "74bb0b99f20148daad2d399cc28f783f1a568b483d6a7ec3337125bff5f2b33d",
+      "member": "helper",
+      "method_after": {
+        ".method protected onDraw(Landroid/graphics/Canvas;)V": "af6e4bee9eb3f365e3ba66355195f94375de3574c7ee23051a91306f24766a70"
+      },
+      "method_before": {
+        ".method protected onDraw(Landroid/graphics/Canvas;)V": "9a7cb02e957386624d7fc5a5acc1c10a653cb0b966e3de24bf1d3fd26732da6f"
+      },
+      "methods": [
+        ".method protected onDraw(Landroid/graphics/Canvas;)V"
+      ],
+      "owner": "Le/e/a/NgWidgets269$FieldRow;",
+      "path": "patches/list/NgWidgets269$FieldRow.patch"
+    },
+    {
+      "after": "7979a7672379f4726e8ecd313f0d79084a09460d33105d2edba8e8982e08e298",
+      "before": "a74ff488f92e42076f45ae1b5842bdef77ddae49b5f7ef5b407760d55733dc6a",
+      "member": "helper",
+      "method_after": {
+        ".method constructor <init>(Landroid/app/Activity;Le/e/a/ModernShorts$State;)V": "e809732e93b4ef8a37f80c27d30ce0bee1f273e92fe91fb50ddb4aba961c9fe4"
+      },
+      "method_before": {
+        ".method constructor <init>(Landroid/app/Activity;Le/e/a/ModernShorts$State;)V": "ee5ca6fad1e46e9a2380d0c95f7c9773c0f5c4b72787085255a1d3bc4ffcd569"
+      },
+      "methods": [
+        ".method constructor <init>(Landroid/app/Activity;Le/e/a/ModernShorts$State;)V"
+      ],
+      "owner": "Le/e/a/ShortsBrowser$Card;",
+      "path": "patches/list/ShortsBrowser$Card.patch"
+    },
+    {
+      "after": "406f89a1a99f965f26ee804edd5f8e32badf3076553fcb97a1fef3f1e7e91ab9",
+      "before": "74e0cf2426c41408f7e8b6b46ccd89e79d5951076af36c498dd995172aa8c45d",
+      "member": "helper",
+      "method_after": {
+        ".method private static bindThumbnail(Landroid/widget/ImageView;Le/e/a/ModernShorts$Item;)V": "1d1dce4c1d320783fac701cbd9afeb111313647a90733bfb435d07d67e08d278"
+      },
+      "method_before": {
+        ".method private static bindThumbnail(Landroid/widget/ImageView;Le/e/a/ModernShorts$Item;)V": "0c2194d7ec1ef0b21ab9089d155134efb535744b6c45b5a94eb35c90e352dd4f"
+      },
+      "methods": [
+        ".method private static bindThumbnail(Landroid/widget/ImageView;Le/e/a/ModernShorts$Item;)V"
+      ],
+      "owner": "Le/e/a/ShortsBrowser;",
+      "path": "patches/list/ShortsBrowser.patch"
+    },
+    {
+      "after": "b152812bda6b538182b835f452a8ff90a76ed5e731e8975fa82e7e252fd962d8",
+      "before": "760dfbbad04a5887b9d954488e2c4cbdadcbb01b97bb507289ebc3f7e2c3aa8a",
+      "member": "helper",
+      "method_after": {
+        ".method private static buildHome(Landroid/app/Activity;)Le/e/a/ModernShorts$Home;": "7dae8778fcfba5a43e4eeff6e03bb2b8f624f300df61cefb3aafd481f1f26dc6"
+      },
+      "method_before": {
+        ".method private static buildHome(Landroid/app/Activity;)Le/e/a/ModernShorts$Home;": "e0388abfa8e8ad6f4744cf0747b3b71c3cd34cb7cafe18c18a6ff05a484c7d52"
+      },
+      "methods": [
+        ".method private static buildHome(Landroid/app/Activity;)Le/e/a/ModernShorts$Home;"
+      ],
+      "owner": "Le/e/a/ModernShorts;",
+      "path": "patches/list/ModernShorts.patch"
+    },
+    {
+      "after": "65a7ea90fcbd4bbc0bf059bc95c29e4b270cacbc7c6d1c4df8579914e374fb00",
+      "before": "05daa7e99a88404348166d97412b53f7c21d2d37c5c4bf997664947949410bff",
+      "member": "helper",
+      "method_after": {
+        ".method static shortsRanking(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;Landroid/view/View;)V": "8a627cf76222091b17d3501c4af6ecf617c8277c293f3d658f6b932f6393074c"
+      },
+      "method_before": {
+        ".method static shortsRanking(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;Landroid/view/View;)V": "cb53c166d75ef8c42b58133cb1da5c36fd7fcad5de9198cba11fbbc6bd9a299a"
+      },
+      "methods": [
+        ".method static shortsRanking(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;Landroid/view/View;)V"
+      ],
+      "owner": "Le/e/a/PlaybackPresentation;",
+      "path": "patches/list/PlaybackPresentation.patch"
+    },
+    {
+      "after": "856676096eb3133bd1df4d75d325a470d140744ce6aaf5a3e644f5aefe2ff240",
+      "before": "760dfbbad04a5887b9d954488e2c4cbdadcbb01b97bb507289ebc3f7e2c3aa8a",
+      "member": "helper",
+      "methods": [
+        ".method private static icon(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/ImageButton;",
+        ".method private static install(Landroid/app/Activity;Le/e/a/ModernShorts$State;I)V",
+        ".method private static liftController(Landroid/app/Activity;)V",
+        ".method static synthetic lambda$20(Landroid/app/Activity;Le/e/a/ModernShorts$State;Landroid/widget/LinearLayout;)Z",
+        ".method static synthetic lambda$22(Le/e/a/ModernShorts$State;Landroid/app/Activity;Landroid/view/View;)V"
+      ],
+      "owner": "Le/e/a/ModernShorts;",
+      "path": "patches/player/ModernShorts.patch"
+    },
+    {
+      "after": "76224c9996cd527a9046870af68530e78e575a24c52e879e78db86b13cabb945",
+      "before": "f88cbafe2c88d2e0f0edbabdbe5b45f2f423e2e96f44c4b6914ec300f54fec7c",
+      "member": "helper",
+      "methods": [
+        ".method private static applyPanels276(Landroid/view/View;)V",
+        ".method static applyShortGlass276(Landroid/view/View;Z)V",
+        ".method static clearShortPanel276(Landroid/view/View;)V",
+        ".method static nativeShortRoot276(Ljava/lang/Object;)Landroid/view/View;",
+        ".method static syncShortPanel276(Landroid/view/View;Landroid/view/View;)V",
+        ".method static updateGlass253(Landroid/view/View;Ljava/lang/Object;)V"
+      ],
+      "owner": "Le/e/a/NormalVideoInsets;",
+      "path": "patches/player/NormalVideoInsets.patch"
+    },
+    {
+      "after": "5280399bb75e26587cbf93540d7dcd09b2ff3e49d658b9db5f24310575ef891c",
+      "before": "05daa7e99a88404348166d97412b53f7c21d2d37c5c4bf997664947949410bff",
+      "member": "helper",
+      "methods": [
+        ".method static normalShort(Landroid/app/Activity;Le/e/a/ModernShorts$State;)V"
+      ],
+      "owner": "Le/e/a/PlaybackPresentation;",
+      "path": "patches/player/PlaybackPresentation.patch"
+    },
+    {
+      "after": "e49fe06ff0989f56f11fddd02513478bf085d467acded77af89c8032df7c2dac",
+      "before": "05edc3d990c4dcf72762efdd10adf2ff8fe825cd7e8e0731ae3aaa06eafb3f65",
+      "member": "helper",
+      "methods": [
+        ".method public run()V"
+      ],
+      "owner": "Le/e/a/Review181$2;",
+      "path": "patches/player/Review181$2.patch"
+    },
+    {
+      "after": "5b1af60c4f19ae5c3336c8ac366a94238b2193bbfc6ab65d3d8995b5b6859a1f",
+      "before": "2aa7434d62399c331569e0de2be8b3f45207b9d7555e444dec97c38b0566cde6",
+      "member": "helper",
+      "methods": [
+        ".method private static compose(Landroid/app/Activity;)V",
+        ".method public static shortOverlay(Landroid/app/Activity;)V"
+      ],
+      "owner": "Le/e/a/Review181;",
+      "path": "patches/player/Review181.patch"
+    },
+    {
+      "after": "faf8f3d2ab48ab24422c2f893c18e731afd1e40d3fa06c553bf83a092bb78018",
+      "before": "c1990e503c85623eee9c59b2f87afcd9135758300a1ca141f7e094fc406b8667",
+      "member": "helper",
+      "methods": [
+        ".method private static addLike(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V",
+        ".method static addLike(Landroid/widget/LinearLayout;Lorg/json/JSONObject;Z)V"
+      ],
+      "owner": "Le/e/a/VideoDetails;",
+      "path": "patches/player/VideoDetails.patch"
+    }
+  ],
+  "source_sha256": {
+    "e/e/a/ControlChrome270.java": "0f7a15b470a7532e02bf134ba4f7ad3beb2e9a5e7be422facc17d25223a233ea",
+    "e/e/a/ShortsCard274.java": "75283e8d86087ac19998d2bf823f34185af43b57440b974d7bdc03c4c774eab0",
+    "e/e/a/ShortsChrome274.java": "13a517d1b7399a664bd812a184f3233ee9381946c37a889f7a35cd22e2ddc205",
+    "e/e/a/ShortsPlayer276.java": "9f06eacea8be03a95d128f8d8381aa0a8da6e9aa4e53953a764ae4e9ae9084cb"
+  }
+}

@@ -55,6 +55,9 @@ public class InstantsDownloadHook {
             }
             if (id == null || id.isEmpty()) return;
 
+            // Instagram gives each tutorial sample a fresh UUID on every load, so ID deduplication misses it.
+            if (id.startsWith("instantssample-")) return;
+
             String username = safeStr(() -> md.getUserData().getUsername());
             String userId = safeStr(() -> md.getUserData().getUserId());
             if (sender != null && (isEmpty(username) || isEmpty(userId))) {

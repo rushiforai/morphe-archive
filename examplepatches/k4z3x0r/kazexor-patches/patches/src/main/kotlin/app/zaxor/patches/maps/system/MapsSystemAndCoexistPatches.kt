@@ -258,16 +258,15 @@ val mapsKzxClonePackagePatch = patch(
 // ---------------------------------------------------------------------------
 private val microgVariantOption = stringOption(
     key = "microgVariant",
-    default = "microg_re",
+    default = "morphe_gms",
     values = mapOf(
-        "MicroG-RE / ReVanced GmsCore (Non-Root Side-by-Side)" to "microg_re",
-        "Morphe GmsCore (app.morphe.android.gms)" to "morphe_gms",
+        "Morphe MicroG (app.morphe.android.gms, Non-Root — Recommended)" to "morphe_gms",
         "Original MicroG ROM (Signature-Spoofing ROMs)" to "original_microg",
     ),
     title = "MicroG runtime variant",
-    description = "Choose MicroG-RE (app.revanced.android.gms) or Morphe GmsCore (app.morphe.android.gms) for non-root phones, or Original MicroG on signature-spoofing custom ROMs.",
+    description = "Choose Morphe MicroG (app.morphe.android.gms) for non-root phones, or Original MicroG on signature-spoofing custom ROMs.",
     required = true,
-) { it in setOf("microg_re", "morphe_gms", "original_microg") }
+) { it in setOf("morphe_gms", "original_microg") }
 
 @Suppress("unused")
 val mapsKzxMicrogBridgePatch = patch(
@@ -287,7 +286,7 @@ val mapsKzxMicrogBridgePatch = patch(
         ensurePlayServicesSelfCheckBypassed()
         MapsDynamiteCertificatesFix.ensureGoogleCertificatesDynamiteCrashGuarded()
 
-        val variant = microgVariantOption.value ?: "microg_re"
+        val variant = microgVariantOption.value ?: "morphe_gms"
         val originalRomMode = variant == "original_microg"
         val routeTable = if (originalRomMode) {
             null

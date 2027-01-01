@@ -68,11 +68,20 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
   `dist/` and `backup/` are gitignored and persistent.
 - Keep decompiled output in `dist/<app>/decompiled/<version>/{jadx,apktool}/` so later
   threads can reuse it rather than decompiling again. Only throwaway output belongs in
-  the session scratchpad.
+  the session scratchpad. Copy useful captures, traces and scripts out of `/tmp` into
+  `dist/<app>/<version>-capture/` as soon as they exist (never leave them only in `/tmp`).
+- Hand-off APKs: keep one canonical `dist/<app>/<App>_<version>_patched_<bundle-version>.apk`
+  plus a `.sha256` file; remove or rename stale `*_patched*.apk` artifacts so the user
+  cannot install an old build by mistake. Always report the exact path and hash.
 - Never commit APKs, `.mpp` files, keystores, `local.properties` or `backup/` data.
 
 ## 5. Workflow for a patch
 
+0. **Triage first.** Run `scripts/triage-apk.py <original-bundle>` before writing
+   patch code. If it reports PairIP, read [docs/pairip-patching.md](docs/pairip-patching.md)
+   and follow the capture-first recipe (original signed APK on StrawDroid, normal
+   launch, post-launch Frida attach, then build the restorer). Do not build a custom
+   emulator/VM or spend hours on device infrastructure without explicit user approval.
 1. **Find the code.** Decompile (section 4), locate the method in smali, and prefer
    fingerprints built from strings, parameter types and opcodes over obfuscated
    class names. Follow the existing app layout:
@@ -81,8 +90,7 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
 2. **New app:** follow UPDATE.md §3, including adding it to `APPS` in
    `scripts/check_app_update.py` with a `scripts/latest-<app>-version.txt`.
 3. **Patch metadata:** a clear `name` and `description`, and `compatibleWith(...)` pinned
-   to the tested versions. Use `default = true` unless the patch is niche or opt-in (for
-   example *Unlock developer settings* is `default = false`).
+   to the tested versions. Use `default = true` unless the patch is niche or opt-in.
 4. **Build:** `./gradlew buildAndroid`, then confirm `classes.dex` and
    `extensions/extension.mpe` are in `patches/build/libs/patches-<version>.mpp`.
 5. **Prove it:** apply the patch with
@@ -171,3 +179,35 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
   split APKs), `adb logcat`, `adb shell uiautomator dump`, and
   `adb exec-out screencap -p > screen.png` directly to inspect behavior and capture
   screenshots.
+
+## 8. Timeboxes and the anti-loop checkpoint
+
+A long TuneIn thread once spent ~30 hours in an emulator/VM loop with a clean repo,
+then captured all hidden strings in minutes on StrawDroid once it used the known-good
+recipe. Enforce these rules on every hard task:
+
+- **Known-good path first.** Check existing shipped patches and `UPDATE.md`/docs before
+  inventing infrastructure. For PairIP (or any anti-tamper app): run triage, use the
+  original signed app on StrawDroid, launch normally, attach Frida after startup, and
+  follow [docs/pairip-patching.md](docs/pairip-patching.md). Never use Frida spawn or
+  `LD_PRELOAD` on a PairIP app.
+- **Timeboxes (active work):** 30 minutes on new infrastructure (emulator image, VM
+  emulator, root/Frida setup) without a new artifact → stop and reassess. 60–90 minutes
+  without a new repo diff or verified test result → stop and re-plan. 2 failed attempts
+  at the same hypothesis → change approach; do not retry a third variant. Never run
+  unattended for hours without a checkpoint, and do not run local Android emulators in
+  this container (section 7).
+- **Checkpoint before continuing:** state the repo diff/local commit, artifact paths
+  (with SHA-256 for hand-off APKs), the hypothesis tested, the evidence, and the next
+  smallest test. "35% done" with no diff/artifact is not progress. Write the checkpoint
+  in the thread every hour or at the trigger.
+- **Validate your own tooling before blaming the target.** A capture returning 0
+  classes/fields is usually a descriptor/list/wait bug. Assert non-zero counts and
+  print per-class errors; keep one driver on StrawDroid at a time and show the user the
+  device when asked.
+- **Delegate independent work, not the critical path:** use subagents for static
+  fingerprint mapping, porting from a previous version, capture-tool/docs review, or a
+  fresh-eyes checkpoint. Do not hand parallel agents the same coupled device loop.
+- **Persist as you go:** copy captures, traces and scripts from `/tmp` to
+  `dist/<app>/` immediately, and keep only one canonical patched APK per test as
+  described in section 4.

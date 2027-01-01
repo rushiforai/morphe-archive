@@ -23,7 +23,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.widget.Toast;
-import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -33,6 +32,8 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Captures deserialized Locket User objects (Lyc5) so the Friends list can
@@ -140,13 +141,11 @@ public final class LocketFriendInfo {
 
     private static void applyDisplayNickname(Object user, String nickname) {
         try {
-            Field first = user.getClass().getField("b");
-            Field last = user.getClass().getField("c");
+            ReflectField first = Reflect.field(user.getClass(), "b");
+            ReflectField last = Reflect.field(user.getClass(), "c");
             if (first.getType() != String.class || last.getType() != String.class) {
                 return;
             }
-            first.setAccessible(true);
-            last.setAccessible(true);
             first.set(user, nickname);
             last.set(user, "");
         } catch (Throwable ignored) {
@@ -231,7 +230,7 @@ public final class LocketFriendInfo {
 
     private static Object readObject(Object obj, String field) {
         try {
-            Field f = obj.getClass().getField(field);
+            ReflectField f = Reflect.field(obj.getClass(), field);
             return f.get(obj);
         } catch (Throwable ignored) {
             return null;
@@ -240,7 +239,7 @@ public final class LocketFriendInfo {
 
     private static String readString(Object obj, String field) {
         try {
-            Field f = obj.getClass().getField(field);
+            ReflectField f = Reflect.field(obj.getClass(), field);
             Object v = f.get(obj);
             return v instanceof String ? (String) v : null;
         } catch (Throwable ignored) {
@@ -250,10 +249,10 @@ public final class LocketFriendInfo {
 
     private static String unwrapFogString(Object obj, String field) {
         try {
-            Field f = obj.getClass().getField(field);
+            ReflectField f = Reflect.field(obj.getClass(), field);
             Object fog = f.get(obj);
             if (fog == null) return "";
-            Field val = fog.getClass().getField("a");
+            ReflectField val = Reflect.field(fog.getClass(), "a");
             Object inner = val.get(fog);
             return inner == null ? "" : String.valueOf(inner);
         } catch (Throwable ignored) {

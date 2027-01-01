@@ -82,12 +82,15 @@ public final class GboardRamblerLoanSpell {
     // contains ordinary Bangla words (কল, বাস, কার) and names; never invert it.
     private static final class MixedLoans {
         static final Pattern WORD = Pattern.compile("[\u0980-\u09ff]+");
-        static final HashMap<String, String> EN = kvMap("ফাইনাল=final ইমেল=email মেইল=mail ডাউনলোড=download আপলোড=upload লিংক=link লিঙ্ক=link সার্ভার=server");
+        static final HashMap<String, String> EN = kvMap("ফাইনাল=final ইমেল=email মেইল=mail ডাউনলোড=download আপলোড=upload লিংক=link লিঙ্ক=link সার্ভার=server পিকনিক=picnic");
         static {
             for (String en : ("password message account email schedule website project office meeting phone video photo file app apps online offline "
                     + "laptop battery internet report camera keyboard voice package settings clipboard version connection uninstall delete "
                     + "text dictation spelling update updates feature features option options button patch patches release software network "
-                    + "mobile manager client business GitHub Android WhatsApp Facebook YouTube Google").split(" ")) {
+                    + "mobile manager client business enjoy screenshot wifi bluetooth telegram discord linkedin notion figma zoom slack "
+                    + "netflix spotify reddit snapchat tiktok instagram podcast review issue hardware company database endpoint payload webhook "
+                    + "javascript typescript pytorch kubernetes nextjs nodejs graphql postgres mongodb redis firebase supabase vercel cloudflare "
+                    + "GitHub Android WhatsApp Facebook YouTube Google").split(" ")) {
                 String key = en.toLowerCase(Locale.US);
                 String bn = OVERRIDE.getOrDefault(key, CURATED_BANGLA_LOANS.get(key));
                 if (bn != null && !NATIVE_BN_HOMOGRAPHS.contains(bn)) EN.put(bn, en);

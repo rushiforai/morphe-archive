@@ -1,5 +1,40 @@
 # Changelog
 
+## [2.3.0](https://github.com/assc0d3r/GLYPHCHEMY/compare/v2.2.0...v2.3.0) (2026-12-31)
+
+### Features
+
+* **zboard:** port v3.2.1, v3.2.2 and v3.2.4 to Gboard 18.8.3 ([110ae12](https://github.com/assc0d3r/GLYPHCHEMY/commit/110ae124534194db762fe339508021070f57f75c))
+
+## [2.2.0](https://github.com/assc0d3r/GLYPHCHEMY/compare/v2.1.1...v2.2.0) (2026-12-31)
+
+### Features
+
+* generalize Bangla Lite Script Policy and Phonetic Engine for English/Hindi/Hinglish ([ab8df99](https://github.com/assc0d3r/GLYPHCHEMY/commit/ab8df99f438bde6a6aaa99ccfd5b889002c1ada5))
+* port Row Swipe Undo & Redo from Rambler-Bangla ([b6369e1](https://github.com/assc0d3r/GLYPHCHEMY/commit/b6369e1ce364c52e8a0c4ff69d873150c0a27a09))
+* port Unlimited Undo History and TalkBack Features Menu Fix from Rambler-Bangla ([05cc076](https://github.com/assc0d3r/GLYPHCHEMY/commit/05cc0767e0af6ba24f5eb1dd419a02ed304716a3))
+* restore quick insert, access points menu style, emoji size; port spoof version ([5405d1a](https://github.com/assc0d3r/GLYPHCHEMY/commit/5405d1a57f0d6aeb0574659a4940d4d997de7f4e))
+
+## [2.1.1](https://github.com/assc0d3r/GLYPHCHEMY/compare/v2.1.0...v2.1.1) (2026-12-31)
+
+### Bug Fixes
+
+* **liquid-glass:** remove missing settings highlight reference ([63267b5](https://github.com/assc0d3r/GLYPHCHEMY/commit/63267b5df6b846f511de21a3d81ab67a169ce9f4))
+
+## [2.1.0](https://github.com/assc0d3r/GLYPHCHEMY/compare/v2.0.2...v2.1.0) (2026-12-31)
+
+### Features
+
+* port GLYPHCHEMY to Gboard 18.8.3 ([9806632](https://github.com/assc0d3r/GLYPHCHEMY/commit/9806632a98f1bbec73bb9fae6fe1e10ee015c701))
+
+### Bug Fixes
+
+* **ci:** sync patch inventory and README feature registry ([6aee89f](https://github.com/assc0d3r/GLYPHCHEMY/commit/6aee89f53188add83eb65066637626e7b1e6f017))
+* **gboard-18.8.3:** make all selected patches apply on 18.8.3 ([cd6cbc6](https://github.com/assc0d3r/GLYPHCHEMY/commit/cd6cbc647b5f9a6081815f226e1d536f3d40ffb3))
+* rebuild gboard-patches extension dex for 18.8.3 ([09bcfef](https://github.com/assc0d3r/GLYPHCHEMY/commit/09bcfef8fecd3d2fa7033261fb70dac80d8d7a00))
+* **writingtools:** port server-backend startup config for 18.8.3 ([4c4c21f](https://github.com/assc0d3r/GLYPHCHEMY/commit/4c4c21f1faae1c8bcc8ffc9c706161f12ffc9b47))
+* **writingtools:** port server-backend startup config for 18.8.3 ([d215d3e](https://github.com/assc0d3r/GLYPHCHEMY/commit/d215d3e5732608f4bdc83e57865766ff98e7259b))
+
 ## [2.0.2](https://github.com/assc0d3r/GLYPHCHEMY/compare/v2.0.1...v2.0.2) (2026-12-31)
 
 ### Bug Fixes

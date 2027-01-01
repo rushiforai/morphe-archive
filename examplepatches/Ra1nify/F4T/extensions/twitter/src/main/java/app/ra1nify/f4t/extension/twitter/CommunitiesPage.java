@@ -28,11 +28,7 @@ import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Communities home surface with three capsule sub-tabs:
- * Feed (COMMUNITIES_HOME), Explore (topics + ranked/topic feed + popular communities),
- * and Joined (paginated community cards).
- */
+/** Communities page with Feed, Explore, and Joined tabs. */
 final class CommunitiesPage implements HarpyPage, TweetCardView.Listener {
 
     interface Host {
@@ -95,7 +91,7 @@ final class CommunitiesPage implements HarpyPage, TweetCardView.Listener {
     private ImageView searchButton;
     private ImageView refreshButton;
 
-    // Explore-only inline header (topic chips + collapsible popular communities strip).
+    // Explore header with topics and popular communities.
     private LinearLayout exploreHeaderContainer;
     private LinearLayout topicsChipRow;
     private LinearLayout popularSection;
@@ -113,6 +109,7 @@ final class CommunitiesPage implements HarpyPage, TweetCardView.Listener {
     private boolean feedLoadingMore;
     private boolean feedError;
     private String feedErrorMessage = "";
+    private String feedErrorDetail = "";
 
     // Tab state: Explore.
     private final List<TweetModel> exploreRaw = new ArrayList<>();
@@ -122,6 +119,7 @@ final class CommunitiesPage implements HarpyPage, TweetCardView.Listener {
     private boolean exploreLoadingMore;
     private boolean exploreError;
     private String exploreErrorMessage = "";
+    private String exploreErrorDetail = "";
     private final List<CommunityModel.Topic> topics = new ArrayList<>();
     private boolean topicsLoaded;
     private boolean topicsLoading;
@@ -137,6 +135,7 @@ final class CommunitiesPage implements HarpyPage, TweetCardView.Listener {
     private boolean joinedLoadingMore;
     private boolean joinedError;
     private String joinedErrorMessage = "";
+    private String joinedErrorDetail = "";
 
     private final List<Object> displayedItems = new ArrayList<>();
     private int activeTab = TAB_FEED;
@@ -799,9 +798,12 @@ final class CommunitiesPage implements HarpyPage, TweetCardView.Listener {
                                 if (isInitial && feedRaw.isEmpty()) {
                                     feedError = true;
                                     feedErrorMessage = msg;
+                                    feedErrorDetail = ErrorRetryView.formatError("CommunitiesPage", err);
                                 } else {
                                     if (!isInitial) feedCursor = "";
-                                    HarpyToast.show(activity, theme, msg, false);
+                                    HarpyToast.show(activity, theme,
+                                            ErrorRetryView.formatError("CommunitiesPage", err),
+                                            true);
                                 }
                                 if (pullRefresh != null) pullRefresh.setRefreshing(false);
                                 if (activeTab == TAB_FEED) renderActiveTab();
@@ -987,9 +989,12 @@ final class CommunitiesPage implements HarpyPage, TweetCardView.Listener {
                                 if (isInitial && exploreRaw.isEmpty()) {
                                     exploreError = true;
                                     exploreErrorMessage = msg;
+                                    exploreErrorDetail = ErrorRetryView.formatError("CommunitiesPage", err);
                                 } else {
                                     if (!isInitial) exploreCursor = "";
-                                    HarpyToast.show(activity, theme, msg, false);
+                                    HarpyToast.show(activity, theme,
+                                            ErrorRetryView.formatError("CommunitiesPage", err),
+                                            true);
                                 }
                                 if (pullRefresh != null) pullRefresh.setRefreshing(false);
                                 if (activeTab == TAB_EXPLORE) renderActiveTab();
@@ -1067,9 +1072,13 @@ final class CommunitiesPage implements HarpyPage, TweetCardView.Listener {
                                 if (isInitial && joinedItems.isEmpty()) {
                                     joinedError = true;
                                     joinedErrorMessage = msg;
+                                    joinedErrorDetail = ErrorRetryView.formatError(
+                                            "CommunitiesPage", err);
                                 } else {
                                     if (!isInitial) joinedCursor = "";
-                                    HarpyToast.show(activity, theme, msg, false);
+                                    HarpyToast.show(activity, theme,
+                                            ErrorRetryView.formatError("CommunitiesPage", err),
+                                            true);
                                 }
                                 if (pullRefresh != null) pullRefresh.setRefreshing(false);
                                 if (activeTab == TAB_JOINED) renderActiveTab();
@@ -1290,7 +1299,10 @@ final class CommunitiesPage implements HarpyPage, TweetCardView.Listener {
         }
 
         if (stateMode == STATE_ERROR) {
+            String stateDetail = activeTab == TAB_FEED ? feedErrorDetail
+                    : activeTab == TAB_EXPLORE ? exploreErrorDetail : joinedErrorDetail;
             ErrorRetryView retry = new ErrorRetryView(activity, theme, stateMessage,
+                    stateDetail,
                     new Runnable() {
                         @Override
                         public void run() {
@@ -1524,6 +1536,7 @@ final class CommunitiesPage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;

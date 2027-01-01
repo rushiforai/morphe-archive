@@ -1,5 +1,6 @@
 package me.toidicakhia.patches.tv360
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.*
 
 import kotlin.test.Test
@@ -61,6 +62,22 @@ class Tv360PatchesTest {
                 "Expected ${patch.name} to depend on tv360PairIpBypassPatch")
         }
         assertTrue(tv360AnalyticsManifestPatch in tv360DisableAnalyticsPatch.dependencies)
+    }
+
+    @Test
+    fun `analytics patch stubs the direct CleverTap getInstance entry point`() {
+        @Suppress("UNCHECKED_CAST")
+        fun <T> Fingerprint.internalGetter(name: String): T =
+            javaClass.getMethod(name).invoke(this) as T
+
+        assertEquals("Lyl0;",
+            CleverTapDirectGetInstanceFingerprint.internalGetter<String?>("getDefiningClass\$morphe_patcher"))
+        assertEquals("f",
+            CleverTapDirectGetInstanceFingerprint.internalGetter<String?>("getName\$morphe_patcher"))
+        assertEquals(listOf("Landroid/content/Context;"),
+            CleverTapDirectGetInstanceFingerprint.internalGetter<List<String>?>("getParameters\$morphe_patcher"))
+        assertEquals("Lyl0;",
+            CleverTapDirectGetInstanceFingerprint.internalGetter<String?>("getReturnType\$morphe_patcher"))
     }
 
     @Test

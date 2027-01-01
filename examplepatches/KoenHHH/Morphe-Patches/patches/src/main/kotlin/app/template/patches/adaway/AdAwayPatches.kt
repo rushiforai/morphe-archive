@@ -7,7 +7,8 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import org.w3c.dom.Element
+import app.template.patches.shared.addPanelLayout
+import app.template.patches.shared.child
 
 private val COMPATIBILITY_ADAWAY = Compatibility(
     name = "AdAway",
@@ -25,13 +26,6 @@ private object ApplicationOnCreateFingerprint : Fingerprint(
     parameters = listOf()
 )
 
-private fun Element.child(tag: String, vararg attributes: Pair<String, String>): Element {
-    val element = ownerDocument.createElement(tag)
-    attributes.forEach { (name, value) -> element.setAttribute(name, value) }
-    appendChild(element)
-    return element
-}
-
 private val hookPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
 
@@ -48,13 +42,7 @@ private val menuPatch = resourcePatch {
     dependsOn(hookPatch)
 
     execute {
-        get("res/layout/morphe_panel.xml").writeText(
-            """<?xml version="1.0" encoding="utf-8"?>
-<app.template.extension.MorphePanel xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content" />
-"""
-        )
+        addPanelLayout(get("res/layout/morphe_panel.xml"))
         document("res/xml/preferences_main.xml").use { document ->
             document.documentElement.child(
                 "Preference",
@@ -68,7 +56,7 @@ private val menuPatch = resourcePatch {
 @Suppress("unused")
 val adAwayAmoledPatch = resourcePatch(
     name = "AMOLED Black Theme",
-    description = "Adds an AMOLED black switch to the Morphe section in AdAway's settings.",
+    description = "Adds an AMOLED black switch to the KH Patches section of the settings.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_ADAWAY)
@@ -99,16 +87,16 @@ val adAwayAmoledPatch = resourcePatch(
 @Suppress("unused")
 val adAwayAccentPatch = resourcePatch(
     name = "Accent Color",
-    description = "Adds an accent color wheel to the Morphe section in AdAway's settings (Android 11+).",
+    description = "Adds an accent color picker to the KH Patches section of the settings (Android 11+).",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_ADAWAY)
     dependsOn(menuPatch)
 
     execute {
-        // The extension shows the color wheel only when this string exists.
+        // The extension shows the color picker only when this string exists.
         document("res/values/strings.xml").use { document ->
-            document.documentElement.child("string", "name" to "morphe_accent").textContent = "Accent color"
+            document.documentElement.child("string", "name" to "morphe_accent").textContent = "primary,primaryVariant"
         }
     }
 }

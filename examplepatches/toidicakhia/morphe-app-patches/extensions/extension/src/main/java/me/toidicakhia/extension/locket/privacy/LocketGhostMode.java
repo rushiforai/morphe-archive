@@ -41,9 +41,6 @@ import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -54,6 +51,11 @@ import me.toidicakhia.extension.locket.camera.LocketCameraControls;
 import me.toidicakhia.extension.locket.camera.LocketCompactPreviewScale;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 /**
  * Live Ghost Mode controller for Locket moments and chats.
@@ -104,10 +106,14 @@ public final class LocketGhostMode {
         void launchMarkRead(Object chatVm, long timestamp) throws Throwable;
     }
 
+    interface DirectChatMarkReadLauncher {
+        void launchDirectRead(Object chatVm, String peerId, String conversationId) throws Throwable;
+    }
+
     private static final Clock SYSTEM_CLOCK = System::currentTimeMillis;
 
     private static final MomentViewInvoker DEFAULT_MOMENT_INVOKER = (historyVm, momentId) -> {
-        Method m = resolveHistoryMarkViewedMethod(historyVm.getClass());
+        ReflectMethod m = Reflect.findMethod(historyVm.getClass(), "w", String.class);
         if (m == null) {
             throw new NoSuchMethodException("Lxe.w(String) not found on " + historyVm.getClass().getName());
         }
@@ -118,29 +124,108 @@ public final class LocketGhostMode {
         ClassLoader cl = chatVm.getClass().getClassLoader();
         Class<?> vmClass = chatVm.getClass();
         Class<?> vmSuper = vmClass.getSuperclass();
-        Class<?> wjgClass = loadClass(cl, "jmg", vmSuper);
-        Class<?> vy3Class = Class.forName("lz3", false, cl);
-        Method scopeMethod = vy3Class.getMethod("W", wjgClass);
-        Object scope = scopeMethod.invoke(null, chatVm);
+        Class<?> wjgClass = Reflect.findClassOr("jmg", cl, vmSuper);
+        Class<?> vy3Class = Reflect.loadClass("lz3", cl, false);
+        ReflectMethod scopeMethod = Reflect.method(vy3Class, "W", wjgClass);
+        Object scope = scopeMethod.invokeStatic(chatVm);
 
-        Class<?> m77Class = Class.forName("y77", false, cl);
-        Class<?> pl3Class = Class.forName("em3", false, cl);
-        Constructor<?> taskCtor = m77Class.getConstructor(vmClass, long.class, pl3Class, byte.class);
+        Class<?> m77Class = Reflect.loadClass("y77", cl, false);
+        Class<?> pl3Class = Reflect.loadClass("em3", cl, false);
+        ReflectConstructor taskCtor =
+                Reflect.constructor(m77Class, vmClass, long.class, pl3Class, byte.class);
         Object task = taskCtor.newInstance(chatVm, timestamp, null, (byte) 0);
 
-        Class<?> kodClass = Class.forName("kod", false, cl);
-        Class<?> po3Class = Class.forName("ep3", false, cl);
-        Class<?> ctxClass = Class.forName("kotlin.coroutines.CoroutineContext", false, cl);
-        Class<?> so3Class = Class.forName("hp3", false, cl);
-        Class<?> fn2Class = Class.forName("kotlin.jvm.functions.Function2", false, cl);
-        Method launchMethod = kodClass.getMethod("L", po3Class, ctxClass, so3Class, fn2Class, int.class);
-        launchMethod.invoke(null, scope, null, null, task, 3);
+        Class<?> kodClass = Reflect.loadClass("kod", cl, false);
+        Class<?> po3Class = Reflect.loadClass("ep3", cl, false);
+        Class<?> ctxClass = Reflect.loadClass("kotlin.coroutines.CoroutineContext", cl, false);
+        Class<?> so3Class = Reflect.loadClass("hp3", cl, false);
+        Class<?> fn2Class = Reflect.loadClass("kotlin.jvm.functions.Function2", cl, false);
+        ReflectMethod launchMethod =
+                Reflect.method(kodClass, "L", po3Class, ctxClass, so3Class, fn2Class, int.class);
+        launchMethod.invokeStatic(scope, null, null, task, 3);
     };
+
+    /**
+     * Sends the 2.6.2 direct-chat READ receipt ({@code ih4} kind {@code READ}) through the
+     * direct command repo ({@code Lq8.c}) on the ViewModel's coroutine scope. The receipt
+     * command task is a dynamic {@code Function2} proxy because the extension cannot
+     * implement the obfuscated suspend-lambda base classes directly.
+     */
+    private static final DirectChatMarkReadLauncher DEFAULT_DIRECT_CHAT_LAUNCHER =
+            (chatVm, peerId, conversationId) -> {
+                ClassLoader cl = chatVm.getClass().getClassLoader();
+                Class<?> vmClass = chatVm.getClass();
+                Class<?> viewModelBase = Reflect.findClassOr("jmg", cl, vmClass.getSuperclass());
+                Class<?> lz3Class = Reflect.loadClass("lz3", cl, false);
+                ReflectMethod scopeMethod = Reflect.method(lz3Class, "W", viewModelBase);
+                Object scope = scopeMethod.invokeStatic(chatVm);
+
+                ReflectField repoField = Reflect.findField(vmClass, "b");
+                Object directRepo = repoField != null ? repoField.get(chatVm) : null;
+                if (directRepo == null) {
+                    throw new NoSuchFieldException("Direct chat repo field b missing on " + vmClass.getName());
+                }
+                Class<?> repoClass = directRepo.getClass();
+
+                Class<?> cf4Class = Reflect.loadClass("cf4", cl, false);
+                Object readKind = Reflect.field(cf4Class, "i").getStatic();
+                Class<?> ih4Class = Reflect.loadClass("ih4", cl, false);
+                ReflectConstructor ih4Ctor = Reflect.constructor(
+                        ih4Class,
+                        String.class,
+                        cf4Class,
+                        String.class,
+                        String.class,
+                        String.class);
+                Object receipt = ih4Ctor.newInstance(
+                        peerId == null ? "" : peerId, readKind, conversationId, null, "");
+
+                Class<?> continuationClass = Reflect.loadClass("em3", cl, false);
+                final ReflectMethod sendRead =
+                        Reflect.method(repoClass, "c", ih4Class, continuationClass);
+                final Object repo = directRepo;
+                final Object command = receipt;
+                final String readConvId = conversationId;
+                ReflectProxy.Handler handler = (proxy, method, args) -> {
+                    String name = method.getName();
+                    if ("invoke".equals(name) && args != null && args.length == 2) {
+                        try {
+                            Object result = sendRead.invoke(repo, command, args[1]);
+                            LocketLogger.d(TAG, "Direct chat read receipt sent for " + readConvId);
+                            return result;
+                        } catch (Throwable cause) {
+                            LocketLogger.w(TAG, "Direct chat read receipt failed for " + readConvId, cause);
+                            throw cause;
+                        }
+                    }
+                    if ("equals".equals(name) && args != null && args.length == 1) {
+                        return proxy == args[0];
+                    }
+                    if ("hashCode".equals(name)) {
+                        return System.identityHashCode(proxy);
+                    }
+                    if ("toString".equals(name)) {
+                        return "LocketGhostModeDirectReadReceipt";
+                    }
+                    return null;
+                };
+                Class<?> fn2Class = Reflect.loadClass("kotlin.jvm.functions.Function2", cl, false);
+                Object task = ReflectProxy.newProxy(cl, fn2Class, handler);
+
+                Class<?> kodClass = Reflect.loadClass("kod", cl, false);
+                Class<?> po3Class = Reflect.loadClass("ep3", cl, false);
+                Class<?> ctxClass = Reflect.loadClass("kotlin.coroutines.CoroutineContext", cl, false);
+                Class<?> so3Class = Reflect.loadClass("hp3", cl, false);
+                ReflectMethod launchMethod =
+                        Reflect.method(kodClass, "L", po3Class, ctxClass, so3Class, fn2Class, int.class);
+                launchMethod.invokeStatic(scope, null, null, task, 3);
+            };
 
     private static volatile Clock clock = SYSTEM_CLOCK;
     private static volatile long bypassTtlMs = DEFAULT_BYPASS_TTL_MS;
     private static volatile MomentViewInvoker momentInvoker = DEFAULT_MOMENT_INVOKER;
     private static volatile ChatMarkReadLauncher chatLauncher = DEFAULT_CHAT_LAUNCHER;
+    private static volatile DirectChatMarkReadLauncher directChatLauncher = DEFAULT_DIRECT_CHAT_LAUNCHER;
 
     // One-shot bypass tokens keyed by momentId / conversationId -> expiry timestamp (ms).
     private static final ConcurrentHashMap<String, Long> MOMENT_BYPASS_TOKENS = new ConcurrentHashMap<>();
@@ -173,19 +258,30 @@ public final class LocketGhostMode {
         final WeakReference<Object> vmRef;
         final String conversationId;
         final long latestTimestamp;
+        final boolean direct;
+        final String peerId;
 
         ActiveChatState(Object vm, String conversationId, long latestTimestamp) {
+            this(vm, conversationId, latestTimestamp, false, null);
+        }
+
+        ActiveChatState(Object vm, String conversationId, long latestTimestamp,
+                boolean direct, String peerId) {
             this.vmRef = new WeakReference<>(vm);
             this.conversationId = conversationId;
             this.latestTimestamp = latestTimestamp;
+            this.direct = direct;
+            this.peerId = peerId;
         }
     }
 
     private static final AtomicReference<ActiveChatState> ACTIVE_CHAT = new AtomicReference<>(null);
 
-    // Cached reflection handles.
-    private static final ConcurrentHashMap<Class<?>, Method> HISTORY_MARK_VIEWED_CACHE = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Field> CHAT_CONV_ID_FIELD_CACHE = new ConcurrentHashMap<>();
+    // Last observed navigation route state: null until navigation is observed, true while the
+    // current route is a direct/group conversation screen, false otherwise. Captures from a
+    // chat composable are refused while false, because the outgoing conversation stays
+    // composed during its exit animation after Back.
+    private static volatile Boolean CONVERSATION_ROUTE = null;
 
     // Floating Chat header overlay state.
     private static volatile Handler cachedMainHandler;
@@ -335,18 +431,134 @@ public final class LocketGhostMode {
         String convId = extractConversationId(chatVm);
         if (convId == null || convId.isEmpty()) {
             LocketLogger.w(TAG, "captureActiveChat: conversationId unreadable on "
-                    + chatVm.getClass().getName() + " (field b)");
+                    + chatVm.getClass().getName() + " (fields b/e)");
+            return;
+        }
+        if (Boolean.FALSE.equals(CONVERSATION_ROUTE)) {
+            LocketLogger.d(TAG, "Active chat capture skipped: not on a conversation route (" + convId + ")");
             return;
         }
         LocketHistoryBridge.clearHistoryVisible();
         ActiveChatState prev = ACTIVE_CHAT.get();
         long effectiveTs = latestTimestamp;
+        boolean unchanged = false;
         if (prev != null && convId.equals(prev.conversationId)) {
             effectiveTs = Math.max(prev.latestTimestamp, latestTimestamp);
+            unchanged = prev.vmRef.get() == chatVm && prev.latestTimestamp == effectiveTs;
         }
-        ACTIVE_CHAT.set(new ActiveChatState(chatVm, convId, effectiveTs));
-        LocketLogger.d(TAG, "Active chat captured: " + convId);
+        if (!unchanged) {
+            ACTIVE_CHAT.set(new ActiveChatState(chatVm, convId, effectiveTs));
+            LocketLogger.d(TAG, "Active chat captured: " + convId);
+            scheduleChatOverlayRefresh();
+        }
+    }
+
+    /** Hooked at end of {@code Ltf4.<init>} and entry of the direct conversation composable. */
+    public static void captureDirectChat(Object chatVm) {
+        if (chatVm == null) {
+            return;
+        }
+        String convId = extractConversationId(chatVm);
+        if (convId == null || convId.isEmpty()) {
+            LocketLogger.w(TAG, "captureDirectChat: conversationId unreadable on "
+                    + chatVm.getClass().getName() + " (field e)");
+            return;
+        }
+        if (Boolean.FALSE.equals(CONVERSATION_ROUTE)) {
+            LocketLogger.d(TAG, "Direct chat capture skipped: not on a conversation route (" + convId + ")");
+            return;
+        }
+        String peerId = readStringField(chatVm, "d");
+        LocketHistoryBridge.clearHistoryVisible();
+        ActiveChatState prev = ACTIVE_CHAT.get();
+        if (prev != null && prev.vmRef.get() == chatVm
+                && convId.equals(prev.conversationId) && prev.direct) {
+            return;
+        }
+        long effectiveTs = prev != null && convId.equals(prev.conversationId)
+                ? prev.latestTimestamp : 0L;
+        ACTIVE_CHAT.set(new ActiveChatState(chatVm, convId, effectiveTs, true, peerId));
+        LocketLogger.d(TAG, "Active direct chat captured: " + convId
+                + " (peer=" + (peerId != null && !peerId.isEmpty()) + ")");
         scheduleChatOverlayRefresh();
+    }
+
+    /**
+     * Hooked at entry of {@code Lhk.j(Z)V} (navigation state update) after the route stack
+     * has already been mutated. Clears the active chat whenever the current route is no
+     * longer a conversation (direct/group) screen, so leaving a chat by Back or switching
+     * tabs removes the floating eye.
+     */
+    public static void onNavigationRouteChanged(Object host) {
+        if (host == null) {
+            return;
+        }
+        try {
+            ReflectField stackField = Reflect.findField(host.getClass(), "j");
+            if (stackField == null) {
+                return;
+            }
+            Object stack = stackField.get(host);
+            if (stack == null) {
+                return;
+            }
+            ReflectMethod currentMethod = Reflect.method(stack.getClass(), "c");
+            Object route = currentMethod.invoke(stack);
+            boolean onConversation = isConversationRoute(route);
+            CONVERSATION_ROUTE = onConversation;
+            if (onConversation) {
+                return;
+            }
+            ActiveChatState state = ACTIVE_CHAT.get();
+            if (state != null) {
+                ACTIVE_CHAT.set(null);
+                LocketLogger.d(TAG, "Active chat cleared: route changed");
+                scheduleChatOverlayRefresh();
+            }
+        } catch (Throwable t) {
+            LocketLogger.w(TAG, "onNavigationRouteChanged failed", t);
+        }
+    }
+
+    private static boolean isConversationRoute(Object route) {
+        if (route == null) {
+            return false;
+        }
+        try {
+            if (!"d7".equals(route.getClass().getSimpleName())) {
+                return false;
+            }
+            ReflectField destField = Reflect.findField(route.getClass(), "a");
+            Object destination = destField != null ? destField.get(route) : null;
+            if (destination == null) {
+                return false;
+            }
+            String name = destination.getClass().getSimpleName();
+            return "qpe".equals(name) || "spe".equals(name);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Hooked at entry of {@code Lv8.a(xg4, Continuation)} (2.6.2 direct-chat READ receipt
+     * sender). Returns {@code true} when the receipt must be skipped: Ghost chat is active
+     * and no one-shot manual bypass token is armed for the receipt's conversation.
+     */
+    public static boolean shouldBlockDirectRead(Object receipt) {
+        if (!LocketSettings.isGhostChatActive()) {
+            return false;
+        }
+        String convId = readStringField(receipt, "c");
+        if (convId == null || convId.isEmpty()) {
+            ActiveChatState state = ACTIVE_CHAT.get();
+            convId = state != null ? state.conversationId : "";
+        }
+        boolean blocked = !consumeBypassToken(CHAT_BYPASS_TOKENS, convId);
+        if (blocked) {
+            LocketLogger.d(TAG, "Blocked direct chat read receipt: " + convId);
+        }
+        return blocked;
     }
 
     /** Hooked at entry of {@code Ld87.d()} ({@code ViewModel.onCleared}). */
@@ -431,10 +643,20 @@ public final class LocketGhostMode {
             long nextReadTs = prevReadTs != null ? Math.max(prevReadTs, ts) : ts;
             READ_CHAT_TIMESTAMPS.put(convId, nextReadTs);
         }
-        armChatBypassToken(convId);
+        // The legacy group-chat flow re-enters the blocked hook (Lgd.d) and needs a one-shot
+        // token to let that single call through. The 2.6.2 direct-chat flow calls the repo
+        // directly (Lq8.c), so it must NOT arm a token that would later admit an automatic
+        // READ receipt from the patched collector (Lv8.a).
+        if (!state.direct) {
+            armChatBypassToken(convId);
+        }
 
         try {
-            chatLauncher.launchMarkRead(chatVm, ts);
+            if (state.direct) {
+                directChatLauncher.launchDirectRead(chatVm, state.peerId, convId);
+            } else {
+                chatLauncher.launchMarkRead(chatVm, ts);
+            }
             return true;
         } catch (Throwable t) {
             LocketLogger.w(TAG, "markActiveChatAsReadNow failed for " + convId, t);
@@ -848,41 +1070,13 @@ public final class LocketGhostMode {
     // Reflection & test hooks
     // ------------------------------------------------------------------
 
-    private static Method resolveHistoryMarkViewedMethod(Class<?> cls) {
-        Method cached = HISTORY_MARK_VIEWED_CACHE.get(cls);
-        if (cached != null) {
-            return cached;
-        }
-        try {
-            Method m = cls.getMethod("w", String.class);
-            m.setAccessible(true);
-            HISTORY_MARK_VIEWED_CACHE.put(cls, m);
-            return m;
-        } catch (NoSuchMethodException | SecurityException ignored) {
-        }
-        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            try {
-                Method m = cur.getDeclaredMethod("w", String.class);
-                m.setAccessible(true);
-                HISTORY_MARK_VIEWED_CACHE.put(cls, m);
-                return m;
-            } catch (NoSuchMethodException | SecurityException ignored) {
-            }
-        }
-        return null;
-    }
-
     private static String extractConversationId(Object chatVm) {
         try {
-            Class<?> cls = chatVm.getClass();
-            Field f = CHAT_CONV_ID_FIELD_CACHE.get(cls);
+            // 2.6.2 group chat ViewModel (Ld87) keeps the conversation id in field b;
+            // the direct/1:1 chat ViewModel (Ltf4) keeps it in field e (b is the repo).
+            ReflectField f = findStringField(chatVm.getClass(), "b", "e");
             if (f == null) {
-                f = findField(cls, "b");
-                if (f != null && f.getType() == String.class) {
-                    CHAT_CONV_ID_FIELD_CACHE.put(cls, f);
-                } else {
-                    return null;
-                }
+                return null;
             }
             Object value = f.get(chatVm);
             return value instanceof String ? ((String) value).trim() : null;
@@ -891,38 +1085,46 @@ public final class LocketGhostMode {
         }
     }
 
-    private static Field findField(Class<?> cls, String name) {
-        try {
-            Field f = cls.getField(name);
-            f.setAccessible(true);
-            return f;
-        } catch (NoSuchFieldException | SecurityException ignored) {
-        }
-        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            try {
-                Field f = cur.getDeclaredField(name);
-                f.setAccessible(true);
+    private static ReflectField findStringField(Class<?> cls, String... names) {
+        for (String name : names) {
+            ReflectField f = Reflect.findField(cls, name);
+            if (f != null && f.getType() == String.class) {
                 return f;
-            } catch (NoSuchFieldException | SecurityException ignored) {
             }
         }
         return null;
     }
 
-    private static Class<?> loadClass(ClassLoader cl, String name, Class<?> fallback) {
+    private static String readStringField(Object target, String name) {
+        if (target == null) {
+            return null;
+        }
         try {
-            return Class.forName(name, false, cl);
-        } catch (ClassNotFoundException e) {
-            return fallback != null ? fallback : Object.class;
+            ReflectField f = Reflect.findField(target.getClass(), name);
+            if (f == null || f.getType() != String.class) {
+                return null;
+            }
+            Object value = f.get(target);
+            return value instanceof String ? ((String) value).trim() : null;
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 
     static void setTestHooks(Clock testClock, long testTtlMs,
             MomentViewInvoker testMomentInvoker, ChatMarkReadLauncher testChatLauncher) {
+        setTestHooks(testClock, testTtlMs, testMomentInvoker, testChatLauncher, null);
+    }
+
+    static void setTestHooks(Clock testClock, long testTtlMs,
+            MomentViewInvoker testMomentInvoker, ChatMarkReadLauncher testChatLauncher,
+            DirectChatMarkReadLauncher testDirectChatLauncher) {
         clock = testClock != null ? testClock : SYSTEM_CLOCK;
         bypassTtlMs = testTtlMs > 0L ? testTtlMs : DEFAULT_BYPASS_TTL_MS;
         momentInvoker = testMomentInvoker != null ? testMomentInvoker : DEFAULT_MOMENT_INVOKER;
         chatLauncher = testChatLauncher != null ? testChatLauncher : DEFAULT_CHAT_LAUNCHER;
+        directChatLauncher = testDirectChatLauncher != null
+                ? testDirectChatLauncher : DEFAULT_DIRECT_CHAT_LAUNCHER;
     }
 
     static void resetForTest() {
@@ -930,6 +1132,7 @@ public final class LocketGhostMode {
         bypassTtlMs = DEFAULT_BYPASS_TTL_MS;
         momentInvoker = DEFAULT_MOMENT_INVOKER;
         chatLauncher = DEFAULT_CHAT_LAUNCHER;
+        directChatLauncher = DEFAULT_DIRECT_CHAT_LAUNCHER;
         MOMENT_BYPASS_TOKENS.clear();
         CHAT_BYPASS_TOKENS.clear();
         synchronized (VIEWED_LOCK) {
@@ -940,8 +1143,7 @@ public final class LocketGhostMode {
         }
         HISTORY_VM_REF.set(new WeakReference<>(null));
         ACTIVE_CHAT.set(null);
-        HISTORY_MARK_VIEWED_CACHE.clear();
-        CHAT_CONV_ID_FIELD_CACHE.clear();
+        CONVERSATION_ROUTE = null;
     }
 
     // ------------------------------------------------------------------

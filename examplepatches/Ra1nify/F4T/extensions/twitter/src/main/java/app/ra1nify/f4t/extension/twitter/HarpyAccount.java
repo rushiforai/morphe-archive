@@ -19,16 +19,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Owns the signed-in account surface: host account-manager and user-component
- * captures, active-user resolution, profile/avatar caches, and account switching.
- * The patch-facing entrypoints live in HarpyEntry and delegate here.
- */
+/** Account state: host captures, active user resolution, profile caches, and account switching. */
 final class HarpyAccount {
 
     private static final String TAG = "F4THarpy";
 
-    /** Receives updates when the signed-in user's profile info becomes available or richer. */
+    /** Listener for current-user profile updates. */
     public interface CurrentUserListener {
         void onCurrentUser(UserModel user);
     }
@@ -131,7 +127,7 @@ final class HarpyAccount {
         }
     }
 
-    /** Returns a stable per-account storage scope key ("u_<uid>", or "u_0" if signed out). */
+    /** Returns the per-account storage key. */
     static String activeScopeKey(android.content.Context context) {
         long uid = activeUserId;
         if (uid <= 0L) uid = readActiveUserId(context);
@@ -321,17 +317,12 @@ final class HarpyAccount {
         });
     }
 
-    /** Loads cached current-user data and syncs when the host active account changes. */
+    /** Loads current user and syncs on account change. */
     static void loadCurrentAccount(android.content.Context context) {
         syncActiveAccount(context);
     }
 
-    /**
-     * Checks whether the host active user id changed; if so, clears per-account caches
-     * and notifies CurrentUserListeners.
-     *
-     * @return true if an active account change occurred compared to the last tracked user id
-     */
+    /** Refreshes active user state and returns whether the user changed. */
     static boolean syncActiveAccount(android.content.Context context) {
         if (context != null) appContext = context.getApplicationContext();
         android.content.Context ctx = appContext != null ? appContext : context;
@@ -392,7 +383,7 @@ final class HarpyAccount {
                         }
                     }
                 }
-                // Only fall back to the first device account when the host has no active id at all.
+                // First device account fallback.
                 if (selected == null && activeId.isEmpty()) selected = firstTwitter;
                 if (loaded == null && (selected != null || liveData != null)) {
                     loaded = new UserModel();
@@ -508,7 +499,7 @@ final class HarpyAccount {
             } catch (Throwable ignored) {
             }
         }
-        // Only fall back to the side-effecting getter when no StateFlow field exists and not switching.
+        // Getter fallback when no StateFlow field exists.
         if (sawStateFlow || SWITCH_IN_PROGRESS.get()) return null;
         for (Method m : mgr.getClass().getDeclaredMethods()) {
             if (Modifier.isStatic(m.getModifiers())) continue;
@@ -763,7 +754,7 @@ final class HarpyAccount {
         }
     }
 
-    /** Returns true if the user enabled "hide promoted posts" (defaults to true). */
+    /** Returns hide-promoted preference. */
     static boolean isHidePromotedEnabled() {
         try {
             android.content.Context ctx = appContext;
@@ -800,7 +791,7 @@ final class HarpyAccount {
         }
     }
 
-    /** Completion callback for the Harpy-owned OCF login session writer. */
+    /** Callback for account session write. */
     interface LoginSaveCallback {
         void onSaved(long userId, String name, String screenName);
 
@@ -814,10 +805,7 @@ final class HarpyAccount {
         void onError(String message);
     }
 
-    /**
-     * Writes the OCF login credentials into the host AppAccountManager through its
-     * non-suspending account persistence entry point so all host services observe a real session.
-     */
+    /** Writes login credentials to the host AppAccountManager. */
     static void saveLoggedInAccount(final Context context,
                                     final long userId,
                                     final String name,

@@ -19,8 +19,11 @@ import android.widget.ListView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
 import app.morphe.extension.shared.settings.preference.CustomDialogListPreference.ListPreferenceArrayAdapter;
@@ -34,6 +37,7 @@ import app.morphe.extension.youtube.patches.ChaptersHookPatch;
 import app.morphe.extension.youtube.patches.transcript.CaptionTrackRequest.Line;
 import app.morphe.extension.youtube.patches.transcript.TranscriptFormat.Chapter;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.ForegroundPlaylist.Watch;
 import app.morphe.extension.youtube.shared.PipDismissHelper;
 import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.utils.ThemeUtils;
@@ -55,7 +59,7 @@ final class CopyTranscript {
 
     private static final int MAX_FILE_TITLE_LENGTH = 100;
 
-    private static final String SAVE_DIRECTORY = "RVX";
+    static final String SAVE_DIRECTORY = "RVX";
 
     /**
      * If the transcripts of the sheet are loading, so tapping again does not open a second sheet.
@@ -176,6 +180,7 @@ final class CopyTranscript {
 
         String videoId = VideoInformation.getVideoId();
         String title = VideoInformation.getVideoTitle();
+        Watch openedFrom = PlaylistTranscripts.current();
         List<Chapter> chapters = getChapters();
         Utils.runOnBackgroundThread(() -> {
             try {
@@ -184,7 +189,8 @@ final class CopyTranscript {
                     if (sources.isEmpty()) {
                         Utils.showToastShort(str("morphe_transcript_empty"));
                     } else if (button.isAttachedToWindow() && videoId.equals(VideoInformation.getVideoId())) {
-                        new OptionsSheet(button.getContext(), title, sources, chapters).show();
+                        Watch playlist = playlistForOptions(openedFrom, PlaylistTranscripts.current());
+                        new OptionsSheet(button.getContext(), title, sources, chapters, playlist).show();
                     }
                 });
             } catch (Exception ex) {
@@ -195,9 +201,44 @@ final class CopyTranscript {
         });
     }
 
+    /** A reused panel can show the same video under a different watch entry while sources load. */
+    @Nullable
+    static Watch playlistForOptions(@Nullable Watch openedFrom, @Nullable Watch current) {
+        return openedFrom == current ? openedFrom : null;
+    }
+
+    static void choosePlaylistFormat(Context context, Watch playlist,
+                                     boolean timestamps, @Nullable TranscriptSource source, @Nullable Runnable close) {
+        String language;
+        if (source == null) {
+            language = str("morphe_transcript_playlist_default");
+        } else if (source.translated()) {
+            language = str("morphe_transcript_playlist_translate");
+        } else {
+            language = str("morphe_transcript_playlist_language", source.label());
+        }
+        chooseFormat(context, str(PlaylistTranscripts.TITLE) + "\n" + language, format -> {
+            if (close != null) close.run();
+            PlaylistTranscripts.start(context, playlist, format, timestamps, source);
+        }, null);
+    }
+
+    private static void chooseFormat(Context context, String title, Consumer<TranscriptFormat> save,
+                                     @Nullable Runnable playlist) {
+        TranscriptFormat[] formats = TranscriptFormat.values();
+        String[] names = new String[formats.length];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = formats[i].displayName;
+        }
+        CustomDialogListPreference.createListDialog(context, title, names, names, null,
+                index -> save.accept(formats[index]), playlist == null ? null : str(PlaylistTranscripts.TITLE),
+                playlist).show();
+    }
+
     private static final class OptionsSheet {
         private final Context context;
         private final String videoTitle;
+        @Nullable private final Watch openedFrom;
         private final List<TranscriptSource> sources;
         private final List<Chapter> chapters;
         private final Switch timestampsSwitch;
@@ -205,9 +246,11 @@ final class CopyTranscript {
         private final SheetBottomDialog.SlideDialog dialog;
         private int selectedSource;
 
-        OptionsSheet(Context context, String videoTitle, List<TranscriptSource> sources, List<Chapter> chapters) {
+        OptionsSheet(Context context, String videoTitle, List<TranscriptSource> sources, List<Chapter> chapters,
+                     @Nullable Watch openedFrom) {
             this.context = context;
             this.videoTitle = videoTitle;
+            this.openedFrom = openedFrom;
             this.sources = sources;
             this.chapters = chapters;
 
@@ -303,14 +346,10 @@ final class CopyTranscript {
         }
 
         private void chooseSaveFormat() {
-            TranscriptFormat[] formats = TranscriptFormat.values();
-            String[] names = new String[formats.length];
-            for (int i = 0; i < names.length; i++) {
-                names[i] = formats[i].displayName;
-            }
-
-            CustomDialogListPreference.createListDialog(context, str("morphe_transcript_save_title"),
-                    names, names, null, index -> save(formats[index])).show();
+            Watch playlist = playlistForOptions(openedFrom, PlaylistTranscripts.current());
+            chooseFormat(context, str("morphe_transcript_save_title"), this::save, playlist == null ? null
+                    : () -> choosePlaylistFormat(context, playlist, timestampsSwitch.isChecked(),
+                            sources.get(selectedSource), dialog::dismiss));
         }
 
         private void save(TranscriptFormat format) {

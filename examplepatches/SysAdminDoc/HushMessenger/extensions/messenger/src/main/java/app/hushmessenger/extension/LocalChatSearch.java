@@ -116,7 +116,8 @@ public final class LocalChatSearch {
         @Override public void onViewDetachedFromWindow(View view) {
             if (observer != null && observer.isAlive()) observer.removeOnGlobalLayoutListener(this);
             else if (content != null) content.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-            if (content != null && bar != null) content.removeView(bar);
+            // This runs inside the window's detach walk over content's children, so the bar leaves after it (#454, #419).
+            ChatJump.takeOut(content, bar);
             observer = null;
             content = null;
             bar = null;

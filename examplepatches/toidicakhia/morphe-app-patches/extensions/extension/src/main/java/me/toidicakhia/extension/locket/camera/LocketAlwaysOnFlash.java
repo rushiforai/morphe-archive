@@ -46,13 +46,14 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Adds a long-press continuous torch / front brightness boost mode to Locket's top-left viewfinder
@@ -109,7 +110,7 @@ public final class LocketAlwaysOnFlash {
     private static final long POLL_INTERVAL_MS = 200L;
     private static final float VISIBLE_HOST_MIN_RATIO = 0.45f;
 
-    private static final Map<Class<?>, Method> TORCH_METHODS = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, ReflectMethod> TORCH_METHODS = new ConcurrentHashMap<>();
 
     interface ResourceIdentifierLookup {
         int getIdentifier(String name, String defType, String defPackage);
@@ -759,7 +760,7 @@ public final class LocketAlwaysOnFlash {
         if (controller == null) {
             return false;
         }
-        Method method = torchMethodFor(controller.getClass());
+        ReflectMethod method = torchMethodFor(controller.getClass());
         if (method == null) {
             LocketLogger.d(
                     TAG,
@@ -776,31 +777,26 @@ public final class LocketAlwaysOnFlash {
         }
     }
 
-    private static Method torchMethodFor(Class<?> type) {
-        Method cached = TORCH_METHODS.get(type);
+    private static ReflectMethod torchMethodFor(Class<?> type) {
+        ReflectMethod cached = TORCH_METHODS.get(type);
         if (cached != null) {
             return cached;
         }
-        Method found = null;
-        try {
-            found = type.getMethod("i", boolean.class);
-        } catch (NoSuchMethodException ignored) {
-            try {
-                found = type.getMethod("enableTorch", boolean.class);
-            } catch (NoSuchMethodException ignoredAgain) {
-                for (Method candidate : type.getDeclaredMethods()) {
-                    if (candidate.getParameterCount() == 1
-                            && candidate.getParameterTypes()[0] == boolean.class
-                            && Future.class.isAssignableFrom(candidate.getReturnType())) {
-                        candidate.setAccessible(true);
-                        found = candidate;
-                        break;
-                    }
+        ReflectMethod found = Reflect.findMethod(type, "i", boolean.class);
+        if (found == null) {
+            found = Reflect.findMethod(type, "enableTorch", boolean.class);
+        }
+        if (found == null) {
+            for (ReflectMethod candidate : Reflect.declaredMethods(type)) {
+                if (candidate.getParameterCount() == 1
+                        && candidate.getParameterTypes()[0] == boolean.class
+                        && Future.class.isAssignableFrom(candidate.getReturnType())) {
+                    found = candidate;
+                    break;
                 }
             }
         }
         if (found != null) {
-            found.setAccessible(true);
             TORCH_METHODS.put(type, found);
         }
         return found;

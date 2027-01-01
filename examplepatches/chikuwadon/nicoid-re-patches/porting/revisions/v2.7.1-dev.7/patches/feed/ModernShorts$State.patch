@@ -1,0 +1,15 @@
+--- a/e/e/a/ModernShorts$State.smali
++++ b/e/e/a/ModernShorts$State.smali
+@@ -36,6 +36,12 @@
+ .field feed:Le/e/a/ModernShorts$Feed;
+ 
+ .field home:Z
++
++.field homeVisible:Z
++
++.field homeView:Le/e/a/ModernShorts$Home;
++
++.field requestAccount:Ljava/lang/String;
+ 
+ .field index:I
+ 

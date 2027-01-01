@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release_confirmation:
-        description: 'For the reviewed current v2.7.0 payload type PUBLISH_V2_7_0 only after publication and notes approval. APPROVE is reserved for a separately reviewed future stable adapter; existing tags cannot be republished.'
+        description: 'For the reviewed current v2.7.1 payload type PUBLISH_V2_7_1 only after publication and notes approval. APPROVE is reserved for a separately reviewed future stable adapter; existing tags cannot be republished.'
         required: true
         type: string
 
@@ -48,7 +48,7 @@ jobs:
           from pathlib import Path
           import re, subprocess
           matches=re.findall(r'^version[ \t]*=[ \t]*([0-9]+[.][0-9]+[.][0-9]+)[ \t]*$',Path('gradle.properties').read_text(),re.M)
-          if len(matches)!=1 or tuple(map(int,matches[0].split('.'))) <= (2,6,7):
+          if len(matches)!=1 or tuple(map(int,matches[0].split('.'))) <= (2,7,1):
               raise SystemExit('Historical releases are immutable. Only the separate fixed gate may handle the reviewed current release.')
           status=subprocess.run(['git','show-ref','--verify','--quiet','refs/tags/v'+matches[0]]).returncode
           if status!=1:
@@ -523,9 +523,9 @@ jobs:
             echo "### Warning: dev diverged from main. Review and merge deliberately; no history was rewritten." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  publish-fixed-v270:
-    name: Publish verified v2.7.0 MPP
-    if: github.ref == 'refs/heads/main' && inputs.release_confirmation == 'PUBLISH_V2_7_0'
+  publish-fixed-v271:
+    name: Publish verified v2.7.1 MPP
+    if: github.ref == 'refs/heads/main' && inputs.release_confirmation == 'PUBLISH_V2_7_1'
     permissions:
       actions: read
       contents: write
@@ -542,34 +542,34 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B .github/scripts/require-current-main-ci.py
-          grep -Fxq 'version = 2.7.0' gradle.properties
+          grep -Fxq 'version = 2.7.1' gradle.properties
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           tag_status=0
-          git ls-remote --exit-code origin refs/tags/v2.7.0 > "$RUNNER_TEMP/tag-preflight.txt" || tag_status=$?
+          git ls-remote --exit-code origin refs/tags/v2.7.1 > "$RUNNER_TEMP/tag-preflight.txt" || tag_status=$?
           test "$tag_status" -eq 2
           test ! -s "$RUNNER_TEMP/tag-preflight.txt"
-          python3 porting/revisions/v2.7.0-release/online-metadata.py --output "$RUNNER_TEMP/morphe-meta"
-          bash .github/scripts/prepare-v2.7.0-mpp.sh
+          python3 porting/revisions/v2.7.1-release/online-metadata.py --output "$RUNNER_TEMP/morphe-meta"
+          bash .github/scripts/prepare-v2.7.1-mpp.sh
       - name: Create a draft, verify its only asset, then publish
         run: |
           set -euo pipefail
-          tag=v2.7.0
-          bundle=patches/build/libs/patches-2.7.0.mpp
-          notes=.github/release-notes/v2.7.0.md
-          digest=sha256:50c7e03741af8ee0f913411c3b568aa4e8e040c969a681be8ca60a278a9410e7
+          tag=v2.7.1
+          bundle=patches/build/libs/patches-2.7.1.mpp
+          notes=.github/release-notes/v2.7.1.md
+          digest=sha256:df5e2433dc3e728d468d175ea678f2e1c9dfb9b92b659f62b4be15f6f70b6b10
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           tag_status=0
           git ls-remote --exit-code origin "refs/tags/$tag" > "$RUNNER_TEMP/tag-prepublish.txt" || tag_status=$?
           test "$tag_status" -eq 2
           test ! -s "$RUNNER_TEMP/tag-prepublish.txt"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ' .[] | select(.tag_name == "v2.7.0") | .id ' > "$RUNNER_TEMP/release-collisions.txt"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ' .[] | select(.tag_name == "v2.7.1") | .id ' > "$RUNNER_TEMP/release-collisions.txt"
           test ! -s "$RUNNER_TEMP/release-collisions.txt"
-          test "$(TZ=Asia/Tokyo date +%F)" = "$(jq -er 'select(.publication_authorized == true) | .date' porting/revisions/v2.7.0-release/notes-contract.json)"
+          test "$(TZ=Asia/Tokyo date +%F)" = "$(jq -er 'select(.publication_authorized == true) | .date' porting/revisions/v2.7.1-release/notes-contract.json)"
           gh release create "$tag" "$bundle" --draft --target "$GITHUB_SHA" --title "$tag" --notes-file "$notes"
           gh release view "$tag" --json isDraft,assets --jq '.isDraft and (.assets | length == 1)' | grep -Fx true
-          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v2.7.0" and .draft) | .id')
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v2.7.1" and .draft) | .id')
           [[ "$release_id" =~ ^[0-9]+$ ]]
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | select(.name == "patches-2.7.0.mpp") | .digest')" = "$digest"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | select(.name == "patches-2.7.1.mpp") | .digest')" = "$digest"
           gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq '.body' > "$RUNNER_TEMP/draft-notes.md"
           python3 - "$notes" "$RUNNER_TEMP/draft-notes.md" <<'PYCODE'
           from pathlib import Path
@@ -577,11 +577,11 @@ jobs:
           assert Path(sys.argv[1]).read_text(encoding="utf-8").strip() == Path(sys.argv[2]).read_text(encoding="utf-8").strip()
           PYCODE
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          test "$(TZ=Asia/Tokyo date +%F)" = "$(jq -er 'select(.publication_authorized == true) | .date' porting/revisions/v2.7.0-release/notes-contract.json)"
+          test "$(TZ=Asia/Tokyo date +%F)" = "$(jq -er 'select(.publication_authorized == true) | .date' porting/revisions/v2.7.1-release/notes-contract.json)"
           gh release edit "$tag" --draft=false --latest
           test "$(git ls-remote origin refs/tags/$tag | cut -f1)" = "$GITHUB_SHA"
-          gh release download "$tag" --pattern patches-2.7.0.mpp --dir "$RUNNER_TEMP/published"
-          python3 .github/scripts/verify-release-mpp.py check 2.7.0 "$RUNNER_TEMP/published/patches-2.7.0.mpp"
+          gh release download "$tag" --pattern patches-2.7.1.mpp --dir "$RUNNER_TEMP/published"
+          python3 .github/scripts/verify-release-mpp.py check 2.7.1 "$RUNNER_TEMP/published/patches-2.7.1.mpp"
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.body' > "$RUNNER_TEMP/published-notes.md"
           python3 - "$notes" "$RUNNER_TEMP/published-notes.md" <<'PY'
           from pathlib import Path
@@ -593,13 +593,13 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          test "$(git ls-remote origin refs/tags/v2.7.0 | cut -f1)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/tags/v2.7.1 | cut -f1)" = "$GITHUB_SHA"
           install -m 0644 "$RUNNER_TEMP/morphe-meta/patches-list.json" patches-list.json
           install -m 0644 "$RUNNER_TEMP/morphe-meta/patches-bundle.json" patches-bundle.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- patches-list.json patches-bundle.json
-          git commit -m 'chore(release): update Morphe feed to v2.7.0'
+          git commit -m 'chore(release): update Morphe feed to v2.7.1'
           git push origin HEAD:refs/heads/main
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
       - name: Synchronize the published release to dev without rewriting either branch

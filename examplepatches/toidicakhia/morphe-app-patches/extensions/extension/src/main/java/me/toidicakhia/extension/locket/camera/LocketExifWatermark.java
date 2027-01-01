@@ -24,14 +24,17 @@ public final class LocketExifWatermark {
 
     private LocketExifWatermark() {}
 
-    /** Called immediately before the draft writer's scaled bitmap is returned. */
-    public static void rememberSource(Object draft) {
+    /**
+     * Called with the draft's source JPEG where the draft writer loads it. Both the file itself
+     * and the draft object that holds it in field {@code c} are accepted.
+     */
+    public static void rememberSource(Object source) {
         PENDING.remove();
-        if (!LocketSettings.CAMERA_EXIF_WATERMARK.isActive() || draft == null) {
+        if (!LocketSettings.CAMERA_EXIF_WATERMARK.isActive() || source == null) {
             return;
         }
         try {
-            Object value = LocketDraftReflect.readField(draft, "c");
+            Object value = source instanceof File ? source : LocketDraftReflect.readField(source, "c");
             if (!(value instanceof File) || !((File) value).isFile()) {
                 return;
             }

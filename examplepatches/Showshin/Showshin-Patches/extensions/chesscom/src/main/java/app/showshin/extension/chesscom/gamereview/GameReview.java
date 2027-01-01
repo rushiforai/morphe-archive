@@ -414,7 +414,9 @@ public final class GameReview {
     public static int reviewEngines(Context context) {
         boolean lite = liteEngine();
         int chosen = reviewEnginesSetting();
-        return chosen > 0 ? Math.min(chosen, lite ? 6 : 4) : FishnetSearch.defaultEngines(context, lite);
+        int safeMax = Math.max(1, FishnetSearch.defaultEngines(context, lite));
+        int hardMax = Math.min(lite ? 7 : 4, safeMax);
+        return chosen > 0 ? Math.min(chosen, hardMax) : safeMax;
     }
 
     public static int savedReviews() {

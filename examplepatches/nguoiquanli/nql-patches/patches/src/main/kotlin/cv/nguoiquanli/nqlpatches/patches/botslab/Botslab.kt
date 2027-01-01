@@ -4,18 +4,15 @@ package cv.nguoiquanli.nqlpatches.patches.botslab
 import app.morphe.patcher.patch.*
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import org.w3c.dom.Element
-import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
-private val botslab = Compatibility(
+private fun botslabApp(targets: List<AppTarget>) = Compatibility(
+    targets = targets,
     name = "Botslab", packageName = "com.visualworld.cloudsmart",
-    appIconColor = 0x247AFF,
+    apkFileType = ApkFileType.XAPK, appIconColor = 0x247AFF,
     signatures = setOf("5b00565aef2c2eda7698488bb8f81db8fc7a8f9e85b604bbe9464f9574a64019"),
 )
+
+private val botslab = botslabApp(listOf(AppTarget(version = null)))
 
 private fun adGate(title: String, details: String, path: String) = bytecodePatch(
     name = title, description = details, default = true,
@@ -128,17 +125,15 @@ private fun hide(title: String, details: String, group: String, section: String,
         }
     }
 
+val profileOrders = hide("Hide Botslab orders", "Remove My Orders from the classic profile.",
+    "Sidebar", "user_profile_screen", "my_order")
 val profileAds = hide("Hide Botslab profile ads", "Hide the folded banner and advertising link on the profile page.",
     "Ads", "user_profile_screen", "ad_fold_banner", "user_ad_hyper_link")
 val reviews = hide("Disable Botslab review prompts", "Disable remote rating campaigns for Amazon and the online store.",
     "Ads", "main_entry_model", "app_amazon_config", "app_oversea_mall_config")
-val store = hide("Hide Botslab store tab", "Remove the store entry from main navigation.",
-    "Navigation", "main_entry_model", "hasMall")
-val ai = hide("Hide Botslab AI Lab tab", "Hide the AI Lab entry and its default bottom tab.",
+val aiLab = hide("Hide Botslab AI Lab tab", "Disable the AI Lab entry and its default tab in the brand configuration.",
     "Navigation", "ailab_entry_model", "hasAilab", "ailab_tab_default_show")
-val activityTab = hide("Hide Botslab activity tab", "Remove the activity tab from bottom navigation. This hides access to the event feed.",
-    "Navigation", "dynamic_entry_model", "hasDynamic")
-val feedback = hide("Hide Botslab support button", "Hide the support shortcut at the top of Home.",
+val feedback = hide("Hide Botslab feedback shortcut", "Hide the feedback shortcut at the top of Home.",
     "Toolbar", "home_screen", "home_feedback_button")
 val multi = hide("Hide Botslab multi-view shortcut", "Disable multi-camera preview on Home.",
     "Toolbar", "home_screen", "home_multi_screen_preview")
@@ -167,93 +162,85 @@ val deviceStore = resourcePatch(
     }
 }
 
-private const val PREFS = "Lio/flutter/plugins/sharedpreferences/"
-private const val FILTER = "Lcv/nguoiquanli/nqlpatches/extension/botslab/PromoPreferences;"
+// These builders live in the Dart AOT snapshot in the ABI split, not in Android views.
+// Never fall back to an Android mask, forced accessibility or an older Home layout.
+private const val SNAPSHOT = "lib/arm64-v8a/libapp.so"
 
-private val preferenceExtension = bytecodePatch {
-    extendWith("extensions/extension.mpe")
+private val flutterBuilds = botslabApp(
+    targets = listOf(AppTarget(version = "3.0.0"), AppTarget(version = "2.32.0")),
+)
+
+private val singleTab = resourcePatch {
+    execute { BotslabUi.apply(get(SNAPSHOT), "SINGLE_TAB") }
 }
 
-private fun cachedFlags(title: String, details: String, group: String, handler: String) =
-    bytecodePatch(name = title, description = details, default = true) {
-    compatibleWith(botslab)
-    category(group)
-    dependsOn(preferenceExtension)
-    execute {
-        var hooked = 0
-        classDefForEach { cls ->
-            if (!cls.type.startsWith(PREFS) || '$' in cls.type) return@classDefForEach
-            val async = cls.type == "${PREFS}SharedPreferencesPlugin;"
-            mutableClassDefBy(cls).methods.forEach { method ->
-                val impl = method.implementation ?: return@forEach
-                val params = method.parameterTypes.map { it.toString() }
-                if (params.size != 2 || method.accessFlags and 8 != 0) return@forEach
-                val legacyMap = params == listOf("Ljava/lang/String;", "Ljava/util/List;")
-                val asyncOptions = async && params[1].startsWith(PREFS)
-                if (method.returnType == "Ljava/util/Map;" &&
-                    (legacyMap || (asyncOptions && params[0] == "Ljava/util/List;"))) {
-                    method.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }
-                        .asReversed().forEach { (index, instruction) ->
-                            val reg = (instruction as OneRegisterInstruction).registerA
-                            method.addInstructions(index, """
-                                invoke-static/range {v$reg .. v$reg}, $FILTER->filter$handler(Ljava/util/Map;)Ljava/util/Map;
-                                move-result-object v$reg
-                            """.trimIndent())
-                            hooked++
-                        }
-                } else if (asyncOptions && params[0] == "Ljava/lang/String;" &&
-                    method.returnType == "Ljava/lang/Boolean;" && impl.registerCount > 3) {
-                    method.addInstructionsWithLabels(0, """
-                        invoke-static/range {p1 .. p1}, $FILTER->suppress$handler(Ljava/lang/String;)Z
-                        move-result v0
-                        if-eqz v0, :original
-                        sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-                        return-object v0
-                    """.trimIndent(), ExternalLabel("original", method.getInstruction(0)))
-                    hooked++
-                }
-            }
-        }
-        if (hooked == 0) throw PatchException("No compatible Flutter preferences reader")
-    }
+private val drawerRows = resourcePatch {
+    execute { BotslabUi.apply(get(SNAPSHOT), "ROW_LOOP") }
 }
 
-val homeBell = hide("Hide Botslab Home notifications", "Disable the Home notification entry. Leave enabled in Botslab if you rely on this shortcut.",
-    "Toolbar", "home_screen", "home_notification")
-
-val orders = hide("Hide Botslab orders", "Hide the Orders entry in the user profile without changing order history.",
-    "Sidebar", "user_profile_screen", "my_order")
-
-val membership = cachedFlags("Hide Botslab membership reminders", "Filter locally cached purchase and renewal prompt flags. Server-rendered offers may remain.",
-    "Promotions", "Membership")
-val mallTabs = cachedFlags("Hide Botslab cached store tabs", "Filter store entries in cached Flutter tab lists when present.",
-    "Navigation", "Mall")
-val supportTab = cachedFlags("Hide Botslab cached support tab", "Filter the consumer tab in cached Flutter tab lists when present.",
-    "Navigation", "Support")
-val secureTab = cachedFlags("Hide Botslab cached Secure+ entry", "Filter cached Secure+ tabs and the membership badge flag when present.",
-    "Navigation", "Secure")
-
-private const val CHROME = "Lcv/nguoiquanli/nqlpatches/extension/botslab/HomeChrome;"
-
-private fun surface(title: String, details: String, group: String, action: String) =
-    bytecodePatch(name = title, description = details, default = true) {
-        compatibleWith(botslab)
+private fun nativeUi(title: String, details: String, group: String, feature: String) =
+    resourcePatch(name = title, description = details, default = true) {
+        compatibleWith(flutterBuilds)
         category(group)
-        dependsOn(preferenceExtension)
-        execute {
-            val host = mutableClassDefBy("Lio/flutter/embedding/android/FlutterView;")
-            val attach = host.methods.singleOrNull {
-                it.name == "onAttachedToWindow" && it.parameterTypes.isEmpty() &&
-                    it.returnType == "V" && it.implementation != null
-            } ?: throw PatchException("Flutter host attachment not found")
-            attach.addInstructions(0, "invoke-static/range {p0 .. p0}, $CHROME->$action(Landroid/view/View;)V")
-        }
+        if (group == "Navigation") dependsOn(singleTab)
+        if (feature == "ORDERS" || feature == "OFFERS") dependsOn(drawerRows)
+        execute { BotslabUi.apply(get(SNAPSHOT), feature) }
     }
 
-val shop = surface("Hide Botslab Store button", "Mask the Store control on recognized Home navigation bars.", "Navigation", "shop")
-val support = surface("Hide Botslab Support button", "Mask the Support control on recognized Home navigation bars.", "Navigation", "support")
-val shield = surface("Hide Botslab Secure+ shortcut", "Mask the Secure+ shield in the new Home header.", "Toolbar", "shield")
-val inbox = surface("Hide Botslab Message Center shortcut", "Mask the Home inbox shortcut without changing push delivery.", "Toolbar", "inbox")
-val offers = surface("Hide Botslab drawer offers", "Mask the Offers row in the overseas drawer.", "Sidebar", "offers")
-val drawerOrders = surface("Hide Botslab drawer orders", "Mask the My Orders row in the overseas drawer.", "Sidebar", "orders")
-val upgrade = surface("Hide Botslab drawer upgrade", "Mask the Secure+ upgrade banner in the overseas drawer.", "Sidebar", "upgrade")
+val store = nativeUi("Hide Botslab store tab",
+    "Remove the Store tab, including the overseas and web store variants.",
+    "Navigation", "STORE")
+val support = nativeUi("Hide Botslab Support button",
+    "Remove Support from bottom navigation. Keep Help and Feedback in the drawer.",
+    "Navigation", "SUPPORT")
+val activityTab = nativeUi("Hide Botslab activity tab",
+    "Remove the activity tab from bottom navigation. This hides access to the event feed.",
+    "Navigation", "ACTIVITY")
+val secureTab = nativeUi("Hide Botslab Secure+ tab",
+    "Remove the Secure+ tab from bottom navigation.",
+    "Navigation", "SECURE_TAB")
+val intelligence = nativeUi("Hide Botslab cloud intelligence tab",
+    "Remove the alternate Cloud Intelligence tab from bottom navigation.",
+    "Navigation", "INTELLIGENCE")
+val shield = nativeUi("Hide Botslab Secure+ shortcut",
+    "Remove the promotional shield and its spacing from the Home toolbar.",
+    "Toolbar", "SHIELD")
+val inbox = nativeUi("Hide Botslab Message Center shortcut",
+    "Remove the envelope from the Home toolbar without changing push notifications.",
+    "Toolbar", "INBOX")
+val offers = nativeUi("Hide Botslab drawer offers",
+    "Omit Offers before building drawer rows. Collapse cards with no remaining rows.",
+    "Sidebar", "OFFERS")
+val drawerOrders = nativeUi("Hide Botslab drawer orders",
+    "Omit My Orders before building drawer rows. Keep unrelated entries in the same card.",
+    "Sidebar", "ORDERS")
+val upgrade = nativeUi("Hide Botslab drawer upgrade",
+    "Remove the Secure+ upgrade and cloud recording banners and their separators.",
+    "Sidebar", "BANNERS")
+val membership = nativeUi("Hide Botslab membership reminders",
+    "Suppress purchase prompts and 1, 3 and 7 day renewal reminders without changing subscription status.",
+    "Promotions", "REMINDERS")
+val homeAds = nativeUi("Hide Botslab Home banners",
+    "Skip both Home ad carousels and promotional cards under device groups.",
+    "Ads", "HOME_ADS")
+val homebase = nativeUi("Hide Botslab HomeBase cloud offers",
+    "Remove the Secure+ backup promotion from HomeBase storage.",
+    "Promotions", "HOMEBASE")
+val camera = nativeUi("Hide Botslab camera cloud offers",
+    "Hide recording list banners and the Get Secure+ shortcut where available. Keep My Secure+ and recordings.",
+    "Promotions", "CAMERA")
+val doorbell = nativeUi("Hide Botslab doorbell cloud offers",
+    "Remove the advertising header from doorbell recordings while keeping the recording list.",
+    "Promotions", "DOORBELL")
+val liveAds = nativeUi("Hide Botslab live view banners",
+    "Remove native and web advertising banners from camera live view and alarm lists.",
+    "Ads", "LIVE_BANNERS")
+val floating = nativeUi("Hide Botslab floating ads",
+    "Remove floating promotions on camera and door lock screens.",
+    "Ads", "FLOATING")
+val recorder = nativeUi("Hide Botslab recorder ads",
+    "Omit the floating ad layer on recorder screens while keeping playback controls.",
+    "Ads", "RECORDER")
+val profileBanners = nativeUi("Hide Botslab profile banners",
+    "Remove image ads, guide banners and promotional links from the classic profile layout.",
+    "Promotions", "PROFILE_BANNERS")

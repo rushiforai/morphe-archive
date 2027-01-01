@@ -1,6 +1,6 @@
 # Attribution and licensing
 
-Rambler Bangla v44.4.14 is a unified **GNU GPL v3.0** Morphe 2.6 patch suite for Gboard 18.5.4+.
+Rambler Bangla v47.1.0 is a unified **GNU GPL v3.0** Morphe 2.6 patch suite for Gboard 18.5.4+.
 It builds on, integrates, modifies, and explicitly credits the following open-source projects
 in full compliance with their respective source licenses (GNU GPL v3.0 Sections 5a/5b/7c, Apache-2.0,
 MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
@@ -79,6 +79,14 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
   INT8 non-streaming icefall/k2 Zipformer2 Bangla ASR pack verified by SHA-256 checksum (not bundled in this
   repository or APK; trained on IndicVoices, OpenSLR-53, OpenSLR-37, Vaani, Kathbath, Common Voice,
   Shrutilipi, and FLEURS).
+- **Telegram TinyASR** (`dkaraush/tinyasr`, commit `c2e03f26442ab2e4b9e14c3919a85eede2f86d84`, and
+  `TelegramMessenger/TinyASR`, rev `0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239` — **Apache License 2.0**) —
+  https://github.com/dkaraush/tinyasr & https://huggingface.co/TelegramMessenger/TinyASR —
+  recommended lightweight offline speech engine (`libtinyasr_jni.so`, statically linked pure-Rust INT4 runtime)
+  plus user-downloaded `models/bn.tzf.gz` (34.2 MiB Bangla + English Mix pack, SHA-256
+  `acf676cdf33b97072f83224a5af7af105f1a4d86d7e448b6a4afc5d387cba791`) and `models/silero_vad.onnx.gz`
+  (1.9 MiB Silero VAD v5/v6, SHA-256 `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13`).
+  Never bundled in git or APK; verified by pinned revision and SHA-256 on user download.
 - **Helsinki-NLP OPUS-MT & `shhossain/opus-mt-en-to-bn`** (`Helsinki-NLP/opus-mt-bn-en`,
   `Helsinki-NLP/opus-mt-mul-en`, `Helsinki-NLP/opus-mt-en-mul`, `shhossain/opus-mt-en-to-bn` —
   **Apache License 2.0**) — user-initiated downloadable INT8 ONNX offline translation packs verified
@@ -112,9 +120,14 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
   pronunciations used by `data/loanspell/gen_java.py` to generate the V29.3+ English-to-Bangla
   loanword table (`data/loanspell/loan-table.tsv` and `GboardRamblerLoanTable.java`).
   Full notice: [`NOTICE-cmudict.txt`](NOTICE-cmudict.txt).
-- **OpenBangla Keyboard Dictionary** (`OpenBangla/OpenBangla-Keyboard`, **GNU GPL v3.0**) —
+- **OpenBangla Keyboard Dictionary, Avro Phonetic Rules & Fixed Layouts** (`OpenBangla/OpenBangla-Keyboard`, **GNU GPL v3.0**) —
   https://github.com/OpenBangla/OpenBangla-Keyboard — 159,384 authoritative Bengali words used
-  by `scripts/build_bangla_lexicon.py` to build `GboardRamblerBanglaLexiconData.java`.
+  by `scripts/build_bangla_lexicon.py` to build `GboardRamblerBanglaLexiconData.java`, plus
+  `avrophonetic.json` and `autocorrect.json` compiled by `scripts/build_avro_data.py` into
+  `avro_phonetic.bin.gz` and `avro_autocorrect.bin.gz`, `Probhat.json` / `National_Jatiya.json`
+  fixed keymaps, and fixed-layout typing transform design (`riti/src/fixed/method.rs`).
+- **`m17n-db` `bn-unijoy.mim`** (M17N / GNU Savannah, **GNU LGPL v2.1+**) —
+  classic UniJoy layout reference used for the optional `Jatiya (2018)` (`bengali_jatiya_2018`) layout.
 - **LibreOffice `bn_BD` Hunspell Dictionary** (`LibreOffice/dictionaries`, **GNU GPL v2.0+ / LGPL / MPL**) —
   https://github.com/LibreOffice/dictionaries/tree/master/bn_BD — 79,224 Bangladesh Bangla Academy
   root entries combined into the `150,887`-word offline valid Bengali lexicon (including `60,458` productive

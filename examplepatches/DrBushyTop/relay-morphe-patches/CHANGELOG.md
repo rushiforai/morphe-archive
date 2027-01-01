@@ -1,3 +1,21 @@
+## [1.12.1](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.12.0...v1.12.1) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Find the original video thread when Reddit search returns only crossposts ([62c088c](https://github.com/DrBushyTop/relay-morphe-patches/commit/62c088c82e539ed8e1d8e28ddbc8a2149fc1b017))
+
+## [1.12.0](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-31)
+
+### ✨ New Features
+
+* Open the original Reddit thread on Back after playing a shared video ([9b76fd2](https://github.com/DrBushyTop/relay-morphe-patches/commit/9b76fd2b720a60d986c24b420f944cd6ebeba744))
+
+## [1.11.0](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-31)
+
+### ✨ New Features
+
+* Open Reddit video links from other apps in Relay's player ([f21352a](https://github.com/DrBushyTop/relay-morphe-patches/commit/f21352acb9182c4d7e8784879b25daa75998a8de))
+
 ## [1.10.0](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-15)
 
 ### ✨ New Features

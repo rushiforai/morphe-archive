@@ -44,18 +44,17 @@ export const fold = (text: string): string =>
   text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 
 const WORDS = /[\uAC00-\uD7A3]+|[a-z0-9]+/g;
-const isHangul = (word: string) => word >= '\uAC00';
+export const isHangul = (word: string): boolean => word >= '\uAC00';
+
+/** The words of a text that give a term, whole, in order and with repeats. */
+export const wordsOf = (text: string): Array<string> =>
+  (fold(text).match(WORDS) || []).filter((word) =>
+    isHangul(word) ? word.length >= 2 && !isGeneric(word) : word.length >= 3,
+  );
 
 /** The terms of a text, one per word that gives one, in order and with repeats. */
-export function terms(text: string): Array<string> {
-  const words = fold(text).match(WORDS) || [];
-  return words.flatMap((word) => {
-    if (!isHangul(word)) {
-      return word.length >= 3 ? [word] : [];
-    }
-    return word.length >= 2 && !isGeneric(word) ? [word.slice(0, 2)] : [];
-  });
-}
+export const terms = (text: string): Array<string> =>
+  wordsOf(text).map((word) => (isHangul(word) ? word.slice(0, 2) : word));
 
 const K1 = 1.2;
 const B = 0.75;

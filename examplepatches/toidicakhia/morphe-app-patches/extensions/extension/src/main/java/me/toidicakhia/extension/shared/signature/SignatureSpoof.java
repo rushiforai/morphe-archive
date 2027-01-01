@@ -16,13 +16,14 @@ import android.util.Base64;
 import android.util.Log;
 
 import java.io.ByteArrayInputStream;
-import java.lang.reflect.Field;
 import java.security.PublicKey;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Makes the app see its original signing certificate instead of the one the patcher signed it with.
@@ -67,14 +68,13 @@ public final class SignatureSpoof {
         throw new IllegalStateException("Not patched");
     }
 
-    private static void replaceCreator() throws ReflectiveOperationException {
+    private static void replaceCreator() {
         Parcelable.Creator<PackageInfo> stock = PackageInfo.CREATOR;
         if (stock instanceof SpoofingCreator) {
             return;
         }
-        Field creator = PackageInfo.class.getField("CREATOR");
-        creator.setAccessible(true);
-        creator.set(null, new SpoofingCreator(stock));
+        ReflectField creator = Reflect.field(PackageInfo.class, "CREATOR");
+        creator.setStatic(new SpoofingCreator(stock));
     }
 
     private static void rewriteCached(PackageManager packageManager) {

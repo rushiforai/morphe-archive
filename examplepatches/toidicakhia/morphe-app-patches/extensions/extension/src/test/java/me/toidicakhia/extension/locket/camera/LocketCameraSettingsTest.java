@@ -20,11 +20,13 @@
 
 package me.toidicakhia.extension.locket.camera;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class LocketCameraSettingsTest {
@@ -84,9 +86,23 @@ class LocketCameraSettingsTest {
                 null, null, "label");
     }
 
+    @BeforeEach
     @AfterEach
-    void tearDown() {
+    void resetAppliedFlags() {
         LocketSettings.unmarkApplied("photoResolution");
+        LocketSettings.unmarkApplied("recordVideo");
+        LocketSettings.unmarkApplied("videoCrop");
+    }
+
+    @Test
+    void recordVideoUpgradesVideoResolutionAndPreviewToFhd() {
+        LocketSettings.markApplied("recordVideo");
+        FakeCameraSettings stock = settings(null);
+        FakeCameraSettings adjusted = (FakeCameraSettings) LocketCameraSettings.adjust(stock);
+        assertNotSame(stock, adjusted);
+        assertSame(FakeResolution.FHD_16_9, adjusted.a);
+        assertEquals(1920, adjusted.c);
+        assertEquals(1080, adjusted.d);
     }
 
     @Test

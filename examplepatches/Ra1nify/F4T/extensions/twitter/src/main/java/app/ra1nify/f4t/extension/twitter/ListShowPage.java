@@ -26,11 +26,7 @@ import java.util.List;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 
-/**
- * Twitter Lists overview page (Harpy ListShowPage): owned & subscribed groups,
- * TwitterListCard rendering (no cover collage, no member count, no create button),
- * and honest empty state with Open in X fallback when no list stream is captured yet.
- */
+/** Lists overview page with owned and subscribed lists. */
 final class ListShowPage implements HarpyPage {
 
     interface Host {
@@ -47,7 +43,6 @@ final class ListShowPage implements HarpyPage {
         void openListEdit(String listId, String listName, String description, boolean isPrivate);
     }
 
-    private static final String LISTS_URL = "https://twitter.com/i/lists";
     private static final long SKELETON_DELAY_MS = 1200L;
     private static final int TAB_YOURS = 0;
     private static final int TAB_SUGGESTED = 1;
@@ -78,6 +73,9 @@ final class ListShowPage implements HarpyPage {
             new java.util.HashMap<>();
     private boolean emptyState;
     private boolean loadError;
+    private String loadErrorDetail = "";
+    private String membershipsErrorDetail = "";
+    private String suggestedErrorDetail = "";
     private boolean loadingLists;
     private boolean transitionPosted;
     private boolean destroyed;
@@ -249,7 +247,7 @@ final class ListShowPage implements HarpyPage {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
@@ -257,8 +255,12 @@ final class ListShowPage implements HarpyPage {
                                 if (destroyed) return;
                                 loadingLists = false;
                                 loadError = true;
+                                loadErrorDetail = ErrorRetryView.formatError("ListShowPage", err);
                                 emptyState = true;
-                                if (activeTab == TAB_MEMBERSHIPS) membershipsError = true;
+                                if (activeTab == TAB_MEMBERSHIPS) {
+                                    membershipsError = true;
+                                    membershipsErrorDetail = loadErrorDetail;
+                                }
                                 if (column != null) buildContent();
                             }
                         });
@@ -323,6 +325,7 @@ final class ListShowPage implements HarpyPage {
                                 if (destroyed) return;
                                 loadingLists = false;
                                 loadError = true;
+                                loadErrorDetail = ErrorRetryView.formatError("ListShowPage", err);
                                 emptyState = true;
                                 if (column != null) buildContent();
                             }
@@ -351,7 +354,8 @@ final class ListShowPage implements HarpyPage {
             if (stateScroll != null) stateScroll.setVisibility(View.VISIBLE);
             column.removeAllViews();
             if (loadError) {
-                ErrorRetryView retry = new ErrorRetryView(activity, theme, null, new Runnable() {
+                ErrorRetryView retry = new ErrorRetryView(activity, theme, null,
+                        loadErrorDetail, new Runnable() {
                     @Override
                     public void run() {
                         loadError = false;
@@ -411,7 +415,8 @@ final class ListShowPage implements HarpyPage {
             if (stateScroll != null) stateScroll.setVisibility(View.VISIBLE);
             if (column != null) {
                 column.removeAllViews();
-                ErrorRetryView retry = new ErrorRetryView(activity, theme, null, new Runnable() {
+                ErrorRetryView retry = new ErrorRetryView(activity, theme, null,
+                        membershipsErrorDetail, new Runnable() {
                     @Override
                     public void run() {
                         membershipsError = false;
@@ -518,6 +523,8 @@ final class ListShowPage implements HarpyPage {
                                 membershipsLoadingMore = false;
                                 if (!isAppend) {
                                     membershipsError = true;
+                                    membershipsErrorDetail = ErrorRetryView.formatError(
+                                            "ListShowPage", err);
                                     membershipLists.clear();
                                     membershipsCursor = "";
                                     membershipsLoaded = true;
@@ -553,7 +560,8 @@ final class ListShowPage implements HarpyPage {
             if (stateScroll != null) stateScroll.setVisibility(View.VISIBLE);
             if (column != null) {
                 column.removeAllViews();
-                ErrorRetryView retry = new ErrorRetryView(activity, theme, null, new Runnable() {
+                ErrorRetryView retry = new ErrorRetryView(activity, theme, null,
+                        suggestedErrorDetail, new Runnable() {
                     @Override
                     public void run() {
                         suggestedError = false;
@@ -652,6 +660,8 @@ final class ListShowPage implements HarpyPage {
                                 suggestedLoadingMore = false;
                                 if (!isAppend) {
                                     suggestedError = true;
+                                    suggestedErrorDetail = ErrorRetryView.formatError(
+                                            "ListShowPage", err);
                                     suggestedLists.clear();
                                     suggestedCursor = "";
                                     suggestedLoaded = true;
@@ -1365,36 +1375,6 @@ final class ListShowPage implements HarpyPage {
         view.setGravity(Gravity.CENTER);
         view.setPadding(dp(16), 0, dp(16), dp(8));
         return view;
-    }
-
-    private View buildOpenButton() {
-        TextView button = new TextView(activity);
-        button.setText(HarpyI18n.t("common.open_in_x", "open in X"));
-        button.setTextSize(14);
-        button.setTypeface(Fonts.comfortaa(activity, false));
-        button.setTextColor(theme.onPrimary);
-        button.setGravity(Gravity.CENTER);
-        button.setPadding(dp(18), dp(10), dp(18), dp(10));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(theme.accent);
-        bg.setCornerRadius(dp(16));
-        button.setBackground(bg);
-        final String targetUrl = ownerHandle.isEmpty()
-                ? LISTS_URL : "https://twitter.com/" + ownerHandle + "/lists";
-        button.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                NavIntents.openUrl(activity, targetUrl);
-            }
-        });
-        return button;
-    }
-
-    private LinearLayout.LayoutParams openButtonParams() {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
-        params.topMargin = dp(16);
-        params.gravity = Gravity.CENTER_HORIZONTAL;
-        return params;
     }
 
     private void scheduleTransition() {

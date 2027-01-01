@@ -24,13 +24,7 @@ import java.util.Set;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 
-/**
- * Bottom-sheet action menu opened by the tweet card "more" button.
- *
- * A full-screen overlay is attached to the activity decor view: a dim scrim plus a
- * bottom panel that slides up. Any selection, scrim tap or dismiss reverses the
- * entrance quickly and then detaches the overlay.
- */
+/** Bottom-sheet actions for a tweet card. */
 final class TweetActionsSheet {
 
     interface Listener {
@@ -54,7 +48,7 @@ final class TweetActionsSheet {
 
     private static final String OVERLAY_TAG = "f4t_tweet_actions_sheet";
     private static final int SCRIM_COLOR = 0x99000000;
-    // TweetModel has no highlighted flag; remember toggles this session.
+    // Session-local highlighted tweet ids.
     private static final Set<Long> HIGHLIGHTED_TWEETS =
             Collections.synchronizedSet(new HashSet<Long>());
 
@@ -122,8 +116,6 @@ final class TweetActionsSheet {
             public void run() {
                 if (listener != null) {
                     listener.onReply(model);
-                } else {
-                    NavIntents.openComposer(activity);
                 }
             }
         }));
@@ -133,8 +125,6 @@ final class TweetActionsSheet {
             public void run() {
                 if (listener != null) {
                     listener.onQuote(model);
-                } else {
-                    NavIntents.openComposer(activity);
                 }
             }
         }));
@@ -142,6 +132,18 @@ final class TweetActionsSheet {
         final boolean isOwnTweet = currentUser != null
                 && model.authorHandle != null && !model.authorHandle.isEmpty()
                 && model.authorHandle.equalsIgnoreCase(currentUser.screenName);
+        if (!isOwnTweet && model.tweetId > 0) {
+            panel.addView(buildItem(HarpyIcons.Icon.EYE_SLASH,
+                    model.downvoted
+                            ? HarpyI18n.t("action.undislike", "remove dislike")
+                            : HarpyI18n.t("action.dislike", "dislike"),
+                    true, new RowAction() {
+                        @Override
+                        public void run() {
+                            toggleDisliked();
+                        }
+                    }));
+        }
         if (isOwnTweet && model.tweetId > 0) {
             panel.addView(buildItem(HarpyIcons.Icon.PIN,
                     model.pinned
@@ -334,6 +336,17 @@ final class TweetActionsSheet {
                 }
             }));
         }
+        if (model.tweetId > 0) {
+            panel.addView(buildItem(HarpyIcons.Icon.INFO,
+                    HarpyI18n.t("action.community_note", "write / request community note"),
+                    new RowAction() {
+                @Override
+                public void run() {
+                    NavIntents.openLink(activity,
+                            "https://x.com/i/birdwatch/t/" + model.tweetId);
+                }
+            }));
+        }
         if (!isOwnTweet && model.tweetId > 0) {
             panel.addView(buildItem(HarpyIcons.Icon.CLOSE,
                     HarpyI18n.t("action.not_interested", "not interested in this post"),
@@ -354,15 +367,6 @@ final class TweetActionsSheet {
                 }
             }));
         }
-        panel.addView(buildItem(HarpyIcons.Icon.OPEN_EXTERNAL,
-                HarpyI18n.t("action.open_in_x", "open tweet in X"),
-                new RowAction() {
-            @Override
-            public void run() {
-                NavIntents.openTweet(activity, model);
-            }
-        }));
-
         int panelWidth = HarpyLayout.sheetPanelMaxWidthPx(activity);
         overlay.addView(panel, new FrameLayout.LayoutParams(
                 panelWidth > 0 ? panelWidth : ViewGroup.LayoutParams.MATCH_PARENT,
@@ -626,6 +630,42 @@ final class TweetActionsSheet {
                 });
     }
 
+    private void toggleDisliked() {
+        final boolean next = !model.downvoted;
+        HarpyBackend.get().tweets().setDisliked(model.tweetId, next,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(final Boolean ok) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (activity.isFinishing() || activity.isDestroyed()) return;
+                                if (Boolean.TRUE.equals(ok)) {
+                                    model.downvoted = next;
+                                    androideToast(HarpyI18n.t(
+                                            next ? "action.disliked" : "action.undisliked",
+                                            next ? "disliked" : "dislike removed"));
+                                } else {
+                                    androideToast(HarpyI18n.t("action.failed", "action failed"));
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                                    androideToast(HarpyI18n.t("action.failed", "action failed"));
+                                }
+                            }
+                        });
+                    }
+                });
+    }
+
     private void toggleHighlighted() {
         final boolean next = !isHighlightedLocally();
         HarpyBackend.get().tweets().setHighlighted(model.tweetId, next,
@@ -706,7 +746,7 @@ final class TweetActionsSheet {
 
     private void hidePostLocally() {
         FilterState.hideTweet(activity, model.tweetId);
-        // Best-effort negative feedback alongside instant local hide.
+        // Send negative feedback and hide tweet locally.
         if (HarpyBackend.isReady() && HarpyBackend.get().tweets() != null
                 && (hasText(model.notInterestedFeedbackEncoded)
                 || hasText(model.notInterestedFeedbackUrl)

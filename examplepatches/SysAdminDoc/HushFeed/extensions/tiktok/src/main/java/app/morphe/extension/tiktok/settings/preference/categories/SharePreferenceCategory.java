@@ -70,6 +70,9 @@ public final class SharePreferenceCategory extends ConditionalPreferenceCategory
                         "Press and hold a video on For You to go to Following, or on Following to go back to For You, without leaving Clear display first.",
                         Settings.FEED_TAB_IN_HOLD_MENU));
             }
+            addPreference(new TogglePreference(context, "Repeat a section from the hold menu",
+                    "Press and hold a video to pick a start and an end. The video loops between them until you scroll away.",
+                    Settings.REPEAT_IN_HOLD_MENU));
             addPreference(new TogglePreference(
                     context,
                     "Copy the link with one press on Share",
@@ -111,6 +114,9 @@ public final class SharePreferenceCategory extends ConditionalPreferenceCategory
             addPreference(new ChoicePreference(context, "Share sheet height", Settings.SHARE_SHEET_HEIGHT,
                     labels, shares)
                     .withNote("How much of the screen Share opens at. Open Share at full height wins while it's on."));
+            addPreference(new TogglePreference(context, "Compact Share sheet",
+                    "Hides the bar above the rows, with the title, the search and the close button. Use Back or swipe down to close Share.",
+                    Settings.SHARE_COMPACT));
             if (GlassSheets.canAdjustShare()) {
                 addPreference(new NumberInputPreference(
                         context,

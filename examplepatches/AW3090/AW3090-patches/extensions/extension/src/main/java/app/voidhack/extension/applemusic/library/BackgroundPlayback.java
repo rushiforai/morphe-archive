@@ -29,7 +29,7 @@ public final class BackgroundPlayback {
             "從最近工作滑掉應用程式後音樂仍會繼續播放");
     }
 
-    private static String pick(String vi, String en, String ja, String ko, String zhCn, String zhTw) {
+    static String pick(String vi, String en, String ja, String ko, String zhCn, String zhTw) {
         Locale locale = Locale.getDefault();
         switch (locale.getLanguage()) {
             case "vi": return vi;

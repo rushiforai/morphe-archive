@@ -135,6 +135,7 @@ public class Settings {
     public static final StringSetting FOCUS_LOCK_UNLOCK_REQUESTED_AT = new StringSetting("focus_lock_unlock_requested_at", "0", NOT_REQUIRED);
     public static final BooleanSetting REMOVE_EMPTY_BOTTOM_SPACE = new BooleanSetting("remove_empty_bottom_space", true, REQUIRED);
     public static final BooleanSetting GLASS_NAVIGATION_BAR = new BooleanSetting("glass_navigation_bar", false, REQUIRED);
+    public static final BooleanSetting HIDE_SETTINGS_FROM_PROFILE = new BooleanSetting("hide_settings_from_profile", false, NOT_REQUIRED);
     public static final BooleanSetting GLASS_SOLID = new BooleanSetting("liquid_glass_solid", false, NOT_REQUIRED);
     public static final BooleanSetting GLASS_SOUTHSTAR21_STYLE = new BooleanSetting("liquid_glass_southstar21_style", false, NOT_REQUIRED);
     public static final BooleanSetting GLASS_EXTEND_CONTENT = new BooleanSetting("liquid_glass_extend_content", true, REQUIRED);
@@ -159,6 +160,7 @@ public class Settings {
     public static final BooleanSetting GLASS_EXTRA_HEADERS = new BooleanSetting("liquid_glass_extra_headers", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_DM_THREAD = new BooleanSetting("liquid_glass_dm_thread", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_STORY_BAR = new BooleanSetting("liquid_glass_story_bar", true, NOT_REQUIRED);
+    public static final BooleanSetting STORIES_THICKER_PROGRESS_BAR = new BooleanSetting("stories_thicker_progress_bar", false, NOT_REQUIRED);
     public static final BooleanSetting GLASS_FEED_PILLS = new BooleanSetting("liquid_glass_feed_pills", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_AMBIENT_LIGHT = new BooleanSetting("liquid_glass_ambient_light", true, NOT_REQUIRED);
     public static final StringSetting GLASS_BLUR_RADIUS = new StringSetting("liquid_glass_blur_radius", "4", NOT_REQUIRED);
@@ -201,6 +203,8 @@ public class Settings {
     public static final BooleanSetting EMBED_DOWNLOAD_METADATA = new BooleanSetting("embed_download_metadata", false, NOT_REQUIRED);
     public static final BooleanSetting PREFER_DASH_FORMAT = new BooleanSetting("prefer_dash_format", true, NOT_REQUIRED);
     public static final BooleanSetting DASH_AUDIO_AAC_LC = new BooleanSetting("dash_audio_aac_lc", false, NOT_REQUIRED);
+    public static final BooleanSetting COMPATIBLE_VIDEO_FORMAT = new BooleanSetting("compatible_video_format", false, NOT_REQUIRED);
+    public static final BooleanSetting CONVERT_VIDEO_TO_H264 = new BooleanSetting("convert_video_to_h264", false, NOT_REQUIRED);
     public static final StringSetting DOWNLOAD_FILE_NAME_TEMPLATE =
             new StringSetting("download_file_name_template", DownloadFileNameFormatter.DEFAULT_TEMPLATE, NOT_REQUIRED);
     // Should be kept empty by default as its handled in `StorageUtils.java`

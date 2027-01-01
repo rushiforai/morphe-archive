@@ -2,9 +2,11 @@
 from pathlib import Path
 from zipfile import ZipFile
 import hashlib,sys,json
-r=Path(__file__).resolve().parents[1];ref=r/'reviewed/patches-2.3.0.mpp';mode=sys.argv[1];candidate=Path(sys.argv[2]);expected=(r/'MPP-SHA256').read_text().strip()
-assert hashlib.sha256(ref.read_bytes()).hexdigest()==expected,'reviewed MPP digest differs'
-with ZipFile(ref) as a, ZipFile(candidate) as b:
+r=Path(__file__).resolve().parents[1];mode=sys.argv[1];candidate=Path(sys.argv[2]);expected=(r/'MPP-SHA256').read_text().strip()
+sys.path.insert(0,str(r.parents[1]/'history'))
+from archive import archived_file
+with archived_file('porting/revisions/v2.3.0-release/reviewed/patches-2.3.0.mpp') as ref, ZipFile(ref) as a, ZipFile(candidate) as b:
+    assert hashlib.sha256(ref.read_bytes()).hexdigest()==expected,'reviewed MPP digest differs'
     assert a.testzip() is None and b.testzip() is None
     assert len(a.namelist())==len(set(a.namelist()))==87 and len(b.namelist())==len(set(b.namelist()))
     if mode=='independent':

@@ -12,10 +12,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/**
- * Shared Harpy button and surface factories aligned with rby_button tokens:
- * 12dp radius, zero elevation, secondary@10% ripple (onPrimary@24% for elevated).
- */
+/** Shared button and surface factories. */
 final class HarpyButtons {
 
     private HarpyButtons() {

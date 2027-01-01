@@ -26,7 +26,7 @@ private const val PLAYER_ACCESS = "Lapp/laftel/extension/player/PlayerAccess;"
  * Internal patch: native buttons over the episode player's controls.
  *
  * 1. `LaftelPlayerView` implements the extension's `PlayerAccess` (position, duration, seek,
- *    playback rate, quality and the OS media controls flag as JS set them),
+ *    playback rate, quality, and the OS media controls and picture-in-picture flags as JS set them),
  *    so the extension needs neither reflection nor obfuscated Media3 names.
  * 2. Its constructor registers each player view with `PlayerOverlay`, which adds a transparent
  *    layer over the activity content and follows the JS controller's visibility.
@@ -144,6 +144,18 @@ internal val playerOverlayPatch = patch {
             """
                 iget-object v0, p0, $configFieldSmali
                 invoke-virtual { v0 }, ${DexFormatter.INSTANCE.getMethodDescriptor(PlaybackConfigGetOsMediaControlsFingerprint.originalMethod)}
+                move-result v0
+                return v0
+            """,
+        )
+
+        // Read only: tells live TV (on) from the premiere (off), which both have no OS media controls.
+        playerClass.addPatchInterface(
+            PLAYER_ACCESS,
+            "patch_isPipEnabled",
+            """
+                iget-object v0, p0, $configFieldSmali
+                invoke-virtual { v0 }, ${DexFormatter.INSTANCE.getMethodDescriptor(PlaybackConfigGetPipEnabledFingerprint.originalMethod)}
                 move-result v0
                 return v0
             """,

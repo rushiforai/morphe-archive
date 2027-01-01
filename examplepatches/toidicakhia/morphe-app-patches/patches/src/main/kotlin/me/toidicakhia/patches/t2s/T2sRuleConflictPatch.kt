@@ -32,26 +32,12 @@ private fun patchRuleDispatch() {
 }
 
 /**
- * Surfaces conflict detection and rule preview in the T2S rule screens:
- * - TextProcessSettingsActivity.onCreate captures the context;
- * - the Speaking text process list lambda (rw5.M) reports conflicts among the
- *   enabled custom rules with a toast;
- * - the rule edit Test action (TextProcessEditVMImpl.J1) writes a preview of
- *   the saved rules plus the rule being edited into the test output area.
+ * Surfaces rule preview in the T2S rule edit screen: the Test action
+ * (TextProcessEditVMImpl.J1) writes a preview of the saved rules plus the rule
+ * being edited into the test output area. The rule list stays silent (no
+ * conflict popup/toast when rules are added or updated).
  */
 private fun patchConflictUi() {
-    val createMethod = T2sTextProcessSettingsCreateFingerprint.matchSingle().method
-    createMethod.addInstructions(
-        1,
-        "invoke-static {p0}, $T2S_RULE_CONFLICT_UI->onActivityCreate(Landroid/app/Activity;)V",
-    )
-
-    val listMethod = T2sRuleListFingerprint.matchSingle().method
-    listMethod.addInstructions(
-        0,
-        "invoke-static {p0}, $T2S_RULE_CONFLICT_UI->reportUiConflicts(Ljava/lang/Object;)V",
-    )
-
     val testMethod = T2sRuleEditTestFingerprint.matchSingle().method
     testMethod.addInstructions(
         0,
@@ -64,8 +50,8 @@ val t2sFixRuleConflictsPatch = patch(
     name = "Fix text rule conflicts",
     description = "Applies overlapping custom text rules in a single independent pass: the most specific match wins " +
         "(longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), " +
-        "replacements are not re-scanned, duplicate rules run once. Reports conflicting rules and previews the result " +
-        "in the rule edit test area.",
+        "replacements are not re-scanned, duplicate rules run once. Previews conflicts and the result " +
+        "in the rule edit test area, without popup warnings when rules are added.",
     default = true,
 ) {
     compatibleWith(T2S_COMPATIBILITY)

@@ -1,6 +1,7 @@
 package app.morphe.extension.chmate;
 
 import android.app.Activity;
+import android.content.Context;
 import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.Intent;
@@ -231,6 +232,13 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
                 transferred = true;
             } finally { if (!transferred) temporary.delete(); }
             if (StormBackup.recognizes(temporary)) {
+                if (OptionalRuntimeAssets.supported(this)
+                        && !OptionalRuntimeAssets.marker(this, "haiagaru/storm-realm-installed")
+                        && !OptionalRuntimeAssets.present(this, "realm-jni")) {
+                    temporary.delete();
+                    runOnUiThread(() -> showStormRuntimeDownload(uri));
+                    return;
+                }
                 StormBackup backup = StormBackup.read(this, temporary);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) backup.close();
@@ -252,6 +260,28 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
                 }
             });
         });
+    }
+
+    private void showStormRuntimeDownload(Uri uri) {
+        if (isFinishing() || isDestroyed()) return;
+        android.widget.LinearLayout content = new android.widget.LinearLayout(this);
+        content.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+        content.setPadding(padding, padding, padding, padding);
+        HaiagaruDialog dialog = new HaiagaruDialog.Builder(this)
+                .setTitle("したらばStormから復元")
+                .setView(content)
+                .setNegativeButton("キャンセル", null)
+                .create();
+        Context app = getApplicationContext();
+        OptionalRuntimeAssets.addDownload(this, content, OptionalRuntimeAssets.REALM_BYTES,
+                () -> OptionalRuntimeAssets.download(app, OptionalRuntimeAssets.REALM),
+                () -> {
+                    if (!dialog.isShowing()) return;
+                    dialog.dismiss();
+                    open(uri);
+                });
+        dialog.show();
     }
 
     private void confirmStormRestore(StormBackup backup) {

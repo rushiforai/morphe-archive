@@ -4,15 +4,16 @@ import app.morphe.patcher.Fingerprint
 
 // ===== Premium =====
 
-// ze9.b()Z - subscription/activation state of a purchasable item.
+// zi9.b()Z - subscription/activation state of a purchasable item (6.6 build 031: ze9).
 object PremiumActiveFingerprint : Fingerprint(
-    definingClass = "Lze9;",
+    definingClass = "Lzi9;",
     name = "b",
 )
 
-// b1a.<init>(ZZ)V - license status state, constructed with two booleans.
+// d5a.<init>(ZZ)V - license status state (LicenseStatus), constructed with two booleans
+// (6.6 build 031: b1a).
 object LicenseStatusCtorFingerprint : Fingerprint(
-    definingClass = "Lb1a;",
+    definingClass = "Ld5a;",
     name = "<init>",
     parameters = listOf("Z", "Z"),
 )
@@ -25,40 +26,42 @@ object AnalyticsFingerprint : Fingerprint(
     name = "p",
 )
 
-// il4.d(Z)V - toggles Crashlytics collection.
+// wo4.d(Z)V - toggles Crashlytics collection (6.6 build 031: il4).
 object CrashlyticsCollectionFingerprint : Fingerprint(
-    definingClass = "Lil4;",
+    definingClass = "Lwo4;",
     name = "d",
     parameters = listOf("Z"),
 )
 
 // ===== Signature check =====
 
-// qa8.n([B)Ljava/lang/String; - converts certificate bytes to a hex hash (SHA-1 helper).
+// ie8.l([B)Ljava/lang/String; - converts certificate bytes to a hex hash (SHA-1 helper;
+// 6.6 build 031: qa8).
 object SignatureCheckFingerprint : Fingerprint(
-    definingClass = "Lqa8;",
-    name = "n",
+    definingClass = "Lie8;",
+    name = "l",
     parameters = listOf("[B"),
 )
 
 // ===== Promotions =====
 
-// xz9.<init>(...41 params...) - remote-config promo snapshot constructor; promo flags live here.
+// z3a.<init>(...49 params...) - remote-config promo snapshot constructor; promo flags live in
+// fields f/j/k/x/y (ctor params p6/p12/p13/p26/p27; 6.6 build 031: xz9 41 params).
 object PromoConfigCtorFingerprint : Fingerprint(
-    definingClass = "Lxz9;",
+    definingClass = "Lz3a;",
     name = "<init>",
 )
 
-// j66.I()Z - rating-activity eligibility gate.
+// gw4.L()Z - rating-activity eligibility gate (6.6 build 031: j66.I()Z).
 object PromoGateFingerprint : Fingerprint(
-    definingClass = "Lj66;",
-    name = "I",
+    definingClass = "Lgw4;",
+    name = "L",
 )
 
-// j66.C(Landroid/app/Activity;)V - opens the Play Store rating page.
+// gw4.A(Landroid/app/Activity;)V - opens the Play Store rating page (6.6 build 031: j66.C).
 object PromoScreenFingerprint : Fingerprint(
-    definingClass = "Lj66;",
-    name = "C",
+    definingClass = "Lgw4;",
+    name = "A",
     parameters = listOf("Landroid/app/Activity;"),
 )
 
@@ -75,34 +78,34 @@ object PrefMenuPromoFingerprint : Fingerprint(
     name = "s",
 )
 
-// s0b.b()Z - seasonal promotion gate.
+// k6b.b()Z - seasonal promotion gate (6.6 build 031: s0b).
 object SeasonalPromoFingerprint : Fingerprint(
-    definingClass = "Ls0b;",
+    definingClass = "Lk6b;",
     name = "b",
 )
 
 // ===== Privacy / terms =====
 
-// dp2.<init>()V - seeds the onboarding state (terms acceptance flag in cp2).
+// ir2.<init>()V - seeds the onboarding state (terms acceptance flag in hr2; 6.6 build 031: dp2).
 object OnboardingInitFingerprint : Fingerprint(
-    definingClass = "Ldp2;",
+    definingClass = "Lir2;",
     name = "<init>",
     parameters = emptyList(),
 )
 
-// no2.invoke()Ljava/lang/Object; - gates the "continue/accept" action.
+// tq2.invoke()Ljava/lang/Object; - gates the "continue/accept" action (6.6 build 031: no2).
 object ConsentGateFingerprint : Fingerprint(
-    definingClass = "Lno2;",
+    definingClass = "Ltq2;",
     name = "invoke",
     parameters = emptyList(),
 )
 
-// ===== Dual light/dark wallpaper (6.6 build 031 only) =====
+// ===== Dual light/dark wallpaper (6.6 build 031+ only) =====
 
-// ce0.invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object; - shared wallpaper-apply coroutine;
-// the capture hook goes right before WallpaperManager.getInstance / setBitmap.
+// te0.invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object; - shared wallpaper-apply coroutine
+// (6.6 build 031: ce0); the capture hook goes right before WallpaperManager.getInstance.
 object WallpaperApplyCoroutineFingerprint : Fingerprint(
-    definingClass = "Lce0;",
+    definingClass = "Lte0;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
 )
@@ -121,7 +124,7 @@ object AppCreateFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-// WallpaperSelectorActivity.onResume() - adds the dual-wallpaper switch card under "Wallpaper".
+// WallpaperSelectorActivity.onResume() - adds the dual-wallpaper switch card + reload button.
 object WallpaperSelectorResumeFingerprint : Fingerprint(
     definingClass = "Lginlemon/flower/wallpaperPicker/WallpaperSelectorActivity;",
     name = "onResume",
@@ -130,11 +133,12 @@ object WallpaperSelectorResumeFingerprint : Fingerprint(
 
 // ===== App page: no category bar by default (opt-in) =====
 
-// cp3.I(Lke3;)V - handles the auto-app-sorting consent events. Its EnableCategories branch
-// (ke3 ordinal 1) writes the "enableCategory" pref (Lj19->O = Boolean.TRUE); the patch swaps
-// that argument to Boolean.FALSE so a fresh install keeps the plain "All apps" app page.
+// ss3.J(Lai3;)V - handles the auto-app-sorting consent events (6.6 build 031: cp3.I(Lke3;)V).
+// Its EnableCategories branch (:pswitch_7) writes the "enableCategory" pref (Lf59->O:La59 =
+// Boolean.TRUE); the patch swaps that argument to Boolean.FALSE so a fresh install keeps the
+// plain "All apps" app page.
 object CategoryAutoEnableFingerprint : Fingerprint(
-    definingClass = "Lcp3;",
-    name = "I",
-    parameters = listOf("Lke3;"),
+    definingClass = "Lss3;",
+    name = "J",
+    parameters = listOf("Lai3;"),
 )

@@ -74,6 +74,8 @@ export interface RefinerStatus {
 export interface Proposal {
   chat: ChatRef;
   reason: string;
+  /** The reply as the model read it. */
+  original: string;
   /** The corrected reply. */
   text: string;
 }
@@ -651,7 +653,7 @@ export function createRefiner(deps: RefinerDeps): Refiner {
         handedOver = true;
         setApproval({
           phase: 'asking',
-          proposal: { chat: ref, reason: verdict.reason, text: verdict.text },
+          proposal: { chat: ref, reason: verdict.reason, original: reply, text: verdict.text },
           job,
           unlock,
         });

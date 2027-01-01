@@ -87,6 +87,7 @@ interface TypoProps extends Spacing, Accessibility {
   fontColor?: Color;
   flex?: number;
   numberOfLines?: number;
+  onPress?: () => void;
   style?: Style;
   children?: Node;
 }
@@ -139,6 +140,8 @@ interface ButtonProps extends Spacing {
   fullWidth?: boolean;
   /** Shares a row's width with the other buttons that have it. */
   flex?: number;
+  /** Drawn before the label in its color, such as a ThemedIcon given only its icon. */
+  LeftIcon?: Node;
   onPress(): void;
 }
 
@@ -194,10 +197,13 @@ export const ICON_NAMES = [
   'copyStroke',
   'documentFill',
   'downloadStroke',
+  'editStroke',
   'imagescaleStroke',
   'informationCircleStroke',
+  'moreHStroke',
   'moreVStroke',
   'myCharacterFill',
+  'searchStroke',
   'settingStroke',
   'shieldWithPersonFill',
   'trashStroke',
@@ -470,6 +476,8 @@ interface DesignSystem {
   // The rest is not needed to find the design system.
   Badge?: Component<BadgeProps>;
   Chip?: Component<ChipProps>;
+  /** The box of a checkbox alone, which takes no presses. */
+  CheckboxButton?: Component<{ checked: boolean }>;
 }
 
 const EXPORTS = [
@@ -510,6 +518,32 @@ export function crack(): DesignSystem {
   }
   return found;
 }
+
+/** A hook: the theme's colors now, for a style, which takes no color names. */
+export function useThemeColors(): Partial<Record<Color, string>> {
+  const [theme] = palace.modules.lookupModule(
+    palace.modules.withProps<{ useColors(): { colors?: Record<Color, string> } }>(
+      'Typo',
+      'useColors',
+    ),
+  );
+  return theme?.useColors().colors ?? {};
+}
+
+interface Tabs {
+  /** A row of tabs. */
+  Tabs: Component<{
+    variant: 'pill' | 'underline';
+    value: string;
+    onValueChange(value: string): void;
+    children?: Node;
+  }>;
+  TabsItem: Component<{ value: string; label: string }>;
+}
+
+/** Crack's tabs, which its design system does not export, or undefined when this version of Crack has none. */
+export const findTabs = (): Tabs | undefined =>
+  palace.modules.lookupModule(palace.modules.withProps<Tabs>('Tabs', 'TabsItem', 'DialogLayer'))[0];
 
 /** A toast of Crack's: a pill at the top of the screen that goes away by itself. */
 interface ToastOptions {
@@ -606,7 +640,7 @@ export function findStepSlider(): StepSlider | undefined {
 }
 
 /**
- * Crack's bottom sheet: @gorhom/bottom-sheet with Crack's `ThemedBottomSheetModal` (module 5460),
+ * Crack's bottom sheet: @gorhom/bottom-sheet with Crack's `ThemedBottomSheetModal` (module 5463),
  * a sheet in the `card` color over a backdrop, drawn above every screen.
  */
 export interface BottomSheet {
@@ -614,6 +648,8 @@ export interface BottomSheet {
     ref: RefObject<BottomSheetModal | null>;
     modalProps: Partial<BottomSheetModalProps>;
     onBackdropPress(): void;
+    /** Android's back button, while `modalProps.enablePanDownToClose` is false. Otherwise it closes the sheet. */
+    onBackPress?: () => void;
     children?: Node;
   }>;
   BottomSheetView: typeof BottomSheetView;

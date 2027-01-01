@@ -9,21 +9,16 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 
-internal val ABIS = listOf("armeabi", "armeabi-v7a")
+internal val ABIS = listOf("armeabi-v7a")
 
 private fun libraryPath(abi: String) = "lib/$abi/${NativeEdits.LIBRARY}"
 
 /**
  * Maps the first-segment padding both the currency cave and the civilian stubs sit in.
- * Safe to run twice: `armeabi` splices its extra page only when the file still has Glu's
- * original LOAD1 size, and growing to the page boundary is a no-op once it is already there.
+ * Safe to run twice: growing to the page boundary is a no-op once it is already there.
  */
 internal fun Elf32.mapExecutablePadding(abi: String) {
-    val plan = NativeEdits.PADDING.getValue(abi)
-    if (plan.spliceAtOffset != null && firstLoadFileSize() == plan.spliceAtOffset) {
-        splice(plan.spliceAtOffset, plan.spliceSize)
-    }
-    growFirstLoadToAtLeast(plan.load1End)
+    growFirstLoadToAtLeast(NativeEdits.PADDING.getValue(abi).load1End)
 }
 
 /**
@@ -88,8 +83,7 @@ private const val FLAG_BYTES = 8
  * wallet path would otherwise swallow the credits.
  *
  * The cave needs mapped, executable space. `armeabi-v7a` has enough zero padding at the end of
- * its first segment; `armeabi` has none, so one page is spliced into the file, which moves
- * every file offset after it but no virtual address.
+ * its first segment.
  *
  * The grant only fires when the game creates its save, so installing over an existing save
  * changes nothing.
@@ -338,8 +332,7 @@ val unlimitedAmmoPatch = patch(
 }
 
 /**
- * Stops the two native requests to Glu's `gserve` S3 bucket, which no longer exists (a free
- * bucket name can be claimed by anyone, who would then be serving this game over plain HTTP),
+ * Stops the two native requests to Glu's `gserve` S3 bucket, which no longer exists,
  * takes out the two menu buttons that lead to dead services, drops the offline message the dead
  * time server causes, and leaves out the one time offer that Google's dead billing service was
  * to sell.

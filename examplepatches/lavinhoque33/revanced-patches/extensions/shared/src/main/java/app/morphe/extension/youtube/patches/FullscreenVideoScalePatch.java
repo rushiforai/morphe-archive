@@ -6,6 +6,7 @@
  *
  * Modified by lavinhoque33, 2026-11-20
  * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -519,6 +520,14 @@ public class FullscreenVideoScalePatch {
         }
     }
 
+    static float previewVideoAspect() {
+        final View view = playerViewRef.get();
+        if (view != null && view.isAttachedToWindow() && view.getWidth() > 0 && view.getHeight() > 0) {
+            return getVideoAspectRatio(view, findDirectVideoSurface(view), view.getWidth(), view.getHeight());
+        }
+        return recordedAspect();
+    }
+
     private static float getVideoAspectRatio(View view, @Nullable View surface, int viewW, int viewH) {
         if (surface != null && surface != view && surface.getWidth() > 8 && surface.getHeight() > 8) {
             float childAR = surface.getWidth() / (float) surface.getHeight();
@@ -527,6 +536,10 @@ public class FullscreenVideoScalePatch {
                 return childAR;
             }
         }
+        return recordedAspect();
+    }
+
+    private static float recordedAspect() {
         float recorded = videoAspectRatio;
         if (recorded > 0.15f && recorded < 8f) {
             return recorded;

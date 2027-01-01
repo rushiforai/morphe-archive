@@ -652,6 +652,12 @@ public final class ExtraQuickFilters {
         if(middle(a))return field(a,"K");
         return call(a,"a",new Class<?>[0]);
     }
+    static boolean materialOwnResponse(Object adapter,int number) throws Exception {
+        Object idx=middle(adapter)?call(field(model(adapter),"i"),"e",new Class<?>[0]):index(adapter);
+        Method read=idx.getClass().getMethod(legacy(adapter)?"d":middle(adapter)?"a":"b",int.class);
+        read.setAccessible(true);
+        return (((Number)read.invoke(idx,number)).intValue()&1)!=0;
+    }
     private static Map<Integer,Integer> collect(Object a,List<?> source) throws Exception {return collect(a,source,true);}
     private static Map<Integer,Integer> collect(Object a,List<?> source,boolean includeCounts) throws Exception {
         State s=state(a);

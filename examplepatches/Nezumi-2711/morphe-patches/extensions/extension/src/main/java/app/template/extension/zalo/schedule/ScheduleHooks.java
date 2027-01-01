@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.chat.ComposerMenu;
 import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.update.UpdateChecker;
 
@@ -21,7 +22,6 @@ public final class ScheduleHooks {
     private ScheduleHooks() { }
 
     private static final String TAG = "ScheduleHooks";
-    private static final int ITEM_ID = 0x4e90;
     private static final String SEND_BUTTON = "new_chat_input_btn_send_media";
     private static final String VIDEO_ITEM = "com.zing.zalo.data.mediapicker.model.VideoItem";
     /** Zalo hands over the chosen items a moment after its Send button was pressed. */
@@ -44,27 +44,24 @@ public final class ScheduleHooks {
     }
 
     /** End of {@code m64.e(kind, ...)}, the items of the composer's more menu. Not for official accounts. */
-    public static void addItem(ArrayList<Object> items, Object kind) {
+    public static void addItem(ArrayList<Object> items, Object kind, boolean myDocuments) {
         try {
             Context context = enabledContext();
             if (context == null || items == null || items.isEmpty() || "OA".equals(String.valueOf(kind))) return;
-            int icon = context.getResources().getIdentifier("nezumi_ic_menu_schedule", "drawable", context.getPackageName());
-            items.add(0, Class.forName("n34").getConstructor(int.class, int.class, String.class, String.class)
-                .newInstance(ITEM_ID, icon, itemName(ScheduleMessages.vi(context)), ""));
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            ComposerMenu.add(context, items, ComposerMenu.SCHEDULE_MESSAGE, "nezumi_ic_menu_schedule", itemName(ScheduleMessages.vi(context)));
+        } catch (RuntimeException | LinkageError failure) {
             NezumiLog.swallowedOnce(Patch.SCHEDULE_MESSAGES, TAG, "more menu item not added", failure);
         }
     }
 
     /** Start of {@code g82.k(id, item)}. True: it was our item. */
     public static boolean onItem(Object menu, int id) {
-        if (id != ITEM_ID) return false;
+        if (id != ComposerMenu.SCHEDULE_MESSAGE) return false;
         try {
-            Object profile = ScheduleSender.get(ScheduleSender.get(ScheduleSender.get(menu, "b"), "f"), "M1");
-            String uid = (String) ScheduleSender.get(profile, "b");
+            String uid = ComposerMenu.chatId(menu);
             Activity activity = UpdateChecker.resumedActivity();
             if (activity != null && uid != null) ScheduleEditor.create(activity, uid);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+        } catch (RuntimeException | LinkageError failure) {
             NezumiLog.e(Patch.SCHEDULE_MESSAGES, TAG, "editor not opened", failure);
         }
         return true;

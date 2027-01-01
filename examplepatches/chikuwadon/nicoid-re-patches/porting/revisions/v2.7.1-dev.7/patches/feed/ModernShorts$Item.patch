@@ -1,0 +1,20 @@
+--- a/e/e/a/ModernShorts$Item.smali
++++ b/e/e/a/ModernShorts$Item.smali
+@@ -18,6 +18,8 @@
+ .field final channel:Ljava/lang/String;
+ 
+ .field duration:I
++
++.field comments:I
+ 
+ .field final id:Ljava/lang/String;
+ 
+@@ -91,6 +93,8 @@
+ 
+     iput p1, p0, Le/e/a/ModernShorts$Item;->likes:I
+ 
++    iput p1, p0, Le/e/a/ModernShorts$Item;->comments:I
++
+     .line 87
+     return-void
+ .end method

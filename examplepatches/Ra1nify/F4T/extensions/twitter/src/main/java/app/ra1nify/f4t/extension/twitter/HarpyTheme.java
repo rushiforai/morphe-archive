@@ -1,12 +1,6 @@
 package app.ra1nify.f4t.extension.twitter;
 
-/**
- * Harpy theme tokens and derived colors.
- *
- * Port of harpy_theme_data / harpy_theme_colors: predefined themes, average background
- * reduction, WCAG contrast picks for foreground and action colors, and the
- * alternate/solid card derivations used by sheets, bars and dialogs.
- */
+/** Theme tokens and derived colors. */
 final class HarpyTheme {
 
     final int index;
@@ -100,7 +94,7 @@ final class HarpyTheme {
                 statusBarColor, navBarColor);
     }
 
-    /** Material You dynamic theme (spec indices -2 light / -1 dark). */
+    /** Material You dynamic theme. */
     static HarpyTheme materialYou(android.content.Context context, boolean dark) {
         int index = dark ? -1 : -2;
         String name = dark ? "Material You \u00B7 dark" : "Material You \u00B7 light";
@@ -139,7 +133,7 @@ final class HarpyTheme {
         return list;
     }
 
-    /** WCAG relative luminance, exposed for contrast text picks (vol 01/11). */
+    /** Computes relative luminance for contrast picks. */
     static double luminanceOf(int color) {
         return luminance(color);
     }

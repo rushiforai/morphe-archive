@@ -23,10 +23,10 @@ package me.toidicakhia.extension.locket.camera;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 import org.junit.jupiter.api.Test;
 
@@ -52,10 +52,8 @@ class LocketMicrophoneTest {
 
     @Test
     void audioEnabledFailsClosedWhenContextIsNull() throws Exception {
-        Field appContextField = LocketPreferences.class.getDeclaredField("appContext");
-        appContextField.setAccessible(true);
-        Field prefsField = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        prefsField.setAccessible(true);
+        ReflectField appContextField = Reflect.declaredField(LocketPreferences.class, "appContext");
+        ReflectField prefsField = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
 
         Object prevContext = appContextField.get(null);
         boolean prevApplied = LocketSettings.isApplied("recordVideo");

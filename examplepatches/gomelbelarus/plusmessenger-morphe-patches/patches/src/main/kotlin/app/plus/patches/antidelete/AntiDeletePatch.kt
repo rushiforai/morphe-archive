@@ -34,8 +34,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 /**
  * ШАГ 2. Regex:
- * `.method public (final )?NAME(Ljava/util/ArrayList;Ljava/util/ArrayList;Lorg/telegram/tgnet/TLRPC$EncryptedChat;JZIZJLorg/telegram/tgnet/TLObject;IZI)V`
- * (в этой сборке m0)
+ * `.method public (final )?NAME(Ljava/util/ArrayList;Ljava/util/ArrayList;Lorg/telegram/tgnet/TLRPC$EncryptedChat;JZIZJLorg/telegram/tgnet/TLMethod;IZI)V`
+ * (в этой сборке xp8.m0)
  */
 internal object DeleteMessagesFingerprint : Fingerprint(
     returnType = "V",
@@ -44,7 +44,7 @@ internal object DeleteMessagesFingerprint : Fingerprint(
         "Ljava/util/ArrayList;",
         "Lorg/telegram/tgnet/TLRPC\$EncryptedChat;",
         "J", "Z", "I", "Z", "J",
-        "Lorg/telegram/tgnet/TLObject;",
+        "Lorg/telegram/tgnet/TLMethod;",
         "I", "Z", "I",
     ),
     custom = { method, _ -> method.isPublicNonStatic() }

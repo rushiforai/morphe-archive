@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketMotionPhotoTest {
 
@@ -161,8 +163,7 @@ class LocketMotionPhotoTest {
 
     @Test
     void headBytesIsCappedAt64KbAndProbeDoesNotScanAppendedTailSynchronously() throws Exception {
-        java.lang.reflect.Field headField = LocketMotionPhoto.class.getDeclaredField("HEAD_BYTES");
-        headField.setAccessible(true);
+        ReflectField headField = Reflect.declaredField(LocketMotionPhoto.class, "HEAD_BYTES");
         int headBytes = headField.getInt(null);
         assertTrue(headBytes <= 64 * 1024,
                 "HEAD_BYTES must be <= 64 KB to avoid main-thread stalls, was " + headBytes);

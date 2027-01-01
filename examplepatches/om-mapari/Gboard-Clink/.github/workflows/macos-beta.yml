@@ -1,0 +1,56 @@
+name: macOS beta
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - .github/workflows/macos-beta.yml
+      - clink-desktop/**
+      - docs/images/logo.png
+
+permissions:
+  contents: read
+
+jobs:
+  macos-cross-build:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: clink-desktop
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up stable Rust
+        run: rustup update stable && rustup override set stable
+      - name: Test the Rust core and clipboard sync
+        run: cargo test --locked --all-targets
+      - name: Build and sign the Intel smoke-test app
+        run: bash macos/build.sh x86_64
+      - name: Test the packaged app with an isolated macOS pasteboard
+        run: |
+          scratch=$(mktemp -d)
+          ditto -x -k target/macos-beta/x86_64/Gboard-Clink-macOS-x86_64.zip "$scratch"
+          app="$scratch/Gboard Clink.app"
+          codesign --verify --strict "$app"
+          executable_name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          test "$executable_name" = gboard-clink
+          executable="$app/Contents/MacOS/$executable_name"
+          test "$(lipo -archs "$executable")" = x86_64
+          "$executable" --self-test
+      - name: Build and verify the Apple Silicon package
+        run: |
+          rustup target add aarch64-apple-darwin
+          bash macos/build.sh arm64
+          scratch=$(mktemp -d)
+          ditto -x -k target/macos-beta/arm64/Gboard-Clink-macOS-arm64.zip "$scratch"
+          app="$scratch/Gboard Clink.app"
+          codesign --verify --strict "$app"
+          executable_name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          test "$executable_name" = gboard-clink
+          test "$(lipo -archs "$app/Contents/MacOS/$executable_name")" = arm64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Gboard-Clink-macOS-arm64
+          path: clink-desktop/target/macos-beta/arm64/Gboard-Clink-macOS-arm64.zip
+          if-no-files-found: error

@@ -1389,9 +1389,6 @@
     <string name="gboard_patches_custom_gemini_action_1_summary">選択または編集中のテキスト用プロンプト。テキストと指示は --- で区切ります。</string>
     <string name="gboard_patches_custom_gemini_action_2_title">アクション 2 プロンプト（Q）</string>
     <string name="gboard_patches_custom_gemini_action_2_summary">クリップボードまたは編集中のテキストから返信するプロンプト。</string>
-    <string name="gboard_patches_rambler_bangla_title">Rambler Bangla</string>
-    <string name="gboard_patches_material_3_expressive_look_bangla_title">Material 3 Expressive Look Bangla</string>
-    <string name="gboard_patches_key_bounce_bangla_title">Key Bounce Bangla</string>
     <string name="gboard_patches_quick_insert_title">クイック挿入</string>
     <string name="gboard_patches_quick_insert_error_title">クイック挿入の設定を利用できません</string>
     <string name="gboard_patches_quick_insert_error_summary">クイック挿入の設定画面の読み込みに失敗しました。Gboard の設定を開き直して、もう一度お試しください。</string>

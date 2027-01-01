@@ -26,8 +26,6 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ImageView;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,6 +36,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Unlocks the FullHD entry of VTVGo's own Flutter quality menu.
@@ -817,7 +819,11 @@ public final class VideoQualityControl {
                 reenableSemantics();
                 return;
             }
-            Method create = bridge.getClass().getMethod("createAccessibilityNodeInfo", int.class);
+            ReflectMethod create = Reflect.findMethod(
+                    bridge.getClass(), "createAccessibilityNodeInfo", int.class);
+            if (create == null) {
+                return;
+            }
             android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
             int screenW = metrics.widthPixels;
             int screenH = metrics.heightPixels;
@@ -996,9 +1002,8 @@ public final class VideoQualityControl {
         return builder.toString();
     }
 
-    private static HashMap<?, ?> findSemanticsNodes(Object bridge) throws Exception {
-        for (Field field : bridge.getClass().getDeclaredFields()) {
-            field.setAccessible(true);
+    private static HashMap<?, ?> findSemanticsNodes(Object bridge) {
+        for (ReflectField field : Reflect.declaredFields(bridge.getClass())) {
             Object value = field.get(bridge);
             if (value instanceof HashMap && !((HashMap<?, ?>) value).isEmpty()) {
                 Object first = ((HashMap<?, ?>) value).values().iterator().next();
@@ -1033,8 +1038,7 @@ public final class VideoQualityControl {
             if (flutterView == null) {
                 return;
             }
-            for (Field field : flutterView.getClass().getDeclaredFields()) {
-                field.setAccessible(true);
+            for (ReflectField field : Reflect.declaredFields(flutterView.getClass())) {
                 Object value = field.get(flutterView);
                 if (value != null && isNamed(value.getClass(), "io.flutter.view.d")) {
                     semanticsBridge = new WeakReference<>(value);
@@ -1044,8 +1048,10 @@ public final class VideoQualityControl {
             Object jni = findNestedFieldValue(flutterView, "io.flutter.embedding.engine.FlutterJNI");
             flutterJni = new WeakReference<>(jni);
             if (jni != null) {
-                Method method = jni.getClass().getMethod("setSemanticsEnabled", boolean.class);
-                method.invoke(jni, true);
+                ReflectMethod method = Reflect.findMethod(jni.getClass(), "setSemanticsEnabled", boolean.class);
+                if (method != null) {
+                    method.invoke(jni, true);
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -1064,8 +1070,10 @@ public final class VideoQualityControl {
                 jni = flutterJni.get();
             }
             if (jni != null) {
-                Method method = jni.getClass().getMethod("setSemanticsEnabled", boolean.class);
-                method.invoke(jni, true);
+                ReflectMethod method = Reflect.findMethod(jni.getClass(), "setSemanticsEnabled", boolean.class);
+                if (method != null) {
+                    method.invoke(jni, true);
+                }
             }
             Object bridge = semanticsBridge.get();
             if (bridge != null && findSemanticsNodes(bridge) == null) {
@@ -1083,8 +1091,10 @@ public final class VideoQualityControl {
         }
         lastSemanticsAttempt = now;
         try {
-            Method method = jni.getClass().getMethod("setSemanticsEnabled", boolean.class);
-            method.invoke(jni, true);
+            ReflectMethod method = Reflect.findMethod(jni.getClass(), "setSemanticsEnabled", boolean.class);
+            if (method != null) {
+                method.invoke(jni, true);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -1092,9 +1102,8 @@ public final class VideoQualityControl {
     private static Object findNestedFieldValue(Object target, String typeName) {
         Class<?> type = target.getClass();
         while (type != null) {
-            for (Field field : type.getDeclaredFields()) {
+            for (ReflectField field : Reflect.declaredFields(type)) {
                 try {
-                    field.setAccessible(true);
                     Object value = field.get(target);
                     if (value == null) {
                         continue;
@@ -1104,9 +1113,8 @@ public final class VideoQualityControl {
                     }
                     Class<?> innerType = value.getClass();
                     while (innerType != null) {
-                        for (Field inner : innerType.getDeclaredFields()) {
+                        for (ReflectField inner : Reflect.declaredFields(innerType)) {
                             try {
-                                inner.setAccessible(true);
                                 Object nested = inner.get(value);
                                 if (nested != null && isNamed(nested.getClass(), typeName)) {
                                     return nested;
@@ -1176,22 +1184,20 @@ public final class VideoQualityControl {
             if (state == 2 || state == 3) { // BUFFERING or READY
                 return true;
             }
-            Method playWhenReadyMethod = exoPlayer.getClass().getMethod("getPlayWhenReady");
-            return (Boolean) playWhenReadyMethod.invoke(exoPlayer);
+            ReflectMethod playWhenReadyMethod = Reflect.method(exoPlayer.getClass(), "getPlayWhenReady");
+            return playWhenReadyMethod.invoke(exoPlayer);
         } catch (Throwable ignored) {
             return true;
         }
     }
 
-    private static Object getExoPlayer(Object player) throws Exception {
-        Field field = player.getClass().getDeclaredField("exoPlayer");
-        field.setAccessible(true);
-        return field.get(player);
+    private static Object getExoPlayer(Object player) {
+        return Reflect.declaredField(player.getClass(), "exoPlayer").get(player);
     }
 
-    private static int getPlaybackState(Object exoPlayer) throws Exception {
-        Method stateMethod = exoPlayer.getClass().getMethod("getPlaybackState");
-        return (Integer) stateMethod.invoke(exoPlayer);
+    private static int getPlaybackState(Object exoPlayer) {
+        ReflectMethod stateMethod = Reflect.method(exoPlayer.getClass(), "getPlaybackState");
+        return stateMethod.invoke(exoPlayer);
     }
 
     private static void applyToAll(int width, int height) {
@@ -1218,34 +1224,33 @@ public final class VideoQualityControl {
     private static void applyCap(Object player, int width, int height) {
         try {
             Object selector = getTrackSelector(player);
-            Object mapped =
-                    selector.getClass().getMethod("getCurrentMappedTrackInfo").invoke(selector);
+            Object mapped = Reflect.method(
+                            selector.getClass(), "getCurrentMappedTrackInfo")
+                    .invoke(selector);
             if (mapped == null) {
                 return;
             }
-            int rendererCount =
-                    ((Integer) mapped.getClass().getMethod("getRendererCount").invoke(mapped)).intValue();
+            int rendererCount = Reflect.method(mapped.getClass(), "getRendererCount").invoke(mapped);
             Object groups = null;
             for (int i = 0; i < rendererCount; i++) {
-                int type = ((Integer) mapped.getClass()
-                                .getMethod("getRendererType", int.class)
-                                .invoke(mapped, i))
-                        .intValue();
+                int type = Reflect.method(mapped.getClass(), "getRendererType", int.class)
+                        .invoke(mapped, i);
                 if (type == VIDEO_TYPE) {
-                    groups = mapped.getClass().getMethod("getTrackGroups", int.class).invoke(mapped, i);
+                    groups = Reflect.method(mapped.getClass(), "getTrackGroups", int.class)
+                            .invoke(mapped, i);
                     break;
                 }
             }
             if (groups == null) {
                 return;
             }
-            int groupCount = ((Integer) groups.getClass().getField("length").get(groups)).intValue();
+            int groupCount = Reflect.field(groups.getClass(), "length").getInt(groups);
             boolean wantFullHd = width >= FULL_HD_WIDTH || height >= FULL_HD_HEIGHT;
             Object target = null;
             Object[] targetFormats = null;
             List<Integer> targetTracks = null;
             for (int g = 0; g < groupCount; g++) {
-                Object group = groups.getClass().getMethod("get", int.class).invoke(groups, g);
+                Object group = Reflect.method(groups.getClass(), "get", int.class).invoke(groups, g);
                 Object[] formats = formatArray(group);
                 if (formats == null || formats.length == 0) {
                     continue;
@@ -1271,10 +1276,9 @@ public final class VideoQualityControl {
                     targetTracks = within;
                 }
             }
-            Object parameters = selector.getClass().getMethod("getParameters").invoke(selector);
-            Object builder = parameters.getClass().getMethod("buildUpon").invoke(parameters);
-            builder.getClass()
-                    .getMethod("clearOverridesOfType", int.class)
+            Object parameters = Reflect.method(selector.getClass(), "getParameters").invoke(selector);
+            Object builder = Reflect.method(parameters.getClass(), "buildUpon").invoke(parameters);
+            Reflect.method(builder.getClass(), "clearOverridesOfType", int.class)
                     .invoke(builder, Integer.valueOf(VIDEO_TYPE));
             boolean pinned = target != null && targetTracks != null && targetTracks.size() < targetFormats.length;
             if (pinned) {
@@ -1282,14 +1286,18 @@ public final class VideoQualityControl {
                 if (overrideType == null) {
                     return;
                 }
-                Object override = overrideType
-                        .getConstructor(target.getClass(), List.class)
-                        .newInstance(target, targetTracks);
-                builder.getClass().getMethod("addOverride", overrideType).invoke(builder, override);
+                ReflectConstructor overrideCtor =
+                        Reflect.findConstructor(overrideType, target.getClass(), List.class);
+                if (overrideCtor == null) {
+                    return;
+                }
+                Object override = overrideCtor.newInstance(target, targetTracks);
+                Reflect.method(builder.getClass(), "addOverride", overrideType)
+                        .invoke(builder, override);
             }
-            Object built = builder.getClass().getMethod("build").invoke(builder);
-            Method setParameters = null;
-            for (Method method : selector.getClass().getMethods()) {
+            Object built = Reflect.method(builder.getClass(), "build").invoke(builder);
+            ReflectMethod setParameters = null;
+            for (ReflectMethod method : Reflect.methods(selector.getClass())) {
                 if (!method.getName().equals("setParameters") || method.getParameterCount() != 1) {
                     continue;
                 }
@@ -1313,7 +1321,7 @@ public final class VideoQualityControl {
     private static boolean playingAbove(Object player, int width) {
         try {
             Object exo = getExoPlayer(player);
-            Object format = exo.getClass().getMethod("getVideoFormat").invoke(exo);
+            Object format = Reflect.method(exo.getClass(), "getVideoFormat").invoke(exo);
             if (format == null) {
                 return false;
             }
@@ -1339,9 +1347,7 @@ public final class VideoQualityControl {
         }
         final Object source;
         try {
-            Field field = player.getClass().getDeclaredField("contentMediaSource");
-            field.setAccessible(true);
-            source = field.get(player);
+            source = Reflect.declaredField(player.getClass(), "contentMediaSource").get(player);
         } catch (Throwable ignored) {
             return;
         }
@@ -1352,8 +1358,8 @@ public final class VideoQualityControl {
         handler().post(() -> {
             try {
                 Object exo = getExoPlayer(player);
-                Method set = null;
-                for (Method method : exo.getClass().getMethods()) {
+                ReflectMethod set = null;
+                for (ReflectMethod method : Reflect.methods(exo.getClass())) {
                     if (!method.getName().equals("setMediaSource") || method.getParameterCount() != 1) {
                         continue;
                     }
@@ -1366,8 +1372,8 @@ public final class VideoQualityControl {
                     return;
                 }
                 set.invoke(exo, source);
-                exo.getClass().getMethod("prepare").invoke(exo);
-                exo.getClass().getMethod("play").invoke(exo);
+                Reflect.method(exo.getClass(), "prepare").invoke(exo);
+                Reflect.method(exo.getClass(), "play").invoke(exo);
             } catch (Throwable ignored) {
             }
         });
@@ -1386,7 +1392,7 @@ public final class VideoQualityControl {
     }
 
     private static Class<?> addOverrideType(Object builder) {
-        for (Method method : builder.getClass().getMethods()) {
+        for (ReflectMethod method : Reflect.methods(builder.getClass())) {
             if (method.getName().equals("addOverride") && method.getParameterCount() == 1) {
                 return method.getParameterTypes()[0];
             }
@@ -1395,7 +1401,7 @@ public final class VideoQualityControl {
     }
 
     private static Object[] formatArray(Object group) {
-        for (Field field : group.getClass().getDeclaredFields()) {
+        for (ReflectField field : Reflect.declaredFields(group.getClass())) {
             if (!field.getType().isArray()) {
                 continue;
             }
@@ -1405,19 +1411,16 @@ public final class VideoQualityControl {
             }
             boolean isFormat = false;
             for (String name : new String[] {"w", "x"}) {
-                try {
-                    component.getField(name);
-                    isFormat = true;
-                } catch (Throwable ignored) {
+                if (Reflect.findField(component, name) == null) {
                     isFormat = false;
                     break;
                 }
+                isFormat = true;
             }
             if (!isFormat) {
                 continue;
             }
             try {
-                field.setAccessible(true);
                 Object value = field.get(group);
                 if (value instanceof Object[]) {
                     return (Object[]) value;
@@ -1430,8 +1433,8 @@ public final class VideoQualityControl {
 
     private static int formatWidth(Object format) {
         try {
-            Field field = format.getClass().getField("w");
-            return field.getInt(format);
+            ReflectField field = Reflect.findField(format.getClass(), "w");
+            return field != null ? field.getInt(format) : 0;
         } catch (Throwable ignored) {
             return 0;
         }
@@ -1439,8 +1442,8 @@ public final class VideoQualityControl {
 
     private static int formatHeight(Object format) {
         try {
-            Field field = format.getClass().getField("x");
-            return field.getInt(format);
+            ReflectField field = Reflect.findField(format.getClass(), "x");
+            return field != null ? field.getInt(format) : 0;
         } catch (Throwable ignored) {
             return 0;
         }
@@ -1469,15 +1472,14 @@ public final class VideoQualityControl {
         return w >= FULL_HD_WIDTH || h >= FULL_HD_HEIGHT;
     }
 
-    private static Object getTrackSelector(Object player) throws Exception {
-        Field field = player.getClass().getDeclaredField("trackSelector");
-        field.setAccessible(true);
-        return field.get(player);
+    private static Object getTrackSelector(Object player) {
+        return Reflect.declaredField(player.getClass(), "trackSelector").get(player);
     }
 
     private static void applyTo(Object player, int width, int height) {
         try {
-            Method method = player.getClass().getMethod("setTrackParameters", int.class, int.class, int.class);
+            ReflectMethod method = Reflect.method(
+                    player.getClass(), "setTrackParameters", int.class, int.class, int.class);
             method.invoke(player, width, height, 0);
         } catch (Throwable ignored) {
         }

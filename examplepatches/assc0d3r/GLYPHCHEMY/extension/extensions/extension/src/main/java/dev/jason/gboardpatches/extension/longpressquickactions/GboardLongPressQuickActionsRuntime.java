@@ -9,6 +9,7 @@ import android.view.inputmethod.InputConnection;
 import dev.jason.gboardpatches.extension.core.input.GboardEditorActions;
 import dev.jason.gboardpatches.extension.editing.EditGuardRuntime;
 import dev.jason.gboardpatches.extension.typing.GboardTypingRuntime;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntime;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardScriptUndoStack;
 import dev.jason.gboardpatches.extension.customsettings.CustomSettingsHelper;
 
@@ -149,6 +150,10 @@ public final class GboardLongPressQuickActionsRuntime {
             String pressText = handles.extractPressText(metadata);
             int selectedCode = handles.extractSelectedEventCode(event);
             if (GboardTypingRuntime.beforeInputEvent(service, actionTypeName, selectedCode)) {
+                return true;
+            }
+            if (GboardTextShortcutsRuntime.maybeHandleInputEvent(
+                    service, actionTypeName, pressText, selectedCode)) {
                 return true;
             }
             boolean enabled = GboardLongPressQuickActionsRuntimeSettings.isEnabled();

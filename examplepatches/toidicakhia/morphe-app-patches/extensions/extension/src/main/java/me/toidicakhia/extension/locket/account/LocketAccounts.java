@@ -42,6 +42,7 @@ import me.toidicakhia.extension.locket.friends.LocketUsernameLookup;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -430,11 +431,10 @@ public final class LocketAccounts {
     /** FirebaseMessaging: d() = getInstance, b() = deleteToken. Offline, the token expires later. */
     private static void dropPushToken() {
         try {
-            Class<?> type = Class.forName("com.google.firebase.messaging.FirebaseMessaging");
-            Object task = type.getMethod("b").invoke(type.getMethod("d").invoke(null));
-            Class<?> taskType = Class.forName("com.google.android.gms.tasks.Task");
-            Class.forName("com.google.android.gms.tasks.Tasks")
-                    .getMethod("await", taskType, long.class, TimeUnit.class)
+            Class<?> type = Reflect.loadClass("com.google.firebase.messaging.FirebaseMessaging");
+            Object task = Reflect.method(type, "b").invoke(Reflect.method(type, "d").invoke(null));
+            Class<?> taskType = Reflect.loadClass("com.google.android.gms.tasks.Task");
+            Reflect.method(Reflect.loadClass("com.google.android.gms.tasks.Tasks"), "await", taskType, long.class, TimeUnit.class)
                     .invoke(null, task, TOKEN_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Push token of the previous account was not removed", error);

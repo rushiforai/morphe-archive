@@ -2,9 +2,9 @@
 // user picks one, as IGX Radiosonde (https://rs.igx.kr) measures it.
 //
 // In Crack:
-//   - ChatModelChoiceRow (module 8260) is a mode in the newer picker of story chats
+//   - ChatModelChoiceRow (module 8311) is a mode in the newer picker of story chats
 //     (StoryChatModelSheet), in the list that pins modes to its top, and in a chat set's editor.
-//   - ChatModelBottomSheetItemContent (module 7414) is a mode in the older picker
+//   - ChatModelBottomSheetItemContent (module 7445) is a mode in the older picker
 //     (ChatModelSelectBottomSheet), which one group of Crack's experiment still gets in story chats,
 //     and in the default mode's settings.
 //   - Both draw `item.description` as the content of a Typo.

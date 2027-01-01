@@ -30,9 +30,9 @@ class PatchWarningsTest {
      */
     private val listed = mapOf(
         "facebook/ads/affiliate/HideAffiliateLinksPatch.kt" to 1,
-        "facebook/ads/sponsoredmarketplace/HideSponsoredMarketplaceListingsPatch.kt" to 4,
-        "facebook/ads/sponsoredposts/HideSponsoredPostsPatch.kt" to 1,
-        "facebook/ads/sponsoredreels/HideSponsoredReelsPatch.kt" to 2,
+        "facebook/ads/sponsoredmarketplace/HideSponsoredMarketplaceListingsPatch.kt" to 5,
+        "facebook/ads/sponsoredposts/HideSponsoredPostsPatch.kt" to 3,
+        "facebook/ads/sponsoredreels/HideSponsoredReelsPatch.kt" to 3,
         "facebook/chats/OpenMessengerFromTopBarPatch.kt" to 8,
         "facebook/coexist/CloneInstallPatch.kt" to 1,
         "facebook/coexist/ClonedPackage.kt" to 1,
@@ -56,7 +56,7 @@ class PatchWarningsTest {
         "facebook/downloads/photo/FullSizePhotoAnchors.kt" to 1,
         "facebook/downloads/photo/PhotoSizeAnchors.kt" to 2,
         "facebook/downloads/reel/DownloadReelPatch.kt" to 11,
-        "facebook/feed/actionrow/ButtonIcons.kt" to 1,
+        "facebook/feed/actionrow/ButtonIcons.kt" to 2,
         "facebook/feed/actionrow/PostActionButtonsPatch.kt" to 2,
         "facebook/feed/actionrow/SendMessageCta.kt" to 1,
         "facebook/feed/aidetected/HideAiDetectedPostsPatch.kt" to 1,
@@ -83,6 +83,7 @@ class PatchWarningsTest {
         "facebook/layout/theme/AmoledThemePatch.kt" to 18,
         "facebook/layout/theme/MarkColorsPatch.kt" to 1,
         "facebook/layout/theme/MaterialYouThemePatch.kt" to 7,
+        "facebook/layout/theme/PickerTextHooks.kt" to 1,
         "facebook/layout/theme/TextColorsPatch.kt" to 1,
         "facebook/media/audiodelay/AudioDelayPatch.kt" to 1,
         "facebook/media/backgroundplay/BackgroundPlayPatch.kt" to 1,
@@ -94,9 +95,10 @@ class PatchWarningsTest {
         "facebook/media/progressbar/KeepProgressBarPatch.kt" to 3,
         "facebook/media/reelspeed/KeepReelSpeedPatch.kt" to 6,
         "facebook/media/silence/SkipSilentPartsPatch.kt" to 2,
-        "facebook/media/taptoplay/TapToPlayPatch.kt" to 8,
+        "facebook/media/taptoplay/TapToPlayPatch.kt" to 9,
         "facebook/menu/HideMenuPromotionsPatch.kt" to 9,
         "facebook/menu/MenuSubpagesPatch.kt" to 1,
+        "facebook/misc/account/ViewerAccountPatch.kt" to 1,
         "facebook/misc/analytics/AnalyticsEventsPatch.kt" to 1,
         "facebook/misc/analytics/HoldAnalyticsUploadsPatch.kt" to 1,
         "facebook/misc/appicons/LauncherIconStyle.kt" to 1,
@@ -122,7 +124,7 @@ class PatchWarningsTest {
         "facebook/notifications/PushDiagnosticsPatch.kt" to 1,
         "facebook/profile/BloksNodeFactsPatch.kt" to 1,
         "facebook/profile/HideProfileNotesPatch.kt" to 6,
-        "facebook/reels/CleanUpReelsPatch.kt" to 36,
+        "facebook/reels/CleanUpReelsPatch.kt" to 37,
         "facebook/reels/FeedVideoAlone.kt" to 1,
         "facebook/reels/ReelBinding.kt" to 1,
         "facebook/reels/ReelCleanMode.kt" to 1,
@@ -132,6 +134,7 @@ class PatchWarningsTest {
         "facebook/search/history/DontSaveSearchHistoryPatch.kt" to 1,
         "facebook/stories/rings/HideStoryRingsPatch.kt" to 1,
         "facebook/stories/suggested/CreateStoryTiles.kt" to 1,
+        "facebook/stories/suggested/MixedStoryRows.kt" to 1,
         "facebook/stories/suggested/StoriesRowPlace.kt" to 1,
         "facebook/stories/suggested/TrayPaging.kt" to 1,
         "facebook/stories/upload/UploadStoriesInHdPatch.kt" to 1,
@@ -164,6 +167,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(379, listed.values.sum())
+        assertEquals(389, listed.values.sum())
     }
 }

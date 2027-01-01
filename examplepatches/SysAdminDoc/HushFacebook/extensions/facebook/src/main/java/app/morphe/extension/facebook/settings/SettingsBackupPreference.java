@@ -364,6 +364,8 @@ public class SettingsBackupPreference extends Preference {
         // part. An import is the one change to them written off this thread, and it holds the rows
         // until it's done, so none is halfway once this run has them.
         SettingsBackup.Saved saved = SettingsBackup.savedNow();
+        ContentResolver resolver = context.getContentResolver();
+        int kept = keepGrant(resolver, uri, READ_AND_WRITE);
         boolean accepted = Utils.runOnBackgroundThread(() -> {
             String said = null;
             try {
@@ -372,12 +374,68 @@ public class SettingsBackupPreference extends Preference {
                 Logger.printInfo(() -> "Settings export failed: " + error.getClass().getSimpleName());
                 said = L10n.t("Couldn't save the settings file. Try again.");
             } finally {
+                giveGrantBack(resolver, uri, kept);
                 String result = said;
                 ended(run, result == null ? null : () -> Utils.showToastLong(result));
             }
         });
-        if (!accepted) notStarted(run);
-        else watch(run, L10n.t("That app took too long. Check the saved file."));
+        if (!accepted) {
+            giveGrantBack(resolver, uri, kept);
+            notStarted(run);
+        } else {
+            watch(run, L10n.t("That app took too long. Check the saved file."));
+        }
+    }
+
+    private static final int READ_AND_WRITE =
+            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+
+    /**
+     * Keeps the picker's grant of [uri] until {@link #giveGrantBack}. Android ties that grant to the
+     * screen the answer came to, and {@link SettingsFileActivity} closed as soon as it had handed the
+     * answer on, so on a slow phone the worker could open the file after the grant was gone: the
+     * picker's new file stayed empty (#623). It waits for the file now, though not forever.
+     *
+     * @return the modes kept, 0 where the file's app offers no lasting grant and the screen's is all there is.
+     */
+    private static int keepGrant(ContentResolver resolver, Uri uri, int modes) {
+        try {
+            resolver.takePersistableUriPermission(uri, modes);
+            return modes;
+        } catch (RuntimeException notOffered) {
+            Logger.printInfo(() -> "The settings file's app offers no lasting grant: " + notOffered.getClass().getSimpleName());
+            return 0;
+        }
+    }
+
+    /** Gives back what {@link #keepGrant} kept, so no file stays open to Facebook after its export or import. */
+    private static void giveGrantBack(ContentResolver resolver, Uri uri, int kept) {
+        if (kept == 0) return;
+        try {
+            resolver.releasePersistableUriPermission(uri, kept);
+        } catch (RuntimeException gone) {
+            Logger.printInfo(() -> "The settings file's grant was gone already: " + gone.getClass().getSimpleName());
+        }
+    }
+
+    /** Whether an export or import is still being written or read, for a close that should wait for it. */
+    public static boolean running() {
+        return OWNER.get() != null;
+    }
+
+    /** What {@link #whenDone} was handed. Main thread only. */
+    @Nullable
+    private static Runnable afterRun;
+
+    /**
+     * Runs [then] on the main thread once the export or import under way has ended, however it ends.
+     *
+     * @return false with none under way, and [then] is dropped.
+     */
+    static boolean whenDone(Runnable then) {
+        if (!running()) return false;
+        afterRun = then;
+        return true;
     }
 
     /**
@@ -414,6 +472,8 @@ public class SettingsBackupPreference extends Preference {
         Context context = appContext(page);
         Run run = start(IMPORT, L10n.t("Reading the settings file"));
         if (run == null) return;
+        ContentResolver resolver = context.getContentResolver();
+        int kept = keepGrant(resolver, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
         boolean accepted = Utils.runOnBackgroundThread(() -> {
             Runnable result = null;
             try {
@@ -427,11 +487,16 @@ public class SettingsBackupPreference extends Preference {
                 String said = refusal(refused.reason);
                 result = () -> Utils.showToastLong(said);
             } finally {
+                giveGrantBack(resolver, uri, kept);
                 ended(run, result);
             }
         });
-        if (!accepted) notStarted(run);
-        else watch(run, L10n.t("That app took too long. Nothing was changed."));
+        if (!accepted) {
+            giveGrantBack(resolver, uri, kept);
+            notStarted(run);
+        } else {
+            watch(run, L10n.t("That app took too long. Nothing was changed."));
+        }
     }
 
     /** The file's text, opened through its app with [run]'s cancel signal and held where the screen can close it. */
@@ -602,6 +667,12 @@ public class SettingsBackupPreference extends Preference {
             }
             if (snapshot.breakReels != null && snapshot.changes().containsKey(SettingsBackup.BREAK_REELS)) {
                 parts.add(breakReelsSentence(snapshot.breakReels));
+            }
+            if (snapshot.breakPosts != null && snapshot.changes().containsKey(SettingsBackup.BREAK_POSTS)) {
+                parts.add(breakPostsSentence(snapshot.breakPosts));
+            }
+            if (snapshot.mobileQuality != null && snapshot.changes().containsKey(SettingsBackup.MOBILE_QUALITY)) {
+                parts.add(mobileQualitySentence(snapshot.mobileQuality));
             }
             if (snapshot.breakDaily != null && snapshot.changes().containsKey(SettingsBackup.BREAK_DAILY_LIMIT)) {
                 parts.add(breakDailySentence(snapshot.breakDaily));
@@ -918,6 +989,11 @@ public class SettingsBackupPreference extends Preference {
         return L10n.f("With Also break after reels on, a break will start after %1$d reels.", reels.count);
     }
 
+    /** The sentence that says how many posts start a break, after an import. */
+    static String breakPostsSentence(BreakTimer.Posts posts) {
+        return L10n.f("With Also break after posts on, a break will start after %1$d posts.", posts.count);
+    }
+
     /** The sentence that says how long Daily total allows a day, after an import. */
     static String breakDailySentence(BreakTimer.Daily daily) {
         return L10n.f("With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.",
@@ -1120,6 +1196,13 @@ public class SettingsBackupPreference extends Preference {
         String label = HushfacebookPreferenceFragment.playbackQualityLabel(choice.quality);
         return reels ? L10n.f("Reels quality will be set to %1$s.", label)
                 : L10n.f("Stories quality will be set to %1$s.", label);
+    }
+
+    /** The sentence that says what quality videos start at on mobile data after an import. */
+    static String mobileQualitySentence(SurfaceQuality choice) {
+        if (choice.quality == null) return L10n.t("On mobile data, videos will play at the Default quality.");
+        return L10n.f("Quality on mobile data will be set to %1$s.",
+                HushfacebookPreferenceFragment.playbackQualityLabel(choice.quality));
     }
 
     /** The sentence that says when notification quiet hours start ([from]) or end after an import. */
@@ -1442,6 +1525,9 @@ public class SettingsBackupPreference extends Preference {
     private static void apply(HushfacebookPreferenceFragment page, @Nullable Bundle chosen) {
         SettingsBackup.Snapshot snapshot = SettingsBackup.Snapshot.fromBundle(chosen);
         if (snapshot == null) return;
+        // An import could turn Take breaks off or Pause on, so a locked break has to end first (Lock breaks).
+        if (BreakTimer.refusesWhileLocked(page.getActivity(),
+                until -> L10n.f("Importing settings waits until your locked break ends at %1$s.", until))) return;
         Run run = start(IMPORT, L10n.t("Importing settings"));
         if (run == null) return;
         // The page shows what the store now holds rather than reading its own switches back into it.
@@ -1506,6 +1592,10 @@ public class SettingsBackupPreference extends Preference {
                             : " " + breakLengthSentence(snapshot.breakLength))
                     + (snapshot.breakReels == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_REELS) ? ""
                             : " " + breakReelsSentence(snapshot.breakReels))
+                    + (snapshot.breakPosts == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_POSTS) ? ""
+                            : " " + breakPostsSentence(snapshot.breakPosts))
+                    + (snapshot.mobileQuality == null || !snapshot.changes().containsKey(SettingsBackup.MOBILE_QUALITY) ? ""
+                            : " " + mobileQualitySentence(snapshot.mobileQuality))
                     + (snapshot.breakDaily == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_DAILY_LIMIT) ? ""
                             : " " + breakDailySentence(snapshot.breakDaily))
                     + (snapshot.nightFrom == null || !snapshot.changes().containsKey(SettingsBackup.NIGHT_FROM) ? ""
@@ -1848,6 +1938,9 @@ public class SettingsBackupPreference extends Preference {
         runningAction = 0;
         runningLine = null;
         setRowsBusy(0, null);
+        Runnable then = afterRun;
+        afterRun = null;
+        if (then != null) then.run();
         return true;
     }
 

@@ -15,11 +15,13 @@ import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 const val MAIN_ACTIVITY_CLASS_TYPE = "aikyam/MainActivity;"
 
 internal open class FlutterMethodChannelFingerprint(
-    filters: List<InstructionFilter>? = null
+    filters: List<InstructionFilter>? = null,
 ) : Fingerprint(
     definingClass = MAIN_ACTIVITY_CLASS_TYPE,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
@@ -32,7 +34,7 @@ internal open class FlutterMethodChannelFingerprint(
     strings = listOf(
         "isSignatureValid",
     ),
-    filters = filters
+    filters = filters,
 )
 
 internal object IsSignatureValidFingerprint : FlutterMethodChannelFingerprint(
@@ -62,6 +64,35 @@ internal object IsDeveloperOptionsEnabledFingerprint : FlutterMethodChannelFinge
         opcode(Opcode.IF_EQZ),
     )
 )
+
+// Finds the runtime status constructor so its reported device checks can be neutralized.
+internal object RuntimeStatusFingerprint : Fingerprint(
+    name = "<init>",
+    parameters = listOf("Z", "Z", "Z", "Ljava/lang/String;"),
+    returnType = "V",
+    strings = listOf("selinuxMode"),
+)
+
+// Finds the Location-to-map conversion where UTS latitude and longitude are read.
+internal object GeolocatorLocationMapFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = listOf("Landroid/location/Location;"),
+    returnType = "Ljava/util/Map;",
+    strings = listOf("latitude", "longitude", "timestamp", "is_mocked"),
+    custom = { method, _ ->
+        val getters = method.implementation?.instructions?.mapNotNull { instruction ->
+            if (instruction.opcode != Opcode.INVOKE_VIRTUAL) return@mapNotNull null
+            (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        } ?: emptyList()
+        listOf("getLatitude", "getLongitude").all { name ->
+            getters.any { isLocationCoordinateGetter(it, name) }
+        }
+    },
+)
+
+internal fun isLocationCoordinateGetter(reference: MethodReference?, name: String): Boolean =
+    reference?.definingClass == "Landroid/location/Location;" && reference.name == name &&
+        reference.returnType == "D" && reference.parameterTypes.isEmpty()
 
 internal object NativeCheckFingerprint1 : Fingerprint(
     definingClass = "NativeInteractor;",
@@ -111,8 +142,7 @@ internal object VulCheckFingerprint1 : Fingerprint(
     ),
     returnType = "V",
     custom = { method, classDef ->
-        method.parameterTypes.size == 2 &&
-                method.parameterTypes[1] == classDef.type
+        method.parameterTypes.size == 2 && method.parameterTypes[1] == classDef.type
     },
     filters = listOf(
         string($$"$response"),
@@ -133,8 +163,7 @@ internal object VulCheckFingerprint2 : Fingerprint(
     ),
     returnType = "V",
     custom = { method, classDef ->
-        method.parameterTypes.size == 2 &&
-                method.parameterTypes[0] == classDef.type
+        method.parameterTypes.size == 2 && method.parameterTypes[0] == classDef.type
     },
     filters = listOf(
         string("this$0"),

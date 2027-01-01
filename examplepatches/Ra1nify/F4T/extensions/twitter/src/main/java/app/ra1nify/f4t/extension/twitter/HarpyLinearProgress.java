@@ -6,9 +6,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
 
-/**
- * Self-drawn rounded horizontal progress bar replacing stock MD2 horizontal ProgressBar.
- */
+/** Rounded horizontal progress bar. */
 final class HarpyLinearProgress extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

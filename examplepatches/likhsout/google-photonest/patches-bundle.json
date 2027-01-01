@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T04:52:26",
-  "description": "## [2.0.0](https://github.com/likhsout/google-photonest/compare/v1.10.0...v2.0.0) (2026-12-30)\n\n### ⚠ BREAKING CHANGES\n\n* **Google Photos:** Standalone patch names \"Flag Snapshots & Diff\",\n\"Comfort & Cleanup\", and \"Storage Rescue Planner\" have been folded into\n\"Phenotype flag manager\" and \"Backup Health & Pipeline Ledger\".\n\n### ✨ New Features\n\n* **Google Photos:** consolidate 22 patches into 19 ([4adb92e](https://github.com/likhsout/google-photonest/commit/4adb92ed545775084d48f3e3daef688d972961c7))",
-  "download_url": "https://github.com/likhsout/google-photonest/releases/download/v2.0.0/patches-2.0.0.mpp",
+  "created_at": "2026-12-31T19:46:12",
+  "description": "## [2.2.0](https://github.com/likhsout/google-photonest/compare/v2.1.1...v2.2.0) (2026-12-31)\n\n### ✨ New Features\n\n* **Google Photos:** make Hybrid Mode the default and recommended backup storage profile ([#9](https://github.com/likhsout/google-photonest/issues/9)) ([7967243](https://github.com/likhsout/google-photonest/commit/7967243c59bb7188c0cf909cdc031e4cc13e5d4b))",
+  "download_url": "https://github.com/likhsout/google-photonest/releases/download/v2.2.0/patches-2.2.0.mpp",
   "signature_download_url": "",
-  "version": "2.0.0"
+  "version": "2.2.0"
 }

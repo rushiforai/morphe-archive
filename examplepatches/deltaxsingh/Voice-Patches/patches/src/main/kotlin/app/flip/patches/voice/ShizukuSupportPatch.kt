@@ -52,6 +52,17 @@ internal val shizukuSupportPatch = patch {
                     setAttribute("android:permission", "android.permission.INTERACT_ACROSS_USERS_FULL")
                 }
             }
+
+            val wakeReceiverName = "app.flip.emergency.WatchdogWakeReceiver"
+            val hasWakeReceiver = manifest.elements("receiver")
+                .any { it.attribute("android:name") == wakeReceiverName }
+            if (!hasWakeReceiver) {
+                application.appendChild("receiver") {
+                    setAttribute("android:name", wakeReceiverName)
+                    setAttribute("android:exported", "true")
+                    setAttribute("android:permission", "android.permission.INTERACT_ACROSS_USERS_FULL")
+                }
+            }
         }
     }
 }

@@ -1,5 +1,7 @@
 include:
   - .gitlab/ci/mise.yml
+  - .gitlab/ci/toolchain-image.yml
+  - .gitlab/ci/toolchain.yml
   - .gitlab/ci/release.yml
   - .gitlab/ci/merge-request.yml
   - .gitlab/ci/open-merge-request.yml
@@ -9,6 +11,9 @@ include:
 
 workflow:
   rules:
+    # The release job already checks every dev commit.
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "dev" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+      when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev")'
     - if: '$CI_PIPELINE_SOURCE == "web"'

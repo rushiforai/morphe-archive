@@ -129,17 +129,32 @@ class Arm64Library private constructor(
                 strongStarts += symbol.value
             }
         }
-        // Prologue heuristics.
-        var i = 0
-        while (i < instructions.size) {
-            val insn = instructions[i]
-            val isPrologue = when (insn.mnemonic) {
-                "bti", "paciasp" -> true
-                "sub" -> insn.rd == 31 && insn.rn == 31 && insn.immediate != 0L
-                else -> false
+        // Prologue heuristics. A writeback frame prologue (`stp x29, x30, [sp, #-N]!`)
+        // owns the following `sub sp`; do not split it into a second function.
+        var writebackFrame = false
+        for (insn in instructions) {
+            val isWritebackFramePrologue = insn.mnemonic == "stp" && insn.rn == 31 &&
+                insn.rt == 29 && insn.rt2 == 30 && (insn.word and 0x00C00000) == 0x00800000 &&
+                (insn.word and 0xC0000000.toInt()) == 0x80000000.toInt() &&
+                (insn.word and 0x00200000) != 0
+            val isSubSpPrologue = insn.mnemonic == "sub" &&
+                insn.rd == 31 && insn.rn == 31 && insn.immediate != 0L
+            when {
+                isWritebackFramePrologue -> {
+                    if (!writebackFrame) strongStarts += insn.address
+                    writebackFrame = true
+                }
+                isSubSpPrologue -> {
+                    if (!writebackFrame) strongStarts += insn.address
+                    writebackFrame = false
+                }
+                insn.mnemonic == "bti" || insn.mnemonic == "paciasp" -> {
+                    if (!writebackFrame) strongStarts += insn.address
+                    writebackFrame = true
+                }
+                writebackFrame && insn.mnemonic in setOf("stp", "mov", "add", "orr") -> Unit
+                else -> writebackFrame = false
             }
-            if (isPrologue) strongStarts += insn.address
-            i++
         }
         if (strongStarts.isEmpty()) {
             strongStarts += codeStart

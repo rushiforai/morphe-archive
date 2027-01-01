@@ -1,13 +1,15 @@
 <p>
 <picture>
   <source srcset="assets/hero@2x.webp" type="image/webp">
-  <img src="assets/hero.png" width="100%" alt="Stremio Morphe Patches. A TV player plays an episode, a Skip Intro button slides in, and the playhead jumps over the intro.">
+  <img src="assets/hero.png" width="100%" alt="Stremio Intro Skip and Morphe Patches for Android phones, Android TV, Google TV, Fire TV, and Vimu. A player plays an episode, a Skip Intro button slides in, and the playhead jumps over the intro.">
 </picture>
 </p>
 
-**Website:** [tikkamasalla.github.io/stremio-morphe-patches](https://tikkamasalla.github.io/stremio-morphe-patches/) | [Latest release](https://github.com/tikkamasalla/stremio-morphe-patches/releases/latest) | [Feature guide](https://github.com/tikkamasalla/stremio-morphe-patches/blob/main/docs/FEATURES.md)
+# Stremio Intro Skip & Morphe Patches (Android Phones, Android TV & Vimu)
 
-Skip intros, recaps, and credits in Stremio and Vimu — including episodes no online database has timed — with Morphe (ReVanced-style) patches for Android TV, Google TV, Fire TV, and Android phones. The patches add on-device skip detection, theme-song fingerprints for more than 4,000 shows, coloured progress bar skip marks, a player clock overlay for Stremio 1.6.12, automatic best stream selection, per-show audio and subtitle memory, an SDH subtitle filter (subtitles for the deaf and hard of hearing), external player progress and binge support, and tracking/ad-permission removal. Apply them to your own APK with the Morphe app patcher.
+**Website:** [tikkamasalla.github.io/stremio-morphe-patches](https://tikkamasalla.github.io/stremio-morphe-patches/) | [Add to Morphe](https://morphe.software/add-source?github=tikkamasalla/stremio-morphe-patches) | [Latest release](https://github.com/tikkamasalla/stremio-morphe-patches/releases/latest) | [Feature guide](https://github.com/tikkamasalla/stremio-morphe-patches/blob/main/docs/FEATURES.md)
+
+Free, open-source **Stremio intro skip**, recap skip, and credits skip patches for **Android phones** (`2.4.0`, `2.5.0`, `2.7.1`), **Android TV / Google TV / Fire TV** (`1.6.12`, `1.10.4`–`1.14.1`), and **Vimu Media Player** (`12.00`), built for the [Morphe](https://morphe.software) (ReVanced-style) app patcher. No Stremio Supporters subscription, API keys, or separate media server required. Along with intro skipping from embedded chapters, four online databases, and on-device audio fingerprinting (plus theme-song fingerprints for more than 4,000 shows), the patches add coloured progress bar skip marks, a player clock overlay for Stremio 1.6.12, automatic best stream selection, per-show audio and subtitle memory, an SDH subtitle filter, external player progress and binge playback, spoiler hiding, and tracking/ad-permission removal.
 
 ## At a glance
 
@@ -24,7 +26,7 @@ Skip intros, recaps, and credits in Stremio and Vimu — including episodes no o
 | [Auto-pick best stream](#auto-pick-best-stream) | Press play and the best stream starts, without a selection list. | `Auto-pick best stream` patch (on by default) |
 | [Per-show track memory](#per-show-track-memory) | Choose audio and subtitle languages once. Every later episode of the show starts with them. | `Remember tracks per show` patch |
 | [External player hand-off](#external-player-hand-off) | Your external player gets the episode, position, and subtitles. Progress comes back, and the next episode starts there. | `External player progress` and `Binge with external players` patches |
-| [Spoiler shield](#spoiler-shield) | Browse a series without seeing what happens next. | `Hide spoilers` patch (off by default) |
+| [Spoiler shield](#spoiler-shield) | Browse a series without seeing what happens next. | `Hide spoilers` patch (on by default; in-app toggle off by default) |
 | [Tracking & ad-permission removal](#also-included) | Turns off Firebase Analytics and Facebook SDK automatic events and removes ad-only permissions. | `Block tracking` and `Remove unneeded permissions` patches (on by default) |
 
 ## Install
@@ -44,7 +46,7 @@ Skip intros, recaps, and credits in Stremio and Vimu — including episodes no o
 
 ## Supported versions
 
-The patch list at the end of this page names every patch. `Hide spoilers` and `Side-by-side install` are off by default; all other patches are on by default.
+The patch list at the end of this page names every patch. Only `Side-by-side install` is off by default; all other patches are on by default (`Hide spoilers` starts with its in-app toggle off).
 
 | App | Version | Notes |
 |---|---|---|
@@ -330,11 +332,53 @@ Watch in your own player and keep Stremio's progress and your binge. The title, 
 | Remove unneeded permissions | Strips ad-only permissions (Advertising ID, Android AdServices, and Play install referrer) from the manifest. |
 | Smoother playback | Frame-rate matching in Stremio's own player: `Seamless only`, `Always`, or `Off`. |
 | Larger playback buffer | Buffers 50-120 seconds ahead (up to 256 MB), on by default, to cut stalls on high-bitrate streams. |
-| Skip broken styled subtitle lines | A styled (ASS/SSA) subtitle line with a single time is skipped instead of stopping playback (Stremio `1.6.12`, `1.10.4`, and `2.4.0`). In 25 days of logs on one streamer this caused 14 of 39 playback failures. |
+| Skip broken styled subtitle lines | A styled (ASS/SSA) subtitle line with a single time is skipped instead of stopping playback (Stremio `1.6.12`, `1.10.4`, `2.4.0`, `2.5.0`, and `2.7.1`). In 25 days of logs on one streamer this caused 14 of 39 playback failures. |
 | Faster matching | Matching runs as native code on 32-bit and 64-bit ARM (`armeabi-v7a` and `arm64-v8a`). On two test shows the skip came 8.1 instead of 10.2 seconds, and 5.7 instead of 7.3 seconds, after the first picture. The next episode's opening was ready 43 seconds sooner. |
 | Resume after a crash | When the external player and Stremio both stop mid-episode, the position saved every 10 seconds is restored at the next start (cold-start recovery on `1.6.12`). In 2 of 2 tests the episode resumed 9 seconds before the cut. |
 | Mod settings | One screen with every patch option (top of Stremio Settings or hold `Back` on TV `1.10.4`+, top of Stremio Settings, launcher shortcut, or App info on phone `2.x`). |
 | Side-by-side install | Installs the patched app as Stremio Morphe next to the original. Off by default. |
+
+## How it compares
+
+Most Stremio intro skip projects target desktop Stremio Enhanced or Stremio Web and rely only on community timestamp databases. Stremio Morphe Patches runs natively inside the official **Stremio Android phone** and **Android TV** apps (plus Vimu) and adds on-device audio detection when no database has timings.
+
+| Project | Platforms | Timestamp sources | On-device audio detection | Cost / License |
+|---|---|---|---|---|
+| **Stremio Morphe Patches** (this project) | Android phones, Android TV, Google TV, Fire TV, Vimu | Embedded chapters, IntroKiller Engine, AniSkip, TheIntroDB, IntroDB.app, SkipDB | Yes (Fingerprint Lookahead, borrowed chapters, theme-song fingerprints, AnimeThemes matching) | Free, GPLv3 |
+| Stremio Enhanced plugins (`stremio-skip-button`, `TheIntroDB/stremio-enhanced-plugin`) | Desktop (Stremio Enhanced) | Community databases | No | Open source |
+| `stremio-web-intro-skip-userscript` | Stremio Web (browser) | Community databases | No | Open source |
+| Nuvio | Android TV / mobile | Embedded chapters + 3 online databases | No | — |
+| Jellyfin Intro Skipper | Jellyfin server (not Stremio) | Server-side audio analysis | Server-side (not on device) | Open source |
+
+## FAQ
+
+### How do I skip intros in Stremio on Android phones?
+
+Install [Morphe Manager](https://morphe.software), add this patch source (`https://morphe.software/add-source?github=tikkamasalla/stremio-morphe-patches`), select **Stremio** (`2.4.0`, `2.5.0`, or `2.7.1`), keep **Intro Skip** enabled, and patch and install the APK. You get a touch Skip button, coloured progress bar skip marks, exact seeking, and a native **Mod settings** section at the top of Stremio Settings.
+
+### How do I skip intros in Stremio on Android TV, Google TV, or Fire TV?
+
+Add this source in Morphe Manager and patch **Stremio TV** (`1.6.12` or `1.10.4`–`1.14.1`). Remote-friendly intro, recap, and credits skipping works in both Auto and Manual modes. On TV `1.10.4` and newer, open **Mod settings** from the top row of Stremio Settings or hold `Back` anywhere outside the player.
+
+### Is Stremio Intro Skip free and open source?
+
+Yes. All patches in this repository are free and released under the GPLv3 license. You do not need a Stremio Supporters subscription, API keys, or a separate media server.
+
+### Does intro skip work without online database timestamps or chapters?
+
+Yes. **Fingerprint Lookahead** compares the audio of neighboring episodes on device to find intros and credits no database covers. **Theme-song fingerprints** cover more than 4,000 shows on the very first episode you play, and **Anime theme-song matching** matches official openings and endings from AnimeThemes.moe. **Borrowed chapters** copies marks from another release of the same episode only after audio alignment confirms both files match.
+
+### Does it support external players like Vimu, mpv, and Just Player?
+
+Yes. **External player progress** and **Binge with external players** pass episode info, start position, and subtitles to external players, save progress back to Stremio, and launch the next episode when one finishes. Vimu `12.00` also has seven dedicated patches including native **Intro Skip (Vimu)** and crash recovery.
+
+### Can I keep the official Stremio app installed side by side?
+
+Yes. Enable the optional **Side-by-side install** patch (off by default) to install the patched build as **Stremio Morphe** (`com.stremio.one.morphe`) alongside the original Stremio app.
+
+### Are these ReVanced patches for Stremio?
+
+They use the Morphe patch format (ReVanced-style patches) applied with Morphe Manager or Morphe Desktop.
 
 ## Known limits
 

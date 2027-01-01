@@ -46,7 +46,7 @@ class AzotaMicroGPatchTest {
     fun `options expose defaults and enforce vendor group ID and SHA-1 validators`() {
         @Suppress("UNCHECKED_CAST")
         val vendorOpt = assertNotNull(azotaMicroGSupportPatch.options["gmsCoreVendorGroupId"]) as Option<String>
-        assertEquals("app.revanced", vendorOpt.default)
+        assertEquals("app.morphe", vendorOpt.default)
         try {
             vendorOpt.value = "org.microg"
             assertEquals("org.microg", vendorOpt.value)

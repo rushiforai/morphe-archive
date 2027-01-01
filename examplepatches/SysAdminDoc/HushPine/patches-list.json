@@ -5855,7 +5855,7 @@
     },
     {
       "name": "Keep the search button",
-      "description": "Puts the search button back on the feed and Discover when PineDrama has taken it away from your account. PineDrama may still turn down the searches themselves. Starts off. Turn it on in HushPine settings > Feed screen.",
+      "description": "Puts the search button back on the feed and Discover when PineDrama has taken it away from your account, and keeps its result tabs from failing on a patched copy. Starts off. Turn it on in HushPine settings > Feed screen.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -9757,6 +9757,24 @@
           "required": false,
           "type": "kotlin.String",
           "default": "default",
+          "values": null
+        },
+        {
+          "key": "caption_text_color",
+          "title": "Default: caption text color",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "default",
+          "values": null
+        },
+        {
+          "key": "caption_outline",
+          "title": "Default: caption outline",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
           "values": null
         },
         {

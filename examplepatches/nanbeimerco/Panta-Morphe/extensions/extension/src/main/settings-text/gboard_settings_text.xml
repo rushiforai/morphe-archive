@@ -1,5 +1,49 @@
 <?xml version="1.0" ?>
 <settings-text locales="en es fr de it pt ru hi ja ko zh ar in tr vi pl nl th uk">
+    <string name="gboard_patches_translate_clipboard_title">
+        <translation locale="en">Clipboard preview in Translate</translation>
+        <translation locale="ja">翻訳でクリップボードを使う</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_summary">
+        <translation locale="en">Preview translations before inserting them. Tap Use clipboard to load copied text.</translation>
+        <translation locale="ja">翻訳の結果を確かめてから入力できます。「クリップボードを使う」を押すと、コピーした文を読み込みます。</translation>
+    </string>
+    <string name="gboard_patches_translate_clear">
+        <translation locale="en">Clear</translation>
+        <translation locale="ja">消去</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_insert">
+        <translation locale="en">Insert</translation>
+        <translation locale="ja">入力</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_use_latest">
+        <translation locale="en">Use clipboard</translation>
+        <translation locale="ja">クリップボードを使う</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_waiting">
+        <translation locale="en">Translating…</translation>
+        <translation locale="ja">翻訳しています…</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_ready">
+        <translation locale="en">Copy text to translate</translation>
+        <translation locale="ja">翻訳する文をコピーしてください</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_empty">
+        <translation locale="en">No text available in the clipboard</translation>
+        <translation locale="ja">クリップボードに文がありません</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_no_result">
+        <translation locale="en">Translation unavailable</translation>
+        <translation locale="ja">翻訳できませんでした</translation>
+    </string>
+    <string name="gboard_patches_invert_top_corners_title">
+        <translation locale="en">Invert top corners</translation>
+        <translation locale="ja">上の角を逆向きに丸める</translation>
+    </string>
+    <string name="gboard_patches_invert_top_corners_summary">
+        <translation locale="en">Curve the top edge inward when Expressive look is on. Restart the keyboard to apply.</translation>
+        <translation locale="ja">Expressive ルックがオンのとき、キーボードの上の端を内側に曲げます。キーボードを再起動すると反映されます。</translation>
+    </string>
     <string name="gboard_patches_activity_title">
         <translation locale="en">Advanced settings</translation>
         <translation locale="es">Ajustes avanzados</translation>
@@ -582,12 +626,21 @@
         <translation locale="ar">محرك معالجة الذكاء الاصطناعي</translation>
     </string>
     <string name="gboard_patches_ai_writing_tools_backend_type_summary">
-        <translation locale="en">Choose between Google Cloud processing or private on-device inference (AICore / Astrea).</translation>
-        <translation locale="ar">الاختيار بين المعالجة عبر سحابة Google أو الاستنتاج الخاص على الجهاز (AICore / Astrea).</translation>
+        <translation locale="en">Choose how Writing Tools processes text. AICore and Astrea can use Google servers for features unavailable on the device.</translation>
+        <translation locale="ar">اختر طريقة معالجة النص في أدوات الكتابة. يمكن أن يستخدم AICore وAstrea خوادم Google للميزات غير المتاحة على الجهاز.</translation>
     </string>
     <string name="gboard_patches_ai_writing_tools_backend_type_dialog_title">
         <translation locale="en">AI Processing Backend</translation>
         <translation locale="ar">محرك معالجة الذكاء الاصطناعي</translation>
+    </string>
+    <string name="gboard_patches_writing_backend_cloud">
+        <translation locale="en">Google Cloud</translation>
+    </string>
+    <string name="gboard_patches_writing_backend_aicore">
+        <translation locale="en">AICore</translation>
+    </string>
+    <string name="gboard_patches_writing_backend_astrea">
+        <translation locale="en">Astrea</translation>
     </string>
     <string name="gboard_patches_ai_writing_tools_v2_title">
         <translation locale="en">Writing Tools V2</translation>
@@ -1983,6 +2036,9 @@
         <translation locale="nl">Configureer Rambler AI-herschrijving en letterlijke transcriptie.</translation>
         <translation locale="th">กำหนดค่าการเรียบเรียง AI ของ Rambler และการถอดเสียงแบบตรงตัว</translation>
         <translation locale="uk">Налаштуйте ШІ-редагування Rambler і дослівне транскрибування.</translation>
+    </string>
+    <string name="gboard_patches_rambler_help_title">
+        <translation locale="en">Read the Rambler help guide</translation>
     </string>
     <string name="gboard_patches_rambler_section_transcription">
         <translation locale="en">Transcription &amp; AI Cleanup</translation>

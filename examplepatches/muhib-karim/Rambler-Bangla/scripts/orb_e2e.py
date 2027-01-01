@@ -162,6 +162,10 @@ def verify_v4011_top_row_swipe_and_choice_apis(field_res):
         if (n := find_one(pat, lbl, ms=ms)): tap(n["cx"], n["cy"], wait=1.5); return True
         return False
     tap_row(r"^Patches$", "patches") or fail(1, "v40.11.0 E2E: Could not open Patches row")
+    ns_patches = _snap_ns("v4011-patches-mode", "v4011-patches-mode-anr")
+    if (easy_msg := find_node(ns_patches, r"Easy view", ("text", "desc"), PKG)):
+        toggle = find_node(ns_patches, r"^Detailed menu$", ("text", "desc"), PKG) or easy_msg
+        tap(toggle["cx"], toggle["cy"], wait=1.2)
     (tap_row(r"Typing Tools", "typing-tools") or (tap_row(r"^Keyboard$", "keyboard") and tap_row(r"Typing Tools", "typing-tools-nested"))) or fail(1, "v40.11.0 E2E: Could not navigate to Typing Tools & Gestures")
     tap_row(r"Snippets\s*&\s*Scripts", "snippets-scripts") or fail(1, "v40.11.0 E2E: Could not open Snippets & Scripts")
     s_tok = find_one(r"Swipe horizontally across the top row", "snippets-scroll", 5, 0.74, 0.36, 450, 0.8, "v4011-snippets-top")

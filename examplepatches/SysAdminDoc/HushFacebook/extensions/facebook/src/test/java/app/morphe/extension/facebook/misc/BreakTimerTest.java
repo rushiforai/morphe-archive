@@ -7,6 +7,7 @@ package app.morphe.extension.facebook.misc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -17,12 +18,16 @@ import android.content.Intent;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.TextView;
+
+import com.facebook.navigation.tabbar.ui.TabBarContainerLayout;
 
 import org.junit.After;
 import org.junit.Before;
@@ -114,11 +119,15 @@ public class BreakTimerTest {
         Settings.BREAK_LENGTH.resetToDefault();
         Settings.BREAK_AFTER_REELS.resetToDefault();
         Settings.BREAK_SNOOZE.resetToDefault();
+        Settings.BREAK_LOCK.resetToDefault();
         Settings.BREAK_FADE.resetToDefault();
         Settings.BREAK_REELS.resetToDefault();
+        Settings.BREAK_AFTER_POSTS.resetToDefault();
+        Settings.BREAK_POSTS.resetToDefault();
         Settings.BREAK_REELS_LONGER.resetToDefault();
         Settings.BREAK_DAILY.resetToDefault();
         Settings.BREAK_DAILY_LIMIT.resetToDefault();
+        Settings.BREAK_TODAY_READOUT.resetToDefault();
         Settings.BREAK_NIGHT.resetToDefault();
         Settings.BREAK_NIGHT_FROM.resetToDefault();
         Settings.BREAK_NIGHT_UNTIL.resetToDefault();
@@ -128,6 +137,7 @@ public class BreakTimerTest {
     /** What a new process starts with, but the feed check and the wall clock the tests' own. */
     private void seams() {
         BreakTimer.feedScreen = activity -> activity instanceof Feed;
+        BreakTimer.postsScreen = activity -> activity instanceof Feed;
         BreakTimer.wallClock = wallSeam;
         BreakTimer.zone = zoneSeam;
     }
@@ -818,6 +828,214 @@ public class BreakTimerTest {
         assertEquals(View.VISIBLE, button("5 more minutes").getVisibility());
     }
 
+    /**
+     * Lock breaks: the cover keeps only its ways to leave, Take breaks switched off another way (a
+     * reset, Favorite switches) doesn't end the break, a restart of Facebook keeps the lock, Pause
+     * and an import are refused with the time it ends, and at that time it all ends.
+     */
+    @Test
+    public void thePickedNumberOfPostsStartsABreakEachCountedOnce() {
+        bootCount(7);
+        assertEquals("the post count starts at 30", BreakTimer.Posts.THIRTY, Settings.BREAK_POSTS.get());
+        Settings.BREAK_AFTER_POSTS.save(true);
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        for (int i = 0; i < 28; i++) BreakTimer.postSeen("post" + i);
+        BreakTimer.postSeen("post3");
+        assertEquals("a post scrolled past twice counted twice", 28, BreakTimer.postsCounted());
+
+        // A profile or a group in front: its posts don't count.
+        BreakTimer.paused(feed);
+        Page page = screen(Page.class);
+        BreakTimer.resumed(page);
+        BreakTimer.postSeen("profile post");
+        BreakTimer.paused(page);
+        assertEquals("a post off Home and Feeds counted", 28, BreakTimer.postsCounted());
+
+        // A restart of Facebook keeps the count, and a post from another thread counts on the main one.
+        restartFacebook();
+        Feed again = screen(Feed.class);
+        BreakTimer.resumed(again);
+        Thread other = new Thread(() -> BreakTimer.postSeen("post28"));
+        other.start();
+        try {
+            other.join();
+        } catch (InterruptedException interrupted) {
+            throw new AssertionError(interrupted);
+        }
+        pass(1);
+        assertEquals(29, BreakTimer.postsCounted());
+        assertFalse("a break came before the 30th post", BreakTimer.covering());
+
+        BreakTimer.postSeen("post29");
+        assertTrue("the 30th post started no break", BreakTimer.covering());
+        assertEquals("the posts didn't start over at the break", 0, BreakTimer.postsCounted());
+        BreakTimer.postSeen("post30");
+        assertEquals("a post counted during the break", 0, BreakTimer.postsCounted());
+        pass(Duration.ofMinutes(5).toMillis());
+        assertFalse("the posts break outlasted its length", BreakTimer.covering());
+
+        // With the switch off, posts aren't counted at all.
+        Settings.BREAK_AFTER_POSTS.save(false);
+        BreakTimer.postSeen("post31");
+        assertEquals(0, BreakTimer.postsCounted());
+    }
+
+    @Test
+    public void aLockedBreakCantBeCutShortAndEndsOnTime() {
+        bootCount(7);
+        // Half a minute past the hour, so the end's minute doesn't hang on a millisecond.
+        wall[0] += 30_000;
+        Settings.BREAK_SNOOZE.save(true);
+        Settings.BREAK_LOCK.save(true);
+        Feed feed = onABreak();
+        assertEquals("a locked break offered a snooze", View.GONE, button("5 more minutes").getVisibility());
+        assertEquals("a locked break offered its settings", View.GONE, button("Break settings").getVisibility());
+        assertEquals(View.VISIBLE, button("Close Facebook").getVisibility());
+        assertEquals(View.VISIBLE, button("Go to the Menu").getVisibility());
+        // The break started this moment and lasts the default 5 minutes, by a wall clock that stands still.
+        String ends = BreakTimer.timeLabel(java.time.Instant.ofEpochMilli(wall[0] + 300_000).atZone(ZoneId.systemDefault()));
+        assertEquals(ends, BreakTimer.lockedUntil(feed));
+        List<String> said = new ArrayList<>();
+        assertTrue("Pause went ahead during a locked break",
+                BreakTimer.refusesWhileLocked(feed, until -> { said.add(until); return "waits until " + until; }));
+        assertEquals(Arrays.asList(ends), said);
+
+        Settings.TAKE_BREAKS.save(false);
+        BreakTimer.switched();
+        pass(60_000);
+        assertTrue("Take breaks off ended the locked break", BreakTimer.covering());
+
+        restartFacebook();
+        BreakTimer.resumed(screen(Feed.class));
+        pass(1_000);
+        assertTrue("a restart of Facebook ended the locked break", BreakTimer.covering());
+        assertEquals(View.GONE, button("Break settings").getVisibility());
+
+        pass(Duration.ofMinutes(4).toMillis());
+        assertFalse("the locked break ran past its length", BreakTimer.covering());
+        assertEquals(null, BreakTimer.lockedUntil(feed));
+        assertFalse("Pause was refused after the break", BreakTimer.refusesWhileLocked(feed, until -> "never"));
+    }
+
+    /** A reel opened during a locked break is covered with Take breaks off too: a reset used to let reels opened after it through. */
+    @Test
+    public void aLockedBreakCoversAReelOpenedAfterTakeBreaksWentOff() {
+        bootCount(9);
+        Settings.BREAK_LOCK.save(true);
+        Feed feed = onABreak();
+        Settings.TAKE_BREAKS.save(false);
+        BreakTimer.switched();
+        BreakTimer.paused(feed);
+        Page reels = screen(Page.class);
+        BreakTimer.resumed(reels);
+        BreakTimer.destroyed(feed);
+        assertFalse("a page with no reel is covered", BreakTimer.covering());
+        BreakTimer.reelStarted();
+        assertTrue("the reel plays through the locked break", BreakTimer.covering());
+        pass(Duration.ofMinutes(5).toMillis());
+        assertFalse(BreakTimer.covering());
+        BreakTimer.reelStarted();
+        assertFalse("a reel after the break was covered", BreakTimer.covering());
+    }
+
+    /**
+     * Night hours and Daily total stay usable while a break is locked, and either puts its own cover
+     * up. The locked break runs on under it: no "5 more minutes" there, and once the night's cover is
+     * switched off or over, the break's own is back until its time is up. It used to end with it.
+     */
+    @Test
+    public void aLockedBreakRunsOnUnderTheNightsCover() {
+        bootCount(8);
+        Settings.BREAK_SNOOZE.save(true);
+        Settings.BREAK_LOCK.save(true);
+        Settings.BREAK_NIGHT_FROM.save(QuietHour.H15);
+        Settings.BREAK_NIGHT_UNTIL.save(QuietHour.H17);
+        clockAt("2026-12-25T15:00:30");
+        Feed feed = onABreak();
+        String ends = BreakTimer.lockedUntil(feed);
+        assertNotNull(ends);
+
+        Settings.BREAK_NIGHT.save(true);
+        pass(1_000);
+        assertTrue("the night didn't cover", BreakTimer.limitCovering());
+        assertEquals("the night's cover offered a way out of the locked break", View.GONE,
+                button("5 more minutes").getVisibility());
+        assertEquals("its own rows are usable", View.VISIBLE, button("Break settings").getVisibility());
+        assertEquals("the lock ended with the night's cover up", ends, BreakTimer.lockedUntil(feed));
+
+        restartFacebook();
+        feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(1_000);
+        assertEquals("a restart under the night's cover ended the lock", ends, BreakTimer.lockedUntil(feed));
+
+        ShadowToast.reset();
+        Settings.BREAK_NIGHT.save(false);
+        pass(1_000);
+        assertFalse(BreakTimer.limitCovering());
+        assertTrue("switching the night on and off ended the locked break", BreakTimer.covering());
+        assertEquals(View.GONE, button("Break settings").getVisibility());
+        assertEquals("the break was called over", null, ShadowToast.getTextOfLatestToast());
+
+        pass(Duration.ofMinutes(5).toMillis());
+        assertFalse("the locked break ran past its length", BreakTimer.covering());
+        assertEquals("Your break is over.", ShadowToast.getTextOfLatestToast());
+
+        // One that isn't locked still goes with the longer cover.
+        Settings.BREAK_LOCK.save(false);
+        pass(599_000);
+        pass(1_000);
+        assertTrue(BreakTimer.covering());
+        Settings.BREAK_NIGHT.save(true);
+        pass(1_000);
+        assertTrue(BreakTimer.limitCovering());
+        Settings.BREAK_NIGHT.save(false);
+        pass(1_000);
+        assertFalse("a break that isn't locked came back", BreakTimer.covering());
+    }
+
+    /** A night that ends before the locked break does leaves the break's cover up, with the break's own time on it. */
+    @Test
+    public void aLockedBreakThatEndsAfterTheNightKeepsItsOwnCover() {
+        bootCount(9);
+        Settings.BREAK_LOCK.save(true);
+        Settings.BREAK_NIGHT_FROM.save(QuietHour.H15);
+        Settings.BREAK_NIGHT_UNTIL.save(QuietHour.H16);
+        clockAt("2026-12-25T15:47:00");
+        Feed feed = onABreak();
+        Settings.BREAK_NIGHT.save(true);
+        pass(1_000);
+        assertFalse("the night's cover said Facebook opens at 4:00", BreakTimer.limitCovering());
+        assertTrue(shown(), shows("4:59"));
+        pass(Duration.ofMinutes(4).toMillis());
+        assertTrue("the break ended with the night", BreakTimer.covering());
+        assertNotNull(BreakTimer.lockedUntil(feed));
+        pass(Duration.ofMinutes(1).toMillis());
+        assertFalse(BreakTimer.covering());
+    }
+
+    /** A locked break that ends while the night's cover is up is over with no cover of its own after. */
+    @Test
+    public void aLockedBreakCanEndUnderTheNightsCover() {
+        bootCount(10);
+        Settings.BREAK_SNOOZE.save(true);
+        Settings.BREAK_LOCK.save(true);
+        Settings.BREAK_NIGHT_FROM.save(QuietHour.H15);
+        Settings.BREAK_NIGHT_UNTIL.save(QuietHour.H17);
+        clockAt("2026-12-25T15:00:30");
+        Feed feed = onABreak();
+        Settings.BREAK_NIGHT.save(true);
+        pass(Duration.ofMinutes(5).plusSeconds(1).toMillis());
+        assertTrue(BreakTimer.limitCovering());
+        assertEquals(null, BreakTimer.lockedUntil(feed));
+        assertEquals("the night can be snoozed once the lock is over", View.VISIBLE,
+                button("5 more minutes").getVisibility());
+        Settings.BREAK_NIGHT.save(false);
+        pass(1_000);
+        assertFalse(BreakTimer.covering());
+    }
+
     /** A drag on [feed]'s window from x [from] to [to], and where the move reached the screen. */
     private static float drag(Feed feed, float from, float to) {
         Window.Callback touches = feed.getWindow().getCallback();
@@ -951,6 +1169,124 @@ public class BreakTimerTest {
         pass(1_000);
         assertTrue(BreakTimer.limitCovering());
         assertTrue(shows("23:30:00"));
+    }
+
+    /**
+     * Show today's time puts the day's count on a feed with Daily total off. TalkBack
+     * reads it and touches go past it, a page takes it down and doesn't count, Daily total coming on
+     * goes by the same count and its cover takes the line down, and midnight starts it over.
+     */
+    @Test
+    public void showTodaysTimeShowsTheDaysCountOnAFeedAndStartsOverAtMidnight() {
+        Settings.BREAK_AFTER.save(BreakTimer.Use.SIXTY_MINUTES);
+        Settings.BREAK_TODAY_READOUT.save(true);
+        clockAt("2026-12-25T23:00:00");
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(59_000);
+        assertEquals("0 min today", TodayReadout.shown(feed));
+        pass(Duration.ofMinutes(12).toMillis());
+        assertEquals("12 min today", TodayReadout.shown(feed));
+        assertEquals("Time on Facebook today, 12 min", String.valueOf(TodayReadout.spoken(feed)));
+        TextView line = null;
+        for (TextView text : texts(feed.getWindow().getDecorView(), new ArrayList<>())) {
+            if ("12 min today".contentEquals(text.getText())) line = text;
+        }
+        assertNotNull("the line isn't in the feed's window", line);
+        assertFalse("the line takes touches", line.isClickable() || line.isLongClickable());
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, line.getImportantForAccessibility());
+
+        // A page isn't browsing: no line on it or behind it, and its time doesn't count.
+        BreakTimer.paused(feed);
+        Page page = screen(Page.class);
+        BreakTimer.resumed(page);
+        pass(Duration.ofMinutes(5).toMillis());
+        assertNull(TodayReadout.shown(page));
+        assertNull("the feed's line stayed up behind the page", TodayReadout.shown(feed));
+        BreakTimer.paused(page);
+        BreakTimer.resumed(feed);
+        // The count runs once a second, so up to a second goes uncounted at the switch.
+        pass(2_000);
+        assertEquals("13 min today", TodayReadout.shown(feed));
+
+        // Daily total coming on goes by the same count, and its cover takes the line down.
+        dailyTotal(BreakTimer.Daily.THIRTY_MINUTES);
+        pass(Duration.ofMinutes(16).plusSeconds(50).toMillis());
+        assertEquals("29 min today", TodayReadout.shown(feed));
+        assertFalse(BreakTimer.covering());
+        pass(15_000);
+        assertTrue("the day's cover went by another count", BreakTimer.limitCovering());
+        assertNull("the line showed over the day's cover", TodayReadout.shown(feed));
+
+        // Midnight ends the cover and starts the count over.
+        pass(Duration.ofMinutes(25).plusSeconds(30).toMillis());
+        assertFalse(BreakTimer.covering());
+        assertEquals("0 min today", TodayReadout.shown(feed));
+
+        Settings.BREAK_TODAY_READOUT.save(false);
+        BreakTimer.switched();
+        pass(1_000);
+        assertNull("the line outlasted its switch", TodayReadout.shown(feed));
+
+        Settings.BREAK_TODAY_READOUT.save(true);
+        BreakTimer.switched();
+        pass(1_000);
+        assertNotNull(TodayReadout.shown(feed));
+        BreakTimer.paused(feed);
+        BreakTimer.destroyed(feed);
+        assertNull("a closed screen was still held by its line", TodayReadout.shown(feed));
+    }
+
+    /**
+     * On a feed the line sits just above the tabs, scrolled away or not, clear of the logo and the
+     * composer at the top, or at the bottom with the tabs at the top. On Reels it's under the status
+     * bar.
+     */
+    @Test
+    public void todaysTimeSitsAboveTheTabsOnAFeedAndAtTheTopOfReels() {
+        Settings.BREAK_AFTER.save(BreakTimer.Use.SIXTY_MINUTES);
+        Settings.BREAK_TODAY_READOUT.save(true);
+        Feed feed = screen(Feed.class);
+        FrameLayout page = new FrameLayout(feed);
+        TabBarContainerLayout tabs = new TabBarContainerLayout(feed);
+        FrameLayout.LayoutParams low = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 60, Gravity.BOTTOM);
+        page.addView(tabs, low);
+        feed.setContentView(page);
+        pass(100);
+        BreakTimer.resumed(feed);
+        pass(2_000);
+        View decor = feed.getWindow().getDecorView();
+        TextView line = lineOn(feed);
+        int[] tabsAt = new int[2];
+        tabs.getLocationInWindow(tabsAt);
+        assertTrue("the tabs aren't at the bottom", tabsAt[1] > decor.getHeight() / 2);
+        assertTrue("the line is over the tabs", line.getBottom() <= tabsAt[1]);
+        assertTrue("the line is far from the tabs", line.getBottom() > tabsAt[1] - 60);
+        int resting = line.getBottom();
+
+        // Scrolled away, the tabs leave the line where it was, so they don't come back under it.
+        tabs.setTranslationY(60);
+        pass(2_000);
+        assertEquals(resting, line.getBottom());
+        tabs.setTranslationY(0);
+
+        tabs.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 60, Gravity.TOP));
+        pass(2_000);
+        assertTrue("the line stayed over tabs that moved to the top", line.getBottom() > resting);
+        assertTrue("the line ran off the screen", line.getBottom() <= decor.getHeight());
+
+        BreakTimer.postsScreen = activity -> false;
+        pass(2_000);
+        assertTrue("the line isn't at the top of Reels", line.getTop() < decor.getHeight() / 4);
+        assertTrue("the line isn't in the middle", Math.abs(line.getLeft() + line.getRight() - decor.getWidth()) <= 2);
+    }
+
+    private TextView lineOn(Activity screen) {
+        String shown = TodayReadout.shown(screen);
+        for (TextView text : texts(screen.getWindow().getDecorView(), new ArrayList<>())) {
+            if (shown != null && shown.contentEquals(text.getText())) return text;
+        }
+        throw new AssertionError("no line on the screen");
     }
 
     @Test

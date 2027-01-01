@@ -7,6 +7,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -26,8 +27,9 @@ class LocketCameraExifWatermarkPatchTest {
         val mutable = ImmutableClassDef("Lv3e;", AccessFlags.PUBLIC.value, "Ljava/lang/Object;",
             emptyList(), null, emptySet(), emptyList(), listOf(method)).toMutable().methods.single()
         mutable.addInstructions(0, """
-            const/4 v1, 0x1
-            invoke-static {v0, v1, v1, v1}, Landroid/graphics/Bitmap;->createScaledBitmap(Landroid/graphics/Bitmap;IIZ)Landroid/graphics/Bitmap;
+            iget-object v1, p1, Lsb9;->c:Ljava/io/File;
+            const/4 v3, 0x1
+            invoke-static {v0, v3, v3, v3}, Landroid/graphics/Bitmap;->createScaledBitmap(Landroid/graphics/Bitmap;IIZ)Landroid/graphics/Bitmap;
             move-result-object v2
             return-object v2
         """.trimIndent())
@@ -35,12 +37,17 @@ class LocketCameraExifWatermarkPatchTest {
         addExifWatermarkToDraft(mutable)
 
         val instructions = mutable.instructions.toList()
-        assertEquals(Opcode.MOVE_RESULT_OBJECT, instructions[2].opcode)
-        assertTrue((instructions[3] as ReferenceInstruction).reference.toString()
+        // rememberSource runs right after the draft file read, on that file's register.
+        assertEquals(Opcode.IGET_OBJECT, instructions[0].opcode)
+        assertTrue((instructions[1] as ReferenceInstruction).reference.toString()
             .contains("->rememberSource(Ljava/lang/Object;)V"))
-        assertTrue((instructions[4] as ReferenceInstruction).reference.toString()
+        assertEquals(1, (instructions[1] as RegisterRangeInstruction).startRegister)
+        assertEquals(Opcode.CONST_4, instructions[2].opcode)
+        assertEquals(Opcode.INVOKE_STATIC, instructions[3].opcode)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, instructions[4].opcode)
+        assertTrue((instructions[5] as ReferenceInstruction).reference.toString()
             .contains("->apply(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;"))
-        assertEquals(Opcode.MOVE_RESULT_OBJECT, instructions[5].opcode)
-        assertEquals(Opcode.RETURN_OBJECT, instructions[6].opcode)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, instructions[6].opcode)
+        assertEquals(Opcode.RETURN_OBJECT, instructions[7].opcode)
     }
 }

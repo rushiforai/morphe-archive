@@ -71,6 +71,13 @@
       "when": 1798567893154,
       "tag": "0009_lame_groot",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798639127756,
+      "tag": "0010_one_switch_a_chat",
+      "breakpoints": true
     }
   ]
 }

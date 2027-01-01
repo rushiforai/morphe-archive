@@ -1,6 +1,6 @@
 # Pokermon for Balatro 1.9
 
-1. In Morphe Manager, select a [supported Balatro APK](../../docs/balatro.md) and enable **Pokermon (experimental)**. If the patch is hidden, check **Settings → Expert mode**.
+1. In Morphe Manager, select a [supported Balatro APK](../../docs/balatro.md) and enable **Pokermon**. If the patch is hidden, check **Settings → Expert mode**.
 2. Patch and install. Morphe applies cleanup, **Offline sandbox** and **In-game mods** automatically. **Skip intro animation** is optional.
 3. On the title screen, open **Mods → Cards & packs → Pokermon**. Turn on **Enable**, then close the menu to reload.
 4. Reopen Pokermon for [all six settings groups and screenshots](../../docs/balatro-mods.md#pokermon).
@@ -25,7 +25,7 @@ Pokermon is experimental. Some card effects and shaders may behave differently o
 <details>
 <summary>Maintainers · Compatibility and build instructions</summary>
 
-The adapter supports a subset of Lovely 0.9. In the combined test build, 57 of 1,147 rules had no matches. One shiny shader used a fallback on the emulator.
+The adapter supports a subset of Lovely 0.9. In the combined test build, some desktop rules had no matches. One shiny shader used a fallback on the emulator.
 
 Maintainers need Python 3.11 or newer. Put Pokermon 3.9.2-1221a and Steamodded 26.1223.0
 in one directory as `Pokermon-main.zip` and `smods-26.1223.0.zip`. Match the revisions in
@@ -37,6 +37,22 @@ python3 tools/pokermon/plan.py /path/to/balatroMods patches/src/main/resources/b
 python3 -m unittest discover -s tools/pokermon
 (cd tools/pokermon && texlua tests.lua)
 ```
+
+For the [Play Store experiment](../../docs/balatro.md#play-store-experiment), build the same
+two variants using only the Play Store catalog and optional intro patch. Generate
+`patches/src/main/resources/balatro/pokermon-play.plan.gz` separately from those two APKs.
+The Play Store plan retains the offline warning and omits the native reload command.
+For fixture checks, put the original base APK in the fixture directory as `playstore.apk`
+and use `-Ppatch=playstore`.
+
+After rebuilding, apply Pokermon to both variants and run
+`texlua tools/pokermon/test_progress.lua /path/to/patched.apk` on each trusted local build.
+This executes Lua from the APK. It exercises collection restoration and the save and load workers
+with in-memory storage and compression disabled. It checks all three slots across two reloads.
+
+Run `texlua tools/pokermon/test_mult.lua /path/to/patched.apk` on both trusted builds too.
+It checks Houndoom’s permanent Mult through the card evaluator and scoring parameter,
+including repeated discards, Lucky Cards, the scoring popup and the English tooltip.
 
 Regenerate the plan whenever the affected Lua files, adapter or mod versions change.
 The plan stores copy instructions, inserted text and hashes for both input and output.

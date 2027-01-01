@@ -10,6 +10,7 @@ import org.json.JSONObject;
 
 import java.util.List;
 
+/** Article backend using GraphQL article operations. */
 final class StockArticleService implements BackendServices.ArticleService {
 
     private final StockHarpyBackend.ActiveUserProvider env;
@@ -162,14 +163,14 @@ final class StockArticleService implements BackendServices.ArticleService {
                     valueObj.put("mutability", "Mutable");
                     valueObj.put("data", dataObj);
                     JSONObject entryObj = new JSONObject();
-                    // 12.53.0 DraftJsEntityMapInput.key is String while entity_ranges.key is Int.
+                    // DraftJsEntityMapInput.key is String; entity_ranges.key is Int.
                     entryObj.put("key", String.valueOf(entityKey));
                     entryObj.put("value", valueObj);
                     entityMap.put(entryObj);
                 }
             }
 
-            // 12.53.0 DraftJsBlockInput omits "data".
+            // DraftJsBlockInput has no data field.
             JSONObject block = new JSONObject();
             block.put("key", key);
             block.put("type", type);

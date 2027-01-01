@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.shared.requests.proxy;
@@ -10,6 +11,7 @@ package app.morphe.extension.shared.requests.proxy;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.ProtocolException;
+import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -42,13 +44,14 @@ abstract class FallbackHttpURLConnection extends DelegatingHttpURLConnection {
     protected final synchronized <T> T executeWithFallback(
             ConnectionOperation<T> operation
     ) throws IOException {
+        checkRequest();
         HttpURLConnection selectedConnection = delegate;
         try {
             T result = operation.execute(selectedConnection);
             fallbackAllowed = false;
             return result;
         } catch (IOException | RuntimeException primaryException) {
-            if (!fallbackAllowed
+            if (!fallbackAllowed || primaryException instanceof CancellationException
                     || selectedConnection != primaryConnection
                     || !fallbackPredicate.test(primaryException)) {
                 throw primaryException;
@@ -63,6 +66,7 @@ abstract class FallbackHttpURLConnection extends DelegatingHttpURLConnection {
             delegate = fallbackConnection;
             fallbackAllowed = false;
             fallbackCallback.accept(primaryException);
+            checkRequest();
 
             try {
                 return operation.execute(fallbackConnection);

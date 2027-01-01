@@ -2,16 +2,18 @@
 
 Hyperthymesia can ask an AI model to read completed turns in the background, store structured observations on the device, and keep alternate histories (edits, deletions, rerolls, and forks) separate.
 
-## Switches and shared settings
+## Settings
 
-Learning configuration lives on the shared settings screen:
+Every chat that uses Hyperthymesia learns, once an AI connection is chosen to learn with. No chat has a switch of its own for it. The choices apply to every chat, and [the shared screen](settings.md#shared-settings-screen) holds them:
 
-- **"대화에서 배우기"**: shared switch with a per-chat override under "이 채팅만 따로". It turns on immediately with no dialog. The first time it turns on (from either screen), it starts with the first AI connection and its default model.
-- **Shared AI connection, model, and thinking level**: every chat that learns uses the same connection and model, at the level "추론 강도" sets for both ways of learning. Changing any of them on the shared screen restarts any requests under way.
-- **"자동으로 배우기"**: shared switch (default on).
-- **"몇 턴마다 배울지(턴)"**: shared batch size for automatic learning (1 to 20, default 4).
-- **"지금 배우기에서 최근 제외(턴)"**: shared count of newest turns that a manual "지금 배우기" run holds back (0 to 50, default 0).
-- **"에이전트 학습"**: shared switch (default off). See [Agentic learning](#agentic-learning).
+- **"AI 연결" and "모델"**: whom every chat learns with. Choosing a connection, there or on a chat's page, turns learning on with no dialog. Changing the connection, the model, or "추론 강도" restarts any requests under way.
+- **"자동으로 배우기"** (default on): off, chats learn only by "지금 배우기". An update turned it off for a player who had chosen a connection and had every chat's learning off.
+
+Under "고급 설정":
+
+- **"추론 강도"**: how hard the model thinks, for both ways of learning.
+- **"몇 턴마다 배울지(턴)"**: batch size for automatic learning (1 to 20, default 4).
+- **"에이전트 학습"** (default off): see [Agentic learning](#agentic-learning).
 
 ## Reading and selecting history
 
@@ -25,11 +27,11 @@ Learning configuration lives on the shared settings screen:
 Learning wakes at room entry and after each reply:
 
 - **Automatic learning:** asks once the shared turn count ("몇 턴마다 배울지(턴)") of settled turns is waiting, unless "자동으로 배우기" is off.
-- **Manual learning ("지금 배우기"):** learns everything waiting, including the newest turn, minus the newest turns held back by "지금 배우기에서 최근 제외(턴)". When finished, it reports how many requests it made and how much it stored.
+- **Manual learning ("지금 배우기"):** learns everything waiting, including the newest turn. When finished, it reports how much it stored.
 - **Batch size cap:** a manual batch asks about 4 turns; an automatic batch asks about the shared turn count. Either shrinks when the batch exceeds 12,000 code points. A single turn over 12,000 code points blocks the room and says so.
-- **Draining:** a wake keeps asking one batch after another while a full batch waits, so turns that settle while the model answers are caught up without waiting for another reply. It stops at the second unusable answer in a row (see [Unusable answers](#unusable-answers)), or when the chat's settings, the model, or an import restarts the room.
-- **In-chat pill:** while the open chat learns (automatically or manually), an outline pill "기억 배우는 중" with a pulsing dot shows at the right end of the chips row above the composer, even when no chip shows or the chat has reminders switched off. It takes no touches and never holds typing or Send. It disappears when the request finishes or fails, and stays hidden while learning is paused after two unusable answers in a row.
-- **Learning page progress:** while a run is active (automatic from its first request), a progress bar fills with learned turns out of total turns to learn (what "지금 배우기" found waiting, or whole batches for an automatic run, marked "자동으로 배우는 중입니다."). The button switches to "멈추기", which cancels the in-flight request, drops its answer, keeps batches already stored, and ends the run.
+- **Draining:** a wake keeps asking one batch after another while a full batch waits, so turns that settle while the model answers are caught up without waiting for another reply. It stops at the second unusable answer in a row (see [Unusable answers](#unusable-answers)), or when a learning setting, the model, or an import restarts the room.
+- **In-chat pill:** while the open chat learns (automatically or manually), an outline pill "기억 배우는 중" with a pulsing dot shows at the right end of the chips row above the composer, even when no chip shows or the chat sends no reminders. It takes no touches and never holds typing or Send. It disappears when the request finishes or fails, and stays hidden while learning is paused after two unusable answers in a row.
+- **Progress on the chat's page:** while a run is active (automatic from its first request), a progress bar fills with learned turns out of total turns to learn (what "지금 배우기" found waiting, or whole batches for an automatic run). The button switches to "멈추기", which cancels the in-flight request, drops its answer, keeps batches already stored, and ends the run.
 - **Android notification:** shows "기억 배우는 중" from the tap on "지금 배우기" (before reading history, while the app is in the foreground) or from an automatic run's first request until the last active run ends. Multi-batch runs continue after leaving the chat or app. It names the first chat (and how many others are learning), fills with learned turns out of total turns, and opens the first chat on tap. A wake that asks nothing shows no notification.
 
 ## What a request holds and how its answer is checked
@@ -86,7 +88,7 @@ A memory is read long after the lines it is from, so the request tells the model
 
 An entity is who someone is, so a story that changes them changes it. When the model says a line changed a known entity for good, such as whom they now trust and why, the entity gets a new version with the sentence the model wrote, at most about 60 characters, that starts with their name and names the cause.
 
-- **Same memory:** its links, its place on the always-on list, and the words it is found by stay. "기억 변경 기록" shows it as "바뀜" with the former text.
+- **Same memory:** its links, its place on the always-on list, and the words it is found by stay. "변경 기록" shows it as "바뀜" with the former text.
 - **Deleted messages:** the new version cites the line that changed them, so deleting that message gives the former version back. A later version keeps what it repeats of an earlier change, even once the message of that change is deleted, until the next change.
 - **When Crack forgets:** the request tells the model that a character who acts as if past events never happened, without a reason in the story, has not changed. Only the model judges that.
 
@@ -96,9 +98,9 @@ Crack's AI forgets how a character spoke once they leave the story for a while. 
 
 - **One memory for each direction:** how 윤 speaks to 진 is apart from how 진 speaks to 윤, and from what either feels (`relationship`).
 - **From the first time:** the model reports it when a line first shows it, also when it never changed.
-- **Conditions and changes:** one sentence holds every way that still holds, such as 존댓말 at work and 반말 alone. A lasting change writes it again, and "기억 변경 기록" keeps the former one.
+- **Conditions and changes:** one sentence holds every way that still holds, such as 존댓말 at work and 반말 alone. A lasting change writes it again, and "변경 기록" keeps the former one.
 - **What changes nothing:** a name used once in anger, as a joke, or while playing a part, one someone only asks for, and what others call them. Only the model judges that.
-- **When it goes with a message:** [while recall finds both characters in the draft or the AI's last replies](recall.md#how-the-characters-of-the-scene-speak), in a space apart from the always-on list, where the model cannot put it.
+- **When it goes with a message:** [while the draft or the AI's last replies name both characters](recall.md#how-the-characters-of-the-scene-speak), in a space apart from the always-on list, where the model cannot put it.
 - **Chats that learned before:** new turns fill it in as they show it, and a [review](#reviewing-the-stored-memories) reads the older messages for it.
 
 ### The always-on list
@@ -113,7 +115,7 @@ The same answer marks the memories that go with every message ([Recall](recall.m
 
 ### Reviewing the stored memories
 
-A batch rewrites a character only on a line it reads, and a chat that knows more than 120 rows shows it only some of them. So a chat with a long history keeps old characters as they first were, and its list lacks old promises. "기존 기억 다시 살펴보기" on the learning page brings one chat up to date when the player presses it.
+A batch rewrites a character only on a line it reads, and a chat that knows more than 120 rows shows it only some of them. So a chat with a long history keeps old characters as they first were, and its list lacks old promises. "기존 기억 다시 살펴보기" behind the ⋯ button of the chat's page brings one chat up to date when the player presses it.
 
 - **What it reads:** every learned row once, in the order of the story, 100 a request, besides the rows those link to and the ones on the always-on list. A promise comes with its phase. Each row, also one a tool gives, comes with the number of the newest message it rests on, also one that only confirmed it, so the model can tell which of two is later. Turns that wait go on waiting.
 - **How characters speak:** after the rows, it reads again the messages the chat learned before Hyperthymesia kept [how characters speak to each other](#how-characters-speak-to-each-other), about 40,000 code points a request, for that alone. What later turns taught stays as it is, and a character without an entity is left out. A model without tools is asked once more to correct the entries that fail a check, and those that pass are kept either way. Once a review has finished, those messages count as read, also when they showed nothing, and no later review sends them. That is kept with each checkpoint, so a fork, a rewind, and deleted messages follow it. A chat whose checkpoints are from before it was kept has its messages read once more. Nothing else is learned from messages again, so whatever else the learner never stored stays missing.
@@ -121,20 +123,20 @@ A batch rewrites a character only on a line it reads, and a chat that knows more
 - **Times:** a new sentence gives a time as the facts do: by its date when they give one, else counted from an event it names ([When something happened](#when-something-happened)).
 - **What the code checks:** a character is a known entity whose sentence the player did not write (직접 고침), and the facts it rests on are ones the model was told. Marks are checked as a batch's are. An entry that fails is left out by itself, with a log entry.
 - **Evidence:** the new sentence takes the excerpts of the facts it rests on, for a character the same review rewrote those of the new sentence, and counts as recent as the newest of them or of the former sentence, so it goes back to the former one once all of their messages are deleted.
-- **How it is stored:** all at once after the last request, as one checkpoint that covers the same messages as the learned batch before it. A rewind of turns learned later goes back to it and keeps it; an edit of a message learned before it takes it back, and the player may review again. A fork that copied all the messages learned by then starts with it. Existing forks stay as they are. When nothing changed, "기억 변경 기록" shows no step.
+- **How it is stored:** all at once after the last request, as one checkpoint that covers the same messages as the learned batch before it. A rewind of turns learned later goes back to it and keeps it; an edit of a message learned before it takes it back, and the player may review again. A fork that copied all the messages learned by then starts with it. Existing forks stay as they are. When nothing changed, "변경 기록" shows no step.
 - **When it stores nothing:** the player pressed "멈추기", an answer could not be used twice in a row (once with "에이전트 학습", whose run fixes its own answer), or the chat or its memories changed while it ran. None of this pauses learning.
-- **Ways of learning:** it needs "대화에서 배우기" on and asks the learning connection and model, whether the chat learns by itself or only by "지금 배우기". With "에이전트 학습", each request is a run with `read`, `search`, `messages`, and `submit`, without a limit on requests. The player's edit of the learning prompt goes along.
+- **Ways of learning:** it needs Hyperthymesia on in the chat and asks the learning connection and model, whether the chat learns by itself or only by "지금 배우기". With "에이전트 학습", each request is a run with `read`, `search`, `messages`, and `submit`, without a limit on requests. The player's edit of the learning prompt goes along.
 - **Progress:** the page counts the requests, the notification reads "기억 다시 살펴보기 1/6", and a learning wake waits until it ends.
 
 ### Unusable answers
 
 In standard one-shot learning, an answer is unusable when it is not the requested JSON, skips a line, or holds an observation that fails a check, however many of its other observations pass. It stores no change and no summary, and the batch stays waiting at the last checkpoint.
 
-- The wake then asks about the batch once more, respecting an edit, a stop, or learning turned off in between. This costs one more generative request; a batch whose first answer passes still makes one.
+- The wake then asks about the batch once more, respecting an edit, a stop, or Hyperthymesia turned off in between. This costs one more generative request; a batch whose first answer passes still makes one.
 - That request is the same one with the refused answer and the reasons at its end, and asks for the whole corrected answer. The reasons name each failed observation by its line and place. An answer that is not JSON goes along in the same way.
 - The batch is asked about afresh, without the refused answer, when the chat, the memories, the prompt, or the model changed in between, so that the request is no longer the same. So it is when the answer was empty, or when it and the reasons exceed 30,000 code points, since a cut answer would be one the model never gave.
 - The corrected answer passes the same checks as any other, whole or not at all. The code does not judge whether it kept the observations that passed.
-- After two unusable answers in a row, the room pauses until the player runs "지금 배우기" (the learning page explains the pause). A refused answer is held in memory only, for the request that corrects it, and is never stored.
+- After two unusable answers in a row, the room pauses until the player runs "지금 배우기" (the chat's page explains the pause). A refused answer is held in memory only, for the request that corrects it, and is never stored.
 
 ### Changes while the model answers
 
@@ -160,7 +162,7 @@ Before learning, a wake compares the chat's messages with what was learned from 
 
 ### Rewinds and edits
 
-- When a learned batch no longer matches (a message was edited, deleted, or replaced by a reroll), the room goes back to the last checkpoint that still matches and learns again from there. "기억 변경 기록" shows this as "대화 되감기" with the undone batches, edits, and changed entries. An answer that arrives after a rewrite stores nothing.
+- When a learned batch no longer matches (a message was edited, deleted, or replaced by a reroll), the room goes back to the last checkpoint that still matches and learns again from there. "변경 기록" shows this as "대화 되감기" with the undone batches, edits, and changed entries. An answer that arrives after a rewrite stores nothing.
 - Abandoned checkpoints stay while a room's chain or change history reads them (see [Storage and backups](storage-and-backups.md#what-is-deleted)).
 - A reply still being written hides messages after it. That is not treated as a rewrite; the wake waits.
 - Learned turns after a rewind are asked about again in one wake (every full batch of them), which costs requests.
@@ -183,7 +185,7 @@ A fork is detected from its messages alone because Crack's room data names no pa
 - Copied messages are the prefix at the chat's start whose `chatId` is another chat's. A copied message after one written in the fork shares nothing.
 - Among the chats those messages came from, the fork takes the newest checkpoint whose batches match by ID, role, and clean text and end at or before the last copied message.
 - A fork that learned nothing inherits the collections the shared checkpoint had on. One that already changed collections keeps its own. Collections the original turned on after that checkpoint are not on in the fork.
-- A fork starts with the plugin, reminders, and learning following defaults as any new chat. It checks for a shared checkpoint the first time it is entered with the plugin on, whether learning is on or off, and asks no model for it. Until then, its memory holds no learned entry.
+- A fork follows "모든 채팅에서 사용" as any new chat. It checks for a shared checkpoint the first time it is entered with the plugin on, also when no AI connection is chosen, and asks no model for it. Until then, its memory holds no learned entry.
 - When no checkpoint matches, the fork learns its own history from the start.
 
 ## Not in steps 4 and 5
@@ -191,6 +193,6 @@ A fork is detected from its messages alone because Crack's room data names no pa
 - Observing edits older than the newest twelve messages without an app restart (outside live confirmed edits).
 - Identity links, player corrections across rebuilds, unresolved references kept for review, and splitting a turn too long for one request (such a turn blocks the room).
 - A usage log the player can read (each request's token counts go to the plugin's log).
-- Cancelling on an account switch (switching plugins or revoking permission cancels the request).
+- Cancelling on an account switch (turning Hyperthymesia off in the chat cancels the request).
 - Watching Crack's branch request for parent and cutoff (messages give the cutoff; parent is never assumed).
-- A room without learning permission is not rewound, keeping what it learned until permission returns.
+- A room that does not learn, because Hyperthymesia is off or no connection is chosen, is not rewound, keeping what it learned until it learns again.

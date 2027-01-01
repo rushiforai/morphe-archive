@@ -193,6 +193,82 @@ public class SettingsRedesignTest {
         }
     }
 
+    /**
+     * In a right-to-left language a switch's name, the line under it and the notice's line start at
+     * the right, like the rest of the page, English or not. An untranslated name followed its own
+     * letters and sat at the left (device pass, 2026-12-31, Arabic).
+     */
+    @Test @Config(qualifiers = "ar-ldrtl-w390dp-h844dp-night-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void rowsAndTheNoticeStartAtTheRightInARightToLeftLanguage() {
+        View view = bound(page.findPreference(Settings.HIDE_ADS.key));
+        // In the list a row takes the page's direction; alone it has none to take.
+        view.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        TextView summary = view.findViewById(android.R.id.summary);
+        // A screen reader keeps the line under the name in sight.
+        summary.setVisibility(View.VISIBLE);
+        measure(view);
+        startsAtTheRight("the switch's name", view.findViewById(android.R.id.title));
+        startsAtTheRight("the switch's line", summary);
+        View notice = dialog.getView().findViewWithTag(SettingsDialog.RISK_NOTICE);
+        notice.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        measure(notice);
+        startsAtTheRight("the notice's line", showing(notice, SettingsDialog.shortRiskText()));
+    }
+
+    /**
+     * In a right-to-left language a page's section titles (Theme on Look and feel) and the main
+     * page's group names start at the right too, English or not. Theme followed its English letters
+     * over to the left while the rows under it sat at the right (device pass 4, 2026-12-31, Arabic).
+     */
+    @Test @Config(qualifiers = "ar-ldrtl-w390dp-h844dp-night-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sectionTitlesStartAtTheRightInARightToLeftLanguage() {
+        int label = -1;
+        for (int i = 0; i < list().getCount() && label < 0; i++) {
+            if (list().getItemAtPosition(i) instanceof SettingsNavigation.GroupLabel) label = i;
+        }
+        assertTrue("no group name on the main page", label >= 0);
+        startsAtTheRight("the main page's group name", rightToLeft(shown(label)).findViewById(android.R.id.title));
+        page.navigation.navigate("Look and feel");
+        ShadowLooper.idleMainLooper();
+        int theme = -1;
+        for (int i = 0; i < list().getCount(); i++) {
+            Object row = list().getItemAtPosition(i);
+            if (row instanceof HushTelegramPreferenceFragment.Heading && "Theme".contentEquals(((Preference) row).getTitle())) theme = i;
+        }
+        assertTrue("no Theme section on Look and feel", theme >= 0);
+        startsAtTheRight("Look and feel's Theme title", rightToLeft(shown(theme)).findViewById(android.R.id.title));
+    }
+
+    /** [view] laid out right to left, as the list lays out a row in a right-to-left language. */
+    private static View rightToLeft(View view) {
+        view.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        measure(view);
+        return view;
+    }
+
+    /** Throws unless every line of [text] ends at its right edge, where a right-to-left line starts. */
+    private static void startsAtTheRight(String what, TextView text) {
+        assertNotNull(what + " isn't there", text);
+        android.text.Layout layout = text.getLayout();
+        assertNotNull(what + " isn't laid out", layout);
+        for (int line = 0; line < layout.getLineCount(); line++) {
+            assertEquals(what + ", line " + line + " of \"" + text.getText() + "\"", layout.getWidth(), layout.getLineRight(line), 1f);
+        }
+    }
+
+    /** The text view under [view] that shows [text], or null. */
+    private static TextView showing(View view, String text) {
+        if (view instanceof TextView && text.contentEquals(((TextView) view).getText())) return (TextView) view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = showing(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     /** The leftmost and rightmost x in [row] where [title]'s area draws exactly [color]. */
     private static int[] ink(View row, TextView title, int color) {
         Bitmap drawn = Bitmap.createBitmap(row.getWidth(), row.getHeight(), Bitmap.Config.ARGB_8888);

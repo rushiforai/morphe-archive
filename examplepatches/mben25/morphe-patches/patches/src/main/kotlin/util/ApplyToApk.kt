@@ -3,7 +3,7 @@
  * it only applies the patches in this project to an APK on disk and prints the result,
  * so fingerprint regressions are caught without going through Manager or the CLI.
  *
- * Usage: ./gradlew :patches:applyToApk --args "<apk> [outputDexDir] [--patches=mtcapsule|deviceinfo|stayfree|salaat|windy|speedtest|gcontacts|sigstick|strava|packagename|customicon]"
+ * Usage: ./gradlew :patches:applyToApk --args "<apk> [outputDexDir] [--patches=mtcapsule|deviceinfo|stayfree|salaat|windy|speedtest|gcontacts|sigstick|strava|win|packagename|customicon]"
  */
 
 package util
@@ -80,6 +80,13 @@ import app.strava.patches.theme.customRouteColorPatch
 import app.strava.patches.upsell.removeUpsellsPatch
 import kotlinx.coroutines.flow.collect
 import app.universal.patches.packagename.changePackageNamePatch
+import app.win.patches.login.removeSocialLoginPatch
+import app.win.patches.misc.hidePromotionsPatch
+import app.win.patches.misc.hideRateAppPopupPatch
+import app.win.patches.misc.skipUpdateAndMaintenancePatch
+import app.win.patches.settings.mbenPatchesSettingsPatch
+import app.win.patches.telemetry.disableAllTelemetryPatch as winDisableAllTelemetryPatch
+import app.win.patches.telemetry.disableGoogleTelemetryPatch as winDisableGoogleTelemetryPatch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.system.exitProcess
@@ -167,6 +174,16 @@ fun main(args: Array<String>) {
             "gcontacts" -> setOf(gcontactsMicrogSupportPatch, gcontactsAmoledDarkThemePatch)
 
             "windy" -> setOf(windyUnlockPremiumPatch)
+
+            "win" -> setOf(
+                winDisableAllTelemetryPatch,
+                winDisableGoogleTelemetryPatch,
+                removeSocialLoginPatch,
+                skipUpdateAndMaintenancePatch,
+                hidePromotionsPatch,
+                hideRateAppPopupPatch,
+                mbenPatchesSettingsPatch,
+            )
 
             "sigstick" -> setOf(
                 sigstickUnlockPremiumPatch,

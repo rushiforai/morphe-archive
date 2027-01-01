@@ -8,8 +8,7 @@ import kotlin.test.assertTrue
 
 /**
  * What would have caught a patch that stubbed the Glu wrappers and left the SDK
- * URL constants in classes.dex, or that emptied Flurry's 940 classes because
- * class deletion was not wired yet.
+ * URL constants in classes.dex.
  *
  * After [disableTelemetryPatch] the wrappers no longer name the deleted packages,
  * and [emptyTelemetrySdks] deletes those classes including the old KEEP shells.

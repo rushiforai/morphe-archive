@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.patches.youtube.video.videoid
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -16,6 +17,7 @@ import app.morphe.patches.youtube.utils.PLAYER_RESPONSE_MODEL_CLASS_DESCRIPTOR
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.lang.ref.WeakReference
@@ -23,6 +25,7 @@ import java.lang.ref.WeakReference
 private lateinit var videoIdMethodRef: WeakReference<MutableMethod>
 private var videoIdRegister = -1
 private var videoIdInsertIndex = -1
+private lateinit var videoIdGetter: BuilderInstruction
 
 /**
  * The method of the player response that returns its video id, or null if it was not found.
@@ -74,6 +77,8 @@ val videoIdPatch = bytecodePatch(
                 }
             }
         }
+
+        videoIdGetter = videoIdMethodRef.get()!!.getInstruction(videoIdInsertIndex - 2)
 
         VideoIdBackgroundPlayFingerprint.let {
             it.method.apply {
@@ -127,6 +132,24 @@ internal fun hookVideoId(
 ) = videoIdMethodRef.get()!!.addInstruction(
     videoIdInsertIndex++, "invoke-static {v$videoIdRegister}, $methodDescriptor"
 )
+
+/** Observe the same stage from which the visible ID is about to be read, before its register is reused. */
+internal fun hookVideoIdSource(observer: String, prepare: (MethodReference) -> Boolean): Boolean {
+    val method = videoIdMethodRef.get() ?: return false
+    val index = videoIdGetter.location.index - 2
+    if (index < 0 || method.getInstruction(index + 1).opcode != Opcode.MOVE_RESULT_OBJECT) return false
+    val call = method.getInstruction(index)
+    if (call.opcode != Opcode.INVOKE_INTERFACE || call !is FiveRegisterInstruction) return false
+    val source = call.getReference<MethodReference>() ?: return false
+    val getter = videoIdGetter.getReference<MethodReference>() ?: return false
+    if (source.returnType != getter.definingClass || source.parameterTypes.isNotEmpty() || !prepare(source)) {
+        return false
+    }
+
+    method.addInstruction(index, "invoke-static {v${call.registerC}}, $observer")
+    videoIdInsertIndex++
+    return true
+}
 
 /**
  * Hooks the video id of every video when loaded.

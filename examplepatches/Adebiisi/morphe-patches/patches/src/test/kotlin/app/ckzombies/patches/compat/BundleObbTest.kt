@@ -73,13 +73,13 @@ class BundleObbTest {
         val markedTooEarly = markUncompressed("", EMBEDDED_OBB_ASSET, ".obb")
         assertTrue("\".obb\"" in markedTooEarly)
         val decoderRewrite =
-            """{"paths":["lib/armeabi/libandroidplatformjni.so"],"extensions":[".png",".mp3",".so"]}"""
+            """{"paths":["lib/armeabi-v7a/libandroidplatformjni.so"],"extensions":[".png",".mp3",".so"]}"""
         assertFalse("\".obb\"" in decoderRewrite)
         assertFalse("\"$EMBEDDED_OBB_ASSET\"" in decoderRewrite)
         val markedAfterDecode = markUncompressed(decoderRewrite, EMBEDDED_OBB_ASSET, ".obb")
         assertTrue("\".obb\"" in markedAfterDecode)
         assertTrue("\"$EMBEDDED_OBB_ASSET\"" in markedAfterDecode)
-        assertTrue("lib/armeabi/libandroidplatformjni.so" in markedAfterDecode)
+        assertTrue("lib/armeabi-v7a/libandroidplatformjni.so" in markedAfterDecode)
     }
 
     @Test
@@ -90,12 +90,12 @@ class BundleObbTest {
 
         val existing = """
             {
-              "paths": ["lib/armeabi/libandroidplatformjni.so"],
+              "paths": ["lib/armeabi-v7a/libandroidplatformjni.so"],
               "extensions": [".png", ".mp3"]
             }
         """.trimIndent()
         val merged = markUncompressed(existing, EMBEDDED_OBB_ASSET, "obb")
-        assertTrue("lib/armeabi/libandroidplatformjni.so" in merged)
+        assertTrue("lib/armeabi-v7a/libandroidplatformjni.so" in merged)
         assertTrue("\".png\"" in merged)
         assertTrue("\".mp3\"" in merged)
         assertTrue("\"$EMBEDDED_OBB_ASSET\"" in merged)

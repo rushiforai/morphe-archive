@@ -9,6 +9,10 @@
     <string name="voidhack_aq_playback_mode_binaural">Binaural</string>
     <string name="voidhack_aq_playback_mode_check_binaural">Check for binaural mix</string>
     <string name="voidhack_aq_playback_mode_best">Highest Quality</string>
+    <string name="voidhack_aq_respect_app_cap_title">Respect app audio quality cap</string>
+    <string name="voidhack_aq_respect_app_cap_desc">Limit stereo streams to the quality set in Apple Music, even with Highest Quality selected.</string>
+    <string name="voidhack_aq_match_output_rate_title">Match output device sample rate</string>
+    <string name="voidhack_aq_match_output_rate_desc">Limit Hi-Res Lossless streams to the highest sample rate your output device supports.</string>
     <string name="voidhack_aq_close">Close</string>
     <string name="voidhack_aq_info">Audio details</string>
     <string name="voidhack_aq_open_settings">Audio Quality Settings</string>
@@ -89,6 +93,7 @@
     <string name="voidhack_aq_device_detail_mixer">AudioTrack %1$s → %2$s mixer</string>
     <string name="voidhack_aq_device_detail_soundcheck">Sound Check on</string>
     <string name="voidhack_aq_device_detail_eq">EQ active</string>
+    <string name="voidhack_aq_device_detail_vocal_sep">Vocal separation active</string>
 
     <string name="voidhack_aq_cap_max">Up to %1$s supported</string>
     <string name="voidhack_aq_cap_max_bits">Up to %1$d-bit / %2$s supported</string>
@@ -121,6 +126,7 @@
     <string name="voidhack_aq_path_sub_usb_direct_uac3">USB Direct does not support this DAC in UAC 3.0 mode</string>
     <string name="voidhack_aq_path_sub_usb_direct_rate_fallback">DAC does not support %1$s — using standard path</string>
     <string name="voidhack_aq_path_sub_usb_direct_ch_fallback">Multichannel audio — using standard path</string>
+    <string name="voidhack_aq_path_sub_usb_direct_descriptor_failed">Could not identify the active USB audio configuration — using standard path</string>
     <string name="voidhack_aq_path_sub_usb_direct_open_failed">Could not claim USB DAC — using standard path</string>
     <string name="voidhack_aq_path_sub_usb_direct_setup_failed">Could not configure USB DAC clock or format — using standard path</string>
     <string name="voidhack_aq_path_sub_usb_direct_stream_failed">USB Direct stream failed — using standard path</string>

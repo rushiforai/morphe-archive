@@ -2,6 +2,7 @@ package me.toidicakhia.patches.vtvgotv
 
 import app.morphe.patcher.patch.*
 
+import app.morphe.patcher.Fingerprint
 import me.toidicakhia.patches.shared.Constants.VTVGOTV_COMPATIBILITY
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,7 +14,7 @@ import kotlin.test.assertFailsWith
 
 class VtvgotvPatchesTest {
     @Test
-    fun `compatibility targets VTV Go for Smart TV 12_12_28 APKM bundles`() {
+    fun `compatibility targets VTV Go for Smart TV 13_01_01 APKM bundles`() {
         val compat = VTVGOTV_COMPATIBILITY
 
         assertEquals("VTV Go for Smart TV", compat.name)
@@ -25,8 +26,8 @@ class VtvgotvPatchesTest {
             setOf("651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"),
             compat.signatures,
         )
-        assertEquals(listOf("12.12.28"), compat.targets.map { it.version })
-        assertTrue(assertNotNull(compat.targets.single().versionCodes).values.contains(260945))
+        assertEquals(listOf("13.01.01"), compat.targets.map { it.version })
+        assertTrue(assertNotNull(compat.targets.single().versionCodes).values.contains(270101))
         assertEquals(23, compat.targets.single().minSdk)
     }
 
@@ -60,6 +61,47 @@ class VtvgotvPatchesTest {
             vtvgotvDisablePlayStoreAutoUpdatesPatch.compatibility?.map { it.packageName }?.toSet(),
         )
         assertEquals(1, vtvgotvDisablePlayStoreAutoUpdatesPatch.dependencies.size)
+    }
+
+    @Test
+    fun `analytics patch gates Crashlytics, Sessions and analytics collection off`() {
+        @Suppress("UNCHECKED_CAST")
+        fun <T> Fingerprint.internalGetter(name: String): T =
+            javaClass.getMethod(name).invoke(this) as T
+
+        assertEquals(
+            "Lpi8;",
+            CrashlyticsStartupEnableFingerprint.internalGetter<String?>("getDefiningClass\$morphe_patcher"),
+        )
+        assertEquals(
+            "c",
+            CrashlyticsStartupEnableFingerprint.internalGetter<String?>("getName\$morphe_patcher"),
+        )
+        assertEquals(
+            emptyList<String>(),
+            CrashlyticsStartupEnableFingerprint.internalGetter<List<String>?>("getParameters\$morphe_patcher"),
+        )
+        assertEquals(
+            "Ljava/lang/Object;",
+            CrashlyticsStartupEnableFingerprint.internalGetter<String?>("getReturnType\$morphe_patcher"),
+        )
+
+        assertEquals(
+            "Lac1;",
+            FirebaseAnalyticsEnableFingerprint.internalGetter<String?>("getDefiningClass\$morphe_patcher"),
+        )
+        assertEquals(
+            "l",
+            FirebaseAnalyticsEnableFingerprint.internalGetter<String?>("getName\$morphe_patcher"),
+        )
+        assertEquals(
+            listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+            FirebaseAnalyticsEnableFingerprint.internalGetter<List<String>?>("getParameters\$morphe_patcher"),
+        )
+        assertEquals(
+            "Ljava/lang/Object;",
+            FirebaseAnalyticsEnableFingerprint.internalGetter<String?>("getReturnType\$morphe_patcher"),
+        )
     }
 
     @Test

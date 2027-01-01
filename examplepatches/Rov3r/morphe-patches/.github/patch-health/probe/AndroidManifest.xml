@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.rov3r.patchhealth">
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
+    <application android:label="Patch feature probe"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+    <instrumentation android:name="com.rov3r.extension.vsco.FeatureProbe"
+        android:targetPackage="com.rov3r.patchhealth"/>
+</manifest>

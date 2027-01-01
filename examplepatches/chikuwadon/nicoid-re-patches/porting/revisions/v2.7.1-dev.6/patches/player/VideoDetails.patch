@@ -1,0 +1,33 @@
+--- VideoDetails.smali
++++ VideoDetails.smali
+@@ -172,7 +172,17 @@
+ .end method
+ 
+ .method private static addLike(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
+-    .registers 12
++    .registers 3
++
++    const/4 v0, 0x1
++
++    invoke-static {p0, p1, v0}, Le/e/a/VideoDetails;->addLike(Landroid/widget/LinearLayout;Lorg/json/JSONObject;Z)V
++
++    return-void
++.end method
++
++.method static addLike(Landroid/widget/LinearLayout;Lorg/json/JSONObject;Z)V
++    .registers 13
+ 
+     .line 43
+     const-string v0, "id"
+@@ -370,7 +380,11 @@
+ 
+     move-result-object v0
+ 
++    if-eqz p2, :no_nicoad_276
++
+     invoke-static {p0, v0}, Le/e/a/Nicoad190;->attach(Landroid/view/View;Ljava/lang/String;)V
++
++    :no_nicoad_276
+ 
+     iget-object v1, p1, Le/e/a/VideoDetails$LikeIcon;->data:Landroid/os/Bundle;
+ 

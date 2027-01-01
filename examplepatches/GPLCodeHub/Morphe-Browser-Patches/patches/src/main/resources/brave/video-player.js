@@ -21,6 +21,88 @@
     const fullscreen = () => document.fullscreenElement;
     const queue = new Set();
     let player;
+    const cfg = {
+        enabled: true,
+        floatingBar: true,
+        longPressSpeed: true,
+        doubleTapSeek: true,
+        fitToScreen: true,
+    };
+    // The embedder posts five flags to the main frame only after video starts.
+    // No script evaluation or DOM preferences on navigation or session restore.
+    let synced = false;
+    const subscribers = new WeakMap();
+    function sendCfg(child) {
+        const origin = subscribers.get(child);
+        if (!origin) return;
+        try { child.postMessage({ bvpConfigV1: cfg }, origin); } catch {}
+    }
+    function applyCfg(raw) {
+        if (!raw || !Object.keys(cfg).every(k => typeof raw[k] === 'boolean')) return;
+        const prev = { ...cfg };
+        for (const k of Object.keys(cfg)) cfg[k] = raw[k];
+        const changed = Object.keys(cfg).some(k => prev[k] !== cfg[k]);
+        if (!synced || changed) {
+            for (let i = 0; i < frames.length; i++) sendCfg(frames[i]);
+            synced = true;
+        }
+        if (!changed) return;
+        if (!cfg.enabled) {
+            player?.dispose();
+            player = null;
+        } else if (!prev.enabled) {
+            if (fullscreen()) syncFullscreen();
+            else if (cfg.floatingBar) showCurrentVideo();
+        } else if (player) {
+            player.updateConfig(prev);
+        } else if (cfg.floatingBar && !prev.floatingBar && !fullscreen()) {
+            showCurrentVideo();
+        }
+    }
+    function requestCfgSync() {
+        if (document.hidden) return;
+        if (window !== top) {
+            parent.postMessage('__bvp_request_v1', '*');
+            return;
+        }
+        try { console.log('__bvp_sync'); } catch {}
+    }
+
+    function onPlayerMessage(e) {
+        // Native MessagePortProvider sends no source frame. Ignore web pages,
+        // untrusted dispatchEvent calls and all unrelated messages.
+        if (!e.isTrusted) return;
+        if (window === top && e.source === null && typeof e.data === 'string') {
+            const match = /^__bvp_cfg_v3:([01]{5})$/.exec(e.data);
+            if (!match) return;
+            const bits = match[1];
+            applyCfg({
+                enabled: bits[0] === '1', floatingBar: bits[1] === '1',
+                longPressSpeed: bits[2] === '1', doubleTapSeek: bits[3] === '1',
+                fitToScreen: bits[4] === '1',
+            });
+        } else if (window !== top && e.source === parent) {
+            if (e.data?.bvpConfigV1) applyCfg(e.data.bvpConfigV1);
+        } else if (e.data === '__bvp_request_v1' && /^https?:\/\//.test(e.origin)) {
+            for (let i = 0; i < frames.length; i++) {
+                if (frames[i] !== e.source) continue;
+                subscribers.set(e.source, e.origin);
+                if (synced) sendCfg(e.source);
+                requestCfgSync();
+                return;
+            }
+        }
+    }
+    addEventListener('message', onPlayerMessage, true);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && (player || document.querySelector('video'))) requestCfgSync();
+    });
+
+    function showCurrentVideo() {
+        const candidates = videos().filter(v => v.readyState && visible(v));
+        const video = candidates.find(v => !v.paused) || candidates[0];
+        if (video) select(video).show();
+    }
 
     function select(video) {
         if (player?.video !== video) {
@@ -31,12 +113,15 @@
     }
 
     function onPlayback({ target }) {
-        if (!(target instanceof HTMLVideoElement) || player?.busy() || !visible(target)) return;
+        if (!(target instanceof HTMLVideoElement)) return;
+        requestCfgSync();
+        if (!cfg.enabled || player?.busy() || !visible(target)) return;
         if (fullscreen() && !fullscreen().contains(target)) return;
         select(target).show();
     }
     document.addEventListener('playing', onPlayback, true);
     document.addEventListener('pointerdown', event => {
+        if (!cfg.enabled) return;
         if (event.target === player?.host || fullscreen()) return;
         if (player?.busy()) {
             if (event.target === player.video) player.show();
@@ -53,15 +138,22 @@
     }, { capture: true, passive: true });
 
     document.addEventListener('fullscreenchange', () => {
+        if (player || document.querySelector('video')) requestCfgSync();
+        syncFullscreen();
+    });
+    function syncFullscreen() {
+        if (!cfg.enabled) return;
         const root = fullscreen();
         const video = root && (root.matches('video') ? root :
             videos().filter(v => root.contains(v) && visible(v)).sort((a, b) => a.paused - b.paused)[0]);
         if (video) select(video).enter();
         else player?.leave();
-    });
+    }
     addEventListener('pageshow', () => {
         const video = videos().find(v => !v.paused && visible(v));
-        if (video) select(video).show();
+        if (!video) return;
+        requestCfgSync();
+        if (cfg.enabled) select(video).show();
     });
     addEventListener('pagehide', () => {
         player?.dispose();
@@ -271,7 +363,37 @@
                 }
             }, 3400);
         }
+        function updateConfig(prev) {
+            if (!cfg.longPressSpeed) {
+                clearTimeout(holdTimer);
+                if (drag?.mode === 'speed') stopGesture();
+            }
+            if (prev.doubleTapSeek !== cfg.doubleTapSeek) {
+                clearTimeout(tapTimer);
+                lastTap = null;
+            }
+            if (prev.fitToScreen !== cfg.fitToScreen && fullscreen()?.contains(video)) {
+                fit = 0;
+                if (cfg.fitToScreen) style('object-fit', 'contain');
+                else if (original.has('object-fit')) {
+                    video.style.setProperty('object-fit', ...original.get('object-fit'));
+                    original.delete('object-fit');
+                }
+            }
+            if (prev.floatingBar !== cfg.floatingBar && !expanded && !mini) show();
+        }
         function show() {
+            if (controller.signal.aborted) return;
+            if (!cfg.enabled) {
+                bar.hidden = stage.hidden = true;
+                if (host.matches(':popover-open')) host.hidePopover();
+                return;
+            }
+            if (!expanded && !mini && !cfg.floatingBar) {
+                bar.hidden = stage.hidden = true;
+                if (host.matches(':popover-open')) host.hidePopover();
+                return;
+            }
             if (expanded && hideNative && !document.adoptedStyleSheets.includes(native)) {
                 video.setAttribute(controlAttribute, '');
                 document.adoptedStyleSheets.push(native);
@@ -375,9 +497,12 @@
             });
         }
         function enter() {
+            if (!cfg.enabled) return;
             if (mini) stopMini();
-            fit = 0;
-            style('object-fit', 'contain');
+            if (cfg.fitToScreen) {
+                fit = 0;
+                style('object-fit', 'contain');
+            }
             host.hidePopover();
             // Chromium makes siblings of a fullscreen video inert. A modal
             // dialog keeps the controls interactive without moving the video.
@@ -686,6 +811,11 @@
             if (lastTap?.side === side && now - lastTap.time < 300) {
                 lastTap = null;
                 if (!side) return togglePlay();
+                if (!cfg.doubleTapSeek) {
+                    if (stage.classList.contains('hidden')) show();
+                    else stage.classList.add('hidden');
+                    return;
+                }
                 const [start, end] = bounds();
                 if (end > start) {
                     video.currentTime = clamp(video.currentTime + side * 10, start, end);
@@ -709,9 +839,9 @@
                 id: e.pointerId, x: e.clientX, y: e.clientY, fraction: (e.clientX - r.left) / r.width,
                 time: video.currentTime, rate: video.playbackRate, width: r.width, height: r.height,
             };
-            if (locked || !menu.hidden || video.paused) return;
+            if (locked || !menu.hidden || video.paused || !cfg.longPressSpeed) return;
             holdTimer = setTimeout(() => {
-                if (!drag || drag.id !== e.pointerId) return;
+                if (!cfg.longPressSpeed || !drag || drag.id !== e.pointerId) return;
                 drag.rate = video.playbackRate;
                 drag.mode = 'speed';
                 video.playbackRate = 2;
@@ -797,7 +927,7 @@
             host.remove();
         }
         return {
-            video, host, show, enter, enterFullscreen, leave, dispose,
+            video, host, show, enter, enterFullscreen, leave, dispose, updateConfig,
             busy: () => mini || expanded,
             dismissInline: () => { if (!mini) leave(); },
             repeat: value => { repeatList = value; },
@@ -871,4 +1001,5 @@
         .quality button { background:#ffffff17; width:auto; padding:0 13px; height:34px; }
         .menu input { margin:10px 0; }
     `;
+    if (videos().some(v => !v.paused && v.readyState)) requestCfgSync();
 })();

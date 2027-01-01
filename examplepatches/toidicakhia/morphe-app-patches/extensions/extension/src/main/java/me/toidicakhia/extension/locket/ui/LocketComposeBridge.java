@@ -28,14 +28,15 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Zero-polling, cached-reflection Jetpack Compose bridge targeting Locket {@code 2.6.2-688}.
@@ -67,25 +68,25 @@ public final class LocketComposeBridge {
         final Object kotlinUnit;
 
         // Composer (Lso6;)
-        final Method composerStartReplaceGroup; // Lso6;->h0(I)V
-        final Method composerEndGroup; // Lso6;->r(Z)V
+        final ReflectMethod composerStartReplaceGroup; // Lso6;->h0(I)V
+        final ReflectMethod composerEndGroup; // Lso6;->r(Z)V
 
         // Snapshot mutable int state (Lc5b;)
-        final Constructor<?> snapshotIntCtor; // Lc5b;-><init>(I)V
-        final Method snapshotIntGet; // Lc5b;->h()I
-        final Method snapshotIntSet; // Lc5b;->i(I)V
+        final ReflectConstructor snapshotIntCtor; // Lc5b;-><init>(I)V
+        final ReflectMethod snapshotIntGet; // Lc5b;->h()I
+        final ReflectMethod snapshotIntSet; // Lc5b;->i(I)V
 
         // Modifier & BoxScope (Lx4a;, La5a;, Lcq1;, Ldq1;, Leq1;, Ldu;, Leu;)
         final Object modifierCompanion; // Lx4a;->a:Lx4a;
         final Object boxScopeInstance; // Ldq1;->a:Ldq1;
         final Class<?> lp1Class; // Lcq1; (BoxScope)
         final Class<?> np1Class; // Leq1; (BoxWithConstraintsScopeImpl)
-        final Method lp1Align; // Lcq1;->a(La5a;Leu;)La5a;
-        final Method mp1Align; // Ldq1;->a(La5a;Leu;)La5a;
-        final Method mp1MatchParentSize; // Ldq1;->b(La5a;)La5a;
-        final Method np1Align; // Leq1;->a(La5a;Leu;)La5a;
-        final Method np1MaxHeight; // Leq1;->c()F
-        final Method np1MaxWidth; // Leq1;->d()F
+        final ReflectMethod lp1Align; // Lcq1;->a(La5a;Leu;)La5a;
+        final ReflectMethod mp1Align; // Ldq1;->a(La5a;Leu;)La5a;
+        final ReflectMethod mp1MatchParentSize; // Ldq1;->b(La5a;)La5a;
+        final ReflectMethod np1Align; // Leq1;->a(La5a;Leu;)La5a;
+        final ReflectMethod np1MaxHeight; // Leq1;->c()F
+        final ReflectMethod np1MaxWidth; // Leq1;->d()F
 
         // Alignment singletons (Ldu;)
         final Object alignTopCenter; // Ldu;->c:Lpi1; ( 0, -1)
@@ -94,47 +95,47 @@ public final class LocketComposeBridge {
         final Object alignBottomEnd; // Ldu;->X:Lpi1; ( 1,  1)
 
         // Padding, Size, Shape, Clip, DrawBehind (Lo0h;, Lpme;, Lupd;, Lkod;, Lzs2;)
-        final Method padding; // Lo0h;->L(La5a;FFFF)La5a;
-        final Method sizeWh; // Lpme;->n(La5a;FF)La5a;
-        final Method sizeSquare; // Lpme;->m(La5a;F)La5a;
+        final ReflectMethod padding; // Lo0h;->L(La5a;FFFF)La5a;
+        final ReflectMethod sizeWh; // Lpme;->n(La5a;FF)La5a;
+        final ReflectMethod sizeSquare; // Lpme;->m(La5a;F)La5a;
         final Object circleShape; // Lupd;->a:Ltpd;
-        final Method roundedCornerShape; // Lupd;->a(F)Ltpd;
-        final Method clip; // Lkod;->n(La5a;Lcfe;)La5a;
-        final Method drawBehind; // Lzs2;->B(La5a;Lkotlin/jvm/functions/Function1;)La5a;
+        final ReflectMethod roundedCornerShape; // Lupd;->a(F)Ltpd;
+        final ReflectMethod clip; // Lkod;->n(La5a;Lcfe;)La5a;
+        final ReflectMethod drawBehind; // Lzs2;->B(La5a;Lkotlin/jvm/functions/Function1;)La5a;
 
         // Clickable & CombinedClickable (Landroidx/compose/foundation/b;)
-        final Method clickable; // b;->c(La5a;ZLjava/lang/String;Llad;Function0;I)La5a;
-        final Method clickableNoIndication; // b;->a(La5a;Lqda;Lq88;ZLjava/lang/String;Llad;Function0;)La5a;
-        final Method combinedClickable; // b;->d(La5a;Lqda;ZLjava/lang/String;Function0;Function0;Function0;I)La5a;
+        final ReflectMethod clickable; // b;->c(La5a;ZLjava/lang/String;Llad;Function0;I)La5a;
+        final ReflectMethod clickableNoIndication; // b;->a(La5a;Lqda;Lq88;ZLjava/lang/String;Llad;Function0;)La5a;
+        final ReflectMethod combinedClickable; // b;->d(La5a;Lqda;ZLjava/lang/String;Function0;Function0;Function0;I)La5a;
 
         // Composables & DrawScope (Lqp1;, Lmq4;, Ldq0;, Lyb2;, Ldx;, Lza4;)
-        final Method emitBox; // Lqp1;->a(La5a;Lso6;I)V
-        final Method drawScopeContext; // Lmq4;->B0()Ldq0;
-        final Method drawContextCanvas; // Ldq0;->B()Lyb2;
-        final Method drawContextSize; // Ldq0;->L()J (packed widthPx|heightPx; NOT Lxp4.L0 center!)
-        final Method nativeCanvas; // Ldx;->b(Lyb2;)Landroid/graphics/Canvas;
-        final Method density; // Lza4;->d()F
+        final ReflectMethod emitBox; // Lqp1;->a(La5a;Lso6;I)V
+        final ReflectMethod drawScopeContext; // Lmq4;->B0()Ldq0;
+        final ReflectMethod drawContextCanvas; // Ldq0;->B()Lyb2;
+        final ReflectMethod drawContextSize; // Ldq0;->L()J (packed widthPx|heightPx; NOT Lxp4.L0 center!)
+        final ReflectMethod nativeCanvas; // Ldx;->b(Lyb2;)Landroid/graphics/Canvas;
+        final ReflectMethod density; // Lza4;->d()F
 
         // Animation (Ld60;, Ledh;, Leu4;, Lrve;)
-        final Method animateFloatAsState; // Ld60;->b(FLr60;FLjava/lang/String;Function1;Lso6;II)Lb60;
-        final Method tween; // Ledh;->n0(IILnt4;I)Lkzf;
+        final ReflectMethod animateFloatAsState; // Ld60;->b(FLr60;FLjava/lang/String;Function1;Lso6;II)Lb60;
+        final ReflectMethod tween; // Ledh;->n0(IILnt4;I)Lkzf;
         final Object cubicEaseOut; // Leu4;->b:Lfs3; CubicBezierEasing(0, 0, 0.2, 1)
-        final Method stateGetValue; // Lrve;->getValue()Ljava/lang/Object;
+        final ReflectMethod stateGetValue; // Lrve;->getValue()Ljava/lang/Object;
 
         // GraphicsLayer draw-phase alpha (Ljf8;, Lk4d;) — optional, falls back to null
-        final Method graphicsLayer; // Ljf8;->L(La5a;Lkotlin/jvm/functions/Function1;)La5a;
-        final Method graphicsLayerSetAlpha; // Lk4d;->b(F)V
+        final ReflectMethod graphicsLayer; // Ljf8;->L(La5a;Lkotlin/jvm/functions/Function1;)La5a;
+        final ReflectMethod graphicsLayerSetAlpha; // Lk4d;->b(F)V
 
-        Handles(Object kotlinUnit, Method composerStartReplaceGroup, Method composerEndGroup,
-                Constructor<?> snapshotIntCtor, Method snapshotIntGet, Method snapshotIntSet, Object modifierCompanion,
-                Object boxScopeInstance, Class<?> lp1Class, Class<?> np1Class, Method lp1Align, Method mp1Align,
-                Method mp1MatchParentSize, Method np1Align, Method np1MaxHeight, Method np1MaxWidth,
+        Handles(Object kotlinUnit, ReflectMethod composerStartReplaceGroup, ReflectMethod composerEndGroup,
+                ReflectConstructor snapshotIntCtor, ReflectMethod snapshotIntGet, ReflectMethod snapshotIntSet, Object modifierCompanion,
+                Object boxScopeInstance, Class<?> lp1Class, Class<?> np1Class, ReflectMethod lp1Align, ReflectMethod mp1Align,
+                ReflectMethod mp1MatchParentSize, ReflectMethod np1Align, ReflectMethod np1MaxHeight, ReflectMethod np1MaxWidth,
                 Object alignTopCenter, Object alignCenter, Object alignBottomStart, Object alignBottomEnd,
-                Method padding, Method sizeWh, Method sizeSquare, Object circleShape, Method roundedCornerShape,
-                Method clip, Method drawBehind, Method clickable, Method clickableNoIndication,
-                Method combinedClickable, Method emitBox, Method drawScopeContext, Method drawContextCanvas,
-                Method drawContextSize, Method nativeCanvas, Method density, Method animateFloatAsState, Method tween,
-                Object cubicEaseOut, Method stateGetValue, Method graphicsLayer, Method graphicsLayerSetAlpha) {
+                ReflectMethod padding, ReflectMethod sizeWh, ReflectMethod sizeSquare, Object circleShape, ReflectMethod roundedCornerShape,
+                ReflectMethod clip, ReflectMethod drawBehind, ReflectMethod clickable, ReflectMethod clickableNoIndication,
+                ReflectMethod combinedClickable, ReflectMethod emitBox, ReflectMethod drawScopeContext, ReflectMethod drawContextCanvas,
+                ReflectMethod drawContextSize, ReflectMethod nativeCanvas, ReflectMethod density, ReflectMethod animateFloatAsState, ReflectMethod tween,
+                Object cubicEaseOut, ReflectMethod stateGetValue, ReflectMethod graphicsLayer, ReflectMethod graphicsLayerSetAlpha) {
             this.kotlinUnit = kotlinUnit;
             this.composerStartReplaceGroup = composerStartReplaceGroup;
             this.composerEndGroup = composerEndGroup;
@@ -226,8 +227,8 @@ public final class LocketComposeBridge {
         final String name;
         final Object lock = new Object();
         volatile Object state;
-        volatile Method getMethod;
-        volatile Method setMethod;
+        volatile ReflectMethod getMethod;
+        volatile ReflectMethod setMethod;
         volatile boolean initAttempted;
         final AtomicInteger fallback = new AtomicInteger(0);
         final AtomicBoolean pendingNotify = new AtomicBoolean(false);
@@ -267,7 +268,7 @@ public final class LocketComposeBridge {
         int observe() {
             ensureInit();
             Object currentState = state;
-            Method getter = getMethod;
+            ReflectMethod getter = getMethod;
             if (currentState != null && getter != null) {
                 try {
                     Object result = getter.invoke(currentState);
@@ -289,8 +290,8 @@ public final class LocketComposeBridge {
         void incrementLocked() {
             synchronized (lock) {
                 Object currentState = state;
-                Method getter = getMethod;
-                Method setter = setMethod;
+                ReflectMethod getter = getMethod;
+                ReflectMethod setter = setMethod;
                 if (currentState == null || getter == null || setter == null) {
                     fallback.incrementAndGet();
                     return;
@@ -314,15 +315,13 @@ public final class LocketComposeBridge {
                     return;
                 }
                 try {
-                    Method getter = testState.getClass().getMethod("h");
-                    Method setter = testState.getClass().getMethod("i", int.class);
-                    getter.setAccessible(true);
-                    setter.setAccessible(true);
+                    ReflectMethod getter = Reflect.method(testState.getClass(), "h");
+                    ReflectMethod setter = Reflect.method(testState.getClass(), "i", int.class);
                     state = testState;
                     getMethod = getter;
                     setMethod = setter;
                     initAttempted = true;
-                } catch (NoSuchMethodException e) {
+                } catch (Throwable e) {
                     throw new IllegalArgumentException(
                             "Test tick state must declare public int h() and public void i(int)", e);
                 }
@@ -1109,14 +1108,14 @@ public final class LocketComposeBridge {
         }
         try {
             Class<?> modifier = h.combinedClickable.getReturnType();
-            Class<?> element = Class.forName("androidx.compose.foundation.CombinedClickableElement", false,
+            Class<?> element = Reflect.findClass(
+                    "androidx.compose.foundation.CombinedClickableElement",
                     modifier.getClassLoader());
-            java.lang.reflect.Constructor<?> constructor = element.getDeclaredConstructors()[0];
-            constructor.setAccessible(true);
+            ReflectConstructor constructor = Reflect.declaredConstructors(element).get(0);
             Object click = adaptRunnable(() -> {}, h.kotlinUnit);
             Object created = constructor.newInstance(null, null, null, null, click, null,
                     adaptRunnable(onDoubleClick, h.kotlinUnit), false, true);
-            return modifier.getMethod("H", modifier).invoke(mod, created);
+            return Reflect.method(modifier, "H", modifier).invoke(mod, created);
         } catch (Throwable error) {
             safeLogWarning("doubleClickable failed", error);
             return mod;
@@ -1265,115 +1264,115 @@ public final class LocketComposeBridge {
 
     private static Handles resolveHandles() throws Exception {
         Object kotlinUnit = resolveKotlinUnit();
-        Class<?> fn0Class = Class.forName("kotlin.jvm.functions.Function0");
-        Class<?> fn1Class = Class.forName("kotlin.jvm.functions.Function1");
+        Class<?> fn0Class = Reflect.loadClass("kotlin.jvm.functions.Function0");
+        Class<?> fn1Class = Reflect.loadClass("kotlin.jvm.functions.Function1");
 
         // Composer (Lso6;)
-        Class<?> go6Class = Class.forName("so6");
-        Method composerStart = go6Class.getDeclaredMethod("h0", int.class);
-        Method composerEnd = go6Class.getDeclaredMethod("r", boolean.class);
+        Class<?> go6Class = Reflect.loadClass("so6");
+        ReflectMethod composerStart = Reflect.declaredMethod(go6Class, "h0", int.class);
+        ReflectMethod composerEnd = Reflect.declaredMethod(go6Class, "r", boolean.class);
 
         // SnapshotMutableIntState (Lc5b;)
-        Class<?> v3bClass = Class.forName("c5b");
-        Constructor<?> v3bCtor = v3bClass.getDeclaredConstructor(int.class);
-        Method v3bGet = v3bClass.getDeclaredMethod("h");
-        Method v3bSet = v3bClass.getDeclaredMethod("i", int.class);
+        Class<?> v3bClass = Reflect.loadClass("c5b");
+        ReflectConstructor v3bCtor = Reflect.constructor(v3bClass, int.class);
+        ReflectMethod v3bGet = Reflect.declaredMethod(v3bClass, "h");
+        ReflectMethod v3bSet = Reflect.declaredMethod(v3bClass, "i", int.class);
 
         // Modifier & BoxScope (Lx4a;, La5a;, Lcq1;, Ldq1;, Leq1;, Leu;, Ldu;)
-        Class<?> u3aClass = Class.forName("a5a");
-        Class<?> r3aClass = Class.forName("x4a");
-        Object modifierCompanion = r3aClass.getDeclaredField("a").get(null);
+        Class<?> u3aClass = Reflect.loadClass("a5a");
+        Class<?> r3aClass = Reflect.loadClass("x4a");
+        Object modifierCompanion = Reflect.declaredField(r3aClass, "a").get(null);
 
-        Class<?> otClass = Class.forName("eu");
-        Class<?> lp1Class = Class.forName("cq1");
-        Class<?> mp1Class = Class.forName("dq1");
-        Class<?> np1Class = Class.forName("eq1");
-        Object boxScopeInstance = mp1Class.getDeclaredField("a").get(null);
-        Method lp1Align = lp1Class.getDeclaredMethod("a", u3aClass, otClass);
-        Method mp1Align = mp1Class.getDeclaredMethod("a", u3aClass, otClass);
-        Method mp1MatchParentSize = mp1Class.getDeclaredMethod("b", u3aClass);
-        Method np1Align = np1Class.getDeclaredMethod("a", u3aClass, otClass);
-        Method np1MaxHeight = np1Class.getDeclaredMethod("c");
-        Method np1MaxWidth = np1Class.getDeclaredMethod("d");
+        Class<?> otClass = Reflect.loadClass("eu");
+        Class<?> lp1Class = Reflect.loadClass("cq1");
+        Class<?> mp1Class = Reflect.loadClass("dq1");
+        Class<?> np1Class = Reflect.loadClass("eq1");
+        Object boxScopeInstance = Reflect.declaredField(mp1Class, "a").get(null);
+        ReflectMethod lp1Align = Reflect.declaredMethod(lp1Class, "a", u3aClass, otClass);
+        ReflectMethod mp1Align = Reflect.declaredMethod(mp1Class, "a", u3aClass, otClass);
+        ReflectMethod mp1MatchParentSize = Reflect.declaredMethod(mp1Class, "b", u3aClass);
+        ReflectMethod np1Align = Reflect.declaredMethod(np1Class, "a", u3aClass, otClass);
+        ReflectMethod np1MaxHeight = Reflect.declaredMethod(np1Class, "c");
+        ReflectMethod np1MaxWidth = Reflect.declaredMethod(np1Class, "d");
 
-        Class<?> ntClass = Class.forName("du");
-        Object alignTopCenter = ntClass.getDeclaredField("c").get(null);
-        Object alignCenter = ntClass.getDeclaredField("f").get(null);
-        Object alignBottomStart = ntClass.getDeclaredField("v").get(null);
-        Object alignBottomEnd = ntClass.getDeclaredField("X").get(null);
+        Class<?> ntClass = Reflect.loadClass("du");
+        Object alignTopCenter = Reflect.declaredField(ntClass, "c").get(null);
+        Object alignCenter = Reflect.declaredField(ntClass, "f").get(null);
+        Object alignBottomStart = Reflect.declaredField(ntClass, "v").get(null);
+        Object alignBottomEnd = Reflect.declaredField(ntClass, "X").get(null);
 
         // Padding, Size, Shape, Clip, DrawBehind
-        Class<?> zxgClass = Class.forName("o0h");
-        Method padding = zxgClass.getDeclaredMethod("L", u3aClass, float.class, float.class, float.class, float.class);
-        Class<?> zkeClass = Class.forName("pme");
-        Method sizeWh = zkeClass.getDeclaredMethod("n", u3aClass, float.class, float.class);
-        Method sizeSquare = zkeClass.getDeclaredMethod("m", u3aClass, float.class);
+        Class<?> zxgClass = Reflect.loadClass("o0h");
+        ReflectMethod padding = Reflect.declaredMethod(zxgClass, "L", u3aClass, float.class, float.class, float.class, float.class);
+        Class<?> zkeClass = Reflect.loadClass("pme");
+        ReflectMethod sizeWh = Reflect.declaredMethod(zkeClass, "n", u3aClass, float.class, float.class);
+        ReflectMethod sizeSquare = Reflect.declaredMethod(zkeClass, "m", u3aClass, float.class);
 
-        Class<?> hodClass = Class.forName("upd");
-        Object circleShape = hodClass.getDeclaredField("a").get(null);
-        Method roundedCornerShape = hodClass.getDeclaredMethod("a", float.class);
+        Class<?> hodClass = Reflect.loadClass("upd");
+        Object circleShape = Reflect.declaredField(hodClass, "a").get(null);
+        ReflectMethod roundedCornerShape = Reflect.declaredMethod(hodClass, "a", float.class);
 
-        Class<?> mdeClass = Class.forName("cfe");
-        Class<?> kodClass = Class.forName("kod");
-        Method clip = kodClass.getDeclaredMethod("n", u3aClass, mdeClass);
+        Class<?> mdeClass = Reflect.loadClass("cfe");
+        Class<?> kodClass = Reflect.loadClass("kod");
+        ReflectMethod clip = Reflect.declaredMethod(kodClass, "n", u3aClass, mdeClass);
 
-        Class<?> js2Class = Class.forName("zs2");
-        Method drawBehind = js2Class.getDeclaredMethod("B", u3aClass, fn1Class);
+        Class<?> js2Class = Reflect.loadClass("zs2");
+        ReflectMethod drawBehind = Reflect.declaredMethod(js2Class, "B", u3aClass, fn1Class);
 
         // Clickable & CombinedClickable (Landroidx/compose/foundation/b;)
-        Class<?> foundationBClass = Class.forName("androidx.compose.foundation.b");
-        Class<?> kcaClass = Class.forName("qda");
-        Class<?> v78Class = Class.forName("q88");
-        Class<?> z8dClass = Class.forName("lad");
-        Method clickable = foundationBClass.getDeclaredMethod("c", u3aClass, boolean.class, String.class, z8dClass,
+        Class<?> foundationBClass = Reflect.loadClass("androidx.compose.foundation.b");
+        Class<?> kcaClass = Reflect.loadClass("qda");
+        Class<?> v78Class = Reflect.loadClass("q88");
+        Class<?> z8dClass = Reflect.loadClass("lad");
+        ReflectMethod clickable = Reflect.declaredMethod(foundationBClass, "c", u3aClass, boolean.class, String.class, z8dClass,
                 fn0Class, int.class);
-        Method clickableNoIndication = foundationBClass.getDeclaredMethod("a", u3aClass, kcaClass, v78Class,
+        ReflectMethod clickableNoIndication = Reflect.declaredMethod(foundationBClass, "a", u3aClass, kcaClass, v78Class,
                 boolean.class, String.class, z8dClass, fn0Class);
-        Method combinedClickable = foundationBClass.getDeclaredMethod("d", u3aClass, kcaClass, boolean.class,
+        ReflectMethod combinedClickable = Reflect.declaredMethod(foundationBClass, "d", u3aClass, kcaClass, boolean.class,
                 String.class, fn0Class, fn0Class, fn0Class, int.class);
 
         // Composables & DrawScope
-        Class<?> zo1Class = Class.forName("qp1");
-        Method emitBox = zo1Class.getDeclaredMethod("a", u3aClass, go6Class, int.class);
+        Class<?> zo1Class = Reflect.loadClass("qp1");
+        ReflectMethod emitBox = Reflect.declaredMethod(zo1Class, "a", u3aClass, go6Class, int.class);
 
-        Class<?> xp4Class = Class.forName("mq4");
-        Method drawScopeContext = xp4Class.getDeclaredMethod("B0");
+        Class<?> xp4Class = Reflect.loadClass("mq4");
+        ReflectMethod drawScopeContext = Reflect.declaredMethod(xp4Class, "B0");
 
-        Class<?> lp0Class = Class.forName("dq0");
-        Method drawContextCanvas = lp0Class.getDeclaredMethod("B");
-        Method drawContextSize = lp0Class.getDeclaredMethod("L");
+        Class<?> lp0Class = Reflect.loadClass("dq0");
+        ReflectMethod drawContextCanvas = Reflect.declaredMethod(lp0Class, "B");
+        ReflectMethod drawContextSize = Reflect.declaredMethod(lp0Class, "L");
 
-        Class<?> ib2Class = Class.forName("yb2");
-        Class<?> nwClass = Class.forName("dx");
-        Method nativeCanvas = nwClass.getDeclaredMethod("b", ib2Class);
+        Class<?> ib2Class = Reflect.loadClass("yb2");
+        Class<?> nwClass = Reflect.loadClass("dx");
+        ReflectMethod nativeCanvas = Reflect.declaredMethod(nwClass, "b", ib2Class);
 
-        Class<?> ka4Class = Class.forName("za4");
-        Method density = ka4Class.getDeclaredMethod("d");
+        Class<?> ka4Class = Reflect.loadClass("za4");
+        ReflectMethod density = Reflect.declaredMethod(ka4Class, "d");
 
         // Animation
-        Class<?> n50Class = Class.forName("d60");
-        Class<?> r60Class = Class.forName("j70");
-        Method animateFloatAsState = n50Class.getDeclaredMethod("b", float.class, r60Class, float.class, String.class,
+        Class<?> n50Class = Reflect.loadClass("d60");
+        Class<?> r60Class = Reflect.loadClass("j70");
+        ReflectMethod animateFloatAsState = Reflect.declaredMethod(n50Class, "b", float.class, r60Class, float.class, String.class,
                 fn1Class, go6Class, int.class, int.class);
 
-        Class<?> rahClass = Class.forName("edh");
-        Class<?> nt4Class = Class.forName("cu4");
-        Method tween = rahClass.getDeclaredMethod("n0", int.class, int.class, nt4Class, int.class);
+        Class<?> rahClass = Reflect.loadClass("edh");
+        Class<?> nt4Class = Reflect.loadClass("cu4");
+        ReflectMethod tween = Reflect.declaredMethod(rahClass, "n0", int.class, int.class, nt4Class, int.class);
 
-        Class<?> pt4Class = Class.forName("eu4");
-        Object cubicEaseOut = pt4Class.getDeclaredField("b").get(null);
+        Class<?> pt4Class = Reflect.loadClass("eu4");
+        Object cubicEaseOut = Reflect.declaredField(pt4Class, "b").get(null);
 
-        Class<?> yteClass = Class.forName("rve");
-        Method stateGetValue = yteClass.getDeclaredMethod("getValue");
+        Class<?> yteClass = Reflect.loadClass("rve");
+        ReflectMethod stateGetValue = Reflect.declaredMethod(yteClass, "getValue");
 
         // Optional GraphicsLayer draw-phase alpha (Ljf8;->L, Lk4d;->b)
-        Method graphicsLayer = null;
-        Method graphicsLayerSetAlpha = null;
+        ReflectMethod graphicsLayer = null;
+        ReflectMethod graphicsLayerSetAlpha = null;
         try {
-            Class<?> oe8Class = Class.forName("jf8");
-            Method gl = oe8Class.getDeclaredMethod("L", u3aClass, fn1Class);
-            Class<?> x2dClass = Class.forName("k4d");
-            Method setAlpha = x2dClass.getDeclaredMethod("b", float.class);
+            Class<?> oe8Class = Reflect.loadClass("jf8");
+            ReflectMethod gl = Reflect.declaredMethod(oe8Class, "L", u3aClass, fn1Class);
+            Class<?> x2dClass = Reflect.loadClass("k4d");
+            ReflectMethod setAlpha = Reflect.declaredMethod(x2dClass, "b", float.class);
             graphicsLayer = gl;
             graphicsLayerSetAlpha = setAlpha;
         } catch (Throwable error) {
@@ -1395,23 +1394,21 @@ public final class LocketComposeBridge {
      */
     static Object resolveKotlinUnit() {
         try {
-            Class<?> unitClass = Class.forName("kotlin.Unit");
+            Class<?> unitClass = Reflect.loadClass("kotlin.Unit");
             for (String candidate : new String[] {"a", "INSTANCE"}) {
                 try {
-                    Field f = unitClass.getDeclaredField(candidate);
-                    if (Modifier.isStatic(f.getModifiers()) && f.getType() == unitClass) {
-                        f.setAccessible(true);
+                    ReflectField f = Reflect.declaredField(unitClass, candidate);
+                    if (f.isStatic() && f.getType() == unitClass) {
                         Object value = f.get(null);
                         if (value != null) {
                             return value;
                         }
                     }
-                } catch (NoSuchFieldException ignored) {
+                } catch (Throwable ignored) {
                 }
             }
-            for (Field f : unitClass.getDeclaredFields()) {
-                if (Modifier.isStatic(f.getModifiers()) && f.getType() == unitClass) {
-                    f.setAccessible(true);
+            for (ReflectField f : Reflect.declaredFields(unitClass)) {
+                if (f.isStatic() && f.getType() == unitClass) {
                     Object value = f.get(null);
                     if (value != null) {
                         return value;
@@ -1460,6 +1457,10 @@ public final class LocketComposeBridge {
             action.run();
         } catch (Throwable error) {
             safeLogWarning("Compose click action threw", error);
+            Activity activity = getTrackedActivity();
+            if (activity != null) {
+                LocketUiKit.toast(activity, LocketStrings.t("locket.action_failed"));
+            }
         }
         return unitResult;
     }

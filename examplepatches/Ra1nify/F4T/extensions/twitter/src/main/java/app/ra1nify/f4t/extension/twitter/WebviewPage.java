@@ -19,11 +19,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/**
- * In-app WebView page for links when openLinksExternally is off.
- * Header: close X, page title, overflow. Overflow opens the top-right
- * popup chip (back / share url / forward / refresh) per vol 21 section 3.
- */
+/** In-app WebView page with navigation and overflow actions. */
 final class WebviewPage implements HarpyPage {
 
     interface Host {
@@ -236,7 +232,7 @@ final class WebviewPage implements HarpyPage {
         return initialUrl;
     }
 
-    /** Top-right popup chip: back / share url / forward / refresh (vol 21 section 3). */
+    /** Top-right popup menu: back, share, forward, refresh. */
     private void showActionsPopup() {
         if (activity.getWindow() == null || webView == null) return;
         View decorView = activity.getWindow().getDecorView();

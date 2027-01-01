@@ -1,7 +1,7 @@
 // A story chat's summary memory (요약 메모리), read and rewritten through Crack's own API.
 //
-// GET /v3/chats/<chatId>/summaries lists one type of memory a page at a time (module 4987), and PATCH
-// on an item's path rewrites its title and text (module 8786). Rewriting is free only from the update
+// GET /v3/chats/<chatId>/summaries lists one type of memory a page at a time (module 4988), and PATCH
+// on an item's path rewrites its title and text (module 8850). Rewriting is free only from the update
 // that wrote the memory until the player's next message, which each page says as `isFreeEditable`, and
 // can cost crackers after that.
 import type { QueryClient } from '@tanstack/react-query';

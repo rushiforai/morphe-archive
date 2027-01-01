@@ -18,7 +18,7 @@ val smartLauncherPremiumPatch = patch(
     compatibleWith(COMPATIBILITY_SMART_LAUNCHER)
 
     execute {
-        // ze9.b()Z: report the purchasable item as active.
+        // zi9.b()Z: report the purchasable item as active.
         // Full-body replacement; index 0 is the first instruction in the pristine method.
         PremiumActiveFingerprint.method.addInstructions(
             0,
@@ -28,7 +28,7 @@ val smartLauncherPremiumPatch = patch(
             """
         )
 
-        // b1a.<init>(ZZ)V: force both license status booleans to true.
+        // d5a.<init>(ZZ)V: force both license status booleans to true.
         LicenseStatusCtorFingerprint.method.addInstructions(
             0,
             """
@@ -59,7 +59,7 @@ val smartLauncherTelemetryPatch = patch(
             "sget-object v2, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"
         )
 
-        // il4.d(Z)V, index 0: force the Crashlytics collection flag to false.
+        // wo4.d(Z)V, index 0: force the Crashlytics collection flag to false.
         CrashlyticsCollectionFingerprint.method.addInstructions(
             0,
             "const/4 p1, 0x0"
@@ -80,7 +80,7 @@ val smartLauncherSignaturePatch = patch(
     compatibleWith(COMPATIBILITY_SMART_LAUNCHER)
 
     execute {
-        // qa8.n([B)Ljava/lang/String;, index 0: return the release certificate SHA-1
+        // ie8.l([B)Ljava/lang/String;, index 0: return the release certificate SHA-1
         // instead of computing the hash of the APK signing certificate.
         SignatureCheckFingerprint.method.addInstructions(
             0,
@@ -105,7 +105,7 @@ val smartLauncherPromotionsPatch = patch(
     compatibleWith(COMPATIBILITY_SMART_LAUNCHER)
 
     execute {
-        // xz9.<init>(...), index 0: clamp the remote-config promo flags to false
+        // z3a.<init>(...), index 0: clamp the remote-config promo flags to false
         // (p6, p12, p13, p26, p27 = fields f, j, k, x, y).
         PromoConfigCtorFingerprint.method.addInstructions(
             0,
@@ -118,13 +118,13 @@ val smartLauncherPromotionsPatch = patch(
             """
         )
 
-        // j66.I()Z, index 7: force the rating-activity flag read to false.
+        // gw4.L()Z, index 7: force the rating-activity flag read (Lz3a;->f:Z) to false.
         PromoGateFingerprint.method.replaceInstruction(
             7,
             "const/4 v0, 0x0"
         )
 
-        // j66.C(Landroid/app/Activity;)V, index 0: never open the rating/promo screen.
+        // gw4.A(Landroid/app/Activity;)V, index 0: never open the rating/promo screen.
         PromoScreenFingerprint.method.addInstructions(
             0,
             "return-void"
@@ -136,13 +136,13 @@ val smartLauncherPromotionsPatch = patch(
             "return-void"
         )
 
-        // PrefMenuActivity.s()V, index 24: force the promo config flag read to false.
+        // PrefMenuActivity.s()V, index 24: force the promo config flag read (Lz3a;->x:Z) to false.
         PrefMenuPromoFingerprint.method.replaceInstruction(
             24,
             "const/4 v0, 0x0"
         )
 
-        // s0b.b()Z: report the seasonal promo as inactive.
+        // k6b.b()Z: report the seasonal promo as inactive.
         SeasonalPromoFingerprint.method.addInstructions(
             0,
             """
@@ -166,21 +166,22 @@ val smartLauncherPrivacyPatch = patch(
     compatibleWith(COMPATIBILITY_SMART_LAUNCHER)
 
     execute {
-        // dp2.<init>()V, index 3: seed the onboarding state with terms accepted.
+        // ir2.<init>()V, index 3: seed the onboarding state (new hr2(true, true, true, false))
+        // with terms accepted.
         OnboardingInitFingerprint.method.replaceInstruction(
             3,
             "const/4 v2, 0x1"
         )
 
-        // no2.invoke()Ljava/lang/Object;, index 45: force the consent gate to the
-        // accept/navigation path.
+        // tq2.invoke()Ljava/lang/Object;, index 42: force the consent gate
+        // (iget-boolean p0, p0, Lhr2;->d:Z) to the accept/navigation path.
         ConsentGateFingerprint.method.replaceInstruction(
-            45,
+            42,
             "const/4 p0, 0x1"
         )
 
-        // NOTE: the terms/privacy composable (uv9.q) is intentionally NOT patched so
-        // users can still read the Terms of Service and Privacy Policy in onboarding.
+        // NOTE: the terms/privacy composable is intentionally NOT patched so users can still
+        // read the Terms of Service and Privacy Policy in onboarding.
     }
 }
 
@@ -188,25 +189,24 @@ val smartLauncherPrivacyPatch = patch(
 // DUAL LIGHT / DARK WALLPAPER
 // ============================================================
 //
-// Target: Smart Launcher 6.6 build 031 (versionCode 660310) ONLY — KnownnPatches dev
-// pre-release. The logic lives in the extension DEX
-// (app.notknownn.extension.smartlauncher.DualWallpaper), merged via extendWith:
+// Target: Smart Launcher 6.6 build 034 (versionCode 660340) ONLY. The logic lives in the
+// extension DEX (app.notknownn.extension.smartlauncher.DualWallpaper), merged via extendWith:
 //
 //   onApplied(Context, Bitmap, int)         saves the wallpaper the app is applying into the
 //                                           light/dark slot of the current uiMode
 //   onConfigurationChanged(Context, Config) re-applies the slot of the new mode on a night flip
 //   onProcessStart(Context)                 catches a flip that happened while the process was dead
-//   attachUi(Activity)                      adds the elevated orange/grey switch card in
-//                                           WallpaperSelectorActivity (80% of a 150px band,
-//                                           vertically centred below the status bar)
+//   attachUi(Activity)                      adds the elevated switch card + reload button in
+//                                           WallpaperSelectorActivity (label + button, 150px band
+//                                           grown by the button height, centred below the status bar)
 //
 // The slots live in files/dual_wallpaper/{light,dark}.jpg and prefs/mod_dual_wallpaper.xml.
-// Verified against 6.6 build 031 with the manual mod (same hooks/indices); re-port the indices
-// if Smart Launcher changes the obfuscation map.
+// The extension UI texts are localized (Spanish when the app's resource locale is any es-*,
+// English otherwise). Verified manually on the rooted SM-A525F (6.6 build 034).
 @Suppress("unused")
 val smartLauncherDualWallpaperPatch = patch(
     name = "Dual light/dark wallpaper",
-    description = "Adds a switch under Wallpaper: the wallpaper chosen in light or dark mode is saved for that mode and re-applied when the system theme flips.",
+    description = "Adds a switch under Wallpaper: the wallpaper chosen in light or dark mode is saved for that mode and re-applied when the system theme flips. Includes a reload button to fetch the wallpaper list again.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_SMART_LAUNCHER)
@@ -215,23 +215,23 @@ val smartLauncherDualWallpaperPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        // ce0.invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;, instruction index 36: insert
+        // te0.invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;, instruction index 35: insert
         // right BEFORE
         //   invoke-static {v3}, Landroid/app/WallpaperManager;->getInstance(Landroid/content/Context;)Landroid/app/WallpaperManager;
-        // At this point v3 = Context (iget-object v3, v14, Lrnc;->a), v15 = Bitmap, v1 = Lmnc
-        // (which: 1 home, 2 lock, 3 both) and v4 is a free scratch register (dead; overwritten
-        // right after by sget-object v4, Lmnc;->b).
+        // At this point v3 = Context (idx 34: iget-object v3, v13, Lhuc;->a), v14 = Bitmap
+        // (idx 17: check-cast v14, Landroid/graphics/Bitmap), v1 = Lztc enum (idx 13-14;
+        // Lztc.a: 1 HomeScreen, 2 LockScreen, 3 Both) and v12 is a free scratch register
+        // (.locals 22; next write is `new-instance v12` at idx 69, never read before that).
         //
         // NOTE: Morphe addInstructions indices count only real instructions (labels and
         // .line/.local directives are excluded). Do NOT use the label-inclusive numbering some
-        // smali tools print: index 41 lands AFTER WallpaperManager.getInstance +
-        // move-result-object v3, where v3 is a WallpaperManager -> verifier rejects ce0
-        // (VerifyError) and no wallpaper ever applies.
+        // smali tools print: an off-by-N insert after WallpaperManager.getInstance +
+        // move-result-object v3 clobbers v3 (verifier expects Context -> VerifyError).
         WallpaperApplyCoroutineFingerprint.method.addInstructions(
-            36,
+            35,
             """
-                iget v4, v1, Lmnc;->a:I
-                invoke-static {v3, v15, v4}, Lapp/notknownn/extension/smartlauncher/DualWallpaper;->onApplied(Landroid/content/Context;Landroid/graphics/Bitmap;I)V
+                iget v12, v1, Lztc;->a:I
+                invoke-static {v3, v14, v12}, Lapp/notknownn/extension/smartlauncher/DualWallpaper;->onApplied(Landroid/content/Context;Landroid/graphics/Bitmap;I)V
             """
         )
 
@@ -261,14 +261,15 @@ val smartLauncherDualWallpaperPatch = patch(
 // ============================================================
 //
 // Opt-in (default = false): keeps Smart Launcher's auto app sorting from turning the category
-// bar on by itself. The "enableCategory" pref (Lj19->O) already defaults to false in code, but
-// the first-run auto-sorting flow flips it to true via cp3.I(Lke3;)V, whose EnableCategories
-// branch (ke3 ordinal 1) writes Boolean.TRUE. Swapping that argument to Boolean.FALSE leaves a
-// fresh install on the plain "All apps" app page, sorted "By name" (drawerOrder default 0) —
-// i.e. exactly the app page an install has after the category bar is switched off.
+// bar on by itself. The "enableCategory" pref (Lf59->O:La59) already defaults to false in code,
+// but the first-run auto-sorting flow flips it to true via ss3.J(Lai3;)V, whose EnableCategories
+// branch (:pswitch_7, enum ordinal 1) writes Boolean.TRUE. Swapping that argument to
+// Boolean.FALSE leaves a fresh install on the plain "All apps" app page, sorted "By name"
+// (drawerOrder default 0) — i.e. exactly the app page an install has after the category bar is
+// switched off.
 //
 // The manual controls are untouched: the "Category bar" switch and the "Sorting" row in the
-// 3-dots/settings panel write the prefs directly, not through cp3.I, so they still work.
+// 3-dots/settings panel write the prefs directly, not through ss3.J, so they still work.
 @Suppress("unused")
 val smartLauncherNoCategoryBarPatch = patch(
     name = "No category bar by default",
@@ -278,10 +279,10 @@ val smartLauncherNoCategoryBarPatch = patch(
     compatibleWith(COMPATIBILITY_SMART_LAUNCHER)
 
     execute {
-        // cp3.I(Lke3;)V, instruction index 87 (labels excluded): EnableCategories branch.
-        //   86: sget-object p0, Lj19;->O:Le19;                       // enableCategory pref
+        // ss3.J(Lai3;)V, instruction index 87 (labels excluded): EnableCategories branch.
+        //   86: sget-object p0, Lf59;->O:La59;                       // enableCategory pref
         //   87: sget-object p1, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;   <- replaced
-        //   88: invoke-virtual {p0, p1}, Ltf6;->set(Ljava/lang/Object;)V
+        //   88: invoke-virtual {p0, p1}, Lbk6;->set(Ljava/lang/Object;)V
         //   89: return-void
         CategoryAutoEnableFingerprint.method.replaceInstruction(
             87,

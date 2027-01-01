@@ -243,6 +243,8 @@ public final class ChatLock {
         boolean asking;
         /** Said no, or the phone can't ask: nothing more is asked until the chat closes or comes back. */
         boolean declined;
+        /** Messenger hid the chat for another screen, which counts as closing it. */
+        boolean away;
 
         Gate(View view, Object fragment, String key) {
             chat = new WeakReference<>(view);
@@ -270,6 +272,7 @@ public final class ChatLock {
             }
             open = false;
             declined = false;
+            away = false;
             view.setVisibility(View.INVISIBLE);
             ViewTreeObserver tree = view.getViewTreeObserver();
             tree.addOnDrawListener(this);
@@ -298,7 +301,7 @@ public final class ChatLock {
          * Messenger every time (#437).
          */
         void askWhenInFront(View view) {
-            if (open || asking || declined || !view.hasWindowFocus()) return;
+            if (open || asking || declined || view.getVisibility() == View.GONE || !view.hasWindowFocus()) return;
             view.post(this::ask);
         }
 
@@ -331,17 +334,47 @@ public final class ChatLock {
             }
         }
 
-        /** Messenger setting its view visible again while locked doesn't show the chat for more than that frame. */
+        /**
+         * Messenger setting its view visible again while locked doesn't show the chat for more than that frame. Messenger
+         * 591 hides a chat it backs out of and shows the same view when that chat opens again, with no detach in between,
+         * so a hidden chat locks and asks again when it's shown. That reopen stayed blank with nothing asked (#437).
+         */
         @Override public void onDraw() {
             View view = chat.get();
-            if (view != null && !open && view.getVisibility() == View.VISIBLE) view.post(() -> {
-                if (!open) view.setVisibility(View.INVISIBLE);
+            if (view == null) return;
+            if (view.getVisibility() == View.GONE) {
+                if (!away) {
+                    away = true;
+                    open = false;
+                    declined = false;
+                }
+                return;
+            }
+            if (!open && view.getVisibility() == View.VISIBLE) view.post(() -> {
+                if (open || view.getVisibility() != View.VISIBLE) return;
+                if (away) {
+                    away = false;
+                    cameBack(view);
+                    return;
+                }
+                view.setVisibility(View.INVISIBLE);
             });
+        }
+
+        /** Shown again after Messenger hid it: a chat still locked blanks and asks, one unlocked since lets go. */
+        private void cameBack(View view) {
+            if (!stillLocked()) {
+                drop(view);
+                return;
+            }
+            view.setVisibility(View.INVISIBLE);
+            askWhenInFront(view);
         }
 
         void ask() {
             View view = chat.get();
-            if (view == null || asking || open || declined || !view.isAttachedToWindow() || !view.hasWindowFocus()) return;
+            if (view == null || asking || open || declined || view.getVisibility() == View.GONE || !view.isAttachedToWindow()
+                    || !view.hasWindowFocus()) return;
             Context context = view.getContext();
             if (!canAsk.test(context)) {
                 declined = true;

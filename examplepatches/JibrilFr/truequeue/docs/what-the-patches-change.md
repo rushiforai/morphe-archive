@@ -31,6 +31,19 @@ the same command as the *Add to queue* button. If not, the swipe is left to the 
 
 Only the rows that the app uses for music are asked, inside lists, and never the ones of the queue or the settings.
 
+## Playlist search button
+
+The app draws the top of a playlist from data of its server, which has a list of buttons. The patch changes this list before
+it is drawn: the search button takes the place of *Share* or of the comments, or is added if there is room. The button that
+was there replaces *Find in playlist* in the menu, when the menu opens.
+
+Only playlists are changed, since the app cannot search in an album. If the data is not as expected, the page stays the same.
+
+## Keep keyboard in playlist search
+
+The app closes the keyboard as soon as the results are touched, which is also how a back gesture starts. The patch makes it
+wait: a tap or a scroll of 48 dp closes the keyboard, a back gesture or a swipe to the side does not.
+
 ## Data
 
 - **Saved on the device:** the ids of the songs in your queue, when music last played, and your settings.

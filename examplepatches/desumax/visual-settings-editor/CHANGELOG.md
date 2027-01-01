@@ -1,3 +1,11 @@
+## [0.1.60](https://github.com/desumax/visual-settings-editor/compare/v0.1.59...v0.1.60) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Keep the status bar hidden in the editor when "Hide status bar" is on ([1a062fa](https://github.com/desumax/visual-settings-editor/commit/1a062fa0cdde89b14e9fb07baab3c5d26b043ba8))
+* The menu's kept picture has the height of the menu that takes its place ([580d8ed](https://github.com/desumax/visual-settings-editor/commit/580d8edd4cb47aa6623bec7351dc8881a03f12f2))
+* The menu's kept picture no longer goes missing after a visit, in light mode for one ([bb991d5](https://github.com/desumax/visual-settings-editor/commit/bb991d5ead4ecff6e6088486218a1c7756bec264))
+
 ## [0.1.59](https://github.com/desumax/visual-settings-editor/compare/v0.1.58...v0.1.59) (2026-12-30)
 
 ### ✨ New Features

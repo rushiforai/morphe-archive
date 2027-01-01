@@ -33,7 +33,7 @@ class GNavMicroGPatchTest {
     fun `patch options expose defaults and enforce validators`() {
         @Suppress("UNCHECKED_CAST")
         val vendorOpt = gnavMicroGSupportPatch.options["gmsCoreVendorGroupId"] as Option<String>
-        assertEquals("app.revanced", vendorOpt.default)
+        assertEquals("app.morphe", vendorOpt.default)
         assertEquals("app.morphe", vendorOpt.values?.get("Morphe MicroG 8 (app.morphe)"))
         try {
             vendorOpt.value = "org.microg"

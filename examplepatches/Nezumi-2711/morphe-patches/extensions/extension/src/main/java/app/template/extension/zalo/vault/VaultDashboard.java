@@ -301,7 +301,7 @@ final class VaultDashboard {
             long[] values = new long[VaultEntry.Kind.values().length];
             values[entry.kind().ordinal()] = entry.size;
             card.addView(VaultCharts.row(context, dark, entry.fileName(null), values, max, VaultCharts.kindColors(dark),
-                () -> VaultPreview.show(context, entry, dark, vi, this::refreshNow)));
+                () -> VaultPreview.show(context, entry, Collections.singletonList(entry), dark, vi, this::refreshNow)));
         }
     }
 

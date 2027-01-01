@@ -1,3 +1,53 @@
+## [1.56.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.55.0...v1.56.0) (2027-01-01)
+
+### ✨ New Features
+
+* update patches from HermitCrab-v1-unlock-premium ([8a72ba1](https://github.com/Sabrina-Moonlight/gracie-patches/commit/8a72ba1002b21da13aefc8edb5501d57fbf92211))
+
+## [1.55.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.54.0...v1.55.0) (2027-01-01)
+
+### ✨ New Features
+
+* update patches from HermitCrab-v6-unlock-premium-safe ([94cf073](https://github.com/Sabrina-Moonlight/gracie-patches/commit/94cf0732a948398a008af701f1f05df89aa18df0))
+
+## [1.54.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.53.0...v1.54.0) (2027-01-01)
+
+### ✨ New Features
+
+* update patches from HermitCrab-v4-unlock-premium ([0d7299e](https://github.com/Sabrina-Moonlight/gracie-patches/commit/0d7299e8833a681f7d16b711013a3e82a6b1038f))
+
+## [1.53.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.52.1...v1.53.0) (2027-01-01)
+
+### ✨ New Features
+
+* update patches from HermitCrab-v1-unlock-premium ([7c9887b](https://github.com/Sabrina-Moonlight/gracie-patches/commit/7c9887b516d30a77ca7fc49b28268fe9b2035d8a))
+
+## [1.52.1](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.52.0...v1.52.1) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Sort Uploads must place patch files or fail ([970b8b9](https://github.com/Sabrina-Moonlight/gracie-patches/commit/970b8b9c4602e35e3086546f6b4193b68abacf3d))
+
+## [1.52.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.51.0...v1.52.0) (2026-12-31)
+
+### ✨ New Features
+
+* WidgetPro unlock premium and remove ads ([d512853](https://github.com/Sabrina-Moonlight/gracie-patches/commit/d51285314871e41641f45ff16edd89aa2bb12f46))
+
+## [1.51.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.50.0...v1.51.0) (2026-12-31)
+
+### ✨ New Features
+
+* SparkineWidgets unlock pro ads pairip ([bbbc77d](https://github.com/Sabrina-Moonlight/gracie-patches/commit/bbbc77dc2af511f38ed878f22347b5d9ee2fa338))
+* SparkineWidgets unlock pro ads pairip ([a4ad3d7](https://github.com/Sabrina-Moonlight/gracie-patches/commit/a4ad3d771fbad75b323cc0c1425675f456021fcc))
+* SparkineWidgets unlock pro ads pairip ([93e9ff4](https://github.com/Sabrina-Moonlight/gracie-patches/commit/93e9ff46c919dc25c1006f7b3cf94cfa53dcf335))
+
+## [1.50.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.49.0...v1.50.0) (2026-12-31)
+
+### ✨ New Features
+
+* add SparkineWidgets unlock pro ads pairip ([50a6c5a](https://github.com/Sabrina-Moonlight/gracie-patches/commit/50a6c5acc8073cdc6035a9e4ac3b06c3d97e091a))
+
 ## [1.49.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.48.0...v1.49.0) (2026-12-30)
 
 ### ✨ New Features

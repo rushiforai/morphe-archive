@@ -8,9 +8,12 @@ Normally the Google app refuses to run Gemini in a managed profile ("use your pe
 or sends you to the web app. These patches install the Google app and the Gemini app as **separate clones**
 ("Google (Morphe)" and "Gemini (Morphe)") that work in the profile, next to the original apps.
 
-The patches find their targets by stable strings and code structure, not by obfuscated names, so they are expected
-to keep working with new app versions. If Google changes something, a patch fails with an error instead of producing
-a broken app.
+The patches find their targets by strings and code structure, which may change between app versions.
+Only the versions listed below are supported. Other versions may appear in Morphe Manager as experimental;
+selection in the manager does not guarantee that the patches will match.
+
+This bundle owns the `.morphe` package rename and launcher routing. Combining it with another Gemini patch source
+that also edits these parts is unsupported, even when the displayed patch names differ.
 
 ### How to use these patches
 
@@ -41,14 +44,14 @@ Always open **Gemini (Morphe)**. Opening "Google (Morphe)" directly crashes — 
 
 ## 🔄 Updating
 
-When the original Google or Gemini app gets updated, patch it again in Morphe Manager and install it as an update of
-the clone. Keep the same Manager signing key (back it up: Manager → Settings → export keystore); with another key the
-clone has to be uninstalled first and you have to sign in again.
+When the original Google or Gemini app gets updated, patch it again in Morphe Manager once the new version is
+supported, then install it as an update of the clone. Keep the same Manager signing key (back it up in
+Manager → Settings → export keystore); with another key the clone has to be uninstalled first and you have to sign in again.
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.0](https://github.com/Johannes7k75/gemini-work-profile-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
+> **[v1.0.3](https://github.com/Johannes7k75/gemini-work-profile-patches/releases/tag/v1.0.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
 <details open>
 <summary>📦 Google&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -57,8 +60,8 @@ clone has to be uninstalled first and you have to sign in again.
 
 **🎯 Supported versions:**
 
-| 17.72.17.ve.arm64 | 17.70.11.ve.arm64 |
-| :---: | :---: |
+| 17.88.13.sa.arm64 | 17.72.17.ve.arm64 | 17.70.11.ve.arm64 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -78,8 +81,8 @@ clone has to be uninstalled first and you have to sign in again.
 
 **🎯 Supported versions:**
 
-| 1.0.995038376 |
-| :---: |
+| 1.0.411.1041356000.0-release | 1.0.995038376 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|

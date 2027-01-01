@@ -1,5 +1,5 @@
 release:
-  extends: .mise
+  extends: .toolchain
   stage: automate
   resource_group: semantic-release
   interruptible: false
@@ -17,30 +17,31 @@ release:
     PROJECT_URL: "$CI_PROJECT_URL"
     RUNNER_GENERATE_ARTIFACTS_METADATA: "true"
   cache:
-    key:
-      files:
-        - mise.toml
-        - package-lock.json
-    paths:
-      - .mise/
-      - .npm/
+    - key:
+        prefix: npm-v1
+        files:
+          - package-lock.json
+      paths:
+        - .npm/
+    - !reference [.gradle-cache, cache]
+    - !reference [.gradle-settings-cache, cache]
   before_script:
-    - !reference [.mise, before_script]
+    - !reference [.toolchain, before_script]
     - mise current
-    - export GITHUB_RELEASE_REPOSITORY_URL="https://github.com/$CI_PROJECT_PATH.git"
     - export PROJECT_RELEASE_URL_TEMPLATE="$CI_PROJECT_URL/-/releases/v{version}"
     - export PROJECT_RELEASE_DOWNLOAD_URL_TEMPLATE="$CI_PROJECT_URL/-/releases/v{version}/downloads/patches-{version}.mpp"
     - npm ci
     - ': "${GL_TOKEN:?Set GL_TOKEN to a GitLab project access token with api and write_repository scopes}"'
-    - ': "${GITHUB_ACTOR:?Set GITHUB_ACTOR to the GitHub account used for packages and releases}"'
-    - ': "${GITHUB_TOKEN:?Set GITHUB_TOKEN to a GitHub token with contents write and packages read access}"'
   script:
     - rm -f .semantic-release-created
+    # Tests gate the release, and their Gradle daemon is reused by the release steps.
+    - ./gradlew :patches:test
+    # Otherwise the previous version's bundle would be uploaded with the new one.
+    - rm -rf patches/build/libs
     - npx semantic-release
     - |
-      if [ ! -f .semantic-release-created ] &&
-         { [ "$CI_COMMIT_BRANCH" != "dev" ] || [ -z "${CI_OPEN_MERGE_REQUESTS:-}" ]; }; then
-        ./gradlew :patches:test :patches:buildAndroid clean --no-daemon
+      if [ ! -f .semantic-release-created ]; then
+        ./gradlew :patches:buildAndroid clean
       fi
   artifacts:
     name: "mix-patches-$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"

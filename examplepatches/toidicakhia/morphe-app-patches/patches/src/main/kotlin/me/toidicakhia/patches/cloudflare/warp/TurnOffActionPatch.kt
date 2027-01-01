@@ -21,6 +21,7 @@ val turnOffActionPatch = patch(
     compatibleWith(WARP_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
 
     execute {
         // Show the setting in WARP Settings > Advanced, directly above Diagnostics.

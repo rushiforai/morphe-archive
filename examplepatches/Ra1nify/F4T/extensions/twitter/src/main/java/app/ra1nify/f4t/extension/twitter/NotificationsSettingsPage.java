@@ -10,7 +10,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -19,10 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/**
- * Notifications settings page combining system permission status, Harpy-native
- * in-app alert preferences, and honest handoffs to X-managed notification pages.
- */
+/** Notification settings page with permission status, in-app alerts, and channel editors. */
 final class NotificationsSettingsPage implements HarpyPage {
 
     interface Host {
@@ -39,17 +35,10 @@ final class NotificationsSettingsPage implements HarpyPage {
             "android.permission.POST_NOTIFICATIONS";
     private static final int REQ_POST_NOTIFICATIONS = 4301;
 
-    private static final String URL_PUSH = "https://x.com/settings/push_notifications";
-    private static final String URL_EMAIL = "https://x.com/settings/email_notifications";
-    private static final String URL_SMS = "https://x.com/settings/sms_notifications";
-    private static final String URL_FILTERS =
-            "https://x.com/settings/notifications/filters";
-    private static final String URL_MUTED =
-            "https://x.com/settings/notifications/advanced_filters";
-
     private final Activity activity;
     private final Host host;
     private final int topInsetPx;
+    private final NotificationChannelDialogs channelDialogs;
     private HarpyTheme theme;
 
     private ScrollView rootView;
@@ -57,6 +46,7 @@ final class NotificationsSettingsPage implements HarpyPage {
     private LinearLayout permissionContainer;
     private boolean lastPermissionEnabled;
     private boolean requestedRuntimePerm;
+    private boolean destroyed;
 
     NotificationsSettingsPage(Activity activity, Host host, HarpyTheme theme,
                               int topInsetPx) {
@@ -64,6 +54,13 @@ final class NotificationsSettingsPage implements HarpyPage {
         this.host = host;
         this.theme = theme != null ? theme : HarpyTheme.predefined(0);
         this.topInsetPx = topInsetPx;
+        this.channelDialogs = new NotificationChannelDialogs(
+                activity, this.theme, new NotificationChannelDialogs.LifecycleCheck() {
+                    @Override
+                    public boolean isDestroyed() {
+                        return destroyed;
+                    }
+                });
     }
 
     @Override
@@ -100,11 +97,17 @@ final class NotificationsSettingsPage implements HarpyPage {
     public void onThemeChanged(HarpyTheme newTheme) {
         if (newTheme == null) return;
         theme = newTheme;
+        channelDialogs.setTheme(newTheme);
         if (content == null) return;
         int y = rootView != null ? rootView.getScrollY() : 0;
         content.removeAllViews();
         buildContent();
         if (rootView != null) rootView.scrollTo(0, y);
+    }
+
+    @Override
+    public void onDestroy() {
+        destroyed = true;
     }
 
     private void buildContent() {
@@ -161,87 +164,96 @@ final class NotificationsSettingsPage implements HarpyPage {
 
         content.addView(buildPreviewBannerButton(), topMarginParams(12));
 
-        // 3. Notification channels & filters (X-managed handoffs)
+        // 3. Notification channels & filters (native editors)
         content.addView(buildSectionLabel(
                 HarpyI18n.t("notifications_settings.x_section",
                         "channels & filters")),
                 topMarginParams(24));
         content.addView(buildSectionHint(
                 HarpyI18n.t("notifications_settings.x_hint",
-                        "Server-side notification channels and filters are configured directly in X.")),
+                        "Synced directly with your X account.")),
                 topMarginParams(4));
 
-        content.addView(buildWebHandoffRow(
+        content.addView(buildActionRow(
                 HarpyIcons.Icon.SEND,
                 HarpyI18n.t("notifications_settings.push", "Push notifications"),
                 HarpyI18n.t("notifications_settings.push_desc",
-                        "Manage push alerts for likes, reposts, replies and more in X"),
-                URL_PUSH),
+                        "Manage push alerts for likes, reposts, replies and more"),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        channelDialogs.showPushDialog();
+                    }
+                }),
                 topMarginParams(10));
 
-        content.addView(buildWebHandoffRow(
+        content.addView(buildActionRow(
                 HarpyIcons.Icon.EDIT,
                 HarpyI18n.t("notifications_settings.email", "Email notifications"),
                 HarpyI18n.t("notifications_settings.email_desc",
-                        "Control email digests and activity alerts in X"),
-                URL_EMAIL),
+                        "Control email digests and activity alerts"),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        channelDialogs.showEmailDialog();
+                    }
+                }),
                 topMarginParams(10));
 
-        content.addView(buildWebHandoffRow(
+        content.addView(buildActionRow(
                 HarpyIcons.Icon.PHONE,
                 HarpyI18n.t("notifications_settings.sms", "SMS notifications"),
                 HarpyI18n.t("notifications_settings.sms_desc",
-                        "Configure text message notifications in X"),
-                URL_SMS),
+                        "Configure text message notifications"),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        channelDialogs.showSmsDialog();
+                    }
+                }),
                 topMarginParams(10));
 
-        content.addView(buildWebHandoffRow(
+        content.addView(buildActionRow(
                 HarpyIcons.Icon.FILTER,
                 HarpyI18n.t("notifications_settings.filters", "Notification filters"),
                 HarpyI18n.t("notifications_settings.filters_desc",
-                        "Adjust quality filter and account-based filtering in X"),
-                URL_FILTERS),
+                        "Adjust quality filter for your notifications"),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        channelDialogs.showQualityFilterDialog();
+                    }
+                }),
                 topMarginParams(10));
 
-        content.addView(buildWebHandoffRow(
+        content.addView(buildActionRow(
                 HarpyIcons.Icon.EYE_SLASH,
                 HarpyI18n.t("notifications_settings.muted", "Muted notifications"),
                 HarpyI18n.t("notifications_settings.muted_desc",
                         "Mute notifications from accounts you do not follow or without verified info"),
-                URL_MUTED),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        channelDialogs.showMutedNotificationsDialog();
+                    }
+                }),
                 topMarginParams(10));
     }
 
     private View buildHeader() {
-        FrameLayout header = new FrameLayout(activity);
-        header.setMinimumHeight(dp(56));
-
-        ImageView back = HarpyIcons.create(activity,
-                HarpyIcons.Icon.BACK_CHEVRON, dp(20), theme.text);
-        back.setScaleType(ImageView.ScaleType.CENTER);
-        HarpyA11y.button(back, HarpyI18n.t("common.back", "Back"));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (host != null) {
-                    host.onNotificationsSettingsBack();
-                }
-            }
-        });
-        header.addView(back, new FrameLayout.LayoutParams(
-                dp(44), dp(44), Gravity.START | Gravity.CENTER_VERTICAL));
-
-        TextView title = new TextView(activity);
-        title.setText(HarpyI18n.t("notifications_settings.title", "notifications"));
-        title.setTextSize(20);
-        title.setTypeface(Fonts.comfortaaLight(activity));
-        title.setTextColor(theme.text);
-        title.setGravity(Gravity.CENTER);
-        title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        title.setPadding(dp(48), 0, dp(48), 0);
-        header.addView(title, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
-        return header;
+        return HarpyPageHeader.build(
+                activity,
+                theme,
+                HarpyI18n.t("notifications_settings.title", "notifications"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (host != null) {
+                            host.onNotificationsSettingsBack();
+                        }
+                    }
+                }).root;
     }
 
     private void renderPermissionBanner() {
@@ -387,7 +399,7 @@ final class NotificationsSettingsPage implements HarpyPage {
                         REQ_POST_NOTIFICATIONS);
                 return;
             } catch (Throwable ignored) {
-                // Fall back to system settings if the runtime prompt fails.
+                // Opens system notification settings.
             }
         }
         openSystemNotificationSettings();
@@ -538,22 +550,15 @@ final class NotificationsSettingsPage implements HarpyPage {
         return btn;
     }
 
-    private View buildWebHandoffRow(HarpyIcons.Icon iconKind, String titleText,
-                                    String subtitleText, final String targetUrl) {
+    private View buildActionRow(HarpyIcons.Icon iconKind, String titleText,
+                                String subtitleText, View.OnClickListener onClick) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(16), dp(14), dp(16), dp(14));
         row.setBackground(HarpyButtons.cardRipple(activity, theme));
         row.setClickable(true);
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (host != null) {
-                    host.openWebSettings(targetUrl);
-                }
-            }
-        });
+        row.setOnClickListener(onClick);
         HarpyA11y.button(row, titleText);
 
         if (iconKind != null) {
@@ -586,13 +591,14 @@ final class NotificationsSettingsPage implements HarpyPage {
         if (iconKind != null) textLp.leftMargin = dp(12);
         row.addView(texts, textLp);
 
-        ImageView ext = HarpyIcons.create(activity, HarpyIcons.Icon.OPEN_EXTERNAL,
-                dp(18), theme.subtext);
-        ext.setPadding(dp(6), dp(6), dp(6), dp(6));
-        HarpyA11y.decorative(ext);
-        LinearLayout.LayoutParams extLp = new LinearLayout.LayoutParams(dp(30), dp(30));
-        extLp.leftMargin = dp(8);
-        row.addView(ext, extLp);
+        ImageView chevron = HarpyIcons.create(activity, HarpyIcons.Icon.CHEVRON_DOWN,
+                dp(16), theme.subtext);
+        chevron.setRotation(-90f);
+        chevron.setPadding(dp(6), dp(6), dp(6), dp(6));
+        HarpyA11y.decorative(chevron);
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(dp(28), dp(28));
+        cLp.leftMargin = dp(8);
+        row.addView(chevron, cLp);
         return row;
     }
 

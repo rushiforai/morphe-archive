@@ -35,6 +35,7 @@ public final class DampedSpringEngine implements Choreographer.FrameCallback {
     private boolean frameScheduled;
     private long lastFrameNanos;
     private int lastSpringStrength = ZBoardPrefs.SPRING_NORMAL;
+    private int lastNeighborGlowIntensity = ZBoardPrefs.DEFAULT_NEIGHBOR_GLOW_INTENSITY;
 
     // Last known live pointer coordinates in screen space (updated by InputView.dispatchTouchEvent)
     private float lastTouchScreenX = Float.NaN;
@@ -105,8 +106,21 @@ public final class DampedSpringEngine implements Choreographer.FrameCallback {
             boolean enableSpotlight,
             boolean enableNeighborGlow,
             int springStrength) {
+        onKeyPress(keyView, pressed, enableSpring, enableSpotlight, enableNeighborGlow,
+                springStrength, ZBoardPrefs.DEFAULT_NEIGHBOR_GLOW_INTENSITY);
+    }
+
+    public void onKeyPress(
+            View keyView,
+            boolean pressed,
+            boolean enableSpring,
+            boolean enableSpotlight,
+            boolean enableNeighborGlow,
+            int springStrength,
+            int neighborGlowIntensity) {
         if (keyView == null) return;
         this.lastSpringStrength = springStrength;
+        this.lastNeighborGlowIntensity = Math.max(10, Math.min(200, neighborGlowIntensity));
 
         // Release any stale other keys that are no longer actually pressed (multi-tap / swipe safety)
         if (pressed && !activeKeys.isEmpty()) {
@@ -215,8 +229,9 @@ public final class DampedSpringEngine implements Choreographer.FrameCallback {
             lightScreenY = lastTouchScreenY;
         }
 
-        // Tight neighborhood (~1-2 immediately adjacent keys) instead of sprawling across the board
-        float radiusPx = 108f * density;
+        // Neighbor glow radius scales gently with configured intensity (10..200%)
+        float intensityScale = lastNeighborGlowIntensity / 100f;
+        float radiusPx = 108f * density * (0.72f + 0.28f * Math.min(1.6f, intensityScale));
         neighborScratch.clear();
         ZBoardKeyboardRuntime.collectNeighborKeyViews(
                 pressedKey, lightScreenX, lightScreenY, radiusPx, neighborScratch);
@@ -250,7 +265,7 @@ public final class DampedSpringEngine implements Choreographer.FrameCallback {
             if (dist >= radiusPx) continue;
 
             float proximity = clamp01(1f - dist / radiusPx);
-            float target = clamp01((float) Math.pow(proximity, 1.35) * 1.1f);
+            float target = clamp01((float) Math.pow(proximity, 1.35) * 1.1f * intensityScale);
             if (target < 0.03f) continue;
 
             KeyAnimState nst = activeKeys.get(neighbor);

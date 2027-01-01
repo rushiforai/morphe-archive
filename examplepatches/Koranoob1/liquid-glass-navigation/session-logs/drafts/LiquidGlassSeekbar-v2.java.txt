@@ -1,0 +1,347 @@
+// Draft, not built and not in the bundle: the next try at the seekbar glass (V12.49 was taken out in V12.51). DOT chooses between the two shapes.
+/*
+ * Unofficial Liquid Glass overlay for Morphe Patches. GPLv3, see LICENSE and NOTICE. 2026-12-27.
+ */
+package app.morphe.extension.youtube.patches;
+
+import android.animation.ValueAnimator;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.RuntimeShader;
+import android.graphics.Shader;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+
+import java.lang.ref.WeakReference;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import app.morphe.extension.youtube.shared.PlayerType;
+import app.morphe.extension.youtube.shared.ShortsPlayerState;
+import app.morphe.extension.youtube.shared.VideoSurfaces;
+
+/**
+ * V12.49: the thumb of the seekbar of the player. It is the dot of the app until it is dragged, and then grows into a drop of
+ * glass that shows the video and the line of the seekbar through it, as the sliders of iOS 26 do. When it is let go, it is
+ * the dot again. The video is only copied for it while it is held. Main thread only.
+ */
+public final class LiquidGlassSeekbar {
+    /** The size of the glass, in density pixels. The dot of the app is 12 wide, and 20 while it is dragged. */
+    static final boolean DOT = Boolean.getBoolean("dotv");
+    private static final float WIDTH = DOT ? 26 : 34, HEIGHT = DOT ? 26 : 22;
+    /** How much of the light the app leaves is replaced on the part of the line that is not played yet, measured in a recording. */
+    private static final int REST_OF_LINE = 0x4DFFFFFF;
+    private static final int MAX_ANCESTORS = 14;
+
+    private static final String LENS = """
+        uniform shader video;
+        uniform float4 box;
+        uniform float4 map;
+        uniform float2 size;
+        uniform float4 glass;
+        uniform float4 bar;
+        uniform float4 shade;
+        uniform float2 more;
+        layout(color) uniform half4 played;
+        layout(color) uniform half4 rest;
+        half4 main(float2 p) {
+            float2 d = p - box.xy;
+            float2 q = abs(d) - (box.zw - glass.x);
+            float2 o = max(q, float2(0.0));
+            float len = length(o);
+            float depth = max(0.0, glass.x - len - min(max(q.x, q.y), 0.0));
+            float2 n = len > 0.0 ? o / len : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
+            n *= float2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
+            float t = clamp(1.0 - depth / glass.y, 0.0, 0.985);
+            // The middle is a bit larger through the glass, and the edge shows what is further in.
+            float2 from = box.xy + d / shade.w - n * ((1.0 - sqrt(1.0 - t * t)) * glass.z);
+            float2 at = from * map.xy + map.zw;
+            float2 blur = glass.w * map.xy;
+            half3 c = video.eval(at).rgb * half(0.2);
+            for (int i = 0; i < 8; i++) {
+                float a = float(i) * 0.7853982;
+                c += video.eval(at + float2(cos(a), sin(a)) * blur).rgb * half(0.1);
+            }
+            // Beside the video nothing is bent.
+            float2 in2 = clamp(min(at, size - at) / map.xy + 0.5, 0.0, 1.0);
+            float down = clamp((p.y - box.y) / (2.0 * box.w) + 0.5, 0.0, 1.0);
+            c *= half(mix(shade.x, shade.y, down) * 1.0);
+            float luma = dot(float3(c), float3(0.2126, 0.7152, 0.0722));
+            float bright = max(luma * (1.0 + 0.2 * shade.z) + 0.09 * shade.z, 0.001);
+            float held = bright < 0.8 ? bright : 1.1 - 0.3 * exp((0.8 - bright) / 0.3);
+            float3 lit = max(held + (float3(c) - luma) * ((1.0 + 0.25 * shade.z) * held / bright), float3(0.0));
+            // The line is played up to where the video is, which is not where the glass is dragged to.
+            float side = 0.14 + 0.86 * abs(dot(n, float2(0.5, 0.8660254)));
+            float edge = clamp(1.0 - (depth - 0.18 * bar.w) / (0.81 * bar.w), 0.0, 1.0) * shade.z;
+            float light = 0.75 * side * edge;
+            // The middle is clear: what the app draws there, such as the line and the graph above it, is seen itself.
+            // Only the edge bends the video. The line goes through it straight.
+            float line = clamp(bar.y - abs(p.y - bar.x) + 0.5, 0.0, 1.0);
+            float bent = smoothstep(0.15, 0.8, t) * 0.9 * (1.0 - line) * in2.x * in2.y * shade.z;
+            float film = 0.09 * shade.z;
+            float cover = bent + (1.0 - bent) * film;
+            float3 c2 = lit * bent + float3((1.0 - bent) * film);
+            float alpha = clamp(cover + light + 0.10 * edge, 0.0, 1.0);
+            c2 = min(c2 + light, float3(alpha));
+            float dot = clamp(more.y - length(d) + 0.5, 0.0, 1.0);
+            return mix(half4(half3(c2), half(alpha)), half4(half3(played.rgb), 1.0), half(dot));
+        }
+        """;
+
+    private static final Paint lensPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Matrix boardMatrix = new Matrix();
+    private static final RectF shape = new RectF();
+    private static final RectF picture = new RectF();
+    private static final float[] left = new float[2];
+    private static final Map<View, Knob> knobs = new WeakHashMap<>();
+    private static RuntimeShader lens;
+    private static boolean failed;
+    private static int reports;
+    private static WeakReference<ImageView> boardRef = new WeakReference<>(null);
+
+    private LiquidGlassSeekbar() {
+    }
+
+    /** Called where the app shows its preview over the whole video, which it does for some ways to seek. */
+    static void onBoard(ImageView board) {
+        boardRef = new WeakReference<>(board);
+    }
+
+    /**
+     * Called in place of the call that draws the dot.
+     *
+     * @return If the thumb was drawn, otherwise the app's is.
+     */
+    static boolean drawThumb(View bar, Canvas canvas, float x, float y, float radius, Paint paint) {
+        if (!LiquidGlassPlayer.ENABLED || failed || bar == null || !canvas.isHardwareAccelerated()
+                || !(bar instanceof SmoothSeekbarPatch.ProgressBar progress)) return false;
+        try {
+            final boolean dragged = progress.patch_isThumbDragged() && PlayerType.getCurrent().isMaximizedOrFullscreen()
+                    && !ShortsPlayerState.isOpen() && !LiquidGlassPlayer.isPaused(bar);
+            Knob knob = knobs.get(bar);
+            if (!dragged && (knob == null || !knob.isThere())) {
+                if (knob != null) knob.dot = radius;
+                else if (radius > 0) knobs.put(bar, new Knob(bar, radius));
+                return false;
+            }
+            if (knob == null) knobs.put(bar, knob = new Knob(bar, radius));
+            return knob.draw(canvas, bar, progress, dragged, x, y, radius, paint);
+        } catch (RuntimeException ex) {
+            // The dot of the app is drawn from now on.
+            failed = true;
+            Log.w("LiquidGlassNavigation", "v12.49 seekbar glass off", ex);
+            return false;
+        }
+    }
+
+    /** The glass of one seekbar. It is not in a view, but tells which copies of the video are needed. */
+    static final class Knob extends Drawable {
+        private final WeakReference<View> barRef;
+        private WeakReference<View> videoRef = new WeakReference<>(null);
+        /** The radius of the dot when it was last not dragged. */
+        private float dot;
+        /** How much of the glass is there, 0 to 1 and a bit beyond as it swings, and how far it is stretched by its speed. */
+        private float there, speed, stretch;
+        private float lastX;
+        private long lastDraw;
+        private boolean held, roomMade;
+
+        Knob(View bar, float dot) {
+            barRef = new WeakReference<>(bar);
+            this.dot = dot;
+        }
+
+        /** If it is dragged, or not yet the dot again. */
+        boolean isThere() {
+            return held || there > 0;
+        }
+
+        /** If the video is copied for it. */
+        boolean isSeen() {
+            View bar = barRef.get();
+            if (!isThere() || bar == null || !bar.isShown() || bar.getWindowVisibility() != View.VISIBLE) return false;
+            // Over a still video it is not drawn while the finger rests. If it is not drawn when asked to, such as when the
+            // player was closed while it was held, it is gone.
+            final long since = SystemClock.uptimeMillis() - lastDraw;
+            if (since > 800) bar.invalidate();
+            return since < 3500;
+        }
+
+        private boolean draw(Canvas canvas, View bar, SmoothSeekbarPatch.ProgressBar progress, boolean dragged,
+                             float x, float y, float radius, Paint paint) {
+            final float density = bar.getResources().getDisplayMetrics().density;
+            final long now = SystemClock.uptimeMillis();
+            if (dragged && !held && there == 0) lastX = x;
+            final float seconds = isThere() ? Math.min(0.05f, (now - lastDraw) / 1000f) : 0;
+            held = dragged;
+            lastDraw = now;
+            // The app draws the dot in its usual size again at once when it is let go.
+            if (!dragged) dot = radius;
+            Bitmap copy = findPicture(bar);
+            if (copy == null && !LiquidGlassVideo.isStarting()) {
+                // Such as a video with DRM, which cannot be copied.
+                there = speed = stretch = 0;
+                held = false;
+                return false;
+            }
+            // The dot waits for the first picture, which comes in a moment.
+            final boolean moves = step(copy == null ? 0 : dragged ? 1 : 0, seconds, x, density);
+            if (moves || copy == null) bar.postInvalidateOnAnimation();
+            if (dragged && !roomMade) {
+                roomMade = true;
+                bar.post(() -> makeRoom(bar, y - HEIGHT * density * 0.65f, y + HEIGHT * density * 0.65f));
+                if (reports++ < 2) {
+                    Log.i("LiquidGlassNavigation", "v12.49 seekbar glass; bar=" + bar.getWidth() + "x" + bar.getHeight()
+                            + " line=" + Math.round(y) + " dot=" + Math.round(dot) + "/" + Math.round(radius));
+                }
+            }
+
+            final float small = Math.max(1, dot);
+            final float halfWidth = Math.max(small * 0.8f, small + (WIDTH * density / 2 - small) * there) * (1 + stretch);
+            final float halfHeight = Math.max(small * 0.8f, small + (HEIGHT * density / 2 - small) * there) * (1 - 0.7f * stretch);
+            shape.set(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight);
+            final float round = Math.min(halfWidth, halfHeight);
+            if (copy != null && there > 0) drawLens(canvas, copy, bar, progress, y, round, paint, density);
+            // The dot is under the glass that opens from it.
+            final float dotRadius = dotRadius();
+            if (dotRadius > 0 && (copy == null || there <= 0)) canvas.drawCircle(x, y, dotRadius, paint);
+            return true;
+        }
+
+        private float dotRadius() {
+            final float open = Math.max(0, Math.min(1, there));
+            return Math.max(1, dot) * (DOT ? 1 - 0.2f * open : 1 - Math.min(1, open * 1.6f));
+        }
+
+        /** The picture that is behind the glass, and where it is on the canvas of the seekbar. */
+        private Bitmap findPicture(View bar) {
+            ImageView board = boardRef.get();
+            if (board != null && board.isShown() && board.getAlpha() > 0.5f && board.getWidth() > 0
+                    && board.getDrawable() instanceof BitmapDrawable image && image.getBitmap() != null
+                    && board.getRootView() == bar.getRootView()) {
+                // From the image to the view, and then to the seekbar.
+                boardMatrix.reset();
+                board.transformMatrixToGlobal(boardMatrix);
+                bar.transformMatrixToLocal(boardMatrix);
+                boardMatrix.preTranslate(board.getPaddingLeft(), board.getPaddingTop());
+                boardMatrix.preConcat(board.getImageMatrix());
+                picture.set(0, 0, image.getIntrinsicWidth(), image.getIntrinsicHeight());
+                boardMatrix.mapRect(picture);
+                return image.getBitmap();
+            }
+            // The same view as for the glass of the buttons, as only one is copied.
+            View video = LiquidGlassVideo.isWanted() ? LiquidGlassVideo.video() : videoRef.get();
+            if (video == null || !video.isAttachedToWindow() || !video.isShown() || video.getAlpha() == 0) {
+                video = VideoSurfaces.findVideoSurface(bar, MAX_ANCESTORS);
+            }
+            if (video == null) return null;
+            videoRef = new WeakReference<>(video);
+            LiquidGlassPlayer.updateVideoRect(bar, video, picture);
+            return LiquidGlassVideo.picture(this, video);
+        }
+
+        /** @return If it still moves. */
+        private boolean step(float to, float seconds, float x, float density) {
+            final float moved = seconds > 0 ? Math.abs(x - lastX) / seconds / (1400 * density) : 0;
+            lastX = x;
+            if (!ValueAnimator.areAnimatorsEnabled()) {
+                there = to;
+                speed = stretch = 0;
+                return false;
+            }
+            stretch += (0.14f * Math.min(1, moved) - stretch) * (1 - (float) Math.exp(-seconds * 14));
+            // It comes like a drop, and goes without swinging below the size of the dot.
+            final float frequency = to > 0 ? 24 : 26, damping = to > 0 ? 0.62f : 1;
+            for (float left = seconds; left > 0; left -= 0.004f) {
+                final float time = Math.min(left, 0.004f);
+                speed += frequency * (frequency * (to - there) - 2 * damping * speed) * time;
+                there += speed * time;
+            }
+            if (Math.abs(to - there) < 0.004f && Math.abs(speed) < 0.05f || there < 0) {
+                there = to;
+                speed = 0;
+            }
+            if (to == 0 && there == 0 || stretch < 0.002f && moved == 0) stretch = 0;
+            return there != to || stretch != 0;
+        }
+
+        private void drawLens(Canvas canvas, Bitmap copy, View bar, SmoothSeekbarPatch.ProgressBar progress, float y,
+                              float round, Paint paint, float density) {
+            if (picture.isEmpty()) return;
+            if (lens == null) {
+                lens = new RuntimeShader(LENS);
+                lensPaint.setShader(lens);
+            }
+            BitmapShader shader = new BitmapShader(copy, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            shader.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
+            lens.setInputShader("video", shader);
+            lens.setFloatUniform("size", copy.getWidth(), copy.getHeight());
+            final float amount = Math.min(1, there), half = shape.height() / 2;
+            final float scaleX = copy.getWidth() / picture.width(), scaleY = copy.getHeight() / picture.height();
+            lens.setFloatUniform("box", shape.centerX(), shape.centerY(), shape.width() / 2, half);
+            lens.setFloatUniform("map", scaleX, scaleY, -picture.left * scaleX, -picture.top * scaleY);
+            lens.setFloatUniform("glass", round, Math.max(1, 0.42f * half), 0.9f * half * amount, Math.max(0.01f, density * amount));
+            Rect whole = progress.patch_getProgressBarBounds();
+            final long duration = progress.patch_getProgressDuration();
+            final float played = duration <= 0 ? whole.right : whole.left
+                    + whole.width() * Math.max(0, Math.min(1, progress.patch_getProgressTime() / (float) duration));
+            lens.setFloatUniform("bar", y, Math.max(1, whole.height() / 2f), played, density);
+            LiquidGlassPlayer.lightLeft(bar, shape, picture, left);
+            lens.setFloatUniform("shade", left[0], left[1], amount, 1 + 0.25f * amount);
+            lens.setFloatUniform("more", picture.bottom, dotRadius());
+            lens.setColorUniform("played", Color.valueOf(paint.getColor() | 0xFF000000));
+            lens.setColorUniform("rest", Color.valueOf(REST_OF_LINE));
+            canvas.drawRoundRect(shape, round, round, lensPaint);
+        }
+
+        /** Where the seekbar is not as high as the glass, no layout around it may cut the glass off. */
+        private static void makeRoom(View view, float top, float bottom) {
+            for (int i = 0; i < 4 && view.getParent() instanceof ViewGroup parent; i++) {
+                if (top >= 0 && bottom <= view.getHeight()) return;
+                parent.setClipChildren(false);
+                parent.setClipToPadding(false);
+                top += view.getY() - parent.getScrollY();
+                bottom += view.getY() - parent.getScrollY();
+                view = parent;
+            }
+        }
+
+        /** Another picture of the video. */
+        @Override
+        public void invalidateSelf() {
+            View bar = barRef.get();
+            if (bar != null && isThere()) bar.invalidate();
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter filter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+}

@@ -108,6 +108,22 @@ class WiFiKeyNewPatchesTest {
     }
 
     @Test
+    fun `signature bypass patch restores native request crypto certificate`() {
+        val description = wifiKeySignatureCheckPatch.description.orEmpty()
+        assertTrue(description.contains("native request crypto"),
+            "Signature check patch description must mention native request crypto")
+        val shim = listOf(
+            java.io.File("src/main/resources/wifikey/signature_shim.bin"),
+            java.io.File("patches/src/main/resources/wifikey/signature_shim.bin"),
+        ).firstOrNull { it.isFile }
+        assertNotNull(shim, "Missing bundled signature shim resource")
+        java.util.zip.ZipFile(shim).use { zip ->
+            assertNotNull(zip.getEntry("AndroidManifest.xml"), "Shim must contain AndroidManifest.xml")
+            assertNotNull(zip.getEntry("META-INF/BNDLTOOL.RSA"), "Shim must contain the original certificate block")
+        }
+    }
+
+    @Test
     fun `ad SDK patch fails wkadstrategy ad requests instead of crashing`() {
         assertTrue(FAIL_AD_REQUEST_SMALI.contains("AdLoadError"))
         assertTrue(FAIL_AD_REQUEST_SMALI.contains("invoke-interface {p4, v2}"))

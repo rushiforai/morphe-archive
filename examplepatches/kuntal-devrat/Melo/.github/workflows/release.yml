@@ -153,7 +153,11 @@ jobs:
           notes = ""
           if os.path.exists("CHANGELOG.md"):
               text = open("CHANGELOG.md", "r", encoding="utf-8").read()
-              m = re.search(rf"^##\s+v?{re.escape(version)}\s*\n(.*?)(?=^##\s+|\Z)", text, re.M | re.S)
+              m = re.search(
+                  rf"^##\s+\[?v?{re.escape(version)}\]?(?:\([^\n)]*\))?(?:\s+\([^)]+\))?\s*\n(.*?)(?=^##\s+|\Z)",
+                  text,
+                  re.M | re.S,
+              )
               if not m and is_prerelease:
                   m = re.search(r"^##\s+(?:Unreleased|dev)\s*\n(.*?)(?=^##\s+|\Z)", text, re.M | re.S | re.I)
               if m:

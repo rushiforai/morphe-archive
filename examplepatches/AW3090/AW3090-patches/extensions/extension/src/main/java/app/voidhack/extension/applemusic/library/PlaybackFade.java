@@ -6,6 +6,7 @@ import android.media.VolumeShaper;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -18,6 +19,8 @@ public final class PlaybackFade {
     private static Context app;
     /** The last pause faded out, so the next play fades in. */
     private static boolean faded;
+    private static final Map<AudioTrack, Suppression> SUPPRESSED = new WeakHashMap<>();
+    private static final int SUPPRESS_MS = 400;
 
     private PlaybackFade() {}
 
@@ -27,11 +30,49 @@ public final class PlaybackFade {
     }
 
     /**
+     * Marks the track's very next pause, and the play that follows it, as a reconfigure
+     * rather than a real pause/resume (such as a new playback speed taking effect), so
+     * neither one ramps the volume. Call this right before whatever triggers that reconfigure.
+     */
+    public static void skipNextTransition(AudioTrack track) {
+        if (app == null) return;
+        Suppression suppression = new Suppression();
+        suppression.remaining = 2;
+        suppression.deadline = SystemClock.uptimeMillis() + SUPPRESS_MS;
+        synchronized (SUPPRESSED) {
+            SUPPRESSED.put(track, suppression);
+        }
+    }
+
+    /** True once for each of the pause and play a skipNextTransition() call expects. */
+    private static boolean consumeSuppression(AudioTrack track) {
+        synchronized (SUPPRESSED) {
+            Suppression suppression = SUPPRESSED.get(track);
+            if (suppression == null) return false;
+            if (SystemClock.uptimeMillis() > suppression.deadline) {
+                SUPPRESSED.remove(track);
+                return false;
+            }
+            if (--suppression.remaining <= 0) SUPPRESSED.remove(track);
+            return true;
+        }
+    }
+
+    private static final class Suppression {
+        int remaining;
+        long deadline;
+    }
+
+    /**
      * Replaces AudioTrack.pause() in the player's audio sink. It never blocks: the real pause
      * follows after the fade. A seek flushes right after pausing, which pauses the same track a
      * second time, so that second call pauses at once and seeking stays instant.
      */
     public static void pause(AudioTrack track) {
+        if (consumeSuppression(track)) {
+            track.pause();
+            return;
+        }
         if (cancel(track)) {
             track.pause();
             release(track);
@@ -42,18 +83,30 @@ public final class PlaybackFade {
                 && track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING
                 && ramp(track, 1f, 0f)) {
             faded = true;
-            Runnable finish = () -> {
-                if (!cancel(track)) return;
-                try {
-                    track.pause();
-                } catch (IllegalStateException released) {
-                    // The player dropped this track during the fade.
+            // A changed playback speed can stretch or shorten the ramp, so wait for the
+            // volume to actually reach silence instead of assuming it took FADE_MS.
+            long deadline = SystemClock.uptimeMillis() + FADE_MS * 3;
+            Runnable finish = new Runnable() {
+                @Override public void run() {
+                    synchronized (PENDING) {
+                        if (PENDING.get(track) != this) return;
+                    }
+                    if (volume(track) > 0.01f && SystemClock.uptimeMillis() < deadline) {
+                        HANDLER.postDelayed(this, 20);
+                        return;
+                    }
+                    if (!cancel(track)) return;
+                    try {
+                        track.pause();
+                    } catch (IllegalStateException released) {
+                        // The player dropped this track during the fade.
+                    }
                 }
             };
             synchronized (PENDING) {
                 PENDING.put(track, finish);
             }
-            HANDLER.postDelayed(finish, FADE_MS);
+            HANDLER.postDelayed(finish, 100);
             return;
         }
         track.pause();
@@ -61,6 +114,10 @@ public final class PlaybackFade {
 
     /** Replaces AudioTrack.play() in the player's audio sink. */
     public static void play(AudioTrack track) {
+        if (consumeSuppression(track)) {
+            track.play();
+            return;
+        }
         boolean resumedMidFade = cancel(track);
         if (Build.VERSION.SDK_INT >= 26 && app != null) {
             VolumeShaper current;
@@ -81,6 +138,19 @@ public final class PlaybackFade {
     public static int fadeMillis() {
         Context context = app;
         return context != null ? FADE_MS : 0;
+    }
+
+    /** Current ramp volume, or 0 once the shaper is gone. */
+    private static float volume(AudioTrack track) {
+        VolumeShaper shaper;
+        synchronized (SHAPERS) {
+            shaper = SHAPERS.get(track);
+        }
+        try {
+            return shaper == null ? 0f : shaper.getVolume();
+        } catch (RuntimeException released) {
+            return 0f;
+        }
     }
 
     private static boolean cancel(AudioTrack track) {

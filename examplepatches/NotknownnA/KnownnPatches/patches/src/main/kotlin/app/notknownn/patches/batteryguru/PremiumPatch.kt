@@ -115,7 +115,7 @@ val premiumPatch = patch(
 
         // --- Billing getter: repoint the billing flow to the premium flow ----
         // Resolved by shape, not by name: a zero-arg getter returning the flow type whose whole
-        // body reads another field of the premium class and returns it (2.5.1.5 Play q() reads
+        // body reads another field of the premium class and returns it (2.5.1.6 Play q() reads
         // `n`, Community m() reads `l`). The premium getter (s()/o()) reads the flow field itself
         // and is excluded by the field-name check.
         val getterMatches = premiumClassDef.methods.filter { method ->

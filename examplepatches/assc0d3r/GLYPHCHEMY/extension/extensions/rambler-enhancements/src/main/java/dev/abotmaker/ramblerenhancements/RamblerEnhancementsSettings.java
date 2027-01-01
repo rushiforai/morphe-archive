@@ -34,6 +34,16 @@ public final class RamblerEnhancementsSettings {
     public static final String PREF_KEY_USE_DICTIONARY_WORDS =
             "pref_rambler_use_dictionary_words";
     public static final String PREF_KEY_APPEND_ONLY = "pref_rambler_append_only";
+    public static final String PREF_KEY_UNLIMITED_UNDO_ENABLED =
+            "pref_rambler_unlimited_undo_enabled";
+    public static final String PREF_KEY_PROACTIVE_UNDO_ENABLED =
+            "pref_rambler_proactive_undo_enabled";
+    public static final String PREF_KEY_ROW_SWIPE_UNDO_ENABLED =
+            "pref_rambler_row_swipe_undo_enabled";
+    public static final String PREF_KEY_ROW_SWIPE_UNDO_MODE =
+            "pref_rambler_row_swipe_undo_mode";
+    public static final String PREF_KEY_ROW_SWIPE_UNDO_ROWS =
+            "pref_rambler_row_swipe_undo_rows";
     public static final String PREF_KEY_CURSOR_EDITING_ENABLED =
             "pref_rambler_cursor_editing_enabled";
     public static final String PREF_KEY_RESELECT_AFTER_EDIT =
@@ -122,6 +132,28 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_dictation_sounds_headphones_only";
     public static final String PREF_KEY_MINIMIZE_KEYBOARD_BUTTON =
             "pref_rambler_minimize_keyboard_button";
+    private static final String PREF_KEY_PREFER_NATIVE_INDIC_SCRIPT =
+            "pref_rambler_prefer_native_indic_script";
+    public static final String PREF_KEY_SCRIPT_POLICY_MODE =
+            "pref_rambler_script_policy_mode";
+    public static final String SCRIPT_POLICY_AUTO = "auto";
+    public static final String SCRIPT_POLICY_NATIVE = "native";
+    public static final String SCRIPT_POLICY_HINGLISH = "hinglish";
+    public static final String SCRIPT_POLICY_ENGLISH = "english";
+    public static final String SCRIPT_POLICY_OFF = "off";
+    public static final String DEFAULT_SCRIPT_POLICY_MODE = SCRIPT_POLICY_AUTO;
+    public static final String PREF_KEY_HINGLISH_ZWNJ_KEY_ENABLED =
+            "pref_rambler_hinglish_zwnj_key_enabled";
+    public static final boolean DEFAULT_HINGLISH_ZWNJ_KEY_ENABLED = false;
+    public static final String PREF_KEY_PHONETIC_ENGINE_ENABLED =
+            "pref_rambler_phonetic_engine_enabled";
+    public static final String PREF_KEY_PHONETIC_HINGLISH_TO_DEVANAGARI =
+            "pref_rambler_phonetic_hinglish_to_devanagari";
+    public static final String PREF_KEY_PHONETIC_DEVANAGARI_TO_HINGLISH =
+            "pref_rambler_phonetic_devanagari_to_hinglish";
+    public static final String PREF_KEY_PHONETIC_DEVANAGARI_DIGITS =
+            "pref_rambler_phonetic_devanagari_digits";
+    public static final boolean DEFAULT_PHONETIC_ENGINE_ENABLED = true;
     public static final String PREF_KEY_AUTO_LEARN_FIXES =
             "pref_rambler_auto_learn_fixes";
     public static final String PREF_KEY_AUTO_LEARN_TOAST =
@@ -150,6 +182,16 @@ public final class RamblerEnhancementsSettings {
 
     public static final boolean DEFAULT_USE_DICTIONARY_WORDS = true;
     public static final boolean DEFAULT_APPEND_ONLY = false;
+    public static final boolean DEFAULT_UNLIMITED_UNDO_ENABLED = true;
+    public static final boolean DEFAULT_PROACTIVE_UNDO_ENABLED = false;
+    public static final boolean DEFAULT_ROW_SWIPE_UNDO_ENABLED = false;
+    public static final String ROW_SWIPE_MODE_UNDO_REDO = "undo_redo";
+    public static final String ROW_SWIPE_MODE_DELETE_WORD = "delete_word";
+    public static final String DEFAULT_ROW_SWIPE_UNDO_MODE = ROW_SWIPE_MODE_UNDO_REDO;
+    public static final String ROW_SWIPE_ROWS_BOTH = "both";
+    public static final String ROW_SWIPE_ROWS_SECOND_ONLY = "row2";
+    public static final String ROW_SWIPE_ROWS_THIRD_ONLY = "row3";
+    public static final String DEFAULT_ROW_SWIPE_UNDO_ROWS = ROW_SWIPE_ROWS_BOTH;
     public static final boolean DEFAULT_CURSOR_EDITING_ENABLED = true;
     public static final boolean DEFAULT_RESELECT_AFTER_EDIT = false;
     public static final boolean DEFAULT_SMART_CURSOR_AFTER_EDIT = true;
@@ -216,7 +258,7 @@ public final class RamblerEnhancementsSettings {
     public static final String DEFAULT_DICTATION_SOUNDS_VOLUME = SOUND_VOLUME_SUBTLE;
     public static final boolean DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY = false;
     public static final boolean DEFAULT_MINIMIZE_KEYBOARD_BUTTON = true;
-    public static final boolean DEFAULT_SURVIVE_SCREEN_ROTATION = true;
+    public static final boolean DEFAULT_SURVIVE_SCREEN_ROTATION = false;
     public static final boolean DEFAULT_AUTO_LEARN_FIXES = false;
     public static final boolean DEFAULT_AUTO_LEARN_TOAST = true;
     public static final boolean DEFAULT_WRITING_TOOLS_PROMPT_FIX = true;
@@ -393,6 +435,45 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean readAppendOnly(Context context) {
         return readLiveBoolean(context, PREF_KEY_APPEND_ONLY, DEFAULT_APPEND_ONLY);
+    }
+
+    public static boolean readUnlimitedUndoEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_UNLIMITED_UNDO_ENABLED, DEFAULT_UNLIMITED_UNDO_ENABLED);
+    }
+
+    public static boolean readProactiveUndoEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_PROACTIVE_UNDO_ENABLED, DEFAULT_PROACTIVE_UNDO_ENABLED);
+    }
+
+    public static boolean readRowSwipeUndoEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_ROW_SWIPE_UNDO_ENABLED, DEFAULT_ROW_SWIPE_UNDO_ENABLED);
+    }
+
+    public static String normalizeRowSwipeUndoMode(String mode) {
+        return ROW_SWIPE_MODE_DELETE_WORD.equals(mode)
+                ? ROW_SWIPE_MODE_DELETE_WORD
+                : ROW_SWIPE_MODE_UNDO_REDO;
+    }
+
+    public static String readRowSwipeUndoMode(Context context) {
+        return normalizeRowSwipeUndoMode(
+                readDedicatedString(
+                        context, PREF_KEY_ROW_SWIPE_UNDO_MODE, DEFAULT_ROW_SWIPE_UNDO_MODE));
+    }
+
+    public static String normalizeRowSwipeUndoRows(String rows) {
+        if (ROW_SWIPE_ROWS_SECOND_ONLY.equals(rows)) return ROW_SWIPE_ROWS_SECOND_ONLY;
+        if (ROW_SWIPE_ROWS_THIRD_ONLY.equals(rows)) return ROW_SWIPE_ROWS_THIRD_ONLY;
+        return ROW_SWIPE_ROWS_BOTH;
+    }
+
+    public static String readRowSwipeUndoRows(Context context) {
+        return normalizeRowSwipeUndoRows(
+                readDedicatedString(
+                        context, PREF_KEY_ROW_SWIPE_UNDO_ROWS, DEFAULT_ROW_SWIPE_UNDO_ROWS));
     }
 
     public static boolean readCursorEditingEnabled(Context context) {
@@ -731,6 +812,83 @@ public final class RamblerEnhancementsSettings {
         return readPostActionChipsAutoTimeoutSeconds(context) * 1000L;
     }
 
+    public static boolean readPreferNativeIndicScript(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_PREFER_NATIVE_INDIC_SCRIPT, false);
+    }
+
+    public static String normalizeScriptPolicyMode(String raw) {
+        if (raw == null) return DEFAULT_SCRIPT_POLICY_MODE;
+        String value = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        switch (value) {
+            case SCRIPT_POLICY_NATIVE:
+            case SCRIPT_POLICY_HINGLISH:
+            case SCRIPT_POLICY_ENGLISH:
+            case SCRIPT_POLICY_OFF:
+            case SCRIPT_POLICY_AUTO:
+                return value;
+            default:
+                return DEFAULT_SCRIPT_POLICY_MODE;
+        }
+    }
+
+    public static String readScriptPolicyMode(Context context) {
+        String raw = readDedicatedString(
+                context, PREF_KEY_SCRIPT_POLICY_MODE, DEFAULT_SCRIPT_POLICY_MODE);
+        return normalizeScriptPolicyMode(raw);
+    }
+
+    public static boolean writeScriptPolicyMode(Context context, String mode) {
+        return writeDedicatedString(
+                context, PREF_KEY_SCRIPT_POLICY_MODE, normalizeScriptPolicyMode(mode));
+    }
+
+    public static boolean readHinglishZwnjKeyEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_HINGLISH_ZWNJ_KEY_ENABLED,
+                DEFAULT_HINGLISH_ZWNJ_KEY_ENABLED);
+    }
+
+    public static boolean writeHinglishZwnjKeyEnabled(Context context, boolean enabled) {
+        boolean ok = writeDedicatedBoolean(
+                context, PREF_KEY_HINGLISH_ZWNJ_KEY_ENABLED, enabled);
+        RamblerHinglishLayoutRuntime.onPreferenceChanged(enabled);
+        return ok;
+    }
+
+    public static boolean readPhoneticEngineEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_PHONETIC_ENGINE_ENABLED, DEFAULT_PHONETIC_ENGINE_ENABLED);
+    }
+
+    public static boolean writePhoneticEngineEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_PHONETIC_ENGINE_ENABLED, enabled);
+    }
+
+    public static boolean readPhoneticHinglishToDevanagari(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_PHONETIC_HINGLISH_TO_DEVANAGARI, false);
+    }
+
+    public static boolean writePhoneticHinglishToDevanagari(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_PHONETIC_HINGLISH_TO_DEVANAGARI, enabled);
+    }
+
+    public static boolean readPhoneticDevanagariToHinglish(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_PHONETIC_DEVANAGARI_TO_HINGLISH, false);
+    }
+
+    public static boolean writePhoneticDevanagariToHinglish(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_PHONETIC_DEVANAGARI_TO_HINGLISH, enabled);
+    }
+
+    public static boolean readPhoneticDevanagariDigits(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_PHONETIC_DEVANAGARI_DIGITS, false);
+    }
+
+    public static boolean writePhoneticDevanagariDigits(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_PHONETIC_DEVANAGARI_DIGITS, enabled);
+    }
+
     public static boolean readDictationHapticsEnabled(Context context) {
         return readDedicatedBoolean(
                 context, PREF_KEY_DICTATION_HAPTICS_ENABLED, DEFAULT_DICTATION_HAPTICS_ENABLED);
@@ -884,6 +1042,44 @@ public final class RamblerEnhancementsSettings {
         RamblerFlagRuntime.seedApplicationContext(context);
         boolean ok = writeLiveBoolean(context, PREF_KEY_APPEND_ONLY, enabled);
         RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeUnlimitedUndoEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_UNLIMITED_UNDO_ENABLED, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeProactiveUndoEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_PROACTIVE_UNDO_ENABLED, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeRowSwipeUndoEnabled(Context context, boolean enabled) {
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_ROW_SWIPE_UNDO_ENABLED, enabled);
+        RamblerRowSwipeRuntime.invalidateSettingsCache();
+        return ok;
+    }
+
+    public static boolean writeRowSwipeUndoMode(Context context, String mode) {
+        boolean ok = writeDedicatedString(
+                context,
+                PREF_KEY_ROW_SWIPE_UNDO_MODE,
+                normalizeRowSwipeUndoMode(mode));
+        RamblerRowSwipeRuntime.invalidateSettingsCache();
+        return ok;
+    }
+
+    public static boolean writeRowSwipeUndoRows(Context context, String rows) {
+        boolean ok = writeDedicatedString(
+                context,
+                PREF_KEY_ROW_SWIPE_UNDO_ROWS,
+                normalizeRowSwipeUndoRows(rows));
+        RamblerRowSwipeRuntime.invalidateSettingsCache();
         return ok;
     }
 
@@ -1139,6 +1335,10 @@ public final class RamblerEnhancementsSettings {
             logWarningSafely("Failed to persist post-action chips timeout", err);
             return false;
         }
+    }
+
+    public static boolean writePreferNativeIndicScript(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_PREFER_NATIVE_INDIC_SCRIPT, enabled);
     }
 
     public static boolean writeDictationHapticsEnabled(Context context, boolean enabled) {
@@ -1448,6 +1648,10 @@ public final class RamblerEnhancementsSettings {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    static void warn(String message, Throwable throwable) {
+        logWarningSafely(message, throwable);
     }
 
     private static void logWarningSafely(String message, Throwable throwable) {

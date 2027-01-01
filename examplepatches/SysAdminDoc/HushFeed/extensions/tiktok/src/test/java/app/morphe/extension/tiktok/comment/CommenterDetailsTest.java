@@ -23,13 +23,17 @@ import android.text.style.ImageSpan;
 import android.widget.TextView;
 
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.SignedInUser;
 import app.morphe.extension.tiktok.feed.AuthorRegion;
+import app.morphe.extension.tiktok.profile.LocalOtherProfiles;
+import app.morphe.extension.tiktok.profile.LocalProfileCounts.SaveResult;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 
 import com.ss.android.ugc.aweme.profile.model.User;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.TimeZone;
 
 import org.junit.After;
@@ -166,6 +170,35 @@ public class CommenterDetailsTest {
         assertEquals(0, time.writes);
     }
 
+    /** The names you picked for your own account show on your comments too, only on this phone (#814). */
+    @Test
+    public void yourOwnCommentsShowTheNamesYouPickedForYourself() {
+        SettingsStatus.followStatusEnabled = true;
+        SignedInUser.idForTests = "1";
+        try {
+            assertEquals(SaveResult.SAVED, LocalOtherProfiles.saveMyNames("1",
+                    Map.of(LocalOtherProfiles.Name.NAME, "Captain", LocalOtherProfiles.Name.USERNAME, "cap")));
+            Remark mine = by("1", "river.otter", "US"), other = by("2", "sam", "US");
+            other.replyToUserId = "1";
+            CharSequence sam = "Sam";
+            assertEquals("Captain", CommenterDetails.commenterName(mine, "River"));
+            assertSame(sam, CommenterDetails.commenterName(other, sam));
+            assertEquals("Captain", CommenterDetails.replyTargetName(other, "River"));
+
+            Settings.SHOW_COMMENTER_HANDLE.save(true);
+            assertEquals("@cap", CommenterDetails.commenterName(mine, "River"));
+            assertEquals("@sam", CommenterDetails.commenterName(other, sam));
+            assertEquals("@cap", CommenterDetails.replyTargetName(other, "River"));
+
+            SignedInUser.idForTests = "2";
+            assertEquals("another account sees the real one", "@river.otter", CommenterDetails.commenterName(mine, "River"));
+        } finally {
+            Settings.MY_PROFILE_NAMES.save("");
+            SettingsStatus.followStatusEnabled = false;
+            SignedInUser.idForTests = null;
+        }
+    }
+
     /** A name view as TikTok's helper leaves it: its theme color, then the name. */
     private TextView nameIn(int tikTokColor) {
         TextView view = new TextView(context);
@@ -214,6 +247,29 @@ public class CommenterDetailsTest {
         name.setTextColor(darkSheet);
         CommenterDetails.onCommenterName(by("2", "bob", null), name);
         assertEquals("a color TikTok wrote was taken back", darkSheet, name.getCurrentTextColor());
+    }
+
+    /** #732: one color for everyone goes before the color per account. */
+    @Test
+    public void onePickedColorGoesOnEveryNameAndComesOffAgain() {
+        int lightSheet = 0xFF161823;
+        TextView name = nameIn(lightSheet);
+        Settings.COLOR_COMMENTER_NAMES.save(true);
+        Settings.COLOR_COMMENT_NAMES.save("#00AA88");
+        try {
+            CommenterDetails.onCommenterName(by("1", "river.otter", null), name);
+            assertEquals(0xFF00AA88, name.getCurrentTextColor());
+            CommenterDetails.onCommenterName(by("2", "bob", null), name);
+            assertEquals(0xFF00AA88, name.getCurrentTextColor());
+            Settings.COLOR_COMMENT_NAMES.resetToDefault();
+            CommenterDetails.onCommenterName(by("2", "bob", null), name);
+            assertEquals((int) CommenterDetails.nameColor(by("2", "bob", null), lightSheet), name.getCurrentTextColor());
+            Settings.COLOR_COMMENTER_NAMES.save(false);
+            CommenterDetails.onCommenterName(by("2", "bob", null), name);
+            assertEquals(lightSheet, name.getCurrentTextColor());
+        } finally {
+            Settings.COLOR_COMMENT_NAMES.resetToDefault();
+        }
     }
 
     @Test

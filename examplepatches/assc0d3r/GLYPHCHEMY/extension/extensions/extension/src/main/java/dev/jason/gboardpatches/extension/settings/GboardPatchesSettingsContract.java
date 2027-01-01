@@ -582,6 +582,7 @@ public final class GboardPatchesSettingsContract {
         private int leadingIcon = GboardPatchesIcons.NONE;
         private String leadingTone;
         private ToggleRow entryToggle;
+        private boolean highlightDot;
         private String badgeText;
 
         public RowDecoration leadingIcon(int icon, String tone) {
@@ -614,6 +615,15 @@ public final class GboardPatchesSettingsContract {
 
         public String getBadgeText() {
             return badgeText;
+        }
+
+        public RowDecoration highlightDot(boolean highlightDot) {
+            this.highlightDot = highlightDot;
+            return this;
+        }
+
+        public boolean hasHighlightDot() {
+            return highlightDot;
         }
     }
 

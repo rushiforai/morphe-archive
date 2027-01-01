@@ -22,7 +22,9 @@ import java.util.function.Consumer;
 /** Renders the {@code SECTION_OFFLINE_VOICE} settings studio inside {@link RamblerEnhancementsActivity}. */
 final class HexOfflineStudioSection {
     static final String TAG_READINESS_CARD = "hex_offline_readiness_card",
-            TAG_PROGRESS_CARD = "hex_offline_progress_card", TAG_NMT_TOGGLE_ROW = "hex_offline_nmt_toggle_row",
+            TAG_PROGRESS_CARD = "hex_offline_progress_card", TAG_ERROR_CARD = "hex_offline_error_card",
+            TAG_FIRST_TIME_CARD = "hex_offline_first_time_card", TAG_DOWNLOAD_MIX_CTA = "hex_offline_download_mix_cta",
+            TAG_ADD_PARAKEET_CTA = "hex_offline_add_parakeet_cta", TAG_NMT_TOGGLE_ROW = "hex_offline_nmt_toggle_row",
             TAG_ADVANCED_TOGGLE_ROW = "hex_offline_advanced_toggle_row";
 
     interface SafHost { void launchImportHexWords(); void launchExportHexWords(); void refreshUi(); }
@@ -62,16 +64,21 @@ final class HexOfflineStudioSection {
         long devRamMb = RamblerOfflineModelCatalog.queryDeviceTotalRamMb(act);
 
         LinearLayout root = RamblerUiFactory.col(act); container.addView(root, RamblerUiFactory.matchWrap());
-        buildReadinessCard(act, root, pal, asrPacks);
+        buildReadinessCard(act, root, pal, asrPacks, safHost);
+        int installedCount = countInstalledPacks(act, asrPacks);
+        if (installedCount == 0 && !RamblerDirectAsrModelManager.isDownloadInProgress()) {
+            buildFirstTimeSetupCard(act, root, appCtx, pal, safHost);
+        }
 
         RamblerUiFactory.addSectionHeader(act, root, "Offline speech models", pal);
         StudioProgressController pc = new StudioProgressController(act, safHost, buildProgressCard(act, root, pal, safHost));
         attachProgressController(container, root, pc); pc.bindSnapshot(RamblerDirectAsrModelManager.getProgressSnapshot());
-        for (RamblerDirectAsrModelManager.ModelPackDescriptor p : asrPacks) addPackCatalogRow(act, root, appCtx, safHost, p, devRamMb);
+        RamblerDirectAsrModelManager.DownloadProgressSnapshot curSnap = RamblerDirectAsrModelManager.getProgressSnapshot();
+        for (RamblerDirectAsrModelManager.ModelPackDescriptor p : asrPacks) addPackCatalogRow(act, root, appCtx, safHost, p, devRamMb, curSnap);
 
         RamblerUiFactory.addSectionHeader(act, root, "Essentials", pal);
         String activeModelSum = HexOfflineSettings.ENGINE_AUTO.equals(hex.engine)
-                ? "Auto (Follows keyboard) \u00B7 English \u2192 Parakeet \u00B7 Bangla \u2192 Zipformer (install both for offline Mix BN+EN & phonetic English-in-Bangla)"
+                ? "Auto (Follows keyboard) \u00B7 Bangla & Mix \u2192 TinyASR Bangla (34 MB) \u00B7 English \u2192 Parakeet"
                 : (HexOfflineSettings.LANG_AUTO.equals(hex.language)
                         ? HexOfflineSettings.displayEngineName(hex.engine) + " (switches automatically when keyboard language changes)"
                         : HexOfflineSettings.displayEngineName(hex.engine));
@@ -174,11 +181,12 @@ final class HexOfflineStudioSection {
         if (exp) {
             StudioProgressController pc = new StudioProgressController(act, host, buildProgressCard(act, root, pal, host));
             attachProgressController(container, root, pc); pc.bindSnapshot(RamblerDirectAsrModelManager.getProgressSnapshot());
-            for (RamblerDirectAsrModelManager.ModelPackDescriptor p : nmtPacks) addPackCatalogRow(act, root, appCtx, host, p, devRamMb);
+            RamblerDirectAsrModelManager.DownloadProgressSnapshot curSnap = RamblerDirectAsrModelManager.getProgressSnapshot();
+            for (RamblerDirectAsrModelManager.ModelPackDescriptor p : nmtPacks) addPackCatalogRow(act, root, appCtx, host, p, devRamMb, curSnap);
         }
     }
 
-    private static void buildReadinessCard(RamblerEnhancementsActivity act, LinearLayout container, RamblerWaveformDialogs.Palette pal, List<RamblerDirectAsrModelManager.ModelPackDescriptor> asrPacks) {
+    private static void buildReadinessCard(RamblerEnhancementsActivity act, LinearLayout container, RamblerWaveformDialogs.Palette pal, List<RamblerDirectAsrModelManager.ModelPackDescriptor> asrPacks, SafHost safHost) {
         RamblerUiFactory.addSectionHeader(act, container, "Offline readiness", pal);
         LinearLayout card = RamblerUiFactory.card(act, 16, 13, false); card.setTag(TAG_READINESS_CARD);
         if (RamblerDynamicConfig.OFFLINE_VOICE_DEV_BUILD) {
@@ -206,7 +214,7 @@ final class HexOfflineStudioSection {
 
         boolean nativeOk = RamblerDirectAsrModelManager.hasNativeRuntimeSupport(act), abiOk = RamblerOfflineNativeLoader.hasArm64AbiSupport();
         String nErr = RamblerOfflineNativeLoader.getLastError();
-        String nSum = nativeOk ? "ONNX Runtime, Sherpa-ONNX & libhexspeech.so (arm64-v8a) ready."
+        String nSum = nativeOk ? "TinyASR, ONNX Runtime, Sherpa-ONNX & Whisper (arm64-v8a) ready."
                 : (!abiOk ? "Unsupported CPU ABI (arm64-v8a required for offline ASR)." : (nErr != null && !nErr.trim().isEmpty() ? "Runtime diagnostic: " + nErr.trim() : "Offline native runtime assets unavailable in this build."));
         LinearLayout nativeRow = RamblerUiFactory.rowCenter(act);
         TextView nSumV = addReadinessText(act, nativeRow, pal, "Native runtime ready", nSum),
@@ -214,14 +222,125 @@ final class HexOfflineStudioSection {
         nativeRow.addView(nBadge); card.addView(nativeRow, RamblerUiFactory.matchWrap(act, 0, 10));
         if (nativeOk) scheduleIsolatedWorkerPingCheck(act, card, nSumV, nBadge, pal);
 
-        int inst = 0; for (RamblerDirectAsrModelManager.ModelPackDescriptor p : asrPacks) if (RamblerDirectAsrModelManager.isPackInstalled(act, p)) inst++;
-        boolean vadOk = RamblerDirectAsrModelManager.isPackInstalled(act, RamblerOfflineModelCatalog.PACK_SILERO_VAD);
+        int inst = countInstalledPacks(act, asrPacks);
+        boolean tinyOk = RamblerDirectAsrModelManager.isPackInstalled(act, RamblerOfflineModelCatalog.PACK_TINYASR_BN);
+        boolean tinyVadOk = RamblerDirectAsrModelManager.isPackInstalled(act, RamblerOfflineModelCatalog.PACK_TINYASR_VAD);
+        boolean vadOk = RamblerDirectAsrModelManager.isPackInstalled(act, RamblerOfflineModelCatalog.PACK_SILERO_VAD) || tinyVadOk;
+        boolean parakeetOk = RamblerDirectAsrModelManager.isPackInstalled(act, RamblerOfflineModelCatalog.PACK_PARAKEET_FAST);
         LinearLayout asrRow = RamblerUiFactory.rowCenter(act);
-        addReadinessText(act, asrRow, pal, "Active ASR packs", inst > 0
+        String asrSum = inst > 0
                 ? inst + " of " + asrPacks.size() + " model(s) ready" + (vadOk ? " \u00B7 Silero VAD ready." : " \u00B7 Silero VAD auto-managed.")
-                : "Download Zipformer Bangla, Parakeet English, or Whisper Small below.");
+                        + (!parakeetOk ? " Add Parakeet English (99.5 MB) for English & Latin-script Mix." : "")
+                : "Download TinyASR Bangla (Bangla), Parakeet English (English & Mix), or Whisper Small (99 languages) below.";
+        addReadinessText(act, asrRow, pal, "Active ASR packs", asrSum);
         asrRow.addView(RamblerUiFactory.text(act, inst > 0 ? ("Installed (" + inst + ")") : "Download below", 13f, inst > 0 ? pal.accent : pal.secondary, true));
-        card.addView(asrRow, RamblerUiFactory.matchWrap()); container.addView(card, RamblerUiFactory.matchWrap(act, 0, 10));
+        card.addView(asrRow, RamblerUiFactory.matchWrap());
+        if (tinyOk && !parakeetOk && !RamblerDirectAsrModelManager.isDownloadInProgress()) {
+            RamblerDirectAsrModelManager.ModelPackDescriptor enPack = RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_PARAKEET_FAST);
+            if (enPack != null) {
+                Context appCtx = act.getApplicationContext() != null ? act.getApplicationContext() : act;
+                TextView addEn = RamblerUiFactory.chipButton(act, "Add Parakeet English (99.5 MB)", pal, true, 12, pal.surface, 14, 9);
+                addEn.setTag(TAG_ADD_PARAKEET_CTA);
+                addEn.setContentDescription("Download Parakeet English for English and Latin-script Mix");
+                addEn.setOnClickListener(v -> {
+                    RamblerDirectAsrModelManager.downloadPackAsync(appCtx, enPack, new StudioDownloadCallback(appCtx, safHost, act));
+                    safHost.refreshUi();
+                });
+                card.addView(addEn, RamblerUiFactory.matchWrap(act, 10, 0));
+            }
+        }
+        container.addView(card, RamblerUiFactory.matchWrap(act, 0, 10));
+    }
+
+    private static int countInstalledPacks(Context act, List<RamblerDirectAsrModelManager.ModelPackDescriptor> packs) {
+        int inst = 0; for (RamblerDirectAsrModelManager.ModelPackDescriptor p : packs) if (RamblerDirectAsrModelManager.isPackInstalled(act, p)) inst++;
+        return inst;
+    }
+
+    private static void buildFirstTimeSetupCard(RamblerEnhancementsActivity act, LinearLayout container, Context appCtx,
+            RamblerWaveformDialogs.Palette pal, SafHost host) {
+        RamblerDirectAsrModelManager.ModelPackDescriptor tiny = RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_TINYASR_BN);
+        RamblerDirectAsrModelManager.ModelPackDescriptor parakeet = RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_PARAKEET_FAST);
+        if (tiny == null) return;
+        LinearLayout card = RamblerUiFactory.card(act, 16, 14, false); card.setTag(TAG_FIRST_TIME_CARD);
+        card.addView(RamblerUiFactory.text(act, "Set up offline dictation (1-tap)", 15f, pal.primary, true));
+        card.addView(RamblerUiFactory.text(act,
+                "1) TinyASR Bangla (34.2 MB + 1.9 MB VAD) \u2014 Bangla dictation (writes English loanwords in Bengali script; common terms restored in Mixed mode).\n"
+                        + "2) Parakeet English (99.5 MB + 0.2 MB VAD) \u2014 English & accurate Latin-script English in Bangla + English Mix (pairs with TinyASR).\n"
+                        + "3) Whisper Small (181.3 MB) \u2014 optional, for 99+ other languages.",
+                12.5f, pal.secondary, false), RamblerUiFactory.matchWrap(act, 4, 10));
+        if (parakeet != null) {
+            TextView mixCta = RamblerUiFactory.chipButton(act, "Download Bangla + English Mix (133.7 MB)", pal, true, 12, pal.surface, 14, 10);
+            mixCta.setTag(TAG_DOWNLOAD_MIX_CTA);
+            mixCta.setContentDescription("Download TinyASR Bangla and Parakeet English together");
+            mixCta.setOnClickListener(v -> {
+                downloadPacksSequentially(appCtx, Arrays.asList(tiny, parakeet), 0, host, act);
+                host.refreshUi();
+            });
+            card.addView(mixCta, RamblerUiFactory.matchWrap(act, 0, 8));
+        }
+        TextView cta = RamblerUiFactory.chipButton(act, "Download TinyASR Bangla only (34.2 MB)", pal, parakeet == null, 12, pal.surface, 14, 9);
+        cta.setContentDescription("Download recommended TinyASR Bangla offline model");
+        cta.setOnClickListener(v -> {
+            RamblerDirectAsrModelManager.downloadPackAsync(appCtx, tiny, new StudioDownloadCallback(appCtx, host, act));
+            host.refreshUi();
+        });
+        card.addView(cta, RamblerUiFactory.matchWrap());
+        container.addView(card, RamblerUiFactory.matchWrap(act, 0, 10));
+    }
+
+    static void downloadPacksSequentially(Context appCtx, List<RamblerDirectAsrModelManager.ModelPackDescriptor> packs,
+            int index, SafHost host, RamblerEnhancementsActivity act) {
+        if (appCtx == null || packs == null) return;
+        int nextIdx = index;
+        while (nextIdx < packs.size() && (packs.get(nextIdx) == null || RamblerDirectAsrModelManager.isPackInstalled(appCtx, packs.get(nextIdx)))) {
+            nextIdx++;
+        }
+        if (nextIdx >= packs.size()) return;
+        final int curIdx = nextIdx;
+        final RamblerDirectAsrModelManager.ModelPackDescriptor pack = packs.get(curIdx);
+        final WeakReference<RamblerEnhancementsActivity> actRef = new WeakReference<>(act);
+        RamblerDirectAsrModelManager.downloadPackAsync(appCtx, pack, new RamblerDirectAsrModelManager.DownloadCallback() {
+            @Override public void onProgress(RamblerDirectAsrModelManager.DownloadProgressSnapshot s) {}
+            @Override public void onCompleted(RamblerDirectAsrModelManager.ModelPackDescriptor p, File d, String sha) {
+                RamblerEnhancementsActivity a = actRef.get();
+                boolean hasMore = false;
+                for (int i = curIdx + 1; i < packs.size(); i++) {
+                    if (packs.get(i) != null && !RamblerDirectAsrModelManager.isPackInstalled(appCtx, packs.get(i))) { hasMore = true; break; }
+                }
+                if (RamblerUiFactory.isUsable(a)) {
+                    String msg = hasMore ? ("Installed " + p.displayName + " \u2014 starting next model...") : ("Installed " + p.displayName);
+                    a.runOnUiThread(() -> { if (RamblerUiFactory.isUsable(a)) { Toast.makeText(a, msg, Toast.LENGTH_SHORT).show(); host.refreshUi(); } });
+                }
+                if (hasMore) downloadPacksSequentially(appCtx, packs, curIdx + 1, host, a);
+            }
+            @Override public void onError(String id, String msg) {
+                RamblerEnhancementsActivity a = actRef.get();
+                if (RamblerUiFactory.isUsable(a)) {
+                    a.runOnUiThread(() -> { if (RamblerUiFactory.isUsable(a)) { Toast.makeText(a, "Download failed: " + msg, Toast.LENGTH_LONG).show(); host.refreshUi(); } });
+                }
+            }
+        });
+    }
+
+    static void maybeShowFirstTimeDownloadPrompt(RamblerEnhancementsActivity act, SafHost host) {
+        if (!RamblerUiFactory.isUsable(act) || !RamblerEnhancementsSettings.isOfflineVoiceAvailable(act)) return;
+        List<RamblerDirectAsrModelManager.ModelPackDescriptor> asrPacks = RamblerOfflineModelCatalog.getVisibleOfflineVoicePacks();
+        if (countInstalledPacks(act, asrPacks) > 0 || RamblerDirectAsrModelManager.isDownloadInProgress()) return;
+        RamblerDirectAsrModelManager.ModelPackDescriptor rec = RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_TINYASR_BN);
+        if (rec == null) return;
+        Context appCtx = act.getApplicationContext() != null ? act.getApplicationContext() : act;
+        RamblerEnhancementsActivity.showTrackedDialog(act, new AlertDialog.Builder(act)
+                .setTitle("Download Offline Speech Model")
+                .setMessage("Offline mode needs a one-time download (all 3 are optional unless you use those languages):\n\n"
+                        + "\u2022 TinyASR Bangla (34.2 MB + 1.9 MB VAD) \u2014 Bangla dictation.\n"
+                        + "\u2022 Parakeet English (99.5 MB + 0.2 MB VAD) \u2014 add for English & accurate Latin-script Bangla+English Mix.\n"
+                        + "\u2022 Whisper Small (181.3 MB) \u2014 optional, for 99+ other languages.")
+                .setPositiveButton("Download (34.2 MB)", (d, w) -> {
+                    RamblerDirectAsrModelManager.downloadPackAsync(appCtx, rec, new StudioDownloadCallback(appCtx, host, act));
+                    host.refreshUi();
+                })
+                .setNegativeButton("Later", null));
     }
 
     private static TextView addReadinessText(Context act, LinearLayout row, RamblerWaveformDialogs.Palette pal, String t, String s) {
@@ -235,28 +354,33 @@ final class HexOfflineStudioSection {
         LinearLayout header = RamblerUiFactory.rowCenter(act), textCol = RamblerUiFactory.col(act);
         TextView tv = RamblerUiFactory.text(act, "Downloading model...", 14f, pal.primary, true), sv = RamblerUiFactory.text(act, "", 12.5f, pal.secondary, false);
         textCol.addView(tv); textCol.addView(sv, RamblerUiFactory.matchWrap(act, 2, 0)); header.addView(textCol, RamblerUiFactory.weight1(act, 0, 10));
-        TextView cancel = RamblerUiFactory.chipButton(act, "Cancel", pal, false, 99, pal.surface, 14, 6);
-        cancel.setContentDescription("Cancel active model download"); cancel.setOnClickListener(v -> { RamblerDirectAsrModelManager.cancelDownload(); host.refreshUi(); });
-        header.addView(cancel); card.addView(header, RamblerUiFactory.matchWrap(act, 0, 8));
+        TextView action = RamblerUiFactory.chipButton(act, "Cancel", pal, false, 99, pal.surface, 14, 6);
+        action.setContentDescription("Cancel active model download"); action.setOnClickListener(v -> { RamblerDirectAsrModelManager.cancelDownload(); host.refreshUi(); });
+        header.addView(action); card.addView(header, RamblerUiFactory.matchWrap(act, 0, 8));
         ProgressBar bar = new ProgressBar(act, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setContentDescription("Model pack download progress");
         card.addView(bar, RamblerUiFactory.matchWrap()); container.addView(card, RamblerUiFactory.matchWrap(act, 0, 10));
-        return new ProgressViews(card, tv, sv, bar);
+        return new ProgressViews(card, tv, sv, bar, action);
     }
 
     private static void addPackCatalogRow(RamblerEnhancementsActivity act, LinearLayout container, Context appCtx, SafHost host,
-            RamblerDirectAsrModelManager.ModelPackDescriptor pack, long deviceRamMb) {
+            RamblerDirectAsrModelManager.ModelPackDescriptor pack, long deviceRamMb, RamblerDirectAsrModelManager.DownloadProgressSnapshot curSnap) {
         boolean inst = RamblerDirectAsrModelManager.isPackInstalled(act, pack);
+        boolean activeDl = curSnap != null && curSnap.inProgress && pack.id.equals(curSnap.packId);
         String sz = String.format(Locale.US, "%.1f MB", pack.sizeBytes / (1024.0 * 1024.0)), ram = pack.minRamMb > 0 ? (" \u00B7 Min " + (pack.minRamMb / 1000.0) + " GB RAM") : "";
-        String sum = pack.description + " (" + sz + ram + ")" + (RamblerOfflineModelCatalog.fitsDeviceRam(pack, deviceRamMb) ? "" : " [Low RAM warning]");
-        addRowWithA11y(act, container, pack.displayName, sum, inst ? "Installed" : "Get", true,
-                pack.displayName + ", " + (inst ? "installed, tap to manage" : "tap to download"), () -> {
+        String sum = activeDl
+                ? RamblerDirectAsrModelManager.formatProgressSummary(curSnap)
+                : (pack.description + " (" + sz + ram + ")" + (RamblerOfflineModelCatalog.fitsDeviceRam(pack, deviceRamMb) ? "" : " [Low RAM warning]"));
+        String badge = inst ? "Installed" : (activeDl ? (curSnap.verifying ? "Preparing" : (curSnap.percent + "%")) : "Get");
+        addRowWithA11y(act, container, pack.displayName, sum, badge, true,
+                pack.displayName + ", " + (inst ? "installed, tap to manage" : (activeDl ? ("downloading " + curSnap.percent + " percent") : "tap to download")), () -> {
                     if (inst) RamblerEnhancementsActivity.showTrackedDialog(act, new AlertDialog.Builder(act)
                             .setTitle("Remove offline pack?").setMessage("Delete " + pack.displayName + " from local storage?")
                             .setPositiveButton("Delete", (d, w) -> {
                                 RamblerDirectAsrModelManager.deletePack(appCtx, pack.id); RamblerOfflineVoiceBackendClient.getInstance().unloadIdleIfBound();
                                 Toast.makeText(act, "Deleted " + pack.displayName, Toast.LENGTH_SHORT).show(); host.refreshUi();
                             }).setNegativeButton("Keep", null));
-                    else { RamblerDirectAsrModelManager.downloadPackAsync(appCtx, pack, new StudioDownloadCallback(appCtx, host, act)); Toast.makeText(act, "Downloading " + pack.displayName + "...", Toast.LENGTH_SHORT).show(); }
+                    else if (activeDl) { RamblerDirectAsrModelManager.cancelDownload(); host.refreshUi(); }
+                    else { RamblerDirectAsrModelManager.downloadPackAsync(appCtx, pack, new StudioDownloadCallback(appCtx, host, act)); host.refreshUi(); }
                 });
     }
 
@@ -293,8 +417,9 @@ final class HexOfflineStudioSection {
     }
 
     static String[] pickerEngineIds() {
-        return new String[] { HexOfflineSettings.ENGINE_AUTO, HexOfflineSettings.ENGINE_ZIPFORMER_BN,
-                HexOfflineSettings.ENGINE_PARAKEET_TDT, HexOfflineSettings.ENGINE_HEX_WHISPER_SMALL };
+        return new String[] { HexOfflineSettings.ENGINE_AUTO, HexOfflineSettings.ENGINE_TINYASR_BN,
+                HexOfflineSettings.ENGINE_ZIPFORMER_BN, HexOfflineSettings.ENGINE_PARAKEET_TDT,
+                HexOfflineSettings.ENGINE_HEX_WHISPER_SMALL };
     }
 
     private static void scheduleIsolatedWorkerPingCheck(RamblerEnhancementsActivity act, LinearLayout card, TextView sumV, TextView badgeV, RamblerWaveformDialogs.Palette pal) {
@@ -413,7 +538,10 @@ final class HexOfflineStudioSection {
                 .setNeutralButton("Clear all", (d, w) -> { HexLearnedFixesStore.clearAll(act); host.refreshUi(); }).setNegativeButton("Close", null));
     }
 
-    private static final class ProgressViews { final LinearLayout card; final TextView titleView, statusView; final ProgressBar progressBar; ProgressViews(LinearLayout c, TextView t, TextView s, ProgressBar p) { card = c; titleView = t; statusView = s; progressBar = p; } }
+    private static final class ProgressViews {
+        final LinearLayout card; final TextView titleView, statusView, actionBtn; final ProgressBar progressBar;
+        ProgressViews(LinearLayout c, TextView t, TextView s, ProgressBar p, TextView a) { card = c; titleView = t; statusView = s; progressBar = p; actionBtn = a; }
+    }
 
     private static final class StudioProgressController implements View.OnAttachStateChangeListener, RamblerDirectAsrModelManager.ProgressListener {
         private final WeakReference<RamblerEnhancementsActivity> actRef; private final SafHost host; private final ProgressViews views; private boolean registered, sawInProgress;
@@ -424,16 +552,40 @@ final class HexOfflineStudioSection {
         @Override public void onViewDetachedFromWindow(View v) { unregister(); }
         @Override public void onSnapshotChanged(RamblerDirectAsrModelManager.DownloadProgressSnapshot s) { MAIN_HANDLER.post(() -> bindSnapshot(s)); }
         void bindSnapshot(RamblerDirectAsrModelManager.DownloadProgressSnapshot s) {
-            if (!RamblerUiFactory.isUsable(actRef.get())) return;
+            RamblerEnhancementsActivity act = actRef.get();
+            if (!RamblerUiFactory.isUsable(act)) return;
             if (s == null || !s.inProgress) {
+                boolean hasErr = s != null && s.errorMessage != null && !s.errorMessage.isEmpty() && !"Download cancelled.".equals(s.statusMessage);
+                if (hasErr) {
+                    RamblerDirectAsrModelManager.ModelPackDescriptor pack = RamblerDirectAsrModelManager.findPackById(s.packId);
+                    views.card.setVisibility(View.VISIBLE);
+                    views.card.setTag(TAG_ERROR_CARD);
+                    views.titleView.setText("Download failed: " + (pack != null ? pack.displayName : s.packId));
+                    views.statusView.setText(s.errorMessage);
+                    views.progressBar.setVisibility(View.GONE);
+                    views.actionBtn.setText(pack != null ? "Retry" : "Dismiss");
+                    views.actionBtn.setOnClickListener(v -> {
+                        if (pack != null) {
+                            Context appCtx = act.getApplicationContext() != null ? act.getApplicationContext() : act;
+                            RamblerDirectAsrModelManager.downloadPackAsync(appCtx, pack, new StudioDownloadCallback(appCtx, host, act));
+                        } else views.card.setVisibility(View.GONE);
+                    });
+                    if (sawInProgress) { sawInProgress = false; host.refreshUi(); }
+                    return;
+                }
                 views.card.setVisibility(View.GONE);
-                if (sawInProgress && s != null && (s.completed || (s.errorMessage != null && !s.errorMessage.isEmpty()))) { sawInProgress = false; host.refreshUi(); }
+                views.card.setTag(TAG_PROGRESS_CARD);
+                if (sawInProgress && s != null && s.completed) { sawInProgress = false; host.refreshUi(); }
                 return;
             }
-            sawInProgress = true; views.card.setVisibility(View.VISIBLE);
+            sawInProgress = true; views.card.setVisibility(View.VISIBLE); views.card.setTag(TAG_PROGRESS_CARD);
+            views.progressBar.setVisibility(View.VISIBLE);
+            views.actionBtn.setText("Cancel");
+            views.actionBtn.setOnClickListener(v -> { RamblerDirectAsrModelManager.cancelDownload(); host.refreshUi(); });
             RamblerDirectAsrModelManager.ModelPackDescriptor pack = RamblerDirectAsrModelManager.findPackById(s.packId);
             views.titleView.setText((s.verifying ? "Preparing " : "Downloading ") + (pack != null ? pack.displayName : s.packId));
-            views.statusView.setText(s.statusMessage); boolean ind = s.verifying && s.percent <= 0; views.progressBar.setIndeterminate(ind); if (!ind) views.progressBar.setProgress(s.percent);
+            views.statusView.setText(RamblerDirectAsrModelManager.formatProgressSummary(s));
+            boolean ind = s.verifying && s.percent <= 0; views.progressBar.setIndeterminate(ind); if (!ind) views.progressBar.setProgress(s.percent);
         }
     }
 

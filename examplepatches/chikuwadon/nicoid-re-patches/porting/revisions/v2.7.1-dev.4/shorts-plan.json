@@ -1,0 +1,121 @@
+{
+  "helper_add": [
+    "Le/e/a/ShortsCard274;",
+    "Le/e/a/ShortsCard274$BottomInk;",
+    "Le/e/a/ShortsCard274$Grid;",
+    "Le/e/a/ShortsCard274$Thumbnail;",
+    "Le/e/a/ShortsChrome274;",
+    "Le/e/a/ShortsChrome274$Overlay;",
+    "Le/e/a/ShortsChrome274$Clear;",
+    "Le/e/a/ShortsChrome274$Anchor;"
+  ],
+  "java_replaced": [
+    "Le/e/a/ControlChrome270;",
+    "Le/e/a/ControlChrome270$Glyph;"
+  ],
+  "patches": [
+    {
+      "after": "c0b00210100bb35870eed3462a99baf25b89d3cde6fdc9fa474324adffc6bd93",
+      "before": "3e26e5a01c501294ff49db5823c53e704b1d178d609422780c1af07f8e5b51ef",
+      "member": "helper",
+      "method_after": {
+        ".method bind(Le/e/a/ModernShorts$Item;)V": "df17f5541c1e55cdf87b43b7675f07708ce93a8a7c89eb492f77fc7643250807",
+        ".method constructor <init>(Landroid/app/Activity;Le/e/a/ModernShorts$State;)V": "58107e434f95267d5384f285ba1fffc59baedbd1022c32c219b982f0232ce8cd",
+        ".method protected onMeasure(II)V": "8da02a78c65d350424c3097a9bafca5625fb51e0a00ad278fa549f6bff8d8cbc",
+        ".method synthetic lambda$new$0$e-e-a-ShortsBrowser$Card(Landroid/app/Activity;Landroid/view/View;)V": "db9dd2e79805f822efa356b474c970961b2ee0326cfec691c5910e059857477b"
+      },
+      "method_before": {
+        ".method bind(Le/e/a/ModernShorts$Item;)V": "4624086328acfdae1445edb4df0d0d025bacc7c566767719356880b121888871",
+        ".method constructor <init>(Landroid/app/Activity;Le/e/a/ModernShorts$State;)V": "d40fc2304b1963f223174cca94174aa695313e9e26075cf39f897338b5f6ca7c",
+        ".method protected onMeasure(II)V": "94f3f55557e3234bca8b7e3db8de044140d04fbce74130215dbf641c03a0afaf",
+        ".method synthetic lambda$new$0$e-e-a-ShortsBrowser$Card(Landroid/app/Activity;Landroid/view/View;)V": "c18eeef8d11a1e80b574894375690613289e3bb88b232924d02f2a4f577445bc"
+      },
+      "methods": [
+        ".method bind(Le/e/a/ModernShorts$Item;)V",
+        ".method constructor <init>(Landroid/app/Activity;Le/e/a/ModernShorts$State;)V",
+        ".method protected onMeasure(II)V",
+        ".method synthetic lambda$new$0$e-e-a-ShortsBrowser$Card(Landroid/app/Activity;Landroid/view/View;)V"
+      ],
+      "owner": "Le/e/a/ShortsBrowser$Card;",
+      "path": "patches/cards/ShortsBrowser$Card.patch"
+    },
+    {
+      "after": "a1a6a35085d4fdec74e490fb67137a63469a293bb5adc172b368d6cf518e634d",
+      "before": "02e58669c319acd1b67481fe46c00df3e2827de3f461380624ef90c78ace30c0",
+      "member": "helper",
+      "method_after": {
+        ".method private static showCounts(Landroid/widget/TextView;Le/e/a/ModernShorts$Item;)V": "f1ce82cd93a5e66ee799f512ccc03786cc0c02e199129a2dd109e00e6b402886",
+        ".method static date(Le/e/a/ModernShorts$Item;Lorg/json/JSONObject;Lorg/json/JSONObject;)V": "c8e42ccac4cf6f92d3af413db38259ca75383e5b4b5c7c2dde3a1cc3cd8ddb4a",
+        ".method static render(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V": "3bf425c38533e38ea185f6c8bf3b813359a4d5d9dac05f95334a54f2c02a2a30"
+      },
+      "method_before": {
+        ".method private static showCounts(Landroid/widget/TextView;Le/e/a/ModernShorts$Item;)V": "5a7515064e07426ebeed4c03037c68228e4c5666a2c46639630e45ebfd8dc41c",
+        ".method static date(Le/e/a/ModernShorts$Item;Lorg/json/JSONObject;Lorg/json/JSONObject;)V": "d4252036871ed994456639d9f51d97dfc1204d8293643a2b9828e8673552d328",
+        ".method static render(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V": "3e68f4c6671cc48ce0baf9d4713d681ddbe54fd5df1da736c5045dc167179b5b"
+      },
+      "methods": [
+        ".method private static showCounts(Landroid/widget/TextView;Le/e/a/ModernShorts$Item;)V",
+        ".method static date(Le/e/a/ModernShorts$Item;Lorg/json/JSONObject;Lorg/json/JSONObject;)V",
+        ".method static render(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V"
+      ],
+      "owner": "Le/e/a/ShortsBrowser;",
+      "path": "patches/cards/ShortsBrowser.patch"
+    },
+    {
+      "after": "65bf5cecec118a01e8319ebc293e2cc9dde1124de2b9c9c40367c25d512fb136",
+      "before": "167ea6c722fe49b8362ac16495f83fdc9c1812a8d5eebeca16b3d23850055bc9",
+      "member": "helper",
+      "methods": [],
+      "owner": "Le/e/a/ModernShorts$Home;",
+      "path": "patches/chrome/ModernShorts$Home.patch"
+    },
+    {
+      "after": "5bdef51bf3729418a7989c2e663021efc5382dcae20d2fe6647176201b755985",
+      "before": "a557fe20e0117f4af294c3ae69bb0ef7094620cc6345a1bf32906bf60a922c11",
+      "member": "helper",
+      "methods": [
+        ".method private static buildHome(Landroid/app/Activity;)Le/e/a/ModernShorts$Home;",
+        ".method private static clearSearch(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V",
+        ".method private static search(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V"
+      ],
+      "owner": "Le/e/a/ModernShorts;",
+      "path": "patches/chrome/ModernShorts.patch"
+    },
+    {
+      "after": "e95b152d6945b8333b36f7c3560251d900726454ad6354cdbcf9021f2dc39f4e",
+      "before": "4d6e5fe13dc7442b4db1eea3ed03d66f129617638280fda432eb9a0f0165cb01",
+      "member": "helper",
+      "methods": [
+        ".method static shortsHeader(Landroid/app/Activity;Landroid/widget/LinearLayout;)V",
+        ".method static shortsRanking(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;Landroid/view/View;)V",
+        ".method static shortsSearch(Landroid/widget/EditText;)V"
+      ],
+      "owner": "Le/e/a/PlaybackPresentation;",
+      "path": "patches/chrome/PlaybackPresentation.patch"
+    },
+    {
+      "after": "28067ce190451e6f23ee1a08b7f03e9f9bda35b1fbcf6fdf6f566d8e6dce0b0c",
+      "before": "bc7dd1cef653033f594b3cb0fced07982db68987f8219538d9ca30381ed27f00",
+      "member": "helper",
+      "methods": [
+        ".method static wrapSource(Landroid/view/View;Landroid/graphics/drawable/Drawable;Landroid/view/View;)Landroid/graphics/drawable/Drawable;"
+      ],
+      "owner": "Le/e/a/SelectionSurface263;",
+      "path": "patches/chrome/SelectionSurface263.patch"
+    },
+    {
+      "after": "b1b4980725762575208bcdd1827f265fffe809ca1bbe47ed726dc50ac4e0917d",
+      "before": "02e58669c319acd1b67481fe46c00df3e2827de3f461380624ef90c78ace30c0",
+      "member": "helper",
+      "methods": [
+        ".method static attach(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V",
+        ".method static showOrder(Landroid/app/Activity;Le/e/a/ModernShorts$State;Le/e/a/ModernShorts$Home;)V",
+        ".method static synthetic lambda$attach$4(Landroid/app/Activity;Le/e/a/ModernShorts$Home;Le/e/a/ModernShorts$State;Landroid/view/View;)V",
+        ".method static synthetic lambda$showOrder$7(Ljava/util/ArrayList;Le/e/a/ModernShorts$State;Landroid/app/Activity;Le/e/a/ShortsBrowser$OrderRows;Landroid/widget/ListView;Landroid/widget/TextView;[Ljava/lang/String;Landroid/view/MenuItem;)Z",
+        ".method static synthetic lambda$showOrder$8(Landroid/app/Activity;Landroid/widget/TextView;[Ljava/lang/String;Ljava/util/ArrayList;Le/e/a/ModernShorts$State;Le/e/a/ShortsBrowser$OrderRows;Landroid/widget/ListView;Landroid/view/View;)V"
+      ],
+      "owner": "Le/e/a/ShortsBrowser;",
+      "path": "patches/chrome/ShortsBrowser.patch"
+    }
+  ]
+}

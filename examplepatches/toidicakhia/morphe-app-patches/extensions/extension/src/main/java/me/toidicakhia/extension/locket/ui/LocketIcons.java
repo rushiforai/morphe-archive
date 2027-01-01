@@ -447,6 +447,9 @@ public final class LocketIcons {
                 1.9f);
         register(map, draft, "ic_draft", "ic_logs");
 
+        IconSpec edit = IconSpec.stroked("M 4 20 L 5 15.5 L 16 4.5 L 19.5 8 L 8.5 19 Z M 13.5 7 L 17 10.5", 2f);
+        register(map, edit, "ic_edit");
+
         IconSpec cameraFlip = IconSpec.stroked(
                 "M 4.5 11 A 7.5 7.5 0 0 1 17.2 6.5 L 19.5 8.5 M 19.5 4.5 V 8.5 H 15.5 "
                         + "M 19.5 13 A 7.5 7.5 0 0 1 6.8 17.5 L 4.5 15.5 M 4.5 19.5 V 15.5 H 8.5",

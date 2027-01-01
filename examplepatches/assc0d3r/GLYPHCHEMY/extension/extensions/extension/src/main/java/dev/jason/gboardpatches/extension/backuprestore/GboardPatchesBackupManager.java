@@ -30,6 +30,7 @@ import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoSe
 import dev.jason.gboardpatches.extension.ocr.GboardOcrSettings;
 import dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepageSettings;
 import dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettings;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsSettings;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeStorage;
 import dev.jason.gboardpatches.extension.webclipboard.WebClipboardPreferences;
@@ -142,6 +143,24 @@ public final class GboardPatchesBackupManager {
                     null),
             new BackupModuleDescriptor("gboard-patches.custom-symbol-recents",
                     "Custom symbol recents", "gboardpatches_gboard_symbol_recents", null),
+            new BackupModuleDescriptor("gboard-patches.text-shortcuts",
+                    "Text shortcuts", GboardTextShortcutsSettings.PREF_FILE,
+                    context -> {
+                        GboardTextShortcutsSettings.invalidateCache();
+                        return true;
+                    }),
+            new BackupModuleDescriptor("gboard-stock.personal-dictionary",
+                    "Personal dictionary", GboardPersonalDictionaryBackupBridge.MIRROR_PREF_FILE,
+                    GboardPersonalDictionaryBackupBridge::restoreFromMirror),
+            new BackupModuleDescriptor("gboard-stock.pinned-clipboard",
+                    "Pinned clipboard", GboardPinnedClipboardBackupBridge.MIRROR_PREF_FILE,
+                    GboardPinnedClipboardBackupBridge::restoreFromMirror),
+            new BackupModuleDescriptor("gboard-stock.settings",
+                    "Gboard settings", GboardStockSettingsBackupBridge.MIRROR_PREF_FILE,
+                    GboardStockSettingsBackupBridge::restoreFromMirror),
+            new BackupModuleDescriptor("gboard-patches.key-effects",
+                    "Key press effects and sounds", GboardKeyEffectsBackupBridge.MIRROR_PREF_FILE,
+                    GboardKeyEffectsBackupBridge::restoreFromMirror),
             new BackupModuleDescriptor("gboard-patches.custom-key-sounds",
                     "Custom Key Sounds", GboardKeySoundsBackupBridge.MIRROR_PREF_FILE,
                     GboardKeySoundsBackupBridge::restoreFromMirror)));
@@ -151,6 +170,14 @@ public final class GboardPatchesBackupManager {
 
     public static String exportBackup(Context context) {
         Map<String, SharedPreferences> stores = openStores(context);
+        GboardPersonalDictionaryBackupBridge.snapshotToMirror(
+                context, requiredStore(stores, GboardPersonalDictionaryBackupBridge.MIRROR_PREF_FILE));
+        GboardPinnedClipboardBackupBridge.snapshotToMirror(
+                context, requiredStore(stores, GboardPinnedClipboardBackupBridge.MIRROR_PREF_FILE));
+        GboardStockSettingsBackupBridge.snapshotToMirror(
+                context, requiredStore(stores, GboardStockSettingsBackupBridge.MIRROR_PREF_FILE));
+        GboardKeyEffectsBackupBridge.snapshotToMirror(
+                context, requiredStore(stores, GboardKeyEffectsBackupBridge.MIRROR_PREF_FILE));
         if (!GboardKeySoundsBackupBridge.snapshotToMirror(
                 context,
                 requiredStore(stores, GboardKeySoundsBackupBridge.MIRROR_PREF_FILE))) {

@@ -6,21 +6,28 @@
  */
 package app.mix.extension.syncforreddit.settings;
 
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.widget.Toast;
 
+import java.io.File;
 import java.lang.ref.WeakReference;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 import app.mix.extension.reddit.Diagnostics;
+import app.mix.extension.syncforreddit.Fragments;
 import app.morphe.extension.shared.Utils;
 
-/** Settings → Morphe → Diagnostics: reports and the tracing switch. */
+/** Settings → Morphe → Diagnostics: the main switch, reports and the tracing switch. */
 @SuppressWarnings("unused")
 public final class DiagnosticsSettingsUi {
+    private static final String ENABLED = "morphe_diagnostics_enabled";
     private static final String TRACE = "morphe_diagnostics_trace";
     private static final String CAPTURE = "morphe_diagnostics_capture";
     private static final String SHARE = "morphe_diagnostics_share";
@@ -40,16 +47,16 @@ public final class DiagnosticsSettingsUi {
 
     /** Called first thing as Sync starts, when the Diagnostics patch is included. */
     public static void install(Context app) {
-        Diagnostics.install(app);
+        Diagnostics.install(app, (context, file) -> reportUri(context, context.getPackageName() + ".provider", file));
     }
 
     /** Called once Sync has set itself up. */
     public static void ready() {
-        Diagnostics.ready(tracingEnabled(), DiagnosticsSettingsUi::settings);
+        Diagnostics.ready(on(ENABLED, true), on(TRACE, false), DiagnosticsSettingsUi::settings);
     }
 
-    private static boolean tracingEnabled() {
-        return MorpheSettings.withDefaults(SyncPreferences.active()).getBoolean(TRACE, false);
+    private static boolean on(String key, boolean fallback) {
+        return MorpheSettings.withDefaults(SyncPreferences.active()).getBoolean(key, fallback);
     }
 
     /** The Morphe switches in effect. Text settings are left out, as they can hold private values. */
@@ -65,19 +72,19 @@ public final class DiagnosticsSettingsUi {
     }
 
     public static String reportStatus() {
-        String title = Diagnostics.lastReportTitle();
-        return title == null ? "No report saved" : title;
+        List<Diagnostics.Report> reports = Diagnostics.reports();
+        if (reports.isEmpty()) return "No reports saved";
+        return reports.size() + (reports.size() == 1 ? " report · " : " reports · ") + reports.get(0).title;
     }
 
     public static boolean clickKey(String key) {
-        if (TRACE.equals(key)) {
+        if (ENABLED.equals(key) || TRACE.equals(key)) {
             // The checkbox has already saved its new state.
-            Diagnostics.setTracing(tracingEnabled());
+            Diagnostics.configure(on(ENABLED, true), on(TRACE, false));
             return false;
         }
         if (CAPTURE.equals(key)) {
-            Diagnostics.capture();
-            Toast.makeText(Utils.getContext(), "Report saved", Toast.LENGTH_SHORT).show();
+            toast(Diagnostics.capture() ? "Report saved" : "Couldn't save report");
             refresh();
             return true;
         }
@@ -86,9 +93,15 @@ public final class DiagnosticsSettingsUi {
             return true;
         }
         if (CLEAR.equals(key)) {
-            Diagnostics.clear();
-            Toast.makeText(Utils.getContext(), "Report cleared", Toast.LENGTH_SHORT).show();
-            refresh();
+            Activity activity = activity();
+            if (activity != null && !Diagnostics.reports().isEmpty()) {
+                new AlertDialog.Builder(activity).setTitle("Clear all reports?")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Clear", (dialog, which) -> {
+                            toast(Diagnostics.clear() ? "Reports cleared" : "Couldn't clear all reports");
+                            refresh();
+                        }).show();
+            }
             return true;
         }
         return false;
@@ -103,18 +116,40 @@ public final class DiagnosticsSettingsUi {
         if (fragment != null) refreshNative(fragment);
     }
 
+    private static Activity activity() {
+        Object fragment = owner.get();
+        return fragment == null ? null : Fragments.activity(fragment);
+    }
+
+    private static void toast(String message) {
+        Toast.makeText(Utils.getContext(), message, Toast.LENGTH_SHORT).show();
+    }
+
     private static void share() {
-        Context context = Utils.getContext();
-        String report = Diagnostics.lastReport();
-        if (report == null) {
-            Toast.makeText(context, "No report saved", Toast.LENGTH_SHORT).show();
-            return;
+        Activity activity = activity();
+        if (activity == null) return;
+        List<Diagnostics.Report> reports = Diagnostics.reports();
+        if (reports.isEmpty()) {
+            toast("No reports saved");
+        } else if (reports.size() == 1) {
+            share(activity, reports.get(0));
+        } else {
+            String[] titles = new String[reports.size()];
+            for (int i = 0; i < titles.length; i++) titles[i] = reports.get(i).title;
+            new AlertDialog.Builder(activity).setTitle("Share report file")
+                    .setItems(titles, (dialog, which) -> share(activity, reports.get(which)))
+                    .setNegativeButton("Cancel", null).show();
         }
-        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, Diagnostics.SHARE_SUBJECT)
-                .putExtra(Intent.EXTRA_TEXT, Diagnostics.SHARE_HEADER + report);
-        context.startActivity(Intent.createChooser(send, "Share report")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    private static void share(Activity activity, Diagnostics.Report report) {
+        Intent chooser = Diagnostics.share(report);
+        if (chooser == null) toast("Report no longer available");
+        else activity.startActivity(chooser);
+    }
+
+    public static Uri reportUri(Context context, String authority, File file) {
+        throw new UnsupportedOperationException();
     }
 
     public static void refreshNative(Object fragment) {

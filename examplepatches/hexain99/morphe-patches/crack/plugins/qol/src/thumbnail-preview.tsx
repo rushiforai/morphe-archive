@@ -3,7 +3,7 @@
 // In Crack:
 //   - ContentDetailHero draws the cover (lib/story-cover.ts). A tap anywhere on a video cover pauses
 //     it and it has a full-screen button, so the feature leaves it as it is.
-//   - ImageViewerScreen (module 11162) is the screen of the root stack that a chat's images open in:
+//   - ImageViewerScreen (module 11222) is the screen of the root stack that a chat's images open in:
 //     the image at `params.imageUrl` on black, with pinch to zoom and a close button.
 import { crackExport } from '../../lib/modules.ts';
 import { h, wrapFunction, native } from '../../lib/react.ts';

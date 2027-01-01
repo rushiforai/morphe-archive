@@ -1,11 +1,12 @@
-// Finding memories by semantic search, with an encoder that runs on the device. The player downloads an
-// encoder pack, which every room can then use, and each room chooses its own pack or none. A room's
-// entries are encoded in the background with its pack, as its view is prepared, and their vectors
+// Finding memories by semantic search, with an encoder that runs on the device or
+// with a provider. The player chooses the encoder pack every room uses, or none. One that is not on
+// the device is downloaded first, and the one in use stays until it is there. A room's
+// entries are encoded in the background with the pack, as its view is prepared, and their vectors
 // kept in the database by pack and the text encoded, so entries that say the same share one and an
 // entry restored or imported with the text it had is not encoded again. An entry that was edited,
 // removed, or rewound away is simply no longer among the entries compared. Only a view's entries
 // are ever encoded, so nothing the view left out can be found this way. The runtime holds one pack
-// at a time: the one the room being encoded for chose. The room the player is in goes first, so a
+// at a time. The room the player is in goes first, so a
 // room opened again after the pack changed is encoded at once, ahead of the rooms opened before it.
 // While a room's entries are encoded, how far they are is in the state for the composer and the
 // pages to show, as is how many had vectors when encoding last left the room, and in an Android notification that keeps the app running until nothing is left
@@ -15,8 +16,8 @@
 // again, one request at a time.
 //
 // A draft is encoded on the device too, after it has rested, and compared in memory. Nothing here
-// touches the network except the download the player asks for, and a cloud pack: a room that chose
-// one sends its entries, and each draft that rested longer, to the provider of the player's AI
+// touches the network except the download of the pack the player chose, and a cloud pack: each room
+// sends its entries, and each draft that rested longer, to the provider of the player's AI
 // connection, without anything waiting on the answer. A room that learns also ranks what it knows
 // against the turns it reads (`ranked`), which sends those turns to a cloud pack's provider.
 import type { AbortSignalLike } from '@azure/abort-controller';
@@ -92,6 +93,8 @@ export interface SemanticState {
   packs: ReadonlyArray<PackState>;
   /** The ID of the pack every room finds memories by semantic search with, or '' when they find them by their words only. */
   chosen: string;
+  /** The ID of the pack that takes the chosen one's place once it is here, or ''. */
+  switchingTo: string;
   /** How close a memory must be to be recalled, in every room and with whichever pack is chosen. */
   strictness: Strictness;
   /** The rooms whose entries are being given vectors now, by chat ID. */
@@ -160,7 +163,11 @@ export interface Semantic {
   cancel(packId: string): void;
   /** Deletes the pack's files. When rooms find by it, they go back to none. */
   remove(packId: string): Promise<void>;
-  /** Stores the pack as every room's, in place of any other, or with null turns semantic search off. Rejects when it cannot be stored. */
+  /**
+   * Stores the pack as every room's, in place of any other, or with null turns semantic search off.
+   * Rejects when it cannot be stored. A pack that is not here is fetched first, or for a cloud pack
+   * waits for a connection, and the one chosen now stays until then.
+   */
   choose(packId: string | null): Promise<void>;
   /** Stores how close a memory must be to be recalled, for every room and pack. Rejects when it cannot be stored. */
   setStrictness(strictness: Strictness): Promise<void>;
@@ -273,6 +280,7 @@ export function createSemantic(deps: SemanticDeps): Semantic {
     source: !!deps.packsUrl,
     packs: offered.map((pack) => ({ pack, installed: false, downloading: null })),
     chosen: '',
+    switchingTo: '',
     strictness: 'standard',
     indexing: new Map(),
     indexed: new Map(),
@@ -741,10 +749,20 @@ export function createSemantic(deps: SemanticDeps): Semantic {
   async function chose(chosen: string): Promise<void> {
     await storeSettings(orm, { [ENCODER]: chosen });
     drafts.dropWaiting();
-    publish({ chosen });
+    publish({ chosen, switchingTo: '' });
     release();
     [...rooms.keys()].forEach((chatId) => indexed.forEach((listener) => listener(chatId)));
     void work();
+  }
+
+  /** Puts the pack in force once it is here, when the player chose it before. */
+  async function arrived(packId: string): Promise<void> {
+    if (
+      state.switchingTo === packId &&
+      state.packs.some(({ pack, installed }) => pack.id === packId && installed)
+    ) {
+      await chose(packId);
+    }
   }
 
   const semantic: Semantic = {
@@ -816,6 +834,7 @@ export function createSemantic(deps: SemanticDeps): Semantic {
           before += file.bytes;
         }
         patch(packId, { installed: await installed(pack), downloading: null });
+        await arrived(packId);
         void work();
       } catch (error) {
         if (download.stopped) {
@@ -833,6 +852,9 @@ export function createSemantic(deps: SemanticDeps): Semantic {
       const download = downloads.get(packId);
       if (download) {
         download.stopped = true;
+      }
+      if (state.switchingTo === packId) {
+        publish({ switchingTo: '' });
       }
       find(packId)?.files.forEach((file) => void host.cancel(packId, file.name).catch(() => {}));
     },
@@ -855,14 +877,20 @@ export function createSemantic(deps: SemanticDeps): Semantic {
       if (pack?.cloud) {
         patch(pack.id, reach(pack));
       }
-      if (
-        (packId || '') === state.chosen ||
-        (packId && !(pack && state.packs.find((each) => each.pack.id === packId)?.installed))
-      ) {
+      const { switchingTo } = state;
+      if (switchingTo && switchingTo !== packId) {
+        semantic.cancel(switchingTo);
+      }
+      if ((packId || '') === state.chosen || (packId && !pack)) {
         return;
       }
       if (pack) {
         patch(pack.id, { error: undefined });
+        if (!state.packs.some((each) => each.pack.id === packId && each.installed)) {
+          publish({ switchingTo: pack.id });
+          void semantic.download(pack.id);
+          return;
+        }
       }
       await chose(pack?.id || '');
     },
@@ -923,6 +951,7 @@ export function createSemantic(deps: SemanticDeps): Semantic {
       connections.set(pack.id, credential);
       failed.delete(pack.id);
       patch(pack.id, { ...reach(pack), error: undefined });
+      await arrived(pack.id);
       void work();
     },
 

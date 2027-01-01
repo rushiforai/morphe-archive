@@ -120,21 +120,21 @@ final class LocalAnalysisFlow {
         Log.i(TAG, "Review by " + reviewer + (reviewer == GameReview.Mode.LICHESS ? "" : " at " + depth));
         GameReview.clearLichessReview();
 
-        // Get Reflection Classes
-        Class<?> adClass = Class.forName("com.chess.entities.AnalysisDepth");
-
-        // Analysis source = the "Ceac" (engine analysis) singleton
-        Object sourceEnum = types.ceacSource;
-
-        // chess.com's own screens show the depth the review runs at.
-        Object depthEnum = Enum.valueOf((Class<Enum>) adClass, depth);
-
-        // Emit initial Progress: InProgress(float progress, AnalysisDepth depth, m source)
-        Constructor<?> ipConstructor = types.inProgressCtor;
-        Object initialProgress = ipConstructor.newInstance(0.0f, depthEnum, sourceEnum);
-        emitter.emit(initialProgress);
-
         try {
+            // Get Reflection Classes
+            Class<?> adClass = Class.forName("com.chess.entities.AnalysisDepth");
+
+            // Analysis source = the "Ceac" (engine analysis) singleton
+            Object sourceEnum = types.ceacSource;
+
+            // chess.com's own screens show the depth the review runs at.
+            Object depthEnum = Enum.valueOf((Class<Enum>) adClass, depth);
+
+            // Emit initial Progress: InProgress(float progress, AnalysisDepth depth, m source)
+            Constructor<?> ipConstructor = types.inProgressCtor;
+            Object initialProgress = ipConstructor.newInstance(0.0f, depthEnum, sourceEnum);
+            emitter.emit(initialProgress);
+
             // Parse PGN using the app's native parser. 4.10.18 keeps it in q, 4.10.23 renamed
             // the class to o; find whichever one has the static parse method.
             Class<?> fenTypeClass = Class.forName("com.chess.chessboard.fen.FenParser$FenType");
@@ -727,7 +727,11 @@ final class LocalAnalysisFlow {
             if (cause instanceof CancellationException) throw cause;
             Log.e(TAG, "Local stockfish analysis failed", cause);
             // Report through the app's own Failure state so the screen shows its error UI.
-            emitter.emit(types.failureCtor.newInstance(cause));
+            try {
+                emitter.emit(types.failureCtor.newInstance(cause));
+            } catch (Throwable emitFailure) {
+                Log.e(TAG, "Could not emit the review failure state", emitFailure);
+            }
         }
     }
 
@@ -749,35 +753,53 @@ final class LocalAnalysisFlow {
         // Two lines when Great or Tricky moves are marked: the second-best line tells us whether a
         // move (or the opponent's defense) was the only one that held the position.
         int lines = (GameReview.greatMoves() || GameReview.trickyMoves()) ? 2 : 1;
-        // Precompute forced single-move plies once so both FishnetSearch (0-node shortcut) and
-        // chesscomAccuracy (skip forced moves) reuse the exact same result.
+        // Precompute forced single-move plies and sacrifice candidates once.
         String[] forcedMoves = new String[total];
+        boolean[] sacrificePlies = new boolean[total];
         for (int i = 0; i < total; i++) {
-            if (boards[i] != null && playedLans[i] != null && BoardUtil.isForcedMove(boards[i], fens[i], playedLans[i])) {
-                forcedMoves[i] = BoardUtil.normalizeCastling(boards[i], playedLans[i]);
+            if (boards[i] != null && playedLans[i] != null) {
+                if (BoardUtil.isForcedMove(boards[i], fens[i], playedLans[i])) {
+                    forcedMoves[i] = BoardUtil.normalizeCastling(boards[i], playedLans[i]);
+                }
+                boolean isWhite = fens[i] == null || fens[i].indexOf(" b ") < 0;
+                if (BoardUtil.isSacrifice(boards[i], i > 0 ? boards[i - 1] : null, isWhite, playedLans[i])) {
+                    sacrificePlies[i] = true;
+                }
             }
         }
+        final int[] irrevBase = engineMoves != null ? Engine.irreversibleBases(fens) : null;
         final boolean[] trickyFlags = new boolean[total];
+        final java.util.concurrent.atomic.AtomicInteger nextSecond =
+            new java.util.concurrent.atomic.AtomicInteger(0);
         final java.util.concurrent.atomic.AtomicInteger nextBril =
             new java.util.concurrent.atomic.AtomicInteger(Math.max(0, bookPlies));
         final java.util.concurrent.atomic.AtomicInteger nextTricky =
             new java.util.concurrent.atomic.AtomicInteger(Math.max(0, bookPlies));
         boolean confirmBril = !lichess && GameReview.marksMoves() && nodesPerMove < BRILLIANT_CONFIRM_NODES;
         boolean runTricky = !lichess && GameReview.trickyMoves();
-        FishnetSearch.PostPass postPass = (confirmBril || runTricky)
-            ? (engine, results, stop) -> {
-                if (confirmBril) {
-                    confirmBrilliants(engine, results, fens, playedLans, boards, captures, forcedMoves,
-                        whiteElo, blackElo, lines, nextBril, stop);
-                }
-                if (runTricky) {
-                    probeTricky(engine, results, fens, playedLans, boards, captures,
-                        whiteElo, blackElo, nextTricky, trickyFlags, stop);
-                }
-            }
+        final int[][] secondLineQueueHolder = new int[1][];
+        long secondNodes = FishnetSearch.secondLineNodes(nodesPerMove);
+        boolean checkGreat = !lichess && GameReview.greatMoves();
+        FishnetSearch.InlineSecondLine inlineSecond = (!remote && lines > 1)
+            ? (ply, before, after) -> needsGreatOrBrilSecondLine(ply, before, after, fens, playedLans,
+                boards, captures, forcedMoves, bookPlies, checkGreat)
+            : null;
+        FishnetSearch.PostPass secondLinePass = (!remote && lines > 1)
+            ? (engine, results, stop) -> resolveSecondLines(engine, results, startingFen, engineMoves, fens,
+                irrevBase, playedLans, boards, captures, forcedMoves, bookPlies, whiteElo, blackElo,
+                checkGreat, runTricky, secondNodes, secondLineQueueHolder, nextSecond, stop)
+            : null;
+        FishnetSearch.PostPass brilPass = confirmBril
+            ? (engine, results, stop) -> confirmBrilliants(engine, results, startingFen, engineMoves, fens,
+                irrevBase, playedLans, boards, captures, forcedMoves, whiteElo, blackElo, lines, nextBril, stop)
+            : null;
+        FishnetSearch.PostPass trickyPass = runTricky
+            ? (engine, results, stop) -> probeTricky(engine, results, fens, playedLans, boards, captures,
+                whiteElo, blackElo, nextTricky, trickyFlags, stop)
             : null;
         Engine.Result[] results = FishnetSearch.search(context, startingFen, engineMoves, fens, nodesPerMove,
-            lines, engines, remote, lite, bookPlies, forcedMoves, step::progress, postPass);
+            lines, engines, remote, lite, bookPlies, forcedMoves, sacrificePlies, step::progress,
+            inlineSecond, secondLinePass, brilPass, trickyPass);
 
         ReviewData data = new ReviewData();
         int[] depths = new int[total + 1];
@@ -897,8 +919,11 @@ final class LocalAnalysisFlow {
     /** chess.com's Tricky ("!?"), a Good/Inaccuracy move that creates a concrete tactical trap. */
     private static final String TRICKY = "tricky";
     private static final long TRICKY_PROBE_NODES = 40_000;
-    /** Pass-2 confirmation depth for Brilliant sacrifice candidates on Fast/Standard (Lite 300k). */
+    /** Pass-2 confirmation threshold for Brilliant sacrifice candidates on Fast/Standard reviews. */
     private static final long BRILLIANT_CONFIRM_NODES = 600_000;
+    /** MultiPV=1 confirmation nodes (hot-TT sequential before/after) + 2nd-line check. */
+    private static final long BRILLIANT_CONFIRM_MPV1_NODES = 240_000;
+    private static final long BRILLIANT_SECOND_NODES = 50_000;
 
     /** chess.com's Expected Points cutoffs for Excellent / Good / Inaccuracy / Mistake / Blunder. */
     private static final double CHESSCOM_EXCELLENT = 0.02;
@@ -1166,12 +1191,131 @@ final class LocalAnalysisFlow {
         return (gap >= minGap || outcomeFlip || isOnlyRefutation) && after >= 0.35 && second <= 0.75;
     }
 
+    /** True when {@code ply} is a best-move candidate whose classification genuinely needs {@code secondScore}. */
+    private static boolean needsGreatOrBrilSecondLine(int i, Engine.Result before, Engine.Result after,
+                                                      String[] fens, String[] playedLans, char[][] boards,
+                                                      char[] captures, String[] forcedMoves, int bookPlies,
+                                                      boolean checkGreat) {
+        if (i < bookPlies || i >= playedLans.length || forcedMoves[i] != null) return false;
+        if (fens[i] == null || boards[i] == null || playedLans[i] == null) return false;
+        if (before == null || after == null || before.moves.isEmpty() || before.over || before.lineScores.length > 1) {
+            return false;
+        }
+        String played = playedLans[i];
+        String playedNorm = BoardUtil.normalizeCastling(boards[i], played);
+        String bestLan = before.moves.get(0);
+        if (!bestLan.equals(playedNorm) && !bestLan.equals(played)) return false;
+        String prevLan = i > 0 ? playedLans[i - 1] : null;
+        boolean prevCap = i > 0 && captures[i - 1] != '.';
+        if (BoardUtil.isRecapture(prevLan, prevCap, played)) return false;
+
+        boolean isWhite = fens[i].indexOf(" b ") < 0;
+        // Always resolve 2nd line cheaply on hot TT for sacrifices too, so non-unique sacrifices
+        // (alt >= 0.90) are filtered out at ~37.5k instead of triggering expensive Pass-2 confirmation.
+        if (BoardUtil.isSacrifice(boards[i], i > 0 ? boards[i - 1] : null, isWhite, played)) return true;
+        if (!checkGreat) return false;
+        if (before.mate != 0 && Math.abs(before.mate) == 1) return false;
+        double epA = winExpPov(after.score, after.mate, isWhite);
+        if (epA < 0.35) return false;
+        if (captures[i] == '.' && isSimpleRetreat(boards[i], isWhite, played)) return false;
+        // Free hanging-piece captures can only qualify as Great via outcomeFlip/onlyRefutation (epB < 0.90).
+        double epB = winExpPov(before.score, before.mate, isWhite);
+        if (epB >= 0.90
+            && (BoardUtil.isTrivialHangCapture(boards[i], prevLan, prevCap, isWhite, played)
+                || BoardUtil.isFreePieceCapture(boards[i], isWhite, played))) {
+            return false;
+        }
+        return true;
+    }
+
     /**
-     * Pass-2 deep confirmation (600k nodes) for Brilliant sacrifice candidates on Fast/Standard
-     * reviews: runs on already-warm workers, costing 0 ms on games without sacrifice candidates and
-     * eliminating horizon-noise false Brilliants on Lite 300k.
+     * Mop-up Stage-1 PostPass: handles only the few plies whose 2nd line was not already resolved
+     * inline on the hot TT during Pass 1 (chunk boundaries where {@code after} wasn't ready yet,
+     * plus Tricky {@code i+1} candidates), using fast MultiPV=1 {@code searchmoves} excluding M1.
      */
-    private static void confirmBrilliants(Engine engine, Engine.Result[] results, String[] fens,
+    private static void resolveSecondLines(Engine engine, Engine.Result[] results, String startingFen,
+                                           List<String> engineMoves, String[] fens, int[] irrevBase, String[] playedLans,
+                                           char[][] boards, char[] captures, String[] forcedMoves,
+                                           int bookPlies, int whiteElo, int blackElo,
+                                           boolean checkGreat, boolean runTricky,
+                                           long secondNodes, int[][] queueHolder,
+                                           java.util.concurrent.atomic.AtomicInteger nextIdx,
+                                           java.util.concurrent.atomic.AtomicBoolean stop) {
+        int[] queue;
+        synchronized (queueHolder) {
+            if (queueHolder[0] == null) {
+                int total = playedLans.length;
+                boolean[] need = new boolean[total + 1];
+                for (int i = Math.max(0, bookPlies); i < total; i++) {
+                    if (forcedMoves[i] != null || fens[i] == null || boards[i] == null || playedLans[i] == null) continue;
+                    Engine.Result before = results[i], after = results[i + 1];
+                    if (before == null || after == null || before.moves.isEmpty()) continue;
+                    if (needsGreatOrBrilSecondLine(i, before, after, fens, playedLans, boards, captures,
+                        forcedMoves, bookPlies, checkGreat)) {
+                        need[i] = true;
+                        continue;
+                    }
+                    if (!runTricky || i + 1 >= total || after.over || after.lineScores.length > 1) continue;
+                    String played = playedLans[i];
+                    String playedNorm = BoardUtil.normalizeCastling(boards[i], played);
+                    String bestLan = before.moves.get(0);
+                    if (bestLan.equals(playedNorm) || bestLan.equals(played)) continue;
+                    String prevLan = i > 0 ? playedLans[i - 1] : null;
+                    boolean prevCap = i > 0 && captures[i - 1] != '.';
+                    if (BoardUtil.isRecapture(prevLan, prevCap, played)) continue;
+                    boolean isWhite = fens[i].indexOf(" b ") < 0;
+                    double epB = winExpPov(before.score, before.mate, isWhite);
+                    double epA = winExpPov(after.score, after.mate, isWhite);
+                    double loss = Math.max(0, epB - epA);
+                    if (loss >= 0.020 && loss <= CHESSCOM_MISTAKE && epB <= 0.88 && epA >= 0.28
+                        && !LichessMath.lostMate(before.score, before.mate, after.score, after.mate, isWhite)
+                        && boards[i + 1] != null
+                        && !BoardUtil.isRetreat(boards[i], boards[i + 1], isWhite, playedNorm)) {
+                        need[i + 1] = true;
+                    }
+                }
+                int count = 0;
+                for (boolean b : need) if (b) count++;
+                int[] list = new int[count];
+                int p = 0;
+                for (int idx = total; idx >= 0; idx--) if (need[idx]) list[p++] = idx;
+                queueHolder[0] = list;
+            }
+            queue = queueHolder[0];
+        }
+        for (int q; !stop.get() && (q = nextIdx.getAndIncrement()) < queue.length; ) {
+            int ply = queue[q];
+            if (fens[ply] == null) continue;
+            Engine.Result primary;
+            synchronized (results) {
+                primary = results[ply];
+            }
+            if (primary == null || primary.lineScores.length > 1 || primary.over || primary.moves.isEmpty()) continue;
+            int base = (irrevBase != null && ply < irrevBase.length) ? irrevBase[ply] : 0;
+            String baseFen = (engineMoves != null && base > 0 && fens[base] != null) ? fens[base] : startingFen;
+            List<String> hist = engineMoves != null && ply <= engineMoves.size()
+                ? engineMoves.subList(base, ply) : null;
+            String altMoves = app.showshin.extension.chesscom.lichesspuzzle.San.legalMovesExcept(
+                fens[ply], primary.moves.get(0));
+            if (altMoves.isEmpty()) continue;
+            Engine.Result r2 = engine.analyseSearchMoves(baseFen, hist, fens[ply], 0, secondNodes, altMoves);
+            if (stop.get()) return;
+            if (r2 != null && r2.valid()) {
+                Engine.Result merged = Engine.Result.withExcludedSecond(primary, r2);
+                synchronized (results) {
+                    results[ply] = merged;
+                }
+            }
+        }
+    }
+
+    /**
+     * Pass-2 deep confirmation (350k MultiPV=1 ≈ 700k MultiPV=2 depth + 50k hot-TT 2nd line) for
+     * Brilliant sacrifice candidates on Fast/Standard reviews: runs on already-warm workers, checks
+     * {@code rBefore} first so rejected candidates skip {@code rAfter}.
+     */
+    private static void confirmBrilliants(Engine engine, Engine.Result[] results, String startingFen,
+                                          List<String> engineMoves, String[] fens, int[] irrevBase,
                                           String[] playedLans, char[][] boards, char[] captures,
                                           String[] forcedMoves, int whiteElo, int blackElo, int lines,
                                           java.util.concurrent.atomic.AtomicInteger nextPly,
@@ -1210,12 +1354,54 @@ final class LocalAnalysisFlow {
                 continue;
             }
 
-            Engine.Result rBefore = engine.analyseGame(null, null, fens[i], 0, BRILLIANT_CONFIRM_NODES, lines);
+            int baseBefore = (irrevBase != null && i < irrevBase.length) ? irrevBase[i] : 0;
+            String startBefore = (engineMoves != null && baseBefore > 0 && fens[baseBefore] != null)
+                ? fens[baseBefore] : startingFen;
+            List<String> histBefore = engineMoves != null && i <= engineMoves.size()
+                ? engineMoves.subList(baseBefore, i) : null;
+            Engine.Result rBefore = engine.analyseGame(startBefore, histBefore, fens[i],
+                0, BRILLIANT_CONFIRM_MPV1_NODES, 1);
             if (stop.get()) return;
-            Engine.Result rAfter = engine.analyseGame(null, null, fens[i + 1], 0, BRILLIANT_CONFIRM_NODES, lines);
+            if (rBefore != null && rBefore.valid()) {
+                String best2 = rBefore.moves.isEmpty() ? null : rBefore.moves.get(0);
+                boolean isBest2 = best2 != null && (best2.equals(playedNorm) || best2.equals(played));
+                double epB2 = winExpPov(rBefore.score, rBefore.mate, isWhite);
+                double maxAlt = forcingMate ? 0.95 : (elo < 1200 ? 0.92 : 0.90);
+                if (!isBest2 && Math.max(0, epB2 - epAfter) > brilMaxLoss) {
+                    synchronized (results) { results[i] = rBefore; }
+                    continue;
+                }
+                if (lines > 1 && isBest2 && !rBefore.over && !rBefore.moves.isEmpty()) {
+                    String altMoves = app.showshin.extension.chesscom.lichesspuzzle.San.legalMovesExcept(
+                        fens[i], rBefore.moves.get(0));
+                    if (!altMoves.isEmpty()) {
+                        Engine.Result r2 = engine.analyseSearchMoves(startBefore, histBefore, fens[i],
+                            0, BRILLIANT_SECOND_NODES, altMoves);
+                        if (stop.get()) return;
+                        if (r2 != null && r2.valid()) {
+                            rBefore = Engine.Result.withExcludedSecond(rBefore, r2);
+                        }
+                    }
+                }
+                synchronized (results) { results[i] = rBefore; }
+                double alt2 = (isBest2 && rBefore.lineScores.length > 1 && rBefore.moves.size() > 1)
+                    ? winExpPov(rBefore.lineScores[1], 0, isWhite) : epB2;
+                if (alt2 >= maxAlt) continue;
+            }
+            int baseAfter = (irrevBase != null && i + 1 < irrevBase.length) ? irrevBase[i + 1] : 0;
+            String startAfter = (engineMoves != null && baseAfter > 0 && fens[baseAfter] != null)
+                ? fens[baseAfter] : startingFen;
+            List<String> histAfter = engineMoves != null && i + 1 <= engineMoves.size()
+                ? engineMoves.subList(baseAfter, i + 1) : null;
+            Engine.Result rAfter = engine.analyseGame(startAfter, histAfter, fens[i + 1],
+                0, BRILLIANT_CONFIRM_MPV1_NODES, 1);
             synchronized (results) {
-                if (rBefore != null && rBefore.valid()) results[i] = rBefore;
-                if (rAfter != null && rAfter.valid()) results[i + 1] = rAfter;
+                if (rAfter != null && rAfter.valid()) {
+                    // Keep existing second line if present on after (e.g. if ply i+1 was also a Great candidate).
+                    results[i + 1] = results[i + 1] != null && results[i + 1].lineScores.length > 1
+                        ? Engine.Result.mergeSecondLine(rAfter, results[i + 1])
+                        : rAfter;
+                }
             }
         }
     }
@@ -1669,36 +1855,64 @@ final class LocalAnalysisFlow {
         static AppMoves create(Object startingPosition) {
             if (startingPosition == null) return null;
             try {
-                Class<?> moveClass = Class.forName("com.chess.chessboard.l");
-                Class<?> colorClass = Class.forName("com.chess.entities.Color");
                 Method convert = null;
                 for (Method method : Class.forName("com.chess.chessboard.compengine.MoveConverterKt").getMethods()) {
                     Class<?>[] parameters = method.getParameterTypes();
-                    if (!Modifier.isStatic(method.getModifiers()) || !"b".equals(method.getName())
-                        || parameters.length != 3) continue;
+                    if (!Modifier.isStatic(method.getModifiers()) || parameters.length != 3) continue;
                     if (parameters[1] != String.class || parameters[2] != boolean.class) continue;
                     if (parameters[0] == Object.class) continue; // a bridge, not the real converter
                     if (!parameters[0].isInstance(startingPosition)) continue;
-                    convert = method;
-                    break;
+                    if (method.getReturnType() == void.class || method.getReturnType().isPrimitive()) continue;
+                    // Prefer the known name b(position, lan, lenient) when an overload also matches by shape.
+                    if (convert == null || "b".equals(method.getName())) {
+                        convert = method;
+                        if ("b".equals(method.getName())) break;
+                    }
                 }
                 if (convert == null) return null;
+                Class<?> moveClass = convert.getReturnType();
+                Method sideToMove = findSideToMove(startingPosition.getClass());
+                if (sideToMove == null) return null;
+                Class<?> colorClass = sideToMove.getReturnType();
                 Method apply = null;
                 for (Method method : startingPosition.getClass().getMethods()) {
+                    if (Modifier.isStatic(method.getModifiers())) continue;
                     Class<?>[] parameters = method.getParameterTypes();
-                    if (!"g".equals(method.getName()) || parameters.length != 2) continue;
+                    if (parameters.length != 2) continue;
                     if (!parameters[0].isAssignableFrom(moveClass)) continue;
                     if (!parameters[1].isAssignableFrom(colorClass)) continue;
-                    apply = method;
-                    break;
+                    if (method.getReturnType() == void.class || method.getReturnType().isPrimitive()) continue;
+                    if ("g".equals(method.getName())) {
+                        apply = method;
+                        break;
+                    }
+                    if (apply == null) apply = method;
                 }
                 if (apply == null) return null;
-                Method sideToMove = startingPosition.getClass().getMethod("getSideToMove");
                 return new AppMoves(startingPosition, convert, apply, sideToMove, convert.getParameterTypes()[0]);
             } catch (Throwable t) {
                 Log.w(TAG, "The app's move converter is not available; the moves are not checked", t);
                 return null;
             }
+        }
+
+        /** The position's side-to-move getter, by name or by its Color/enum return type. */
+        private static Method findSideToMove(Class<?> positionClass) {
+            try {
+                Method named = positionClass.getMethod("getSideToMove");
+                if (named.getParameterTypes().length == 0 && named.getReturnType() != void.class) return named;
+            } catch (NoSuchMethodException ignored) {
+                // Renamed by R8 on a newer build; fall through to the shape scan.
+            }
+            Method fallback = null;
+            for (Method method : positionClass.getMethods()) {
+                if (Modifier.isStatic(method.getModifiers()) || method.getParameterTypes().length != 0) continue;
+                Class<?> type = method.getReturnType();
+                if (type == void.class || type.isPrimitive() || type == String.class) continue;
+                if (type.getName().equals("com.chess.entities.Color")) return method;
+                if (type.isEnum() && fallback == null) fallback = method;
+            }
+            return fallback;
         }
 
         /** Replays every played move, stopping the review when the app cannot replay one. */
@@ -1752,10 +1966,10 @@ final class LocalAnalysisFlow {
                 for (Field field : result.getClass().getFields()) {
                     Object value = field.get(result);
                     if (value == null || !positionType.isInstance(value)) continue;
-                    // A position is the only field that can be played on: check its shape too.
+                    // A position is the only field that can be played on: confirm its side-to-move getter works.
                     try {
-                        value.getClass().getMethod("getSideToMove");
-                    } catch (NoSuchMethodException ignored) {
+                        sideToMove.invoke(value);
+                    } catch (Throwable ignored) {
                         continue;
                     }
                     return value;

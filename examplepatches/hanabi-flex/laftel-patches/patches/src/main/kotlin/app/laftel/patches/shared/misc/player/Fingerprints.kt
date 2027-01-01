@@ -97,6 +97,18 @@ internal object PlaybackConfigGetOsMediaControlsFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
+/**
+ * `PlaybackConfig.getPipEnabled()`: the Kotlin property getter. Of the two players that send
+ * `osMediaControls: false`, live TV sends `pipEnabled: true` and the premiere `false`.
+ * Evidence: docs/analysis/findings/2026-12-30-live-quality-button.md.
+ */
+internal object PlaybackConfigGetPipEnabledFingerprint : Fingerprint(
+    definingClass = PLAYBACK_CONFIG,
+    name = "getPipEnabled",
+    returnType = "Z",
+    parameters = listOf(),
+)
+
 /** `PlaybackConfig.getQuality()`: the Kotlin property getter ("auto" or a height label). */
 internal object PlaybackConfigGetQualityFingerprint : Fingerprint(
     definingClass = PLAYBACK_CONFIG,

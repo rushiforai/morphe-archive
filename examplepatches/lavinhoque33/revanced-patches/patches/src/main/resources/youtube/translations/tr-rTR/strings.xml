@@ -4120,8 +4120,15 @@ Short’un açıklamasını açmak için buna dokunun; Shorts menüsündeki Aç�
     <string name="morphe_vot_custom_model_title">Özel model adı</string>
     <string name="morphe_vot_custom_not_configured_message">Seslendirme çevirisi ayarlarında sağlayıcı olarak Özel’i seçin, ardından oraya geçerli bir taban URL’si ve model adı girin</string>
     <string name="morphe_vot_custom_not_configured_title">Özel sağlayıcı yapılandırılmamış</string>
-    <string name="revanced_overlay_buttons_order_drag_handle">%s öğesini taşımak için sürükleyin</string>
-    <string name="revanced_overlay_buttons_order_instructions">Bir butonu taşımak için tutamacı sürükleyin. Kendi ayarlarında kapalı olan butonlar gizli kalır ve açıldıklarında bu sıradaki yerlerini korur</string>
+    <string name="revanced_overlay_buttons_top_max_portrait_title">Dikey modda en fazla üst düğme sayısı</string>
+    <string name="revanced_overlay_buttons_top_max_landscape_title">Yatay modda en fazla üst düğme sayısı</string>
+    <string name="revanced_overlay_buttons_top_max_summary">Diğerleri için kaydırın. 0 satırı gizler.</string>
+    <string name="revanced_overlay_buttons_order_instructions">Sıralamak için sürükleyin, satırı değiştirmek için<!--
+    --> dokunun.</string>
+    <string name="revanced_overlay_buttons_order_empty">Önizlemek için oynatıcı düğmelerini açın.</string>
+    <string name="revanced_overlay_buttons_order_legacy">Eski oynatıcı stilinde düğmelerin konumu sabittir.</string>
+    <string name="revanced_overlay_buttons_order_overflow">Diğerleri için kaydırın (sınır: %d)</string>
+    <string name="revanced_overlay_buttons_order_hidden">Oynatıcıda gizli</string>
     <string name="revanced_overlay_buttons_order_item_always_repeat">Her zaman tekrarla</string>
     <string name="revanced_overlay_buttons_order_item_copy_video_url">Video URL’sini kopyala</string>
     <string name="revanced_overlay_buttons_order_item_copy_video_url_timestamp">Zaman damgalı video URL’sini kopyala</string>
@@ -4138,7 +4145,7 @@ Short’un açıklamasını açmak için buna dokunun; Shorts menüsündeki Aç�
     <string name="revanced_overlay_buttons_order_item_video_quality">Video kalitesi</string>
     <string name="revanced_overlay_buttons_order_item_vot">Seslendirme Çevirisi</string>
     <string name="revanced_overlay_buttons_order_item_whitelist">Beyaz liste</string>
-    <string name="revanced_overlay_buttons_order_summary">Oynatıcının altındaki butonları yeniden sıralamak için sürükleyin</string>
+    <string name="revanced_overlay_buttons_order_summary">Üst ve alt oynatıcı düğmelerini sıralayın</string>
     <string name="revanced_overlay_buttons_order_title">Buton sırası</string>
     <string name="morphe_classic_channel_header_summary">Küçük ve kalın ad; kullanıcı adının altında sayımlar</string>
     <string name="morphe_classic_channel_header_title">Klasik kanal başlığı</string>
@@ -4380,6 +4387,22 @@ Short’un açıklamasını açmak için buna dokunun; Shorts menüsündeki Aç�
     <string name="morphe_transcript_empty">Bu video için transkript yok</string>
     <string name="morphe_transcript_error">Transkript yüklenemedi</string>
     <string name="morphe_transcript_language_title">Dil</string>
+    <string name="morphe_transcript_playlist_busy">Oynatma listesi zaten indiriliyor</string>
+    <string name="morphe_transcript_playlist_cancelled">Oynatma listesi indirme işlemi iptal edildi</string>
+    <string name="morphe_transcript_playlist_default">Her videonun varsayılan dili</string>
+    <string name="morphe_transcript_playlist_empty">Kaydedilecek transkript yok</string>
+    <string name="morphe_transcript_playlist_error">Oynatma listesi transkriptleri indirilemedi</string>
+    <string name="morphe_transcript_playlist_incomplete"
+        >Eksik indirme\nKaydedilen: %1$s · Atlanan: %2$s\nBaşarısız: %3$s · Denenmeyen: %4$s</string>
+    <string name="morphe_transcript_playlist_language"
+        >Tercih edilen dil: %s. Yoksa videonun varsayılan dili kullanılır</string>
+    <string name="morphe_transcript_playlist_limit">Çok fazla istek gönderildi. Daha sonra tekrar deneyin</string>
+    <string name="morphe_transcript_playlist_listing">Oynatma listesi okunuyor… %s video</string>
+    <string name="morphe_transcript_playlist_progress">%1$s / %2$s video · %3$s transkript</string>
+    <string name="morphe_transcript_playlist_saved">%1$s transkript kaydedildi · %2$s atlandı\n%3$s</string>
+    <string name="morphe_transcript_playlist_title">Liste transkriptlerini indir (ZIP)</string>
+    <string name="morphe_transcript_playlist_translate"
+        >Uygulama dilinde altyazı yoksa altyazıları Google Çeviri’ye gönder</string>
     <string name="morphe_transcript_save_error">Transkript kaydedilemedi</string>
     <string name="morphe_transcript_save_title">Transkripti kaydet</string>
     <string name="morphe_transcript_saved">%s konumuna kaydedildi</string>

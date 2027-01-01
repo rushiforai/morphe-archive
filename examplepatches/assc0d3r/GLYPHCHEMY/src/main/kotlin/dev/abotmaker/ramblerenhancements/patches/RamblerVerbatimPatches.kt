@@ -264,12 +264,21 @@ private fun Document.hasKeyAttr(key: String): Boolean {
 internal fun insertVerbatimInRamblerVoiceTypingXml(doc: Document, iconRef: String?) {
     if (doc.hasKeyAttr(VF_VERBATIM_MODE_KEY)) return
     val root = doc.documentElement
-    val firstCategory = root.childElements().firstOrNull { it.tagName.endsWith("PreferenceCategory") }
-        ?: throw PatchException("No PreferenceCategory found in $SETTING_RAMBLER_VOICE_TYPING_XML")
-    val firstSwitch = firstCategory.childElements().firstOrNull { it.tagName == "SwitchPreferenceCompat" }
-        ?: throw PatchException("No SwitchPreferenceCompat in first PreferenceCategory of $SETTING_RAMBLER_VOICE_TYPING_XML")
+    val categories = root.childElements().filter { it.tagName.endsWith("PreferenceCategory") }
+    val targetCategory = categories.firstOrNull { category ->
+        category.childElements().any { it.tagName == "SwitchPreferenceCompat" }
+    } ?: categories.firstOrNull()
     val pref = createVerbatimSwitchPreference(doc, iconRef)
-    firstCategory.insertBefore(pref, firstSwitch.nextSibling)
+    if (targetCategory != null) {
+        val firstSwitch = targetCategory.childElements().firstOrNull { it.tagName == "SwitchPreferenceCompat" }
+        if (firstSwitch != null) {
+            targetCategory.insertBefore(pref, firstSwitch.nextSibling)
+        } else {
+            targetCategory.appendChild(pref)
+        }
+    } else {
+        root.appendChild(pref)
+    }
 }
 
 internal fun insertVerbatimInJetsonVoiceXml(doc: Document, iconRef: String?) {
@@ -395,7 +404,32 @@ private fun findRewriteChipBranch(method: Method): RewriteChipBranch? {
         if (c1.opcode != Opcode.CONST_4 || (c1 as? NarrowLiteralInstruction)?.narrowLiteral != 1) continue
         if (gotoInsn.opcode != Opcode.GOTO && gotoInsn.opcode != Opcode.GOTO_16) continue
         if (c0.opcode != Opcode.CONST_4 || (c0 as? NarrowLiteralInstruction)?.narrowLiteral != 0) continue
-        if (branch.opcode != Opcode.IF_EQZ) continue
+        if (branch.opcode != Opcode.IF_EQZ) {
+            // Full Transcript Chip may have already rewritten this IF_EQZ into an IGET_OBJECT plus
+            // a shouldShowFullTranscriptForDictation guard. Recover the same action fields.
+            if (branch.opcode == Opcode.IGET_OBJECT) {
+                val fref = (branch as? ReferenceInstruction)?.reference as? FieldReference
+                if (fref != null && fref.type == "Ljava/lang/String;" && fref.definingClass.startsWith("L")) {
+                    val hookedBoolReg = (c1 as OneRegisterInstruction).registerA
+                    val guard = (idx + 6 until minOf(insns.size, idx + 16)).any { j ->
+                        val mref = (insns[j] as? ReferenceInstruction)?.reference as? MethodReference
+                        mref?.name == "shouldShowFullTranscriptForDictation"
+                    }
+                    if (guard && (c0 as OneRegisterInstruction).registerA == hookedBoolReg) {
+                        val cleanedReg = resolveCleanedRegisterBefore(insns, idx) ?: continue
+                        return RewriteChipBranch(
+                            branchIdx = idx + 5,
+                            boolReg = hookedBoolReg,
+                            cleanedReg = cleanedReg,
+                            actionReg = (branch as TwoRegisterInstruction).registerB,
+                            actionClass = fref.definingClass,
+                            rawFieldName = fref.name,
+                        )
+                    }
+                }
+            }
+            continue
+        }
 
         val boolReg = (branch as OneRegisterInstruction).registerA
         if ((c1 as OneRegisterInstruction).registerA != boolReg ||
@@ -997,7 +1031,8 @@ internal fun findDeadLowRegister(
         cu += instructions[i].codeUnits
     }
 
-    fun resolveTarget(idx: Int): Int? = targetOfBranch(instructions, idx, offsetByIndex, indexByOffset)
+    fun resolveTarget(idx: Int): Int? =
+        targetOfBranch(instructions, idx, offsetByIndex, indexByOffset)?.takeIf { it in instructions.indices }
 
     val succs = Array(instructions.size) { mutableListOf<Int>() }
     for (i in instructions.indices) {
@@ -1023,6 +1058,7 @@ internal fun findDeadLowRegister(
     while (queue.isNotEmpty()) {
         val cur = queue.removeFirst()
         for (nxt in succs[cur]) {
+            if (nxt !in instructions.indices) continue
             if (!reachable[nxt]) {
                 reachable[nxt] = true
                 queue.add(nxt)
@@ -1040,7 +1076,7 @@ internal fun findDeadLowRegister(
             if (!reachable[i]) continue
             val newOut = linkedSetOf<Int>()
             for (nxt in succs[i]) {
-                newOut.addAll(liveIn[nxt])
+                if (nxt in liveIn.indices) newOut.addAll(liveIn[nxt])
             }
             val (reads, writes) = instructionReadsAndWrites(instructions[i], instructions.getOrNull(i + 1))
             val newIn = linkedSetOf<Int>()

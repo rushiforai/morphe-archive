@@ -38,7 +38,7 @@ export interface ScreenChat {
  */
 export const CHAT_SETTINGS_FIRST_TITLE = '채팅방 설정';
 
-/** The title of the section of a story chat's settings screen that holds "유저 사칭 방지" (module 7765). */
+/** The title of the section of a story chat's settings screen that holds "유저 사칭 방지" (module 7791). */
 export const STORY_ADVANCED_SETTINGS_TITLE = '스토리 고급 설정';
 
 /** The props of a section title of a chat's settings screen (ChatRoomSettingTitle). */
@@ -129,7 +129,7 @@ export function useChatOfSettingsScreen(): ScreenChat | null {
 
 /**
  * A hook: the stored message the player is editing in a story chat's input, their own or a reply
- * (modules 7090 and 8242), or null.
+ * (modules 7121 and 8293), or null.
  * Crack's hook throws outside a story chat, so call it only there, under an ErrorBoundary.
  */
 export function useEditedMessage(): StoryMessage | null {
@@ -141,7 +141,7 @@ export function useEditedMessage(): StoryMessage | null {
 
 /**
  * Crack's ChatInput, given as the child, with a bar above it. Crack lets a dragged-up input grow to
- * 20 dp under the safe area's top (module 7184), so the input gets a top that is
+ * 20 dp under the safe area's top (module 7215), so the input gets a top that is
  * larger by the bar's height, which keeps the bar on screen above it.
  */
 export function AboveChatInput(props: { bar: Node; children?: Node }): Node {
@@ -179,7 +179,7 @@ export function AboveChatInput(props: { bar: Node; children?: Node }): Node {
 type InputAnchor = 'ShortcutPanelTriggerActionButton' | 'EditCancelActionButton';
 
 /**
- * The row of buttons under a story chat's input (ChatInput's `ExpandedArea`, module 8242) with
+ * The row of buttons under a story chat's input (ChatInput's `ExpandedArea`, module 8293) with
  * `button` after `anchor`: Crack's shortcuts button, or its cancel button while the player edits.
  * A row without the anchor comes back as it is. `resetTrigger` is ChatInput's own ResetTrigger,
  * which Crack wraps the anchor in.

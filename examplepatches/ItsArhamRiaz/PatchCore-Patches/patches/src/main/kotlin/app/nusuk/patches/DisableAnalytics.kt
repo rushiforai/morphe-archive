@@ -23,12 +23,12 @@ private const val RETURN_VOID = """
 // App analytics dispatcher (com.moh.analytics.core.AnalyticsManager)
 // ---------------------------------------------------------------------------
 
-// AnalyticsManager.g(yj0, ef1)V: sends an event to every registered provider
+// AnalyticsManager.g(zj0, ff1)V: sends an event to every registered provider
 // (Firebase, Adjust and ContentSquare).
 object NusukAnalyticsDispatchFingerprint : Fingerprint(
     definingClass = "Lcom/moh/analytics/core/AnalyticsManager;",
     name = "g",
-    parameters = listOf("Lcom/moh/nusukapp/yj0;", "Lcom/moh/nusukapp/ef1;"),
+    parameters = listOf("Lcom/moh/nusukapp/zj0;", "Lcom/moh/nusukapp/ff1;"),
     returnType = "V"
 )
 
@@ -40,27 +40,27 @@ object NusukAnalyticsSetUserIdFingerprint : Fingerprint(
     returnType = "V"
 )
 
-// o4a.a(yj0, ef1)V: Firebase Analytics provider (FirebaseAnalytics.logEvent).
+// r4a.a(zj0, ff1)V: Firebase Analytics provider (FirebaseAnalytics.logEvent).
 object NusukFirebaseAnalyticsProviderFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/o4a;",
+    definingClass = "Lcom/moh/nusukapp/r4a;",
     name = "a",
-    parameters = listOf("Lcom/moh/nusukapp/yj0;", "Lcom/moh/nusukapp/ef1;"),
+    parameters = listOf("Lcom/moh/nusukapp/zj0;", "Lcom/moh/nusukapp/ff1;"),
     returnType = "V"
 )
 
-// k40.a(yj0, ef1)V: Adjust provider (Adjust.trackEvent).
+// l40.a(zj0, ff1)V: Adjust provider (Adjust.trackEvent).
 object NusukAdjustAnalyticsProviderFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/k40;",
+    definingClass = "Lcom/moh/nusukapp/l40;",
     name = "a",
-    parameters = listOf("Lcom/moh/nusukapp/yj0;", "Lcom/moh/nusukapp/ef1;"),
+    parameters = listOf("Lcom/moh/nusukapp/zj0;", "Lcom/moh/nusukapp/ff1;"),
     returnType = "V"
 )
 
-// em6.a(yj0, ef1)V: ContentSquare provider (CSQ.trackEvent / trackScreenview).
+// hm6.a(zj0, ff1)V: ContentSquare provider (CSQ.trackEvent / trackScreenview).
 object NusukContentsquareAnalyticsProviderFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/em6;",
+    definingClass = "Lcom/moh/nusukapp/hm6;",
     name = "a",
-    parameters = listOf("Lcom/moh/nusukapp/yj0;", "Lcom/moh/nusukapp/ef1;"),
+    parameters = listOf("Lcom/moh/nusukapp/zj0;", "Lcom/moh/nusukapp/ff1;"),
     returnType = "V"
 )
 
@@ -68,10 +68,10 @@ object NusukContentsquareAnalyticsProviderFingerprint : Fingerprint(
 // ContentSquare / Heap
 // ---------------------------------------------------------------------------
 
-// pm6.c(Application, Function1)V: Nusuk's ContentSquare initializer; stores the
+// sm6.c(Application, Function1)V: Nusuk's ContentSquare initializer; stores the
 // startSdk lambda and registers a lifecycle callback which starts CSQ/Heap.
 object NusukContentsquareInitializerFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/pm6;",
+    definingClass = "Lcom/moh/nusukapp/sm6;",
     name = "c",
     parameters = listOf("Landroid/app/Application;", "Lkotlin/jvm/functions/Function1;"),
     returnType = "V"
@@ -111,29 +111,29 @@ object AutocaptureContentProviderFingerprint : Fingerprint(
 )
 
 // ---------------------------------------------------------------------------
-// Google / Firebase Analytics (Scion frontend, obfuscated as tzy)
+// Google / Firebase Analytics (Scion frontend, obfuscated as l0z)
 // ---------------------------------------------------------------------------
 
-// tzy.m(gxy)V: executes every Scion background task on its worker thread
+// l0z.m(yxy)V: executes every Scion background task on its worker thread
 // (logging, collection toggles, lifecycle/screen tracking, consent, uPLOAD).
 object ScionExecuteFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/tzy;",
+    definingClass = "Lcom/moh/nusukapp/l0z;",
     name = "m",
-    parameters = listOf("Lcom/moh/nusukapp/gxy;"),
+    parameters = listOf("Lcom/moh/nusukapp/yxy;"),
     returnType = "V"
 )
 
-// tzy.v(String, Bundle)V: Firebase Analytics logEvent implementation.
+// l0z.v(String, Bundle)V: Firebase Analytics logEvent implementation.
 object ScionLogEventFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/tzy;",
+    definingClass = "Lcom/moh/nusukapp/l0z;",
     name = "v",
     parameters = listOf("Ljava/lang/String;", "Landroid/os/Bundle;"),
     returnType = "V"
 )
 
-// tzy.E(Boolean)V: Firebase Analytics setAnalyticsCollectionEnabled implementation.
+// l0z.E(Boolean)V: Firebase Analytics setAnalyticsCollectionEnabled implementation.
 object ScionSetCollectionEnabledFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/tzy;",
+    definingClass = "Lcom/moh/nusukapp/l0z;",
     name = "E",
     parameters = listOf("Ljava/lang/Boolean;"),
     returnType = "V"
@@ -155,28 +155,28 @@ object FirebaseAnalyticsSetCollectionEnabledFingerprint : Fingerprint(
     returnType = "V"
 )
 
-// gzx.I()Z: reports whether Firebase Analytics collection is deactivated
+// xzx.I()Z: reports whether Firebase Analytics collection is deactivated
 // (manifest firebase_analytics_collection_deactivated).
 object MeasurementCollectionDeactivatedFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/gzx;",
+    definingClass = "Lcom/moh/nusukapp/xzx;",
     name = "I",
     parameters = listOf(),
     returnType = "Z"
 )
 
-// gzx.J()Z: reports whether advertising ID collection is enabled
+// xzx.J()Z: reports whether advertising ID collection is enabled
 // (manifest google_analytics_adid_collection_enabled).
 object MeasurementAdIdCollectionEnabledFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/gzx;",
+    definingClass = "Lcom/moh/nusukapp/xzx;",
     name = "J",
     parameters = listOf(),
     returnType = "Z"
 )
 
-// gzx.K()Z: reports whether automatic screen reporting is enabled
+// xzx.K()Z: reports whether automatic screen reporting is enabled
 // (manifest google_analytics_automatic_screen_reporting_enabled).
 object MeasurementAutomaticScreenReportingFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/gzx;",
+    definingClass = "Lcom/moh/nusukapp/xzx;",
     name = "K",
     parameters = listOf(),
     returnType = "Z"

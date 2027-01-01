@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/badge/Release-v3.0.1-F47521?style=flat-square" />
+  <img alt="Release" src="https://img.shields.io/badge/Release-v3.0.2-F47521?style=flat-square" />
   <img alt="Target App" src="https://img.shields.io/badge/Crunchyroll-3.132.2-F47521?style=flat-square&logo=crunchyroll&logoColor=white" />
   <img alt="Morphe Patcher" src="https://img.shields.io/badge/Morphe%20Patcher-2.9.0-6E56CF?style=flat-square" />
   <img alt="Patches" src="https://img.shields.io/badge/Patches-41-00B894?style=flat-square" />
@@ -128,7 +128,7 @@ https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved
 ```
 
 1. Open **Morphe Manager** and enable **Expert Mode** in Settings.
-2. Add the repository URL above under **Patch Sources** (or import `patches-3.0.1.mpp` locally).
+2. Add the repository URL above under **Patch Sources** (or import `patches-3.0.2.mpp` locally).
 3. Select a standalone **Crunchyroll `3.132.2`** APK (`com.crunchyroll.crunchyroid`).
 4. Tap **Patch**, then install.
 
@@ -216,7 +216,17 @@ Every individual feature is now exposed as its own separate toggleable Morphe pa
 
 ---
 
-## Recent Fixes & Improvements (v3.0.1)
+## Recent Fixes & Improvements (v3.0.2)
+
+- **Fixed Video Player Controls on Crunchyroll `3.132.2`** (`LiquidGlassHelper.java`):
+  - **Playback engine & gateway:** Updated `getExoPlayer()`, `getPlayerControllerGateway()`, and `isCurrentlyPlaying()` from stale `tz.r` / `ez.q` / `qt.n` singletons to `uz.r.h` (`uz.w` → `l:s00.l.v`, `J:d00.d`, `y:i71.c2`), restoring reliable play/pause (`M2`), live position readout (`ExoPlayer.b()J` fallback), double-tap skip seeking, and controls sync.
+  - **Playback speed persistence:** Replaced `j6.f0` (`PlaybackException` in `3.132.2`) with `j6.g0` (`PlaybackParameters`) in `getPlayerSpeed()` / `setPlayerSpeed()` and updated the settings VM setter from `e1(float)` to `d1(float)` (`a30.q0`).
+  - **Prev / Next episode, tracks & fullscreen:** Updated `findAdjacentEpisodeAsset()` (`assetsVm.R3()`, `vm.t2()`), `playWatchScreenAsset()` (`presenter.S0`), `skipToNextEpisodeNative()` (`presenter.Z2()`, `player.S1()`/`U2()`), `skipToPrevEpisodeNative()` (`player.b3()`/`L2()`), track selection (`a2()` / `K2()`), and fullscreen toggling (`m20.p0.FULL_SCREEN_TOGGLED` + `m20.g1.S3()`).
+- **Fixed Continue Watching Remove & Mark as Watched on Crunchyroll `3.132.2`** (`LiquidGlassContinueWatchingMenuHelper.java`):
+  - **Card model panel getter:** Checked `Lzr/f;->g()` before `f()` (in `3.132.2`, `f()` returns `boolean`, which previously prevented `extractKeysFromCard()` from reading the episode panel ID).
+  - **Remove & Mark as Watched sync:** Updated content-item matching and cloning from `lm.f`/`bm.f`/`vm.c`/`lm.b` to `mm.f` (`mm.f$a` `c`/`d`, `mm.f$b` `b`) and `vm.b.a(mm.c)`, and updated the Mark as Watched fallback to `dn0.p0`, `uq0.a`, `dj0.a`, `jw.a`, and `jw.h.u(jw.a)`.
+
+### Previous (v3.0.1)
 
 - **Fixed Floating Bottom NavBar Sitting Too High (3-Button, 2-Button & Gesture Navigation)**:
   - **3-Button / 2-Button Navigation double-inset fix:** `applyThreeButtonInsetToContent()` in `LiquidGlassNavBarHelper` previously applied `content.setPaddingBottom(rawInset)` and returned `insets` unconsumed, so Compose `MobileBottomNavigation` (`lt0/d0.smali`) added a *second* `navigationBars.bottom` `Spacer` underneath the pill (~56dp floating gap). It now consumes `WindowInsets.Type.navigationBars()` bottom (and `ignoringVisibility`) to `0` on button nav while preserving `statusBars`, `displayCutout`, `ime`, and landscape side-nav behavior.
@@ -328,7 +338,7 @@ Each patch removes its exact target classes in a pre-dependency step before Morp
 ```
 
 Generated outputs:
-- Patch bundle: `patches/build/libs/patches-3.0.1.mpp`
+- Patch bundle: `patches/build/libs/patches-3.0.2.mpp`
 - Patch manifest: `patches-list.json`
 
 ---
@@ -336,8 +346,8 @@ Generated outputs:
 ## Publishing on GitHub
 
 1. Create a new GitHub repository and push this project.
-2. Create a release (e.g. `v3.0.1`) and attach:
-   - `patches/build/libs/patches-3.0.1.mpp`
+2. Create a release (e.g. `v3.0.2`) and attach:
+   - `patches/build/libs/patches-3.0.2.mpp`
    - `patches-list.json`
 3. Update `patches-bundle.json` with the release `download_url`, `version`, and `created_at` timestamp.
 

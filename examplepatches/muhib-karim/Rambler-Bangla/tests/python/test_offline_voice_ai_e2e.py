@@ -133,6 +133,7 @@ class OfflineVoiceAiE2eTests(unittest.TestCase):
         base = {**base, "engine": "auto", "packId": "zipformer-bn-v2-int8"}
         mixed = "আজকে office এ নতুন project নিয়ে meeting আছে Final file টা email করে দিও।"
         self.e2e.validate_selftest_result("dual_mix_bn_en", {**base, "formattedTranscript": mixed}, "bn_mix")
+        self.e2e.validate_selftest_result("dual_mix_bn_en", {**base, "packId": "tinyasr-bn-int4", "formattedTranscript": mixed}, "bn_mix")
         with self.assertRaises(AssertionError):
             self.e2e.validate_selftest_result("dual_mix_bn_en", {**base, "formattedTranscript": mixed.replace("file টা ", "")}, "bn_mix")
         with self.assertRaises(AssertionError):
@@ -144,16 +145,16 @@ class OfflineVoiceAiE2eTests(unittest.TestCase):
         self.e2e.validate_selftest_result("dual_en_on_bangla", {**base, "formattedTranscript": "হ্যালো দিস ইজ এ টেস্ট"}, "bn_phonetic")
         with self.assertRaises(AssertionError):
             self.e2e.validate_selftest_result("dual_en_on_bangla_bad", {**base, "formattedTranscript": "Hello this is a test"}, "bn_phonetic")
-        self.assertEqual(self.e2e.VISIBLE_ASR_PACKS, ("Zipformer Bangla", "Parakeet English", "Whisper Small (99 Languages)"))
+        self.assertEqual(self.e2e.VISIBLE_ASR_PACKS, ("TinyASR Bangla", "Parakeet English", "Whisper Small (99 Languages)"))
         self.assertEqual(len(self.e2e.ENGINE_SPECS), 5)
         self.assertEqual(self.e2e.NMT_SECTION_TITLE, "On-Device NMT packs (optional)")
         self.assertTrue(self.e2e.CLUTTER_PILL_RE.search("Listening offline..."))
         self.assertTrue(self.e2e.CLUTTER_PILL_RE.search("Translate"))
         self.assertFalse(self.e2e.CLUTTER_PILL_RE.search("Mic is muted or in use by another app"))
-        z_pat = self.e2e.pack_row_pattern("Zipformer Bangla")
-        self.assertRegex("Zipformer Bangla, tap to download", z_pat)
-        self.assertRegex("Zipformer Bangla, installed, tap to manage", z_pat)
-        self.assertIsNone(re.search(z_pat, "Download Zipformer Bangla, Parakeet English, or Whisper Small below."))
+        t_pat = self.e2e.pack_row_pattern("TinyASR Bangla")
+        self.assertRegex("TinyASR Bangla, tap to download", t_pat)
+        self.assertRegex("TinyASR Bangla, installed, tap to manage", t_pat)
+        self.assertIsNone(re.search(t_pat, "Download TinyASR Bangla, Parakeet English, or Whisper Small below."))
         nmt_pat = self.e2e.pack_row_pattern("Offline NMT: Bangla -> English")
         self.assertRegex("Offline NMT: Bangla -> English (INT8), tap to download", nmt_pat)
 
@@ -170,6 +171,7 @@ class OfflineVoiceAiE2eTests(unittest.TestCase):
         lc_bad = lc + "12-19 05:46:00.000  3050  3178 W RamblerOfflineNative: java.lang.UnsatisfiedLinkError: dlopen failed: library \"libhexspeech.so\" not found\n"
         scan_bad = self.e2e.scan_offline_logcat_errors(lc_bad, pkg)
         self.assertEqual(len(scan_bad["art_errors"]), 1)
+        self.assertIsNotNone(self.e2e.OFFLINE_NATIVE_LIB_RE.search("libtinyasr_jni.so"))
 
     def test_verify_bangla_llm_args_and_helpers(self):
         defaults = self.e2e.parse_args([])
@@ -245,6 +247,25 @@ class OfflineVoiceAiE2eTests(unittest.TestCase):
         self.assertEqual(notif_cmd, "su 2000 cmd notification post -t 'Bangla Chat' rambler_e2e_bn 'আজকে কখন মিটিং হবে?'")
         self.assertTrue(callable(getattr(self.e2e.OfflineVoiceAiDriver, "_post_test_notification", None)))
         e2e_src = ts.read_text("scripts/offline_voice_ai_e2e.py")
+        self.e2e.validate_selftest_result(
+            "tinyasr_bn",
+            {
+                "ok": True, "packId": "tinyasr-bn-int4",
+                "formattedTranscript": "আমি বাংলায় কথা বলছি আমার সোনার বাংলা",
+                "ping": {"ok": True, "nativeLoaded": True, "hexSpeechLoaded": True, "ortVersion": "1.28.2", "process": ":offline_voice"},
+            },
+            "bn",
+        )
+        with self.assertRaises(AssertionError):
+            self.e2e.validate_selftest_result(
+                "tinyasr_bn",
+                {
+                    "ok": True, "packId": "zipformer-bn-vosk-int8",
+                    "formattedTranscript": "আমি বাংলায় কথা বলছি আমার সোনার বাংলা",
+                    "ping": {"ok": True, "nativeLoaded": True, "hexSpeechLoaded": True, "ortVersion": "1.28.2", "process": ":offline_voice"},
+                },
+                "bn",
+            )
         self.e2e.validate_selftest_result(
             "zipformer_bn",
             {

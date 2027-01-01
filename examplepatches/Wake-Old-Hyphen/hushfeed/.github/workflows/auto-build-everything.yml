@@ -132,7 +132,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['48.3.3']
+        version: ['48.4.2']
     steps:
       - uses: actions/checkout@v4
 
@@ -233,25 +233,47 @@ jobs:
             "$NAI64_DOWNLOAD_URL" -o bundles/nai64.mpp
           test -s bundles/nai64.mpp
 
-      - name: Download kveld9 bundle and hosts blocklist
+      - name: Download kveld9 bundle and hosts blocklist (with fallback)
         run: |
           set -euo pipefail
           mkdir -p bundles build
 
-          # Fetch metadata from kveld9's Codeberg repository
-          KVELD9_META=$(curl --fail --show-error --silent --location \
-            "https://codeberg.org/kveld9/kveld-morphe-patches/raw/branch/main/patches-bundle.json")
-          KVELD9_URL=$(echo "$KVELD9_META" | jq -er '.download_url // empty')
-          KVELD9_VER=$(echo "$KVELD9_META" | jq -er '.version // "unknown"')
+          # Fetch metadata from kveld9 with fallback sources
+          KVELD9_META=""
+          for url in \
+            "https://codeberg.org/kveld9/kveld-morphe-patches/raw/branch/main/patches-bundle.json" \
+            "https://git.kvkdns.org/kveld9/kveld-morphe-patches/raw/branch/main/patches-bundle.json"; do
+            echo "Trying kveld9 source: $url"
+            if KVELD9_META=$(curl --fail --show-error --silent --location "$url" 2>/dev/null); then
+              echo "Successfully fetched metadata from $url"
+              break
+            else
+              echo "Failed to fetch from $url, trying next..."
+              KVELD9_META=""
+            fi
+          done
 
-          if [ -z "$KVELD9_URL" ]; then
-            echo "::error::Could not extract download_url from kveld9 patches-bundle.json"
-            exit 1
+          if [ -n "$KVELD9_META" ]; then
+            KVELD9_URL=$(echo "$KVELD9_META" | jq -er '.download_url // empty')
+            KVELD9_VER=$(echo "$KVELD9_META" | jq -er '.version // "unknown"')
+
+            if [ -z "$KVELD9_URL" ]; then
+              echo "::error::Could not extract download_url from kveld9 patches-bundle.json"
+              exit 1
+            fi
+
+            # Force HTTP/1.1 to prevent stream cancellation on large files
+            curl --http1.1 --fail --show-error --location -o bundles/kveld9.mpp "$KVELD9_URL"
+            test -s bundles/kveld9.mpp
+            echo "kveld9 v$KVELD9_VER downloaded successfully"
+          else
+            echo "All kveld9 mirrors failed. Falling back to pinned copy in this repo..."
+            curl --http1.1 --fail --show-error --location \
+              -o bundles/kveld9.mpp \
+              "https://github.com/${{ github.repository }}/raw/main/patches-2.15.0.mpp"
+            test -s bundles/kveld9.mpp
+            echo "kveld9 v2.15.0 downloaded from fallback (pinned in repo)"
           fi
-
-          curl --fail --show-error --location -o bundles/kveld9.mpp "$KVELD9_URL"
-          test -s bundles/kveld9.mpp
-          echo "kveld9 v$KVELD9_VER downloaded successfully"
 
           # Download HaGeZi TikTok blocklist
           curl --fail --show-error --silent --location \
@@ -369,7 +391,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build bundles
-          
+
           # Download Morphe CLI
           CLI_URL=$(curl --fail --show-error --silent --location \
             https://api.github.com/repos/MorpheApp/morphe-desktop/releases/latest |
@@ -386,19 +408,42 @@ jobs:
             "$NAI64_DOWNLOAD_URL" -o bundles/nai64.mpp
           test -s bundles/nai64.mpp
 
-          # Download kveld9 bundle from Codeberg (NEW)
-          KVELD9_META=$(curl --fail --show-error --silent --location \
-            "https://codeberg.org/kveld9/kveld-morphe-patches/raw/branch/main/patches-bundle.json")
-          KVELD9_URL=$(echo "$KVELD9_META" | jq -er '.download_url // empty')
-          
-          if [ -z "$KVELD9_URL" ]; then
-            echo "::error::Could not extract download_url from kveld9 patches-bundle.json"
-            exit 1
+          # Download kveld9 bundle with fallback sources
+          KVELD9_META=""
+          for url in \
+            "https://codeberg.org/kveld9/kveld-morphe-patches/raw/branch/main/patches-bundle.json" \
+            "https://git.kvkdns.org/kveld9/kveld-morphe-patches/raw/branch/main/patches-bundle.json"; do
+            echo "Trying kveld9 source: $url"
+            if KVELD9_META=$(curl --fail --show-error --silent --location "$url" 2>/dev/null); then
+              echo "Successfully fetched metadata from $url"
+              break
+            else
+              echo "Failed to fetch from $url, trying next..."
+              KVELD9_META=""
+            fi
+          done
+
+          if [ -n "$KVELD9_META" ]; then
+            KVELD9_URL=$(echo "$KVELD9_META" | jq -er '.download_url // empty')
+            KVELD9_VER=$(echo "$KVELD9_META" | jq -er '.version // "unknown"')
+
+            if [ -z "$KVELD9_URL" ]; then
+              echo "::error::Could not extract download_url from kveld9 patches-bundle.json"
+              exit 1
+            fi
+
+            # Force HTTP/1.1 to prevent stream cancellation on large files
+            curl --http1.1 --fail --show-error --location -o bundles/kveld9.mpp "$KVELD9_URL"
+            test -s bundles/kveld9.mpp
+            echo "kveld9 v$KVELD9_VER downloaded successfully"
+          else
+            echo "All kveld9 mirrors failed. Falling back to pinned copy in this repo..."
+            curl --http1.1 --fail --show-error --location \
+              -o bundles/kveld9.mpp \
+              "https://github.com/${{ github.repository }}/raw/main/patches-2.15.0.mpp"
+            test -s bundles/kveld9.mpp
+            echo "kveld9 v2.15.0 downloaded from fallback (pinned in repo)"
           fi
-          
-          curl --fail --show-error --location -o bundles/kveld9.mpp "$KVELD9_URL"
-          test -s bundles/kveld9.mpp
-          echo "kveld9 bundle downloaded successfully"
 
       - name: Regenerate options for notes
         run: |

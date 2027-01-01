@@ -30,6 +30,7 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketUsernameLookup;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
 import org.json.JSONObject;
 
 /** Routes taps on a widget photo through {@link LocketWidgetTapActivity} and sends the heart, also for History. */
@@ -78,11 +79,11 @@ public final class LocketWidgetTap {
 
     /** Lptg;: a = view model (its a is the Locket id), g = Rewind title when a Rewind is shown. */
     static String momentOf(Object presentation) throws ReflectiveOperationException {
-        if (presentation == null || presentation.getClass().getField("g").get(presentation) != null) {
+        if (presentation == null || Reflect.field(presentation.getClass(), "g").get(presentation) != null) {
             return null;
         }
-        Object view = presentation.getClass().getField("a").get(presentation);
-        Object uid = view == null ? null : view.getClass().getField("a").get(view);
+        Object view = Reflect.field(presentation.getClass(), "a").get(presentation);
+        Object uid = view == null ? null : Reflect.field(view.getClass(), "a").get(view);
         return uid instanceof String && isMomentUid((String) uid) ? (String) uid : null;
     }
 

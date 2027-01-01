@@ -13,6 +13,15 @@ public final class VideoViewerSettings {
             MEDIA_SWIPE="mediaSwipeNavigation",GIF_AUTOPLAY="gifAutoplay",GIF_NATIVE="gifUseNativeViewer",GIF_DEDICATED="gifDedicatedViewerEnabled",
             VIDEO_NATIVE="videoUseNativeViewer",THREAD_MEDIA="mediaSwipeWholeThread",LETTERBOX_TOUCH="videoLetterboxTouch";
     static final boolean VIDEO_AUTOPLAY_DEFAULT=false, GIF_AUTOPLAY_DEFAULT=false;
+    static final String THREAD_VIDEO_POLICY="mediaSwipeThreadVideoPolicy";
+    static final String THREAD_SPLIT_AXES="mediaSwipeThreadSplitAxes";
+    static final int THREAD_VIDEO_DEFAULT=0, THREAD_VIDEO_SKIP=1, THREAD_VIDEO_INTERNAL=2;
+    static int threadVideoPolicy(Context context){
+        if(!VideoPlaybackDestination.supported(context)||!VideoPlaybackDestination.external(context)
+                ||!prefs(context).getBoolean(THREAD_MEDIA,false))return THREAD_VIDEO_DEFAULT;
+        int value=prefs(context).getInt(THREAD_VIDEO_POLICY,THREAD_VIDEO_DEFAULT);
+        return value==THREAD_VIDEO_SKIP||value==THREAD_VIDEO_INTERNAL?value:THREAD_VIDEO_DEFAULT;
+    }
     private VideoViewerSettings() { }
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("io.github.areteruhiro.chmate.haiagaru.ui-config", 0);
@@ -59,7 +68,7 @@ public final class VideoViewerSettings {
         button.setTag(SettingsProfiles.CHANGE_MARKER_KEYS_TAG, new String[]{
                 ViewerCornerControls.BACK,ViewerCornerControls.MORE,"videoSwipeBrightness","videoSwipeVolume",
                 "videoAutoplay",GIF_DEDICATED,VideoPlaybackDestination.MODE,VideoPlaybackDestination.APP,
-                THREAD_MEDIA,X_GIF_AUTOPLAY,INLINE_WIFI,INLINE_GIF,INLINE_LIMIT,INLINE_MB,GIF_AUTOPLAY,
+                THREAD_MEDIA,THREAD_VIDEO_POLICY,THREAD_SPLIT_AXES,X_GIF_AUTOPLAY,INLINE_WIFI,INLINE_GIF,INLINE_LIMIT,INLINE_MB,GIF_AUTOPLAY,
                 HOLD_SPEED,TAP_CONTROLS,CHMATE_GESTURES,MEDIA_SWIPE,LETTERBOX_TOUCH,"videoDoubleTapSeek",
                 "videoDoubleTapSeconds","videoYoutubeEnabled",MediaViewerBackGesture.DOUBLE_BACK});
         SettingsProfiles.observeRowSetting(GIF_DEDICATED,!nativeGif(activity),false);
@@ -86,6 +95,18 @@ public final class VideoViewerSettings {
         Switch nativeVideo=VideoPlaybackDestination.supported(activity) ? null : toggle(body,activity,"動画をHaiagaru専用ビューアで開かない",prefs.getBoolean(VIDEO_NATIVE,false));
         if (nativeVideo == null) VideoPlaybackDestination.addSettings(body, activity);
         Switch threadMedia=toggle(body,activity,"サムネイルから全レスの画像・GIF・動画へ移動",prefs.getBoolean(THREAD_MEDIA,false));
+        Switch splitAxes=OptionalRuntimeAssets.supported(activity)
+                ?toggle(body,activity,"横スワイプは同じレス、縦スワイプは全レスへ移動",prefs.getBoolean(THREAD_SPLIT_AXES,false)):null;
+        Spinner threadVideo=null;
+        if(VideoPlaybackDestination.supported(activity)){
+            int policy=prefs.getInt(THREAD_VIDEO_POLICY,THREAD_VIDEO_DEFAULT);
+            threadVideo=Haiagaru.addSpinner(body,activity,"全レス移動中の動画（外部アプリ設定時）",
+                    new String[]{"設定した外部アプリで開く","動画をスキップする","全レス移動中だけ内部プレイヤーで開く"},
+                    policy>=0&&policy<=2?policy:0);
+            TextView explanation=new TextView(activity);
+            explanation.setText("全レスのメディアを連続移動するときに適用します。動画をスキップすると前後の画像・GIFへ移動します。内部プレイヤーはHaiagaru専用ビューアを使います。通常の動画再生先は変更しません。");
+            body.addView(explanation);
+        }
         Switch xGifAutoplay=toggle(body,activity,"X MP4 GIFを自動再生する（開いた後）",prefs.getBoolean(X_GIF_AUTOPLAY,true));
         Switch inlineWifi=toggle(body,activity,"スレ内GIFの自動再生はWi-Fi接続時のみ",prefs.getBoolean(INLINE_WIFI,false));
         Switch inlineGif=toggle(body,activity,"GIFを開かずにスレ内で自動再生する（X MP4 GIFも対象）",prefs.getBoolean(INLINE_GIF,false));
@@ -122,6 +143,8 @@ public final class VideoViewerSettings {
         live.toggle(doubleBack,MediaViewerBackGesture.DOUBLE_BACK);
         if (nativeVideo != null) live.toggle(nativeVideo,VIDEO_NATIVE);
         live.toggle(threadMedia,THREAD_MEDIA);
+        if(splitAxes!=null)live.toggle(splitAxes,THREAD_SPLIT_AXES);
+        if(threadVideo!=null)live.choice(threadVideo,THREAD_VIDEO_POLICY);
         live.toggle(xGifAutoplay,X_GIF_AUTOPLAY);live.toggle(inlineGif,INLINE_GIF);live.toggle(inlineWifi,INLINE_WIFI);
         live.toggle(gifAutoplay,GIF_AUTOPLAY);live.toggle(holdSpeed,HOLD_SPEED);live.toggle(tapControls,TAP_CONTROLS);
         live.toggle(nativeGestures,CHMATE_GESTURES);live.toggle(mediaSwipe,MEDIA_SWIPE);

@@ -16,6 +16,7 @@ import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.preference.AccountCleanupPreference;
+import app.morphe.extension.tiktok.settings.preference.AccountListsExportPreference;
 import app.morphe.extension.tiktok.settings.preference.ProfileViewHistoryPreference;
 import app.morphe.extension.tiktok.settings.preference.BlockedAccountsPreference;
 import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
@@ -90,6 +91,16 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
             addPreference(new ChoicePreference(context, "Lock again after", Settings.APP_LOCK_TIMEOUT,
                     new String[]{"Right away", "After 1 minute", "After 5 minutes", "After 15 minutes"},
                     new String[]{"0", "1", "5", "15"}));
+            if (SettingsStatus.appLockInboxEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Only lock the Inbox",
+                        "The feed opens without asking. The Inbox, chats, notification pages and Hushfeed "
+                                + "settings ask for the unlock, and again once you've been away from them for "
+                                + "the time above. Calls still ring and can be answered.",
+                        Settings.APP_LOCK_INBOX_ONLY
+                ));
+            }
         }
         if (hasTracking()) {
             addPreference(new SectionHeadingPreference(context, "Tracking"));
@@ -373,6 +384,8 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
         if (SettingsStatus.accountCleanupEnabled) {
             // Actions, not switches: each tap counts down with Cancel, then runs (#332).
             addPreference(new SectionHeadingPreference(context, "Clean up your account"));
+            // A copy of the lists below to keep, read only, before or without removing them (#863).
+            addPreference(new AccountListsExportPreference(context));
             // Which items the whole-list removals take, by date (#598).
             addPreference(new CleanupRangePreference(context));
             addPreference(new AccountCleanupPreference(context, Kind.REPOSTS));

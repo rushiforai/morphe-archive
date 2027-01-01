@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
 import app.smtgpm.patches.balatro.misc.an1.removeRepackPatch
 import app.smtgpm.patches.balatro.misc.sandbox.sandboxPatch
+import app.smtgpm.patches.balatro.shared.Constants.COMPATIBILITY_BALATRO_PLAY
 import app.smtgpm.patches.balatro.shared.Constants.COMPATIBILITY_BALATRO_REPACK
 import java.io.File
 
@@ -53,13 +54,22 @@ private fun File.ensureWritableDirectory(): Boolean =
     (isDirectory || mkdirs()) && canWrite()
 
 @Suppress("unused")
-val pokermonPatch = rawResourcePatch(
-    name = "Pokermon (experimental)",
+val pokermonPatch = createPokermonPatch(playStore = false)
+
+@Suppress("unused")
+val playPokermonPatch = createPokermonPatch(playStore = true)
+
+private fun createPokermonPatch(playStore: Boolean) = rawResourcePatch(
+    name = if (playStore) "Pokermon (Play Store)" else "Pokermon",
     description = "Downloads and verifies Pokermon and Steamodded from GitHub (55 MB) for the in-game Mods catalog.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_BALATRO_REPACK)
-    dependsOn(removeRepackPatch, sandboxPatch, modsPatch, reloadModsPatch)
+    compatibleWith(if (playStore) COMPATIBILITY_BALATRO_PLAY else COMPATIBILITY_BALATRO_REPACK)
+    if (playStore) {
+        dependsOn(playModsPatch)
+    } else {
+        dependsOn(removeRepackPatch, sandboxPatch, modsPatch, reloadModsPatch)
+    }
 
     // Skip intro may execute after this patch. Compile both profiles from the final Lua files.
     finalize {
@@ -75,7 +85,7 @@ val pokermonPatch = rawResourcePatch(
         val assets = main.parentFile
         val original = main.readBytes()
         for (source in pokermonSources) source.install(cache, assets.resolve("Mods"))
-        PokermonPlan(assets).apply { name ->
+        PokermonPlan(assets, playStore).apply { name ->
             if (name == "main.lua") original else get("assets/$name").readBytes()
         }
     }

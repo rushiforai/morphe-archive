@@ -24,6 +24,7 @@ import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCu
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsRecyclerPatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsRoutingPatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceZhTwPatch
+import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerOfficialSelectorPatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishQwertyPointerPatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishQwertySoftKeyPatch
@@ -136,12 +137,11 @@ internal object GboardContributionWiring {
             unit("advanced_voice_typing.flag") {
                 arrayOf(gboardAdvancedVoiceFlagValuePatch)
             },
-            // gboardRambler1803OfficialSelectorPatch is intentionally not wired here: every one
-            // of its targets is gone from 18.6.3 (Lflb; is now an IntPredicate lambda holder and
-            // VoiceSettingsFragment lost ac()/aE(...)). It needs its own retarget before it can
-            // run again; AVT itself is the flag gate plus the zh-TW punctuation/native/MDD chain.
             unit("advanced_voice_typing.bytecode") {
-                arrayOf(gboardAdvancedVoiceZhTwPatch)
+                arrayOf(
+                    gboardAdvancedVoiceZhTwPatch,
+                    gboardRamblerOfficialSelectorPatch,
+                )
             },
         ),
         "custom_symbols" to listOf(

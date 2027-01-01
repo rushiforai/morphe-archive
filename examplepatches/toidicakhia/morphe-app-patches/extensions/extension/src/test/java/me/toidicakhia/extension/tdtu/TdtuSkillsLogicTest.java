@@ -12,13 +12,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
 
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eStrings;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuSkillsApiClient;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuSkillsModels;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class TdtuSkillsLogicTest {
 
@@ -426,10 +427,8 @@ class TdtuSkillsLogicTest {
         TdtuM3eStrings.setLanguage("vi");
         assertEquals("Đang xem dữ liệu bộ nhớ đệm", TdtuM3eStrings.get("cached_offline_hint"));
 
-        Field viField = TdtuM3eStrings.class.getDeclaredField("VI");
-        Field enField = TdtuM3eStrings.class.getDeclaredField("EN");
-        viField.setAccessible(true);
-        enField.setAccessible(true);
+        ReflectField viField = Reflect.declaredField(TdtuM3eStrings.class, "VI");
+        ReflectField enField = Reflect.declaredField(TdtuM3eStrings.class, "EN");
         Map<String, String> viMap = (Map<String, String>) viField.get(null);
         Map<String, String> enMap = (Map<String, String>) enField.get(null);
 

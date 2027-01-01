@@ -217,6 +217,12 @@ public final class FirefoxMods {
                 if (w != null) w.update(0, 0, 0, 0, false, 0, 0);
                 return true;
             }
+            if (Landscape.apply(activity, root, activity.getSharedPreferences(PREFS, 0))) {
+                Wedges w = WEDGES.get(root);
+                if (w != null) w.update(0, 0, 0, 0, false, 0, 0);
+                ShareRow.update(activity, root);
+                return true;
+            }
             style(activity, root);
             // Skip a frame with full-width rows, so they never visibly jump into place.
             return !moved;
@@ -688,18 +694,11 @@ public final class FirefoxMods {
             return;
         }
         if (!(bar.getParent() instanceof View)) return;
-        boolean sideways = Landscape.sideways(activity);
-        boolean custom = sideways && CORNERS_DP[prefs.getInt(SHAPE, 0)] > 0;
-        float density0 = activity.getResources().getDisplayMetrics().density;
-        if (sideways) {
-            // Portrait's forced size and look don't carry over.
+        if (Landscape.sideways(activity)) {
+            // "Default" keeps Firefox's own landscape layout.
             APPLIED.remove(bar);
-            shift(bar, 0);
-            bar.setAlpha(1f - hidden(bar));
-            under(activity, root, Landscape.apply(activity, root, bar, prefs, custom), 0);
             return;
         }
-        if (Landscape.portrait(activity, bar)) return;
         if (bar.getWidth() == 0 || bar.getHeight() == 0) return;
         if (!HEIGHTS.containsKey(bar)) HEIGHTS.put(bar, bar.getHeight());
 
@@ -1034,7 +1033,7 @@ public final class FirefoxMods {
             } else if (option.equals("weather_city")) {
                 if (state == null) Weather.choose(this);
                 else finish();
-            } else if (option.equals(SHAPE) || option.equals("sidebar") || option.equals("shortcuts")) {
+            } else if (option.equals(SHAPE) || option.equals("sidebar") || option.equals("shortcuts") || option.equals("header")) {
                 Pages.show(this, option);
             } else {
                 edit(option);
@@ -1240,10 +1239,8 @@ public final class FirefoxMods {
                 return;
             }
 
-            boolean address = key.equals(CORNERS) || key.equals(CORNER_STYLE)
-                    || key.equals(PROGRESS) || key.equals(SCROLL);
             Pages.option(this, key, title, names, values, min, max, fallback,
-                    key.equals(SPACING) ? -1 : address ? Mock.PAGE : Mock.PORTRAIT,
+                    key.equals(SPACING) ? -1 : Mock.PAGE,
                     key.equals(PROGRESS) ? PROGRESS_WIDTH : null, key.equals(SCROLL));
         }
 

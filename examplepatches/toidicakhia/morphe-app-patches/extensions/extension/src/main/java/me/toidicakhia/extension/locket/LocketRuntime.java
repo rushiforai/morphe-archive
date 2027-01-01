@@ -45,9 +45,16 @@ public final class LocketRuntime {
     private static final String REWIND_EVENT_KEY = "widget_rewind_event";
     private static final String RECAPTCHA_DISABLED_ACTIONS_KEY = "android_recaptcha_disabled_actions";
 
-    /** Native 2.2.3 action names corresponding to Akira's five Hermes gates. */
+    /**
+     * Native 2.2.3 action names corresponding to Akira's five Hermes gates, without
+     * {@code send_friend_request}: Locket 2.6.2 only calls the reCAPTCHA-backed
+     * {@code sendFriendRequestV2} callable when it has a reCAPTCHA token, and when the
+     * action is skipped it falls back to the App Check-gated legacy
+     * {@code sendFriendRequest} callable, which rejects modified builds with a raw 401
+     * that Locket shows as the misleading "We haven't confirmed this change" dialog.
+     */
     private static final String RECAPTCHA_DISABLED_ACTIONS_JSON =
-            "[\"signup\",\"send_friend_request\",\"group_membership\","
+            "[\"signup\",\"group_membership\","
                     + "\"validate_username\",\"claim_username\",\"suggest_usernames\","
                     + "\"request_user_data_export\"]";
     private static final String CATCH_UP_ENABLED_KEY = "android_catch_up_enabled";

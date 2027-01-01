@@ -13,11 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Reusable page top-action component. Pages provide a dynamic action list once;
- * this component renders the same actions either inline in the page header or
- * (through PageActionFab) as a floating expandable button selected by the host.
- */
+/** Renders page actions inline or through the floating action button. */
 final class PageTopActions {
 
     interface Provider {

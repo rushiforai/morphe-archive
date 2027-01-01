@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val CAPTIONS_EXTENSION = "Lapp/morphe/extension/pinedrama/captions/"
@@ -100,6 +101,34 @@ internal fun <M : Method> dramaCaptionSites(view: ClassDef, methods: Iterable<M>
         throw PatchException("$SUBTITLE_TOOLS: ${view.type} puts something else where ${place.name} had the caption view.")
     }
     return DramaCaptionSites(style, setText, call.index, register)
+}
+
+/** The drama caption view's own outline: whether it's drawn, its color and its stroke width. */
+internal class DramaOutlineFields(val on: FieldReference, val color: FieldReference, val width: FieldReference)
+
+/**
+ * PineDrama's drama caption view can draw its letters stroked before filling them (#19), from three
+ * fields its onDraw reads: a switch first, the width it hands setStrokeWidth, and the color it gives
+ * setTextColor for that pass. Its style turns the switch off every time, and nothing turns it on.
+ */
+internal fun dramaOutlineFields(view: ClassDef, draw: Method): DramaOutlineFields {
+    val instructions = draw.implementation!!.instructions.toList()
+    fun FieldReference.own(type: String) = definingClass == view.type && this.type == type
+    fun readBefore(call: String, parameter: String, type: String): FieldReference {
+        val index = instructions.indexOfFirst {
+            it.getReference<MethodReference>()?.let { m -> m.name == call && m.parameterTypes.map(Any::toString) == listOf(parameter) } == true
+        }
+        val register = (instructions.getOrNull(index) as? FiveRegisterInstruction)?.registerD
+            ?: throw PatchException("$SUBTITLE_TOOLS: ${view.type}.onDraw has no $call for the caption's outline.")
+        return (index - 1 downTo 0).asSequence().map { instructions[it] }
+            .firstOrNull { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register }
+            ?.takeIf { it.opcode == Opcode.IGET }?.getReference<FieldReference>()?.takeIf { it.own(type) }
+            ?: throw PatchException("$SUBTITLE_TOOLS: ${view.type}.onDraw's $call doesn't read a $type field of the view.")
+    }
+    val on = instructions.firstOrNull()?.takeIf { it.opcode == Opcode.IGET_BOOLEAN }
+        ?.getReference<FieldReference>()?.takeIf { it.own("Z") }
+        ?: throw PatchException("$SUBTITLE_TOOLS: ${view.type}.onDraw doesn't start by asking whether to outline the caption.")
+    return DramaOutlineFields(on, readBefore("setTextColor", "I", "I"), readBefore("setStrokeWidth", "F", "F"))
 }
 
 /**
@@ -208,9 +237,16 @@ val subtitleToolsPatch = bytecodePatch(
         val dramaPlace = DramaCaptionPlaceFingerprint.method
         val dramaView = mutableClassDefBy(dramaPlace.definingClass)
         val drama = dramaCaptionSites(dramaView, dramaView.methods, dramaPlace)
+        val dramaDraw = dramaView.methods.singleOrNull {
+            it.name == "onDraw" && it.parameterTypes.map(Any::toString) == listOf("Landroid/graphics/Canvas;")
+        } ?: throw PatchException("$SUBTITLE_TOOLS: ${dramaView.type} draws no caption of its own.")
+        val outline = dramaOutlineFields(dramaView, dramaDraw)
         val extension = mutableClassDefBy("${CAPTIONS_EXTENSION}CaptionTools;")
         val original = extension.methods.singleOrNull { it.name == "rootOf" }
             ?: throw PatchException("$SUBTITLE_TOOLS: the extension has no rootOf to rewrite.")
+        val dramaExtension = mutableClassDefBy("${CAPTIONS_EXTENSION}DramaCaption;")
+        val outlineStub = dramaExtension.methods.singleOrNull { it.name == "outline" }
+            ?: throw PatchException("$SUBTITLE_TOOLS: the extension has no outline to rewrite.")
 
         // The register is overwritten with the styled layout, which is what the view is given.
         render.addInstructionsAtControlFlowLabel(layoutIndex, """
@@ -248,6 +284,18 @@ val subtitleToolsPatch = bytecodePatch(
             check-cast p0, ${renderer.type}
             iget-object v0, p0, ${renderer.type}->${root.name}:${root.type}
             return-object v0
+        """)
+
+        // Caption outline writes the drama caption view's own outline fields.
+        val outlineBridge = outlineStub.cloneMutable()
+        dramaExtension.methods.remove(outlineStub)
+        dramaExtension.methods.add(outlineBridge)
+        outlineBridge.addInstructions(0, """
+            check-cast p0, ${dramaView.type}
+            iput-boolean p1, p0, ${outline.on.definingClass}->${outline.on.name}:Z
+            iput p2, p0, ${outline.color.definingClass}->${outline.color.name}:I
+            iput p3, p0, ${outline.width.definingClass}->${outline.width.name}:F
+            return-void
         """)
 
         SettingsStatusLoadFingerprint.method.addInstruction(0,

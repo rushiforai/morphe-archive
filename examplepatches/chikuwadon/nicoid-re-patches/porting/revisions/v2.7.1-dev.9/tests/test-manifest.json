@@ -1,0 +1,22 @@
+{
+  "FeedFixture.java": {
+    "before": "d1a9a01a02dd12e4a88fb731ee15b27e0ee3ac16a0e8a3518b675dc19471677c",
+    "after": "bbecee403dc09e69fa365023eda78b5237b0e88825aec7b9c2e2f2a69b600214",
+    "patch": "FeedFixture.java.patch"
+  },
+  "verify_feed.py": {
+    "before": "44ebafdefdb08dc126b283b5f1c0b66f571acbb1d3c8dc02913b830c1871c350",
+    "after": "eae9672d3c2bddf9d13fa4a47882bd7b99a8fed09f5cb25f5cd9ef66ff8c8c4b",
+    "patch": "verify_feed.py.patch"
+  },
+  "verify_shorts_followup.py": {
+    "before": "f91f9d4bc76b0218aa923c8fffaba40c10f1184c7145add8dfee84f6a200fe94",
+    "after": "fc3aac5132751ac30195674c502962c8ded96fccad6622d43a91fc5be2498933",
+    "patch": "verify_shorts_followup.py.patch"
+  },
+  "verify_feed_host.py": {
+    "before": "52c4c4972a94c322bb07ee910031b006450aab4be6ef6418879f4d0cf9059f80",
+    "after": "52c4c4972a94c322bb07ee910031b006450aab4be6ef6418879f4d0cf9059f80",
+    "unchanged": true
+  }
+}

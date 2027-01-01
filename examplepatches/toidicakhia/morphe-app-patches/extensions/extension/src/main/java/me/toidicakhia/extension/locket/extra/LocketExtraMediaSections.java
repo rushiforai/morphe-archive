@@ -487,6 +487,9 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.HOLD_SHUTTER_VIDEO, "ic_videocam", false,
                 LocketStrings.t("locket.hold_shutter_video"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
                 "hold shutter record video release photo", null);
+        self.search.addFeatureToggle(host, card, LocketSettings.HIDE_CAMERA_MODE_PILL, "ic_videocam", false,
+                LocketStrings.t("locket.hide_camera_mode_pill"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "hide photo video mode pill switcher camera clean", null);
         self.search.addFeatureToggle(
                 host,
                 card,
@@ -610,7 +613,7 @@ final class LocketExtraMediaSections {
                     draftsRow,
                     draftsGroup,
                     "camera moment drafts save later",
-                    "show floating draft pill saved drafts",
+                    "show floating draft pill button saved drafts",
                     LocketExtraDialog.FilterCategory.CAMERA,
                     () -> LocketExtraFormat.isBoolModified(LocketSettings.MOMENT_DRAFTS)
                             || LocketExtraFormat.isBoolModified(LocketSettings.MOMENT_DRAFTS_SHOW_PILL));

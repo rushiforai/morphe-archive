@@ -1,0 +1,30 @@
+{
+  "name": "Morphe Patches Dev",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "GRADLE_OPTS": "-Dorg.gradle.daemon=true -Xmx4g"
+  },
+  "mounts": [
+    "source=morphe-gradle-cache,target=/home/vscode/.gradle,type=volume"
+  ],
+  "postCreateCommand": "java -version && python3 --version && jq --version && jadx --version && just --version && gh --version && opencode --version",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "fwcd.kotlin",
+        "vscjava.vscode-gradle",
+        "ms-python.python",
+        "redhat.vscode-yaml"
+      ],
+      "settings": {
+        "java.jdt.ls.java.home": "/usr/lib/jvm/java-21-openjdk-amd64",
+        "kotlin.languageServer.enabled": true
+      }
+    }
+  }
+}

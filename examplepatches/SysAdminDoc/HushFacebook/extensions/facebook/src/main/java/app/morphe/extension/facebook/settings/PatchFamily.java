@@ -19,6 +19,7 @@ import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.VideoStarts;
 import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.misc.GmsCore;
+import app.morphe.extension.facebook.misc.ViewerAccount;
 import app.morphe.extension.facebook.notifications.PushDiagnostics;
 import app.morphe.extension.facebook.reels.BurnInGuard;
 import app.morphe.extension.facebook.reels.BurnInMode;
@@ -94,7 +95,7 @@ public enum PatchFamily {
             Settings.SQUARE_REEL_PROFILE_PICTURES),
     SEEN_POSTS(FamilyNames.SEEN_POSTS, "seenPosts", null,
             Settings.HIDE_SEEN_POSTS, Settings.SEEN_POSTS_COME_BACK_ONCE, Settings.SEEN_POSTS_IN_REELS,
-            Settings.SEEN_POSTS_SWIPED_REELS),
+            Settings.SEEN_POSTS_SWIPED_REELS, Settings.BREAK_AFTER_POSTS),
     META_AI_QUESTIONS(FamilyNames.META_AI_QUESTIONS, "metaAiQuestions", null,
             Settings.HIDE_META_AI_QUESTIONS),
     POST_DATES(FamilyNames.POST_DATES, "postDates", null,
@@ -171,10 +172,12 @@ public enum PatchFamily {
             Settings.POST_SAVE_BUTTON, Settings.POST_SAVE_COUNT, Settings.POST_DOWNLOAD_BUTTON, Settings.HIDE_POST_LIKE_BUTTON,
             Settings.HIDE_POST_COMMENT_BUTTON, Settings.HIDE_POST_REPOST_BUTTON, Settings.HIDE_POST_SHARE_BUTTON,
             Settings.HIDE_POST_SEND_BUTTON, Settings.HIDE_POST_STARS_BUTTON, Settings.HIDE_POST_SAVE_BUTTON,
-            Settings.HIDE_POST_SEND_MESSAGE, Settings.IGNORE_POST_ROW_TAPS, Settings.POST_BUTTON_ICONS),
+            Settings.HIDE_POST_SEND_MESSAGE, Settings.IGNORE_POST_ROW_TAPS, Settings.POST_BUTTON_ICONS,
+            Settings.POST_BUTTON_ICONS_ONLY),
     SPONSORED_MARKETPLACE(FamilyNames.SPONSORED_MARKETPLACE, "sponsoredMarketplace", null,
             Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS, Settings.MARKETPLACE_ADVANCED_SEARCH,
-            Settings.MARKETPLACE_FILTERS_BUTTON, Settings.MARKETPLACE_LISTING_DATE, Settings.HIDE_MARKETPLACE_FEED,
+            Settings.MARKETPLACE_FILTERS_BUTTON, Settings.REMEMBER_MARKETPLACE_FILTERS,
+            Settings.MARKETPLACE_LISTING_DATE, Settings.HIDE_MARKETPLACE_FEED,
             Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS, Settings.HIDE_EBAY_MARKETPLACE_LISTINGS,
             Settings.HIDE_MADE_UP_MARKETPLACE_PRICES, Settings.HIDE_FREE_MARKETPLACE_LISTINGS,
             Settings.MARKETPLACE_WORDS),
@@ -210,7 +213,7 @@ public enum PatchFamily {
     REEL_PROMPTS(FamilyNames.REEL_PROMPTS, "reelPrompts", null,
             Settings.HIDE_REEL_PROMPTS),
     REEL_WATCH_HISTORY(FamilyNames.REEL_WATCH_HISTORY, "reelWatchHistory", null,
-            Settings.DONT_SEND_REEL_WATCH_HISTORY),
+            Settings.DONT_SEND_REEL_WATCH_HISTORY, Settings.WATCH_LIVES_UNCOUNTED),
     NEWEST_REELS_FIRST(FamilyNames.NEWEST_REELS_FIRST, "newestReelsFirst", null,
             Settings.NEWEST_REELS_FIRST, Settings.PROFILE_REELS_MOST_VIEWED, Settings.PROFILE_REELS_SORT_BUTTONS),
     DOUBLE_TAP_LIKE(FamilyNames.DOUBLE_TAP_LIKE, "doubleTapLike", null,
@@ -376,7 +379,7 @@ public enum PatchFamily {
             Settings.SEARCH_TAB_CLASSIC_ICON, Settings.CLASSIC_TABS, Settings.CLASSIC_TABS_KEEP_PROFILE,
             Settings.SEARCH_WITH_PICTURE),
     FORCE_DARK_MODE(FamilyNames.FORCE_DARK_MODE, "forceDarkMode", null,
-            Settings.FORCE_DARK_MODE),
+            Settings.FORCE_DARK_MODE, Settings.READABLE_PICKERS),
     MESSENGER_CARD(FamilyNames.MESSENGER_CARD, "messengerCard", null,
             Settings.HIDE_GET_MESSENGER_CARD),
     CHAT_LIST(FamilyNames.CHAT_LIST, "chatListCleanup", null,
@@ -412,7 +415,8 @@ public enum PatchFamily {
     GROUP_SEARCH_ORDER(FamilyNames.GROUP_SEARCH_ORDER, "groupSearchOrder", null,
             Settings.SORT_GROUP_SEARCH),
     ANALYTICS_UPLOADS(FamilyNames.ANALYTICS_UPLOADS, "analyticsUploads", null,
-            Settings.HOLD_ANALYTICS_UPLOADS, Settings.HOLD_CAMERA_ROLL_PROCESSING, Settings.HOLD_MOTION_SENSORS),
+            Settings.HOLD_ANALYTICS_UPLOADS, Settings.HOLD_CAMERA_ROLL_PROCESSING, Settings.HOLD_MOTION_SENSORS,
+            Settings.REMOVE_PHOTO_METADATA),
     SCREENSHOTS(FamilyNames.SCREENSHOTS, "allowScreenshots", null,
             Settings.ALLOW_SCREENSHOTS),
     SCREENSHOT_DETECTION(FamilyNames.SCREENSHOT_DETECTION, "screenshotDetection", null,
@@ -521,7 +525,8 @@ public enum PatchFamily {
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,
-                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.BREAK_FADE, Settings.BREAK_DAILY, Settings.BREAK_NIGHT,
+                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.BREAK_LOCK, Settings.BREAK_FADE, Settings.BREAK_DAILY,
+                    Settings.BREAK_TODAY_READOUT, Settings.BREAK_NIGHT,
                     Settings.HIDE_BLOCKED_LIST_PICTURES,
                     Settings.CANCEL_SENT_REQUESTS,
                     Settings.BLOCKED_LIST_COUNT));
@@ -889,6 +894,7 @@ public enum PatchFamily {
         LogBufferManager.registerReportSection(BurnInGuard.REPORT);
         LogBufferManager.registerReportSection(MaterialYouTheme.REPORT);
         LogBufferManager.registerReportSection(SeenPosts.REPORT);
+        LogBufferManager.registerReportSection(ViewerAccount.REPORT);
         LogBufferManager.registerReportSection(AppLock.REPORT);
         LogBufferManager.registerReportSection(PushDiagnostics.REPORT);
         LogBufferManager.registerReportSection(NetworkUsage.REPORT);

@@ -337,6 +337,7 @@ final class LocketExtraPickers {
                 .currentValue(Integer.toString(LocketSettings.VIDEO_SIZE.get()))
                 .defaultValue("0")
                 .addPreset(LocketStrings.t("locket.auto_fit_6_mib"), "0")
+                .addPreset(LocketStrings.t("locket.10801080"), "1080")
                 .addPreset(LocketStrings.t("locket.720720"), "720")
                 .addPreset(LocketStrings.t("locket.576576"), "576")
                 .addPreset(LocketStrings.t("locket.480480"), "480")

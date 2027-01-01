@@ -20,9 +20,10 @@
 
 package me.toidicakhia.extension.locket;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 @SuppressWarnings("unused")
 public final class LocketMirror {
@@ -34,12 +35,11 @@ public final class LocketMirror {
             return;
         }
         try {
-            Class<?> optionsClass = Class.forName("g28");
-            Field optionField = optionsClass.getDeclaredField("H");
-            optionField.setAccessible(true);
+            Class<?> optionsClass = Reflect.loadClass("g28");
+            ReflectField optionField = Reflect.declaredField(optionsClass, "H");
             Object mirrorOption = optionField.get(null);
             int target = LocketSettings.MIRROR_FRONT.get() ? 2 : 0;
-            Method setOption = findSetOption(configBuilder.getClass());
+            ReflectMethod setOption = findSetOption(configBuilder.getClass());
             // 🐉 mirror-da5b7e
             setOption.invoke(configBuilder, mirrorOption, Integer.valueOf(target));
         } catch (Throwable error) {
@@ -47,20 +47,19 @@ public final class LocketMirror {
         }
     }
 
-    private static Method findSetOption(Class<?> builderClass) throws Exception {
+    private static ReflectMethod findSetOption(Class<?> builderClass) throws Exception {
         // 2.6.2 MutableOptionsBundle setter is x(s41, Object).
         for (String name : new String[] {"x"}) {
             try {
-                return builderClass.getMethod(name, Class.forName("s41"), Object.class);
-            } catch (NoSuchMethodException ignored) {
+                return Reflect.method(builderClass, name, Reflect.loadClass("s41"), Object.class);
+            } catch (Throwable ignored) {
                 // Try the next candidate name / superclass.
             }
             for (Class<?> type = builderClass; type != null; type = type.getSuperclass()) {
                 try {
-                    Method method = type.getDeclaredMethod(name, Class.forName("s41"), Object.class);
-                    method.setAccessible(true);
+                    ReflectMethod method = Reflect.declaredMethod(type, name, Reflect.loadClass("s41"), Object.class);
                     return method;
-                } catch (NoSuchMethodException ignored2) {
+                } catch (Throwable ignored2) {
 
                 }
             }

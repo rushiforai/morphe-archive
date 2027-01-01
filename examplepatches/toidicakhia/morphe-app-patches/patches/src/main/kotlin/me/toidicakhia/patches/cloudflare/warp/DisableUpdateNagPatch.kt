@@ -17,6 +17,8 @@ val disableUpdateNagPatch = patch(
 ) {
     compatibleWith(WARP_COMPATIBILITY)
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         val classDef = mutableClassDefBy(UPDATE_MANAGER)
@@ -33,7 +35,7 @@ val disableUpdateNagPatch = patch(
             throw PatchException("$PATCH: expected 3 AppUpdateManager methods, found ${targets.size}")
         }
         for (method in targets) {
-            method.addInstructions(0, "return-void")
+            method.addVoidSwitchGate("disableUpdateNag", "warp_extra_update_nag_continue")
         }
     }
 }

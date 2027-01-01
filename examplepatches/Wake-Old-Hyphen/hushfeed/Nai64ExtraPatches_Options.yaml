@@ -9,7 +9,7 @@
 hushfeed_disabled:
   - "SIM spoof"
   - "Region spoof"
-
+  - "Remove chosen permissions"
 # ==========================================
 # HUSHFEED OPTIONS
 # ==========================================

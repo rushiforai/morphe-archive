@@ -24,7 +24,7 @@ public final class RamblerMlAssetIntegrityTest {
         String rawJson = new String(Files.readAllBytes(manifestFile.toPath()), StandardCharsets.UTF_8);
         Map<String, Object> root = (Map<String, Object>) new MiniJsonParser(rawJson).parseValue();
         List<Object> assets = (List<Object>) root.get("assets");
-        assertEquals(9, assets.size());
+        assertEquals(11, assets.size());
 
         Set<String> manifested = new LinkedHashSet<>();
         for (Object item : assets) {

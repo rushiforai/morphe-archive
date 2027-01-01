@@ -30,16 +30,19 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
-import android.view.animation.PathInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Adapter;
 import android.widget.Button;
 import android.widget.CheckedTextView;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.PopupWindow;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -765,7 +768,7 @@ final class ExpressiveMenuAndDialogStyler {
         menuBg.setStroke(Math.max(1, dp(density, 1f)), strokeColor);
 
         window.setBackgroundDrawable(menuBg);
-        window.setElevation(dpf(density, 12f));
+        window.setElevation(dpf(density, 16f));
         window.setWindowAnimations(0);
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         ExpressiveBlurKit.applyWindowBackdropBlur(window, 0, 24, 0.0f, 0.0f, density);
@@ -856,6 +859,9 @@ final class ExpressiveMenuAndDialogStyler {
                     customMenuContainer, density, surfaceHigh, primary, onSurface, onSurfaceVar);
         }
 
+        compactMenuContent(listView, parentPanel);
+        compactMenuContent(customMenuContainer, parentPanel);
+
         // Position as an anchored dropdown menu right at the tapped button
         DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
         int screenW = dm.widthPixels;
@@ -863,9 +869,9 @@ final class ExpressiveMenuAndDialogStyler {
         int edgeMargin = dp(density, 12f);
         int statusBarH = resolveStatusBarHeight(ctx, density);
         int navBarH = resolveNavBarHeight(ctx, density);
-        int maxWidth = Math.min(screenW - edgeMargin * 2, dp(density, 276f));
-        int minWidth = Math.min(maxWidth, dp(density, 224f));
-        int menuW = Math.max(minWidth, Math.min(maxWidth, Math.round(screenW * 0.66f)));
+        int maxWidth = Math.min(screenW - edgeMargin * 2, dp(density, 320f));
+        int minWidth = Math.min(maxWidth, dp(density, 240f));
+        int menuW = Math.max(minWidth, Math.min(maxWidth, Math.round(screenW * 0.72f)));
 
         float[] tapPt = new float[2];
         boolean hasTap = MaterialYouColorEngine.getLastTouchScreenPoint(tapPt, 1500L);
@@ -936,17 +942,17 @@ final class ExpressiveMenuAndDialogStyler {
             float pivotY = openDown ? 0f : menuH;
             target.setPivotX(pivotX);
             target.setPivotY(pivotY);
-            target.setScaleX(0.86f);
-            target.setScaleY(0.80f);
-            target.setTranslationY(openDown ? -dpf(density, 6f) : dpf(density, 6f));
+            target.setScaleX(0.90f);
+            target.setScaleY(0.86f);
+            target.setTranslationY(openDown ? -dpf(density, 8f) : dpf(density, 8f));
             target.setAlpha(0f);
             target.animate()
                     .alpha(1f)
                     .scaleX(1f)
                     .scaleY(1f)
                     .translationY(0f)
-                    .setDuration(210L)
-                    .setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f))
+                    .setDuration(240L)
+                    .setInterpolator(new OvershootInterpolator(0.42f))
                     .start();
         };
 
@@ -962,6 +968,25 @@ final class ExpressiveMenuAndDialogStyler {
             }
         });
         target.postDelayed(reveal, 120L);
+    }
+
+    private static void compactMenuContent(View content, View parentPanel) {
+        View current = content;
+        while (current != null && current != parentPanel) {
+            if (current instanceof ScrollView) {
+                ((ScrollView) current).setFillViewport(false);
+            }
+            ViewGroup.LayoutParams params = current.getLayoutParams();
+            if (params != null) {
+                params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                if (params instanceof LinearLayout.LayoutParams) {
+                    ((LinearLayout.LayoutParams) params).weight = 0f;
+                }
+                current.setLayoutParams(params);
+            }
+            ViewParent parent = current.getParent();
+            current = parent instanceof View ? (View) parent : null;
+        }
     }
 
     private static int onSurfaceVariantFallback(int color) {
@@ -1019,6 +1044,16 @@ final class ExpressiveMenuAndDialogStyler {
                 }
             }
             styleMenuDialogListRow(child, density, surfaceHigh, primary, onSurface, onSurfaceVar);
+            if (child instanceof CheckedTextView || isSectionHeader) {
+                ViewGroup.LayoutParams params = child.getLayoutParams();
+                if (params != null) {
+                    params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    if (params instanceof LinearLayout.LayoutParams) {
+                        ((LinearLayout.LayoutParams) params).weight = 0f;
+                    }
+                    child.setLayoutParams(params);
+                }
+            }
             i++;
         }
     }
@@ -1059,11 +1094,14 @@ final class ExpressiveMenuAndDialogStyler {
         int onPrimaryCtr = MaterialYouColorEngine.getOnPrimaryContainer();
         int checkedFill = MaterialYouColorEngine.blendRgb(surfaceHigh, primaryCtr, 0.78f);
 
-        float r = dpf(density, 14f);
+        float r = dpf(density, 16f);
         GradientDrawable checkedBg = new GradientDrawable();
         checkedBg.setShape(GradientDrawable.RECTANGLE);
         checkedBg.setCornerRadius(r);
         checkedBg.setColor(checkedFill);
+        checkedBg.setStroke(
+                Math.max(1, dp(density, 1f)),
+                MaterialYouColorEngine.withAlpha(primary, 0x38));
 
         GradientDrawable defaultBg = new GradientDrawable();
         defaultBg.setShape(GradientDrawable.RECTANGLE);
@@ -1088,8 +1126,8 @@ final class ExpressiveMenuAndDialogStyler {
         int insH = dp(density, 2f);
         int insV = dp(density, 1.5f);
         row.setBackground(new InsetDrawable(ripple, insH, insV, insH, insV));
-        row.setMinimumHeight(dp(density, 46f));
-        row.setPaddingRelative(dp(density, 14f), dp(density, 8f), dp(density, 14f), dp(density, 8f));
+        row.setMinimumHeight(dp(density, 52f));
+        row.setPaddingRelative(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
 
         if (row instanceof CheckedTextView) {
             CheckedTextView ctv = (CheckedTextView) row;

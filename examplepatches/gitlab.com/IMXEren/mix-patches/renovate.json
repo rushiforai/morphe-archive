@@ -47,6 +47,16 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/^\\.gitlab/ci/toolchain\\.yml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+CRANE_VERSION: (?<currentValue>v?\\d+\\.\\d+\\.\\d+)"
+      ],
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
         "/^\\.gitlab/ci/renovate\\.yml$/"
       ],
       "matchStrings": [
@@ -56,6 +66,19 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Regenerate the CI image pin with toolchain updates",
+      "matchFileNames": [
+        ".gitlab/ci/Toolchain.Dockerfile",
+        ".gitlab/ci/mise.yml",
+        "mise.toml"
+      ],
+      "postUpgradeTasks": {
+        "commands": ["python3 -I /tmp/mix-update-toolchain-pin.py --root ."],
+        "fileFilters": [".gitlab/ci/toolchain-image.yml"],
+        "executionMode": "branch"
+      }
+    },
     {
       "description": "Resolve AndroidX from Google Maven",
       "matchDatasources": [
@@ -81,19 +104,22 @@
         "maven"
       ],
       "matchPackageNames": [
-        "/^app\\.morphe(?:[.:]|$)/"
+        "/^io\\.github\\.morpheapp:/",
+        "/^software\\.morphe\\.patches(?::|$)/",
+        "com.github.MorpheApp.smali:smali"
       ],
       "enabled": false
     },
     {
-      "description": "Hold hiddenapibypass until extensions compile against SDK 37",
-      "matchDatasources": [
-        "maven"
+      "description": "Update semantic-release manually, gradle-semantic-release-plugin limits its version",
+      "matchManagers": [
+        "npm"
       ],
       "matchPackageNames": [
-        "org.lsposed.hiddenapibypass:hiddenapibypass"
+        "semantic-release",
+        "@semantic-release/**"
       ],
-      "allowedVersions": "<6.2"
+      "enabled": false
     },
     {
       "description": "Keep release-note generation compatible",

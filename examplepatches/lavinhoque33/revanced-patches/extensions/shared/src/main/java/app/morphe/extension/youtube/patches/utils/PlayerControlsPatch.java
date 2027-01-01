@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-11-30
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -30,6 +31,7 @@ import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.youtube.patches.player.MiniplayerPatch;
 import app.morphe.extension.youtube.patches.player.PlayerPatch;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.ScrollableOverlayButtonsContainer;
 import app.morphe.extension.youtube.utils.ExtendedUtils;
 
 @SuppressWarnings("unused")
@@ -206,10 +208,16 @@ public class PlayerControlsPatch {
 
             // In the modern layout keep the full content height and center on the native icon.
             float verticalOffset = (button.getPaddingTop() - button.getPaddingBottom()) / 2f;
-            centerModernOverlay(row, verticalOffset);
             centerModernOverlay(timestamps, verticalOffset);
             centerModernOverlay(chapterTitle, verticalOffset);
             if (row == null) return;
+
+            // The modern viewport measures and tracks its own native anchors, even when the
+            // fullscreen button is translated offscreen. Do not shift it into another slot.
+            if (row instanceof ScrollableOverlayButtonsContainer && "morphe_modern_overlay".equals(row.getTag())) {
+                return;
+            }
+            centerModernOverlay(row, verticalOffset);
 
             if (Settings.HIDE_PLAYER_FULLSCREEN_BUTTON.get()) {
                 // The native view can remain offscreen for visibility callbacks. Leave it there.

@@ -50,6 +50,7 @@ import me.toidicakhia.extension.locket.history.LocketQuickActionPill;
 import me.toidicakhia.extension.locket.history.LocketVipDialog;
 import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
+import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofDialogs;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents.OptionGroupViews;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents.ToggleMode;
@@ -162,6 +163,19 @@ final class LocketExtraToolsSections {
                             LocketViewfinderDrawer.refresh();
                         },
                         null);
+                if (LocketSettings.DRAWER_SHOW_DUAL.isApplied()) {
+                    self.ui.addOptionToggleRow(
+                            vfGroup.trayContainer,
+                            LocketStrings.t("locket.dual_camera"),
+                            LocketSettings.DRAWER_SHOW_DUAL.localizedDescription(),
+                            LocketSettings.DRAWER_SHOW_DUAL.get(),
+                            checked -> {
+                                LocketSettings.DRAWER_SHOW_DUAL.set(host, checked);
+                                vfGroup.refreshSummary(self.fmt.buildViewfinderIconsSummary());
+                                LocketViewfinderDrawer.refresh();
+                            },
+                            null);
+                }
             });
             self.subtitles.updateViewfinderIconsGroupState();
 
@@ -169,13 +183,14 @@ final class LocketExtraToolsSections {
                     vfRow,
                     vfGroup,
                     "master viewfinder icons drawer overlay buttons camera tools live",
-                    "grid timer mic microphone drafts",
+                    "grid timer mic microphone drafts dual camera",
                     LocketExtraDialog.FilterCategory.MASTER,
                     () -> LocketExtraFormat.isBoolModified(LocketSettings.VIEWFINDER_ICONS_VISIBLE)
                             || LocketExtraFormat.isBoolModified(LocketSettings.DRAWER_SHOW_GRID)
                             || LocketExtraFormat.isBoolModified(LocketSettings.DRAWER_SHOW_TIMER)
                             || LocketExtraFormat.isBoolModified(LocketSettings.DRAWER_SHOW_MIC)
-                            || LocketExtraFormat.isBoolModified(LocketSettings.DRAWER_SHOW_DRAFTS));
+                            || LocketExtraFormat.isBoolModified(LocketSettings.DRAWER_SHOW_DRAFTS)
+                            || LocketExtraFormat.isBoolModified(LocketSettings.DRAWER_SHOW_DUAL));
         }
 
         if (LocketSettings.QUICK_ACTION_PILL.isApplied()
@@ -201,45 +216,13 @@ final class LocketExtraToolsSections {
             final OptionGroupViews pillGroup = self.ui.addCollapsibleOptionGroup(card, self.fmt.buildQuickActionPillSummary());
             self.quickActionPillGroup = pillGroup;
             pillGroup.setLazyContentBuilder(() -> {
-                if (LocketSettings.PILL_SHOW_BOOKMARK.isApplied()) {
-                    self.ui.addOptionToggleRow(
-                            pillGroup.trayContainer,
-                            LocketStrings.t("locket.bookmark_button"),
-                            LocketSettings.PILL_SHOW_BOOKMARK.localizedDescription(),
-                            LocketSettings.PILL_SHOW_BOOKMARK.get(),
-                            checked -> {
-                                LocketSettings.PILL_SHOW_BOOKMARK.set(host, checked);
-                                pillGroup.refreshSummary(self.fmt.buildQuickActionPillSummary());
-                                LocketQuickActionPill.refresh();
-                            },
-                            null);
-                }
-                if (LocketSettings.PILL_SHOW_SEARCH.isApplied()) {
-                    self.ui.addOptionToggleRow(
-                            pillGroup.trayContainer,
-                            LocketStrings.t("locket.search_button"),
-                            LocketSettings.PILL_SHOW_SEARCH.localizedDescription(),
-                            LocketSettings.PILL_SHOW_SEARCH.get(),
-                            checked -> {
-                                LocketSettings.PILL_SHOW_SEARCH.set(host, checked);
-                                pillGroup.refreshSummary(self.fmt.buildQuickActionPillSummary());
-                                LocketQuickActionPill.refresh();
-                            },
-                            null);
-                }
-                if (LocketSettings.PILL_SHOW_VIP.isApplied()) {
-                    self.ui.addOptionToggleRow(
-                            pillGroup.trayContainer,
-                            LocketStrings.t("locket.add_to_vip_button"),
-                            LocketSettings.PILL_SHOW_VIP.localizedDescription(),
-                            LocketSettings.PILL_SHOW_VIP.get(),
-                            checked -> {
-                                LocketSettings.PILL_SHOW_VIP.set(host, checked);
-                                pillGroup.refreshSummary(self.fmt.buildQuickActionPillSummary());
-                                LocketQuickActionPill.refresh();
-                            },
-                            null);
-                }
+                addPillButtonRow(host, pillGroup, LocketSettings.PILL_SHOW_BOOKMARK, "locket.bookmark_button");
+                addPillButtonRow(host, pillGroup, LocketSettings.PILL_SHOW_SEARCH, "locket.search_button");
+                addPillButtonRow(host, pillGroup, LocketSettings.PILL_SHOW_VIP, "locket.add_to_vip_button");
+                addPillButtonRow(host, pillGroup, LocketSettings.PILL_SHOW_GHOST_VIEW, "locket.mark_as_viewed_button");
+                addPillButtonRow(host, pillGroup, LocketSettings.PILL_SHOW_EXPORT, "locket.export_animation_button");
+                addPillButtonRow(host, pillGroup, LocketSettings.PILL_SHOW_METADATA, "locket.metadata_button");
+                addPillButtonRow(host, pillGroup, LocketSettings.PILL_SHOW_SHUFFLE, "locket.shuffle_button");
             });
             self.subtitles.updateQuickActionPillGroupState();
 
@@ -247,17 +230,39 @@ final class LocketExtraToolsSections {
                     pillRow,
                     pillGroup,
                     "quick action pill floating viewfinder history bar buttons",
-                    "bookmark button search button add to vip button ribbon star",
+                    "bookmark button search button add to vip button ribbon star mark as viewed ghost eye "
+                            + "export animation gif webp exif metadata info shuffle random",
                     LocketExtraDialog.FilterCategory.MASTER,
                     () -> LocketExtraFormat.isBoolModified(LocketSettings.QUICK_ACTION_PILL)
                             || LocketExtraFormat.isBoolModified(LocketSettings.PILL_SHOW_BOOKMARK)
                             || LocketExtraFormat.isBoolModified(LocketSettings.PILL_SHOW_SEARCH)
-                            || LocketExtraFormat.isBoolModified(LocketSettings.PILL_SHOW_VIP));
+                            || LocketExtraFormat.isBoolModified(LocketSettings.PILL_SHOW_VIP)
+                            || LocketExtraFormat.isBoolModified(LocketSettings.PILL_SHOW_GHOST_VIEW)
+                            || LocketExtraFormat.isBoolModified(LocketSettings.PILL_SHOW_EXPORT)
+                            || LocketExtraFormat.isBoolModified(LocketSettings.PILL_SHOW_METADATA)
+                            || LocketExtraFormat.isBoolModified(LocketSettings.PILL_SHOW_SHUFFLE));
         }
 
         self.pickers.addDisplayLanguageRow(host, card);
 
         self.search.registerSection(content, LocketStrings.t("locket.master_2"), card);
+    }
+
+    private void addPillButtonRow(Activity host, OptionGroupViews group, FeatureBoolSetting setting, String titleId) {
+        if (!setting.isApplied()) {
+            return;
+        }
+        self.ui.addOptionToggleRow(
+                group.trayContainer,
+                LocketStrings.t(titleId),
+                setting.localizedDescription(),
+                setting.get(),
+                checked -> {
+                    setting.set(host, checked);
+                    group.refreshSummary(self.fmt.buildQuickActionPillSummary());
+                    LocketQuickActionPill.refresh();
+                },
+                null);
     }
 
     // ------------------------------------------------------------------

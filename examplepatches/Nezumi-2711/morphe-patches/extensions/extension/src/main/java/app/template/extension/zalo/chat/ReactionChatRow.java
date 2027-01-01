@@ -22,7 +22,7 @@ public final class ReactionChatRow {
         ChatInfoRows.register(new ChatInfoRows.Feature() {
             @Override
             public Patch patch() {
-                return Patch.CHAT_REACTION_PICKER;
+                return Patch.CUSTOM_REACTIONS;
             }
 
             @Override
@@ -32,9 +32,9 @@ public final class ReactionChatRow {
 
             @Override
             public void addRows(ChatInfoRows.Chat chat, List<ChatInfoRows.Row> rows) {
-                Context context = ZaloEnv.appContext(Patch.CHAT_REACTION_PICKER);
+                Context context = ZaloEnv.appContext(Patch.CUSTOM_REACTIONS);
                 if (context == null) return;
-                boolean vi = ZaloEnv.isVietnamese(Patch.CHAT_REACTION_PICKER, context);
+                boolean vi = ZaloEnv.isVietnamese(Patch.CUSTOM_REACTIONS, context);
                 String pkg = context.getPackageName();
                 int icon = context.getResources().getIdentifier("zds_ic_face_smile_line_24", "drawable", pkg);
                 int tint = icon == 0 ? 0 : context.getResources().getIdentifier("TextColor2", "attr", pkg);
@@ -46,8 +46,8 @@ public final class ReactionChatRow {
             public boolean onClick(int id, ChatInfoRows.Chat chat) {
                 Activity activity = UpdateChecker.resumedActivity();
                 if (activity == null) return false;
-                boolean vi = ZaloEnv.isVietnamese(Patch.CHAT_REACTION_PICKER, activity);
-                ReactionGridDialog.show(activity, ZaloUi.isDarkMode(activity), vi, title(vi), chat.uid);
+                boolean vi = ZaloEnv.isVietnamese(Patch.CUSTOM_REACTIONS, activity);
+                ReactionGridDialog.showForChat(activity, ZaloUi.isDarkMode(activity), vi, title(vi), chat.uid);
                 return false;
             }
         });

@@ -1,17 +1,9 @@
-# R8 rules for the Twitter (Harpy) extension.
-#
-# Optimization must stay OFF: R8 method outlining generates synthetic helper classes
-# (e.g. La.a(...) called from HarpyActivity.buildTab) that the patcher-side dex rewrite
-# drops, crashing the patched app on launch with NoSuchMethodError. The extension is
-# small; unoptimized dex is patcher-safe.
+# R8 rules for the Harpy extension.
+# Keep optimization disabled for patcher dex compatibility.
 
 -dontoptimize
-#
-# The extension is not referenced from inside its own module: the patched host calls its
-# entry points through injected invoke-statics, so R8 sees no usage and would strip
-# everything without these rules. Entry points are also called by descriptor from the
-# patches, so keep the exact class and method names. Activities are instantiated by the
-# framework from the patched manifest, which R8 cannot see at extension build time.
+
+# Keep extension classes and manifest-instantiated activities.
 
 -keep class app.ra1nify.f4t.extension.twitter.** { *; }
 

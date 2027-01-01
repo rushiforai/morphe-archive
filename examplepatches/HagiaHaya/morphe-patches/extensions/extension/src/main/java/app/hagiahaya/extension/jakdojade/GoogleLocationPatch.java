@@ -30,7 +30,7 @@ public final class GoogleLocationPatch {
      * The same action as the GmsCore support patch renames it in the app, for GmsCore.
      */
     private static final String GMS_CORE_LOCATION_ACTION =
-            "app.revanced.android.location.internal.GoogleLocationManagerService.START";
+            "app.morphe.android.location.internal.GoogleLocationManagerService.START";
 
     private GoogleLocationPatch() {
     }

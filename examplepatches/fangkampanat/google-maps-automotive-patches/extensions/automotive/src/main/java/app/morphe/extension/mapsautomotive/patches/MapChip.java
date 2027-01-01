@@ -37,7 +37,7 @@ import java.lang.ref.WeakReference;
  * battery's reading, every 10 s), drawn as the horizontal battery with the number inside, colored by level; on a hybrid
  * also the fuel level behind a pump ({@link BydHybrid}). Only on
  * MapsActivity on the car's main display, full screen or a split-screen pane at least 35% of the display wide (Quick
- * Controls' smaller pane has 40%). Maps' cards and buttons take about 620 px of a pane, so below 45% the turn card covers
+ * Controls' smaller pane has 40%), or in a launcher's frame ({@link MapLayer#inFrame}) that is not too small. Maps' cards and buttons take about 620 px of a pane, so below 45% the turn card covers
  * the top corner and the pill is at the bottom one whatever the choice, above the trip card where that leaves no room
  * beside it. BYD keeps both panes resumed, so the pill follows Maps' resume and pause there too. Not in
  * picture-in-picture, not in the floating window (LimitedMapsActivity, on its own
@@ -57,9 +57,14 @@ final class MapChip {
     /** Failed reads in a row that keep the last speed, and the last gear (as the floating window). */
     private static final int SPEED_MISSES = 3, GEAR_MISSES = 5;
     /** The smallest share of the display's width and height Maps' content may have for the pill (split-screen panes). */
-    private static final float MIN_WIDTH = .35f, MIN_HEIGHT = .6f;
+    private static final float MIN_WIDTH = .35f, MIN_HEIGHT = .5f;
     /** Below this share of the display's width there is no room for the pill beside Maps' turn card. */
     private static final float TOP_WIDTH = .45f;
+    /**
+     * The same for a launcher's frame, whose display is no larger than itself, in dp: the width of 35% and 45% of the
+     * Dolphin's display, the least height, and the least height below that 45%, where the pill goes between Maps' cards.
+     */
+    private static final int FRAME_WIDTH_DP = 530, FRAME_TOP_WIDTH_DP = 690, FRAME_HEIGHT_DP = 300, FRAME_NARROW_HEIGHT_DP = 400;
     /** Maps' boxes at the bottom corner on the map's side (300005.E): its speed limit sign and, under it, its logo. */
     private static final MapsBox[] MAPS_BOXES = {new MapsBox("speed_limit_view"), new MapsBox("watermark_view")};
     /** Maps' trip card during guidance, at the bottom beside the button column (300005.E). */
@@ -73,7 +78,10 @@ final class MapChip {
     // Main thread.
     private static boolean installed, ticking, reading, hungLogged;
     private static long readingSince;
-    private static int screenWidth, screenHeight;
+    /** The display's size, read when Maps' content had the size beside it; 0 before a resume's first check. */
+    private static int screenWidth, screenHeight, contentWidth, contentHeight;
+    /** Maps is in a launcher's frame, as {@link #hideReason} last saw it. */
+    private static boolean framed;
     private static Application application;
     private static Handler main, reads;
     private static WeakReference<Activity> front = new WeakReference<>(null);
@@ -238,23 +246,32 @@ final class MapChip {
         return reads;
     }
 
-    /** Why the pill is hidden now, or null to show it. Main thread; no binder call after the first in a resume. */
+    /** Why the pill is hidden now, or null to show it. Main thread; a binder call only when the content's size changed. */
     private static String hideReason(Activity activity) {
         if (!BatteryIcon.mapOn(activity)) return "switched off";
         if (!SafeMode.on(activity, SafeMode.BATTERY_ICON)) return "safe mode";
         if (BydBatteryPatch.shownPercent() < 0 && BydBatteryPatch.shownFuel() < 0) return "no battery reading";
         Display display = activity.getWindowManager().getDefaultDisplay();
-        if (display == null || display.getDisplayId() != Display.DEFAULT_DISPLAY) return "other display";
+        if (display == null) return "no display";
+        framed = MapLayer.elsewhere(display);
+        if (framed && !MapLayer.inFrame(activity, display)) return "other display";
         if (activity.isInPictureInPictureMode()) return "picture in picture";
         View content = activity.findViewById(android.R.id.content);
         if (!(content instanceof FrameLayout) || content.getWidth() == 0) return "no content view";
-        if (screenWidth == 0) {
+        if (framed) {
+            int least = content.getWidth() < M3.px(activity, FRAME_TOP_WIDTH_DP) ? FRAME_NARROW_HEIGHT_DP : FRAME_HEIGHT_DP;
+            return content.getWidth() < M3.px(activity, FRAME_WIDTH_DP) || content.getHeight() < M3.px(activity, least) ? "small frame" : null;
+        }
+        // Again when the content has another size: BYD's screen turns without a new activity or a new resume.
+        if (screenWidth == 0 || content.getWidth() != contentWidth || content.getHeight() != contentHeight) {
             DisplayMetrics real = new DisplayMetrics();
             display.getRealMetrics(real);
             screenWidth = real.widthPixels;
             screenHeight = real.heightPixels;
+            contentWidth = content.getWidth();
+            contentHeight = content.getHeight();
         }
-        // Full screen or a split-screen pane of at least 35% of the width (split panes have the full height).
+        // Full screen, a split-screen pane of at least 35% of the width (split panes have the full height), or a launcher's window.
         if (content.getWidth() < screenWidth * MIN_WIDTH || content.getHeight() < screenHeight * MIN_HEIGHT) return "narrow window";
         return null;
     }
@@ -405,6 +422,12 @@ final class MapChip {
         return new int[]{at[1], at[1] + view.getHeight()};
     }
 
+    /** The pill while it shows as a child of [parent], else null. */
+    static View shownIn(ViewGroup parent) {
+        Chip view = chip.get();
+        return view != null && view.getParent() == parent && view.getVisibility() == View.VISIBLE ? view : null;
+    }
+
     /** Whether the pill goes top right: Maps' cards on the left, which is also Maps' layout before it read the seat. */
     static boolean onRight() {
         return !DriverSide.RIGHT.equals(DriverSide.cardsSide());
@@ -424,7 +447,8 @@ final class MapChip {
         boolean right = onRight();
         View parent = (View) view.getParent();
         // The whole pane's width: the pill's parent leaves out the strip of Maps' buttons.
-        boolean top = BatteryIcon.mapAtTop(activity) && activity.findViewById(android.R.id.content).getWidth() >= screenWidth * TOP_WIDTH;
+        boolean top = BatteryIcon.mapAtTop(activity) && activity.findViewById(android.R.id.content).getWidth()
+                >= (framed ? M3.px(activity, FRAME_TOP_WIDTH_DP) : screenWidth * TOP_WIDTH);
         int margin = view.dp(16);
         int edge = margin;
         String now = top ? "top" : "bottom";

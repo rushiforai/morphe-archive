@@ -291,10 +291,29 @@ public final class RamblerDirectAsrModelManager {
         } finally { ACTIVE_ATTEMPT.compareAndSet(attempt, null); }
     }
 
+    public static String formatProgressSummary(DownloadProgressSnapshot s) {
+        if (s == null) return "";
+        if (s.totalBytes > 0L && !s.verifying) {
+            return String.format(Locale.US, "%d%% \u00B7 %.1f / %.1f MB",
+                    s.percent, s.downloadedBytes / (1024.0 * 1024.0), s.totalBytes / (1024.0 * 1024.0));
+        }
+        return s.statusMessage != null && !s.statusMessage.isEmpty() ? s.statusMessage : (s.percent + "%");
+    }
+
     private static File executeDownloadCore(Context appCtx, ModelPackDescriptor pack, DownloadAttempt attempt, Handler main, DownloadCallback cb) throws IOException {
+        boolean autoTinyVad = shouldAutoFetchTinyAsrVad(pack.id);
         boolean autoVad = shouldAutoFetchSileroVad(pack.id);
-        InstallResult res = executeSinglePackInstallCore(appCtx, pack, attempt, main, cb, true, !autoVad);
-        if (autoVad && !attempt.isCancelled()) {
+        boolean hasCompanion = autoTinyVad || autoVad;
+        InstallResult res = executeSinglePackInstallCore(appCtx, pack, attempt, main, cb, true, !hasCompanion);
+        if (autoTinyVad && !attempt.isCancelled()) {
+            publishAttempt(attempt, snap(pack.id, true, true, 98, res.doneBytes, res.totalBytes, "Preparing Silero VAD for TinyASR...", null, false), main, cb);
+            ModelPackDescriptor tvad = RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_TINYASR_VAD);
+            if (tvad != null && !isPackInstalled(appCtx, tvad) && validateDescriptorForDownload(tvad) == null) {
+                executeSinglePackInstallCore(appCtx, tvad, attempt, null, null, false, false);
+            }
+            checkAttemptActive(attempt);
+            publishAttempt(attempt, snap(pack.id, false, false, 100, res.doneBytes, res.totalBytes, pack.displayName + " ready.", null, true), main, cb);
+        } else if (autoVad && !attempt.isCancelled()) {
             publishAttempt(attempt, snap(pack.id, true, true, 99, res.doneBytes, res.totalBytes, "Checking Silero VAD...", null, false), main, cb);
             ModelPackDescriptor vad = companionVadPackOverrideForTesting != null
                     ? companionVadPackOverrideForTesting : RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_SILERO_VAD);
@@ -306,6 +325,10 @@ public final class RamblerDirectAsrModelManager {
             publishAttempt(attempt, snap(pack.id, false, false, 100, res.doneBytes, res.totalBytes, pack.displayName + " ready.", null, true), main, cb);
         }
         return res.targetDir;
+    }
+
+    private static boolean shouldAutoFetchTinyAsrVad(String id) {
+        return RamblerOfflineModelCatalog.PACK_TINYASR_BN.equals(id);
     }
 
     private static boolean shouldAutoFetchSileroVad(String id) {
@@ -365,6 +388,9 @@ public final class RamblerDirectAsrModelManager {
                                     lastPct[0] = pct; publishAttempt(attempt, snap(pack.id, true, true, pct, ext, est, "Extracting model... " + pct + "%", null, false), main, cb);
                                 }
                             } : null);
+                } else if (isGzipFile(tempFile) && pack.requiredFiles.size() == 1 && !pack.requiredFiles.get(0).toLowerCase(Locale.US).endsWith(".gz")) {
+                    if (pub) publishAttempt(attempt, snap(pack.id, true, true, 96, doneBytes, totalBytes, "Decompressing model...", null, false), main, cb);
+                    extractGzipSingleFileSafely(tempFile, resolveSafeChild(stagingDir, pack.requiredFiles.get(0)), attempt.cancelled);
                 } else moveOrCopy(tempFile, resolveSafeChild(stagingDir, pack.requiredFiles.size() == 1 ? pack.requiredFiles.get(0) : "model.bin"));
                 markerText = sha + "\n";
             }
@@ -503,6 +529,26 @@ public final class RamblerDirectAsrModelManager {
             } finally { if (!keepOpen) { if (attempt != null) attempt.connection.compareAndSet(conn, null); conn.disconnect(); } }
         }
         throw new IOException("Too many redirects.");
+    }
+
+    private static boolean isGzipFile(File f) throws IOException {
+        if (f.length() < 2L) return false; byte[] m = new byte[2];
+        try (FileInputStream fis = new FileInputStream(f)) { return fis.read(m) == 2 && (m[0] & 0xFF) == 0x1F && (m[1] & 0xFF) == 0x8B; }
+    }
+
+    static void extractGzipSingleFileSafely(File gzFile, File outFile, AtomicBoolean cf) throws IOException {
+        ensureDir(outFile.getParentFile(), "Could not create archive parent directory.");
+        long total = 0L;
+        try (GZIPInputStream gis = new GZIPInputStream(new BufferedInputStream(new FileInputStream(gzFile)), 32 * 1024);
+             FileOutputStream fos = new FileOutputStream(outFile)) {
+            byte[] buf = new byte[32 * 1024];
+            for (int n; (n = gis.read(buf)) != -1; ) {
+                if (cf != null && cf.get()) throw new IOException("Cancelled");
+                if ((total += n) > MAX_EXTRACTED_BYTES) throw new IOException("Decompressed model exceeds maximum allowed size.");
+                fos.write(buf, 0, n);
+            }
+            fos.flush();
+        }
     }
 
     private static boolean isZipFile(File f) throws IOException {

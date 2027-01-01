@@ -37,7 +37,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
-import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -48,6 +47,9 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.lock.LocketBiometricLock;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.TestReflect;
 
 class LocketScreenshotPrivacyTest {
 
@@ -196,36 +198,27 @@ class LocketScreenshotPrivacyTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> T allocate(Class<T> type) throws Exception {
-        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
-        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
-        theUnsafe.setAccessible(true);
-        Object unsafe = theUnsafe.get(null);
-        return (T) unsafeClass.getMethod("allocateInstance", Class.class).invoke(unsafe, type);
+    private static <T> T allocate(Class<T> type) {
+        return TestReflect.allocateInstance(type);
     }
 
     private static Object getSettingsField(String name) throws Exception {
-        Field f = LocketSettings.class.getDeclaredField(name);
-        f.setAccessible(true);
+        ReflectField f = Reflect.declaredField(LocketSettings.class, name);
         return f.get(null);
     }
 
     private static void setSettingsField(String name, Object value) throws Exception {
-        Field f = LocketSettings.class.getDeclaredField(name);
-        f.setAccessible(true);
+        ReflectField f = Reflect.declaredField(LocketSettings.class, name);
         f.set(null, value);
     }
 
     private static Object getPrefField(String name) throws Exception {
-        Field f = LocketPreferences.class.getDeclaredField(name);
-        f.setAccessible(true);
+        ReflectField f = Reflect.declaredField(LocketPreferences.class, name);
         return f.get(null);
     }
 
     private static void setPrefField(String name, Object value) throws Exception {
-        Field f = LocketPreferences.class.getDeclaredField(name);
-        f.setAccessible(true);
+        ReflectField f = Reflect.declaredField(LocketPreferences.class, name);
         f.set(null, value);
     }
 

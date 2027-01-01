@@ -14,11 +14,7 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-/**
- * Reusable Harpy LegacyUserCard (vol 17 section 4 / vol 19):
- * 40dp circular avatar, display name, @handle, 1-line bio, and transparent
- * following/followers count row. Intentionally omits verified badge and follow button.
- */
+/** User row with avatar, name, handle, bio, and counts. */
 final class LegacyUserCardView extends LinearLayout {
 
     interface Listener {

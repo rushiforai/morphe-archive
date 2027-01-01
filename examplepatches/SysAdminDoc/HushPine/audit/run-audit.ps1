@@ -642,7 +642,18 @@ function Open-Surface([string]$Where) {
             Restart-PineDrama
             $answer = Invoke-AuditProbe 'click' ([pscustomobject]@{ desc = $tabs[$Where] }) 1500
         }
+        if (-not (Test-Pattern $answer '^ok click') -and $Where -eq 'inbox' -and $auditProfile.InboxStandIn) {
+            $standIn = Invoke-AuditProbe 'click' ([pscustomobject]@{ desc = $auditProfile.InboxStandIn }) 1500
+            if (Test-Pattern $standIn '^ok click') {
+                throw [System.InvalidOperationException]::new('precondition: this account has My list where the Inbox tab goes')
+            }
+        }
         if (-not (Test-Pattern $answer '^ok click')) { throw "could not open $Where`: $answer" }
+        if ($Where -eq 'feed' -and $auditProfile.FeedTopTab) {
+            # A top tab that isn't there (a layout without it) leaves Home as it opened.
+            $topTab = Invoke-AuditProbe 'click' ([pscustomobject]@{ desc = $auditProfile.FeedTopTab }) 1500
+            if (Test-Pattern $topTab '^ok click') { Start-Sleep -Seconds 2 }
+        }
     } elseif ($Where -eq 'settings') {
         $answer = Invoke-AuditProbe 'settings' $null 2500
         if (-not (Test-Pattern $answer '^ok settings')) { throw "could not open HushPine settings: $answer" }

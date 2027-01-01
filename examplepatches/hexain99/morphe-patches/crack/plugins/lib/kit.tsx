@@ -1,6 +1,6 @@
 // The building blocks of a plugin's settings screens: Crack's components (crack.ts) put together
 // the way its own settings screens put them together, so a screen reads as rows and sections.
-import { crack, findStepSlider } from './crack.ts';
+import { crack, findStepSlider, useThemeColors } from './crack.ts';
 import type { GestureResponderEvent } from 'react-native';
 import type { Color, IconProps } from './crack.ts';
 import { Fragment, h, native, useEffect, useRef, useState } from './react.ts';
@@ -456,13 +456,7 @@ export function Chevron(props: { direction: keyof typeof CHEVRONS }) {
 export function Spinner() {
   const { ActivityIndicator } = native();
   const { View } = crack();
-  const [theme] = palace.modules.lookupModule(
-    palace.modules.withProps<{ useColors(): { colors: Record<Color, string> } }>(
-      'Typo',
-      'useColors',
-    ),
-  );
-  const color = theme?.useColors().colors.lineGray1;
+  const color = useThemeColors().lineGray1;
   return (
     <View width={24} height={24} items="center" justify="center">
       <ActivityIndicator size="small" color={color} />

@@ -71,7 +71,7 @@ final class VaultFiles {
         this.owner = owner;
         this.bucket = bucket;
         rows = new VaultFileRows(context, dark, vi, this::showChosen,
-            entry -> VaultPreview.show(context, entry, dark, vi, this::refresh));
+            this::open);
         page = ZaloUi.page(context, vi ? "Tệp trên S3" : "Files on S3", dark);
         LinearLayout body = VaultViews.replaceBody(page);
 
@@ -103,6 +103,10 @@ final class VaultFiles {
         });
         line.addView(all);
         tools.addView(line);
+        TextView hint = ZVaultSettings.small(context, dark, vi ? "Chạm vào tệp để xem, đánh dấu ô để xoá."
+            : "Tap a file to view it, tick the box to delete it.", 12);
+        hint.setPadding(0, 0, 0, px(6));
+        tools.addView(hint);
         body.addView(tools);
 
         list = new ListView(context);
@@ -133,6 +137,10 @@ final class VaultFiles {
         }));
         deleteBar.addView(delete);
         body.addView(deleteBar);
+    }
+
+    private void open(VaultEntry entry) {
+        VaultPreview.show(context, entry, rows.visible(), dark, vi, this::refresh);
     }
 
     private TextView action() {

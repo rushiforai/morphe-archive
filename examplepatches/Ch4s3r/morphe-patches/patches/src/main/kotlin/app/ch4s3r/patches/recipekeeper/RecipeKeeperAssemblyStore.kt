@@ -3,15 +3,18 @@ package app.ch4s3r.patches.recipekeeper
 import app.morphe.patcher.patch.PatchException
 
 /**
- * Recipe Keeper is a .NET-for-Android app. Its feature gating lives in managed CIL inside
- * `RecipeKeeper.Core.dll`, which is LZ4-packed into the `XABA` assembly store held in the
- * `payload` section of `lib/<abi>/libassembly-store.so`. These helpers unpack that store,
- * rewrite the two Pro-gate method bodies, and repack the store — storing the patched
+ * Recipe Keeper is a .NET-for-Android app. Its feature gating lives in managed CIL that is
+ * LZ4-packed into the `XABA` assembly store held in the `payload` section of
+ * `lib/<abi>/libassembly-store.so`. These helpers unpack that store, rewrite the Pro-gate
+ * method bodies across the affected assemblies, and repack the store — storing each patched
  * assembly uncompressed so only an LZ4 decompressor is needed, no compressor.
  *
- * Gate methods in `RecipeKeeper.Core.DataModel.LicensingCore` (build 3.46.1.0 / vc105):
- *   get_IsPro       -> return true           (unlocks sync and every IsPro check)
- *   get_MaxRecipes  -> return Int32.MaxValue (removes the 20-recipe free cap)
+ * The root licence signal is `RecipeKeeper.DataModel.Licensing.get_IsProUpgradeLicenseActive`
+ * in the head assembly; every other check (the recipe-limit gate, sync, and
+ * `RecipeKeeper.Core.DataModel.LicensingCore.IsPro` / `MaxRecipes`) reads it. Forcing it true,
+ * and forcing the Core aggregates directly as defence in depth, unlocks every Pro feature.
+ * The caller must also drop the matching `libaot-*.dll.so` images so Mono JIT-compiles the
+ * patched IL instead of running the original AOT-compiled (and cross-assembly inlined) code.
  */
 
 private const val PAYLOAD_FILE_OFFSET = 0x4000
@@ -23,43 +26,58 @@ private val XABA_MAGIC = byteArrayOf('X'.code.toByte(), 'A'.code.toByte(), 'B'.c
 private val XALZ_MAGIC = byteArrayOf('X'.code.toByte(), 'A'.code.toByte(), 'L'.code.toByte(), 'Z'.code.toByte())
 
 /**
- * Each entry is the full method body (tiny-format header byte + IL) to find, and the
- * replacement body of exactly the same length (constant-return IL padded with `nop`).
+ * A method body to rewrite: [find] is the full tiny-format body (header byte + IL), and
+ * [replacement] is a constant-return body of exactly the same length (padded with `nop`).
  * The bodies carry build-specific metadata tokens, so a mismatch means a different build.
  */
-internal val isProPatch = MethodBodyPatch(
-    find = hexToBytes(
-        "da" +
-            "28db0200066fd90300062c0c" +
-            "28db0200066fdb0300062d1c" +
-            "28db0200066fd90300062d0e" +
-            "28db0200066fda03000616fe012a162a172a",
-    ),
-    replacement = byteArrayOf(0xDA.toByte(), 0x17, 0x2A) + ByteArray(52),
-    name = "LicensingCore.get_IsPro",
-)
-
-internal val maxRecipesPatch = MethodBodyPatch(
-    find = hexToBytes(
-        "86" +
-            "28db0200066fd90300062c0f" +
-            "28db0200066fdb0300062d03" +
-            "1f142a20ffffff7f2a",
-    ),
-    replacement = byteArrayOf(0x86.toByte(), 0x20, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x7F, 0x2A) + ByteArray(27),
-    name = "LicensingCore.get_MaxRecipes",
-)
-
 internal class MethodBodyPatch(val find: ByteArray, val replacement: ByteArray, val name: String) {
     init {
         require(find.size == replacement.size) { "$name: find and replacement must be equal length" }
     }
 }
 
+private fun returnTrueBody(originalBody: ByteArray, name: String) =
+    MethodBodyPatch(originalBody, byteArrayOf(originalBody[0], 0x17, 0x2A) + ByteArray(originalBody.size - 3), name)
+
+// RecipeKeeper.DataModel.Licensing.get_IsProUpgradeLicenseActive: ldarg.0; ldfld; ret  ->  true
+internal val isProUpgradeLicenseActivePatch =
+    returnTrueBody(hexToBytes("1e027b700300042a"), "Licensing.get_IsProUpgradeLicenseActive")
+
+// RecipeKeeper.Core.DataModel.LicensingCore.get_IsPro  ->  true
+internal val isProPatch = returnTrueBody(
+    hexToBytes(
+        "da28db0200066fd90300062c0c28db0200066fdb0300062d1c28db0200066fd90300062d0e28db0200066fda03000616fe012a162a172a",
+    ),
+    "LicensingCore.get_IsPro",
+)
+
+// RecipeKeeper.Core.DataModel.LicensingCore.get_MaxRecipes  ->  Int32.MaxValue
+internal val maxRecipesPatch = MethodBodyPatch(
+    find = hexToBytes("8628db0200066fd90300062c0f28db0200066fdb0300062d031f142a20ffffff7f2a"),
+    replacement = byteArrayOf(0x86.toByte(), 0x20, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x7F, 0x2A) + ByteArray(27),
+    name = "LicensingCore.get_MaxRecipes",
+)
+
 /**
- * Patch the assembly store `.so`: rewrite the two gate methods in the assembly that contains
- * them and return the rebuilt `.so` bytes. Throws [PatchException] if the store, the target
- * assembly, or a method body cannot be found (e.g. a different app build).
+ * A set of [patches] that all live in one assembly, located by its store-unique [anchor] method
+ * body. Anchoring on a whole assembly is necessary because a short getter body (e.g. the licence
+ * getter) is not unique across the ~100 assemblies in the store, only within its own assembly.
+ */
+internal class AssemblyPatch(val anchor: ByteArray, val name: String, val patches: List<MethodBodyPatch>)
+
+// RecipeKeeper.dll (head): located by set_IsProUpgradeLicenseActive's body, unique across the store.
+private val headAssemblyAnchor =
+    hexToBytes("9a02037d70030004027b7003000428dd09000a027b6b0300042c0b027b6b0300046f5f0d00062a")
+
+internal val recipeKeeperAssemblyPatches = listOf(
+    AssemblyPatch(headAssemblyAnchor, "RecipeKeeper.dll", listOf(isProUpgradeLicenseActivePatch)),
+    AssemblyPatch(isProPatch.find, "RecipeKeeper.Core.dll", listOf(isProPatch, maxRecipesPatch)),
+)
+
+/**
+ * Patch the assembly store `.so`: rewrite every gate method across the assemblies that contain
+ * them and return the rebuilt `.so` bytes. Throws [PatchException] if the store or any gate
+ * method cannot be found (e.g. a different app build).
  */
 fun patchRecipeKeeperAssemblyStore(assemblyStore: ByteArray): ByteArray {
     if (assemblyStore[4].toInt() != ELF_CLASS_64) {
@@ -85,62 +103,73 @@ fun patchRecipeKeeperAssemblyStore(assemblyStore: ByteArray): ByteArray {
         dataSizes[entry] = readIntLe(store, base + 8)
     }
 
-    val coreEntry = findAssemblyContaining(store, dataOffsets, dataSizes, isProPatch.find)
-        ?: throw PatchException("RecipeKeeper.Core assembly not found in the store")
-
-    var patchedAssembly = decompressAssembly(store, dataOffsets[coreEntry], dataSizes[coreEntry])
-    patchedAssembly = applyMethodPatch(patchedAssembly, isProPatch)
-    patchedAssembly = applyMethodPatch(patchedAssembly, maxRecipesPatch)
-
-    val coreDataOffset = dataOffsets[coreEntry]
-    val coreOldSize = dataSizes[coreEntry]
-    val sizeDelta = patchedAssembly.size - coreOldSize
-
+    val patchedAssemblies = HashMap<Int, ByteArray>()
+    val appliedGroups = HashSet<String>()
     for (entry in 0 until entryCount) {
-        if (dataOffsets[entry] > coreDataOffset) dataOffsets[entry] += sizeDelta
+        var assembly = decompressAssembly(store, dataOffsets[entry], dataSizes[entry])
+        var changed = false
+        for (group in recipeKeeperAssemblyPatches) {
+            if (indexOf(assembly, group.anchor, 0) < 0) continue
+            if (!appliedGroups.add(group.name)) {
+                throw PatchException("${group.name}: identifying anchor matched in more than one assembly")
+            }
+            for (patch in group.patches) {
+                assembly = applyMethodPatch(assembly, patch)
+            }
+            changed = true
+        }
+        if (changed) patchedAssemblies[entry] = assembly
     }
-    dataSizes[coreEntry] = patchedAssembly.size
-
-    val regionStart = firstDataOffset(descriptorTableOffset, entryCount, store)
-
-    val header = store.copyOf(regionStart)
-    for (entry in 0 until entryCount) {
-        val base = descriptorTableOffset + entry * ASSEMBLY_STORE_DESCRIPTOR_SIZE
-        writeIntLe(header, base + 4, dataOffsets[entry])
-        writeIntLe(header, base + 8, dataSizes[entry])
+    for (group in recipeKeeperAssemblyPatches) {
+        if (group.name !in appliedGroups) {
+            throw PatchException("${group.name}: expected gate methods not found (unexpected app build)")
+        }
     }
 
-    val prefixData = store.copyOfRange(regionStart, coreDataOffset)
-    val suffixData = store.copyOfRange(coreDataOffset + coreOldSize, store.size)
-    val newStore = concat(header, prefixData, patchedAssembly, suffixData)
+    val newStore = rebuildStore(store, descriptorTableOffset, entryCount, dataOffsets, dataSizes, patchedAssemblies)
 
     setPayloadSectionSize(sectionHeaderTable, newStore.size)
     val head = assemblyStore.copyOf(PAYLOAD_FILE_OFFSET)
     writeLongLe(head, 0x28, (PAYLOAD_FILE_OFFSET + newStore.size).toLong())
-
     return concat(head, newStore, sectionHeaderTable)
 }
 
-private fun firstDataOffset(descriptorTableOffset: Int, entryCount: Int, store: ByteArray): Int {
-    var smallest = Int.MAX_VALUE
-    for (entry in 0 until entryCount) {
-        val offset = readIntLe(store, descriptorTableOffset + entry * ASSEMBLY_STORE_DESCRIPTOR_SIZE + 4)
-        if (offset in 1 until smallest) smallest = offset
-    }
-    return smallest
-}
-
-private fun findAssemblyContaining(
+/** Rewrite the data region in data-offset order, substituting patched (uncompressed) assemblies. */
+private fun rebuildStore(
     store: ByteArray,
+    descriptorTableOffset: Int,
+    entryCount: Int,
     dataOffsets: IntArray,
     dataSizes: IntArray,
-    needle: ByteArray,
-): Int? {
-    for (entry in dataOffsets.indices) {
-        val assembly = decompressAssembly(store, dataOffsets[entry], dataSizes[entry])
-        if (indexOf(assembly, needle, 0) >= 0) return entry
+    patchedAssemblies: Map<Int, ByteArray>,
+): ByteArray {
+    val entriesByOffset = (0 until entryCount).sortedBy { dataOffsets[it] }
+    val regionStart = dataOffsets[entriesByOffset.first()]
+
+    val newOffsets = IntArray(entryCount)
+    val newSizes = IntArray(entryCount)
+    val blocks = ArrayList<ByteArray>(entryCount)
+    var cursor = regionStart
+    for (entry in entriesByOffset) {
+        val block = patchedAssemblies[entry]
+            ?: store.copyOfRange(dataOffsets[entry], dataOffsets[entry] + dataSizes[entry])
+        newOffsets[entry] = cursor
+        newSizes[entry] = block.size
+        blocks.add(block)
+        cursor += block.size
     }
-    return null
+
+    val header = store.copyOf(regionStart)
+    for (entry in 0 until entryCount) {
+        val base = descriptorTableOffset + entry * ASSEMBLY_STORE_DESCRIPTOR_SIZE
+        writeIntLe(header, base + 4, newOffsets[entry])
+        writeIntLe(header, base + 8, newSizes[entry])
+    }
+
+    val parts = ArrayList<ByteArray>(blocks.size + 1)
+    parts.add(header)
+    parts.addAll(blocks)
+    return concat(*parts.toTypedArray())
 }
 
 private fun decompressAssembly(store: ByteArray, offset: Int, size: Int): ByteArray {
@@ -153,7 +182,9 @@ private fun decompressAssembly(store: ByteArray, offset: Int, size: Int): ByteAr
 
 private fun applyMethodPatch(assembly: ByteArray, patch: MethodBodyPatch): ByteArray {
     val first = indexOf(assembly, patch.find, 0)
-    if (first < 0) throw PatchException("${patch.name}: method body not found (unexpected app build)")
+    if (first < 0) {
+        throw PatchException("${patch.name}: method body not found in the target assembly")
+    }
     if (indexOf(assembly, patch.find, first + 1) >= 0) {
         throw PatchException("${patch.name}: method body matched more than once")
     }

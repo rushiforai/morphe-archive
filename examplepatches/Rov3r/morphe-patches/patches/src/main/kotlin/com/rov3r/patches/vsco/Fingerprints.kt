@@ -83,3 +83,11 @@ internal object VideoDetailViewModelBindFingerprint : Fingerprint(
         "Landroidx/lifecycle/LifecycleOwner;"
     )
 )
+
+/** Large image cards; the runtime hook excludes non-home-feed media models. */
+internal object FeedImageBindFingerprint : Fingerprint(
+    definingClass = "Lcom/vsco/cam/medialist/adapterdelegate/ImageItemAdapterDelegate;",
+    name = "e",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/Object;", "I", "Landroidx/recyclerview/widget/RecyclerView\$ViewHolder;")
+)

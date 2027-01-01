@@ -392,6 +392,10 @@ final class AppPages {
                     L10n.t("Adds an Adv. Filters button under Marketplace's Filters on search results. It opens lists of "
                             + "words to keep, words to hide and places, and writes the rules into the search for you."))
                     .needs(Settings.MARKETPLACE_ADVANCED_SEARCH));
+            // Read as each search goes out, so a change shows on the next search (#805).
+            marketplace.addPreference(toggle(context, Settings.REMEMBER_MARKETPLACE_FILTERS,
+                    L10n.t("The price, sort order, condition, date listed and availability you pick in Marketplace's "
+                            + "Filters stay on for your next search. Reset all there clears them.")));
             marketplace.addPreference(toggle(context, Settings.MARKETPLACE_LISTING_DATE,
                     L10n.t("A listing's page says how long ago it was listed and the date, under its price and next to its place. "
                             + "Facebook only shows it for new listings.")));
@@ -877,6 +881,10 @@ final class AppPages {
                     L10n.t("Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report "
                             + "and the phone movement details it collects, so phone gestures like a flashlight shake "
                             + "keep working. Shake to report stops. Restart Facebook to see the change.")));
+            // Asked as each upload takes its file, so the next photo has it.
+            privacy.addPreference(toggle(context, Settings.REMOVE_PHOTO_METADATA,
+                    L10n.t("Photos you upload go without their location, date, camera and other hidden details. A photo "
+                            + "that can't be cleaned isn't sent. Videos keep theirs.")));
         }
         if (build.contains(PatchFamily.EXTERNAL_BROWSER)) {
             privacy.addPreference(toggle(context, Settings.HOLD_LINK_HISTORY,

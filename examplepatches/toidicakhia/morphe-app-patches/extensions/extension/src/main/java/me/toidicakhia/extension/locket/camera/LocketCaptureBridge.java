@@ -25,7 +25,6 @@ import android.os.Looper;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -34,6 +33,8 @@ import java.util.concurrent.Executors;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Reads the photo waiting on Locket's review screen and puts a new one there, using the app's own
@@ -134,7 +135,7 @@ public final class LocketCaptureBridge {
         if (model == null) {
             return null;
         }
-        Object state = LocketDraftReflect.findStateFlow(model, Class.forName("um2"))[1];
+        Object state = LocketDraftReflect.findStateFlow(model, Reflect.loadClass("um2"))[1];
         return state == null ? null : LocketDraftReflect.readField(state, "d");
     }
 
@@ -198,10 +199,9 @@ public final class LocketCaptureBridge {
     }
 
     private static Object withFacts(Object draft, Object facts) throws Exception {
-        for (Method method : draft.getClass().getDeclaredMethods()) {
+        for (ReflectMethod method : Reflect.declaredMethods(draft.getClass())) {
             Class<?>[] types = method.getParameterTypes();
             if (method.getName().equals("a") && types.length == 4 && types[3] == int.class) {
-                method.setAccessible(true);
                 return method.invoke(null, draft, null, facts, KEEP_CROP);
             }
         }

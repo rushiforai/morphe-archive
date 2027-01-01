@@ -458,6 +458,9 @@ final class ExpressiveArtistHeaderController {
             float parallax = lastScrollY * 0.35f;
             if (artwork != null) {
                 artwork.setTranslationY(parallax);
+                if (fadeOverlay != null) {
+                    fadeOverlay.setTranslationY(artwork.getTranslationY());
+                }
             }
         }
         if (fadeOverlay != null) {

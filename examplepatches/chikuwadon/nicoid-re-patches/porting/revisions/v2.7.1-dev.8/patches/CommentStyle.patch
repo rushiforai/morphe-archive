@@ -1,0 +1,23 @@
+--- a/e/e/a/CommentStyle.smali
++++ b/e/e/a/CommentStyle.smali
+@@ -300,6 +300,20 @@
+ .method static synthetic lambda$0(Landroid/content/SharedPreferences;Ljava/lang/String;)V
+     .registers 3
+ 
++    # Existing process-wide rendering preference listener, invoked on Android's main thread.
++    if-eqz p1, :refresh_rate271
++    const-string v0, "comment_fps"
++    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-nez v0, :refresh_rate271
++    const-string v0, "comment_cast_min"
++    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :other_style271
++    :refresh_rate271
++    invoke-static {}, Le/e/a/CommentFrames;->refreshActiveFps()V
++    return-void
++    :other_style271
+     .line 9
+     const-string v0, "comment_font_weight"
+ 

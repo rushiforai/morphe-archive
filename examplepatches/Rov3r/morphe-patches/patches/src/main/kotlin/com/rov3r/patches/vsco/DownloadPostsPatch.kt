@@ -3,6 +3,11 @@ package com.rov3r.patches.vsco
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS =
     "Lcom/rov3r/extension/vsco/DownloadPostsPatch;"
@@ -84,9 +89,11 @@ private fun addDetailDownloadButton(xml: String): String {
 }
 
 private fun addPreferenceInitializer(xml: String, targetId: String): String {
-    if (xml.contains("<$INITIALIZER_VIEW")) return xml
+    val tag = "rov3r_vsco_initializer_$targetId"
+    if (xml.contains("android:tag=\"$tag\"")) return xml
     val marker = """
         <$INITIALIZER_VIEW
+            android:tag="$tag"
             android:layout_width="0dp"
             android:layout_height="0dp"/>
     """.trimIndent()
@@ -94,7 +101,7 @@ private fun addPreferenceInitializer(xml: String, targetId: String): String {
 }
 
 /** Installs the media-action icons consumed by the injected extension. */
-private val downloadIconResourcePatch = resourcePatch {
+private val mediaIconResourcePatch = resourcePatch {
     execute {
         get("res/drawable/morphe_vsco_download.xml", copy = false).writeText(
             """
@@ -139,7 +146,14 @@ private val downloadIconResourcePatch = resourcePatch {
             </vector>
             """.trimIndent()
         )
+    }
+}
 
+/** Download controls are injected only when Download posts is selected. */
+private val downloadLayoutPatch = resourcePatch {
+    dependsOn(mediaIconResourcePatch)
+
+    execute {
         fun patchRequiredLayout(path: String, transform: (String) -> String) {
             val layout = get(path, copy = false)
             val original = layout.readText()
@@ -148,19 +162,6 @@ private val downloadIconResourcePatch = resourcePatch {
                 "No pre-render changes were applied to $path"
             }
             layout.writeText(updated)
-        }
-
-        fun patchOptionalLayout(
-            path: String,
-            targetId: String
-        ) {
-            val layout = get(path, copy = false)
-            val original = layout.readText()
-            if (!original.contains("@+id/$targetId")
-                && !original.contains("@id/$targetId")) {
-                return
-            }
-            layout.writeText(addPreferenceInitializer(original, targetId))
         }
 
         patchRequiredLayout("res/layout/image_model_item_with_interactions.xml") {
@@ -179,7 +180,30 @@ private val downloadIconResourcePatch = resourcePatch {
         }
         patchRequiredLayout("res/layout/media_detail_view.xml", ::addDetailDownloadButton)
         patchRequiredLayout("res/layout/video_detail_view.xml", ::addDetailDownloadButton)
+    }
+}
 
+/** One shared settings entry and pre-draw initialization, irrespective of selection. */
+private val settingsResourcePatch = resourcePatch {
+    execute {
+        fun patchOptionalLayout(
+            path: String,
+            targetId: String
+        ) {
+            val layout = get(path, copy = false)
+            if (!layout.isFile) return
+            val original = layout.readText()
+            if (!original.contains("@+id/$targetId")
+                && !original.contains("@id/$targetId")) {
+                return
+            }
+            layout.writeText(addPreferenceInitializer(original, targetId))
+        }
+
+        // The detail action row still needs pre-draw settings when the
+        // Download posts patch (and its custom view) is not selected.
+        patchOptionalLayout("res/layout/media_detail_view.xml", "detail_view_forward_button")
+        patchOptionalLayout("res/layout/video_detail_view.xml", "detail_view_forward_button")
         mapOf(
             "res/layout/user_profile_info_header_card.xml" to "user_profile_follow_button",
             "res/layout/personal_profile_info_header_card.xml" to "member_badge",
@@ -252,23 +276,78 @@ private val downloadIconResourcePatch = resourcePatch {
     }
 }
 
-@Suppress("unused")
-val downloadPostsPatch = bytecodePatch(
-    name = "Download posts",
-    description = "Adds configurable original-quality downloads, profile tools, feed cleanup, media controls, and privacy options.",
-    default = true
-) {
-    compatibleWith(VSCO_COMPATIBILITY)
-    dependsOn(downloadIconResourcePatch)
+/** Shared infrastructure is unnamed: the installer only lists public features. */
+private val settingsPatch = bytecodePatch {
+    dependsOn(settingsResourcePatch)
     extendWith("extensions/vsco.mpe")
 
     execute {
-        // /range invokes are used so the hooks still assemble when the target
-        // method uses more than 16 registers (several of these are large in 508).
-        // 508 no longer has a separate setupListeners() (it was inlined), so the
-        // detail-view download button is attached when the post is bound instead.
-        // attachDownloadButton is idempotent. Inserted in reverse so the model is
-        // stored first.
+        LithiumActivityOnCreateFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, $SETTINGS_EXTENSION_CLASS->install(Landroid/app/Activity;)V"
+        )
+    }
+}
+
+private const val PHOTO_CACHE_CLASS = "Lcom/rov3r/extension/vsco/NativePhotoCache;"
+private const val VSCO_IMAGE_VIEW = "Lcom/vsco/cam/utility/views/imageviews/VscoImageView;"
+private const val BASE_MEDIA_MODEL = "Lco/vsco/vsn/response/models/media/BaseMediaModel;"
+
+/** Select only the primary source on detail and large feed cards; never the grid or preview. */
+private val nativePhotoLoadingPatch = bytecodePatch {
+    dependsOn(settingsPatch)
+
+    execute {
+        val detail = SetUpImageFingerprint.method
+        val detailInstructions = detail.implementation!!.instructions
+        val detailMatch = detailInstructions.withIndex().single { (_, instruction) ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE &&
+                reference != null && reference.definingClass == VSCO_IMAGE_VIEW && reference.name == "f" &&
+                reference.parameterTypes.map { it.toString() } ==
+                    listOf("I", "I", "Ljava/lang/String;", "Ljava/lang/String;", BASE_MEDIA_MODEL) &&
+                reference.returnType == "V"
+        }
+        val range = detailMatch.value as RegisterRangeInstruction
+        check(range.registerCount == 6 && range.startRegister + 5 <= 15) {
+            "Unexpected VSCO 508 detail image registers"
+        }
+        val detailView = range.startRegister
+        val detailUrl = detailView + 3
+        val detailModel = detailView + 5
+        detail.addInstruction(
+            detailMatch.index,
+            "invoke-static { v$detailView, v$detailUrl, v$detailModel }, $PHOTO_CACHE_CLASS->selectDetailUrl(Landroid/view/View;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;"
+        )
+        detail.addInstruction(detailMatch.index + 1, "move-result-object v$detailUrl")
+
+        val feed = FeedImageBindFingerprint.method
+        val feedMatch = feed.implementation!!.instructions.withIndex().single { (_, instruction) ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                reference != null && reference.definingClass == VSCO_IMAGE_VIEW && reference.name == "d" &&
+                reference.parameterTypes.map { it.toString() } ==
+                    listOf("I", "I", "Ljava/lang/String;", BASE_MEDIA_MODEL) &&
+                reference.returnType == "V"
+        }
+        val registers = feedMatch.value as FiveRegisterInstruction
+        check(registers.registerCount == 5) { "Unexpected VSCO 508 feed image registers" }
+        val feedView = registers.registerC
+        val feedUrl = registers.registerF
+        val feedModel = registers.registerG
+        feed.addInstruction(
+            feedMatch.index,
+            "invoke-static { v$feedView, v$feedUrl, v$feedModel }, $PHOTO_CACHE_CLASS->selectFeedUrl(Landroid/view/View;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;"
+        )
+        feed.addInstruction(feedMatch.index + 1, "move-result-object v$feedUrl")
+    }
+}
+
+private val mediaActionsPatch = bytecodePatch {
+    dependsOn(settingsPatch, mediaIconResourcePatch)
+
+    execute {
+        // Preserve the existing verified hook order and /range registers.
         SetUpImageFingerprint.method.addInstruction(
             0,
             "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->attachDownloadButton(Landroid/view/View;)V"
@@ -278,34 +357,211 @@ val downloadPostsPatch = bytecodePatch(
             "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->setCurrentModel(Ljava/lang/Object;)V"
         )
 
-        ShowImageMenuFingerprint.method.addInstruction(
-            0,
-            "invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->attachOverflowActions(Landroid/view/View;Ljava/lang/Object;)V"
-        )
-
-        LithiumActivityOnCreateFingerprint.method.addInstruction(
-            0,
-            "invoke-static/range { p0 .. p0 }, $SETTINGS_EXTENSION_CLASS->install(Landroid/app/Activity;)V"
-        )
-
-        ProfileHeaderBindFingerprint.method.addInstruction(
-            0,
-            "invoke-static/range { p0 .. p1 }, $PROFILE_EXTENSION_CLASS->bindHeaderDelegate(Ljava/lang/Object;Ljava/lang/Object;)V"
-        )
-
-        ProfileSpacesHeaderBindFingerprint.method.addInstruction(
-            0,
-            "invoke-static/range { p0 .. p0 }, $PROFILE_EXTENSION_CLASS->bindSpacesCard(Ljava/lang/Object;)V"
-        )
-
-        PersonalProfileHeaderBindFingerprint.method.addInstruction(
-            0,
-            "invoke-static/range { p1 .. p1 }, $PROFILE_EXTENSION_CLASS->bindPersonalHeader(Ljava/lang/Object;)V"
-        )
-
         VideoDetailViewModelBindFingerprint.method.addInstruction(
             0,
             "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->setVideoDetailModel(Ljava/lang/Object;)V"
         )
     }
 }
+
+private val overflowActionsPatch = bytecodePatch {
+    dependsOn(mediaActionsPatch)
+
+    execute {
+        ShowImageMenuFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->attachOverflowActions(Landroid/view/View;Ljava/lang/Object;)V"
+        )
+    }
+}
+
+private val profileHooksPatch = bytecodePatch {
+    dependsOn(settingsPatch)
+
+    execute {
+        ProfileHeaderBindFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p1 }, $PROFILE_EXTENSION_CLASS->bindHeaderDelegate(Ljava/lang/Object;Ljava/lang/Object;)V"
+        )
+        ProfileSpacesHeaderBindFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, $PROFILE_EXTENSION_CLASS->bindSpacesCard(Ljava/lang/Object;)V"
+        )
+        PersonalProfileHeaderBindFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p1 .. p1 }, $PROFILE_EXTENSION_CLASS->bindPersonalHeader(Ljava/lang/Object;)V"
+        )
+    }
+}
+
+/** Each selected feature adds one bool to the decoded bool resource table. */
+private fun featureMarker(key: String) = resourcePatch {
+    execute {
+        // The patcher's ARSCLib encoder derives the resource type from the
+        // decoded values filename, so use bools.xml rather than aapt-style
+        // arbitrary filenames. All marker patches merge into the same file.
+        val file = get("res/values/bools.xml", copy = false)
+        val name = "rov3r_vsco_feature_$key"
+        val original = if (file.exists()) file.readText() else "<resources>\n</resources>"
+        if (!original.contains("name=\"$name\"")) {
+            val closing = original.lastIndexOf("</resources>")
+            check(closing >= 0) { "Could not locate the VSCO boolean resource table" }
+            file.parentFile.mkdirs()
+            file.writeText(
+                original.substring(0, closing) +
+                    "    <bool name=\"$name\">true</bool>\n" +
+                    original.substring(closing)
+            )
+        }
+    }
+}
+
+@Suppress("unused")
+val downloadPostsPatch = bytecodePatch(
+    name = "Download posts",
+    description = "Saves cached post photos when available, with direct photo and video download fallback and configurable filenames.",
+    default = true
+) {
+    compatibleWith(VSCO_COMPATIBILITY)
+    dependsOn(mediaActionsPatch, downloadLayoutPatch, nativePhotoLoadingPatch, featureMarker("download_tools"))
+}
+
+@Suppress("unused")
+val copyMediaLinkPatch = bytecodePatch(
+    name = "Copy media link",
+    description = "Adds a tracking-clean direct-media link to the post menu and optionally the action row.",
+    default = true
+) {
+    compatibleWith(VSCO_COMPATIBILITY)
+    dependsOn(overflowActionsPatch, featureMarker("copy_link_button"))
+}
+
+@Suppress("unused")
+val shareMediaLinkPatch = bytecodePatch(
+    name = "Share media link",
+    description = "Adds original-media sharing to the post menu and optionally the action row.",
+    default = true
+) {
+    compatibleWith(VSCO_COMPATIBILITY)
+    dependsOn(overflowActionsPatch, featureMarker("share_link_button"))
+}
+
+@Suppress("unused")
+val profilePhotoViewerPatch = bytecodePatch(
+    name = "Profile photo viewer",
+    description = "Long-press a profile photo to view it at full quality and optionally save it.",
+    default = true
+) {
+    compatibleWith(VSCO_COMPATIBILITY)
+    dependsOn(profileHooksPatch, featureMarker("profile_photo_viewer"))
+}
+
+private fun preferencePatch(name: String, description: String, key: String) = bytecodePatch(
+    name = name,
+    description = description,
+    default = false
+) {
+    compatibleWith(VSCO_COMPATIBILITY)
+    dependsOn(settingsPatch, featureMarker(key))
+}
+
+@Suppress("unused")
+val hideFavoriteActionPatch = preferencePatch(
+    "Hide Favorite action",
+    "Hides the native Favorite action on post detail screens.",
+    "hide_action_favorite"
+)
+
+@Suppress("unused")
+val hideRepostActionPatch = preferencePatch(
+    "Hide Repost action",
+    "Hides the native Repost action on post detail screens.",
+    "hide_action_repost"
+)
+
+@Suppress("unused")
+val hideMessageActionPatch = preferencePatch(
+    "Hide Message action",
+    "Hides the native Message action on post detail screens.",
+    "hide_action_message"
+)
+
+@Suppress("unused")
+val hideProfileFollowPatch = preferencePatch(
+    "Hide profile Follow button",
+    "Hides the Follow/Following button on profiles.",
+    "hide_profile_follow"
+)
+
+@Suppress("unused")
+val hideProfileMessagePatch = preferencePatch(
+    "Hide profile Message button",
+    "Hides the Message button and its divider on profiles.",
+    "hide_profile_message"
+)
+
+@Suppress("unused")
+val hideMemberBadgePatch = preferencePatch(
+    "Hide membership badge",
+    "Hides membership badges on profiles.",
+    "hide_member_badge"
+)
+
+@Suppress("unused")
+val hideSuggestedUsersPatch = preferencePatch(
+    "Hide suggested users",
+    "Hides suggested-user carousels and follow suggestions.",
+    "hide_suggested_users"
+)
+
+@Suppress("unused")
+val hideMembershipPromotionsPatch = preferencePatch(
+    "Hide membership promotions",
+    "Hides membership prompts and upgrade cards.",
+    "hide_membership_promotions"
+)
+
+@Suppress("unused")
+val hidePromotionalCardsPatch = preferencePatch(
+    "Hide promotional cards",
+    "Hides editor, preset, recipe and studio promotional cards.",
+    "hide_promotional_cards"
+)
+
+@Suppress("unused")
+val forceFullResolutionPatch = bytecodePatch(
+    name = "Force full-resolution photos",
+    description = "Requests the original photo URL in the home feed and opened posts, without changing profile thumbnails.",
+    default = false
+) {
+    compatibleWith(VSCO_COMPATIBILITY)
+    dependsOn(nativePhotoLoadingPatch, featureMarker("force_full_resolution"))
+}
+
+@Suppress("unused")
+val disableVideoAutoplayPatch = preferencePatch(
+    "Disable video autoplay",
+    "Disables automatic video playback.",
+    "disable_video_autoplay"
+)
+
+@Suppress("unused")
+val alwaysUnmuteVideoPatch = preferencePatch(
+    "Always unmute videos",
+    "Keeps video playback unmuted.",
+    "always_unmute_video"
+)
+
+@Suppress("unused")
+val blockUsageAnalyticsPatch = preferencePatch(
+    "Block usage analytics",
+    "Disables selected usage analytics integrations.",
+    "block_usage_analytics"
+)
+
+@Suppress("unused")
+val blockMarketingAttributionPatch = preferencePatch(
+    "Block marketing attribution",
+    "Disables selected marketing attribution integrations.",
+    "block_marketing_attribution"
+)

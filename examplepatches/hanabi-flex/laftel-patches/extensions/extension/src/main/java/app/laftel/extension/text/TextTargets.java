@@ -745,6 +745,77 @@ final class TextTargets {
         return null;
     }
 
+    /**
+     * The visible work detail screen: its title, and the two buttons at the right end of its top bar.
+     * The app gives those no label; they are the last two small pressables without text up there
+     * (v3126-1 03-c, v3126-tab 04). The bar does not scroll, the tab row may be scrolled out of the
+     * window: whether the screen is on top is decided by the share button.
+     */
+    static WorkScreen workScreen(View root) {
+        List<View> rows = new ArrayList<>();
+        collectHorizontalScrolls(root, rows);
+        for (View row : rows) {
+            if (findText(row, EPISODES_TAB) == null) continue;
+            boolean other = false;
+            for (String tab : DETAIL_TABS) if (findText(row, tab) != null) other = true;
+            if (!other) continue;
+            View screen = screenAncestor(row, root);
+            if (screen == null) continue;
+            // Only in the header with the tab row: a list scrolled up behind it has large texts too (the
+            // average rating, larger than a long title that was shrunk to fit).
+            View header = row;
+            while (header.getParent() != screen) header = (View) header.getParent();
+            // At any height: while the header collapses, the title slides under the tab row and only the
+            // small rating badge stays above it (clipboard-ph T4).
+            TextView title = largestTextAbove(header, Integer.MAX_VALUE);
+            View[] buttons = title == null ? null : topBarButtons(screen, root);
+            if (buttons == null || PlayerOverlay.isCovered(root, buttons[0])) continue;
+            return new WorkScreen(title.getText().toString().replaceAll("\\s+", " ").trim(), buttons[0], buttons[1]);
+        }
+        return null;
+    }
+
+    /** {share, more} of the top bar next to or inside screen, or null. */
+    private static View[] topBarButtons(View screen, View root) {
+        View scope = screen;
+        while (scope != null && scope != root && scope.getId() != android.R.id.content) {
+            List<View> found = new ArrayList<>();
+            collectTopBarButtons(scope, root, found);
+            if (found.size() >= 2) {
+                View[] sorted = found.toArray(new View[0]);
+                Arrays.sort(sorted, (a, b) -> Integer.compare(left(a), left(b)));
+                View share = sorted[sorted.length - 2];
+                View more = sorted[sorted.length - 1];
+                int gap = left(more) - left(share) - share.getWidth();
+                int shift = top(more) + more.getHeight() / 2 - top(share) - share.getHeight() / 2;
+                if (gap >= -dp(root, 4) && gap <= dp(root, 24) && Math.abs(shift) <= dp(root, 4)) {
+                    return new View[]{share, more};
+                }
+            }
+            ViewParent parent = scope.getParent();
+            scope = parent instanceof View ? (View) parent : null;
+        }
+        return null;
+    }
+
+    private static void collectTopBarButtons(View view, View root, List<View> out) {
+        if (view.getVisibility() != View.VISIBLE) return;
+        int small = dp(root, 72);
+        if (view.isClickable() && view.getWidth() > 0 && view.getWidth() <= small && view.getHeight() <= small) {
+            android.view.WindowInsets insets = root.getRootWindowInsets();
+            int bar = (insets == null ? 0 : insets.getSystemWindowInsetTop()) + small;
+            int cy = top(view) + view.getHeight() / 2;
+            List<TextView> texts = new ArrayList<>();
+            collectTexts(view, texts);
+            if (cy >= 0 && cy <= bar && left(view) >= root.getWidth() / 2 && texts.isEmpty()) out.add(view);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) collectTopBarButtons(group.getChildAt(i), root, out);
+        }
+    }
+
     /** The first ancestor of view that is nearly as tall as the window: the screen. */
     private static View screenAncestor(View view, View root) {
         ViewParent parent = view.getParent();

@@ -16,12 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
-/**
- * Popup menu under the retweet button (spec vol 25 section 1).
- *
- * Includes real server-side retweet/unretweet via PostActionsRepository alongside quote
- * tweet and retweeters list.
- */
+/** Retweet popup with retweet, quote, and retweeters actions. */
 final class RetweetPopup {
 
     interface Listener {
@@ -41,7 +36,7 @@ final class RetweetPopup {
     private RetweetPopup() {
     }
 
-    /** Dismisses any currently showing RetweetPopup; returns true if one was open. */
+    /** Dismisses the active popup. */
     static boolean dismissActive() {
         java.lang.ref.WeakReference<PopupWindow> ref = activePopup;
         activePopup = null;
@@ -99,8 +94,7 @@ final class RetweetPopup {
                     popupRef, model, listener, ACTION_RETWEETERS));
         }
 
-        // Measure first, then create the window at an explicit size; anchors near
-        // the screen bottom open upward instead of being height-clamped.
+        // Measure content and open upward near screen bottom.
         int screenHeight = HarpyLayout.windowHeightPx(context);
         panel.measure(View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(screenHeight, View.MeasureSpec.AT_MOST));

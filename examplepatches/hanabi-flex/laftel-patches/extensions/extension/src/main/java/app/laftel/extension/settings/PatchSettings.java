@@ -69,7 +69,7 @@ public final class PatchSettings {
             new Toggle(
                     LIBRARY_TAB,
                     "보관함 탭",
-                    "루프 탭 자리에 보관함 탭을 두고 시청 기록을 보여 줍니다. 루프 숨기기가 켜져 있을 때만 적용됩니다.",
+                    "루프 탭 자리에 보관함 탭을 두고 시청 기록, 보고싶다, 다운로드를 탭으로 바꿔 볼 수 있게 합니다. 루프 숨기기가 켜져 있을 때만 적용됩니다.",
                     true,
                     HIDE_LOOP
             )
@@ -129,7 +129,7 @@ public final class PatchSettings {
         }
     }
 
-    /** Whether the activity's current screen uses Laftel's dark theme (for extension dialogs). */
+    /** Whether Laftel is in its dark theme (for extension dialogs). */
     public static boolean isDarkTheme(Activity activity) {
         return PatchSettingsScreen.isDarkTheme(activity);
     }

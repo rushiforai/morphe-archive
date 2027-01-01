@@ -49,6 +49,18 @@ final class HlsDownloader {
         }
     }
 
+    /** Carries only the request kind and status, never the URL or response body. */
+    static final class HttpStatusException extends IOException {
+        final int status;
+        final boolean playlist;
+
+        HttpStatusException(int status, boolean playlist) {
+            super("HLS HTTP " + status);
+            this.status = status;
+            this.playlist = playlist;
+        }
+    }
+
     private static final class PlaylistResponse {
         final String text;
         final String url;
@@ -305,7 +317,7 @@ final class HlsDownloader {
             }
             int code = connection.getResponseCode();
             if (code < 200 || code >= 300) {
-                throw new IOException("HTTP " + code + " for " + segment.url);
+                throw new HttpStatusException(code, false);
             }
             if (ranged) {
                 validateRange(connection, code, segment.offset, end);
@@ -353,7 +365,7 @@ final class HlsDownloader {
         try {
             int code = connection.getResponseCode();
             if (code < 200 || code >= 300) {
-                throw new IOException("HTTP " + code + " for " + url);
+                throw new HttpStatusException(code, true);
             }
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (InputStream input = new BufferedInputStream(connection.getInputStream())) {

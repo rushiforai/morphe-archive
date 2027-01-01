@@ -10,9 +10,8 @@ import kotlin.test.assertTrue
 
 class Elf32Test {
     /**
-     * A 0x3000-byte ELF32 with two PT_LOAD segments and a section header table. The second
-     * segment sits at file offset 0x2000 but virtual address 0x9000, the way a spliced page
-     * shifts offsets but not addresses.
+     * A 0x3000-byte ELF32 with two PT_LOAD segments. The second
+     * segment sits at file offset 0x2000 but virtual address 0x9000.
      *   LOAD1: vaddr 0x0000, offset 0x0000, filesz 0x1000
      *   LOAD2: vaddr 0x9000, offset 0x2000, filesz 0x0800, memsz 0x1000 (the rest is .bss)
      */
@@ -24,9 +23,6 @@ class Elf32Test {
         b.putInt(0x1C, 0x34) // e_phoff
         b.putShort(0x2A, 32) // e_phentsize
         b.putShort(0x2C, 3) // e_phnum
-        b.putInt(0x20, 0x2800) // e_shoff, itself after the splice point the tests use
-        b.putShort(0x2E, 40) // e_shentsize
-        b.putShort(0x30, 2) // e_shnum
         fun ph(i: Int, type: Int, offset: Int, vaddr: Int, filesz: Int, memsz: Int) {
             val p = 0x34 + i * 32
             b.putInt(p, type); b.putInt(p + 4, offset); b.putInt(p + 8, vaddr)
@@ -35,12 +31,6 @@ class Elf32Test {
         ph(0, 1, 0x0000, 0x0000, 0x1000, 0x1000)
         ph(1, 6, 0x0034, 0x0034, 0x60, 0x60) // PT_PHDR, must be ignored by the loads
         ph(2, 1, 0x2000, 0x9000, 0x0800, 0x1000)
-        fun sh(i: Int, type: Int, offset: Int) {
-            val s = 0x2800 + i * 40
-            b.putInt(s + 4, type); b.putInt(s + 0x10, offset)
-        }
-        sh(0, 1, 0x0400) // before a splice at 0x1000
-        sh(1, 1, 0x2000) // at or after it
         b.putInt(0x0400, 0xE92D4030.toInt())
         b.putInt(0x2010, 0x00000016)
         b.putInt(0x2014, 0x11111111)
@@ -100,33 +90,8 @@ class Elf32Test {
     }
 
     @Test
-    fun `a splice moves every file offset after it and no virtual address`() {
-        val e = Elf32(elf())
-        e.splice(0x1000, 0x1000)
-        val after = e.bytes()
-        val b = ByteBuffer.wrap(after).order(ByteOrder.LITTLE_ENDIAN)
-        assertEquals(0x4000, after.size)
-        assertEquals(0x3800, b.getInt(0x20), "section header table moved")
-        assertEquals(0x0400, b.getInt(0x3800 + 0x10), "section before the splice stayed")
-        assertEquals(0x3000, b.getInt(0x3800 + 40 + 0x10), "section after it moved")
-        assertEquals(0x0000, b.getInt(0x34 + 4), "the first segment starts at 0 and stays")
-        assertEquals(0x3000, b.getInt(0x34 + 64 + 4), "the second segment moved")
-        assertEquals(0x9000, b.getInt(0x34 + 64 + 8), "its virtual address did not")
-        // The word still reads at the same address, from its new offset.
-        assertEquals(0x16L, e.word(0x9010))
-        assertEquals(0x3010, e.offsetOf(0x9010))
-    }
-
-    @Test
-    fun `a splice of less than a page is refused`() {
-        val e = Elf32(elf())
-        assertFailsWith<IllegalStateException> { e.splice(0x1000, 8) }
-    }
-
-    @Test
     fun `growing the first segment makes the space after it file-backed`() {
         val e = Elf32(elf())
-        e.splice(0x1000, 0x1000)
         assertFailsWith<IllegalArgumentException> { e.offsetOf(0x1004) }
 
         e.growFirstLoadTo(0x2000)
@@ -147,7 +112,6 @@ class Elf32Test {
     @Test
     fun `growing at least to a size already mapped is a no-op`() {
         val e = Elf32(elf())
-        e.splice(0x1000, 0x1000)
         e.growFirstLoadTo(0x2000)
         assertEquals(0x2000, e.firstLoadFileSize())
         e.growFirstLoadToAtLeast(0x2000)
@@ -167,7 +131,6 @@ class Elf32Test {
     @Test
     fun `writes into free space and refuses anything else`() {
         val e = Elf32(elf())
-        e.splice(0x1000, 0x1000)
         e.growFirstLoadTo(0x2000)
         val cave = byteArrayOf(0x1e, 0x50, 0x2d, 0xE9.toByte())
 
@@ -205,14 +168,14 @@ class Elf32Test {
             "CIVILIAN_IMMUNITY" to NativeEdits.CIVILIAN_IMMUNITY.mapValues { (_, plan) -> plan.edits },
         )
         for ((name, table) in tables) {
-            assertEquals(ABIS.toSet(), table.keys, "$name covers both ABIs")
+            assertEquals(ABIS.toSet(), table.keys, "$name covers every ABI")
             for ((abi, edits) in table) {
                 assertTrue(edits.all { it.vaddr % 4 == 0L && it.old != it.new }, "$name/$abi: aligned, real changes")
                 assertEquals(edits.size, edits.map { it.vaddr }.toSet().size, "$name/$abi: no address twice")
             }
         }
-        assertEquals(5, NativeEdits.TEXT_RELOCATION.getValue("armeabi").size)
-        assertEquals(5, NativeEdits.JNI_GUARDS.getValue("armeabi").size)
+        assertEquals(5, NativeEdits.TEXT_RELOCATION.getValue("armeabi-v7a").size)
+        assertEquals(5, NativeEdits.JNI_GUARDS.getValue("armeabi-v7a").size)
         assertEquals(ABIS.toSet(), NativeEdits.STOCK_SHA256.keys)
         for (abi in ABIS) {
             val addresses = tables.flatMap { (_, table) -> table.getValue(abi).map { it.vaddr } }
@@ -227,7 +190,6 @@ class Elf32Test {
             assertTrue(plan.edits.none { it.vaddr >= plan.cave && it.vaddr < plan.load1End },
                 "$abi: no word edit lands inside the cave")
             assertEquals(plan.load1End, pad.load1End, "$abi: padding matches currency")
-            assertEquals(plan.spliceAtOffset, pad.spliceAtOffset, "$abi: splice matches currency")
             val currencyEnd = plan.cave + plan.caveBytes.length / 2
             val civCaves = listOf(
                 civ.blastCave to civ.blastCaveBytes.length / 2,
@@ -252,8 +214,6 @@ class Elf32Test {
             assertTrue(hud.edits.none { it.vaddr >= hud.cave && it.vaddr < hud.cave + hudSize },
                 "$abi: no word edit lands inside the HUD cave")
         }
-        assertEquals(0x1000, NativeEdits.CURRENCY.getValue("armeabi").spliceSize, "armeabi splices one page")
-        assertEquals(null, NativeEdits.CURRENCY.getValue("armeabi-v7a").spliceAtOffset, "v7a has room already")
     }
 
     @Test
@@ -306,12 +266,12 @@ class Elf32Test {
                 acc or (b.toLong() shl (8 * i))
             }
         }
-        val clipLoad = mapOf("armeabi" to 0xE593219CL, "armeabi-v7a" to 0xE590119CL)
-        val reloadFlag = mapOf("armeabi" to 0xE5D30090L, "armeabi-v7a" to 0xE5D02090L)
-        val stateLoad = mapOf("armeabi" to 0xE5930088L, "armeabi-v7a" to 0xE5902088L)
-        val zeroClip = mapOf("armeabi" to 0xE3A02000L, "armeabi-v7a" to 0xE3A01000L)
-        val cmpZero = mapOf("armeabi" to 0xE3500000L, "armeabi-v7a" to 0xE3520000L)
-        val cmpThree = mapOf("armeabi" to 0xE3500003L, "armeabi-v7a" to 0xE3520003L)
+        val clipLoad = mapOf("armeabi-v7a" to 0xE590119CL)
+        val reloadFlag = mapOf("armeabi-v7a" to 0xE5D02090L)
+        val stateLoad = mapOf("armeabi-v7a" to 0xE5902088L)
+        val zeroClip = mapOf("armeabi-v7a" to 0xE3A01000L)
+        val cmpZero = mapOf("armeabi-v7a" to 0xE3520000L)
+        val cmpThree = mapOf("armeabi-v7a" to 0xE3520003L)
         for (abi in ABIS) {
             val plan = NativeEdits.HUD_RELOAD.getValue(abi)
             val edit = plan.edits.single()
@@ -485,7 +445,5 @@ class Elf32Test {
         }
         assertEquals(0xECBD8B04L, words(NativeEdits.CIVILIAN_IMMUNITY.getValue("armeabi-v7a").blastCaveBytes)[6],
             "v7a blast pushed d8 and d9")
-        assertEquals(7, words(NativeEdits.CIVILIAN_IMMUNITY.getValue("armeabi").blastCaveBytes).size,
-            "armeabi blast never pushed VFP regs")
     }
 }

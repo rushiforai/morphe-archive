@@ -1,6 +1,6 @@
 // Where the plugin's features send what they send: the AI connections that get completed turns,
 // drafts, memories, replies, and questions, worked out from the stored choices the way the features work them
-// out, for the player to read in one place. A feature sends only from the chats that turned it on,
+// out, for the player to read in one place. A feature sends only from the chats that use the plugin,
 // and everything else stays on the device.
 import { aiHelpers } from '../../../ai/src/api.ts';
 import type { AiChoice, AiConnection, AiFeature, AiFeatureRef } from '../../../ai/src/api.ts';
@@ -12,15 +12,13 @@ import type { LearnModel } from './learning.ts';
  * What sends: learning from completed turns, the player's questions about the memories, which memories a scene needs, the check of finished
  * replies, any of these checks for the memories they all send, or a cloud encoder pack.
  */
-export type Feature = 'learn' | 'ask' | 'order' | 'replies' | 'checks' | 'semantic';
+export type Feature = 'learn' | 'ask' | 'order' | 'rewrite' | 'replies' | 'checks' | 'semantic';
 
 export interface Destination {
   feature: Feature;
   credential: AiConnection;
   /** The model asked, or '' for the connection's default. */
   model: string;
-  /** For a check the learning connection answers: only the chats that learn ask it. */
-  learnersOnly?: boolean;
   /** For a cloud pack: its title. */
   pack?: { title: string };
 }
@@ -36,10 +34,6 @@ export interface Destinations {
   replies: Array<Destination>;
   /** What the player asks about the memories: to the learning model that answers, and to a cloud encoder that searches with it. */
   questions: Array<Destination>;
-  /** True when rooms learn with a connection that is no longer among the AI connections, so nothing is learned. */
-  learnerGone: boolean;
-  /** True when the decision connection the player chose cannot answer, so nothing is checked. */
-  deciderGone: boolean;
 }
 
 /** The connection with the ID, when its provider has decision models and it has a key. */
@@ -57,8 +51,28 @@ export interface Chosen {
   decider: string;
   decisionModel: string;
   semantic: SemanticState | undefined;
-  /** Whether chats recall by the story's last reply or check finished replies, which the cloud pack is then sent. */
-  sendsReplies?: boolean;
+  /** Whether finished replies are checked against the memories. */
+  checking: boolean;
+  /** Whether drafts are turned into search queries. */
+  rewriting?: boolean;
+  /** Who writes the queries, when it is not the learning model. */
+  rewriter?: Chosen['learn'];
+}
+
+/** The connection that can write search queries as chosen, or undefined when it is gone, cannot write, or has no model to ask. */
+export function rewriteConnection(
+  credentials: ReadonlyArray<AiConnection>,
+  writer: Chosen['learn'],
+): AiConnection | undefined {
+  return (
+    writer &&
+    credentials.find(
+      (each) =>
+        each.id === writer.credential &&
+        !each.availability.generate &&
+        (writer.model || each.defaultModel),
+    )
+  );
 }
 
 export function destinationsOf(chosen: Chosen): Destinations {
@@ -69,6 +83,13 @@ export function destinationsOf(chosen: Chosen): Destinations {
   const learning = asked('learn');
   const asking = asked('ask');
   const decider = decidable(credentials, chosen.decider || learn?.credential);
+  const writer = chosen.rewriter ?? learn;
+  const writing =
+    chosen.rewriting && chosen.semantic?.chosen
+      ? rewriteConnection(credentials, writer)
+      : undefined;
+  const rewrite: Array<Destination> =
+    writer && writing ? [{ feature: 'rewrite', credential: writing, model: writer.model }] : [];
   const provider = decider && aiHelpers().decisionProviderOf(decider.provider);
   const offered =
     provider &&
@@ -82,44 +103,46 @@ export function destinationsOf(chosen: Chosen): Destinations {
             feature,
             credential: decider,
             model: offered ? chosen.decisionModel : aiHelpers().defaultDecisionModel(provider),
-            ...(chosen.decider ? null : { learnersOnly: true }),
           },
         ]
       : [];
-  const encoders = (replying: boolean) =>
-    (chosen.semantic?.packs || []).flatMap(
-      ({ pack, installed, credential: id }): Array<Destination> => {
-        // What the encoder asks: the pack's chosen connection, and only while it can be asked.
-        const credential = pack.cloud && packConnection(credentials, pack.cloud, id);
-        const used =
-          chosen.semantic?.chosen === pack.id && (!replying || chosen.sendsReplies === true);
-        return pack.cloud && installed && credential && usable(credential) && used
-          ? [
-              {
-                feature: 'semantic',
-                credential,
-                model: pack.cloud.model,
-                pack: { title: pack.title },
-              },
-            ]
-          : [];
-      },
-    );
-  const cloud = encoders(false);
+  const cloud = (chosen.semantic?.packs || []).flatMap(
+    ({ pack, installed, credential: id }): Array<Destination> => {
+      // What the encoder asks: the pack's chosen connection, and only while it can be asked.
+      const credential = pack.cloud && packConnection(credentials, pack.cloud, id);
+      const used = chosen.semantic?.chosen === pack.id;
+      return pack.cloud && installed && credential && usable(credential) && used
+        ? [
+            {
+              feature: 'semantic',
+              credential,
+              model: pack.cloud.model,
+              pack: { title: pack.title },
+            },
+          ]
+        : [];
+    },
+  );
   return {
     // A room that learns ranks its memories against the turns with the encoder it finds by.
-    turns: [...learning, ...asking, ...check('order'), ...(learning.length ? cloud : [])],
-    drafts: [...check('order'), ...cloud],
+    turns: [
+      ...learning,
+      ...asking,
+      ...check('order'),
+      ...rewrite,
+      ...(learning.length ? cloud : []),
+    ],
+    drafts: [...(rewrite.length ? rewrite : check('order')), ...cloud],
     memories: [...learning, ...asking, ...check('checks'), ...cloud],
-    replies: [...check('replies'), ...encoders(true)],
+    replies: [...(chosen.checking ? check('replies') : []), ...rewrite, ...cloud],
     questions: [...asking, ...(asking.length ? cloud : [])],
-    learnerGone: !!learn && !learner,
-    deciderGone: !!chosen.decider && !decider,
   };
 }
 
 /** The feature a call is made for, as the ai plugin's usage counts it: one of those `featuresOf` registers. */
-export const featureRef = (feature: 'learn' | 'ask' | 'order' | 'replies'): AiFeatureRef => ({
+export const featureRef = (
+  feature: 'learn' | 'ask' | 'order' | 'rewrite' | 'replies',
+): AiFeatureRef => ({
   plugin: PLUGIN.id,
   feature,
 });
@@ -136,7 +159,7 @@ export interface FeatureWords {
 /**
  * The features as the ai plugin lists them under the connections they use: whom each chooses now,
  * and what it sends there, which is what `destinationsOf` says it sends. A feature whose connection
- * is gone or not chosen sends nothing. Every one of them sends only from the chats that turned it on,
+ * is gone or not chosen sends nothing, and the check of replies is listed as off while it is. Every one of them sends only from the chats that turned it on,
  * but for the player's questions, which any chat sends when they ask.
  */
 export function featuresOf(
@@ -144,7 +167,8 @@ export function featuresOf(
   words: FeatureWords,
   settings: AiFeature['settings'],
 ): Array<AiFeature> {
-  const sent = destinationsOf(chosen);
+  const sent = destinationsOf({ ...chosen, checking: true });
+  const writer = chosen.rewriter ?? chosen.learn;
   const sends = (to: (destination: Destination) => boolean) =>
     KINDS.filter((kind) => sent[kind].some(to)).map((kind) => words.data[kind]);
   const modelOf = (feature: Feature) =>
@@ -159,6 +183,7 @@ export function featuresOf(
     ...(!chosen.decider && chosen.learn ? { inherited: words.sameAsLearning } : null),
     model: modelOf(feature) ?? chosen.decisionModel,
     sends: sends((each) => each.feature === feature || each.feature === 'checks'),
+    ...(feature === 'replies' ? { enabled: chosen.checking } : null),
     chats: {},
     settings,
   });
@@ -193,6 +218,21 @@ export function featuresOf(
       settings,
     },
     check('order'),
+    ...(writer && chosen.rewriting && chosen.semantic?.chosen
+      ? [
+          {
+            id: 'rewrite',
+            label: words.features.rewrite,
+            operation: 'generate',
+            choice: explicit(writer.credential),
+            ...(chosen.rewriter ? null : { inherited: words.sameAsLearning }),
+            model: writer.model,
+            sends: sends((each) => each.feature === 'rewrite'),
+            chats: {},
+            settings,
+          } satisfies AiFeature,
+        ]
+      : []),
     check('replies'),
     ...packs,
     {

@@ -206,7 +206,7 @@ public final class MapsX0RRuntime {
         if (ctx == null) return null;
         PackageManager pm = ctx.getPackageManager();
         if (pm == null) return null;
-        String[] candidates = {"app.revanced.android.gms", "app.morphe.android.gms"};
+        String[] candidates = {"app.morphe.android.gms"};
         for (String pkg : candidates) {
             try {
                 pm.getPackageInfo(pkg, 0);
@@ -236,7 +236,7 @@ public final class MapsX0RRuntime {
     public static void openMicrogPermissionSettings(Context ctx) {
         if (ctx == null) return;
         String gmsPkg = resolveInstalledMicrogPackage(ctx);
-        if (gmsPkg == null) gmsPkg = "app.revanced.android.gms";
+        if (gmsPkg == null) gmsPkg = "app.morphe.android.gms";
         try {
             Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:" + gmsPkg));

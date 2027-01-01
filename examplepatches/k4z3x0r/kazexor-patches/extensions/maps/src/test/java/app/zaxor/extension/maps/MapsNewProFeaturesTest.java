@@ -84,8 +84,8 @@ public class MapsNewProFeaturesTest {
     public void locationServiceRouterPrefersStockGmsWhenAvailableAndFallsBackCleanly() {
         try {
             android.content.Intent microgLoc = new android.content.Intent(
-                    "app.revanced.android.location.internal.GoogleLocationManagerService.START");
-            microgLoc.setPackage("app.revanced.android.gms");
+                    "app.morphe.android.location.internal.GoogleLocationManagerService.START");
+            microgLoc.setPackage("app.morphe.android.gms");
 
             MapsApiIdentityBridge.resetLocationRouterForTest(Boolean.TRUE);
             android.content.Intent routed = MapsApiIdentityBridge.routeLocationServiceIntent(ctx, microgLoc);
@@ -95,8 +95,8 @@ public class MapsNewProFeaturesTest {
 
             MapsApiIdentityBridge.resetLocationRouterForTest(Boolean.FALSE);
             android.content.Intent fallback = MapsApiIdentityBridge.routeLocationServiceIntent(ctx, microgLoc);
-            assertEquals("app.revanced.android.location.internal.GoogleLocationManagerService.START", fallback.getAction());
-            assertEquals("app.revanced.android.gms", fallback.getPackage());
+            assertEquals("app.morphe.android.location.internal.GoogleLocationManagerService.START", fallback.getAction());
+            assertEquals("app.morphe.android.gms", fallback.getPackage());
             assertTrue(MapsApiIdentityBridge.locationRouterSummary().contains("microg_fallback"));
         } finally {
             MapsApiIdentityBridge.resetLocationRouterForTest(null);

@@ -2,9 +2,6 @@ package me.toidicakhia.extension.locket.chat;
 
 import android.app.Activity;
 import android.content.Context;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,6 +20,9 @@ import me.toidicakhia.extension.locket.friends.LocketPins;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Long-press on a conversation row in the Chat inbox to read its latest message in a dialog
@@ -126,11 +126,10 @@ public final class LocketChatPreview {
         if (lambda == null) {
             return null;
         }
-        for (Field field : lambda.getClass().getDeclaredFields()) {
-            if (field.getType().isPrimitive() || Modifier.isStatic(field.getModifiers())) {
+        for (ReflectField field : Reflect.declaredFields(lambda.getClass())) {
+            if (field.getType().isPrimitive() || field.isStatic()) {
                 continue;
             }
-            field.setAccessible(true);
             Object value = field.get(lambda);
             Object key = value == null ? null : call(value, "getKey");
             if (key instanceof String && (((String) key).startsWith("direct:") || ((String) key).startsWith("group:"))) {
@@ -188,8 +187,7 @@ public final class LocketChatPreview {
 
     private static Object call(Object target, String method) {
         try {
-            Method m = target.getClass().getMethod(method);
-            m.setAccessible(true);
+            ReflectMethod m = Reflect.method(target.getClass(), method);
             return m.invoke(target);
         } catch (Throwable ignored) {
             return null;
@@ -258,7 +256,7 @@ public final class LocketChatPreview {
 
     private static Object readObject(Object obj, String field) {
         try {
-            Field f = obj.getClass().getField(field);
+            ReflectField f = Reflect.field(obj.getClass(), field);
             return f.get(obj);
         } catch (Throwable ignored) {
             return null;
@@ -275,7 +273,7 @@ public final class LocketChatPreview {
         try {
             Object tsObj = readObject(latestMsg, "d");
             if (tsObj == null) return 0L;
-            long seconds = tsObj.getClass().getField("a").getLong(tsObj);
+            long seconds = Reflect.field(tsObj.getClass(), "a").getLong(tsObj);
             if (seconds <= 0L) return 0L;
             // DirectTimestamp stores epoch seconds; values already in
             // millis (> ~2286 as seconds) are passed through.
@@ -288,7 +286,7 @@ public final class LocketChatPreview {
     static boolean readUnreadFlag(Object obj) {
         if (obj == null) return false;
         try {
-            Field f = obj.getClass().getField("e");
+            ReflectField f = Reflect.field(obj.getClass(), "e");
             if (f.getType() == boolean.class) {
                 return !f.getBoolean(obj);
             }

@@ -322,8 +322,8 @@ Only reels from accounts I follow	Yalnızca takip ettiğim hesapların reelleri
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Reels sekmesi, Facebook'un yükleyeceği bir sonraki gruptan başlayarak yalnızca takip ettiğin kişi ve Sayfaların reellerini gösterir. Sekmenin dolması daha uzun sürebilir. Varsayılan olarak kapalı.
 Filters ran out of reels, so these aren't filtered.	Filtrelere reel kalmadı, bunlar filtrelenmedi.
 Home ends here. Suggested posts past it are hidden.	Ana Sayfa burada bitiyor. Öneriler gizli.
-Home ends here. Posts past it are ones you've seen.	Ana Sayfa burada bitiyor. Sonraki gönderileri zaten gördün.
-Home ends here. Suggested and seen posts past it are hidden.	Ana Sayfa burada bitiyor. Öneriler ve görülen gönderiler gizli.
+Home ends here. Posts past it are ones you've seen.	Ana Sayfa burada bitiyor. Gerisini zaten gördün.
+Home ends here. Suggested and seen posts are hidden.	Ana Sayfa burada bitiyor. Öneri ve görülenler gizli.
 Download quality	İndirme kalitesi
 Choose quality on each save	Her kaydetmede kaliteyi seç
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Bir Reels videosunun İndir düğmesi ve bir videonun Telefona indir seçeneği önce kaliteleri gösterir, seçtiğiniz kalite kaydedilir. İndirme kalitesi olduğu gibi kalır.
@@ -633,6 +633,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	Düğmeler sığmadığında simgeler
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Bir gönderinin altındaki düğmelerde simgeler ve sözcükler için birlikte yer olmadığında, düğmeler sözcükleri yerine simgelerini korur. Değişiklik, sonrasında yüklenen gönderilerde görünür.
+Icons only on post buttons	Gönderi düğmelerinde yalnızca simgeler
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	Bir gönderinin altındaki düğmeler, ikisi de sığsa bile sözcük olmadan simge gösterir. Sayılar kalır. Değişiklik, sonrasında yüklenen gönderilerde görünür.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	Burada açılmıyor. Facebook logosuna uzun bas.
@@ -2508,8 +2510,8 @@ Shows when a reel or a video you open full screen was posted, at the end of its 
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	Yorumları kapatılmış reels'te Yorum Yap düğmesini tutar, böylece mevcut yorumları okumaya devam edebilirsin. Değişiklik bir sonraki reel'den itibaren görünür.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	Uzun videolarda yan düğmeler
-# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names
-Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.	Reels görüntüleyicide uzun bir videonun yanına Facebook'un kaldırdığı Beğen, Yorum Yap, Paylaş ve Kaydet düğmelerini geri getirir. Değişiklik sonraki videodan itibaren görünür.
+# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names, and Saved is its list of saved videos. On some accounts the first reel opened from there plays with no buttons, name or caption until it ends
+Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.	Uzun videolara Beğen, Yorum Yap, Paylaş ve Kaydet düğmelerini geri getirir ve Kaydedilenler'den açtığın ilk reelde bunları en baştan gösterir. Facebook bu düğmeleri reel bitene kadar gizleyebiliyor. Değişiklik sonraki videodan itibaren görünür.
 Select part of a post's text	Gönderi metninin bir kısmını seç
 Holding a post's text opens it in a box where you can select just the part you want and copy that, or copy all of it. The hold itself copies nothing.	Bir gönderinin metnini basılı tutmak onu, yalnızca istediğin kısmı seçip kopyalayabileceğin ya da tümünü kopyalayabileceğin bir kutuda açar. Basılı tutmak tek başına hiçbir şey kopyalamaz.
 Hold a feed photo to react	Tepki için akıştaki fotoğrafı basılı tut
@@ -2813,7 +2815,10 @@ Couldn't open Block for this comment.	Bu yorum için Engelle açılamadı.
 Block button on reaction lists	Tepki listelerinde Engelle düğmesi
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Bir gönderiye tepki verenler listesinde her satırdaki düğme, örneğin Arkadaş ekle veya Mesaj, Engelle olur. Bir dokunuş Facebook'un kendi engelleme ekranını açar.
 Hold a profile picture to see it bigger	Profil resmini büyük görmek için basılı tut
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Bir gönderiye tepki verenler listesinde, birinin resmini büyük görmek için basılı tut. Bir dokunuş veya Geri onu kapatır, normal bir dokunuş ise yine profilini açar. Bu açıkken liste daha büyük resimler yükler.
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Bir gönderiye tepki verenler listesinde, birinin resmini büyük görmek için basılı tut. Önceki ve Sonraki, herkesin resimlerini listedeki sırayla gösterir. Bir dokunuş veya Geri onu kapatır, normal bir dokunuş ise yine profilini açar. Bu açıkken liste daha büyük resimler yükler.
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	Önceki
+Next	Sonraki
 Open the picture with a tap	Resmi dokunarak aç
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Profil resmini büyük görmek için basılı tut açıkken bir kişinin resmine tek dokunuş da onu büyük açar. Adına veya satırın başka bir yerine dokunmak yine profilini açar.
 Couldn't open Block for this person.	Bu kişi için Engelle açılamadı.
@@ -3865,11 +3870,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	Gönderilerini toplu sil
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Kendi profilini kaydırırken gösterdiği gönderilerinin bir listesini tutar, böylece bazılarını seçip silebilirsin. Listenin altındaki Sil'e dokunana kadar hiçbir şey silinmez.
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	Kendi profilini kaydırırken gösterdiği gönderilerinin bir listesini tutar, böylece bazılarını seçip silebilir ya da kimlerin göreceğini değiştirebilirsin. Listenin altındaki bir düğmeye dokunana kadar hiçbir şey olmaz.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Günlük silme sayısı
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Gönderiler ve yorum incelemeleri için ortak günlük sınır %1$s ile %2$s arasındadır. %3$s için boş bırakın.
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Sildiğin ya da değiştirdiğin gönderiler ve yorum incelemeleri için ortak günlük sınır %1$s ile %2$s arasındadır. %3$s için boş bırakın.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	3 ila 6 saniye arayla günde en fazla %1$s. Bir hata olursa 5 ila 9 saniye arayla günde en fazla 25.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3884,7 +3889,7 @@ Daily limit reached.	Günlük sınıra ulaştın.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Silinecek gönderilerin
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	Gönderilerini türe ve tarihe göre seç, listeyi oku, sonra sil.
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	Gönderilerini türe ve tarihe göre seç, listeyi oku, sonra sil ya da kimlerin göreceğini değiştir.
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	Gönderiler
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3915,6 +3920,13 @@ This build can't delete posts from here.	Bu sürüm buradan gönderi silemez.
 Deleted %1$d of %2$d, %3$d failed	%2$d gönderiden %1$d silindi, %3$d başarısız
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	Silinen gönderi: %1$d
+Change who can see %1$d	%1$d gönderiyi kimler görsün
+Changed %1$d of %2$d, %3$d failed	%2$d gönderiden %1$d değiştirildi, %3$d başarısız
+Posts changed: %1$d	Değiştirilen gönderi: %1$d
+Stopped. Posts changed: %1$d	Durduruldu. Değiştirilen gönderi: %1$d
+Daily limit reached. Posts changed: %1$d	Günlük sınıra ulaşıldı. Değiştirilen: %1$d
+Only me	Sadece ben
+Public	Herkese açık
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	Durduruldu. Silinen gönderi: %1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
@@ -4149,7 +4161,7 @@ How big the reaction faces under posts, at the top of comments and on comments a
 Reaction faces show at %1$s percent of Facebook's size.	Tepki simgeleri Facebook'un boyutunun yüzde %1$s kadarıyla görünür.
 Full-screen videos and reels lose the count under their Like icon too.	Tam ekran videolar ve Reels de Beğen simgesinin altındaki sayıyı kaybeder.
 Mark as read	Okundu olarak işaretle
-Marked as read. Home won't show it again.	Okundu olarak işaretlendi. Ana Sayfa bunu bir daha göstermeyecek.
+Marked as read. Home won't show it again.	Okundu işaretlendi. Ana Sayfa'da artık görünmez.
 Show seen posts until Facebook restarts	Facebook yeniden başlayana kadar görülen gönderileri göster
 Seen posts are hidden again.	Görülen gönderiler yeniden gizli.
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Görülen gönderiler Facebook yeniden başlayana kadar Ana Sayfa'da görünür. Yüklemek için Ana Sayfa'yı aşağı çek.
@@ -4159,3 +4171,57 @@ This phone doesn't have it. Install it, then restart Facebook.	Bu telefonda yok.
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Bu telefonda onun yerine %1$s var. Yukarıda adı geçeni yükle ya da Facebook'u %2$s altında %1$s seçili olarak yeniden yamala.
 Ambient mode behind reels	Reels arkasında ortam modu
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Ekranı doldurmayan bir reel'in ya da tam ekran videonun çevresindeki siyah şeritler bunun yerine renklerinin yumuşak, karartılmış bir kopyasını gösterir. Görüntünün tamamı kalır.
+Lock breaks	Molaları kilitle
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Süren, reels'ların ya da gönderilerin yüzünden bir mola başladığında kısaltılamaz. Mola ekranında 5 dakika daha ve Mola ayarları olmaz. Bu satırlar, Hushfacebook'u duraklat ve Ayarları içe aktar mola bitene kadar bekler. Günlük toplam ve Gece saatleri kilitlenmez.
+Your break is locked until %1$s.	Molan %1$s saatine kadar kilitli.
+Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Mola ver ve altındaki soluk satırlar o zaman açılır, Hushfacebook'u duraklat ve Ayarları içe aktar da öyle.
+Pausing waits until your locked break ends at %1$s.	Duraklatma, kilitli molan %1$s saatinde bitene kadar bekler.
+Importing settings waits until your locked break ends at %1$s.	Ayarları içe aktarma, kilitli molan %1$s saatinde bitene kadar bekler.
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	Gönderilerden sonra da mola
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	Önce hangisi gelirse, Ana Sayfa veya Akışlar'da seçtiğin sayıda gönderiyi kaydırıp geçtiğinde de bir mola başlar. Her gönderi bir kez sayılır, reel'ler ve hikayeler sayılmaz.
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	Moladan önceki gönderi sayısı
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d gönderi
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	%1$d farklı gönderiyi kaydırıp geçtiğinde bir mola başlar.
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	Gönderilerden sonra da mola açıkken bir mola %1$d gönderiden sonra başlar.
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	Mobil veride kalite
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	Mobil veride videolar Varsayılan kalite satırını izler.
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	Mobil veride %1$s. Wi-Fi'da Varsayılan kalite geçerlidir, ayarlıysa Reels veya hikaye kalitesi önceliklidir.
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	Mobil veride videolar Varsayılan kalitede oynatılacak.
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	Mobil veride kalite %1$s olarak ayarlanacak.
+# context: a switch under Take breaks; with it on, a small line on Home, Feeds, Video and Reels shows how long they've been browsed today
+Show today's time	Bugünün süresini göster
+# context: summary of Show today's time
+A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	Ana Sayfa, Akışlar, Video ve Reels'teki küçük bir satır, bugün bunlarda ne kadar zaman geçirdiğini gösterir. Günlük toplam'ın kullandığı sayımla aynıdır ve gece yarısı baştan başlar.
+# context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
+%1$d h %2$d min	%1$d sa %2$d dk
+# context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min
+%1$s today	Bugün %1$s
+# context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
+Time on Facebook today, %1$s	Bugün Facebook'ta geçen süre, %1$s
+Fix dark text in dark mode	Karanlık moddaki koyu yazıyı düzelt
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	Flört'teki yaş aralığı gibi bazı filtreler Facebook'un koyu sayfalarında koyu yazıyla kalır. Bu seçenek yazıyı açık renk yapar. Açık mod aynı kalır.
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	Fotoğraf meta verilerini kaldır
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	Yüklediğin fotoğraflar konum, tarih, kamera ve diğer gizli bilgileri olmadan gider. Temizlenemeyen fotoğraf gönderilmez. Videolar bilgilerini korur.
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	Fotoğraf gönderilmedi. Meta veriler kaldırılamadı.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	Canlı videoları sayılmadan izle
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Canlı videoları Facebook'un izleyicileri saydığı mesajın dışında bırakır, bu yüzden izlediğin canlı videolarda izleyici sayısı görünmeyebilir. Yorum yapmak veya tepki bırakmak yine de seni gösterir. Yayıncının kendi izleyici listesi henüz kontrol edilmedi, yani hâlâ o listede olabilirsin.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Marketplace filtrelerini hatırla
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	Marketplace'in Filtreler bölümünde seçtiğin fiyat, sıralama, durum, ilan tarihi ve stok durumu bir sonraki aramanda da açık kalır. Orada tümünü sıfırlarsan silinirler.

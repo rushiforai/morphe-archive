@@ -1,7 +1,34 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.2.4",
+  "version": "2.3.1",
   "patches": [
+    {
+      "name": "Block house ads",
+      "description": "Suppresses MacroDroid house adverts and fallback promo activities. Includes signature/installer spoofs and GmsCore compatibility for re-signed builds.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.arlosoft.macrodroid",
+          "name": "MacroDroid",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.4.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Cricbuzz Disable Ads",
       "description": "Removes all ads including banner, interstitial, video, and app open ads (always up to date with latest version!)",
@@ -281,7 +308,7 @@
     },
     {
       "name": "Unlock Pro",
-      "description": "Unlocks Pro for MacroDroid - Device Automation",
+      "description": "Unlocks Pro for MacroDroid - Device Automation and clears initial welcome state.",
       "default": true,
       "category": null,
       "compatiblePackages": [

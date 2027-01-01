@@ -63,6 +63,7 @@ public final class NativeThemeSync {
     static void initialize(android.content.Context app) {
         if (prefs != null || !supported(app)) return;
         prefs = FeatureSwitches.prefs(app);
+        MaterialYouThemes.initialize(app);
         state = new State(app, prefs);
         prefs.registerOnSharedPreferenceChangeListener(Options.LISTENER);
         app.registerComponentCallbacks(new android.content.ComponentCallbacks() {
@@ -100,6 +101,8 @@ public final class NativeThemeSync {
     }
 
     public static String selected(String fallback) {
+        String material = MaterialYouThemes.selected();
+        if (material != null) return material;
         State current = state;
         if (current == null) return fallback;
         // ChMate uses the same preference palette for the posting window.
@@ -130,6 +133,7 @@ public final class NativeThemeSync {
         }
         applied.put(activity, selected(""));
         blackBars(activity);
+        MaterialYouAppearance.window(activity);
     }
 
     static void paused(Activity activity) {
@@ -142,6 +146,8 @@ public final class NativeThemeSync {
         if (postingActivity(activity)) return;
         refreshSoon();
     }
+
+    static void materialPaletteChanged() { refreshSoon(); }
 
     private static void refreshSoon() {
         MAIN.removeCallbacks(REFRESH);
@@ -159,12 +165,13 @@ public final class NativeThemeSync {
             activity.recreate();
         } else {
             blackBars(activity);
+            MaterialYouAppearance.window(activity);
         }
     };
 
     private static void blackBars(Activity activity) {
         State current = state;
-        if (current == null || current.blackPath == null || postingActivity(activity)) return;
+        if (MaterialYouThemes.selected() != null || current == null || current.blackPath == null || postingActivity(activity)) return;
         Window window = activity.getWindow();
         window.setBackgroundDrawableResource(android.R.color.black);
         window.setStatusBarColor(Color.BLACK);

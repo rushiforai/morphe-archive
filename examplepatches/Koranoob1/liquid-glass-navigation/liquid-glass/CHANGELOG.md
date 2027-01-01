@@ -9,6 +9,106 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.68] (2026-12-31)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** This bundle is for YouTube only now. The patches of YouTube Music and Reddit are taken out, which makes it about a third smaller. For those apps use the official Morphe patches. The patches of YouTube are as before
+
+## [V12.67] (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **YouTube / YouTube Music - Spoof video streams:** "Morphe MicroG API spoofing" is taken out, as this private service is only for the official Morphe patches and not for a fork like this one. YouTube Music now uses "Spoof video streams", which is turned on again by itself. YouTube uses "Morphe MicroG local spoofing" as before
+
+## [V12.59.1] (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** Works with the official 2.9.0-dev.4. A place whose glass is turned off under the official "Glass player controls background" now has no glass
+
+## [V12.59] (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** Holding a Shorts button did nothing anymore after scrolling through some Shorts
+
+## [V12.58] (2026-12-27)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The circle of a held Shorts button now stretches into a wide pill, so its icon stays in the middle of the glass
+
+## [V12.57] (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The swollen circle of a held Shorts button no longer covers the count or name below it. It grows less, and mostly upwards
+
+## [V12.56] (2026-12-27)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The circles of search and more at the top of the Shorts, and those of image posts, also swell while they are held
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The circle of a held Shorts button sometimes did not swell or went back too early: when the finger moved a little, when the app drew its buttons again, or when two pages were over each other
+
+## [V12.55] (2026-12-27)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** Holding a button of a Short (like, dislike, comments, share, remix) makes its circle swell into a large, clear drop of glass that swings back when you let go. A tap shows it for a moment, a swipe does not
+
+## [V12.54] (2026-12-27)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The glass of the menus is now drawn by our own code instead of inside the official menu glass, so new official versions break it less often. It looks as before
+
+## [V12.53] (2026-12-27)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The glass of the Shorts buttons now finds its buttons itself instead of inside the official patch that adds buttons to the Shorts player, so new official versions break it less often. It looks and works as before
+
+## [V12.52] (2026-12-27)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The glass of the navigation bar is now drawn by our own code instead of inside the official capsule, so new official versions break it less often. It looks and moves as before
+
+## [V12.51] (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The drop of glass on the player seekbar (V12.49) is taken out, as it looked like a solid pill and covered the line and the "most replayed" graph. The dot of the app is back
+
+## [V12.50] (2026-12-27)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The glass of the player buttons no longer uses the official glass code, so new official versions break it less often. It looks and moves as before. If the official Liquid glass of the player buttons is turned on or off, restart the app
+
+## [V12.49] (2026-12-27)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The dot of the player seekbar grows into a clear drop of glass while you drag it, which bends the video and the line behind it, and is the dot again when you let go. It is part of the setting "Player button glass"; a custom seekbar thumb is kept
+
+## [V12.48] (2026-12-26)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The render quality "Eco" now also lowers the battery use of the player button glass: it follows the video about 15 times a second instead of up to 30, so it is a bit less smooth. Balanced and High are as before
+
+## [V12.47] (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** Shorts buttons below a video that is not as tall as the screen all had the color of the bottom edge of the video. The glass of each button now shows what is really behind it, and a color of the last Short no longer stays if no button is over the video
+
 ## [V12.46] (2026-12-26)
 
 ### 🐛 Bug Fixes

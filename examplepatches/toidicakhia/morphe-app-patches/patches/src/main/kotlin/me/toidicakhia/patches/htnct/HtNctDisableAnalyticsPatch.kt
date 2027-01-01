@@ -51,7 +51,7 @@ val htNctDisableAnalyticsPatch = patch(
         // App log batches return before any payload is formatted or uploaded.
         HtNctLogBatchFingerprint.matchSingle().method.returnEarly()
 
-        // tb8.invokeSuspend is shared by many coroutine lambdas, so only the
+        // xe8.invokeSuspend is shared by many coroutine lambdas, so only the
         // log-upload case can be short-circuited here: it reads
         // MutopiaLogWorker.j before starting the log worker job and enqueuing
         // the upload request. Return Unit at that point instead of returning
@@ -68,7 +68,7 @@ val htNctDisableAnalyticsPatch = patch(
         uploadCoroutine.addInstructions(
             uploadStart,
             """
-                sget-object v0, La7f;->a:La7f;
+                sget-object v0, Ljaf;->a:Ljaf;
                 return-object v0
             """.trimIndent(),
         )

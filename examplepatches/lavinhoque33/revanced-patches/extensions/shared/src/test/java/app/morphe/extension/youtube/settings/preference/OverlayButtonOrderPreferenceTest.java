@@ -13,9 +13,13 @@ import static app.morphe.extension.youtube.patches.overlaybutton.OverlayButton.M
 import static app.morphe.extension.youtube.patches.overlaybutton.OverlayButton.SPEED_DIALOG;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.pm.PackageInfo;
+import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.LinearLayout;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -32,6 +36,7 @@ import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.overlaybutton.OverlayButton;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.ScrollableOverlayButtonsContainer;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE, sdk = 28)
@@ -74,11 +79,11 @@ public class OverlayButtonOrderPreferenceTest {
         var pending = new OverlayButtonOrderPreference.PendingOrder(build);
         assertEquals(1, pending.topCount);
         assertEquals(List.of(OverlayButton.RELOAD, MUTE_VOLUME, SPEED_DIALOG), pending.buttons);
-        assertTrue(pending.move(OverlayButton.RELOAD, 2));
+        assertTrue(pending.move(OverlayButton.RELOAD, false, MUTE_VOLUME));
         assertTrue(pending.save());
         var reopened = new OverlayButtonOrderPreference.PendingOrder(build);
         assertEquals(0, reopened.topCount);
-        assertTrue(reopened.move(SPEED_DIALOG, 0));
+        assertTrue(reopened.move(SPEED_DIALOG, true, null));
         assertEquals(List.of(SPEED_DIALOG, OverlayButton.RELOAD, MUTE_VOLUME), reopened.buttons);
         assertEquals(1, reopened.topCount);
         reopened.reset();
@@ -87,17 +92,107 @@ public class OverlayButtonOrderPreferenceTest {
     }
 
     @Test
-    public void bothHeadersAcceptDropsWhenEitherRowIsEmpty() {
+    public void bothRowsAcceptDropsWhenEmpty() {
         var pending = new OverlayButtonOrderPreference.PendingOrder(BUILD);
-        for (var button : BUILD) assertTrue(pending.move(button, 0));
+        for (var button : BUILD) assertTrue(pending.move(button, true, null));
         assertEquals(BUILD.size(), pending.topCount);
-        assertTrue(pending.move(COPY_VIDEO_URL, pending.topCount + 1));
+        assertTrue(pending.move(COPY_VIDEO_URL, false, null));
         assertEquals(COPY_VIDEO_URL, pending.buttons.get(pending.topCount));
-        assertTrue(pending.move(MUTE_VOLUME, pending.buttons.size() + 1));
+        assertTrue(pending.move(MUTE_VOLUME, false, null));
         assertEquals(MUTE_VOLUME, pending.buttons.get(pending.buttons.size() - 1));
-        assertTrue(pending.move(MUTE_VOLUME, pending.topCount + 1));
+        assertTrue(pending.move(MUTE_VOLUME, false, COPY_VIDEO_URL));
         assertEquals(MUTE_VOLUME, pending.buttons.get(pending.topCount));
         assertEquals(BUILD.size() - 2, pending.topCount);
+    }
+
+    @Test
+    public void movingEnabledButtonsPreservesDisabledAssignmentsAndExcludesAbsentButtons() {
+        Settings.OVERLAY_BUTTONS_ORDER.save("reload,copy_video_url|mute_volume,speed_dialog,ghost_play");
+        Settings.RELOAD_VIDEO.save(true);
+        Settings.OVERLAY_BUTTON_COPY_VIDEO_URL.save(false);
+        Settings.OVERLAY_BUTTON_MUTE_VOLUME.save(true);
+        Settings.OVERLAY_BUTTON_SPEED_DIALOG.save(true);
+        var build = List.of(OverlayButton.RELOAD, SPEED_DIALOG, COPY_VIDEO_URL, MUTE_VOLUME);
+        var pending = new OverlayButtonOrderPreference.PendingOrder(build);
+        assertEquals(List.of(OverlayButton.RELOAD), pending.visible(true));
+        assertEquals(List.of(MUTE_VOLUME, SPEED_DIALOG), pending.visible(false));
+        assertTrue(pending.move(SPEED_DIALOG, true, OverlayButton.RELOAD));
+        assertTrue(pending.save());
+        Settings.OVERLAY_BUTTON_COPY_VIDEO_URL.save(true);
+        var reopened = new OverlayButtonOrderPreference.PendingOrder(build);
+        assertEquals(List.of(SPEED_DIALOG, OverlayButton.RELOAD, COPY_VIDEO_URL), reopened.visible(true));
+        assertEquals(List.of(MUTE_VOLUME), reopened.visible(false));
+    }
+
+    @Test
+    public void previewShowsOnlyEnabledActionsAndStagesTapAndAccessibleReordering() {
+        Settings.OVERLAY_BUTTON_SPEED_DIALOG.save(true);
+        Settings.OVERLAY_BUTTON_COPY_VIDEO_URL.save(false);
+        Settings.OVERLAY_BUTTON_MUTE_VOLUME.save(true);
+        Settings.OVERLAY_BUTTON_ALWAYS_REPEAT.save(false);
+        var pending = new OverlayButtonOrderPreference.PendingOrder(BUILD);
+        var context = RuntimeEnvironment.getApplication();
+        var preview = new OverlayButtonOrderPreference.Preview(context, pending, false);
+        assertNull(preview.findViewWithTag(COPY_VIDEO_URL));
+        View mute = preview.findViewWithTag(MUTE_VOLUME);
+        assertTrue(mute.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null));
+        assertEquals(List.of(MUTE_VOLUME, SPEED_DIALOG), pending.visible(false));
+        assertTrue(preview.findViewWithTag(SPEED_DIALOG).performClick());
+        assertEquals(List.of(SPEED_DIALOG), pending.visible(true));
+        assertEquals(List.of(MUTE_VOLUME), pending.visible(false));
+        assertFalse(hasStoredOrder());
+
+        var legacy = new OverlayButtonOrderPreference.Preview(context, pending, true);
+        assertFalse(legacy.findViewWithTag(MUTE_VOLUME).performClick());
+        assertFalse(legacy.findViewWithTag(MUTE_VOLUME).isLongClickable());
+    }
+
+    @Test
+    public void disabledFeatureHidesItsEnabledChildInPreview() {
+        Settings.SB_ENABLED.save(false);
+        Settings.SB_VOTING_BUTTON.save(true);
+        var pending = new OverlayButtonOrderPreference.PendingOrder(List.of(OverlayButton.SB_VOTE));
+        assertTrue(pending.visible(true).isEmpty());
+        Settings.SB_ENABLED.save(true);
+        assertEquals(List.of(OverlayButton.SB_VOTE), pending.visible(true));
+    }
+
+    @Test
+    public void topLimitCountsOccupiedSlotsAndRotationRestoresZeroWidthWithoutReinflating() {
+        Settings.OVERLAY_BUTTONS_TOP_MAX_PORTRAIT.save(0);
+        Settings.OVERLAY_BUTTONS_TOP_MAX_LANDSCAPE.save(2);
+        Settings.OVERLAY_BUTTONS_MAX_LANDSCAPE.save(1);
+        RuntimeEnvironment.setQualifiers("+port");
+        var context = RuntimeEnvironment.getApplication();
+        var scroll = new ScrollableOverlayButtonsContainer(context);
+        scroll.setTopRow(true);
+        var row = new LinearLayout(context);
+        scroll.addView(row);
+        for (int width : new int[]{44, 56, 48, 48}) row.addView(new View(context), width, 48);
+        row.getChildAt(1).setVisibility(View.GONE);
+        var first = (LinearLayout.LayoutParams) row.getChildAt(0).getLayoutParams();
+        first.rightMargin = 4;
+        measure(scroll, 480);
+        assertEquals(0, scroll.getMeasuredWidth());
+        assertEquals(View.VISIBLE, scroll.getVisibility());
+
+        RuntimeEnvironment.setQualifiers("+land");
+        scroll.dispatchConfigurationChanged(context.getResources().getConfiguration());
+        measure(scroll, 480);
+        assertEquals(96, scroll.getMeasuredWidth());
+        assertTrue(scroll.canScrollHorizontally(1));
+        measure(scroll, 160);
+        assertEquals(48, scroll.getMeasuredWidth());
+        scroll.setTopRow(false);
+        measure(scroll, 480);
+        assertEquals(48, scroll.getMeasuredWidth());
+        assertTrue(scroll.canScrollHorizontally(1));
+    }
+
+    private static void measure(View view, int width) {
+        view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(48, View.MeasureSpec.EXACTLY));
+        view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
     }
     @Test
     public void savesAnEditedOrderAndReopensWithIt() {

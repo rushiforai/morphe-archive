@@ -25,10 +25,6 @@
 package me.toidicakhia.extension.locket.captions;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +32,10 @@ import java.util.Set;
 import java.util.function.Function;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -68,12 +68,12 @@ public final class LocketCaptionPresets {
     private static volatile WeakReference<Object> sendViewModelRef = new WeakReference<>(null);
 
     private static volatile boolean nativeLiveHandlesResolved;
-    private static volatile Method cachedCaptionFactoryMethod;
-    private static volatile Constructor<?> cachedSectionCtor;
-    private static volatile Constructor<?> cachedCaptionItemCtor;
-    private static volatile Constructor<?> cachedStyleCtor;
+    private static volatile ReflectMethod cachedCaptionFactoryMethod;
+    private static volatile ReflectConstructor cachedSectionCtor;
+    private static volatile ReflectConstructor cachedCaptionItemCtor;
+    private static volatile ReflectConstructor cachedStyleCtor;
     private static volatile Object cachedDecorativeKind;
-    private static volatile Method cachedSendUiCopyMethod;
+    private static volatile ReflectMethod cachedSendUiCopyMethod;
 
     public static final class CustomCard {
         public final String emoji;
@@ -328,8 +328,8 @@ public final class LocketCaptionPresets {
 
     private static Object buildNativeCustomSection(List<CustomCard> cards) {
         ensureNativeLiveHandlesResolved();
-        Method captionFactory = cachedCaptionFactoryMethod;
-        Constructor<?> sectionCtor = cachedSectionCtor;
+        ReflectMethod captionFactory = cachedCaptionFactoryMethod;
+        ReflectConstructor sectionCtor = cachedSectionCtor;
         if (captionFactory == null || sectionCtor == null) {
             return null;
         }
@@ -352,7 +352,7 @@ public final class LocketCaptionPresets {
         }
     }
 
-    private static Object buildNativeCustomItem(Method captionFactory, int idx, CustomCard card) throws Exception {
+    private static Object buildNativeCustomItem(ReflectMethod captionFactory, int idx, CustomCard card) throws Exception {
         List<String> colors = new ArrayList<>(3);
         colors.add(card.fromHex);
         if (card.midHex != null && !card.midHex.isEmpty()) {
@@ -406,7 +406,7 @@ public final class LocketCaptionPresets {
 
     private static Object invokeSendUiCopy(Object currentState, List<?> updatedSections, String resolvedSelectedId)
             throws Exception {
-        Method copyMethod = resolveSendUiCopyMethod(currentState.getClass());
+        ReflectMethod copyMethod = resolveSendUiCopyMethod(currentState.getClass());
         if (copyMethod == null) {
             return null;
         }
@@ -437,16 +437,16 @@ public final class LocketCaptionPresets {
         return copyMethod.invoke(null, args);
     }
 
-    private static Method resolveSendUiCopyMethod(Class<?> stateClass) {
-        Method cached = cachedSendUiCopyMethod;
+    private static ReflectMethod resolveSendUiCopyMethod(Class<?> stateClass) {
+        ReflectMethod cached = cachedSendUiCopyMethod;
         if (cached != null && cached.getDeclaringClass() == stateClass) {
             return cached;
         }
-        for (Method method : stateClass.getDeclaredMethods()) {
+        for (ReflectMethod method : Reflect.declaredMethods(stateClass)) {
             if (!"a".equals(method.getName())) {
                 continue;
             }
-            if (!Modifier.isStatic(method.getModifiers())) {
+            if (!method.isStatic()) {
                 continue;
             }
             if (method.getParameterCount() != SEND_UI_COPY_PARAM_COUNT) {
@@ -460,7 +460,6 @@ public final class LocketCaptionPresets {
                     && params[17] == List.class
                     && params[18] == String.class
                     && params[21] == int.class) {
-                method.setAccessible(true);
                 cachedSendUiCopyMethod = method;
                 return method;
             }
@@ -469,27 +468,24 @@ public final class LocketCaptionPresets {
     }
 
     private static Object invokeGetValue(Object stateFlow) throws Exception {
-        Method getValue = stateFlow.getClass().getMethod("getValue");
-        getValue.setAccessible(true);
+        ReflectMethod getValue = Reflect.method(stateFlow.getClass(), "getValue");
         return getValue.invoke(stateFlow);
     }
 
     private static boolean emitStateFlowValue(Object stateFlow, Object updatedState) throws Exception {
         Class<?> flowClass = stateFlow.getClass();
         try {
-            Method emit = flowClass.getMethod("m", Object.class, Object.class);
-            emit.setAccessible(true);
+            ReflectMethod emit = Reflect.method(flowClass, "m", Object.class, Object.class);
             emit.invoke(stateFlow, null, updatedState);
             return true;
-        } catch (NoSuchMethodException ignored) {
+        } catch (Throwable ignored) {
         }
         for (String name : new String[] {"l", "setValue"}) {
             try {
-                Method setter = flowClass.getMethod(name, Object.class);
-                setter.setAccessible(true);
+                ReflectMethod setter = Reflect.method(flowClass, name, Object.class);
                 setter.invoke(stateFlow, updatedState);
                 return true;
-            } catch (NoSuchMethodException ignored) {
+            } catch (Throwable ignored) {
             }
         }
         return false;
@@ -507,13 +503,13 @@ public final class LocketCaptionPresets {
         for (Class<?> current = target.getClass();
                 current != null && current != Object.class;
                 current = current.getSuperclass()) {
-            try {
-                Field f = current.getDeclaredField(fieldName);
-                f.setAccessible(true);
-                return f.get(target);
-            } catch (NoSuchFieldException ignored) {
-            } catch (IllegalAccessException ignored) {
-                return null;
+            ReflectField f = Reflect.findDeclaredField(current, fieldName);
+            if (f != null) {
+                try {
+                    return f.get(target);
+                } catch (Throwable ignored) {
+                    return null;
+                }
             }
         }
         return null;
@@ -528,33 +524,28 @@ public final class LocketCaptionPresets {
                 return;
             }
             try {
-                Class<?> factoryClass = Class.forName("jo9");
-                Method factoryMethod = factoryClass.getDeclaredMethod("Z", String.class, String.class, String.class,
+                Class<?> factoryClass = Reflect.loadClass("jo9");
+                ReflectMethod factoryMethod = Reflect.declaredMethod(factoryClass, "Z", String.class, String.class, String.class,
                         List.class, String.class);
-                factoryMethod.setAccessible(true);
-                Class<?> sectionClass = Class.forName("qf2");
-                Constructor<?> sectionCtor = sectionClass.getDeclaredConstructor(String.class, List.class);
-                sectionCtor.setAccessible(true);
+                Class<?> sectionClass = Reflect.loadClass("qf2");
+                ReflectConstructor sectionCtor = Reflect.constructor(sectionClass, String.class, List.class);
                 cachedCaptionFactoryMethod = factoryMethod;
                 cachedSectionCtor = sectionCtor;
             } catch (Throwable error) {
                 LocketLogger.w(LOG_TAG, "Unable to resolve Lmn9.Z / Lze2 live caption builders", error);
             }
             try {
-                Class<?> fe2Class = Class.forName("ve2");
-                Class<?> qd2Class = Class.forName("ge2");
-                Class<?> wz3Class = Class.forName("m04");
-                Class<?> zz3Class = Class.forName("p04");
-                Class<?> xz3Class = Class.forName("n04");
-                Field decorativeField = qd2Class.getDeclaredField("c");
-                decorativeField.setAccessible(true);
+                Class<?> fe2Class = Reflect.loadClass("ve2");
+                Class<?> qd2Class = Reflect.loadClass("ge2");
+                Class<?> wz3Class = Reflect.loadClass("m04");
+                Class<?> zz3Class = Reflect.loadClass("p04");
+                Class<?> xz3Class = Reflect.loadClass("n04");
+                ReflectField decorativeField = Reflect.declaredField(qd2Class, "c");
                 Object decorativeKind = decorativeField.get(null);
-                Constructor<?> styleCtor = wz3Class.getDeclaredConstructor(String.class, String.class, double.class,
+                ReflectConstructor styleCtor = Reflect.constructor(wz3Class, String.class, String.class, double.class,
                         List.class, zz3Class, xz3Class, String.class);
-                styleCtor.setAccessible(true);
-                Constructor<?> itemCtor =
-                        fe2Class.getDeclaredConstructor(String.class, qd2Class, wz3Class, String.class);
-                itemCtor.setAccessible(true);
+                ReflectConstructor itemCtor =
+                        Reflect.constructor(fe2Class, String.class, qd2Class, wz3Class, String.class);
                 cachedDecorativeKind = decorativeKind;
                 cachedStyleCtor = styleCtor;
                 cachedCaptionItemCtor = itemCtor;

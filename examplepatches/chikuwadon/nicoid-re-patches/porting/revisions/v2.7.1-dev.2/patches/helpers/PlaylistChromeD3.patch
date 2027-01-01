@@ -1,0 +1,32 @@
+--- e/e/a/PlaylistChromeD3.smali
++++ e/e/a/PlaylistChromeD3.smali
+@@ -990,6 +990,7 @@
+ 
+     const/16 v3, 0x15
+ 
++    move v2, p1
+     invoke-static {v0, p1, v1, v3}, Le/e/a/PlaylistChromeD3;->basic(Landroid/content/Context;III)Landroid/graphics/drawable/Drawable;
+ 
+     move-result-object p1
+@@ -999,7 +1000,20 @@
+     move-result v3
+ 
+     invoke-direct {p2, p1, v3}, Le/e/a/PlaylistChromeD3$Center;-><init>(Landroid/graphics/drawable/Drawable;I)V
+-
++    if-eqz v2, :pl_search_272
++    const/16 p1, 0xc
++    if-eq v2, p1, :pl_reorder_272
++    sget p1, Le/e/a/IconMotion265;->SELECT:I
++    goto :pl_wrap_272
++    :pl_search_272
++    sget p1, Le/e/a/IconMotion265;->SEARCH:I
++    goto :pl_wrap_272
++    :pl_reorder_272
++    sget p1, Le/e/a/IconMotion265;->SORT:I
++    :pl_wrap_272
++    invoke-static {p0, p2, p1}, Le/e/a/IconMotion265;->wrap(Landroid/view/View;Landroid/graphics/drawable/Drawable;I)Landroid/graphics/drawable/Drawable;
++    move-result-object p2
++    const/16 v2, 0x18
+     const/4 p1, 0x1
+ 
+     aput-object p2, v5, p1

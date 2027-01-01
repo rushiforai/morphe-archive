@@ -11,23 +11,22 @@ import app.plus.patches.shared.VideoAdsCallFingerprint
 /**
  * Удаление видеорекламы.
  *
- * Комментирует вызовы VideoAds.load()V, VideoAds.show()V и
- * VideoAds.showPremium()V — видео-реклама не загружается, не показывается
- * и не предлагается.
+ * Комментирует вызовы VideoAds.load()V и VideoAds.show()V — видео-реклама не
+ * загружается и не показывается. (showPremium в 13.5.0.0 не трогается —
+ * способ модификации изменился.)
  *
- * Якоря перепроверены непосредственно в stock-смали Plus Messenger 13.4.6.2
- * (v2.8.2): все вызывающие точки находятся внутри VideoAds.smali —
- * load()V @1908, show()V @2182, showPremium()V @2602
- * (invoke-direct {p0}). Адаптировано из инструкции MT Manager: поиск
- * invoke-* VideoAds;->load/show/showPremium()V, замена на # (комментарий) —
- * в Morphe замена на nop.
+ * Якоря перепроверены непосредственно в stock-смали Plus Messenger 13.5.0.0
+ * (build 22908): все вызывающие точки находятся внутри VideoAds.smali —
+ * load()V @1906, show()V @2180 (invoke-direct {p0}). Адаптировано из
+ * инструкции MT Manager: поиск invoke-* VideoAds;->load/show()V, замена на #
+ * (комментарий) — в Morphe замена на nop.
  *
  * Автор: Айфона нет (4PDA).
  */
 @Suppress("unused")
 val telegramVideoAdsRemovalPatch = bytecodePatch(
     name = "08 Remove VideoAds",
-    description = "Комментирует вызовы VideoAds.load(), VideoAds.show() и VideoAds.showPremium() — видео-реклама не загружается и не показывается.",
+    description = "Комментирует вызовы VideoAds.load() и VideoAds.show() — видео-реклама не загружается и не показывается.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
@@ -49,7 +48,7 @@ val telegramVideoAdsRemovalPatch = bytecodePatch(
                     val instr = instructions[index] as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
                     val ref = instr.reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference
                     if (ref.definingClass == "Lorg/telegram/messenger/video/VideoAds;" &&
-                        (ref.name == "load" || ref.name == "show" || ref.name == "showPremium")
+                        (ref.name == "load" || ref.name == "show")
                     ) {
                         method.replaceInstruction(index, "nop")
                         patched++

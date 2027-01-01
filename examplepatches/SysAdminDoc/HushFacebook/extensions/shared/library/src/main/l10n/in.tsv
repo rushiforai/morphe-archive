@@ -322,8 +322,8 @@ Only reels from accounts I follow	Hanya reel dari akun yang saya ikuti
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Tab Reels hanya menampilkan reel dari orang dan Halaman yang kamu ikuti, mulai dari kumpulan berikutnya yang dimuat Facebook. Tab ini bisa lebih lama terisi. Mati secara bawaan.
 Filters ran out of reels, so these aren't filtered.	Filter kehabisan reel, jadi ini tak difilter.
 Home ends here. Suggested posts past it are hidden.	Beranda berakhir di sini. Saran disembunyikan.
-Home ends here. Posts past it are ones you've seen.	Beranda berakhir di sini. Postingan setelahnya sudah kamu lihat.
-Home ends here. Suggested and seen posts past it are hidden.	Beranda berakhir di sini. Saran dan postingan yang sudah dilihat disembunyikan.
+Home ends here. Posts past it are ones you've seen.	Beranda berakhir di sini. Sisanya sudah dilihat.
+Home ends here. Suggested and seen posts are hidden.	Beranda berakhir di sini. Sisanya disembunyikan.
 Download quality	Kualitas unduhan
 Choose quality on each save	Pilih kualitas setiap menyimpan
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Tombol Unduh pada reel dan "Unduh ke ponsel" pada video menampilkan pilihan kualitas dulu, lalu yang Anda pilih yang disimpan. Kualitas unduhan tetap seperti semula.
@@ -633,6 +633,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	Ikon saat tombol tidak muat
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Saat tombol di bawah postingan tidak punya ruang untuk ikon dan kata-katanya sekaligus, tombol tetap menampilkan ikon, bukan kata-katanya. Perubahan terlihat pada postingan yang dimuat setelahnya.
+Icons only on post buttons	Hanya ikon di tombol postingan
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	Tombol di bawah postingan menampilkan ikon tanpa kata, meskipun keduanya muat. Jumlahnya tetap ada. Perubahan terlihat pada postingan yang dimuat setelahnya.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	Tak bisa dibuka di sini. Tekan lama logo Facebook.
@@ -2508,8 +2510,8 @@ Shows when a reel or a video you open full screen was posted, at the end of its 
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	Tetap menampilkan tombol Komentari di reel yang komentarnya dimatikan, jadi kamu masih bisa membaca komentar yang sudah ada. Perubahan terlihat mulai reel berikutnya.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	Tombol samping di video panjang
-# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names
-Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.	Mengembalikan Suka, Komentari, Bagikan, dan Simpan di samping video panjang dalam penampil Reels, tempat Facebook menghilangkannya. Perubahan berlaku mulai video berikutnya.
+# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names, and Saved is its list of saved videos. On some accounts the first reel opened from there plays with no buttons, name or caption until it ends
+Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.	Mengembalikan Suka, Komentari, Bagikan, dan Simpan di video panjang, dan menampilkannya sejak awal di reel pertama yang kamu buka dari Tersimpan, karena Facebook bisa menyembunyikannya sampai reel itu selesai. Perubahan berlaku mulai video berikutnya.
 Select part of a post's text	Pilih sebagian teks postingan
 Holding a post's text opens it in a box where you can select just the part you want and copy that, or copy all of it. The hold itself copies nothing.	Menahan teks postingan membukanya di kotak tempat kamu bisa memilih bagian yang kamu mau lalu menyalinnya, atau menyalin semuanya. Menahan saja tidak menyalin apa pun.
 Hold a feed photo to react	Tahan foto feed untuk bereaksi
@@ -2813,7 +2815,10 @@ Couldn't open Block for this comment.	Tidak bisa membuka Blokir untuk komentar i
 Block button on reaction lists	Tombol blokir di daftar reaksi
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Di daftar orang yang bereaksi pada postingan, tombol di setiap baris, seperti Tambahkan teman atau Kirim pesan, menjadi Blokir. Satu ketukan membuka layar blokir Facebook.
 Hold a profile picture to see it bigger	Tahan foto profil untuk melihatnya lebih besar
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Di daftar orang yang menanggapi postingan, tahan foto seseorang untuk melihatnya dalam ukuran besar. Ketuk atau Kembali untuk menutupnya, dan ketukan biasa tetap membuka profilnya. Selama ini aktif, daftar memuat foto yang lebih besar.
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Di daftar orang yang menanggapi postingan, tahan foto seseorang untuk melihatnya dalam ukuran besar. Sebelumnya dan Berikutnya menampilkan foto semua orang sesuai urutan daftar. Ketuk atau Kembali untuk menutupnya, dan ketukan biasa tetap membuka profilnya. Selama ini aktif, daftar memuat foto yang lebih besar.
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	Sebelumnya
+Next	Berikutnya
 Open the picture with a tap	Buka foto dengan sekali ketuk
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Saat Tahan foto profil untuk melihatnya lebih besar aktif, sekali ketuk pada foto seseorang juga membukanya dalam ukuran besar. Mengetuk namanya atau bagian lain di baris itu tetap membuka profilnya.
 Couldn't open Block for this person.	Tidak bisa membuka Blokir untuk orang ini.
@@ -3865,11 +3870,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	Hapus postingan Anda sekaligus
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Menyimpan daftar postingan Anda yang ditampilkan profil Anda sendiri saat Anda menggulir, agar Anda bisa memilih beberapa dan menghapusnya. Tidak ada yang dihapus sampai Anda mengetuk Hapus di bawah daftar.
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	Menyimpan daftar postingan Anda yang ditampilkan profil Anda sendiri saat Anda menggulir, agar Anda bisa memilih beberapa lalu menghapusnya atau mengubah siapa yang bisa melihatnya. Tidak ada yang terjadi sampai Anda mengetuk tombol di bawah daftar.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Penghapusan per hari
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Postingan dan peninjauan komentar memakai batas harian yang sama, dari %1$s hingga %2$s. Kosongkan untuk memakai %3$s.
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Postingan yang Anda hapus atau ubah dan peninjauan komentar memakai batas harian yang sama, dari %1$s hingga %2$s. Kosongkan untuk memakai %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	Maksimal %1$s per hari, tiap 3 sampai 6 detik. Setelah gagal, maksimal 25 per hari, tiap 5 sampai 9 detik.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3884,7 +3889,7 @@ Daily limit reached.	Batas harian tercapai.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Postingan Anda untuk dihapus
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	Pilih postingan Anda menurut jenis dan tanggal, baca daftarnya, lalu hapus.
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	Pilih postingan Anda menurut jenis dan tanggal, baca daftarnya, lalu hapus atau ubah siapa yang bisa melihatnya.
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	Postingan
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3915,6 +3920,13 @@ This build can't delete posts from here.	Build ini tidak dapat menghapus posting
 Deleted %1$d of %2$d, %3$d failed	Terhapus %1$d dari %2$d, %3$d gagal
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	Postingan dihapus: %1$d
+Change who can see %1$d	Ubah siapa yang bisa melihat %1$d
+Changed %1$d of %2$d, %3$d failed	Diubah %1$d dari %2$d, %3$d gagal
+Posts changed: %1$d	Postingan diubah: %1$d
+Stopped. Posts changed: %1$d	Dihentikan. Postingan diubah: %1$d
+Daily limit reached. Posts changed: %1$d	Batas harian tercapai. Diubah: %1$d
+Only me	Hanya saya
+Public	Publik
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	Dihentikan. Postingan dihapus: %1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
@@ -4149,7 +4161,7 @@ How big the reaction faces under posts, at the top of comments and on comments a
 Reaction faces show at %1$s percent of Facebook's size.	Ikon reaksi tampil pada %1$s persen dari ukuran Facebook.
 Full-screen videos and reels lose the count under their Like icon too.	Video layar penuh dan reel juga kehilangan angka di bawah ikon Suka.
 Mark as read	Tandai sudah dibaca
-Marked as read. Home won't show it again.	Ditandai sudah dibaca. Beranda tidak akan menampilkannya lagi.
+Marked as read. Home won't show it again.	Ditandai dibaca. Tidak muncul lagi di Beranda.
 Show seen posts until Facebook restarts	Tampilkan postingan yang sudah dilihat sampai Facebook dimulai ulang
 Seen posts are hidden again.	Postingan yang sudah dilihat disembunyikan lagi.
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Postingan yang sudah dilihat muncul di Beranda sampai Facebook dimulai ulang. Tarik Beranda ke bawah untuk memuatnya.
@@ -4159,3 +4171,57 @@ This phone doesn't have it. Install it, then restart Facebook.	Ponsel ini tidak 
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Ponsel ini punya %1$s sebagai gantinya. Pasang yang disebut di atas, atau patch Facebook lagi dengan %1$s dipilih di %2$s.
 Ambient mode behind reels	Mode ambien di belakang reels
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Bilah hitam di sekitar reel atau video layar penuh yang tidak memenuhi layar menampilkan salinan warnanya yang lembut dan diredupkan. Gambar utuh tetap ada.
+Lock breaks	Kunci istirahat
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Setelah istirahat karena waktu, reels, atau postinganmu dimulai, istirahat itu tidak bisa dipersingkat. Layar istirahat kehilangan 5 menit lagi dan Pengaturan istirahat, dan baris-baris ini, Jeda Hushfacebook, serta Impor pengaturan menunggu sampai istirahat selesai. Total harian dan Jam malam tidak dikunci.
+Your break is locked until %1$s.	Istirahatmu dikunci sampai %1$s.
+Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Ambil istirahat dan baris abu-abu di bawahnya terbuka saat itu, begitu juga Jeda Hushfacebook dan Impor pengaturan.
+Pausing waits until your locked break ends at %1$s.	Jeda menunggu sampai istirahatmu yang terkunci selesai pada %1$s.
+Importing settings waits until your locked break ends at %1$s.	Impor pengaturan menunggu sampai istirahatmu yang terkunci selesai pada %1$s.
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	Istirahat juga setelah postingan
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	Istirahat juga dimulai setelah kamu menggulir melewati jumlah postingan yang kamu pilih di Beranda atau Feed, jika itu terjadi lebih dulu. Setiap postingan dihitung sekali, dan reel serta cerita tidak dihitung.
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	Postingan sebelum istirahat
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d postingan
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	Istirahat dimulai setelah kamu menggulir melewati %1$d postingan berbeda.
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	Dengan Istirahat juga setelah postingan aktif, istirahat akan dimulai setelah %1$d postingan.
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	Kualitas saat data seluler
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	Saat memakai data seluler, video mengikuti baris Kualitas bawaan.
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	%1$s saat memakai data seluler. Wi-Fi mengikuti Kualitas bawaan, dan kualitas reel atau cerita diutamakan jika diatur.
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	Saat memakai data seluler, video akan diputar dengan Kualitas bawaan.
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	Kualitas saat data seluler akan diatur ke %1$s.
+# context: a switch under Take breaks; with it on, a small line on Home, Feeds, Video and Reels shows how long they've been browsed today
+Show today's time	Tampilkan waktu hari ini
+# context: summary of Show today's time
+A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	Baris kecil di Beranda, Feed, Video, dan Reels menampilkan berapa lama kamu menjelajahinya hari ini. Ini hitungan yang sama dengan Total harian, dan dimulai lagi pada tengah malam.
+# context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
+%1$d h %2$d min	%1$d j %2$d mnt
+# context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min
+%1$s today	%1$s hari ini
+# context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
+Time on Facebook today, %1$s	Waktu di Facebook hari ini, %1$s
+Fix dark text in dark mode	Perbaiki teks gelap di mode gelap
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	Beberapa filter, seperti rentang usia di Kencan, tetap memakai teks gelap di halaman gelap Facebook. Ini membuatnya terang. Mode terang tidak berubah.
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	Hapus metadata foto
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	Foto yang Anda unggah dikirim tanpa lokasi, tanggal, kamera, dan detail tersembunyi lainnya. Foto yang tidak bisa dibersihkan tidak dikirim. Video tetap menyimpan detailnya.
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	Foto tidak dikirim. Metadatanya gagal dihapus.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	Tonton siaran langsung tanpa dihitung
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Tidak menyertakan video siaran langsung dalam pesan yang dipakai Facebook untuk menghitung penonton, jadi jumlah penonton mungkin tidak muncul di siaran langsung yang kamu tonton. Berkomentar atau memberi reaksi tetap menunjukkan dirimu. Daftar penonton milik penyiar belum diperiksa, jadi kamu mungkin masih ada di sana.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Ingat filter Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	Harga, urutan, kondisi, tanggal listing, dan ketersediaan yang kamu pilih di Filter Marketplace tetap aktif untuk pencarian berikutnya. Atur ulang semuanya di sana untuk menghapusnya.

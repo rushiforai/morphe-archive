@@ -36,13 +36,20 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketChatMarkAsReadAutoFingerprint
 import me.toidicakhia.patches.locket.LocketChatViewModelClearedFingerprint
 import me.toidicakhia.patches.locket.LocketChatViewModelInitFingerprint
+import me.toidicakhia.patches.locket.LocketDirectChatReadReceiptFingerprint
+import me.toidicakhia.patches.locket.LocketDirectChatViewModelClearedFingerprint
+import me.toidicakhia.patches.locket.LocketDirectChatViewModelInitFingerprint
+import me.toidicakhia.patches.locket.LocketDirectConversationComposedFingerprint
+import me.toidicakhia.patches.locket.LocketGroupConversationComposedFingerprint
 import me.toidicakhia.patches.locket.LocketGroupMarkAsReadFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketNavigationRouteChangedFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.history.writesRegister
 import me.toidicakhia.patches.locket.lastReturnVoidIndex
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -84,6 +91,54 @@ val locketPrivacyGhostChatPatch = patch(
         val chatCleared = LocketChatViewModelClearedFingerprint.matchSingle().method
         chatCleared.addInstruction(0,
             "invoke-static/range {p0 .. p0}, $GHOST_MODE->clearActiveChat(Ljava/lang/Object;)V")
+
+        // Locket 2.6.2 direct (1:1) chat ViewModel (Ltf4): capture on construction and clear
+        // on ViewModel.onCleared (Ltf4.d). Field e holds the conversation id, d the peer uid.
+        val directChatInit = LocketDirectChatViewModelInitFingerprint.matchSingle().method
+        val directChatInitRet = lastReturnVoidIndex(directChatInit, "Ltf4.<init>")
+        directChatInit.addInstruction(directChatInitRet,
+            "invoke-static/range {p0 .. p0}, $GHOST_MODE->captureDirectChat(Ljava/lang/Object;)V")
+
+        val directChatCleared = LocketDirectChatViewModelClearedFingerprint.matchSingle().method
+        directChatCleared.addInstruction(0,
+            "invoke-static/range {p0 .. p0}, $GHOST_MODE->clearActiveChat(Ljava/lang/Object;)V")
+
+        // Re-capture the active chat whenever the direct/group conversation composable is
+        // composed, so reopening a retained ViewModel (where <init> does not run again)
+        // still restores the floating eye.
+        LocketDirectConversationComposedFingerprint.matchSingle().method.apply {
+            addInstruction(0,
+                "invoke-static/range {p0 .. p0}, $GHOST_MODE->captureDirectChat(Ljava/lang/Object;)V")
+        }
+        LocketGroupConversationComposedFingerprint.matchSingle().method.apply {
+            addInstruction(0,
+                "invoke-static/range {p0 .. p0}, $GHOST_MODE->captureActiveChat(Ljava/lang/Object;)V")
+        }
+
+        // Clear the active chat when navigation leaves the conversation route (Back to the
+        // chat list, tab switch, camera, history...). Ltf4.d is not called while the
+        // ViewModel stays retained on the back stack, so the route change is authoritative.
+        LocketNavigationRouteChangedFingerprint.matchSingle().method.apply {
+            addInstruction(0,
+                "invoke-static/range {p0 .. p0}, $GHOST_MODE->onNavigationRouteChanged(Ljava/lang/Object;)V")
+        }
+
+        // Guard the 2.6.2 direct-chat READ receipt collector (Lv8.a): when Ghost chat is
+        // active and no one-shot bypass token is armed, return Unit instead of sending the
+        // READ command (manual eye tap sends the receipt directly through Lq8.c).
+        val readReceipt = LocketDirectChatReadReceiptFingerprint.matchSingle().method
+        requireLocalRegisters(readReceipt, 1, "Lv8.a")
+        readReceipt.addInstructions(
+            0,
+            """
+                invoke-static/range {p0 .. p0}, $GHOST_MODE->shouldBlockDirectRead(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :ghost_direct_read_allowed
+                sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;
+                return-object v0
+                :ghost_direct_read_allowed
+            """.trimIndent(),
+        )
 
         // Capture active Ld87 + latest message timestamp inside Lug0.invokeSuspend (tag 3)
         // right before Llz3.W(Ljmg;) -> Ly77.<init>(Ld87;JLem3;B)V.

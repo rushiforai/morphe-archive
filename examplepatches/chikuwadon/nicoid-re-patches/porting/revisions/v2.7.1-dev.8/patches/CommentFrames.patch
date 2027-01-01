@@ -1,0 +1,63 @@
+--- a/e/e/a/CommentFrames.smali
++++ b/e/e/a/CommentFrames.smali
+@@ -45,7 +45,7 @@
+ 
+ .field private nextDueNs:J
+ 
+-.field private final periodNs:J
++.field private periodNs:J
+ 
+ .field private statsStartNs:J
+ 
+@@ -550,6 +550,51 @@
+ 
+     :cond_30
+     return-wide v0
++.end method
++
++# Event-driven: persisted FPS/low-load selection or preference clear only.
++.method static refreshActiveFps()V
++    .locals 10
++    sget-object v0, Le/e/a/CommentFrames;->ACTIVE:Ljava/util/IdentityHashMap;
++    monitor-enter v0
++    :try_fps271
++    invoke-virtual {v0}, Ljava/util/IdentityHashMap;->values()Ljava/util/Collection;
++    move-result-object v1
++    invoke-interface {v1}, Ljava/util/Collection;->iterator()Ljava/util/Iterator;
++    move-result-object v1
++    :loop_fps271
++    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
++    move-result v2
++    if-eqz v2, :done_fps271
++    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
++    move-result-object v2
++    check-cast v2, Le/e/a/CommentFrames;
++    iget-object v3, v2, Le/e/a/CommentFrames;->view:Landroid/view/TextureView;
++    invoke-static {v3}, Le/e/a/CommentMotion;->surfaceFps(Ljava/lang/Object;)I
++    move-result v4
++    const-wide/16 v5, 0x0
++    if-eqz v4, :compare_fps271
++    const-wide/32 v5, 0x3b9aca00
++    int-to-long v7, v4
++    div-long/2addr v5, v7
++    :compare_fps271
++    iget-wide v7, v2, Le/e/a/CommentFrames;->periodNs:J
++    cmp-long v9, v5, v7
++    if-eqz v9, :loop_fps271
++    iput-wide v5, v2, Le/e/a/CommentFrames;->periodNs:J
++    const-wide/16 v5, 0x0
++    iput-wide v5, v2, Le/e/a/CommentFrames;->nextDueNs:J
++    invoke-static {v3, v4}, Le/e/a/CommentDisplay;->request(Landroid/view/View;I)V
++    goto :loop_fps271
++    :done_fps271
++    monitor-exit v0
++    :end_fps271
++    return-void
++    .catchall {:try_fps271 .. :end_fps271} :catch_fps271
++    :catch_fps271
++    move-exception v1
++    monitor-exit v0
++    throw v1
+ .end method
+ 
+ .method private resetTiming117()V

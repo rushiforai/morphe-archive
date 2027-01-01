@@ -250,3 +250,89 @@ val ShopeeGoogleSignatureVerifierFingerprint = Fingerprint(
         "com.google.android.gms",
     ),
 )
+
+/**
+ * HomepageComponentServiceImpl$a.a(RequestBody) in 3.88.18. The ad/UBT
+ * Retrofit service (@POST("__t__")) is wrapped by this class so both the
+ * home container bitracker adapter and HomepageComponentServiceImpl reach it
+ * here. Returning Observable.empty() silences every POST /__t__ event batch.
+ */
+val ShopeeHomeTrackingApiPostFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/app/biz/home/service/HomepageComponentServiceImpl\$a;",
+    name = "a",
+    parameters = listOf("Lokhttp3/RequestBody;"),
+    returnType = "Lio/reactivex/l;",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+)
+
+/**
+ * Native-home tracker k.c(String) in 3.88.18: builds a text/plain body and
+ * posts it straight to the @POST("__t__") home tracking API, bypassing the
+ * HomepageComponentServiceImpl wrapper for Leego/native-home UBT events.
+ */
+val ShopeeHomeTrackerSendFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/app/biz/home/ui/home/native_home/tracker/k;",
+    name = "c",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * com.shopee.sz.ssztracking.c.d(Message) in 3.88.18: single funnel for the
+ * SZ tracking kit (reportPB network/performance and livestream/video events);
+ * c.c and ssztracking.b both call it, and it is called directly by live/
+ * video/MMS/loadtask reporters.
+ */
+val ShopeeSztrackingReportFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/sz/ssztracking/c;",
+    name = "d",
+    parameters = listOf("Lcom/squareup/wire/Message;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+)
+
+/**
+ * com.shopee.sz.logupprepare.a.run() in 3.88.18: LogUploaderContentProvider
+ * schedules this runnable to initialize the xlog/Patronus uploader (fetch
+ * app/get_log_config_list, upload logcat/crash/native logs).
+ */
+val ShopeeLogUploaderInitFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/sz/logupprepare/a;",
+    name = "run",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * com.shopee.adstracking.b.c(AdsTrackingConfig, Continuation) in 3.88.18:
+ * the ad/UBT tracking SDK sender. com.shopee.app.biz.shopeecommonbiz.biz.ads.c
+ * builds it with trackingHost + "__t__" and home/live callers invoke b.c for
+ * every banner, product card and livestream impression batch. Returning a
+ * synthetic success result (b$a$b) stops the POST without touching callers.
+ */
+val ShopeeAdsTrackingSendFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/adstracking/b;",
+    name = "c",
+    parameters = listOf(
+        "Lcom/shopee/adstracking/models/AdsTrackingConfig;",
+        "Lkotlin/coroutines/f;",
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Facebook SDK AppLinkData.fetchDeferredAppLinkData(Context, CompletionHandler)
+ * in 3.88.18 (FBAndroidSDK 15.1.0). Shopee's tracker util d.a(Context) calls
+ * it on launch, which posts the DEFERRED_APP_LINK activity with device/app
+ * info to graph.facebook.com even when AutoLogAppEventsEnabled=false.
+ */
+val ShopeeFacebookDeferredAppLinkFingerprint = Fingerprint(
+    definingClass = "Lcom/facebook/applinks/AppLinkData;",
+    name = "fetchDeferredAppLinkData",
+    parameters = listOf("Landroid/content/Context;", "Lcom/facebook/applinks/AppLinkData\$CompletionHandler;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+)

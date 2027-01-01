@@ -28,8 +28,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -38,6 +36,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketVideoCropTest {
 
@@ -157,6 +158,18 @@ class LocketVideoCropTest {
     }
 
     @Test
+    void capBitrateForSizeKeepsShortClipBitratesSaneForSmallOutputs() {
+        assertEquals(2_488_320, LocketVideoCrop.capBitrateForSize(8_000_000, 576));
+        assertEquals(3_888_000, LocketVideoCrop.capBitrateForSize(8_000_000, 720));
+        assertEquals(1_728_000, LocketVideoCrop.capBitrateForSize(8_000_000, 480));
+        assertEquals(1_156_716, LocketVideoCrop.capBitrateForSize(1_156_716, 576));
+        assertEquals(232_320, LocketVideoCrop.capBitrateForSize(1_200_000, 176));
+        assertEquals(8_000_000, LocketVideoCrop.capBitrateForSize(8_000_000, 0));
+        assertEquals(1_000_000, LocketVideoCrop.capBitrateForSize(1_000_000, 0));
+        assertEquals(50_000, LocketVideoCrop.capBitrateForSize(50_000, 176));
+    }
+
+    @Test
     void resolveMaxEdgeForBitrateMapsAllResolutionTiers() {
         assertEquals(0, LocketVideoCrop.resolveMaxEdgeForBitrate(0));
         assertEquals(0, LocketVideoCrop.resolveMaxEdgeForBitrate(1_600_001));
@@ -185,25 +198,20 @@ class LocketVideoCropTest {
     }
 
     private static void stageTestPlan(int videoBps, int audioBps) throws Exception {
-        Class<?> planClass = Class.forName(
-                "me.toidicakhia.extension.locket.camera.LocketVideoCrop$BitratePlan");
-        Constructor<?> ctor = planClass.getDeclaredConstructor(
-                int.class, int.class, long.class);
-        ctor.setAccessible(true);
+        Class<?> planClass = Reflect.loadClass("me.toidicakhia.extension.locket.camera.LocketVideoCrop$BitratePlan");
+        ReflectConstructor ctor = Reflect.constructor(planClass, int.class, int.class, long.class);
         Object plan = ctor.newInstance(
                 videoBps, audioBps, System.nanoTime() / 1_000_000L);
         setPendingPlan(plan);
     }
 
     private static void setPendingPlan(Object plan) throws Exception {
-        Field field = LocketVideoCrop.class.getDeclaredField("pendingPlan");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketVideoCrop.class, "pendingPlan");
         field.set(null, plan);
     }
 
     private static Object getPendingPlan() throws Exception {
-        Field field = LocketVideoCrop.class.getDeclaredField("pendingPlan");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketVideoCrop.class, "pendingPlan");
         return field.get(null);
     }
 }

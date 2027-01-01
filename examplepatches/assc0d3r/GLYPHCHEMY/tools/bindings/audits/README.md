@@ -897,7 +897,7 @@ call is already present.
 
 ## Gboard Default (Gradient) Listening Bar (18.8.1)
 
-Written here rather than imported: Rambler Bangla v32.6.5 ships a `GboardDefaultBarRenderer` but
+Written here rather than imported: Rambler v32.6.5 ships a `GboardDefaultBarRenderer` but
 nothing in it ever selects a second look, so the draw path is ours. The bar is an AGSL
 `RuntimeShader`; the patch finds it as the only `RuntimeShader` subclass whose methods mention
 `featuredRoundedRect` and `globalAlpha` (18.8.1: `Lkun;`), then finds the `Drawable` holding a
@@ -972,7 +972,7 @@ turned the bundle from inert to selectable here.
 - CLI proof (exclusive, waveform only): `INFO: Applying 1 patches...` /
   `INFO: Applied: Rambler Waveform Animation`, report `failedPatches: []`.
 - CLI proof (all Rambler patches): `INFO: Applying 13 patches...`, 13 `INFO: Applied:` lines,
-  `failedPatches: []` -- App Context, Bangla Lite Script Policy, Bangla Phonetic & Multilingual
+  `failedPatches: []` -- App Context, Script Policy, Phonetic & Multilingual
   Engine, Contact Names, Cursor-Aware Editing, Custom Instructions, Personal Dictionary,
   Productivity Tools, Toolbar & Revert Extras, plus the four lowercase NlMorphe companions.
 - CLI proof (after the suite became opt-in, whole suite selected): `INFO: Applying 14 patches...`,
@@ -991,8 +991,8 @@ turned the bundle from inert to selectable here.
 
 Deviations, stated plainly:
 - Upstream ships no `patches/src/main/resources` tree (a recursive tree of `main` has zero
-  `rambler-bangla` paths), yet `ramblerSharedSettingsResourcePatch` demands nine launcher-icon
-  assets. It threw `Missing Rambler Bangla launcher icon resource:` and took the whole Rambler
+  `rambler` paths), yet `ramblerSharedSettingsResourcePatch` demands nine launcher-icon
+  assets. It threw `Missing Rambler launcher icon resource:` and took the whole Rambler
   settings surface down with it. Our copy reports the missing assets and skips the icon override
   instead, so Gboard keeps its stock launcher icon and the settings screen survives.
 - The imported runtimes are upstream code, not reimplementations; the only edits are the added
@@ -1004,7 +1004,7 @@ Deviations, stated plainly:
   `ramblerSharedExtensionPatch` failing closed with
   ``FAIL-CLOSED: Could not find InputBundle.textCandidatesUpdated(Z)V on Laeoo;``. Turning off the
   seven `RamblerEnhancementsPatches` defaults still failed (`applied=74 failed=1`), and so did also
-  turning off the two `RamblerBanglaPatches` ones (`applied=72 failed=1`); only after the five
+  turning off the two `RamblerEnhancementsPatches` ones (`applied=72 failed=1`); only after the five
   NlMorphe defaults were turned off as well did a default run come back green, with a report of
   `applied=67 failed=0`.
 - What that does *not* prove: an explicit selection of the repo's 67 default patches plus all
@@ -1097,7 +1097,7 @@ Evidence after the fix:
 - dex read-back of `dist/rambler-full-18.8.1.apk` (`classes5.dex`, Gboard's own classes):
   `Laeoi;->K` calls `RamblerAtMentionStripRuntime->onTextCandidatesUpdated(Object,Z)Z`,
   `Laeos;->ah` calls `trySupplyNativeCandidatesFromDelegate(Object,I)Z`, and
-  `Lafae;->onStartInputView` / `onWindowHidden` / `ramblerBanglaAtMentionSelection` carry the IME
+  `Lafae;->onStartInputView` / `onWindowHidden` / `ramblerAtMentionSelection` carry the IME
   hooks.
 - `RamblerSwiftKeyStripRecase` / `RamblerSwiftKeyStripCase` ship in `classes9.dex` (11 methods).
   They were briefly inert: the strip gates on `RamblerSwiftKeyStripCase.currentShiftCaseMode()`

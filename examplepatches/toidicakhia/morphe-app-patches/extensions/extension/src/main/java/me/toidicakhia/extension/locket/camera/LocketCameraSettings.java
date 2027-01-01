@@ -20,13 +20,14 @@
 
 package me.toidicakhia.extension.locket.camera;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 @SuppressWarnings("unused")
 public final class LocketCameraSettings {
@@ -39,14 +40,13 @@ public final class LocketCameraSettings {
         }
         try {
             Class<?> type = settings.getClass();
-            List<Field> fields = new ArrayList<>();
-            for (Field field : type.getDeclaredFields()) {
-                if (!field.isSynthetic() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-                    field.setAccessible(true);
+            List<ReflectField> fields = new ArrayList<>();
+            for (ReflectField field : Reflect.declaredFields(type)) {
+                if (!field.isSynthetic() && !field.isStatic()) {
                     fields.add(field);
                 }
             }
-            fields.sort(Comparator.comparing(Field::getName));
+            fields.sort(Comparator.comparing(ReflectField::getName));
             if (fields.size() != 13) {
                 return settings;
             }
@@ -99,12 +99,38 @@ public final class LocketCameraSettings {
 
             if (!paused
                     && LocketSettings.RECORD_VIDEO.isApplied()
-                    && LocketSettings.RECORD_VIDEO.get()
-                    && values[5] instanceof Integer) {
-                int bitrate = LocketSettings.VIDEO_BITRATE.get() * 1000;
-                if (((Integer) values[5]).intValue() != bitrate) {
-                    values[5] = Integer.valueOf(bitrate);
-                    changed = true;
+                    && LocketSettings.RECORD_VIDEO.get()) {
+                if (values[5] instanceof Integer) {
+                    int bitrate = LocketSettings.VIDEO_BITRATE.get() * 1000;
+                    if (((Integer) values[5]).intValue() != bitrate) {
+                        values[5] = Integer.valueOf(bitrate);
+                        changed = true;
+                    }
+                }
+                // Stock defaults to HD_16_9 (1280x720) for both video recording and video-mode
+                // preview, which looks soft compared to photo mode's 1600x1200 preview.
+                if (values[0] != null && resolutionWidth(values[0]) < 1920) {
+                    Object fhd = findResolution(fields.get(0).getType(), 1920, 1080);
+                    if (fhd != null && fhd != values[0]) {
+                        values[0] = fhd;
+                        changed = true;
+                    }
+                }
+                if (values[2] instanceof Integer && values[3] instanceof Integer) {
+                    int previewW = ((Integer) values[2]).intValue();
+                    int previewH = ((Integer) values[3]).intValue();
+                    if (previewW < 1920 || previewH < 1080) {
+                        values[2] = Integer.valueOf(Math.max(previewW, 1920));
+                        values[3] = Integer.valueOf(Math.max(previewH, 1080));
+                        changed = true;
+                    }
+                }
+                if (values[4] instanceof Integer && LocketSettings.VIDEO_NO_CROP.isApplied()) {
+                    int targetSize = LocketSettings.VIDEO_SIZE.get();
+                    if (targetSize > 0 && ((Integer) values[4]).intValue() != targetSize) {
+                        values[4] = Integer.valueOf(targetSize);
+                        changed = true;
+                    }
                 }
             }
 
@@ -118,8 +144,7 @@ public final class LocketCameraSettings {
             for (int i = 0; i < fields.size(); i++) {
                 paramTypes[i] = fields.get(i).getType();
             }
-            Constructor<?> constructor = type.getConstructor(paramTypes);
-            constructor.setAccessible(true);
+            ReflectConstructor constructor = Reflect.constructor(type, paramTypes);
             return constructor.newInstance(values);
         } catch (Throwable ignored) {
             return settings;
@@ -128,7 +153,7 @@ public final class LocketCameraSettings {
 
     private static Object enumConstant(Object current, int ordinal) {
         try {
-            Object[] constants = current.getClass().getEnumConstants();
+            Object[] constants = Reflect.enumConstants(current.getClass());
             if (constants == null || ordinal < 0 || ordinal >= constants.length) {
                 return null;
             }
@@ -138,16 +163,23 @@ public final class LocketCameraSettings {
         }
     }
 
+    private static int resolutionWidth(Object resolution) {
+        try {
+            ReflectField a = Reflect.declaredField(resolution.getClass(), "a");
+            return a.getInt(resolution);
+        } catch (Throwable ignored) {
+            return Integer.MAX_VALUE;
+        }
+    }
+
     private static Object findResolution(Class<?> type, int width, int height) {
         try {
-            Object[] constants = type.getEnumConstants();
+            Object[] constants = Reflect.enumConstants(type);
             if (constants == null) {
                 return null;
             }
-            Field a = type.getDeclaredField("a");
-            Field b = type.getDeclaredField("b");
-            a.setAccessible(true);
-            b.setAccessible(true);
+            ReflectField a = Reflect.declaredField(type, "a");
+            ReflectField b = Reflect.declaredField(type, "b");
             for (Object candidate : constants) {
                 // l62 stores the sides as char and short; getInt widens both.
                 if (a.getInt(candidate) == width && b.getInt(candidate) == height) {

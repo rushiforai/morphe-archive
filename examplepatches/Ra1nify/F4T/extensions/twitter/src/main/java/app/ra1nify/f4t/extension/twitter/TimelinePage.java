@@ -21,12 +21,7 @@ import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 
-/**
- * Home timeline surface: top actions, tweet list, scroll-to-top capsule.
- *
- * Owns item conversion (off the UI thread) and bottom paging; the shell supplies hosts
- * answers for navigation, app-bar visibility and model-change fan-out to other pages.
- */
+/** Home timeline page with tweet list, paging, and refresh. */
 final class TimelinePage implements HarpyPage, TweetCardView.Listener {
 
     interface Host {
@@ -45,6 +40,10 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         void openRetweeters(TweetModel model);
 
         void openNotificationUrl(String url);
+
+        /** Opens the aggregate notification detail timeline when available. */
+        default void openNotificationDetail(NotificationModel notification) {
+        }
 
         void setAppBarHidden(boolean hidden);
 
@@ -77,6 +76,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
     private TextView emptyText;
     private TextView changeFilterButton;
     private ErrorRetryView loadMoreErrorView;
+    private ErrorRetryView initialErrorView;
     private boolean loadedOnce;
     private LinearLayout scrollTopPill;
     private android.widget.ImageView scrollTopIcon;
@@ -149,7 +149,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         prependOwnTweet(tweetId, null);
     }
 
-    /** Immediately pins an optimistic tweet at index 0, then replaces it with server data. */
+    /** Pins an optimistic tweet at index 0. */
     void prependOwnTweet(final long tweetId, final String text) {
         if (tweetId <= 0L || destroyed || typeFilter != null) return;
         activity.runOnUiThread(new Runnable() {
@@ -227,7 +227,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
 
                     @Override
                     public void onError(BackendTypes.Error err) {
-                        // Keep the optimistic entry; refresh-on-close is the fallback.
+                        // Keep optimistic entry until refresh.
                     }
                 });
     }
@@ -301,8 +301,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                                         || page.items.isEmpty();
                                 if (emptyOrError) {
                                     if (pullRefresh != null) pullRefresh.setRefreshing(false);
-                                    // Empty page: unlatch so the next scroll can retry,
-                                    // honoring any new cursor (empty cursor = end of feed).
+                                    // Reset paging state on empty page.
                                     lastLoadOlderCount = -1;
                                     if (page.bottomCursor != null
                                             && !page.bottomCursor.isEmpty()) {
@@ -310,8 +309,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                                     }
                                     hideLoadMoreError();
                                     if (isInitialRefresh) {
-                                        // Do not wipe existing tweets when the backend
-                                        // returns an error or an empty page.
+                                        // Keeps tweets on error or empty page.
                                     } else if (!loadedOnce) {
                                         loadedOnce = true;
                                         updatePlaceholderState(adapter == null || adapter.getCount() == 0);
@@ -319,6 +317,9 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                                     return;
                                 }
                                 hideLoadMoreError();
+                                if (initialErrorView != null) {
+                                    initialErrorView.setVisibility(View.GONE);
+                                }
                                 graphqlHomeActive = true;
                                 homeNextCursor = page.bottomCursor;
                                 if (isInitialRefresh) {
@@ -371,7 +372,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
@@ -379,50 +380,34 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                                 if (generation != homeGeneration) return;
                                 loadingMoreHome = false;
                                 if (destroyed) return;
-                                boolean emptyOrError = true || true
-                                        || java.util.Collections.<TweetModel>emptyList().isEmpty();
-                                if (emptyOrError) {
-                                    if (pullRefresh != null) pullRefresh.setRefreshing(false);
-                                    // Unlatch so scroll/footer retry can fetch again;
-                                    // homeNextCursor is kept unchanged on error.
-                                    lastLoadOlderCount = -1;
-                                    if (!isInitialRefresh) {
-                                        showLoadMoreError();
-                                    } else {
-                                        hideLoadMoreError();
-                                    }
-                                    if (isInitialRefresh) {
-                                        // Do not wipe existing tweets when the backend
-                                        // returns an error or an empty page.
-                                    } else if (!loadedOnce) {
-                                        loadedOnce = true;
-                                        updatePlaceholderState(adapter == null || adapter.getCount() == 0);
-                                    }
-                                    return;
-                                }
-                                graphqlHomeActive = true;
-                                homeNextCursor = "";
-                                if (isInitialRefresh) {
-                                    graphqlHomeModels.clear();
-                                    graphqlHomeModels.addAll(java.util.Collections.<TweetModel>emptyList());
-                                } else {
-                                    for (TweetModel model : java.util.Collections.<TweetModel>emptyList()) {
-                                        if (model == null) continue;
-                                        boolean exists = false;
-                                        for (TweetModel existing : graphqlHomeModels) {
-                                            if (existing != null && model.tweetId > 0
-                                                    && existing.tweetId == model.tweetId) {
-                                                exists = true;
-                                                break;
-                                            }
-                                        }
-                                        if (!exists) graphqlHomeModels.add(model);
-                                    }
-                                }
                                 if (pullRefresh != null) pullRefresh.setRefreshing(false);
-                                applyGraphqlHome();
-                                if (isInitialRefresh && !followingFeed) {
-                                    TweetCache.save(activity, graphqlHomeModels);
+                                lastLoadOlderCount = -1;
+                                String detail = ErrorRetryView.formatError("TimelinePage", err);
+                                if (!isInitialRefresh) {
+                                    if (loadMoreErrorView != null) {
+                                        loadMoreErrorView.setDetail(detail);
+                                    }
+                                    showLoadMoreError();
+                                } else {
+                                    hideLoadMoreError();
+                                }
+                                if (isInitialRefresh) {
+                                    boolean hasData = adapter != null && adapter.getCount() > 0;
+                                    if (!hasData) {
+                                        if (loadingOverlay != null) {
+                                            loadingOverlay.setVisibility(View.GONE);
+                                        }
+                                        if (emptyBox != null) emptyBox.setVisibility(View.GONE);
+                                        if (initialErrorView != null) {
+                                            initialErrorView.setDetail(detail);
+                                            initialErrorView.setVisibility(View.VISIBLE);
+                                        }
+                                    } else {
+                                        HarpyToast.show(activity, theme, detail, true);
+                                    }
+                                } else if (!loadedOnce) {
+                                    loadedOnce = true;
+                                    updatePlaceholderState(adapter == null || adapter.getCount() == 0);
                                 }
                             }
                         });
@@ -539,10 +524,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         listView.setDividerHeight(dp(16));
         listView.setPadding(dp(16), 0, dp(16), dp(16));
         listView.setClipToPadding(false);
-        // Scrollable headers: top inset and the action row move with the content,
-        // so hiding the floating app bar actually yields its space to the feed.
-        // Keep them in one ListView header: a GONE header child would otherwise
-        // still be measured by ListView and leave a blank gap in floating mode.
+        // Place top inset and action row in the list header.
         LinearLayout headerBox = new LinearLayout(activity);
         headerBox.setOrientation(LinearLayout.VERTICAL);
         headerBox.setLayoutParams(new android.widget.AbsListView.LayoutParams(-1, -2));
@@ -583,9 +565,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         listView.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(AbsListView view, int scrollState) {
-                if (scrollState == AbsListView.OnScrollListener.SCROLL_STATE_FLING) {
-                    InlineMediaPlayer.pauseAll();
-                }
+                InlineMediaPlayer.onScrollStateChanged(scrollState);
             }
 
             @Override
@@ -672,6 +652,23 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         emptyBox.addView(searchFilterButton, sfParams);
 
         root.addView(emptyBox, new FrameLayout.LayoutParams(-1, -1));
+
+        initialErrorView = new ErrorRetryView(activity, theme,
+                HarpyI18n.t("common.load_failed", "something went wrong"),
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        if (initialErrorView != null) {
+                            initialErrorView.setVisibility(View.GONE);
+                        }
+                        if (loadingOverlay != null) {
+                            loadingOverlay.setVisibility(View.VISIBLE);
+                        }
+                        refreshHome();
+                    }
+                });
+        initialErrorView.setVisibility(View.GONE);
+        root.addView(initialErrorView, new FrameLayout.LayoutParams(-1, -1));
 
         scrollTopPill = new LinearLayout(activity);
         scrollTopPill.setOrientation(LinearLayout.HORIZONTAL);
@@ -1043,6 +1040,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         addLoadingCards();
         topActions.setTheme(theme);
         if (loadMoreErrorView != null) loadMoreErrorView.applyTheme(theme);
+        if (initialErrorView != null) initialErrorView.applyTheme(theme);
         if (scrollTopPill != null) {
             GradientDrawable pillBg = new GradientDrawable();
             pillBg.setColor(theme.alternateCard);
@@ -1189,6 +1187,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;
@@ -1213,6 +1212,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;

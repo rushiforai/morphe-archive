@@ -5,16 +5,20 @@ include:
 
 variables:
   # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
-  CI_RENOVATE_IMAGE: ghcr.io/renovatebot/renovate:45.15.3-full@sha256:e0f745a4a2d14a4c0c358545637dd95c45f96e76dc54f9222abca17bbf7a5491
+  CI_RENOVATE_IMAGE: ghcr.io/renovatebot/renovate:45.60.8-full@sha256:74b1f78d96ebdbb3067d79e35d83651cd3fbbb5d1773984e6fb31ef60179878b
 
 renovate:
   stage: automate
   resource_group: renovate
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_REF_PROTECTED == "true"'
+  variables:
+    RENOVATE_ALLOWED_COMMANDS: '["^python3 -I /tmp/mix-update-toolchain-pin[.]py --root [.]$"]'
   before_script:
     - ': "${RENOVATE_TOKEN:?Set RENOVATE_TOKEN to a dedicated GitLab token with read_user, api, and write_repository scopes}"'
-    - ': "${GITHUB_ACTOR:?Set GITHUB_ACTOR to the GitHub account used for packages}"'
-    - ': "${GITHUB_TOKEN:?Set GITHUB_TOKEN to a GitHub token with packages read access}"'
+    - ': "${GITHUB_TOKEN:?Set GITHUB_TOKEN so Renovate can look up versions on GitHub}"'
     - export RENOVATE_GITHUB_COM_TOKEN="$GITHUB_TOKEN"
-    - export RENOVATE_HOST_RULES="[{\"matchHost\":\"maven.pkg.github.com\",\"username\":\"$GITHUB_ACTOR\",\"password\":\"$GITHUB_TOKEN\"}]"
+    # Run the generator from the trusted CI checkout, not from the update branch.
+    - install -m 0444 "$CI_PROJECT_DIR/.gitlab/ci/update-toolchain-pin.py" /tmp/mix-update-toolchain-pin.py
   script:
     - renovate "$CI_PROJECT_PATH"

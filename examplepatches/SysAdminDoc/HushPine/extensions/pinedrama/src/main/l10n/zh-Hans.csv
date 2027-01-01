@@ -51,7 +51,7 @@ source,target
 %1$s needs fixing. %2$s.,%1$s 需要修复。 %2$s.
 %1$s of %2$s,%1$s 的 %2$s
 %1$s picked,%1$s 已选中
-%1$s second,%1$s 第二
+%1$s second,%1$s 秒
 %1$s seconds,%1$s 秒
 %1$s time,%1$s 时间
 %1$s times,%1$s次
@@ -1861,7 +1861,7 @@ Dubs,配音
 Dub priority,配音优先顺序
 "Language codes in the order you want them, separated by commas, like en, original. original means the video's own audio. Used when a video starts playing.","按想要的顺序填写语言代码,用逗号分隔,例如 en, original。original 表示视频自带的音频。在视频开始播放时使用."
 Force dub,强制配音
-"Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual.","即使配音已关闭,也始终使用视频拥有的、你的列表中的第一个配音。没有这些配音的视频照常播放."
+"Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual. With a language first on your list, dramas come in that language, voice and subtitles, starting with the next ones to load.","即使配音已关闭,也始终使用视频拥有的、你的列表中的第一个配音。没有这些配音的视频照常播放. 列表第一项是某种语言时,短剧会以该语言播放,包括配音和字幕,从接下来加载的短剧开始."
 Force original dub,强制原始音频
 "Always play the video's own audio, never an AI dub.","始终播放视频自带的音频,绝不使用 AI 配音."
 Original voices on dubbed copies,配音副本播放原声
@@ -1937,13 +1937,13 @@ PineDrama's size,PineDrama 的大小
 %1$s point,%1$s 点
 %1$s points,%1$s 点
 Caption height,字幕高度
-"Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.",手机竖直时，把语音字幕抬到 PineDrama 的位置之上。填 0 使用 PineDrama 的位置，最高 %1$d.
+"Moves spoken captions up from PineDrama's spot while the phone is upright, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.",手机竖直时，把语音字幕从 PineDrama 的位置往上移，填负数则往下移。填 0 使用 PineDrama 的位置，范围 -%1$d 到 %1$d.
 Caption height in landscape,横屏字幕高度
-"Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.",手机横置时，把语音字幕抬到 PineDrama 的位置之上。填 0 使用 PineDrama 的位置，最高 %1$d.
+"Moves spoken captions up from PineDrama's spot while the phone is sideways, or down with a minus number. Use 0 for PineDrama's spot, or -%1$d to %1$d.",手机横置时，把语音字幕从 PineDrama 的位置往上移，填负数则往下移。填 0 使用 PineDrama 的位置，范围 -%1$d 到 %1$d.
 Keep captions in Clear display,清屏时保留字幕
 Show the current spoken caption while the other controls are hidden.,显示当前语音字幕，同时隐藏其他控件.
 Caption height in Clear display,清屏时的字幕高度
-"Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.",清屏时，将保留的字幕上移。填 0 使用原来的位置，最高可设为 %1$d.
+"Moves the kept caption up from its usual spot in Clear display, or down with a minus number. Use 0 for the usual spot, or -%1$d to %1$d.",清屏时，将保留的字幕从原来的位置往上移，填负数则往下移。填 0 使用原来的位置，范围 -%1$d 到 %1$d.
 Caption boldness,字幕粗细
 Light,细
 Normal,正常
@@ -1952,6 +1952,17 @@ Semi-bold,半粗
 Bold,粗
 Extra bold,特粗
 Caption background,标题背景
+Caption color,字幕颜色
+White,白色
+Yellow,黄色
+Cyan,青色
+Green,绿色
+Pink,粉色
+Orange,橙色
+Caption outline,字幕描边
+"Draws a black edge around each letter. Use 0 for none, or 1 to %1$d for a thicker edge. Applies to the next caption.",在每个字周围画一圈黑边。填 0 不描边，填 1 到 %1$d 描得更粗。适用于下一条字幕.
+%1$s step,%1$s 级
+%1$s steps,%1$s 级
 Transparent,透明
 Dark,黑暗
 Black,黑色

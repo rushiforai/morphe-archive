@@ -47,9 +47,10 @@ private const val EXTENSION_CLASS = "Lapp/hagiahaya/extension/jakdojade/GmsCoreS
 private const val CONNECTION_JOB_CLASS = "app.hagiahaya.extension.jakdojade.GmsCoreConnectionJob"
 
 /**
- * Vendor group of MicroG-RE, the GmsCore that Morphe patched apps use.
+ * Vendor group of Morphe MicroG 8.0 and newer, the GmsCore that Morphe patched apps use.
+ * MicroG-RE 7 and older is another app, with the vendor group "app.revanced".
  */
-private const val GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
+private const val GMS_CORE_VENDOR_GROUP_ID = "app.morphe"
 
 private const val GMS_CORE_PACKAGE_NAME = "$GMS_CORE_VENDOR_GROUP_ID.android.gms"
 
@@ -127,7 +128,7 @@ private val gmsCoreSupportResourcePatch = patch {
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
     description = "Allows signing in with Google, finding the location and receiving notifications " +
-        "by using MicroG-RE instead of Google Play services.",
+        "by using Morphe MicroG instead of Google Play services.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_JAKDOJADE)
@@ -155,7 +156,8 @@ val gmsCoreSupportPatch = patch(
         // The API key of Jakdojade only accepts the certificate of the original app.
         spoofFirebaseCertificate()
 
-        // Make the app register for push notifications through GmsCore again, once. A push token the
+        // Make the app register for push notifications through GmsCore again, once for each installation of
+        // GmsCore, since a push token only works with the one that issued it. A push token the
         // app got from Google Play services, before it used GmsCore, belongs to Google Play services,
         // which then receives the notifications but delivers them with an action the patched app does
         // not receive. Firebase keeps using the cached token for a week, and after that GmsCore cannot

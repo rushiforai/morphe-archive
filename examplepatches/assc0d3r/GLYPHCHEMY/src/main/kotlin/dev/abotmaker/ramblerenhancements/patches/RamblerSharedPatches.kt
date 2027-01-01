@@ -26,11 +26,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import dev.jason.gboardpatches.patches.gboard.shared.*
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.util.WeakHashMap
 
 internal const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
+internal const val VERIFIED_GBOARD_18_8_3_VERSION = "18.8.3.1022711984-release-arm64-v8a"
 internal const val VERIFIED_GBOARD_VERSION = "18.5.4.993608717-release-arm64-v8a"
 internal const val EXPERIMENTAL_GBOARD_VERSION = "18.8.0.1022711984-arm64-v8a"
 internal val COMPATIBILITY_GBOARD = Compatibility(
@@ -39,14 +42,14 @@ internal val COMPATIBILITY_GBOARD = Compatibility(
     appIconColor = 0x1A73E8,
     targets = listOf(
         AppTarget(
-            version = VERIFIED_GBOARD_VERSION,
+            version = VERIFIED_GBOARD_18_8_3_VERSION,
             isExperimental = false,
-            description = "Verified target (works alongside Gboard Patches / GboardWu).",
+            description = "Verified target (works alongside Gboard Patches / GboardWu 5.0+).",
         ),
         AppTarget(
-            version = EXPERIMENTAL_GBOARD_VERSION,
-            isExperimental = true,
-            description = "Experimental standalone target (without Gboard Patches).",
+            version = VERIFIED_GBOARD_VERSION,
+            isExperimental = false,
+            description = "Verified target (works alongside Gboard Patches / GboardWu 4.7.x).",
         ),
         AppTarget(
             version = "18.8.1.1022711984-arm64-v8a",
@@ -57,11 +60,6 @@ internal val COMPATIBILITY_GBOARD = Compatibility(
             version = "18.8.3.1022711984-arm64-v8a",
             isExperimental = false,
             description = "Glyphchemy 18.8.3 fork target.",
-        ),
-        AppTarget(
-            version = "18.8.3.1022711984-release-arm64-v8a",
-            isExperimental = false,
-            description = "Glyphchemy 18.8.3 release target.",
         ),
     ),
 )
@@ -117,6 +115,10 @@ internal const val FLAG_RUNTIME_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerFlagRuntime;"
 internal const val CONTACTS_RUNTIME_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerContactsRuntime;"
+internal const val ROW_SWIPE_UNDO_RUNTIME_TYPE =
+    "Ldev/abotmaker/ramblerenhancements/RamblerRowSwipeRuntime;"
+internal const val HINGLISH_LAYOUT_RUNTIME_TYPE =
+    "Ldev/abotmaker/ramblerenhancements/RamblerHinglishLayoutRuntime;"
 internal const val WAVEFORM_RUNTIME_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerWaveformRuntime;"
 internal const val LEGACY_WAVEFORM_RUNTIME_TYPE =
@@ -125,6 +127,8 @@ internal const val PREF_LAUNCHER_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerPreferenceLauncher;"
 internal const val CUSTOM_INSTR_RULES_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerCustomInstructionRules;"
+internal const val SCRIPT_OUTPUT_TYPE =
+    "Ldev/abotmaker/ramblerenhancements/RamblerScriptOutput;"
 internal const val TEXT_PIPELINE_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerTextPipeline;"
 internal const val DICTATION_STATS_TYPE =
@@ -139,6 +143,17 @@ internal const val SPACEBAR_TRIGGER_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerSpacebarTrigger;"
 internal const val AT_MENTION_STRIP_RUNTIME_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerAtMentionStripRuntime;"
+internal const val LEARNED_FIXES_TRACKER_TYPE =
+    "Ldev/abotmaker/ramblerenhancements/RamblerLearnedFixesTracker;"
+internal const val PATCHES_HOST_BRIDGE_TYPE =
+    "Ldev/abotmaker/ramblerenhancements/RamblerPatchesHostBridge;"
+internal const val WIDGET_THEME_HELPER_TYPE =
+    "Ldev/abotmaker/ramblerenhancements/RamblerWidgetThemeHelper;"
+internal const val CLOSE_BUTTON_TYPE =
+    "Ldev/abotmaker/ramblerenhancements/RamblerCloseButton;"
+internal const val GITHUB_ISSUES_URL =
+    "https://github.com/abotmaker/gboard-rambler-enhancements/issues"
+internal const val X_PROFILE_URL = "https://x.com/akhileshutup"
 
 internal enum class RamblerFeature {
     WAVEFORM,
@@ -156,6 +171,12 @@ internal enum class RamblerFeature {
     CLIPBOARD_REORDER,
     FULL_TRANSCRIPT_CHIP,
     VERBATIM_MODE,
+    ROW_SWIPE_UNDO,
+    UNLIMITED_UNDO,
+    ACCESSIBILITY_MENU_FIX,
+    SCRIPT_POLICY,
+    PHONETIC_ENGINE,
+    HINGLISH_LAYOUT,
 }
 
 internal class RamblerPatchRunState {
@@ -168,16 +189,27 @@ internal class RamblerPatchRunState {
     var prefsTargets: PrefsTargets? = null
     var prefLaunchTargets: PreferenceLaunchTargets? = null
     var sessionBundleTargets: SessionBundleTargets? = null
+    var scriptOutputHooked: Boolean = false
+    var scriptPolicyRuleHooked: Boolean = false
+    var phoneticEngineHookInstalled: Boolean = false
+    var hinglishLayoutHooksInstalled: Boolean = false
+    var minimizeKeyboardButtonHooked: Boolean = false
+    var rotationGraceHooked: Boolean = false
+    var collapsedWidgetThemeTargets: CollapsedWidgetThemeTargets? = null
     var activateHookTargets: ActivateHookTargets? = null
     var commitPipelineTargets: CommitPipelineTargets? = null
     var voiceLifecycleTargets: VoiceLifecycleTargets? = null
-    var voiceSoundManagerTargets: VoiceSoundManagerTargets? = null
     var accessPointTargets: AccessPointTargets? = null
     var spacebarTriggerTargets: SpacebarTriggerTargets? = null
     var nativeAtMentionTargets: NativeAtMentionTargets? = null
     var writingToolsTargets: WritingToolsTargets? = null
+    var learnedFixesTargets: LearnedFixesTargets? = null
+    var voiceSettingsVisibilityTargets: VoiceSettingsVisibilityTargets? = null
+    var appStartupTargets: AppStartupTargets? = null
     var agenticCtorHooked: Boolean = false
     var livePreviewHooked: Boolean = false
+    var undoExtensionTargets: UndoExtensionTargets? = null
+    var rowSwipeTouchHookInstalled: Boolean = false
 }
 
 internal data class NativeAtMentionTargets(
@@ -225,7 +257,8 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
                 it == RamblerFeature.RAMBLER_EXTRAS ||
                 it == RamblerFeature.HIDDEN_FLAGS ||
                 it == RamblerFeature.AT_MENTION_SUGGESTIONS ||
-                it == RamblerFeature.VERBATIM_MODE
+                it == RamblerFeature.VERBATIM_MODE ||
+                it == RamblerFeature.UNLIMITED_UNDO
         }
 
         if (needsFlags) {
@@ -283,10 +316,23 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
             state.sessionBundleTargets = sessionBundle
             installPerAppCustomInstructionHook(sessionBundle)
         }
+        if (RamblerFeature.CUSTOM_INSTRUCTIONS in state.selectedFeatures ||
+            RamblerFeature.SCRIPT_POLICY in state.selectedFeatures
+        ) {
+            val scriptOutput = RamblerDynamicResolver.resolveScriptOutputTarget(this)
+            if (scriptOutput != null) {
+                installScriptOutputHook(scriptOutput)
+                state.scriptOutputHooked = true
+                if (scriptOutput.ruleInsertIndex != null) state.scriptPolicyRuleHooked = true
+                RamblerDynamicResolver.resolveScriptSpeechLocaleTarget(this)
+                    ?.let(::installScriptSpeechLocaleHook)
+            }
+        }
 
         val needsActivateHook =
             RamblerFeature.CUSTOM_INSTRUCTIONS in state.selectedFeatures ||
-                RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures
+                RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures ||
+                RamblerFeature.PHONETIC_ENGINE in state.selectedFeatures
         if (needsActivateHook) {
             val agentic = state.agenticTargets ?: RamblerDynamicResolver.resolveAgenticExtension(this)
                 .also { state.agenticTargets = it }
@@ -296,7 +342,8 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
         }
 
         val needsCommitPipeline =
-            RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures
+            RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures ||
+                RamblerFeature.PHONETIC_ENGINE in state.selectedFeatures
         if (needsCommitPipeline) {
             val agentic = state.agenticTargets ?: RamblerDynamicResolver.resolveAgenticExtension(this)
                 .also { state.agenticTargets = it }
@@ -306,18 +353,33 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
             val pipelineTargets = RamblerDynamicResolver.resolveCommitPipelineTargets(this, spacing)
             state.commitPipelineTargets = pipelineTargets
             installCommitPipelineHook(pipelineTargets)
+            if (RamblerFeature.PHONETIC_ENGINE in state.selectedFeatures) {
+                state.phoneticEngineHookInstalled = true
+            }
             if (RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures) {
-                val lifecycleTargets = RamblerDynamicResolver.resolveVoiceLifecycleTargets(agentic.extensionClass)
+                val lifecycleTargets = RamblerDynamicResolver.resolveVoiceLifecycleTargets(
+                    this,
+                    agentic.extensionClass,
+                )
                 state.voiceLifecycleTargets = lifecycleTargets
                 installVoiceLifecycleStatsHooks(lifecycleTargets)
-                // The 18.8.3 release drops the dictation VoiceSoundManager class entirely, so the
-                // hook is skipped there instead of failing the whole shared patch.
-                val vsmTargets = RamblerDynamicResolver.resolveVoiceSoundManagerTargets(this)
-                state.voiceSoundManagerTargets = vsmTargets
-                if (vsmTargets != null) {
-                    installVoiceSoundManagerHook(vsmTargets)
-                } else {
-                    println("Rambler Enhancements: no VoiceSoundManager on this build, so the voice-sound hook was skipped.")
+                val learnedTargets = RamblerDynamicResolver.resolveLearnedFixesTargets(
+                    this,
+                    agentic.extensionClass,
+                )
+                state.learnedFixesTargets = learnedTargets
+                installLearnedFixesHooks(learnedTargets)
+                state.rotationGraceHooked = installRamblerRotationHooks(this, agentic.extensionClass)
+                val minimizeTargets = RamblerDynamicResolver.resolveRamblerMinimizeButtonTargets(this)
+                if (minimizeTargets != null) {
+                    installRamblerMinimizeButtonHooks(minimizeTargets)
+                    state.minimizeKeyboardButtonHooked = true
+                    val collapsedThemeTargets =
+                        RamblerDynamicResolver.resolveCollapsedWidgetThemeTargets(this)
+                    if (collapsedThemeTargets != null) {
+                        state.collapsedWidgetThemeTargets = collapsedThemeTargets
+                        installCollapsedWidgetThemeHook(collapsedThemeTargets)
+                    }
                 }
             }
         }
@@ -325,6 +387,18 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
         val prefLaunch = RamblerDynamicResolver.resolvePreferenceLaunchTargets(this)
         state.prefLaunchTargets = prefLaunch
         installExplicitPreferenceLaunchHook(prefLaunch)
+
+        val voiceVisibility = RamblerDynamicResolver.resolveVoiceSettingsVisibilityTargets(this)
+        if (voiceVisibility != null) {
+            state.voiceSettingsVisibilityTargets = voiceVisibility
+            installVoiceSettingsVisibilityHooks(voiceVisibility)
+        }
+
+        val appStartup = RamblerDynamicResolver.resolveAppStartupTargets(this)
+        if (appStartup != null) {
+            state.appStartupTargets = appStartup
+            installAppStartupHook(appStartup)
+        }
 
         val apTargets = RamblerDynamicResolver.resolveAccessPointTargets(this)
         if (apTargets != null) {
@@ -342,14 +416,18 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
             )
             if (spacebarTargets != null) {
                 state.spacebarTriggerTargets = spacebarTargets
-                installSpacebarTriggerHooks(agenticForSpacebar, spacebarTargets)
+                val closeButton = if (state.minimizeKeyboardButtonHooked &&
+                    spacebarTargets.softKeyboardDispatchTouchMethod?.implementation != null
+                ) RamblerDynamicResolver.resolveRamblerCloseButtonTargets(this) else null
+                closeButton?.let(::installRamblerCloseButtonHooks)
+                installSpacebarTriggerHooks(agenticForSpacebar, spacebarTargets, closeButton != null)
             }
         }
 
         if (agenticForSpacebar != null) {
             val lifecycleTargets = state.voiceLifecycleTargets
                 ?: runCatching {
-                    RamblerDynamicResolver.resolveVoiceLifecycleTargets(agenticForSpacebar.extensionClass)
+                    RamblerDynamicResolver.resolveVoiceLifecycleTargets(this, agenticForSpacebar.extensionClass)
                 }.getOrNull()?.also { state.voiceLifecycleTargets = it }
             if (lifecycleTargets != null) {
                 state.livePreviewHooked = runCatching {
@@ -370,6 +448,24 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
 
         if (RamblerFeature.WRITING_TOOLS in state.selectedFeatures) {
             state.writingToolsTargets = installWritingToolsHooks(this)
+        }
+
+        if (RamblerFeature.ROW_SWIPE_UNDO in state.selectedFeatures) {
+            if (!installRowSwipeUndoTouchHook(this, state)) {
+                throw PatchException(
+                    "FAIL-CLOSED: SoftKeyboardView not found; cannot install Row Swipe Undo & Redo touch hook.",
+                )
+            }
+            val undoTargets = state.undoExtensionTargets
+                ?: resolveRowSwipeUndoExtensionTargets(this)?.also {
+                    state.undoExtensionTargets = it
+                }
+            if (undoTargets == null) {
+                throw PatchException(
+                    "FAIL-CLOSED: Could not resolve Gboard UndoExtension for Row Swipe Undo & Redo.",
+                )
+            }
+            installRowSwipeUndoExtensionHook(undoTargets)
         }
 
         rewriteDynamicConfigClinit(state)
@@ -760,6 +856,75 @@ internal fun installAtMentionLifecycleHooksOnClass(
     }
 }
 
+internal fun installScriptOutputHook(target: ScriptOutputTarget) {
+    val ruleInsertIndex = target.ruleInsertIndex
+    val ruleRegister = target.ruleRegister
+    val languagesRegister = target.languagesRegister
+    if (ruleInsertIndex != null && ruleRegister != null && languagesRegister != null) {
+        // Choose the language-requirements rule from the enabled languages and the user's
+        // Script Policy mode before Gboard substitutes {HINGLISH_OVERRIDE_RULE}.
+        target.method.addInstructions(
+            ruleInsertIndex + 1,
+            """
+            invoke-static {v$ruleRegister, v$languagesRegister}, $SCRIPT_OUTPUT_TYPE->selectOverrideRule(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v$ruleRegister
+            """.trimIndent(),
+        )
+    }
+    val register = "v${target.templateRegister}"
+    target.method.addInstructions(
+        target.insertIndex,
+        """
+        invoke-static/range {$register .. $register}, $SCRIPT_OUTPUT_TYPE->applyPreference(Ljava/lang/String;)Ljava/lang/String;
+        move-result-object $register
+        """.trimIndent(),
+    )
+}
+
+private fun installScriptSpeechLocaleHook(target: ScriptSpeechLocaleTarget) {
+    val helper = "morpheRamblerSelectSpeechLocale"
+    val parameters = target.stockLookup.parameterTypes.map(CharSequence::toString) + "Z"
+    val returnType = target.stockLookup.returnType
+    target.owner.addHelperMethodIfMissing(
+        helper,
+        parameters,
+        returnType,
+        AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+        4,
+        """
+        if-eqz p2, :stock
+        invoke-static {p0}, $SCRIPT_OUTPUT_TYPE->isNativeScriptPreferred(Landroid/content/Context;)Z
+        move-result v0
+        if-eqz v0, :stock
+        invoke-static {p0}, ${target.keyboardLookup}
+        move-result-object v0
+        if-eqz v0, :stock
+        invoke-virtual {v0}, ${target.toLocale}
+        move-result-object v0
+        invoke-static {v0}, $SCRIPT_OUTPUT_TYPE->nativeHindiSpeechLocale(Ljava/util/Locale;)Ljava/util/Locale;
+        move-result-object v0
+        if-eqz v0, :stock
+        invoke-static {v0}, ${target.fromLocale}
+        move-result-object v0
+        invoke-virtual {p1, v0}, ${target.acceptsSpeechLocale}
+        move-result p2
+        if-eqz p2, :stock
+        return-object v0
+
+        :stock
+        invoke-static {p0, p1}, ${target.stockLookup}
+        move-result-object v0
+        return-object v0
+        """,
+    )
+    val registers = target.argumentRegisters.joinToString { "v$it" }
+    val descriptor = parameters.joinToString("")
+    target.sessionMethod.replaceInstruction(
+        target.lookupIndex,
+        "invoke-static {$registers}, ${target.owner.type}->$helper($descriptor)$returnType",
+    )
+}
+
 internal fun installExtensionActivateHook(targets: ActivateHookTargets) {
     // Use invoke-static/range so methods with >16 registers (e.g. fhv.I / kov.L) verify cleanly.
     targets.activateMethod.addInstructions(
@@ -789,28 +954,129 @@ internal fun installVoiceLifecycleStatsHooks(targets: VoiceLifecycleTargets) {
         0,
         "invoke-static {}, $DICTATION_STATS_TYPE->onListeningStop()V",
     )
-    targets.onVoiceStopMethod.addInstructions(
-        0,
-        "invoke-static {}, $DICTATION_SOUNDS_TYPE->playListeningStop()V",
-    )
-    targets.onVoiceErrorMethod.addInstructions(
-        0,
-        "invoke-static {}, $DICTATION_SOUNDS_TYPE->playVoiceError()V",
-    )
-    targets.abortVoiceSessionMethod.addInstructions(
-        0,
-        "invoke-static {}, $DICTATION_SOUNDS_TYPE->playListeningStop()V",
-    )
+
+    // Optional session-end hook (onVoiceStop): runs only on active sessions and flags auto-retry.
+    val onVoiceStop = targets.onVoiceStopMethod
+    val onVoiceStopInsns = onVoiceStop?.implementation?.instructions
+    if (onVoiceStop != null && onVoiceStopInsns != null) {
+        val voiceStopEdits = mutableListOf<Pair<Int, String>>()
+        val activeIdx = targets.onVoiceStopActiveStringIndex
+        if (activeIdx != null && activeIdx + 1 <= onVoiceStopInsns.size) {
+            voiceStopEdits += (activeIdx + 1) to "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceStop()V"
+        }
+        val autoRetryIdx = targets.onVoiceStopAutoRetryStringIndex
+        if (autoRetryIdx != null && autoRetryIdx + 1 <= onVoiceStopInsns.size) {
+            voiceStopEdits += (autoRetryIdx + 1) to "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorPendingRetry()V"
+        }
+        for ((insertIdx, smali) in voiceStopEdits.sortedByDescending { it.first }) {
+            onVoiceStop.addInstructions(insertIdx, smali)
+        }
+    }
+
+    // Optional error hook (onVoiceError): distinguishes real failures / empty results from
+    // inactive early returns and silent auto-retries, even when R8 merges return-void blocks.
+    val onVoiceError = targets.onVoiceErrorMethod
+    val onVoiceErrorInsns = onVoiceError?.implementation?.instructions
+    if (onVoiceError != null && onVoiceErrorInsns != null) {
+        val returnIndices = onVoiceErrorInsns.indices.filter {
+            onVoiceErrorInsns[it].opcode == Opcode.RETURN_VOID
+        }
+        if (returnIndices.isNotEmpty()) {
+            data class ErrorEdit(val index: Int, val replaceReturn: Boolean, val smali: String)
+            val edits = mutableListOf<ErrorEdit>()
+            edits += ErrorEdit(
+                0,
+                false,
+                "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorBegin()V",
+            )
+            val inactiveIdx = targets.onVoiceErrorInactiveStringIndex
+            if (inactiveIdx != null && inactiveIdx + 1 <= onVoiceErrorInsns.size) {
+                edits += ErrorEdit(
+                    inactiveIdx + 1,
+                    false,
+                    "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorInactive()V",
+                )
+            }
+            val pendingRetryIdx = targets.onVoiceErrorPendingRetryStringIndex
+            if (pendingRetryIdx != null && pendingRetryIdx + 1 <= onVoiceErrorInsns.size) {
+                edits += ErrorEdit(
+                    pendingRetryIdx + 1,
+                    false,
+                    "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorPendingRetry()V",
+                )
+            }
+            for (retIdx in returnIndices) {
+                edits += ErrorEdit(
+                    retIdx,
+                    true,
+                    "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorFinished()V",
+                )
+            }
+            // When a string-insert (index = strIdx + 1) ties with a return-void at that exact
+            // index, replace the return-void first so the subsequent addInstructions(index, ...)
+            // lands strictly BEFORE onVoiceErrorFinished() and the return-void.
+            for (edit in edits.sortedWith(
+                compareByDescending<ErrorEdit> { it.index }.thenByDescending { it.replaceReturn },
+            )) {
+                if (edit.replaceReturn) {
+                    onVoiceError.replaceInstruction(edit.index, edit.smali)
+                    onVoiceError.addInstructions(edit.index + 1, "return-void")
+                } else {
+                    onVoiceError.addInstructions(edit.index, edit.smali)
+                }
+            }
+        }
+    }
+
+    // Optional abort hook (abortVoiceSession): fires only inside the active-session branch
+    // ("Aborting Jetson session.") so idle cleanup calls never emit a Cancel cue.
+    val abortMethod = targets.abortVoiceSessionMethod
+    val abortIdx = targets.abortVoiceSessionActiveStringIndex
+    val abortInsns = abortMethod?.implementation?.instructions
+    if (abortMethod != null && abortIdx != null && abortInsns != null && abortIdx + 1 <= abortInsns.size) {
+        abortMethod.addInstructions(
+            abortIdx + 1,
+            "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceAbort()V",
+        )
+    }
+
+    // Optional stock chime suppression (VoiceSoundManager.playSound(int)): returns early when
+    // custom Dictation Sounds are enabled so Gboard's built-in mic start/end beep doesn't overlap.
+    val soundPlayMethod = targets.voiceSoundManagerPlayMethod
+    val soundPlayImpl = soundPlayMethod?.implementation
+    if (soundPlayMethod != null && soundPlayImpl != null && soundPlayImpl.registerCount >= 3) {
+        soundPlayMethod.addInstructions(
+            0,
+            """
+            invoke-static {}, $DICTATION_SOUNDS_TYPE->shouldSuppressStockVoiceSound()Z
+            move-result v0
+            if-eqz v0, :rambler_allow_stock_sound
+            return-void
+            :rambler_allow_stock_sound
+            nop
+            """.trimIndent(),
+        )
+    }
 }
 
-internal fun installVoiceSoundManagerHook(targets: VoiceSoundManagerTargets) {
-    targets.playSoundMethod.addInstructions(
-        0,
-        """
-        move/from16 v0, p1
-        invoke-static {v0}, $DICTATION_SOUNDS_TYPE->onVoiceSoundPlayed(I)V
-        """.trimIndent(),
-    )
+internal fun installLearnedFixesHooks(targets: LearnedFixesTargets) {
+    val ctxChanged = targets.onAppInputContextChangedMethod
+    val ctxImpl = ctxChanged?.implementation
+    if (ctxChanged != null && ctxImpl != null) {
+        val invoke = if (ctxImpl.registerCount <= 16) {
+            "invoke-static {p1}, $LEARNED_FIXES_TRACKER_TYPE->onAppInputContextChanged(Ljava/lang/Object;)V"
+        } else {
+            "invoke-static/range {p1 .. p1}, $LEARNED_FIXES_TRACKER_TYPE->onAppInputContextChanged(Ljava/lang/Object;)V"
+        }
+        ctxChanged.addInstructions(0, invoke)
+    }
+    val onDeactivate = targets.onDeactivateMethod
+    if (onDeactivate?.implementation != null) {
+        onDeactivate.addInstructions(
+            0,
+            "invoke-static {}, $LEARNED_FIXES_TRACKER_TYPE->onExtensionDeactivate()V",
+        )
+    }
 }
 
 internal fun installToolbarAccessPointHooks(targets: AccessPointTargets) {
@@ -892,6 +1158,156 @@ private fun installExplicitPreferenceLaunchHook(targets: PreferenceLaunchTargets
     )
 }
 
+internal fun installVoiceSettingsVisibilityHooks(targets: VoiceSettingsVisibilityTargets) {
+    val owner = targets.voiceSettingsClass
+
+    // 1. Wrap VoiceSettingsFragment.aE(Z, qvt, CustomSelector, CustomSelector)V with a branchless
+    //    4-register wrapper so p0 (boolean ramblerSelected) is never clobbered by R8's in-place
+    //    xor-int/lit8 on p0, and works cleanly regardless of patch order with GboardWu.
+    val selectorMethod = targets.selectorUpdateMethod
+    val selectorImpl = selectorMethod?.implementation
+    val selectorHelperName = "morpheRamblerEnhStockSelectorUpdate"
+    if (selectorMethod != null && selectorImpl != null &&
+        owner.methods.none { it.name == selectorHelperName }
+    ) {
+        val originalName = selectorMethod.name
+        val originalAccess = selectorMethod.accessFlags
+        val originalAnnotations = selectorMethod.annotations
+        val originalHiddenApi = selectorMethod.hiddenApiRestrictions
+        val paramTypes = selectorMethod.parameterTypes.map { it.toString() }
+        val immutableParams = paramTypes.map { ImmutableMethodParameter(it, emptySet(), null) }
+        val paramDesc = paramTypes.joinToString("")
+
+        owner.methods.remove(selectorMethod)
+
+        val renamedStock = ImmutableMethod(
+            owner.type,
+            selectorHelperName,
+            immutableParams,
+            "V",
+            AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+            emptySet(),
+            emptySet(),
+            selectorImpl,
+        ).toMutable()
+        owner.methods.add(renamedStock)
+
+        val wrapper = ImmutableMethod(
+            owner.type,
+            originalName,
+            immutableParams,
+            "V",
+            originalAccess,
+            originalAnnotations,
+            originalHiddenApi,
+            MutableMethodImplementation(4),
+        ).toMutable()
+        wrapper.addInstructions(
+            0,
+            """
+            invoke-static/range {p0 .. p3}, ${owner.type}->$selectorHelperName($paramDesc)V
+            invoke-static {p0, p2}, $PREF_LAUNCHER_TYPE->syncVoiceSettingsVisibilityFromSelector(ZLjava/lang/Object;)V
+            return-void
+            """.trimIndent(),
+        )
+        owner.methods.add(wrapper)
+    }
+
+    // 2. Wrap VoiceSettingsFragment.setupUnifiedLayout()V with a branchless 1-register wrapper
+    //    so p0 (this) stays intact even when R8 reuses p0 inside the stock method body.
+    val setupMethod = targets.setupUnifiedLayoutMethod
+    val setupImpl = setupMethod?.implementation
+    val setupHelperName = "morpheRamblerEnhStockSetupUnifiedLayout"
+    if (setupMethod != null && setupImpl != null &&
+        owner.methods.none { it.name == setupHelperName }
+    ) {
+        val originalName = setupMethod.name
+        val originalAccess = setupMethod.accessFlags
+        val originalAnnotations = setupMethod.annotations
+        val originalHiddenApi = setupMethod.hiddenApiRestrictions
+
+        owner.methods.remove(setupMethod)
+
+        val renamedStock = ImmutableMethod(
+            owner.type,
+            setupHelperName,
+            emptyList(),
+            "V",
+            AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
+            emptySet(),
+            emptySet(),
+            setupImpl,
+        ).toMutable()
+        owner.methods.add(renamedStock)
+
+        val wrapper = ImmutableMethod(
+            owner.type,
+            originalName,
+            emptyList(),
+            "V",
+            originalAccess,
+            originalAnnotations,
+            originalHiddenApi,
+            MutableMethodImplementation(1),
+        ).toMutable()
+        wrapper.addInstructions(
+            0,
+            """
+            invoke-direct {p0}, ${owner.type}->$setupHelperName()V
+            invoke-static {p0}, $PREF_LAUNCHER_TYPE->syncVoiceSettingsVisibilityFromFragment(Ljava/lang/Object;)V
+            return-void
+            """.trimIndent(),
+        )
+        owner.methods.add(wrapper)
+    }
+}
+
+internal fun installAppStartupHook(targets: AppStartupTargets) {
+    val owner = targets.ownerClass
+    val onCreate = targets.onCreateMethod
+    val onCreateImpl = onCreate.implementation ?: return
+    val helperName = "morpheRamblerEnhStockAppOnCreate"
+    if (owner.methods.any { it.name == helperName }) return
+
+    val originalAccess = onCreate.accessFlags
+    val originalAnnotations = onCreate.annotations
+    val originalHiddenApi = onCreate.hiddenApiRestrictions
+
+    owner.methods.remove(onCreate)
+
+    val renamedStock = ImmutableMethod(
+        owner.type,
+        helperName,
+        emptyList(),
+        "V",
+        AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
+        emptySet(),
+        emptySet(),
+        onCreateImpl,
+    ).toMutable()
+    owner.methods.add(renamedStock)
+
+    val wrapper = ImmutableMethod(
+        owner.type,
+        "onCreate",
+        emptyList(),
+        "V",
+        originalAccess,
+        originalAnnotations,
+        originalHiddenApi,
+        MutableMethodImplementation(1),
+    ).toMutable()
+    wrapper.addInstructions(
+        0,
+        """
+        invoke-direct {p0}, ${owner.type}->$helperName()V
+        invoke-static {p0}, $PATCHES_HOST_BRIDGE_TYPE->install(Landroid/app/Application;)V
+        return-void
+        """.trimIndent(),
+    )
+    owner.methods.add(wrapper)
+}
+
 private fun installConflictFreeFlagHook(targets: FlagTargets) {
     val vReg = targets.resolvedValueRegister
     targets.recomputeMethod.addInstructions(
@@ -901,6 +1317,100 @@ private fun installConflictFreeFlagHook(targets: FlagTargets) {
         move-result-object v$vReg
         """.trimIndent(),
     )
+}
+
+internal fun installRamblerMinimizeButtonHooks(targets: RamblerMinimizeButtonTargets) {
+    // Group per method and insert from highest instruction index downward so methods reading
+    // both flags (e.g. WidgetViewShowingController in 18.5.4) never shift earlier offsets.
+    for ((method, methodSites) in targets.sites.groupBy { it.method }) {
+        for (site in methodSites.sortedByDescending { it.insertIndex }) {
+            val reg = "v${site.boolRegister}"
+            val helper = if (site.isCursorPositionFlag) {
+                "overrideRamblerToolbarAtCursor"
+            } else {
+                "overrideRamblerAlToolbar"
+            }
+            method.addInstructions(
+                site.insertIndex,
+                """
+                invoke-static/range {$reg .. $reg}, $FLAG_RUNTIME_TYPE->$helper(Z)Z
+                move-result $reg
+                """.trimIndent(),
+            )
+        }
+    }
+}
+
+internal fun installCollapsedWidgetThemeHook(targets: CollapsedWidgetThemeTargets) {
+    val insns = targets.widgetOnLayoutMethod.implementation?.instructions ?: return
+    val alreadyHooked = insns.any { insn ->
+        val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+            ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+        ref?.definingClass == WIDGET_THEME_HELPER_TYPE &&
+            ref.name == "ensureCollapsedWidgetTheme"
+    }
+    if (alreadyHooked) return
+    targets.widgetOnLayoutMethod.addInstructions(
+        targets.insertIndex,
+        "invoke-static/range {p0 .. p0}, $WIDGET_THEME_HELPER_TYPE->ensureCollapsedWidgetTheme(Landroid/view/View;)V",
+    )
+}
+
+private fun installRamblerCloseButtonHooks(targets: RamblerCloseButtonTargets) {
+    val owner = targets.controller
+    val update = "morpheRamblerUpdateCloseButton"
+    val clear = "morpheRamblerClearCloseButton"
+    fun addHelper(name: String, registers: Int, code: String) {
+        val method = ImmutableMethod(
+            owner.type, name, emptyList(), "V", AccessFlags.PRIVATE.value,
+            emptySet(), emptySet(), MutableMethodImplementation(registers),
+        ).toMutable()
+        method.addInstructions(0, code.trimIndent())
+        owner.methods.add(method)
+    }
+
+    addHelper(update, 6, """
+        iget-object v0, p0, ${targets.rootField}
+        iget-object v1, p0, ${targets.waveformField}
+        invoke-virtual {p0}, ${targets.anchorIdGetter}
+        move-result v2
+        iget-object v3, p0, ${targets.stateField}
+        iget-object v4, p0, ${targets.cancelField}
+        invoke-static {v0, v1, v2, v3, v4}, $CLOSE_BUTTON_TYPE->update(Landroid/view/ViewGroup;Landroid/view/View;ILjava/lang/Enum;Ljava/lang/Runnable;)V
+        return-void
+    """)
+    addHelper(clear, 2, """
+        iget-object v0, p0, ${targets.rootField}
+        invoke-static {v0}, $CLOSE_BUTTON_TYPE->clear(Landroid/view/ViewGroup;)V
+        return-void
+    """)
+
+    for (method in targets.stateMethods) {
+        val instructions = method.implementation!!.instructions
+        for (index in instructions.indices.reversed()) {
+            val insn = instructions[index]
+            if (insn.opcode == Opcode.IPUT_OBJECT && insn is TwoRegisterInstruction &&
+                (insn as ReferenceInstruction).reference == targets.stateField
+            ) {
+                val receiver = "v${insn.registerB}"
+                method.addInstructions(index + 1,
+                    "invoke-direct/range {$receiver .. $receiver}, ${owner.type}->$update()V")
+            }
+        }
+    }
+    val bind = targets.bindMethod
+    val bindInstructions = bind.implementation!!.instructions
+    for (index in bindInstructions.indices.reversed()) {
+        if (bindInstructions[index].opcode == Opcode.RETURN_VOID) {
+            // Return labels must land on the update, including the null-view path.
+            bind.replaceInstruction(index,
+                "invoke-direct/range {p0 .. p0}, ${owner.type}->$update()V")
+            bind.addInstructions(index + 1, "return-void")
+        }
+    }
+    val clearCall = "invoke-direct/range {p0 .. p0}, ${owner.type}->$clear()V"
+    bind.addInstructions(0, clearCall)
+    targets.unbindMethod.addInstructions(0, clearCall)
 }
 
 internal fun installAgenticCtorStartupHook(targets: AgenticExtensionTargets) {
@@ -927,6 +1437,7 @@ internal fun installAgenticCtorStartupHook(targets: AgenticExtensionTargets) {
 internal fun installSpacebarTriggerHooks(
     agenticTargets: AgenticExtensionTargets,
     targets: SpacebarTriggerTargets,
+    closeButtonHooked: Boolean = false,
 ) {
     // 1. Capture live AgenticDictationExtension instance right before constructor return-void
     //    (using p0 only so R8 register reuse of p1 on 18.8.0+ is never touched).
@@ -1039,7 +1550,7 @@ internal fun installSpacebarTriggerHooks(
         langPickerClass.methods.add(wrapper)
     }
 
-    // 4. Observe keyboard touch release via a branchless wrapper on SoftKeyboardView.dispatchTouchEvent(MotionEvent)Z
+    // 4. Observe keyboard touch release via a wrapper on SoftKeyboardView.dispatchTouchEvent(MotionEvent)Z
     //    for Hold-to-Talk & Smart Hybrid modes.
     //    Wrapping (rename existing method verbatim -> branchless wrapper) instead of prepending with
     //    `addInstructions(0, ...)` guarantees zero instruction shifts in any existing wrapper installed
@@ -1093,6 +1604,19 @@ internal fun installSpacebarTriggerHooks(
             return v0
             """.trimIndent(),
         )
+        if (closeButtonHooked) {
+            // Gboard's keyboard can bypass ViewGroup touch dispatch for its own gesture handling.
+            touchWrapper.addInstructionsWithLabels(
+                0,
+                """
+                invoke-static {p0, p1}, $CLOSE_BUTTON_TYPE->dispatchTouchEvent(Landroid/view/ViewGroup;Landroid/view/MotionEvent;)Z
+                move-result v0
+                if-eqz v0, :stock
+                return v0
+                """.trimIndent(),
+                ExternalLabel("stock", touchWrapper.implementation!!.instructions.first()),
+            )
+        }
         softKeyboardClass.methods.add(touchWrapper)
     }
 }
@@ -1134,9 +1658,15 @@ internal fun rewriteDynamicConfigClinitOnClass(
         sb.appendLine("sput-object v0, $DYNAMIC_CONFIG_TYPE->$fieldName:Ljava/lang/String;")
     }
 
+    fun putInt(fieldName: String, value: Int) {
+        sb.appendLine("const v0, 0x${Integer.toHexString(value)}")
+        sb.appendLine("sput v0, $DYNAMIC_CONFIG_TYPE->$fieldName:I")
+    }
+
     // Selected feature gates
     putBool("FEATURE_WAVEFORM", RamblerFeature.WAVEFORM in state.selectedFeatures)
     putBool("FEATURE_CUSTOM_INSTRUCTIONS", RamblerFeature.CUSTOM_INSTRUCTIONS in state.selectedFeatures)
+    putBool("FEATURE_SCRIPT_OUTPUT", state.scriptOutputHooked)
     putBool("FEATURE_PERSONAL_DICTIONARY", RamblerFeature.PERSONAL_DICTIONARY in state.selectedFeatures)
     putBool("FEATURE_CONTACT_NAMES", RamblerFeature.CONTACT_NAMES in state.selectedFeatures)
     putBool("FEATURE_CURSOR_EDITING", RamblerFeature.CURSOR_EDITING in state.selectedFeatures)
@@ -1150,13 +1680,38 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putBool("FEATURE_CLIPBOARD_REORDER", RamblerFeature.CLIPBOARD_REORDER in state.selectedFeatures)
     putBool("FEATURE_FULL_TRANSCRIPT_CHIP", RamblerFeature.FULL_TRANSCRIPT_CHIP in state.selectedFeatures)
     putBool("FEATURE_VERBATIM_MODE", RamblerFeature.VERBATIM_MODE in state.selectedFeatures)
+    putBool(
+        "FEATURE_ROW_SWIPE_UNDO",
+        RamblerFeature.ROW_SWIPE_UNDO in state.selectedFeatures && state.rowSwipeTouchHookInstalled,
+    )
+    putBool("FEATURE_UNLIMITED_UNDO", RamblerFeature.UNLIMITED_UNDO in state.selectedFeatures)
+    putBool("FEATURE_ACCESSIBILITY_MENU_FIX", RamblerFeature.ACCESSIBILITY_MENU_FIX in state.selectedFeatures)
+    putBool(
+        "FEATURE_SCRIPT_POLICY",
+        RamblerFeature.SCRIPT_POLICY in state.selectedFeatures && state.scriptPolicyRuleHooked,
+    )
+    putBool(
+        "FEATURE_PHONETIC_ENGINE",
+        RamblerFeature.PHONETIC_ENGINE in state.selectedFeatures && state.phoneticEngineHookInstalled,
+    )
+    putBool(
+        "FEATURE_HINGLISH_LAYOUT",
+        RamblerFeature.HINGLISH_LAYOUT in state.selectedFeatures && state.hinglishLayoutHooksInstalled,
+    )
+    putInt("HINGLISH_ZWNJ_VIEW_ID", 0x7F0B0006)
     putBool("FEATURE_LIVE_PREVIEW", state.livePreviewHooked)
+    putBool("FEATURE_MINIMIZE_KEYBOARD_BUTTON", state.minimizeKeyboardButtonHooked)
+    putBool("FEATURE_ROTATION_GRACE", state.rotationGraceHooked)
 
     // Flag bindings (resolved or 18.5.4 defaults)
     val flags = state.flagTargets
     putStr("FLAG_NAME_FIELD", flags?.flagNameField ?: "a")
     putStr("FLAG_RECOMPUTE_METHOD", flags?.recomputeMethod?.name ?: "x")
     putStr("FLAG_NOTIFY_METHOD", flags?.notifyMethod ?: "t")
+    putStr("FLAG_MANAGER_CLASS", flags?.flagManagerClass?.ifEmpty { null } ?: "okf")
+    putStr("FLAG_EDITOR_FACTORY_METHOD", flags?.flagEditorFactoryMethod?.ifEmpty { null } ?: "g")
+    putStr("FLAG_LAYER_ENUM_CLASS", flags?.flagLayerEnumClass?.ifEmpty { null } ?: "olk")
+    putStr("FLAG_EDITOR_SET_BOOL_METHOD", flags?.flagEditorSetBoolMethod?.ifEmpty { null } ?: "e")
 
     // Waveform bindings (resolved or 18.5.4 defaults)
     val wf = state.waveformTargets
@@ -1180,6 +1735,7 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putStr("MUSE_STATS_CLASS", ms?.museStatsClass ?: "scf")
     putStr("MUSE_STATS_DEFAULT_FIELD", ms?.museStatsDefaultField ?: "a")
     putStr("MUSE_STATS_WORDS_FIELD", ms?.museStatsWordsField ?: "b")
+    putStr("MUSE_STATS_EXTRA_DELETE_FIELDS", ms?.museStatsExtraDeleteFields ?: "")
     putStr("MUSE_WORD_CLASS", ms?.museWordClass ?: "sce")
     putStr("MUSE_WORD_DEFAULT_FIELD", ms?.museWordDefaultField ?: "a")
     putStr("MUSE_WORD_TEXT_FIELD", ms?.museWordTextField ?: "b")
@@ -1201,10 +1757,12 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putStr("PREFS_READ_STRING_METHOD", prefs?.readStringMethod ?: "d")
     putStr("PREFS_WRITE_STRING_METHOD", prefs?.writeStringMethod ?: "i")
 
-    // AndroidX Preference launch bindings (resolved or 18.5.4 defaults)
+    // AndroidX Preference launch & visibility bindings (resolved or 18.5.4 defaults)
     val prefLaunch = state.prefLaunchTargets
     putStr("PREF_CONTEXT_FIELD", prefLaunch?.contextField ?: "j")
     putStr("PREF_INTENT_FIELD", prefLaunch?.intentField ?: "s")
+    putStr("PREF_KEY_FIELD", prefLaunch?.keyField ?: "r")
+    putStr("PREF_SET_VISIBLE_METHOD", prefLaunch?.setVisibleMethod ?: "W")
 
     // AgenticDictationExtension fields for per-app custom instructions (resolved or 18.5.4 defaults)
     val bundle = state.sessionBundleTargets
@@ -1218,6 +1776,10 @@ internal fun rewriteDynamicConfigClinitOnClass(
     val pipeline = state.commitPipelineTargets
     putStr("PCN_GET_EDITOR_INFO_METHOD", pipeline?.pcnGetEditorInfoMethod ?: "k")
     putStr("PCN_PERFORM_ACTION_METHOD", pipeline?.pcnPerformActionMethod ?: "y")
+    val spacing = state.appendSpacingTargets
+    putStr("PCN_SURROUNDING_TEXT_METHOD", spacing?.surroundingMethodName ?: "l")
+    putStr("PDX_BEFORE_CURSOR_METHOD", spacing?.beforeCursorMethodName ?: "n")
+    putStr("PDX_AFTER_CURSOR_METHOD", spacing?.afterCursorMethodName ?: "m")
 
     // Gboard Toolbar Access Point bindings (resolved or 18.5.4 defaults)
     val ap = state.accessPointTargets
@@ -1285,6 +1847,21 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putStr("WRITING_TOOLS_PROMPT_SETTER_METHOD", wtMain.promptSetterMethod)
     putStr("WRITING_TOOLS_PROMPT_BUILD_METHOD", wtMain.promptBuildMethod)
     putStr("WRITING_TOOLS_PROMPT_FETCH_METHOD", wtMain.promptFetchMethod)
+    // StyledLayoutInflater CSS color lookup methods (resolved or 18.5.4 / 18.8.3 defaults)
+    val wt = state.collapsedWidgetThemeTargets
+    putStr("STYLED_INFLATER_BG_COLOR_METHOD", wt?.styledInflaterBgColorMethod ?: "a")
+    putStr("STYLED_INFLATER_FG_COLOR_METHOD", wt?.styledInflaterFgColorMethod ?: "d")
+
+    // Gboard UndoExtension bindings for Row Swipe Undo & Redo (resolved or 18.5.4 defaults)
+    val undoExt = state.undoExtensionTargets
+    putStr("UNDO_EXTENSION_CLASS", undoExt?.undoExtensionClassName ?: "ryr")
+    putStr("UNDO_EXTENSION_STACK_FIELD", undoExt?.undoStackFieldName ?: "c")
+    putStr("UNDO_EXTENSION_SUSPENDED_FIELD", undoExt?.undoSuspendedFieldName ?: "f")
+    putStr("UNDO_EXTENSION_STEP_METHOD", undoExt?.undoStepMethodName ?: "u")
+    putStr("UNDO_STACK_GET_RANGE_METHOD", undoExt?.undoStackGetRangeMethodName ?: "b")
+    putStr("UNDO_RANGE_OLDER_FIELD", undoExt?.undoRangeOlderFieldName ?: "b")
+    putStr("UNDO_RANGE_NEWER_FIELD", undoExt?.undoRangeNewerFieldName ?: "c")
+    putStr("UNDO_RANGE_CURRENT_ID_FIELD", undoExt?.undoRangeCurrentIdFieldName ?: "d")
 
     sb.appendLine("return-void")
     clinit.addInstructions(0, sb.toString().trimIndent())
@@ -1377,6 +1954,7 @@ internal const val RESELECT_AFTER_EDIT_PREF_KEY = "pref_rambler_reselect_after_e
 internal const val APP_CONTEXT_PREF_KEY = "pref_rambler_app_context_enabled"
 internal const val AUTO_PARALLEL_RETRY_PREF_KEY = "pref_rambler_auto_parallel_retry"
 internal const val JETSON_VOICE_SETTINGS_XML = "res/xml/setting_jetson_voice.xml"
+internal const val RAMBLER_VOICE_TYPING_SETTINGS_XML = "res/xml/setting_rambler_voice_typing.xml"
 
 internal object RamblerResourceStateStore {
     private val byContext = WeakHashMap<ResourcePatchContext, LinkedHashSet<RamblerFeature>>()
@@ -1425,10 +2003,13 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
             }
         }
 
-        // 2. Add settings strings (English + Traditional Chinese if present)
+        // 2. Write crisp Material vector icons for injected preference rows
+        writeRamblerPreferenceDrawables(this)
+
+        // 3. Add settings strings (English + Traditional Chinese if present)
         val stringsByFolder = mapOf(
             "values" to listOf(
-                "rambler_enhancements_entry_title" to "Rambler Enhancements",
+                "rambler_enhancements_entry_title" to "Rambler Enhancements (abotmaker patches)",
                 "rambler_enhancements_entry_summary" to
                     "Waveforms, instructions, dictation behavior, voice actions, dictionary, stats, history, and backup",
                 "rambler_enh_pref_instructions_title" to "Instructions & app rules",
@@ -1453,6 +2034,13 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
                 "rambler_enh_pref_backup_title" to "Backup & restore (.json)",
                 "rambler_enh_pref_backup_summary" to
                     "Export or import all Rambler settings, rules, snippets, and dictionary words",
+                "rambler_enh_pref_hub_title" to "Open Rambler Enhancements",
+                "rambler_enh_pref_github_title" to "Issues & feedback on GitHub",
+                "rambler_enh_pref_github_summary" to
+                    "Report bugs, request features, or browse releases",
+                "rambler_enh_pref_x_title" to "Want to pay?",
+                "rambler_enh_pref_x_summary" to
+                    "Pay me by following on X (@akhileshutup)",
             ),
             "values-zh-rTW" to zhHantSettingsStrings(),
             "values-b+zh+Hant" to zhHantSettingsStrings(),
@@ -1469,9 +2057,16 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
 
         var injectedCount = 0
 
-        // 3. Inject exhaustive native controls into Gboard's Rambler voice typing screen
-        if (get(JETSON_VOICE_SETTINGS_XML).isFile) {
-            document(JETSON_VOICE_SETTINGS_XML).use { doc ->
+        // 3. Inject exhaustive native controls into Gboard's Rambler voice typing screens
+        //    (Gboard 18.8+ switches JetsonVoiceSettingsFragment from setting_jetson_voice.xml to
+        //    setting_rambler_voice_typing.xml when enable_rambler_voice_correction_list_setting is true).
+        val ramblerVoiceXmls = listOf(
+            JETSON_VOICE_SETTINGS_XML,
+            RAMBLER_VOICE_TYPING_SETTINGS_XML,
+        )
+        for (xmlPath in ramblerVoiceXmls) {
+            if (!get(xmlPath).isFile) continue
+            document(xmlPath).use { doc ->
                 injectExhaustiveJetsonVoicePreferences(doc, selected)
             }
             injectedCount++
@@ -1491,7 +2086,7 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
         }
         if (injectedCount == 0) {
             throw PatchException(
-                "Could not locate any Gboard Voice typing settings XML ($JETSON_VOICE_SETTINGS_XML, ${voiceXmls.joinToString()})",
+                "Could not locate any Gboard Voice typing settings XML (${ramblerVoiceXmls.joinToString()}, ${voiceXmls.joinToString()})",
             )
         }
     }
@@ -1541,151 +2136,168 @@ internal val ramblerWritingToolsResourcePatch = ramblerFeatureSelectionResourceP
     RamblerFeature.WRITING_TOOLS,
     "Expose AI Write (Writing Tools V2) prompt fix and saved custom instructions manager.",
 )
-
-private fun zhHantSettingsStrings(): List<Pair<String, String>> = listOf(
-    "rambler_enhancements_entry_title" to "Rambler 增強功能",
-    "rambler_enhancements_entry_summary" to "聲波動畫、自訂指示、聽寫行為、語音動作、語音辭典、統計、紀錄與備份",
-    "rambler_enh_pref_instructions_title" to "自訂指示與應用程式規則",
-    "rambler_enh_pref_instructions_summary" to "預設風格指示、各應用程式規則與行為覆寫，以及停用名單",
-    "rambler_enh_pref_waveform_title" to "聲波動畫 (Hex)",
-    "rambler_enh_pref_waveform_summary" to "聆聽與處理動畫、配色與 Hex 細節微調",
-    "rambler_enh_pref_behavior_title" to "聽寫行為與連線穩定性",
-    "rambler_enh_pref_behavior_summary" to "僅附加、游標編輯、應用程式情境、去句號、弱網重試與最長時限",
-    "rambler_enh_pref_productivity_title" to "語音動作、片語與取代",
-    "rambler_enh_pref_productivity_summary" to "語音送出/搜尋後綴、固定語音片語與尋找取代規則",
-    "rambler_enh_pref_dictionary_title" to "語音辭典與聯絡人",
-    "rambler_enh_pref_dictionary_summary" to "MUSE_STATS 詞彙管理、匯入/匯出與手機聯絡人同步",
-    "rambler_enh_pref_history_title" to "聽寫統計與本機紀錄",
-    "rambler_enh_pref_history_summary" to "裝置本機字數、語速 WPM、延遲與省時統計，以及最近 50 筆聽寫紀錄",
-    "rambler_enh_pref_backup_title" to "備份與還原 (.json)",
-    "rambler_enh_pref_backup_summary" to "匯出或匯入所有 Rambler 設定、規則、片語與語音辭典詞彙",
+internal val gboardRowSwipeUndoResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.ROW_SWIPE_UNDO,
+    "Expose Row Swipe Undo & Redo controls inside Rambler Enhancements.",
+)
+internal val gboardUnlimitedUndoResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.UNLIMITED_UNDO,
+    "Expose Unlimited Undo History & Proactive Undo toggles inside Rambler Enhancements.",
+)
+internal val gboardFeaturesMenuAccessibilityResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.ACCESSIBILITY_MENU_FIX,
+    "Expose TalkBack Features Menu Focus fix inside Rambler Enhancements.",
+)
+internal val ramblerScriptPolicyResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.SCRIPT_POLICY,
+    "Expose Rambler Script Policy controls inside Rambler Enhancements.",
+)
+internal val ramblerPhoneticEngineResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.PHONETIC_ENGINE,
+    "Expose Rambler Phonetic & Multilingual Engine controls inside Rambler Enhancements.",
 )
 
-internal fun addCustomInstructionPrefIdempotently(screenDoc: Document) {
-    if (screenDoc.hasPreferenceKey("rambler_enh_custom_instructions_entry")) return
-    val root = screenDoc.documentElement
-    val categoryTag = root.preferredCategoryTag()
-    val category = screenDoc.createElement(categoryTag).apply {
-        setAndroidAttr("key", "rambler_enh_cat_instructions")
+internal const val DRAWABLE_ICON_HUB = "@drawable/ic_rambler_enh_hub"
+internal const val DRAWABLE_ICON_GITHUB = "@drawable/ic_rambler_enh_github"
+internal const val DRAWABLE_ICON_X = "@drawable/ic_rambler_enh_x"
+
+internal fun ramblerPreferenceDrawableXmls(): Map<String, String> = linkedMapOf(
+    "res/drawable/ic_rambler_enh_hub.xml" to """
+        <?xml version="1.0" encoding="utf-8"?>
+        <vector xmlns:android="http://schemas.android.com/apk/res/android"
+            android:width="24dp"
+            android:height="24dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24"
+            android:tint="?android:attr/colorControlNormal">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M4,10c-0.55,0 -1,0.45 -1,1v2c0,0.55 0.45,1 1,1s1,-0.45 1,-1v-2c0,-0.55 -0.45,-1 -1,-1zM8,6c-0.55,0 -1,0.45 -1,1v10c0,0.55 0.45,1 1,1s1,-0.45 1,-1V7c0,-0.55 -0.45,-1 -1,-1zM12,3c-0.55,0 -1,0.45 -1,1v16c0,0.55 0.45,1 1,1s1,-0.45 1,-1V4c0,-0.55 -0.45,-1 -1,-1zM16,7c-0.55,0 -1,0.45 -1,1v8c0,0.55 0.45,1 1,1s1,-0.45 1,-1V8c0,-0.55 -0.45,-1 -1,-1zM20,9.5c-0.55,0 -1,0.45 -1,1v3c0,0.55 0.45,1 1,1s1,-0.45 1,-1v-3c0,-0.55 -0.45,-1 -1,-1z" />
+        </vector>
+    """.trimIndent() + "\n",
+    "res/drawable/ic_rambler_enh_github.xml" to """
+        <?xml version="1.0" encoding="utf-8"?>
+        <vector xmlns:android="http://schemas.android.com/apk/res/android"
+            android:width="24dp"
+            android:height="24dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24"
+            android:tint="?android:attr/colorControlNormal">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M12,2C6.477,2 2,6.484 2,12.017c0,4.425 2.865,8.18 6.839,9.504c0.5,0.092 0.682,-0.217 0.682,-0.483c0,-0.237 -0.008,-0.868 -0.013,-1.703c-2.782,0.605 -3.369,-1.343 -3.369,-1.343c-0.454,-1.158 -1.11,-1.466 -1.11,-1.466c-0.908,-0.62 0.069,-0.608 0.069,-0.608c1.003,0.07 1.531,1.032 1.531,1.032c0.892,1.53 2.341,1.088 2.91,0.832c0.092,-0.647 0.35,-1.088 0.636,-1.338c-2.22,-0.253 -4.555,-1.113 -4.555,-4.951c0,-1.093 0.39,-1.988 1.029,-2.688c-0.103,-0.253 -0.446,-1.272 0.098,-2.65c0,0 0.84,-0.27 2.75,1.026A9.564,9.564 0 0,1 12,6.844c0.85,0.004 1.705,0.115 2.504,0.337c1.909,-1.296 2.747,-1.027 2.747,-1.027c0.546,1.379 0.202,2.398 0.1,2.651c0.64,0.7 1.028,1.595 1.028,2.688c0,3.848 -2.339,4.695 -4.566,4.943c0.359,0.309 0.678,0.92 0.678,1.855c0,1.338 -0.012,2.419 -0.012,2.747c0,0.268 0.18,0.58 0.688,0.482A10.019,10.019 0 0,0 22,12.017C22,6.484 17.522,2 12,2z" />
+        </vector>
+    """.trimIndent() + "\n",
+    "res/drawable/ic_rambler_enh_x.xml" to """
+        <?xml version="1.0" encoding="utf-8"?>
+        <vector xmlns:android="http://schemas.android.com/apk/res/android"
+            android:width="24dp"
+            android:height="24dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24"
+            android:tint="?android:attr/colorControlNormal">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M18.244,2.25h3.308l-7.227,8.26L22.827,21.75h-6.657l-5.214,-6.817L4.99,21.75H1.68l7.73,-8.835L1.254,2.25H8.08l4.713,6.231L18.244,2.25zM17.083,19.77h1.833L7.084,4.126H5.117L17.083,19.77z" />
+        </vector>
+    """.trimIndent() + "\n",
+)
+
+private fun writeRamblerPreferenceDrawables(context: ResourcePatchContext) {
+    for ((path, xml) in ramblerPreferenceDrawableXmls()) {
+        val target = context[path, false]
+        target.parentFile?.mkdirs()
+        target.writeText(xml, Charsets.UTF_8)
     }
-    val pref = screenDoc.createElement("Preference").apply {
-        setAndroidAttr("key", "rambler_enh_custom_instructions_entry")
-        setAndroidAttr("persistent", "false")
-        setAndroidAttr("title", "@string/rambler_enh_pref_instructions_title")
-        setAndroidAttr("summary", "@string/rambler_enh_pref_instructions_summary")
-    }
-    val intent = screenDoc.createElement("intent").apply {
-        setAndroidAttr("action", OPEN_SETTINGS_ACTION)
-    }
-    val extra = screenDoc.createElement("extra").apply {
-        setAndroidAttr("name", "section")
-        setAndroidAttr("value", "custom_instructions")
-    }
-    intent.appendChild(extra)
-    pref.appendChild(intent)
-    category.appendChild(pref)
-    root.insertBefore(category, root.firstChild)
 }
+
+private fun zhHantSettingsStrings(): List<Pair<String, String>> = listOf(
+    "rambler_enhancements_entry_title" to "Rambler 增強功能 (abotmaker patches)",
+    "rambler_enhancements_entry_summary" to "聲波動畫、自訂指示、聽寫行為、語音動作、語音辭典、統計、紀錄與備份",
+    "rambler_enh_pref_hub_title" to "開啟 Rambler 增強功能",
+    "rambler_enh_pref_github_title" to "GitHub 問題回報與意見回饋",
+    "rambler_enh_pref_github_summary" to "回報錯誤、提出功能建議或瀏覽更新版本",
+    "rambler_enh_pref_x_title" to "想贊助嗎？",
+    "rambler_enh_pref_x_summary" to "在 X 追蹤 @akhileshutup 就是最好的支持",
+)
 
 internal fun injectExhaustiveJetsonVoicePreferences(
     screenDoc: Document,
     selected: Set<RamblerFeature>,
 ) {
     if (selected.isEmpty()) return
-    if (RamblerFeature.CUSTOM_INSTRUCTIONS in selected) {
-        addCustomInstructionPrefIdempotently(screenDoc)
-    }
 
     val root = screenDoc.documentElement
     val categoryTag = root.preferredCategoryTag()
+    val categoryKey = "rambler_enh_cat_enhancements"
+    if (screenDoc.hasPreferenceKey(categoryKey)) return
+
     // Place our single clean category above Gboard's trailing Help & feedback PreferenceCategory.
     val anchor = root.childElements()
         .lastOrNull { el ->
             el.tagName.endsWith("PreferenceCategory") &&
-                !el.containsPreferenceKey("rambler_enh_custom_instructions_entry") &&
                 el.androidAttr("key")?.startsWith("rambler_enh_cat_") != true
         }
 
-    fun sectionIntentPreference(
+    fun openHubPreference(): Element? {
+        val key = "rambler_enh_hub_entry"
+        if (screenDoc.hasPreferenceKey(key)) return null
+        val pref = screenDoc.createElement("Preference").apply {
+            setAndroidAttr("key", key)
+            setAndroidAttr("persistent", "false")
+            setAndroidAttr("icon", DRAWABLE_ICON_HUB)
+            setAndroidAttr("title", "@string/rambler_enh_pref_hub_title")
+            setAndroidAttr("summary", "@string/rambler_enhancements_entry_summary")
+        }
+        val intent = screenDoc.createElement("intent").apply {
+            setAndroidAttr("action", OPEN_SETTINGS_ACTION)
+        }
+        pref.appendChild(intent)
+        return pref
+    }
+
+    fun externalLinkPreference(
         key: String,
+        iconRes: String,
         titleRes: String,
         summaryRes: String,
-        section: String,
+        url: String,
     ): Element? {
         if (screenDoc.hasPreferenceKey(key)) return null
         val pref = screenDoc.createElement("Preference").apply {
             setAndroidAttr("key", key)
             setAndroidAttr("persistent", "false")
+            setAndroidAttr("icon", iconRes)
             setAndroidAttr("title", titleRes)
             setAndroidAttr("summary", summaryRes)
         }
         val intent = screenDoc.createElement("intent").apply {
-            setAndroidAttr("action", OPEN_SETTINGS_ACTION)
+            setAndroidAttr("action", "android.intent.action.VIEW")
+            setAndroidAttr("data", url)
         }
-        val extra = screenDoc.createElement("extra").apply {
-            setAndroidAttr("name", "section")
-            setAndroidAttr("value", section)
-        }
-        intent.appendChild(extra)
         pref.appendChild(intent)
         return pref
     }
 
-    val categoryKey = "rambler_enh_cat_enhancements"
-    if (screenDoc.hasPreferenceKey(categoryKey)) return
-
-    val rows = mutableListOf<Element>()
-    if (RamblerFeature.WAVEFORM in selected) {
-        sectionIntentPreference(
-            key = "rambler_enh_waveform_entry",
-            titleRes = "@string/rambler_enh_pref_waveform_title",
-            summaryRes = "@string/rambler_enh_pref_waveform_summary",
-            section = "waveform",
-        )?.let(rows::add)
-    }
-    if (RamblerFeature.CURSOR_EDITING in selected ||
-        RamblerFeature.APP_CONTEXT in selected ||
-        RamblerFeature.PRODUCTIVITY_TOOLS in selected
-    ) {
-        sectionIntentPreference(
-            key = "rambler_enh_behavior_entry",
-            titleRes = "@string/rambler_enh_pref_behavior_title",
-            summaryRes = "@string/rambler_enh_pref_behavior_summary",
-            section = "behavior",
-        )?.let(rows::add)
-    }
-    if (RamblerFeature.PRODUCTIVITY_TOOLS in selected) {
-        sectionIntentPreference(
-            key = "rambler_enh_productivity_entry",
-            titleRes = "@string/rambler_enh_pref_productivity_title",
-            summaryRes = "@string/rambler_enh_pref_productivity_summary",
-            section = "productivity",
-        )?.let(rows::add)
-    }
-    if (RamblerFeature.PERSONAL_DICTIONARY in selected || RamblerFeature.CONTACT_NAMES in selected) {
-        sectionIntentPreference(
-            key = "rambler_enh_dictionary_entry",
-            titleRes = "@string/rambler_enh_pref_dictionary_title",
-            summaryRes = "@string/rambler_enh_pref_dictionary_summary",
-            section = "dictionary",
-        )?.let(rows::add)
-    }
-    if (RamblerFeature.PRODUCTIVITY_TOOLS in selected) {
-        sectionIntentPreference(
-            key = "rambler_enh_history_entry",
-            titleRes = "@string/rambler_enh_pref_history_title",
-            summaryRes = "@string/rambler_enh_pref_history_summary",
-            section = "history",
-        )?.let(rows::add)
-    }
-    sectionIntentPreference(
-        key = "rambler_enh_backup_entry",
-        titleRes = "@string/rambler_enh_pref_backup_title",
-        summaryRes = "@string/rambler_enh_pref_backup_summary",
-        section = "backup",
-    )?.let(rows::add)
-
+    val rows = listOfNotNull(
+        openHubPreference(),
+        externalLinkPreference(
+            key = "rambler_enh_github_issues_entry",
+            iconRes = DRAWABLE_ICON_GITHUB,
+            titleRes = "@string/rambler_enh_pref_github_title",
+            summaryRes = "@string/rambler_enh_pref_github_summary",
+            url = GITHUB_ISSUES_URL,
+        ),
+        externalLinkPreference(
+            key = "rambler_enh_x_follow_entry",
+            iconRes = DRAWABLE_ICON_X,
+            titleRes = "@string/rambler_enh_pref_x_title",
+            summaryRes = "@string/rambler_enh_pref_x_summary",
+            url = X_PROFILE_URL,
+        ),
+    )
     if (rows.isEmpty()) return
+
     val category = screenDoc.createElement(categoryTag).apply {
         setAndroidAttr("key", categoryKey)
         setAndroidAttr("title", "@string/rambler_enhancements_entry_title")
@@ -1811,23 +2423,26 @@ internal fun ensureLauncherQueries(manifestDoc: Document) {
 
 internal fun injectSettingsEntryPreference(screenDoc: Document) {
     val root = screenDoc.documentElement
-    val allNodes = screenDoc.getElementsByTagName("*")
-    for (i in 0 until allNodes.length) {
-        val el = allNodes.item(i) as? Element ?: continue
-        if (el.androidAttr("key") == "rambler_enhancements_entry") {
-            return
-        }
+    if (screenDoc.hasPreferenceKey("rambler_enhancements_entry")) {
+        return
     }
 
-    val categoryTag = root.childElements()
-        .firstOrNull { it.tagName.endsWith("PreferenceCategory") }
-        ?.tagName
-        ?: "PreferenceCategory"
+    val existingCategories = root.childElements()
+        .filter { it.tagName.endsWith("PreferenceCategory") }
+    val categoryTag = existingCategories.firstOrNull()?.tagName ?: "PreferenceCategory"
+    val voiceInputDependency = existingCategories
+        .firstNotNullOfOrNull { it.androidAttr("dependency") }
 
-    val category = screenDoc.createElement(categoryTag)
+    val category = screenDoc.createElement(categoryTag).apply {
+        setAndroidAttr("key", "rambler_enh_voice_entry_category")
+        if (!voiceInputDependency.isNullOrBlank()) {
+            setAndroidAttr("dependency", voiceInputDependency)
+        }
+    }
     val pref = screenDoc.createElement("Preference").apply {
         setAndroidAttr("key", "rambler_enhancements_entry")
         setAndroidAttr("persistent", "false")
+        setAndroidAttr("icon", DRAWABLE_ICON_HUB)
         setAndroidAttr("title", "@string/rambler_enhancements_entry_title")
         setAndroidAttr("summary", "@string/rambler_enhancements_entry_summary")
     }

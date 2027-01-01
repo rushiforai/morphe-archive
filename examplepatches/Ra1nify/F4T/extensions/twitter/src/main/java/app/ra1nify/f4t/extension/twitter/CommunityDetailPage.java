@@ -35,10 +35,7 @@ import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Community detail page with collapsible banner header, membership controls,
- * and three capsule tabs: home timeline, 2-column media grid, and about/rules.
- */
+/** Community detail page with header, home, media, and about tabs. */
 final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
 
     private static final String TAG = "F4THarpy";
@@ -118,6 +115,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
     private boolean homeLoadingMore;
     private boolean homeLoadError;
     private String homeErrorMessage = "";
+    private String homeErrorDetail = "";
 
     // Media grid state.
     private final List<MediaCell> mediaCells = new ArrayList<>();
@@ -129,6 +127,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
     private boolean mediaLoadingMore;
     private boolean mediaLoadError;
     private String mediaErrorMessage = "";
+    private String mediaErrorDetail = "";
 
     // Root & collapsible header views.
     private FrameLayout rootView;
@@ -259,7 +258,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
         buildHeaderOverlay();
         rootView.addView(headerOverlay, new FrameLayout.LayoutParams(-1, -2));
 
-        // Pinned backdrop sits behind appBarLayer and tabsBar, fading in only on collapse.
+        // Pinned backdrop behind app bar and tabs.
         pinnedBackdrop = new View(activity);
         pinnedBackdrop.setAlpha(0f);
         rootView.addView(pinnedBackdrop,
@@ -274,7 +273,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
 
         headerOverlay.getViewTreeObserver().addOnGlobalLayoutListener(headerLayoutListener);
 
-        // Seed initial visual height before first layout pass completes.
+        // Initial visual height before layout.
         headerContentHeight = topInsetPx + dp(242);
         totalHeaderHeight = headerContentHeight + tabsHeight;
         collapseRange = Math.max(0, headerContentHeight - pinnedTopHeight);
@@ -348,7 +347,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
         }
     }
 
-    // ── Header & App Bar ────────────────────────────────────────────────────
+    // ---- Header & App Bar ----
 
     private void buildHeaderOverlay() {
         headerOverlay = new LinearLayout(activity);
@@ -483,7 +482,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
     }
 
     private void buildTabsBar() {
-        // 3 capsule tabs floating below the header card (transparent wrapper).
+        // Capsule tab strip.
         tabsBar = new LinearLayout(activity);
         tabsBar.setOrientation(LinearLayout.HORIZONTAL);
         tabsBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -634,14 +633,6 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
                                 HarpyI18n.t("common.link_copied", "link copied"), false);
                     }
                 }));
-        items.add(new HarpyMenu.Item(HarpyIcons.Icon.OPEN_EXTERNAL,
-                HarpyI18n.t("communities.open_in_x", "open in x"),
-                false, false, new Runnable() {
-                    @Override
-                    public void run() {
-                        if (host != null && !url.isEmpty()) host.openUrl(url);
-                    }
-                }));
         if (community != null && community.isMember()) {
             items.add(new HarpyMenu.Item(HarpyIcons.Icon.LOGOUT,
                     HarpyI18n.t("communities.leave", "leave community"),
@@ -715,7 +706,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
         }
         HarpyButtons.setEnabled(joinButton, !membershipInFlight);
 
-        // Compose button visible only to members.
+        // Compose button for members.
         if (composeBtn != null) {
             composeBtn.setVisibility(isMember ? View.VISIBLE : View.GONE);
         }
@@ -743,7 +734,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
         }
     }
 
-    // ── Tabs ────────────────────────────────────────────────────────────────
+    // ---- Tabs ----
 
     private void buildHomeTab() {
         homePull = new HarpyPullToRefreshLayout(activity, theme);
@@ -776,6 +767,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
         homeListView.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(AbsListView view, int scrollState) {
+                InlineMediaPlayer.onScrollStateChanged(scrollState);
             }
 
             @Override
@@ -959,6 +951,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
         mediaListView.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(AbsListView view, int scrollState) {
+                InlineMediaPlayer.onScrollStateChanged(scrollState);
             }
 
             @Override
@@ -1340,7 +1333,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
         }
     }
 
-    // ── Networking & Mutations ──────────────────────────────────────────────
+    // ---- Networking & Mutations ----
 
     private void fetchCommunityMetadata(final boolean fromPull) {
         if (communityId.isEmpty() || !HarpyBackend.isReady()) {
@@ -1609,8 +1602,12 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
                                 if (homeTweets.isEmpty()) {
                                     homeLoadError = true;
                                     homeErrorMessage = msg;
+                                    homeErrorDetail = ErrorRetryView.formatError(
+                                            "CommunityDetail", error);
                                 } else {
-                                    HarpyToast.show(activity, theme, msg, false);
+                                    HarpyToast.show(activity, theme,
+                                            ErrorRetryView.formatError("CommunityDetail", error),
+                                            true);
                                 }
                                 updateHomeFooter();
                             }
@@ -1707,8 +1704,12 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
                                 if (mediaCells.isEmpty()) {
                                     mediaLoadError = true;
                                     mediaErrorMessage = msg;
+                                    mediaErrorDetail = ErrorRetryView.formatError(
+                                            "CommunityDetail", error);
                                 } else {
-                                    HarpyToast.show(activity, theme, msg, false);
+                                    HarpyToast.show(activity, theme,
+                                            ErrorRetryView.formatError("CommunityDetail", error),
+                                            true);
                                 }
                                 updateMediaFooter();
                             }
@@ -1717,7 +1718,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
                 });
     }
 
-    // ── Footer / Empty / Shimmer States ─────────────────────────────────────
+    // ---- Footer / Empty / Shimmer States ----
 
     private void updateHomeFooter() {
         if (homeFooterContainer == null) return;
@@ -1735,6 +1736,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
                 homeFooterContainer.addView(skel, new FrameLayout.LayoutParams(-1, -2));
             } else if (homeLoadError) {
                 ErrorRetryView err = new ErrorRetryView(activity, theme, homeErrorMessage,
+                        homeErrorDetail,
                         new Runnable() {
                             @Override
                             public void run() {
@@ -1779,6 +1781,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
                 mediaFooterContainer.addView(skel, new FrameLayout.LayoutParams(-1, -2));
             } else if (mediaLoadError) {
                 ErrorRetryView err = new ErrorRetryView(activity, theme, mediaErrorMessage,
+                        mediaErrorDetail,
                         new Runnable() {
                             @Override
                             public void run() {
@@ -1826,7 +1829,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
         return wrap;
     }
 
-    // ── Adapters ────────────────────────────────────────────────────────────
+    // ---- Adapters ----
 
     private final class HomeTweetAdapter extends BaseAdapter {
         @Override
@@ -1981,7 +1984,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
         return tile;
     }
 
-    // ── TweetCardView.Listener ──────────────────────────────────────────────
+    // ---- TweetCardView.Listener ----
 
     @Override
     public void onOpenTweet(TweetModel model) {
@@ -2059,6 +2062,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !safe(result.text).isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;
@@ -2090,7 +2094,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
                 });
     }
 
-    // ── Styling & Collapsing Header Helpers ─────────────────────────────────
+    // ---- Styling & Collapsing Header Helpers ----
 
     private void paintRootBackground() {
         if (rootView == null) return;
@@ -2226,7 +2230,7 @@ final class CommunityDetailPage implements HarpyPage, TweetCardView.Listener {
         if (pinnedTitleView != null) pinnedTitleView.setAlpha(titleAlpha);
     }
 
-    // ── Formatting & Utilities ──────────────────────────────────────────────
+    // ---- Formatting & Utilities ----
 
     private HarpyIcons.Icon rankingIcon(BackendServices.CommunityRankingMode mode) {
         if (mode == BackendServices.CommunityRankingMode.RECENCY) {

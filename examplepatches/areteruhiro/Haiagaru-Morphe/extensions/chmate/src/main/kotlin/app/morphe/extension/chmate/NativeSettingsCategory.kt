@@ -71,10 +71,13 @@ internal class NativeSettingsCategory(
         }
     }
     private val categoryBodies = mutableMapOf<SettingsGroup, LinearLayout>()
+    private fun settingsForm(source: String) = Haiagaru.settingsCategory(host, source).also { form ->
+        prepareSettingsBindings(form)
+        OptionalRuntimeAssets.bindSettingsRefresh(form) { scheduleRefresh() }
+    }
+
     private fun categoryBody(category: SettingsGroup) =
-        categoryBodies.getOrPut(category) {
-            Haiagaru.settingsCategory(host, category.source).also(::prepareSettingsBindings)
-        }
+        categoryBodies.getOrPut(category) { settingsForm(category.source) }
     private val destinationsByControl = mutableMapOf<View, SettingsGroup>()
     private val categoryIntentSetter by lazy(LazyThreadSafetyMode.NONE) {
         preference.getMethod(when (version) { 191 -> "HQ_"; 226 -> "a"; else -> "d" }, Intent::class.java)
@@ -87,7 +90,7 @@ internal class NativeSettingsCategory(
         }
     }
     private val model by lazy(LazyThreadSafetyMode.NONE) {
-        if (rootPage) null else Haiagaru.settingsCategory(host, source).also(::prepareSettingsBindings)
+        if (rootPage) null else settingsForm(source)
     }
     private var detailDestinations = emptyMap<View, String>()
     private var query = host.intent.getStringExtra(NativeSettingsPage.CATEGORY_QUERY).orEmpty().take(160)

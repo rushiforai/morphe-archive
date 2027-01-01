@@ -226,16 +226,36 @@ public final class RamblerV372FeaturesTest {
 
     @Test public void ramblerHubRemovesOverlappingBackupUpdatesAndPlaygroundDuplicatesAndAutoClosesStripTrampoline() {
         Application app = RuntimeEnvironment.getApplication();
-        RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS = true;
-        String hubText = RamblerTestFixtures.collectText(Robolectric.buildActivity(RamblerEnhancementsActivity.class).setup().get().findViewById(android.R.id.content));
-        assertTrue(hubText.contains("Live Dictation Playground") && hubText.contains("Voice actions, spoken snippets & replace"));
-        assertFalse(hubText.contains("Backup & restore (.json)") || hubText.contains("Maintenance"));
-        String banglaText = RamblerTestFixtures.collectText(Robolectric.buildActivity(RamblerEnhancementsActivity.class, new Intent(app, RamblerEnhancementsActivity.class).putExtra(RamblerEnhancementsActivity.EXTRA_SECTION, RamblerEnhancementsActivity.SECTION_BANGLA)).setup().get().findViewById(android.R.id.content));
-        assertTrue(banglaText.contains("Active Bangla layers")); assertFalse(banglaText.contains("Live Dictation Playground"));
-        String behText = RamblerTestFixtures.collectText(Robolectric.buildActivity(RamblerEnhancementsActivity.class, new Intent(app, RamblerEnhancementsActivity.class).putExtra(RamblerEnhancementsActivity.EXTRA_SECTION, RamblerEnhancementsActivity.SECTION_BEHAVIOR)).setup().get().findViewById(android.R.id.content));
-        assertTrue(behText.contains("Max dictation duration") && behText.contains("Rambler auto-stop (silence timeout)"));
-        RamblerEnhancementsActivity stripAct = Robolectric.buildActivity(RamblerEnhancementsActivity.class, new Intent(app, RamblerEnhancementsActivity.class).putExtra(RamblerEnhancementsActivity.EXTRA_SECTION, RamblerEnhancementsActivity.SECTION_PERSONALIZED_STRIP).putExtra(RamblerEnhancementsActivity.EXTRA_OPEN_MANAGER, true)).setup().get();
-        ShadowLooper.idleMainLooper(); AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog(); assertNotNull(dialog); assertFalse(stripAct.isFinishing());
-        dialog.dismiss(); ShadowLooper.idleMainLooper(); assertTrue(stripAct.isFinishing());
+        SharedPreferences shared = app.getSharedPreferences(RamblerEnhancementsSettings.GBOARD_PATCHES_PREF_FILE, Context.MODE_PRIVATE);
+        shared.edit().clear().commit();
+        RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS = RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS = true;
+        try {
+            assertFalse(RamblerEnhancementsSettings.readDetailedMenuEnabled(app));
+            String easyHubText = RamblerTestFixtures.collectText(Robolectric.buildActivity(RamblerEnhancementsActivity.class).setup().get().findViewById(android.R.id.content));
+            assertTrue(easyHubText.contains("Detailed menu") && easyHubText.contains("Live Dictation Playground")
+                    && easyHubText.contains("Offline Voice Studio") && easyHubText.contains("On-Device Bangla AI")
+                    && easyHubText.contains("App updates"));
+            assertFalse(easyHubText.contains("Voice actions, spoken snippets & replace")
+                    || easyHubText.contains("Instructions & app rules")
+                    || easyHubText.contains("Per-language voice mode")
+                    || easyHubText.contains("Backup & restore (.json)")
+                    || easyHubText.contains("Maintenance"));
+
+            assertTrue(RamblerEnhancementsSettings.writeDetailedMenuEnabled(app, true));
+            assertTrue(shared.getBoolean(RamblerEnhancementsSettings.PREF_KEY_DETAILED_MENU, false));
+            String hubText = RamblerTestFixtures.collectText(Robolectric.buildActivity(RamblerEnhancementsActivity.class).setup().get().findViewById(android.R.id.content));
+            assertTrue(hubText.contains("Live Dictation Playground") && hubText.contains("Voice actions, spoken snippets & replace")
+                    && hubText.contains("Instructions & app rules") && hubText.contains("Per-language voice mode"));
+            assertFalse(hubText.contains("Backup & restore (.json)") || hubText.contains("Maintenance"));
+            String banglaText = RamblerTestFixtures.collectText(Robolectric.buildActivity(RamblerEnhancementsActivity.class, new Intent(app, RamblerEnhancementsActivity.class).putExtra(RamblerEnhancementsActivity.EXTRA_SECTION, RamblerEnhancementsActivity.SECTION_BANGLA)).setup().get().findViewById(android.R.id.content));
+            assertTrue(banglaText.contains("Active Bangla layers")); assertFalse(banglaText.contains("Live Dictation Playground"));
+            String behText = RamblerTestFixtures.collectText(Robolectric.buildActivity(RamblerEnhancementsActivity.class, new Intent(app, RamblerEnhancementsActivity.class).putExtra(RamblerEnhancementsActivity.EXTRA_SECTION, RamblerEnhancementsActivity.SECTION_BEHAVIOR)).setup().get().findViewById(android.R.id.content));
+            assertTrue(behText.contains("Max dictation duration") && behText.contains("Rambler auto-stop (silence timeout)"));
+            RamblerEnhancementsActivity stripAct = Robolectric.buildActivity(RamblerEnhancementsActivity.class, new Intent(app, RamblerEnhancementsActivity.class).putExtra(RamblerEnhancementsActivity.EXTRA_SECTION, RamblerEnhancementsActivity.SECTION_PERSONALIZED_STRIP).putExtra(RamblerEnhancementsActivity.EXTRA_OPEN_MANAGER, true)).setup().get();
+            ShadowLooper.idleMainLooper(); AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog(); assertNotNull(dialog); assertFalse(stripAct.isFinishing());
+            dialog.dismiss(); ShadowLooper.idleMainLooper(); assertTrue(stripAct.isFinishing());
+        } finally {
+            RamblerEnhancementsSettings.writeDetailedMenuEnabled(app, false);
+        }
     }
 }

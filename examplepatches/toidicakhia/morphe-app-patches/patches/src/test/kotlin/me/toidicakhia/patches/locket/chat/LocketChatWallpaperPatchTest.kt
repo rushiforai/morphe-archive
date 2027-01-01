@@ -43,6 +43,31 @@ class LocketChatWallpaperPatchTest {
     }
 
     @Test
+    fun `adds the wallpaper to the direct conversation message list modifier`() {
+        val method = method(31, emptyList(), """
+            const-string v6, "conversation-messages"
+            invoke-static {v2, v6}, Ledh;->g0(La5a;Ljava/lang/String;)La5a;
+            move-result-object v20
+            invoke-static/range {v5 .. v18}, $column
+            return-void
+        """.trimIndent())
+
+        method.hookDirectConversationWallpaper()
+
+        val body = method.instructions.toList()
+        assertEquals("Lwi4;->a:Lqi4;", (body[4] as ReferenceInstruction).reference.toString())
+        assertEquals(0, (body[4] as TwoRegisterInstruction).registerB)
+        assertEquals("Lqi4;->a:Ldg4;", (body[5] as ReferenceInstruction).reference.toString())
+        assertEquals("Ldg4;->a:Ljava/util/List;", (body[6] as ReferenceInstruction).reference.toString())
+        val invoke = body[7] as FiveRegisterInstruction
+        assertEquals(listOf(6, 7), listOf(invoke.registerC, invoke.registerD))
+        assertEquals(hook, (invoke as ReferenceInstruction).reference.toString())
+        assertEquals(20, (body[8] as OneRegisterInstruction).registerA)
+        assertEquals(20, (body[9] as OneRegisterInstruction).registerA)
+        assertEquals(column, (body[10] as ReferenceInstruction).reference.toString())
+    }
+
+    @Test
     fun `restores the sheet list argument after passing conversation state to the hook`() {
         val method = method(85, listOf("Lz07;"), """
             const/4 v3, 0x0

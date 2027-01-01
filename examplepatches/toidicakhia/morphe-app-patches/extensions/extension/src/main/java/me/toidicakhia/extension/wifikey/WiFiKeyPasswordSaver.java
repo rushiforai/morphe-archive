@@ -61,6 +61,10 @@ public final class WiFiKeyPasswordSaver {
         if (context == null || ssid == null || ssid.isEmpty() || pwd == null || pwd.isEmpty()) {
             return;
         }
+        WiFiKeyExtraPreferences.init(context);
+        if (!WiFiKeyExtraRuntime.savePasswordToSystem()) {
+            return;
+        }
         final int mode = resolveMode(security, resolvedSecurity);
         if (mode == MODE_UNSUPPORTED || !isValidPassphrase(pwd)) {
             return;

@@ -22,7 +22,8 @@ import android.app.Activity;
 import android.os.Looper;
 import android.view.Window;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Coordinates live {@code FLAG_SECURE} and screenshot/recording callback state
@@ -106,8 +107,10 @@ public final class AzotaScreenshotController {
             return false;
         }
         try {
-            Method method = plugin.getClass().getDeclaredMethod(targetMethod);
-            method.setAccessible(true);
+            ReflectMethod method = Reflect.findDeclaredMethod(plugin.getClass(), targetMethod);
+            if (method == null) {
+                return false;
+            }
             method.invoke(plugin);
             return true;
         } catch (Throwable ignored) {

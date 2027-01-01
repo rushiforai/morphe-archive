@@ -1,7 +1,7 @@
 /*
- * Rambler Bangla - Tap-and-hold drag-to-reorder runtime for Gboard 18.5.4 Clipboard.
+ * Rambler - Tap-and-hold drag-to-reorder runtime for Gboard 18.5.4 Clipboard.
  *
- * Copyright (C) 2026 muhib-karim & Rambler Bangla contributors (GPL-3.0).
+ * Copyright (C) 2026 GLYPHCHEMY contributors (GPL-3.0).
  */
 package dev.abotmaker.ramblerenhancements;
 

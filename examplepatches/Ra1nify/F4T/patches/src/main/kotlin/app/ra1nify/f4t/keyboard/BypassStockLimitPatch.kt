@@ -68,6 +68,7 @@ val bypassStockLimitPatch = patch(
         val signingClassDefs = mutableListOf<ClassDef>()
         val configCandidateDefs = mutableListOf<ClassDef>()
         val omkmsClassDefs = mutableListOf<ClassDef>()
+        val seckitConstructionClassDefs = mutableListOf<ClassDef>()
         val cloudClassDefs = mutableListOf<ClassDef>()
         val aiClassDefs = mutableListOf<ClassDef>()
 
@@ -79,6 +80,7 @@ val bypassStockLimitPatch = patch(
             var hasContextGetter = false
             var hasSecurityReturnCall = false
             var hasOmkmsIdentity = false
+            var hasSecKitConstruction = false
             var hasAiEntry = false
             for (method in classDef.methods) {
                 if (isKitPrefix && method.returnType == SECURITY_KIT_RETURN &&
@@ -93,24 +95,35 @@ val bypassStockLimitPatch = patch(
                 if (method.usesSigningAnchor()) hasSigningAnchor = true
                 if (method.callsSecurityKitReturn()) hasSecurityReturnCall = true
                 if (callsContext && method.callsPackageSignatureHash()) hasOmkmsIdentity = true
+                if (isKitPrefix && method.constructsSecKit()) hasSecKitConstruction = true
                 if (method.isAiWritingEntry()) hasAiEntry = true
             }
             if (hasSigningAnchor) signingClassDefs += classDef
             if (hasContextGetter && hasSecurityReturnCall) configCandidateDefs += classDef
             if (hasOmkmsIdentity) omkmsClassDefs += classDef
+            if (hasSecKitConstruction) seckitConstructionClassDefs += classDef
             if (isCloudFeatureClass && hasContextGetter) cloudClassDefs += classDef
             if (hasAiEntry) aiClassDefs += classDef
         }
 
-        if (kitCandidates != 1) {
+        // Two host shapes: a () -> SecKitClient accessor (legacy), or direct SecKitClient
+        // construction inside the config-sync class (current). Exactly one shape must resolve.
+        val legacyKit = kitCandidates == 1
+        if (!legacyKit && !(kitCandidates == 0 && seckitConstructionClassDefs.size == 1)) {
             throw PatchException(
-                "found $kitCandidates method(s) returning ${'"'}$SECURITY_KIT_RETURN${'"'} in " +
-                    "$KEYBOARD_PACKAGE_PREFIX, expected exactly 1"
+                "found $kitCandidates method(s) returning ${'"'}$SECURITY_KIT_RETURN${'"'} and " +
+                    "${seckitConstructionClassDefs.size} SecKit-constructing class(es) in " +
+                    "$KEYBOARD_PACKAGE_PREFIX, expected exactly 1 of either shape"
             )
         }
-        val securityKitClass = kitClass!!
-        val securityKitName = kitName!!
-        println("[keyboard] SecKit accessor: $securityKitClass->$securityKitName")
+        if (legacyKit) {
+            println("[keyboard] SecKit accessor: $kitClass->$kitName")
+        } else {
+            println("[keyboard] SecKit construction class: ${seckitConstructionClassDefs.single().type}")
+        }
+
+        val securityKitClass = kitClass
+        val securityKitName = kitName
 
         // ---- stock identity for the cloud request signers ----
         var signingClasses = 0
@@ -160,6 +173,22 @@ val bypassStockLimitPatch = patch(
                 .filterIsInstance<MutableMethod>()
                 .forEach { method ->
                     cloudFeatureSites += method.spoofContextPackageName()
+                }
+        }
+
+        if (!legacyKit) {
+            // Current shape: the construction class initializes SecKit itself and reads no
+            // package name in keyboard code (identity is inside the SDK call). Count its
+            // SecKit-calling methods as the config-sync/identity sites for the checks
+            // below and spoof any package-name reads they may still contain.
+            val kitClassDef = seckitConstructionClassDefs.single()
+            mutableClassDefBy(kitClassDef).methods
+                .filterIsInstance<MutableMethod>()
+                .filter { method -> method.callsSecKitInstance() }
+                .forEach { method ->
+                    method.spoofContextPackageName()
+                    configSyncSites += 1
+                    omkmsIdentitySites += 1
                 }
         }
 
@@ -258,13 +287,31 @@ private fun Method.callsContextPackageName(): Boolean =
     } == true
 
 /** A method that asks the SecKit client for a signed payload. */
-private fun Method.callsSecurityKit(kitClass: String, kitName: String): Boolean =
+private fun Method.callsSecurityKit(kitClass: String?, kitName: String?): Boolean =
     implementation?.instructions?.any { instruction ->
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         reference != null &&
             reference.definingClass == kitClass &&
             reference.name == kitName &&
             reference.returnType == SECURITY_KIT_RETURN
+    } == true
+
+/** Constructs a SecKit client directly (current host shape, no accessor). */
+private fun Method.constructsSecKit(): Boolean =
+    implementation?.instructions?.any { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        reference != null &&
+            reference.definingClass == SECURITY_KIT_RETURN &&
+            reference.name == "<init>"
+    } == true
+
+/** Calls an instance method on the SecKit client (init, signing, verification). */
+private fun Method.callsSecKitInstance(): Boolean =
+    implementation?.instructions?.any { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        reference != null &&
+            reference.definingClass == SECURITY_KIT_RETURN &&
+            reference.name != "<init>"
     } == true
 
 /** Any call returning the SecKit client type (candidate prefilter for the exact check). */
@@ -275,7 +322,7 @@ private fun Method.callsSecurityKitReturn(): Boolean =
     } == true
 
 /** The cloud configuration sync: reads the package name and calls the SecKit client. */
-private fun Method.isConfigSyncRequest(kitClass: String, kitName: String): Boolean =
+private fun Method.isConfigSyncRequest(kitClass: String?, kitName: String?): Boolean =
     callsSecurityKit(kitClass, kitName) && callsContextPackageName()
 
 /** The SecKit white-box identity helper: package name plus certificate hash. */

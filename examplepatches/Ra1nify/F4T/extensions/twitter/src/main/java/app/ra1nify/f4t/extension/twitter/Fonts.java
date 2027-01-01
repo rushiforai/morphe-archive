@@ -6,10 +6,7 @@ import android.graphics.Typeface;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Bundled Harpy font faces (Comfortaa, OpenSans, NotoSans, plus System fallback),
- * loaded lazily with preference-driven display and body family selection.
- */
+/** Bundled font families and font selection. */
 final class Fonts {
 
     static final String FAMILY_COMFORTAA = "Comfortaa";
@@ -64,7 +61,7 @@ final class Fonts {
         return forFamily(context, bodyFamily, bold, false);
     }
 
-    /** Resolves a specific font family for previews or active display/body roles. */
+    /** Resolves a font family by role. */
     static Typeface forFamily(Context context, String family, boolean bold, boolean light) {
         if (FAMILY_SYSTEM.equals(family)) {
             return bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;

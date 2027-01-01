@@ -1,0 +1,11 @@
+--- a/e/e/a/VideoDetails.smali
++++ b/e/e/a/VideoDetails.smali
+@@ -3611,6 +3611,8 @@
+ 
+     move-result-object v0
+ 
++    invoke-static {v0}, Le/e/a/ShortsPlayer276;->markSeries(Landroid/view/View;)V
++
+     invoke-virtual {v2, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+ 
+     move-object/from16 v5, p1

@@ -206,7 +206,12 @@ internal class SettingsScreenController(
             }
         }
         val bodies = remember(selected) { mutableMapOf<String, android.widget.LinearLayout>() }
-        fun body(key: String) = bodies.getOrPut(key) { Haiagaru.settingsCategory(activity, key).also(::prepareSettingsBindings) }
+        fun body(key: String) = bodies.getOrPut(key) {
+            Haiagaru.settingsCategory(activity, key).also { form ->
+                prepareSettingsBindings(form)
+                OptionalRuntimeAssets.bindSettingsRefresh(form) { refresh() }
+            }
+        }
         var matches by remember { mutableStateOf<List<Pair<SettingsGroup, BoundSetting>>>(emptyList()) }
         var searching by remember { mutableStateOf(false) }
         var indexedQuery by remember { mutableStateOf("") }

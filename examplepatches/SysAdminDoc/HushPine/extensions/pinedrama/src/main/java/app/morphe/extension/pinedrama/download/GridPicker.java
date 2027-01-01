@@ -45,6 +45,8 @@ import java.util.WeakHashMap;
  * episode the account hasn't unlocked gets no circle anywhere ({@link PaidLock}, Discussion #12).
  * The in-player panel's numbered episode grid holds no post at all, only the episode's id and
  * paid flags ({@link #bindEpisode}), so Save fetches those posts first and never a locked one.
+ * The mix player's number sheet holds even less, the episode's number and id ({@link #bindNumber}),
+ * so its cells stand for the posts PineDrama has already loaded, and nothing is fetched for them.
  *
  * <p>Each grid's cell holder hands every bind to {@link #bind}: the cell's root view and the post
  * PineDrama is about to draw in it. RecyclerView recycles cells, so the same view shows one post and
@@ -74,6 +76,13 @@ public final class GridPicker {
     static final String LAYER_TAG = "hushpine_grid_pick_layer";
     private static final int CIRCLE_DP = 24;
     private static final int TARGET_DP = 48;
+    /**
+     * A numbered episode cell is about 56dp square with its number in the middle, so the full
+     * circle and its 48dp target covered the number and took the tap meant to play the episode.
+     * There the circle is a smaller one tucked into the corner.
+     */
+    static final int SMALL_CIRCLE_DP = 16;
+    static final int SMALL_TARGET_DP = 24;
 
     /** The post each cell shows right now, by its root view. Rewritten on every bind. */
     private static final Map<View, Object> BOUND = new WeakHashMap<>();
@@ -106,6 +115,11 @@ public final class GridPicker {
      * this runs inside PineDrama's RecyclerView bind.
      */
     public static void bind(View cell, Object item) {
+        bindCell(cell, item, false);
+    }
+
+    /** {@link #bind}, with {@code small} for a numbered episode cell (see {@link #SMALL_CIRCLE_DP}). */
+    private static void bindCell(View cell, Object item, boolean small) {
         try {
             if (!(cell instanceof ViewGroup)) return;
             if (!enabled()) {
@@ -123,7 +137,7 @@ public final class GridPicker {
                 return;
             }
             BOUND.put(cell, item);
-            show(cell, host((ViewGroup) cell), id);
+            show(cell, host((ViewGroup) cell), id, small);
         } catch (Throwable failure) {
             Logger.printException(() -> "Could not bind the grid picker", failure);
         }
@@ -157,7 +171,24 @@ public final class GridPicker {
         } catch (Throwable failure) {
             Logger.printException(() -> "Could not read an episode grid cell", failure);
         }
-        bind(cell, episode);
+        bindCell(cell, episode, true);
+    }
+
+    /**
+     * A cell of the mix player's number sheet (DramaMixVideoDialog), before PineDrama draws
+     * {@code row} in {@code cell}. The row holds only the episode's number and id, so the cell
+     * stands for the post PineDrama has loaded under that id ({@link GridEpisode#loadedPost}),
+     * which the paid lock then answers for. An episode that isn't loaded gets no circle and is
+     * never fetched. Never throws.
+     */
+    public static void bindNumber(View cell, Object row) {
+        Object post = null;
+        try {
+            post = GridEpisode.loadedPost(row);
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Could not read a number sheet cell", failure);
+        }
+        bindCell(cell, post, true);
     }
 
     /**
@@ -247,7 +278,7 @@ public final class GridPicker {
      * Puts the circle and the cover in the cell's host, or brings them up to date. A tap on
      * either reads the cell, which is what {@link #BOUND} knows, not the host.
      */
-    private static void show(View cell, FrameLayout host, String id) {
+    private static void show(View cell, FrameLayout host, String id, boolean small) {
         Context context = cell.getContext();
         TextView circle = host.findViewWithTag(CIRCLE_TAG);
         View cover = host.findViewWithTag(COVER_TAG);
@@ -265,10 +296,10 @@ public final class GridPicker {
             circle.setTag(CIRCLE_TAG);
             circle.setGravity(Gravity.CENTER);
             circle.setTextColor(Color.WHITE);
-            circle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            circle.setTextSize(TypedValue.COMPLEX_UNIT_SP, small ? 10 : 14);
             circle.setIncludeFontPadding(false);
-            int target = SettingsUi.dp(context, TARGET_DP);
-            int inset = (target - SettingsUi.dp(context, CIRCLE_DP)) / 2;
+            int target = SettingsUi.dp(context, small ? SMALL_TARGET_DP : TARGET_DP);
+            int inset = (target - SettingsUi.dp(context, small ? SMALL_CIRCLE_DP : CIRCLE_DP)) / 2;
             circle.setPadding(inset, inset, inset, inset);
             circle.setContentDescription(L10n.t(context, "Pick for saving"));
             circle.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -438,6 +469,7 @@ public final class GridPicker {
             for (Object row : new ArrayList<>(posts)) {
                 Object post = postIn(row);
                 if (post == null) post = GridEpisode.of(row);
+                if (post == null) post = GridEpisode.loadedPost(row);
                 String id = pickableId(post);
                 if (id == null || PICKED.containsKey(id)) continue;
                 if (skipSaved && SavedVideoArchive.isSaved(id)) continue;
@@ -697,5 +729,6 @@ public final class GridPicker {
         lastCell = new WeakReference<>(null);
         runsForTests = null;
         GridEpisode.fetcherForTests = null;
+        GridEpisode.loadedForTests = null;
     }
 }

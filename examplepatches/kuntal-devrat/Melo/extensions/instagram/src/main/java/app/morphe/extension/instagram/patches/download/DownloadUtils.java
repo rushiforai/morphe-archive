@@ -423,6 +423,7 @@ public class DownloadUtils {
                 || (mediaType.equals(MediaType.ANY) && childMediaData.isVideo());
         String fileName = fallbackFileName;
         String variantTag = variant == null ? null : variant.getVariantTag();
+        boolean explicitVariant = variant != null;
         if (isVideo && variant == null) {
             List<VideoResolution> resolutions = DownloadSources.videoResolutions(childMediaData);
             if (!resolutions.isEmpty()) variant = resolutions.get(0);
@@ -487,7 +488,9 @@ public class DownloadUtils {
             request.audioUrl = variant == null ? null : variant.getAudioUrl();
             request.readDashIndexes = childMediaData.getDashIndexReader();
             request.audioToAacLc = Pref.dashAudioAacLc();
-            DownloadSources.addVideoSources(request, rootMediaData, childMediaData, variant);
+            // For default compatible downloads, pass null so lower-resolution H.264 renditions remain fallbacks.
+            MediaInterface sourceSelection = !explicitVariant && Pref.compatibleVideoFormat() ? null : variant;
+            DownloadSources.addVideoSources(request, rootMediaData, childMediaData, sourceSelection);
         } else if (variant instanceof ImageResolution) {
             List<String> urls = ((ImageResolution) variant).getCandidateUrls();
             for (int i = 1; i < urls.size(); i++) {

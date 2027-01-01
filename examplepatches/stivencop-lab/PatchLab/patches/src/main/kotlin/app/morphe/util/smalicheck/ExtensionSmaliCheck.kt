@@ -12,7 +12,6 @@ import app.morphe.patches.youtube.settings.patchLabSettingsDex
 import app.morphe.patches.youtube.shorts.shortsBlockHelperDex
 import app.morphe.patches.youtube.sponsorblock.sponsorBlockHelperDex
 import app.morphe.patches.youtube.video.spoofVideoStreamsDex
-import app.morphe.patches.youtubetv.core.youTubeTvExtensionDex
 import java.io.InputStream
 
 /**
@@ -35,7 +34,6 @@ internal fun main(@Suppress("UNUSED_PARAMETER") args: Array<String>) {
         "YouTube Music" to ::patchLabMusicSettingsDex,
         "YouTube Music AV switch" to ::patchLabMusicAvSwitchDex,
         "YouTube Music AI DJ" to ::aiDjExtensionDex,
-        "YouTube for Android TV" to ::youTubeTvExtensionDex,
     )
     extensions.forEach { (name, assemble) ->
         val size = assemble().use { it.readBytes().size }

@@ -6,19 +6,19 @@ import app.morphe.patcher.patch.patch
 import app.nusuk.patches.shared.Constants.COMPATIBILITY_NUSUK
 
 object NusukDeviceRootCheckFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/rb1;",
+    definingClass = "Lcom/moh/nusukapp/sb1;",
     name = "b",
     returnType = "Z"
 )
 
 object NusukBlockActionFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/ia1;",
+    definingClass = "Lcom/moh/nusukapp/ja1;",
     name = "a",
     returnType = "V"
 )
 
 object NusukBlockActionCompanionFingerprint : Fingerprint(
-    definingClass = "Lcom/moh/nusukapp/ia1;",
+    definingClass = "Lcom/moh/nusukapp/ja1;",
     name = "b",
     returnType = "V"
 )

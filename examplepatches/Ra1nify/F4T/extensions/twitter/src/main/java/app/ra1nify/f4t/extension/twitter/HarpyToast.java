@@ -14,11 +14,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/**
- * Harpy floating pill toast/snackbar replacing stock Android Toast.
- * Styled after rby SnackBar: 12dp corners, alternateCard surface, zero elevation.
- * Falls back safely to system Toast when invoked from a non-Activity context.
- */
+/** Floating toast/snackbar with system Toast fallback. */
 final class HarpyToast {
 
     private static final String TAG = "f4t_toast";

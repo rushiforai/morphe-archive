@@ -31,7 +31,7 @@ public final class DeviceSpoofHelper {
     public static final String PROFILE_PIXEL_XL = "pixel-xl";
     public static final String PROFILE_PIXEL_5 = "pixel-5";
     public static final String PROFILE_ORIGINAL = "original";
-    public static final String DEFAULT_SETTING_PROFILE = PROFILE_AUTO;
+    public static final String DEFAULT_SETTING_PROFILE = PROFILE_HYBRID_4K_AI;
     public static final String BLOCKED_FEATURE = "morphe.blocked.feature";
 
     private static final String FINGERPRINT_PIXEL_XL = "google/marlin/marlin:10/QP1A.191005.007.A3/5972272:user/release-keys";
@@ -53,13 +53,13 @@ public final class DeviceSpoofHelper {
     static { try { applyBuildSpoof(); } catch (Throwable ignored) {} }
     private DeviceSpoofHelper() {}
 
-    public static String getDefaultProfile() { return PROFILE_AUTO; }
+    public static String getDefaultProfile() { return DEFAULT_SETTING_PROFILE; }
 
     public static void init(Context context) {
         if (!isPatchIncluded() || context == null) return;
         try {
             cachedSettingProfile = context.getSharedPreferences("morphe_settings", Context.MODE_PRIVATE)
-                    .getString(PREF_KEY_PROFILE, PROFILE_AUTO);
+                    .getString(PREF_KEY_PROFILE, getDefaultProfile());
         } catch (Throwable ignored) {}
         syncPolicyForProfile(context, getSelectedProfile());
         registerBackupPrefsListener(context);
@@ -80,7 +80,8 @@ public final class DeviceSpoofHelper {
                 lastStoragePolicy = np;
                 sBuildSpoofApplied = false;
                 applyBuildSpoof();
-                if (PROFILE_AUTO.equalsIgnoreCase(getSelectedProfile())) {
+                String sel = getSelectedProfile();
+                if (PROFILE_AUTO.equalsIgnoreCase(sel) || PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)) {
                     Handler h = new Handler(Looper.getMainLooper());
                     h.post(() -> {
                         try {
@@ -103,12 +104,12 @@ public final class DeviceSpoofHelper {
             Context ctx = Utils.getContextOrNull();
             if (ctx != null) {
                 cachedSettingProfile = ctx.getSharedPreferences("morphe_settings", Context.MODE_PRIVATE)
-                        .getString(PREF_KEY_PROFILE, PROFILE_AUTO);
+                        .getString(PREF_KEY_PROFILE, getDefaultProfile());
                 registerBackupPrefsListener(ctx);
                 return cachedSettingProfile;
             }
         } catch (Throwable ignored) {}
-        return PROFILE_AUTO;
+        return getDefaultProfile();
     }
 
     public static boolean isOriginalDevice() {
@@ -119,7 +120,7 @@ public final class DeviceSpoofHelper {
         String sel = getSelectedProfile();
         if (PROFILE_ORIGINAL.equalsIgnoreCase(sel)) return PROFILE_ORIGINAL;
         if (PROFILE_PIXEL_5.equalsIgnoreCase(sel)) return PROFILE_PIXEL_5;
-        if (PROFILE_PIXEL_XL.equalsIgnoreCase(sel) || PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)) return PROFILE_PIXEL_XL;
+        if (PROFILE_PIXEL_XL.equalsIgnoreCase(sel)) return PROFILE_PIXEL_XL;
         try {
             Context ctx = Utils.getContextOrNull();
             if (ctx != null) {
@@ -150,7 +151,7 @@ public final class DeviceSpoofHelper {
 
     public static void syncPolicyForProfile(Context context, String profile) {
         if (context == null || PROFILE_ORIGINAL.equalsIgnoreCase(profile)) return;
-        if (PROFILE_AUTO.equalsIgnoreCase(profile)) {
+        if (PROFILE_AUTO.equalsIgnoreCase(profile) || PROFILE_HYBRID_4K_AI.equalsIgnoreCase(profile)) {
             try {
                 SharedPreferences bp = context.getSharedPreferences("photos.backup.backup_prefs", Context.MODE_PRIVATE);
                 if (!bp.contains("backup_prefs_storage_policy")) {
@@ -159,7 +160,7 @@ public final class DeviceSpoofHelper {
             } catch (Throwable ignored) {}
         } else if (PROFILE_PIXEL_5.equalsIgnoreCase(profile)) {
             ensureStoragePolicy(context, 1);
-        } else if (PROFILE_PIXEL_XL.equalsIgnoreCase(profile) || PROFILE_HYBRID_4K_AI.equalsIgnoreCase(profile)) {
+        } else if (PROFILE_PIXEL_XL.equalsIgnoreCase(profile)) {
             ensureStoragePolicy(context, 0);
         }
     }
@@ -179,17 +180,17 @@ public final class DeviceSpoofHelper {
     public static String getProfileDisplayName() {
         String sel = getSelectedProfile();
         if (PROFILE_ORIGINAL.equalsIgnoreCase(sel)) return "Original Device (Disabled)";
-        if (PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)) return "Hybrid (Pixel XL 4K Backup + Pixel 10 Pro XL AI)";
         String eff = PROFILE_PIXEL_5.equalsIgnoreCase(getEffectiveProfile())
                 ? "Storage Saver • Pixel 5" : "Original Quality • Pixel XL";
+        if (PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)) return "Hybrid (" + eff + " + Pixel 10 Pro XL AI)";
         return PROFILE_AUTO.equalsIgnoreCase(sel) ? "Auto (" + eff + ")" : eff;
     }
 
     public static String getProfileChipName() {
         String sel = getSelectedProfile();
         if (PROFILE_ORIGINAL.equalsIgnoreCase(sel)) return "Original Device";
-        if (PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)) return "Hybrid 4K + AI";
         String mode = isStorageSaver() ? "Storage Saver" : "Original Quality";
+        if (PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)) return "Hybrid (" + mode + " + AI)";
         return PROFILE_AUTO.equalsIgnoreCase(sel) ? "Auto (" + mode + ")" : mode;
     }
 
@@ -240,9 +241,7 @@ public final class DeviceSpoofHelper {
     }
 
     public static String resolveAiSystemFeature(String feature) {
-        if (isHybridAiEnabled() && feature != null && (feature.contains("2024") || feature.contains("2025")
-                || "com.google.android.feature.PIXEL_EXPERIENCE".equals(feature)
-                || "com.google.android.apps.photos.PIXEL_PRELOAD".equals(feature))) {
+        if (isHybridAiEnabled() && feature != null && isModernPixelFeature(feature)) {
             return "android.hardware.wifi";
         }
         return resolveSystemFeature(feature);
@@ -265,13 +264,15 @@ public final class DeviceSpoofHelper {
 
     public static boolean shouldShowQualitySelector(boolean originalVisibility) {
         String sel = getSelectedProfile();
-        if (PROFILE_ORIGINAL.equalsIgnoreCase(sel) || PROFILE_AUTO.equalsIgnoreCase(sel) || PROFILE_PIXEL_5.equalsIgnoreCase(sel)) return true;
-        if (PROFILE_PIXEL_XL.equalsIgnoreCase(sel) || PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)) return false;
+        if (PROFILE_ORIGINAL.equalsIgnoreCase(sel) || PROFILE_AUTO.equalsIgnoreCase(sel)
+                || PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel) || PROFILE_PIXEL_5.equalsIgnoreCase(sel)) return true;
+        if (PROFILE_PIXEL_XL.equalsIgnoreCase(sel)) return false;
         return originalVisibility;
     }
 
     public static List<String> getEnhancedQualityDescriptions(int qualityType, List<String> orig) {
-        if (isOriginalDevice() || !PROFILE_AUTO.equalsIgnoreCase(getSelectedProfile()) || orig == null) return orig;
+        String sel = getSelectedProfile();
+        if (isOriginalDevice() || (!PROFILE_AUTO.equalsIgnoreCase(sel) && !PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)) || orig == null) return orig;
         List<String> list = new ArrayList<>(orig);
         if (qualityType == 0) list.add("• Morphe: Google Pixel XL configuration (Unlimited storage)");
         else if (qualityType == 1) list.add("• Morphe: Google Pixel 5 configuration (Unlimited storage)");
@@ -280,9 +281,9 @@ public final class DeviceSpoofHelper {
 
     public static boolean isQualityOptionEnabled(int qualityType) {
         String sel = getSelectedProfile();
-        if (PROFILE_PIXEL_XL.equalsIgnoreCase(sel) || PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)) return qualityType == 0;
+        if (PROFILE_PIXEL_XL.equalsIgnoreCase(sel)) return qualityType == 0;
         if (PROFILE_PIXEL_5.equalsIgnoreCase(sel)) return qualityType == 1;
-        if (PROFILE_AUTO.equalsIgnoreCase(sel)) return qualityType != 2;
+        if (PROFILE_AUTO.equalsIgnoreCase(sel) || PROFILE_HYBRID_4K_AI.equalsIgnoreCase(sel)) return qualityType != 2;
         return true;
     }
 
@@ -301,6 +302,24 @@ public final class DeviceSpoofHelper {
             case "ro.product.brand": return "google";
             case "ro.product.manufacturer": return "Google";
             case "ro.build.fingerprint": return ss ? FINGERPRINT_PIXEL_5 : FINGERPRINT_PIXEL_XL;
+            default: return originalValue;
+        }
+    }
+
+    public static String getAiSystemProperty(String key) { return getAiSystemProperty(key, ""); }
+
+    public static String getAiSystemProperty(String key, String originalValue) {
+        if (!isHybridAiEnabled()) return getSystemProperty(key, originalValue);
+        switch (key) {
+            case "ro.product.model":
+            case "ro.product.model_for_attestation": return "Pixel 10 Pro XL";
+            case "ro.product.device":
+            case "ro.product.device_for_attestation":
+            case "ro.product.name":
+            case "ro.product.name_for_attestation": return "mustang";
+            case "ro.product.brand": return "google";
+            case "ro.product.manufacturer": return "Google";
+            case "ro.build.fingerprint": return FINGERPRINT_PIXEL_10_PRO_XL;
             default: return originalValue;
         }
     }

@@ -48,8 +48,9 @@ final class Weather {
         if (content == null) return;
         View home = FirefoxMods.find(activity, root, "homepageView");
         TextView pill = content.findViewWithTag(TAG);
+        boolean searching = ShareRow.editing(activity, root);
         boolean enabled = prefs(activity).getBoolean("on", true);
-        if (!enabled || home == null || !home.isShown() || !root.hasWindowFocus() || typing(root)) {
+        if (searching || !enabled || home == null || !home.isShown() || !root.hasWindowFocus() || typing(root)) {
             if (pill != null && pill.getVisibility() != View.GONE) pill.setVisibility(View.GONE);
             return;
         }
@@ -280,101 +281,26 @@ final class Weather {
         return id == 0 ? fallback : a.getResources().getColor(id);
     }
 
-    /** The widget options, styled like Android's Material You settings. */
+    /** The weather page, built like the other settings pages. */
     static void options(Activity activity) {
-        float dp = activity.getResources().getDisplayMetrics().density;
-        SharedPreferences prefs = prefs(activity);
-        boolean night = (activity.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        int surface = system(activity, night ? "system_neutral1_900" : "system_neutral1_50",
-                night ? 0xFF1B1B1F : 0xFFF3F3F8);
-        int card = system(activity, night ? "system_neutral1_800" : "system_neutral1_10",
-                night ? 0xFF2F2F35 : 0xFFFFFFFF);
-        int text = night ? 0xFFE6E1E5 : 0xFF1D1B20;
-        int accent = system(activity, night ? "system_accent1_200" : "system_accent1_600",
-                night ? 0xFFB6C4FF : 0xFF4355B9);
-        Context themed = new ContextThemeWrapper(activity, night
-                ? android.R.style.Theme_Material : android.R.style.Theme_Material_Light);
-
-        LinearLayout sheet = new LinearLayout(themed);
-        sheet.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * dp);
-        sheet.setPadding(pad, pad / 2, pad, pad);
-        GradientDrawable back = round(surface, 0);
-        float r = 28 * dp;
-        back.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
-        sheet.setBackground(back);
-        TextView title = label(themed, sheet, "Widgets", text, 20);
-        title.setPadding(pad / 2, pad / 2, 0, 0);
-
-        TextView preview = new TextView(themed);
-        preview.setGravity(Gravity.CENTER);
-        preview.setTextColor(text);
-        FrameLayout stage = new FrameLayout(themed);
-        stage.setMinimumHeight((int) (72 * dp));
-        stage.addView(preview, new FrameLayout.LayoutParams(1, 1, Gravity.CENTER));
-        sheet.addView(stage);
-        Runnable draw = () -> {
-            int wide = (int) (prefs.getInt("wide", 100) * dp);
-            int high = (int) (prefs.getInt("height", 34) * dp);
-            String sample = prefs.getString("text", "⛅  24°C");
-            preview.setLayoutParams(new FrameLayout.LayoutParams(wide, high, Gravity.CENTER));
-            preview.setBackground(round(card, prefs.getInt("round", 28) * dp));
-            preview.setText(sample);
-            fit(preview, sample, wide, high, dp);
-        };
-        draw.run();
-
-        LinearLayout weather = group(themed, sheet, "Weather", card, accent);
-        int off = night ? 0xFF5C5C68 : 0xFFC4C5D0;
-        int fill = system(activity, night ? "system_accent1_400" : "system_accent1_600",
-                night ? 0xFF7C8FE0 : 0xFF4355B9);
-        LinearLayout line = new LinearLayout(themed);
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(pad, pad / 2, pad, pad / 2);
-        TextView name = label(themed, line, "Show weather", text, 15);
-        name.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-        Toggle on = new Toggle(themed, prefs.getBoolean("on", true), fill, off);
-        line.addView(on, new LinearLayout.LayoutParams((int) (48 * dp), (int) (28 * dp)));
-        line.setContentDescription(on.checked ? "Show weather, on" : "Show weather, off");
-        line.setOnClickListener(v -> {
-            on.checked = !on.checked;
-            on.invalidate();
-            v.setContentDescription(on.checked ? "Show weather, on" : "Show weather, off");
-            prefs.edit().putBoolean("on", on.checked).apply();
-        });
-        weather.addView(line);
-        TextView city = label(themed, weather, "Weather city", text, 15);
-        city.setPadding(pad, pad / 2, pad, pad / 2);
-
-        int screen = (int) (activity.getResources().getDisplayMetrics().widthPixels / dp);
-        LinearLayout size = group(themed, sheet, "Size and shape", card, accent);
-        slider(activity, themed, size, "Width", "wide", screen - 16, 60, 100, text, accent, off, draw);
-        slider(activity, themed, size, "Height", "height", 72, 28, 34, text, accent, off, draw);
-        slider(activity, themed, size, "Roundness", "round", 36, 0, 28, text, accent, off, draw);
-        LinearLayout place = group(themed, sheet, "Position", card, accent);
-        slider(activity, themed, place, "Left to right", "across", 100, 0, 0, text, accent, off, draw);
-        slider(activity, themed, place, "Top to bottom", "down", 600, 0, 0, text, accent, off, draw);
-
-        final boolean[] toCity = {false};
-        Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
-        city.setOnClickListener(v -> {
-            toCity[0] = true;
-            dialog.dismiss();
-            choose(activity);
-        });
-        ScrollView scroll = new ScrollView(themed);
-        scroll.addView(sheet);
-        dialog.setContentView(scroll);
-        dialog.setOnDismissListener(d -> {
-            if (!toCity[0]) activity.finish();
-        });
-        dialog.show();
-        Window window = dialog.getWindow();
-        window.setBackgroundDrawable(new ColorDrawable(0));
-        window.getDecorView().setPadding(0, 0, 0, 0);
-        window.setGravity(Gravity.BOTTOM);
-        window.setLayout(-1, -2);
+        Pages p = new Pages(activity);
+        p.preview(Mock.PORTRAIT, 420);
+        p.section("Weather");
+        p.toggle("firefox_mods_weather", "on", true, "Show weather",
+                "A small weather pill on the home page");
+        p.row(null, "City", "Choose where the forecast is for", null)
+                .setOnClickListener(v -> choose(activity));
+        p.section("Size and shape");
+        int screen = (int) (activity.getResources().getDisplayMetrics().widthPixels
+                / activity.getResources().getDisplayMetrics().density);
+        p.slider("firefox_mods_weather", "wide", "Width", 60, screen - 16, 100);
+        p.slider("firefox_mods_weather", "height", "Height", 28, 72, 34);
+        p.slider("firefox_mods_weather", "round", "Roundness", 0, 36, 28);
+        p.section("Position");
+        p.slider("firefox_mods_weather", "across", "Left to right", 0, 100, 0);
+        p.slider("firefox_mods_weather", "down", "Top to bottom", 0, 600, 0);
+        p.seal();
+        Pages.open(activity, "Weather", p.list);
     }
 
     private static TextView label(Context c, LinearLayout parent, String value, int color, int sp) {
@@ -384,115 +310,6 @@ final class Weather {
         view.setTextSize(sp);
         parent.addView(view);
         return view;
-    }
-
-    private static LinearLayout group(Context c, LinearLayout sheet, String title, int card, int accent) {
-        float dp = c.getResources().getDisplayMetrics().density;
-        TextView head = label(c, sheet, title, accent, 14);
-        head.setPadding((int) (8 * dp), (int) (10 * dp), 0, (int) (6 * dp));
-        LinearLayout body = new LinearLayout(c);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setBackground(round(card, 16 * dp));
-        body.setPadding(0, (int) (4 * dp), 0, (int) (8 * dp));
-        sheet.addView(body);
-        return body;
-    }
-
-    /** An on/off switch drawn by us, so no theme can resize or hide its parts. */
-    private static final class Toggle extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int on, off;
-        boolean checked;
-
-        Toggle(Context c, boolean checked, int on, int off) {
-            super(c);
-            this.checked = checked;
-            this.on = on;
-            this.off = off;
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            float w = getWidth(), h = getHeight(), gap = h * 0.14f, r = h / 2 - gap;
-            paint.setColor(checked ? on : off);
-            canvas.drawRoundRect(new RectF(0, 0, w, h), h / 2, h / 2, paint);
-            paint.setColor(0xFFFFFFFF);
-            canvas.drawCircle(checked ? w - h / 2 : h / 2, h / 2, r, paint);
-        }
-    }
-
-    /** A slider drawn by us: a thick track, the filled part and a round handle. */
-    private static final class Slider extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int max, fill, rest;
-        private final IntConsumer changed;
-        private int value;
-        private float downX, downY;
-
-        Slider(Context c, int value, int max, int fill, int rest, IntConsumer changed) {
-            super(c);
-            this.max = Math.max(1, max);
-            this.value = Math.max(0, Math.min(this.max, value));
-            this.fill = fill;
-            this.rest = rest;
-            this.changed = changed;
-        }
-
-        private float edge() {
-            return 26 * getResources().getDisplayMetrics().density;
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            float dp = getResources().getDisplayMetrics().density;
-            float left = edge(), right = getWidth() - edge(), mid = getHeight() / 2f;
-            float x = left + (right - left) * value / max;
-            paint.setColor(rest);
-            canvas.drawRoundRect(new RectF(left, mid - 3 * dp, right, mid + 3 * dp), 3 * dp, 3 * dp, paint);
-            paint.setColor(fill);
-            canvas.drawRoundRect(new RectF(left, mid - 3 * dp, x, mid + 3 * dp), 3 * dp, 3 * dp, paint);
-            canvas.drawCircle(x, mid, 10 * dp, paint);
-        }
-
-        @Override
-        public boolean onTouchEvent(MotionEvent e) {
-            int action = e.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                downX = e.getX();
-                downY = e.getY();
-                return true;
-            }
-            if (action == MotionEvent.ACTION_CANCEL) return true;
-            float dx = Math.abs(e.getX() - downX), dy = Math.abs(e.getY() - downY);
-            boolean sideways = dx > ViewConfiguration.get(getContext()).getScaledTouchSlop() && dx > dy;
-            // A sideways drag belongs to the slider; an up or down drag scrolls the sheet.
-            if (sideways) getParent().requestDisallowInterceptTouchEvent(true);
-            if (sideways || action == MotionEvent.ACTION_UP) {
-                float part = (e.getX() - edge()) / Math.max(1f, getWidth() - 2 * edge());
-                int next = Math.round(Math.max(0f, Math.min(1f, part)) * max);
-                if (next != value) {
-                    value = next;
-                    invalidate();
-                    changed.accept(value);
-                }
-            }
-            return true;
-        }
-    }
-
-    private static void slider(Activity activity, Context c, LinearLayout body, String title,
-            String key, int max, int min, int fallback, int text, int accent, int rest,
-            Runnable changed) {
-        float dp = c.getResources().getDisplayMetrics().density;
-        int pad = (int) (16 * dp);
-        label(c, body, title, text, 15).setPadding(pad, pad / 4, pad, 0);
-        Slider bar = new Slider(c, prefs(activity).getInt(key, fallback) - min, max - min,
-                accent, rest, value -> {
-                    prefs(activity).edit().putInt(key, value + min).apply();
-                    changed.run();
-                });
-        bar.setContentDescription(title);
-        body.addView(bar, new LinearLayout.LayoutParams(-1, (int) (32 * dp)));
     }
 
     private static TextView row(Activity activity, LinearLayout list, String label, int color, int card) {

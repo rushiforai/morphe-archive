@@ -18,6 +18,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -37,7 +38,6 @@ import java.util.Locale;
  * UI libraries, so host classes are reached through resource lookups rather than types.
  */
 final class Chat {
-    static final String HOST = "com.laurencedawson.reddit_sync";
     static final int DANGER = 0xffdf675d;
     private static final float CHIP_RADIUS_DP = 8;
     private static final float CHIP_ICON_DP = 18;
@@ -46,7 +46,7 @@ final class Chat {
     private Chat() {}
 
     static int resOrZero(Context context, String type, String name) {
-        return context.getResources().getIdentifier(name, type, HOST);
+        return context.getResources().getIdentifier(name, type, context.getPackageName());
     }
 
     static int dp(Context context, float value) {
@@ -287,7 +287,7 @@ final class Chat {
         try {
             context.startActivity(intent);
         } catch (android.content.ActivityNotFoundException unhandled) {
-            android.util.Log.w("MixChat", "profile link not handled");
+            Log.w("MixChat", "profile link not handled");
         }
     }
 

@@ -25,7 +25,7 @@ import app.template.extension.zalo.shared.ZaloEnv;
  * builds. {@link #hideRow} runs on every row of that list just before Zalo drops its hidden rows, so a row
  * flagged here disappears with no gap. zStyle is part of the server-downloaded layout, so no data hook
  * reaches it: {@link #hideZStyle} edits the layout tree (ZOM) of the Me tab body instead, when Zalo gives
- * the tree to the layout.
+ * the tree to the layout, and {@link #onDocumentUpdate} redoes the edit when Zalo lays the same tree out again.
  */
 public final class MeTab {
     private MeTab() { }
@@ -43,11 +43,26 @@ public final class MeTab {
     private static final int ZOM_GONE = 8;
     /** Largest height of a node taken as the blank spacer between two row groups. */
     private static final int SPACER_MAX_HEIGHT = 40;
+    /** Tallest line that closes a row inside its own node. */
+    private static final int DIVIDER_MAX_HEIGHT = 8;
     private static final int MAX_SEARCH_DEPTH = 8;
     private static final int MAX_SEARCH_NODES = 3000;
 
-    /** ZOM roots already edited, so building a second view tree over the same layout changes nothing. */
-    private static final Map<Object, Boolean> PROCESSED = Collections.synchronizedMap(new WeakHashMap<>());
+    // Dirty flags of a Zinstant node (ZOMDirtyFlags): the fields an edit writes, so the sync copies them to the views.
+    private static final int REQUEST_LAYOUT = 2;
+    private static final int VISIBILITY = 16;
+    private static final int RELATIVE_VISIBILITY = 32;
+    private static final int BOUND = 64;
+    private static final int CONTENT_BOX = 256;
+    private static final int CLICK = 1024;
+    private static final int EDITED_FLAGS =
+            REQUEST_LAYOUT | VISIBILITY | RELATIVE_VISIBILITY | BOUND | CONTENT_BOX | CLICK;
+
+    /**
+     * The edit of each Me tab body document, empty when there was nothing to remove. Also the lock of the edits:
+     * they are made on the main thread and redone on Zalo's event loop. An edit holds nodes, never the document.
+     */
+    private static final Map<Object, Edit> EDITS = new WeakHashMap<>();
 
     private static Field flagHidden;
     private static Field rowType;
@@ -137,6 +152,37 @@ public final class MeTab {
         }
     }
 
+    /** Hook of {@code MyProfileView.n5}: whether the header of the user's own profile gets its decoration button. */
+    public static boolean showProfileDecor(boolean enabled) {
+        return enabled && !isZStyleHidden(ZaloEnv.appContext(Patch.HIDE_ME_TAB_PROMOTIONS));
+    }
+
+    /** Whether a profile without a song must not ask for one or suggest one; both lead to the zStyle music shop. */
+    public static boolean isProfileMusicPromptHidden() {
+        return isZStyleHidden(ZaloEnv.appContext(Patch.HIDE_ME_TAB_PROMOTIONS));
+    }
+
+    /** Hook of {@code ym1.B}: drops the zStyle button from the quick access buttons ({@code obk}) of a profile. */
+    public static void removeZStyleQuickAccess(List<?> items) {
+        try {
+            if (items == null || !isZStyleHidden(ZaloEnv.appContext(Patch.HIDE_ME_TAB_PROMOTIONS))) return;
+            for (java.util.Iterator<?> it = items.iterator(); it.hasNext(); ) {
+                if (isZStyleButton(it.next())) it.remove();
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            NezumiLog.swallowedOnce(Patch.HIDE_ME_TAB_PROMOTIONS, TAG, "zStyle quick access removal failed", failure);
+        }
+    }
+
+    /**
+     * Whether a quick access button opens zStyle: by its action data ({@code obk.a}) or title ({@code obk.f}), as the
+     * server does not send it with Zalo's own zStyle type.
+     */
+    static boolean isZStyleButton(Object item) throws ReflectiveOperationException {
+        String button = field(item, "a") + " " + field(item, "f");
+        return button.toLowerCase(java.util.Locale.ROOT).contains("zstyle");
+    }
+
     /**
      * Hook at the start of {@code ZinstantRootLayout.setZinstantRootView(dax)} for the Me tab sections: removes the
      * zStyle row from the layout tree of the body. By then the tree is laid out, but the view nodes of {@code dax}
@@ -147,10 +193,9 @@ public final class MeTab {
         try {
             if (dax == null || layout == null || !layout.getClass().getName().endsWith("TabMeZinstantSection")) return dax;
             Context context = ZaloEnv.appContext(Patch.HIDE_ME_TAB_PROMOTIONS);
-            if (context == null || !isZStyleHidden(context)) return dax;
+            if (context == null) return dax;
             Object document = field(dax, "b");
-            Object root = document == null ? null : field(document, "mZOMRoot");
-            if (root == null || !removeZStyleRow(root)) return dax;
+            if (document == null || !editDocument(document, isZStyleHidden(context))) return dax;
             for (java.lang.reflect.Constructor<?> constructor : dax.getClass().getDeclaredConstructors()) {
                 Class<?>[] types = constructor.getParameterTypes();
                 if (types.length == 1 && types[0].isInstance(document)) {
@@ -164,48 +209,110 @@ public final class MeTab {
         return dax;
     }
 
-    /** Removes the zStyle row from the tree under {@code root}; true when this call changed the tree. */
-    private static boolean removeZStyleRow(Object root) throws ReflectiveOperationException {
-        if (PROCESSED.containsKey(root)) return false;
+    /**
+     * Hook at the start of {@code ZOMDocument.onUpdateData()}: Zalo laid the document out again (a theme change)
+     * and is about to sync the changed nodes to the views.
+     */
+    public static void onDocumentUpdate(Object document) {
+        try {
+            synchronized (EDITS) {
+                if (!EDITS.containsKey(document)) return;
+            }
+            Context context = ZaloEnv.appContext(Patch.HIDE_ME_TAB_PROMOTIONS);
+            if (context != null) updateDocument(document, isZStyleHidden(context));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            NezumiLog.swallowedOnce(Patch.HIDE_ME_TAB_PROMOTIONS, TAG, "zStyle row removal after update failed", failure);
+        }
+    }
+
+    /**
+     * Tracks {@code document} for later updates and, with {@code hide}, removes its zStyle row unless it is already
+     * removed; true when this call changed the tree.
+     */
+    static boolean editDocument(Object document, boolean hide) throws ReflectiveOperationException {
+        synchronized (EDITS) {
+            Edit edit = EDITS.get(document);
+            if (edit == null) EDITS.put(document, edit = new Edit());
+            return hide && edit.isEmpty() && removeZStyleRow(document, edit);
+        }
+    }
+
+    /**
+     * Redoes the edit of a tracked document. The new layout replaced only the values Zalo saw as changed, so the
+     * rows come back while their ancestors stay short: the rest is restored first, or they would shrink twice.
+     */
+    static void updateDocument(Object document, boolean hide) throws ReflectiveOperationException {
+        synchronized (EDITS) {
+            Edit edit = EDITS.get(document);
+            if (edit == null) return;
+            Set<Object> dirty = Collections.newSetFromMap(new IdentityHashMap<>());
+            dirty.addAll(edit.touched);
+            try {
+                edit.restore();
+                if (hide) removeZStyleRow(document, edit);
+            } finally {
+                dirty.addAll(edit.touched);
+                for (Object node : dirty) markDirty(node);
+            }
+        }
+    }
+
+    private static void markDirty(Object node) throws ReflectiveOperationException {
+        java.lang.reflect.Method change = node.getClass().getMethod("onPropertyChange", int.class);
+        change.setAccessible(true);
+        change.invoke(node, EDITED_FLAGS);
+    }
+
+    /** Removes the zStyle row from the tree of {@code document}, recorded in {@code edit}; true when it changed. */
+    private static boolean removeZStyleRow(Object document, Edit edit) throws ReflectiveOperationException {
+        Object root = field(document, "mZOMRoot");
+        if (root == null) return false;
         List<Object> path = new ArrayList<>();
         int index = findZStyleRow(root, path);
         if (index < 0) return false;
         Object[] rows = children(path.get(path.size() - 1));
-        boolean changed = removeRow(path, rows, index);
-        if (changed) PROCESSED.put(root, Boolean.TRUE);
-        return changed;
+        boolean done = false;
+        try {
+            boolean changed = removeRow(edit, path, rows, index);
+            done = true;
+            return changed;
+        } finally {
+            // Never leave the tree half edited.
+            if (!done) edit.restore();
+        }
     }
 
     /**
-     * Finds the zStyle row: the highest node (up to {@link #MAX_SEARCH_DEPTH} deep) that carries a click to the zStyle shop, else the
-     * node holding a text that starts with "zStyle", taken up to the row below a container with several rows.
-     * {@code path} gets the nodes from the root to the row's parent (the row list); returns the row's index there.
+     * Finds the zStyle row: from the node that opens the zStyle shop, else the text that starts with "zStyle", up to
+     * the whole row ({@link #rowDepth}). {@code path} gets the nodes from the root to the row's parent (the row
+     * list); returns the row's index there, or -1 when there is no zStyle row or its bounds are unclear.
      */
-    private static int findZStyleRow(Object root, List<Object> path) throws ReflectiveOperationException {
+    static int findZStyleRow(Object root, List<Object> path) throws ReflectiveOperationException {
         List<Object> found = new ArrayList<>();
-        if (!findNode(root, 0, false, found, new int[] {0})) {
-            found.clear();
-            if (!findNode(root, 0, true, found, new int[] {0})) return -1;
-            // A text deep in a row: climb until the parent holds several rows.
-            int at = found.size() - 1;
-            while (at > 1) {
-                Object[] siblings = children(found.get(at - 1));
-                if (siblings != null && siblings.length >= 3) break;
-                at--;
-            }
-            found = new ArrayList<>(found.subList(0, at + 1));
+        if (!findNode(root, 0, false, found, new int[] {0}) && !findNode(root, 0, true, found, new int[] {0})) return -1;
+        int at = rowDepth(found);
+        if (at < 1) {
+            NezumiLog.w(Patch.HIDE_ME_TAB_PROMOTIONS, TAG, "zStyle row bounds unclear, row left as is");
+            return -1;
         }
-        if (found.size() < 2) return -1;
-        Object row = found.get(found.size() - 1);
-        Object list = found.get(found.size() - 2);
-        path.addAll(found.subList(0, found.size() - 1));
-        Object[] rows = children(list);
-        if (rows != null) {
-            for (int i = 0; i < rows.length; i++) {
-                if (rows[i] == row) return i;
-            }
+        path.addAll(found.subList(0, at));
+        Object[] rows = children(found.get(at - 1));
+        for (int i = 0; i < rows.length; i++) {
+            if (rows[i] == found.get(at)) return i;
         }
         return -1;
+    }
+
+    /**
+     * Depth in {@code path} of the whole row its last node is in: the closest node as wide as the root, then up while
+     * the parent is no taller than that row and its divider, so never a node that holds other rows too. -1 for none.
+     */
+    private static int rowDepth(List<Object> path) throws ReflectiveOperationException {
+        int width = width(path.get(0));
+        int at = path.size() - 1;
+        while (at > 0 && width(path.get(at)) < width) at--;
+        while (at > 0 && height(path.get(at - 1)) <= height(path.get(at)) + DIVIDER_MAX_HEIGHT) at--;
+        return at > 0 ? at : -1;
     }
 
     private static boolean findNode(Object node, int depth, boolean byText, List<Object> path, int[] budget)
@@ -232,7 +339,7 @@ public final class MeTab {
         return false;
     }
 
-    private static boolean removeRow(List<Object> path, Object[] rows, int index) throws ReflectiveOperationException {
+    private static boolean removeRow(Edit edit, List<Object> path, Object[] rows, int index) throws ReflectiveOperationException {
         Object row = rows[index];
         int delta = height(row);
         if (delta <= 0) return false;
@@ -252,30 +359,30 @@ public final class MeTab {
         // The 1px divider closing the row above must not be left dangling at the end of the group.
         if (previousIsRow && (next < 0 || nextIsSpacer)) {
             Object divider = lastDivider(rows[previous]);
-            if (divider != null) gone(divider);
+            if (divider != null) gone(edit, divider);
         }
-        gone(row);
+        gone(edit, row);
         // A group left empty: its spacer goes too.
         if (previousIsSpacerOrNone && nextIsSpacer) {
             delta += height(rows[next]);
-            gone(rows[next]);
+            gone(edit, rows[next]);
         }
 
         Set<Object> moved = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (int i = index + 1; i < rows.length; i++) shift(rows[i], delta, moved);
+        for (int i = index + 1; i < rows.length; i++) shift(edit, rows[i], delta, moved);
 
         // The rows' ancestors, and anything else as tall as the whole body (backgrounds), get shorter.
         Object top = path.get(0);
         int oldBottom = bottom(top);
         for (int level = 0; level < path.size(); level++) {
             Object node = path.get(level);
-            shrink(node, delta);
+            shrink(edit, node, delta);
             if (level + 1 >= path.size()) break;
             Object follow = path.get(level + 1);
             Object[] siblings = children(node);
             if (siblings == null) continue;
             for (Object sibling : siblings) {
-                if (sibling != null && sibling != follow && bottom(sibling) == oldBottom) shrink(sibling, delta);
+                if (sibling != null && sibling != follow && bottom(sibling) == oldBottom) shrink(edit, sibling, delta);
             }
         }
         return true;
@@ -304,44 +411,44 @@ public final class MeTab {
     }
 
     /** Hides {@code node} and everything under it; its click is cleared too, so nothing can be tapped. */
-    private static void gone(Object node) throws ReflectiveOperationException {
+    private static void gone(Edit edit, Object node) throws ReflectiveOperationException {
         if (node == null) return;
-        setInt(node, "mVisibility", ZOM_GONE);
-        setInt(node, "mRelativeVisibility", ZOM_GONE);
+        edit.set(node, node, "mVisibility", ZOM_GONE);
+        edit.set(node, node, "mRelativeVisibility", ZOM_GONE);
         for (String name : new String[] {"mClick", "mLongClick"}) {
             Object click = field(node, name);
-            if (click != null) setBoolean(click, "mClickable", false);
+            if (click != null) edit.set(node, click, "mClickable", false);
         }
         Object[] kids = children(node);
         if (kids != null) {
-            for (Object kid : kids) gone(kid);
+            for (Object kid : kids) gone(edit, kid);
         }
     }
 
     /** Moves {@code node} and its subtree up by {@code delta}. */
-    private static void shift(Object node, int delta, Set<Object> moved) throws ReflectiveOperationException {
+    private static void shift(Edit edit, Object node, int delta, Set<Object> moved) throws ReflectiveOperationException {
         if (node == null) return;
         for (String name : new String[] {"mBound", "mContentBound"}) {
             Object rect = field(node, name);
             if (rect != null && moved.add(rect)) {
-                setInt(rect, "top", intField(rect, "top") - delta);
-                setInt(rect, "bottom", intField(rect, "bottom") - delta);
+                edit.set(node, rect, "top", intField(rect, "top") - delta);
+                edit.set(node, rect, "bottom", intField(rect, "bottom") - delta);
             }
         }
         Object[] kids = children(node);
         if (kids != null) {
-            for (Object kid : kids) shift(kid, delta, moved);
+            for (Object kid : kids) shift(edit, kid, delta, moved);
         }
     }
 
     /** Shortens {@code node} by {@code delta}, its top staying put. */
-    private static void shrink(Object node, int delta) throws ReflectiveOperationException {
+    private static void shrink(Edit edit, Object node, int delta) throws ReflectiveOperationException {
         Object bound = field(node, "mBound");
-        if (bound != null) setInt(bound, "bottom", intField(bound, "bottom") - delta);
+        if (bound != null) edit.set(node, bound, "bottom", intField(bound, "bottom") - delta);
         Object content = field(node, "mContentBound");
-        if (content != null) setInt(content, "bottom", intField(content, "bottom") - delta);
+        if (content != null) edit.set(node, content, "bottom", intField(content, "bottom") - delta);
         int height = intField(node, "mHeight");
-        if (height > 0) setInt(node, "mHeight", Math.max(0, height - delta));
+        if (height > 0) edit.set(node, node, "mHeight", Math.max(0, height - delta));
     }
 
     private static int bottom(Object node) throws ReflectiveOperationException {
@@ -353,6 +460,11 @@ public final class MeTab {
         Object bound = field(node, "mBound");
         int height = bound == null ? 0 : intField(bound, "bottom") - intField(bound, "top");
         return height > 0 ? height : intField(node, "mHeight");
+    }
+
+    private static int width(Object node) throws ReflectiveOperationException {
+        Object bound = field(node, "mBound");
+        return bound == null ? 0 : intField(bound, "right") - intField(bound, "left");
     }
 
     private static Object[] children(Object node) throws ReflectiveOperationException {
@@ -380,16 +492,6 @@ public final class MeTab {
     private static int intField(Object target, String name) throws ReflectiveOperationException {
         Object value = field(target, name);
         return value instanceof Number ? ((Number) value).intValue() : 0;
-    }
-
-    private static void setInt(Object target, String name, int value) throws ReflectiveOperationException {
-        Field f = findField(target, name);
-        if (f != null) f.setInt(target, value);
-    }
-
-    private static void setBoolean(Object target, String name, boolean value) throws ReflectiveOperationException {
-        Field f = findField(target, name);
-        if (f != null) f.setBoolean(target, value);
     }
 
     private static Object field(Object target, String name) throws ReflectiveOperationException {
@@ -427,6 +529,52 @@ public final class MeTab {
             fieldsFailed = true;
             NezumiLog.swallowedOnce(Patch.HIDE_ME_TAB_PROMOTIONS, TAG, "Me tab row fields unavailable", failure);
             return false;
+        }
+    }
+
+    /** The field writes of one removal, so they can be undone. */
+    private static final class Edit {
+        /** The nodes written to, their rects and clicks included. */
+        final Set<Object> touched = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final List<Change> changes = new ArrayList<>();
+
+        boolean isEmpty() {
+            return changes.isEmpty();
+        }
+
+        /** Writes a field of {@code target}: {@code node} itself, its rect or its click. */
+        void set(Object node, Object target, String name, Object value) throws ReflectiveOperationException {
+            Field f = findField(target, name);
+            if (f == null) return;
+            Object before = f.get(target);
+            if (value.equals(before)) return;
+            f.set(target, value);
+            changes.add(new Change(target, f, before, value));
+            touched.add(node);
+        }
+
+        /** Undoes the writes that still hold; a value Zalo has replaced since is newer and stays. */
+        void restore() throws ReflectiveOperationException {
+            for (int i = changes.size() - 1; i >= 0; i--) {
+                Change change = changes.get(i);
+                if (change.after.equals(change.field.get(change.target))) change.field.set(change.target, change.before);
+            }
+            changes.clear();
+            touched.clear();
+        }
+    }
+
+    private static final class Change {
+        final Object target;
+        final Field field;
+        final Object before;
+        final Object after;
+
+        Change(Object target, Field field, Object before, Object after) {
+            this.target = target;
+            this.field = field;
+            this.before = before;
+            this.after = after;
         }
     }
 }

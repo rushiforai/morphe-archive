@@ -1,15 +1,6 @@
 package app.ra1nify.f4t.extension.twitter;
 
-/**
- * Patch-facing headless core entrypoints only. Harpy runs as a first-class Manifest
- * activity (HarpyActivity) with zero UI/Activity hooks; static obfuscated host class
- * specs are loaded from assets/harpy_host_spec.txt by BackendInstaller.
- *
- * The Morphe patch wires strictly these three methods:
- *  - captureAccountManager (AppAccountManager constructor)
- *  - captureUserComponentProvider (UserComponentProvider constructor)
- *  - onDmEntryWritten (dm_entry post-commit write notification)
- */
+/** Patch entry points for account capture and DM write notifications. */
 public final class HarpyEntry {
 
     private HarpyEntry() {

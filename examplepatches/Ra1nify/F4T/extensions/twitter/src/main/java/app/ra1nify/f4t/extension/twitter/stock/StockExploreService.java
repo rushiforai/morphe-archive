@@ -17,11 +17,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Stock Explore backend using the existing Explore + TimelineById GraphQL operations.
- * Server-side segmented timelines become Explore tabs; each tab timeline is parsed into
- * tweets and trend entries.
- */
+/** Explore backend using Explore and TimelineById GraphQL operations. */
 final class StockExploreService {
 
     private static final String TAG = "F4TStockP0";
@@ -106,7 +102,7 @@ final class StockExploreService {
         });
     }
 
-    // GetAiTrendById($trendId) returns only post_timeline ids; load tweets via timelineById.
+    // Load AI trend tweets via timelineById.
     static void fetchAiTrend(final StockHarpyBackend.ActiveUserProvider env,
                              final String trendId,
                              final BackendTypes.Callback<ExploreTypes.ExploreFeed> callback) {
@@ -154,7 +150,7 @@ final class StockExploreService {
         });
     }
 
-    // GetTopicPage($rest_id) returns a page body of timeline ids; load tweets via timelineById.
+    // Load topic tweets via timelineById.
     static void fetchTopicPage(final StockHarpyBackend.ActiveUserProvider env,
                                final String timelineId,
                                final BackendTypes.Callback<ExploreTypes.ExploreFeed> callback) {
@@ -202,6 +198,274 @@ final class StockExploreService {
         });
     }
 
+    // Fetch all sports leagues with timelines.
+    static void fetchSportsLeagues(final StockHarpyBackend.ActiveUserProvider env,
+                                   final BackendTypes.Callback<
+                                           List<ExploreTypes.SportsLeagueItem>> callback) {
+        final long uid = env.getActiveUserId();
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONObject vars = new JSONObject();
+                    vars.put("league", JSONObject.NULL);
+                    StockHttpJsonEngine.HttpJsonResult res = StockHttpJsonEngine
+                            .executeGraphqlPostRead(uid, "sportsHubBySport", vars);
+                    if (res == null || !res.ok) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    List<ExploreTypes.SportsLeagueItem> leagues = parseSportsLeagues(res.json);
+                    if (leagues.isEmpty() && hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, leagues);
+                } catch (Throwable t) {
+                    Log.w(TAG, "sports leagues failed", t);
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, t.getMessage()));
+                }
+            }
+        });
+    }
+
+    // Fetch notification detail timeline.
+    static void fetchNotificationDetailTimeline(
+            final StockHarpyBackend.ActiveUserProvider env,
+            final String notificationId, final String cursor,
+            final BackendTypes.Callback<ExploreTypes.ExploreFeed> callback) {
+        final long uid = env.getActiveUserId();
+        final boolean hidePromoted = env.isHidePromotedEnabled();
+        final String cleanId = notificationId != null ? notificationId.trim() : "";
+        if (cleanId.isEmpty()) {
+            StockHttpJsonEngine.postError(callback,
+                    BackendTypes.Error.of(BackendTypes.ErrorKind.UNSUPPORTED,
+                            "Missing notification id"));
+            return;
+        }
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONObject vars = new JSONObject();
+                    vars.put("userId", String.valueOf(uid));
+                    vars.put("notification_id", cleanId);
+                    vars.put("count", 25);
+                    if (cursor != null && !cursor.isEmpty()) vars.put("cursor", cursor);
+                    StockHttpJsonEngine.HttpJsonResult res = StockHttpJsonEngine
+                            .executeGraphqlPostRead(uid, "notificationDetail", vars);
+                    if (res == null || !res.ok) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    ExploreTypes.ExploreFeed feed = new ExploreTypes.ExploreFeed();
+                    fillFeed(feed, res.json, hidePromoted);
+                    if (feed.tweets.isEmpty() && feed.trends.isEmpty()
+                            && feed.users.isEmpty() && feed.lists.isEmpty()
+                            && hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, feed);
+                } catch (Throwable t) {
+                    Log.w(TAG, "notification detail timeline failed", t);
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, t.getMessage()));
+                }
+            }
+        });
+    }
+
+    static void fetchPinnableTimelines(
+            final StockHarpyBackend.ActiveUserProvider env,
+            final BackendTypes.Callback<List<BackendTypes.PinnedTimelineItem>> callback) {
+        fetchPinnedTimelineList(env, "pinnableTimelines", "pinnable_timelines", callback);
+    }
+
+    static void fetchPinnedTimelines(
+            final StockHarpyBackend.ActiveUserProvider env,
+            final BackendTypes.Callback<List<BackendTypes.PinnedTimelineItem>> callback) {
+        fetchPinnedTimelineList(env, "pinnedTimelines", "pinned_timelines", callback);
+    }
+
+    private static void fetchPinnedTimelineList(
+            final StockHarpyBackend.ActiveUserProvider env, final String opKey,
+            final String fieldName,
+            final BackendTypes.Callback<List<BackendTypes.PinnedTimelineItem>> callback) {
+        final long uid = env.getActiveUserId();
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    StockHttpJsonEngine.HttpJsonResult res = StockHttpJsonEngine
+                            .executeGraphqlPostRead(uid, opKey, new JSONObject());
+                    if (res == null || !res.ok) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    List<BackendTypes.PinnedTimelineItem> items =
+                            parsePinnedTimelineItems(res.json, fieldName);
+                    if (items.isEmpty() && hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, items);
+                } catch (Throwable t) {
+                    Log.w(TAG, "pinned timelines fetch failed", t);
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, t.getMessage()));
+                }
+            }
+        });
+    }
+
+    static void updatePinnedTimelines(
+            final StockHarpyBackend.ActiveUserProvider env,
+            final List<BackendTypes.PinnedTimelineItem> items,
+            final BackendTypes.Callback<Boolean> callback) {
+        final long uid = env.getActiveUserId();
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONArray arr = new JSONArray();
+                    if (items != null) {
+                        for (BackendTypes.PinnedTimelineItem item : items) {
+                            if (item == null || item.id == null || item.id.isEmpty()) continue;
+                            JSONObject entry = new JSONObject();
+                            entry.put("id", item.id);
+                            entry.put("pinned_timeline_type",
+                                    item.kind != null && !item.kind.isEmpty()
+                                            ? item.kind : "Generic");
+                            arr.put(entry);
+                        }
+                    }
+                    JSONObject vars = new JSONObject();
+                    vars.put("pinned_timeline_items", arr);
+                    StockHttpJsonEngine.HttpJsonResult res = StockHttpJsonEngine
+                            .executeGraphqlPost(uid, "updatePinnedTimelines", vars);
+                    if (res == null || !res.ok || hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback,
+                                res != null ? StockHttpJsonEngine.toBackendError(res)
+                                        : BackendTypes.Error.of(
+                                                BackendTypes.ErrorKind.UNKNOWN,
+                                                "updatePinnedTimelines failed"));
+                        return;
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
+                } catch (Throwable t) {
+                    Log.w(TAG, "update pinned timelines failed", t);
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, t.getMessage()));
+                }
+            }
+        });
+    }
+
+    static List<BackendTypes.PinnedTimelineItem> parsePinnedTimelineItems(
+            JSONObject root, String fieldName) {
+        List<BackendTypes.PinnedTimelineItem> out = new ArrayList<>();
+        if (root == null) return out;
+        JSONObject data = root.optJSONObject("data");
+        if (data == null) data = root;
+        JSONObject holder = data.optJSONObject(fieldName);
+        if (holder == null) holder = findObjectByKey(data, fieldName, 0);
+        if (holder == null) return out;
+        JSONArray items = holder.optJSONArray(fieldName);
+        if (items == null) return out;
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item == null) continue;
+            String typename = optString(item, "__typename");
+            BackendTypes.PinnedTimelineItem parsed = null;
+            if ("CommunityPinnedTimeline".equals(typename)) {
+                JSONObject result = item.optJSONObject("community_results") != null
+                        ? item.optJSONObject("community_results").optJSONObject("result")
+                        : null;
+                if (result != null) {
+                    parsed = new BackendTypes.PinnedTimelineItem("Community",
+                            optString(result, "rest_id"), optString(result, "name"));
+                }
+            } else if ("ListPinnedTimeline".equals(typename)) {
+                JSONObject list = item.optJSONObject("list");
+                if (list != null) {
+                    parsed = new BackendTypes.PinnedTimelineItem("List",
+                            optString(list, "rest_id"), optString(list, "name"));
+                }
+            } else if ("TagPinnedTimeline".equals(typename)) {
+                parsed = new BackendTypes.PinnedTimelineItem("Tag",
+                        optString(item, "tag"), optString(item, "name"));
+            } else if ("GenericPinnedTimeline".equals(typename)) {
+                JSONObject timeline = item.optJSONObject("timeline");
+                String id = timeline != null ? optString(timeline, "id") : "";
+                parsed = new BackendTypes.PinnedTimelineItem("Generic", id,
+                        optString(item, "name"));
+            }
+            if (parsed != null && !parsed.id.isEmpty()) out.add(parsed);
+        }
+        return out;
+    }
+
+    static List<ExploreTypes.SportsLeagueItem> parseSportsLeagues(JSONObject root) {
+        List<ExploreTypes.SportsLeagueItem> out = new ArrayList<>();
+        if (root == null) return out;
+        JSONObject data = root.optJSONObject("data");
+        if (data == null) data = root;
+        JSONObject hub = data.optJSONObject("sports_hub_by_sport");
+        if (hub == null) hub = findObjectByKey(data, "sports_hub_by_sport", 0);
+        if (hub == null) return out;
+        JSONArray leagues = hub.optJSONArray("leagues");
+        if (leagues == null) return out;
+        for (int i = 0; i < leagues.length(); i++) {
+            JSONObject league = leagues.optJSONObject(i);
+            if (league == null) continue;
+            ExploreTypes.SportsLeagueItem item = new ExploreTypes.SportsLeagueItem();
+            item.leagueKey = optString(league, "league_key");
+            item.abbreviation = optString(league, "abbreviation");
+            item.logoUrl = optString(league, "logo_url");
+            item.timelineId = optString(league, "timeline_id");
+            JSONObject liveEvent = league.optJSONObject("live_event");
+            if (liveEvent != null) {
+                item.liveEventName = optString(liveEvent, "name");
+                if (item.liveEventName.isEmpty()) {
+                    item.liveEventName = optString(liveEvent, "short_name");
+                }
+                item.endsAtMs = optLong(liveEvent, "ends_at_ms");
+                JSONObject featured = liveEvent.optJSONObject("featured");
+                if (featured != null) {
+                    item.featuredEventId = optString(featured, "event_rest_id");
+                    item.startsAtMs = optLong(featured, "starts_at_ms");
+                }
+                if (item.timelineId.isEmpty()
+                        && !item.featuredEventId.isEmpty()) {
+                    item.timelineId = item.featuredEventId;
+                }
+            }
+            if (item.leagueKey.isEmpty() && item.abbreviation.isEmpty()
+                    && item.timelineId.isEmpty()) {
+                continue;
+            }
+            out.add(item);
+        }
+        return out;
+    }
+
+    private static long optLong(JSONObject obj, String key) {
+        if (obj == null) return 0L;
+        try {
+            return obj.optLong(key, 0L);
+        } catch (Throwable ignored) {
+            return 0L;
+        }
+    }
+
     private static void fillFeed(ExploreTypes.ExploreFeed feed, JSONObject json,
                                  boolean hidePromoted) {
         if (feed == null || json == null) return;
@@ -243,8 +507,7 @@ final class StockExploreService {
         }
     }
 
-    // Landing timeline ids: AI trend page.post_timelines[].post_timeline{id};
-    // topic page_body Timeline{id} / SegmentedTimelines.timelines[].timeline{id}.
+    // Extract landing timeline ids from AI trend or topic page.
     private static List<String> extractTimelineIds(JSONObject root) {
         List<String> out = new ArrayList<>();
         collectTimelineIds(root, out, 0);

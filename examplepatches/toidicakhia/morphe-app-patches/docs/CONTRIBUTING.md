@@ -112,29 +112,34 @@ run from the default branch, but it checks out `dev` so it compares the versions
 from Play Store, APKCube, APKMirror, and APKPure (the newest reported version wins), and
 collects apps that published something newer in one issue per app labelled
 `app-version-report`. Each app issue is updated on every run and closed once that app is
-current again; the old single tracking issue is closed automatically. Optionally set a
-`DISCORD_WEBHOOK_URL` secret to also post versions that were not in the previous report.
+current again. Optionally set a `DISCORD_WEBHOOK_URL` secret to also post versions that were not
+in the previous report.
 
-APKMirror is behind Cloudflare on its HTML pages and search endpoint, so the script does not
-scrape those. Packages listed in `APKMIRROR_APP_PATHS` (package → APKMirror `org/slug`) are read
-from their release feed at `https://www.apkmirror.com/apk/<org>/<slug>/feed/`, which answers plain
-HTTP. Search is a direct, fail-fast fallback for packages without a configured path and never
-invokes the browser solver. When a feed is challenged, the script falls back to the FlareSolverr
-service container at `FLARESOLVERR_URL` (default `http://localhost:8192/v1`). All solves share one
-browser session so the Cloudflare cookies are solved once per run; direct fetches reuse those
-cookies, and the workflow caches the cookie jar at `.cache/apkmirror-cookies.json` (set
-`APKMIRROR_COOKIE_CACHE` to use it locally). A host that fails a solve enters a job-local cooldown
+APKMirror is behind Cloudflare on its HTML pages and search endpoint, so the script only queries
+packages listed in `APKMIRROR_APP_PATHS` (package → APKMirror `org/slug`) through their release
+feed at `https://www.apkmirror.com/apk/<org>/<slug>/feed/`, which answers plain HTTP. Packages
+without a configured path skip APKMirror entirely instead of searching, since the search endpoint
+is Cloudflare-challenged and would only add failed requests. When a feed is itself challenged, the
+script falls back to the FlareSolverr service container at `FLARESOLVERR_URL` (default
+`http://localhost:8192/v1`). All solves within a run share one browser session so the Cloudflare
+cookies are solved once per run; direct fetches reuse those cookies. Cookies are never persisted
+between runs, so every app version check starts by obtaining a fresh cookie instead of replaying
+a saved jar. A host that fails a solve enters a job-local cooldown
 (`.cache/flaresolverr_hosts.json`; override with `FLARESOLVERR_STATE_FILE` or
-`FLARESOLVERR_HOST_COOLDOWN_SECONDS`, default one hour) so remaining lookups fail fast instead of
-each paying the solve timeout; a successful solve clears it. FlareSolverr `request.get` calls use
-a minimum 120s `maxTimeout` independent of `--timeout` (challenge solving routinely exceeds 30s,
-which FlareSolverr reports as HTTP 500), retry once after a failure — without re-seeding the
-cached cookies, and recreating the session when its browser died — and surface FlareSolverr's own
-error message in the report. A source that cannot be reached is recorded in the report for that
-app and does not stop the other sources.
+`FLARESOLVERR_HOST_COOLDOWN_SECONDS`, default one hour) so remaining
+lookups fail fast instead of each paying the solve timeout; a successful solve clears it.
+FlareSolverr `request.get` calls use a minimum 120s `maxTimeout` independent of `--timeout`
+(challenge solving routinely exceeds 30s, which FlareSolverr reports as HTTP 500), retry once
+after a failure — recreating the session when its browser died — and surface FlareSolverr's own
+error message in the report. Likewise,
+`SKIPPED_SOURCES` lists package/source pairs that never publish a version (for example Play for
+G Navigation, APKCube for NCT, and Play and APKCube for T2S) so they are not checked again. A
+source that cannot be reached is recorded in the report for that app and does not stop the other
+sources. Definite HTTP client errors such as `404` or `403` fail immediately without a retry, so a
+missing listing does not cost the retry delay.
 
 Run the check locally without touching issues or webhooks (start FlareSolverr first if you
-want APKMirror results):
+want APKMirror fallback results):
 
 ```bash
 docker run -d --name flaresolverr -p 8192:8191 ghcr.io/flaresolverr/flaresolverr:latest

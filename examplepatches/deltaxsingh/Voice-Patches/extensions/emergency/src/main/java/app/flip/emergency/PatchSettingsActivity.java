@@ -4,6 +4,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.role.RoleManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -38,8 +40,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -55,6 +61,8 @@ public class PatchSettingsActivity extends Activity {
     private static final int REQ_RECORD_AUDIO = 9205;
     private static final int REQ_READ_CONTACTS = 9206;
     private static final int REQ_STORAGE = 9207;
+    private static final int REQ_ALL_PERMS = 9208;
+    private static final int REQ_OTHER_CALL_PERMS = 9209;
 
     private static final String LEGACY_GMS_PKG = "app.revanced.android.gms";
     private static final String MICROG_DOWNLOAD_URL = "https://morphe.software/microg";
@@ -108,6 +116,7 @@ public class PatchSettingsActivity extends Activity {
     private Button btnMicroGWarnPrimary;
     private Button btnMicroGWarnSecondary;
     private TextView tvLegacyWarning;
+    private LinearLayout boxStockVoiceWarning;
     private Button btnRelSetup;
     private Switch swRelWatchdog;
     private Switch swRelAutoReapply;
@@ -120,6 +129,8 @@ public class PatchSettingsActivity extends Activity {
     private Switch swDebugLog;
     private TextView tvDebugLogStatus;
 
+    private Button btnPermGrantAll;
+    private TextView tvPermAuditSummary;
     private TextView tvPermDialerBadge;
     private Button btnPermDialer;
     private TextView tvPermCallBadge;
@@ -128,6 +139,8 @@ public class PatchSettingsActivity extends Activity {
     private Button btnPermNotif;
     private TextView tvPermMicBadge;
     private Button btnPermMic;
+    private TextView tvPermOtherBadge;
+    private Button btnPermOther;
     private TextView tvPermShizukuBadge;
     private Button btnPermShizuku;
     private TextView tvPermMicroGBadge;
@@ -645,6 +658,37 @@ public class PatchSettingsActivity extends Activity {
         tvLegacyWarning.setVisibility(View.GONE);
         card.addView(tvLegacyWarning);
 
+        boxStockVoiceWarning = new LinearLayout(this);
+        boxStockVoiceWarning.setOrientation(LinearLayout.VERTICAL);
+        boxStockVoiceWarning.setPadding(dp(10), dp(8), dp(10), dp(8));
+        GradientDrawable svWarnBg = new GradientDrawable();
+        svWarnBg.setColor(colorWarnBg);
+        svWarnBg.setCornerRadius(dp(10));
+        boxStockVoiceWarning.setBackground(svWarnBg);
+        LinearLayout.LayoutParams svwLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        svwLp.bottomMargin = dp(8);
+        boxStockVoiceWarning.setLayoutParams(svwLp);
+
+        TextView tvStockVoiceWarn = new TextView(this);
+        tvStockVoiceWarn.setText("Stock Google Voice (" + CallReliabilityManager.STOCK_VOICE_PKG
+                + ") is also installed. Both apps appear as 'Voice' with the same icon \u2014 if Stock Voice is "
+                + "still signed in without permissions, it can post missed-call / missing-permission notifications "
+                + "that look like Patched Voice. Sign out of or uninstall Stock Voice once Patched Voice ringing is verified.");
+        tvStockVoiceWarn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        tvStockVoiceWarn.setTextColor(colorWarnText);
+        boxStockVoiceWarning.addView(tvStockVoiceWarn);
+
+        Button btnStockVoiceInfo = createStyledButton("Stock Voice App Info", colorCard, colorWarnText);
+        LinearLayout.LayoutParams sviLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sviLp.topMargin = dp(6);
+        btnStockVoiceInfo.setLayoutParams(sviLp);
+        btnStockVoiceInfo.setOnClickListener(v -> openAppDetails(CallReliabilityManager.STOCK_VOICE_PKG));
+        boxStockVoiceWarning.addView(btnStockVoiceInfo);
+        boxStockVoiceWarning.setVisibility(View.GONE);
+        card.addView(boxStockVoiceWarning);
+
         btnRelSetup = createActionButton("One-tap Call Reliability Setup (Shizuku)", true);
         LinearLayout.LayoutParams setupLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -657,7 +701,7 @@ public class PatchSettingsActivity extends Activity {
 
         swRelWatchdog = addSwitchRow(card,
                 "Native Force-Stop Watchdog (Shizuku)",
-                "Zero-polling UID-2000 watcher on am_proc_died. Auto-revives Patched Voice only if force-stopped/swiped away (stopped=true), and revives Morphe MicroG 8 if its :persistent push process dies.",
+                "Zero-polling UID-2000 watcher on Force Stop, am_kill, and am_proc_died. Auto-revives Patched Voice (with WatchdogWakeReceiver fallback) if force-stopped/swiped away, revives Morphe MicroG 8 if its :persistent push process dies, and keeps a persistent rolling log.",
                 (btn, checked) -> {
                     if (suppressListeners) return;
                     if (checked && (!ShizukuBridge.isRunning(this) || !ShizukuBridge.isAuthorized(this))) {
@@ -713,6 +757,14 @@ public class PatchSettingsActivity extends Activity {
         twoBtnRow.addView(btnVoiceInfo);
         twoBtnRow.addView(btnMicroGInfo);
         card.addView(twoBtnRow);
+
+        Button btnWatchdogLog = createActionButton("View Watchdog Log & Package State", false);
+        LinearLayout.LayoutParams wlLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wlLp.topMargin = dp(8);
+        btnWatchdogLog.setLayoutParams(wlLp);
+        btnWatchdogLog.setOnClickListener(v -> showWatchdogDiagnosticsDialog());
+        card.addView(btnWatchdogLog);
 
         btnRelRevert = createActionButton("Revert all reliability exemptions", false);
         LinearLayout.LayoutParams revLp = new LinearLayout.LayoutParams(
@@ -801,7 +853,7 @@ public class PatchSettingsActivity extends Activity {
 
         swDebugLog = addSwitchRow(card,
                 "Debug log capture",
-                "Live-captures logs to Downloads/morphe-voice-logcat-<time>.txt. With Shizuku authorized (auto-upgrades after cold start), captures unified Voice, MorpheReliability, Morphe MicroG 8 GCM (McsService / GmsGcmTrigger), HyperOS Greeze/Autostart, and full crash stack traces.",
+                "Live-captures logs to Downloads/morphe-voice-logcat-<time>.txt. With Shizuku authorized (auto-upgrades after cold start), captures unified Voice, MorpheReliability, MorpheWatchdog, Morphe MicroG 8 GCM (McsService / GmsGcmTrigger), HyperOS Greeze/Autostart, and full crash stack traces.",
                 (btn, checked) -> {
                     if (suppressListeners) return;
                     setDebugLogEnabled(checked);
@@ -816,6 +868,23 @@ public class PatchSettingsActivity extends Activity {
     private View buildPermissionsCard() {
         LinearLayout card = createCard("Permissions & System Status");
 
+        btnPermGrantAll = createActionButton("Grant all permissions (Shizuku)", true);
+        LinearLayout.LayoutParams grantAllLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        grantAllLp.bottomMargin = dp(8);
+        btnPermGrantAll.setLayoutParams(grantAllLp);
+        btnPermGrantAll.setOnClickListener(v -> runGrantAllPermissionsViaShizuku());
+        card.addView(btnPermGrantAll);
+
+        tvPermAuditSummary = new TextView(this);
+        tvPermAuditSummary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        tvPermAuditSummary.setPadding(dp(10), dp(8), dp(10), dp(8));
+        LinearLayout.LayoutParams auditLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        auditLp.bottomMargin = dp(6);
+        tvPermAuditSummary.setLayoutParams(auditLp);
+        card.addView(tvPermAuditSummary);
+
         PermissionRow r1 = createPermissionRow("Default phone app", "Request");
         tvPermDialerBadge = r1.badge;
         btnPermDialer = r1.button;
@@ -823,10 +892,10 @@ public class PatchSettingsActivity extends Activity {
         card.addView(r1.view);
         card.addView(buildDivider());
 
-        PermissionRow r2 = createPermissionRow("Phone permission (CALL_PHONE)", "Grant");
+        PermissionRow r2 = createPermissionRow("Phone permissions (Call / State / Numbers)", "Grant");
         tvPermCallBadge = r2.badge;
         btnPermCall = r2.button;
-        btnPermCall.setOnClickListener(v -> requestCallPhonePermission());
+        btnPermCall.setOnClickListener(v -> requestPhoneGroupPermissions());
         card.addView(r2.view);
         card.addView(buildDivider());
 
@@ -844,6 +913,13 @@ public class PatchSettingsActivity extends Activity {
         btnPermMic = rMic.button;
         btnPermMic.setOnClickListener(v -> requestRecordAudioPermission());
         card.addView(rMic.view);
+        card.addView(buildDivider());
+
+        PermissionRow rOther = createPermissionRow("Other Voice permissions (Call log / Contacts / BT)", "Grant");
+        tvPermOtherBadge = rOther.badge;
+        btnPermOther = rOther.button;
+        btnPermOther.setOnClickListener(v -> requestOtherCallPermissions());
+        card.addView(rOther.view);
         card.addView(buildDivider());
 
         PermissionRow r4 = createPermissionRow("Shizuku", "Authorize");
@@ -1035,6 +1111,12 @@ public class PatchSettingsActivity extends Activity {
                     (legacyInstalled || PatchSettings.isXiaomiDevice()) ? View.VISIBLE : View.GONE);
         }
 
+        if (boxStockVoiceWarning != null) {
+            boolean stockVoiceInstalled =
+                    CallReliabilityManager.getAppVersionName(this, CallReliabilityManager.STOCK_VOICE_PKG) != null;
+            boxStockVoiceWarning.setVisibility(stockVoiceInstalled ? View.VISIBLE : View.GONE);
+        }
+
         // 2. Patched Voice Doze / FSI
         boolean voiceDozeOk = CallReliabilityManager.isSelfIgnoringBatteryOptimizations(this);
         boolean voiceFsiOk = CallReliabilityManager.canUseFullScreenIntent(this);
@@ -1091,7 +1173,7 @@ public class PatchSettingsActivity extends Activity {
             } else {
                 final int wdProbeId = watchdogProbeGen.incrementAndGet();
                 Thread wdThread = new Thread(() -> {
-                    final String pid = CallReliabilityManager.getWatchdogPidViaShizuku(app);
+                    final String pid = CallReliabilityManager.ensureWatchdogRunningAndGetPidViaShizuku(app);
                     mainHandler.post(() -> {
                         if (wdProbeId != watchdogProbeGen.get() || isActivityGone()) {
                             return;
@@ -1259,12 +1341,12 @@ public class PatchSettingsActivity extends Activity {
     }
 
     private void checkTier1PermissionsPrompt() {
-        if (Build.VERSION.SDK_INT >= 23
-                && checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+        List<String> missingPhone = CallReliabilityManager.getMissingPhoneGroupPermissions(this);
+        if (Build.VERSION.SDK_INT >= 23 && !missingPhone.isEmpty()) {
             new AlertDialog.Builder(this)
-                    .setTitle("Allow Phone permission")
-                    .setMessage("Tier 1 direct emergency placement needs CALL_PHONE permission.")
-                    .setPositiveButton("Allow", (d, w) -> requestCallPhonePermission())
+                    .setTitle("Allow Phone permissions")
+                    .setMessage("Tier 1 direct emergency placement and incoming calls need all Phone permissions (calling, phone state, and phone numbers).")
+                    .setPositiveButton("Allow", (d, w) -> requestPhoneGroupPermissions())
                     .setNegativeButton("Later", null)
                     .show();
             return;
@@ -1471,6 +1553,48 @@ public class PatchSettingsActivity extends Activity {
                 .show();
     }
 
+    private void showWatchdogDiagnosticsDialog() {
+        if (!ShizukuBridge.isRunning(this) || !ShizukuBridge.isAuthorized(this)) {
+            checkShizukuPrompt("Watchdog diagnostics");
+            return;
+        }
+        Toast.makeText(this, "Reading Watchdog log & package state...", Toast.LENGTH_SHORT).show();
+        final Context app = getApplicationContext();
+        Thread t = new Thread(() -> {
+            final String text = CallReliabilityManager.readWatchdogDiagnosticsViaShizuku(app);
+            mainHandler.post(() -> {
+                if (isActivityGone()) return;
+                ScrollView scroll = new ScrollView(this);
+                TextView tv = new TextView(this);
+                tv.setText(text);
+                tv.setTypeface(Typeface.MONOSPACE);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                tv.setTextColor(colorTextPrimary);
+                tv.setTextIsSelectable(true);
+                tv.setPadding(dp(16), dp(12), dp(16), dp(12));
+                scroll.addView(tv);
+                new AlertDialog.Builder(this)
+                        .setTitle("Watchdog Log & Package State")
+                        .setView(scroll)
+                        .setPositiveButton("Copy", (d, w) -> {
+                            try {
+                                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                                if (cm != null) {
+                                    cm.setPrimaryClip(ClipData.newPlainText("Morphe Watchdog Diagnostics", text));
+                                    Toast.makeText(this, "Copied watchdog diagnostics", Toast.LENGTH_SHORT).show();
+                                }
+                            } catch (Throwable tr) {
+                                Toast.makeText(this, "Copy failed: " + tr.getMessage(), Toast.LENGTH_SHORT).show();
+                            }
+                        })
+                        .setNegativeButton("Close", null)
+                        .show();
+            });
+        }, "MorpheWatchdogDiag");
+        t.setDaemon(true);
+        t.start();
+    }
+
     private void openUrl(String url) {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
@@ -1491,17 +1615,102 @@ public class PatchSettingsActivity extends Activity {
         }
     }
 
+    private List<String> getOtherCallPermissions() {
+        List<String> callCore = CallReliabilityManager.getDeclaredRuntimePermissions(this, false);
+        Set<String> covered = new LinkedHashSet<>(CallReliabilityManager.getDeclaredPhoneGroupPermissions(this));
+        covered.add(Manifest.permission.RECORD_AUDIO);
+        covered.add("android.permission.POST_NOTIFICATIONS");
+        List<String> others = new ArrayList<>();
+        for (String perm : callCore) {
+            if (!covered.contains(perm)) {
+                others.add(perm);
+            }
+        }
+        return others;
+    }
+
+    private List<String> getMissingPermissionsFrom(List<String> perms) {
+        List<String> missing = new ArrayList<>();
+        if (Build.VERSION.SDK_INT < 23) return missing;
+        for (String perm : perms) {
+            if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
+                missing.add(perm);
+            }
+        }
+        return missing;
+    }
+
+    private static String joinShortPermNames(List<String> perms) {
+        StringBuilder sb = new StringBuilder();
+        for (String perm : perms) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(CallReliabilityManager.shortPermName(perm));
+        }
+        return sb.toString();
+    }
+
+    private static String joinPlainStrings(List<String> items) {
+        StringBuilder sb = new StringBuilder();
+        for (String item : items) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(item);
+        }
+        return sb.toString();
+    }
+
     private void refreshPermissionStatuses() {
+        CallReliabilityManager.PermissionAudit audit = CallReliabilityManager.auditPermissions(this);
+        int coreTotal = CallReliabilityManager.getDeclaredRuntimePermissions(this, false).size();
+
+        if (tvPermAuditSummary != null) {
+            GradientDrawable summaryBg = new GradientDrawable();
+            summaryBg.setCornerRadius(dp(10));
+            if (audit.missingCallCore.isEmpty() && audit.restrictedAppOps.isEmpty()) {
+                summaryBg.setColor(colorOkBg);
+                tvPermAuditSummary.setTextColor(colorOkText);
+                StringBuilder ok = new StringBuilder("All ")
+                        .append(coreTotal).append('/').append(coreTotal)
+                        .append(" call & Voice permissions verified granted");
+                if (!audit.missingRuntime.isEmpty()) {
+                    ok.append(" \u2022 Optional not granted: ").append(joinShortPermNames(audit.missingRuntime));
+                }
+                tvPermAuditSummary.setText(ok.toString());
+            } else {
+                boolean severe = !audit.missingCriticalCall.isEmpty() || !audit.restrictedAppOps.isEmpty();
+                summaryBg.setColor(severe ? colorDangerBg : colorWarnBg);
+                tvPermAuditSummary.setTextColor(severe ? colorDangerText : colorWarnText);
+                StringBuilder warn = new StringBuilder();
+                if (!audit.missingCallCore.isEmpty()) {
+                    warn.append("Missing: ").append(joinShortPermNames(audit.missingCallCore));
+                }
+                if (!audit.restrictedAppOps.isEmpty()) {
+                    if (warn.length() > 0) warn.append('\n');
+                    warn.append("OS AppOp blocked: ").append(joinPlainStrings(audit.restrictedAppOps));
+                }
+                if (audit.phoneGroupGranted > 0 && !audit.missingPhoneGroup.isEmpty()) {
+                    warn.append("\nAndroid Settings can still show 'Phone: Allow' when only some Phone permissions are granted.");
+                }
+                tvPermAuditSummary.setText(warn.toString());
+            }
+            tvPermAuditSummary.setBackground(summaryBg);
+        }
+
         // 1. Default phone app
         boolean defaultDialer = isDefaultDialer();
         styleBadge(tvPermDialerBadge, defaultDialer ? "Active" : "Not default", defaultDialer);
         btnPermDialer.setText(defaultDialer ? "Settings" : "Set default");
 
-        // 2. CALL_PHONE
-        boolean hasCallPhone = Build.VERSION.SDK_INT < 23
-                || checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED;
-        styleBadge(tvPermCallBadge, hasCallPhone ? "Granted" : "Missing", hasCallPhone);
-        btnPermCall.setText(hasCallPhone ? "App info" : "Grant");
+        // 2. Full Phone permission group (CALL_PHONE / READ_PHONE_STATE / READ_PHONE_NUMBERS)
+        if (audit.missingPhoneGroup.isEmpty()) {
+            styleBadge(tvPermCallBadge, "Granted (" + audit.phoneGroupTotal + "/" + audit.phoneGroupTotal + ")", true);
+            btnPermCall.setText("App info");
+        } else if (audit.phoneGroupGranted > 0) {
+            styleBadge(tvPermCallBadge, "Partial (" + audit.phoneGroupGranted + "/" + audit.phoneGroupTotal + ")", false);
+            btnPermCall.setText("Grant");
+        } else {
+            styleBadge(tvPermCallBadge, "Missing (0/" + audit.phoneGroupTotal + ")", false);
+            btnPermCall.setText("Grant");
+        }
 
         // 3. Notifications (Android 13+)
         if (tvPermNotifBadge != null && Build.VERSION.SDK_INT >= 33) {
@@ -1511,13 +1720,41 @@ public class PatchSettingsActivity extends Activity {
             btnPermNotif.setText(hasNotif ? "Settings" : "Grant");
         }
 
-        // 4. Microphone
+        // 4. Microphone (permission + AppOp check)
         boolean hasMic = Build.VERSION.SDK_INT < 23
                 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        styleBadge(tvPermMicBadge, hasMic ? "Granted" : "Missing", hasMic);
-        btnPermMic.setText(hasMic ? "App info" : "Grant");
+        boolean micAppOpBlocked = false;
+        for (String op : audit.restrictedAppOps) {
+            if (op.startsWith("RECORD_AUDIO")) {
+                micAppOpBlocked = true;
+                break;
+            }
+        }
+        if (!hasMic) {
+            styleBadge(tvPermMicBadge, "Missing", false);
+            btnPermMic.setText("Grant");
+        } else if (micAppOpBlocked) {
+            styleDangerBadge(tvPermMicBadge, "Blocked (AppOp)");
+            btnPermMic.setText("App info");
+        } else {
+            styleBadge(tvPermMicBadge, "Granted", true);
+            btnPermMic.setText("App info");
+        }
 
-        // 5. Shizuku
+        // 5. Other Voice permissions (Call log / Contacts / Bluetooth)
+        if (tvPermOtherBadge != null && btnPermOther != null) {
+            List<String> otherPerms = getOtherCallPermissions();
+            List<String> missingOthers = getMissingPermissionsFrom(otherPerms);
+            if (missingOthers.isEmpty()) {
+                styleBadge(tvPermOtherBadge, "Granted (" + otherPerms.size() + "/" + otherPerms.size() + ")", true);
+                btnPermOther.setText("App info");
+            } else {
+                styleBadge(tvPermOtherBadge, "Missing (" + missingOthers.size() + ")", false);
+                btnPermOther.setText("Grant");
+            }
+        }
+
+        // 6. Shizuku
         boolean shizukuRunning = ShizukuBridge.isRunning(this);
         boolean shizukuAuth = shizukuRunning && ShizukuBridge.isAuthorized(this);
         if (shizukuAuth) {
@@ -1531,7 +1768,7 @@ public class PatchSettingsActivity extends Activity {
             btnPermShizuku.setText("Open");
         }
 
-        // 6. Morphe MicroG 8
+        // 7. Morphe MicroG 8
         String gmsPkg = PatchSettings.getGmsPackage(this);
         String gmsVersion = CallReliabilityManager.getAppVersionName(this, gmsPkg);
         boolean gmsInstalled = gmsVersion != null;
@@ -1546,6 +1783,75 @@ public class PatchSettingsActivity extends Activity {
             styleBadge(tvPermMicroGBadge, "v" + gmsVersion, true);
             btnPermMicroG.setText("Open");
         }
+    }
+
+    private void runGrantAllPermissionsViaShizuku() {
+        boolean shizukuRunning = ShizukuBridge.isRunning(this);
+        boolean shizukuAuth = shizukuRunning && ShizukuBridge.isAuthorized(this);
+        if (!shizukuRunning || !shizukuAuth) {
+            new AlertDialog.Builder(this)
+                    .setTitle(shizukuRunning ? "Authorize Shizuku" : "Shizuku is not running")
+                    .setMessage(shizukuRunning
+                            ? "Shizuku is running \u2014 authorize Voice to grant all permissions in one tap, or request missing permissions through Android directly."
+                            : "Start and authorize Shizuku to grant all permissions in one tap, or request missing permissions through Android directly.")
+                    .setPositiveButton(shizukuRunning ? "Authorize Shizuku" : "Open Shizuku",
+                            (d, w) -> handleShizukuAction())
+                    .setNeutralButton("Request via Android", (d, w) -> requestAllMissingViaAndroid())
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            return;
+        }
+
+        if (btnPermGrantAll != null) {
+            btnPermGrantAll.setEnabled(false);
+            btnPermGrantAll.setText("Granting all permissions...");
+        }
+        Toast.makeText(this, "Granting all permissions via Shizuku...", Toast.LENGTH_SHORT).show();
+        final Context app = getApplicationContext();
+        Thread t = new Thread(() -> {
+            final CallReliabilityManager.OpResult res =
+                    CallReliabilityManager.grantAllPermissionsViaShizuku(app, true);
+            mainHandler.post(() -> {
+                if (isActivityGone()) return;
+                if (btnPermGrantAll != null) {
+                    btnPermGrantAll.setText("Grant all permissions (Shizuku)");
+                    btnPermGrantAll.setEnabled(true);
+                }
+                refreshAll();
+                Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+                if (!res.success) {
+                    List<String> stillMissing =
+                            CallReliabilityManager.auditPermissions(this).missingRuntime;
+                    if (!stillMissing.isEmpty()) {
+                        new AlertDialog.Builder(this)
+                                .setTitle("Some permissions still missing")
+                                .setMessage(res.message)
+                                .setPositiveButton("Request via Android",
+                                        (d, w) -> requestAllMissingViaAndroid())
+                                .setNegativeButton("Close", null)
+                                .show();
+                    }
+                }
+            });
+        }, "MorpheGrantAllPerms");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void requestAllMissingViaAndroid() {
+        List<String> missing = CallReliabilityManager.auditPermissions(this).missingRuntime;
+        if (missing.isEmpty()) {
+            Toast.makeText(this, "All permissions are already granted", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 23) {
+            try {
+                requestPermissions(missing.toArray(new String[0]), REQ_ALL_PERMS);
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+        openAppDetails(getPackageName());
     }
 
     private void requestDefaultDialer() {
@@ -1572,11 +1878,23 @@ public class PatchSettingsActivity extends Activity {
         }
     }
 
-    private void requestCallPhonePermission() {
-        if (Build.VERSION.SDK_INT >= 23
-                && checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+    private void requestPhoneGroupPermissions() {
+        List<String> missingPhone = CallReliabilityManager.getMissingPhoneGroupPermissions(this);
+        if (Build.VERSION.SDK_INT >= 23 && !missingPhone.isEmpty()) {
             try {
-                requestPermissions(new String[]{Manifest.permission.CALL_PHONE}, REQ_CALL_PHONE);
+                requestPermissions(missingPhone.toArray(new String[0]), REQ_CALL_PHONE);
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+        openAppDetails(getPackageName());
+    }
+
+    private void requestOtherCallPermissions() {
+        List<String> missingOthers = getMissingPermissionsFrom(getOtherCallPermissions());
+        if (Build.VERSION.SDK_INT >= 23 && !missingOthers.isEmpty()) {
+            try {
+                requestPermissions(missingOthers.toArray(new String[0]), REQ_OTHER_CALL_PERMS);
                 return;
             } catch (Throwable ignored) {
             }

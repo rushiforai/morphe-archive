@@ -762,6 +762,9 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
 
         if (artwork != null && MaterialYouConfig.isPlaylistHeroCoverFadeEnabled()) {
             artwork.setTranslationY(-verticalOffset * 0.35f);
+            if (fadeOverlay != null) {
+                fadeOverlay.setTranslationY(artwork.getTranslationY());
+            }
         }
         if (fadeOverlay != null) {
             fadeOverlay.setCollapseFraction(collapse);

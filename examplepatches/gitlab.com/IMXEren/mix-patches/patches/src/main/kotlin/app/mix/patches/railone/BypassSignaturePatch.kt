@@ -32,9 +32,7 @@ val bypassSignaturePatch = patch(
     dependsOn(
         neutralizeNativeKillPatch,
         spoofSignatureVerificationPatch,
-        baseSpoofAndroidCertPatch {
-            CERT_SHA1
-        }
+        baseSpoofAndroidCertPatch { CERT_SHA1 },
     )
 
     execute {
@@ -52,23 +50,17 @@ internal fun setResultValue(fingerprint: Fingerprint, value: String) {
     val method = fingerprint.method
     val insertIndex = fingerprint.instructionMatches[1].index + 1
 
-    val successInstruction = method.instructions
-        .drop(insertIndex)
-        .firstOrNull { instruction ->
-            val reference =
-                (instruction as? ReferenceInstruction)?.reference as? MethodReference
-
-            instruction.opcode == Opcode.INVOKE_INTERFACE &&
-                    reference?.name == "success" &&
-                    reference.parameterTypes == listOf("Ljava/lang/Object;") &&
-                    reference.returnType == "V"
-        }
-
-    val successReference = (successInstruction as ReferenceInstruction).reference as MethodReference
-    val invokeInstruction = successInstruction as FiveRegisterInstruction
-
-    val resultRegister = invokeInstruction.registerC
-    val valueRegister = invokeInstruction.registerD
+    val successCall = method.instructions.drop(insertIndex).first { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        instruction.opcode == Opcode.INVOKE_INTERFACE &&
+            reference?.name == "success" &&
+            reference.parameterTypes == listOf("Ljava/lang/Object;") &&
+            reference.returnType == "V"
+    }
+    val successReference = (successCall as ReferenceInstruction).reference as MethodReference
+    val invoke = successCall as FiveRegisterInstruction
+    val resultRegister = invoke.registerC
+    val valueRegister = invoke.registerD
 
     method.addInstructions(
         insertIndex,

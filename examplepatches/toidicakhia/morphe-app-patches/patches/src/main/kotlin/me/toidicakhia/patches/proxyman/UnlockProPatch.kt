@@ -5,20 +5,19 @@ import app.morphe.patcher.patch.*
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import me.toidicakhia.patches.shared.Constants.PROXYMAN_COMPATIBILITY
-import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 
 @Suppress("unused")
-val proxymanUnlockProPatch = patch(name = "Unlock Pro",
-    description = "Unlocks all Pro features and bypasses the PairIP license check.", default = true) {
+val proxymanUnlockProPatch = patch(
+    name = "Unlock Pro",
+    description = "Unlocks all Pro features.",
+    default = true,
+) {
     compatibleWith(PROXYMAN_COMPATIBILITY)
+    // A re-signed build exits the license check before the UI loads, so Pro
+    // always pulls the PairIP bypass in.
+    dependsOn(proxymanBypassPairIpPatch)
 
     execute {
-        // ── PairIP ────────────────────────────────────────────────────────────
-        // The manifest Application and the license content provider both start
-        // the check. A repacked APK is no longer a Play installation, so the
-        // check would close the app or open the license activity.
-        bypassPairIpLicenseClient()
-
         // ── Unlock Pro ────────────────────────────────────────────────────────
         // Every cached, restored and freshly verified entitlement is built
         // through LicenseEntitlement's primary constructor. Force the premium

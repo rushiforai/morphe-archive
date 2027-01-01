@@ -24,7 +24,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.Field;
 import java.net.HttpURLConnection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,6 +39,8 @@ import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.locket.ui.LocketFilePicker;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 import me.toidicakhia.extension.shared.settings.IntSetting;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /** Local wallpaper drawn behind the stock conversation message list. */
 public final class LocketChatWallpaper {
@@ -305,7 +306,7 @@ public final class LocketChatWallpaper {
                     newestTime = sentAt;
                 }
             }
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (Throwable e) {
             return null;
         }
         return newest;
@@ -313,18 +314,8 @@ public final class LocketChatWallpaper {
 
     /** Locket 2.6.2 GroupMessageView's thumbnail and sentAt fields. */
     private static final class MessageFields {
-        static final Field THUMBNAIL = find("h");
-        static final Field SENT_AT = find("d");
-
-        private static Field find(String name) {
-            try {
-                Field field = Class.forName("l47").getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                return null;
-            }
-        }
+        static final ReflectField THUMBNAIL = Reflect.findDeclaredField(Reflect.findClass("l47"), "h");
+        static final ReflectField SENT_AT = Reflect.findDeclaredField(Reflect.findClass("l47"), "d");
     }
 
     private static Bitmap loadSnap(String url) throws IOException {

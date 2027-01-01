@@ -20,8 +20,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -30,6 +28,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import me.toidicakhia.extension.tdtu.m3e.TdtuM3eHost;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Long-press gesture trigger on Flutter semantics labels to open the native TDTU Patches sheet.
@@ -209,18 +210,11 @@ public final class TdtuSemanticsTrigger {
             if (clsName.startsWith("android.") || clsName.startsWith("java.")) {
                 continue;
             }
-            Field[] fields;
-            try {
-                fields = cur.getDeclaredFields();
-            } catch (Throwable ignored) {
-                continue;
-            }
-            for (Field field : fields) {
+            for (ReflectField field : Reflect.declaredFields(cur)) {
                 if (field.getType().isPrimitive() || field.getType().isArray()) {
                     continue;
                 }
                 try {
-                    field.setAccessible(true);
                     Object value = field.get(provider);
                     if (value instanceof AccessibilityManager.AccessibilityStateChangeListener
                             && seen.add(value)) {
@@ -250,12 +244,13 @@ public final class TdtuSemanticsTrigger {
 
         // Try direct public/declared setSemanticsEnabled(boolean)
         for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
+            ReflectMethod m = Reflect.findDeclaredMethod(cur, "setSemanticsEnabled", boolean.class);
+            if (m == null) {
+                continue;
+            }
             try {
-                Method m = cur.getDeclaredMethod("setSemanticsEnabled", boolean.class);
-                m.setAccessible(true);
                 m.invoke(target, Boolean.TRUE);
                 return true;
-            } catch (NoSuchMethodException ignored) {
             } catch (Throwable ignored) {
             }
         }
@@ -270,13 +265,7 @@ public final class TdtuSemanticsTrigger {
             if (curName.startsWith("android.") || curName.startsWith("java.")) {
                 continue;
             }
-            Field[] fields;
-            try {
-                fields = cur.getDeclaredFields();
-            } catch (Throwable ignored) {
-                continue;
-            }
-            for (Field field : fields) {
+            for (ReflectField field : Reflect.declaredFields(cur)) {
                 Class<?> fType = field.getType();
                 if (fType.isPrimitive() || fType.isArray()) {
                     continue;
@@ -286,7 +275,6 @@ public final class TdtuSemanticsTrigger {
                     continue;
                 }
                 try {
-                    field.setAccessible(true);
                     Object child = field.get(target);
                     if (child != null && invokeSetSemanticsEnabledRecursive(child, visited, depth + 1)) {
                         return true;
@@ -401,18 +389,11 @@ public final class TdtuSemanticsTrigger {
             if (clsName.startsWith("android.") || clsName.startsWith("java.")) {
                 continue;
             }
-            Field[] fields;
-            try {
-                fields = cur.getDeclaredFields();
-            } catch (Throwable ignored) {
-                continue;
-            }
-            for (Field field : fields) {
+            for (ReflectField field : Reflect.declaredFields(cur)) {
                 if (!Map.class.isAssignableFrom(field.getType())) {
                     continue;
                 }
                 try {
-                    field.setAccessible(true);
                     Object raw = field.get(provider);
                     if (!(raw instanceof Map) || !visitedMaps.add(raw)) {
                         continue;

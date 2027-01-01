@@ -16,6 +16,7 @@ Green means on, blue means off. **Back** returns to the same filter. You can com
 | Mod | What it does |
 |---|---|
 | LastHand | Labels the first and last hand on the Play button. You can also mark the first discard. |
+| Undo | After scoring or discarding and drawing new cards, tap **Undo** on the right to restore the previous hand, deck order, score and counters. Only the latest play or discard in the current round is available. Leaving the run clears it. |
 | Joker Suit Badges | Shows a suit in the lower-right corner of owned suit-specific Jokers. The badge follows Ancient Joker, Castle and The Idol as their suits change. |
 | Boss Blind Reminder | Shows the boss name and power for four seconds at blind selection, including after a reroll. |
 | Fast-forward scoring | Tap the blue arrows during scoring to speed through the remaining card and Joker effects. |
@@ -36,6 +37,7 @@ Green means on, blue means off. **Back** returns to the same filter. You can com
 
 | Mod | What it does |
 |---|---|
+| Undo | The same toggle as under Quality of life. Rewinds the run to before the last play or discard, including any subsequent in-round changes. Career stats and collection unlocks remain. |
 | Uncap Hermit | Lets The Hermit double your positive cash balance beyond the usual $20 payout cap. |
 | Easier Wheel of Fortune | Choose a base chance of 1 in 4, 1 in 3, 1 in 2 or guaranteed success. Probability bonuses still apply. |
 | Unlocks | Adds **Unlock** buttons to decks, stakes, challenges and hidden Collection items, including packs. Open a locked challenge to preview it, then tap **Unlock**. |
@@ -72,7 +74,7 @@ Changing the switch creates a local backup. This bundle has no in-game restore b
 
 ## Pokermon
 
-Select [Pokermon (experimental)](../tools/pokermon/README.md) when patching. Then open **Mods → Cards & packs → Pokermon**, turn on **Enable** and close the menu. Reopen Pokermon after the reload to see all six groups.
+Select [Pokermon](../tools/pokermon/README.md) when patching. Then open **Mods → Cards & packs → Pokermon**, turn on **Enable** and close the menu. Reopen Pokermon after the reload to see all six groups.
 
 Normal and Pokermon modes have separate profiles. Switch back to resume your previous run. **Back** saves settings. Changes that need a reload take effect when you close the menu from the title screen or next launch the game.
 

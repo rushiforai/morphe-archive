@@ -38,6 +38,7 @@ import java.util.List;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.chat.ComposerCollapse;
 import app.template.extension.zalo.chat.richtext.RichTextRun.Kind;
 import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
@@ -59,8 +60,8 @@ public final class RichTextToolbar {
 
     private static final String TAG = "RichTextToolbar";
     private static final int CONTROLLER_KEY = 0x7E4E5A21;
-    private static final String TOGGLE_TAG = "nezumi_rich_text_aa";
-
+    /** View tag of the "Aa" button. */
+    public static final String TOGGLE_TAG = "nezumi_rich_text_aa";
 
     private static final int ROW_HEIGHT_DP = 40;
     private static final int BUTTON_WIDTH_DP = 40;
@@ -259,8 +260,7 @@ public final class RichTextToolbar {
             this.vietnamese = ZaloEnv.isVietnamese(Patch.RICH_TEXT_FORMATTING, context);
             this.accent = ZaloUi.accentColor(dark);
             this.accentFill = (accent & 0x00FFFFFF) | (dark ? 0x33000000 : 0x1F000000);
-            this.iconColor = colorResource(context, "chat_bar_icon_color_statelist",
-                attrColor(context, "icon_01", dark ? 0xFFB9BDC1 : 0xFF5A6981));
+            this.iconColor = barIconColor(context);
             this.dividerColor = attrColor(context, "divider_01", dark ? 0xFF3A3D41 : 0xFFE1E4E8);
             this.separatorColor = attrColor(context, "ChatSeparator", dividerColor);
             this.textColor = attrColor(context, "text_01", dark ? 0xFFE6E8EA : 0xFF081C36);
@@ -295,7 +295,10 @@ public final class RichTextToolbar {
                 if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)) {
                     toggle.setBackgroundResource(ripple.resourceId);
                 }
-                toggle.setOnClickListener(view -> onToggleClicked());
+                toggle.setOnClickListener(view -> {
+                    ComposerCollapse.onButton(bar, view);
+                    onToggleClicked();
+                });
             }
             if (!installed) {
                 // The feature was off when the input bar was built: install now, outside Zalo's refill.
@@ -929,6 +932,12 @@ public final class RichTextToolbar {
         }
         return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
             == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** The colour of the input bar's icons. */
+    public static int barIconColor(Context context) {
+        return colorResource(context, "chat_bar_icon_color_statelist",
+            attrColor(context, "icon_01", isDarkTheme(context) ? 0xFFB9BDC1 : 0xFF5A6981));
     }
 
     private static int attrColor(Context context, String name, int fallback) {

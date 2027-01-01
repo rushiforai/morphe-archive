@@ -125,6 +125,15 @@ public final class StartTabRoute {
     /** Facebook's screen for a page that isn't a tab, the one the Menu's Feeds row opens the page on. */
     static final String PAGE_SCREEN = "com.facebook.katana.immersiveactivity.ImmersiveActivity";
 
+    /**
+     * {@link #PAGE_SCREEN} and its two subclasses that show the same pages and reels: one that asks to
+     * stay upright, where a Page opened on the S22 (591), and the one links from outside Facebook open.
+     */
+    static final Set<String> PAGE_SCREENS = Set.of(
+            PAGE_SCREEN,
+            "com.facebook.katana.immersiveactivity.ImmersivePortraitActivity",
+            "com.facebook.katana.immersiveactivity.ImmersiveDeeplinkingActivity");
+
     /** The fragment Facebook's link map gives the Feeds page ({@code fb://recent_feed}) on that screen. */
     static final int FEEDS_FRAGMENT = 1055;
 
@@ -643,6 +652,26 @@ public final class StartTabRoute {
             return tab == null ? null : tab.getClass().getName();
         } catch (Throwable unreadable) {
             return null;
+        }
+    }
+
+    /**
+     * Whether the main screen [activity] has a Menu tab in its bar and shows another tab. False when
+     * the bar can't be read, and on an account whose Menu isn't a tab but a panel over the others.
+     * Never throws.
+     */
+    public static boolean menuTabAside(Activity activity) {
+        try {
+            String shown = shownTab(activity);
+            if (shown == null || FacebookTabs.MENU_CLASS.equals(shown)) return false;
+            List<Object> tabs = TabBar.tabs(activity);
+            if (tabs == null) return false;
+            for (Object tab : tabs) {
+                if (FacebookTabs.MENU_CLASS.equals(tab.getClass().getName())) return true;
+            }
+            return false;
+        } catch (Throwable unreadable) {
+            return false;
         }
     }
 

@@ -1,4 +1,4 @@
-# ViolaTV
+# ViolaTV — Morphe patches for Twitch on Android
 
 <p align="center">
   <img src="docs/images/icon.png" alt="ViolaTV icon" width="120">

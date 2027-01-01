@@ -24,8 +24,8 @@ provided that such references:
 Morphe Patches NOTICE
 =====================
 
-The "GmsCore support" patches for Pepper, Slack, Wykop.pl, Jakdojade and Happy Color
-(patches/src/main/kotlin/app/hagiahaya/patches/*/gms and the GmsCoreSupport classes of
+The "GmsCore support" patches for Pepper, Slack, Wykop.pl, Jakdojade, Happy Color
+and Pixel Art (patches/src/main/kotlin/app/hagiahaya/patches/*/gms and the GmsCoreSupport classes of
 extensions/extension/src/main/java/app/hagiahaya/extension) are based on the GmsCore support patch
 of Morphe Patches, and were changed for each of these apps.
 The following NOTICE of Morphe Patches applies to them:

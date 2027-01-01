@@ -1,5 +1,7 @@
 package app.voidhack.extension.applemusic.canvas;
 
+import app.voidhack.extension.applemusic.effects.FxSpeed;
+import app.voidhack.extension.applemusic.effects.ReverbUi;
 import app.voidhack.extension.applemusic.library.PatchSettings;
 import android.app.Activity;
 import android.view.ViewOutlineProvider;
@@ -152,6 +154,16 @@ final class PlayerGestures implements ViewTreeObserver.OnPreDrawListener {
         return at[1] / (float) Math.max(root.getHeight(), 1);
     }
 
+    private static boolean isPhone(Activity a) {
+        return a.getResources().getConfiguration().smallestScreenWidthDp < 600;
+    }
+
+    private static boolean isPhoneLandscape(Activity a) {
+        View decor = a.getWindow().getDecorView();
+        return isPhone(a) && decor.getWidth() > decor.getHeight();
+    }
+
+
     private boolean inArtworkArea(Activity a, MotionEvent e) {
         if (session.get() == null) return false;
         // Canvas đang tràn màn hình và trình phát đã ẩn: cho vuốt ở bất kỳ đâu trên màn hình.
@@ -162,6 +174,11 @@ final class PlayerGestures implements ViewTreeObserver.OnPreDrawListener {
         // nên chỉ tìm trong trình phát và chỉ tin khi nó nằm dưới giữa ảnh bìa.
         int[] art = new int[2];
         artwork.getLocationOnScreen(art);
+        // Xoay ngang: ảnh bìa chỉ chiếm nửa trái, phần điều khiển bên phải không được chuyển bài.
+        if (isPhoneLandscape(a)) {
+            return e.getRawX() >= art[0] && e.getRawX() < art[0] + artwork.getWidth()
+                    && e.getRawY() >= art[1] && e.getRawY() < art[1] + artwork.getHeight();
+        }
         float bottom = art[1] + artwork.getHeight();
         View title = playerView(a, "title");
         if (title != null) {
@@ -329,9 +346,18 @@ final class PlayerGestures implements ViewTreeObserver.OnPreDrawListener {
                 miniCandidate = mini != null;
                 // Vuốt ngay trên tên bài hoặc nghệ sĩ cũng chuyển bài.
                 boolean gestures = PatchSettings.hasGestures();
-                candidate = gestures && (inside || miniCandidate || onTitle(a, startX, startY));
-                upCandidate = gestures && CanvasSettings.swipeUp(a) && onNowPlaying(a);
+                candidate = gestures && (inside || miniCandidate
+                        || !isPhoneLandscape(a) && onTitle(a, startX, startY));
+                upCandidate = gestures && !ReverbUi.isOpen(a) && CanvasSettings.swipeUp(a) && onNowPlaying(a);
                 side = startX < decor.getWidth() * 0.25f ? -1 : startX > decor.getWidth() * 0.75f ? 1 : 0;
+                View cover = find(a, "artwork_container");
+                if (inside && isPhoneLandscape(a) && cover != null) {
+                    // Mép để tua tính theo hai mép của ảnh bìa.
+                    int[] at = new int[2];
+                    cover.getLocationOnScreen(at);
+                    float share = (startX - at[0]) / Math.max(1, cover.getWidth());
+                    side = share < 0.25f ? -1 : share > 0.75f ? 1 : 0;
+                }
                 MediaSession atDown = session.get();
                 PlaybackState stateAtDown = atDown == null ? null : atDown.getController().getPlaybackState();
                 long actions = stateAtDown == null ? 0L : stateAtDown.getActions();
@@ -473,7 +499,7 @@ final class PlayerGestures implements ViewTreeObserver.OnPreDrawListener {
         if (state == null) return;
         target = state.getPosition();
         if (state.getState() == PlaybackState.STATE_PLAYING)
-            target += (long) ((SystemClock.elapsedRealtime() - state.getLastPositionUpdateTime()) * state.getPlaybackSpeed());
+            target += (long) ((SystemClock.elapsedRealtime() - state.getLastPositionUpdateTime()) * state.getPlaybackSpeed() * FxSpeed.current());
         holding = true;
         candidate = false;
         ticks = 0;
@@ -736,7 +762,7 @@ final class PlayerGestures implements ViewTreeObserver.OnPreDrawListener {
         long position = state.getPosition();
         if (state.getState() == PlaybackState.STATE_PLAYING)
             position += (long) ((SystemClock.elapsedRealtime() - state.getLastPositionUpdateTime())
-                    * state.getPlaybackSpeed());
+                    * state.getPlaybackSpeed() * FxSpeed.current());
         return position;
     }
 

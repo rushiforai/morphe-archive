@@ -3,12 +3,17 @@ package app.notknownn.extension.smartlauncher;
 import android.app.Activity;
 import android.app.WallpaperManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.Log;
@@ -18,17 +23,19 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.Locale;
 
 /**
  * Smart Launcher dual light/dark wallpaper mod.
  *
- * Hooks:
- *  - ce0.invokeSuspend (before WallpaperManager.setBitmap): onApplied(ctx, bitmap, which)
+ * Hooks (6.6 build 034 names; 031 used ce0/App/WallpaperSelectorActivity):
+ *  - te0.invokeSuspend (before WallpaperManager.getInstance/setBitmap): onApplied(ctx, bitmap, which)
  *  - App.onConfigurationChanged: onConfigurationChanged(ctx, newConfig)  (applies immediately)
  *  - App.onCreate: onProcessStart(ctx)
  *  - WallpaperSelectorActivity.onResume: attachUi(activity)
@@ -51,6 +58,12 @@ public final class DualWallpaper {
     private static final String TAGC = "mod_dualpw_card";
     private static final String TAGT = "mod_dualpw_text";
     private static final String TAGS = "mod_dualpw_sw";
+    private static final String TAGR = "mod_dualpw_reload";
+    private static final String TAGR_LABEL = "mod_dualpw_reload_text";
+
+    // Reload button under the switch card (raw px, same scale convention as the 150px band).
+    private static final int RELOAD_H = 84;
+    private static final int RELOAD_GAP = 12;
 
     private static SharedPreferences prefs(Context c) {
         return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -75,12 +88,42 @@ public final class DualWallpaper {
 
     // ------------------------------------------------------------------ UI
 
+    /** True when the app's current resource locale is any Spanish variant (es, es-ES, es-MX, ...). */
+    private static boolean isSpanish(Context c) {
+        try {
+            android.content.res.Configuration cfg = c.getResources().getConfiguration();
+            if (cfg.getLocales() != null && !cfg.getLocales().isEmpty()) {
+                Locale l = cfg.getLocales().get(0);
+                if (l != null) {
+                    return "es".equalsIgnoreCase(l.getLanguage());
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            return "es".equalsIgnoreCase(Locale.getDefault().getLanguage());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private static String labelFor(Context c, boolean en) {
+        boolean es = isSpanish(c);
         if (!en) {
-            return "Selected wallpaper will apply in both light and dark mode normally";
+            return es
+                    ? "El fondo seleccionado se aplicará en modo claro y oscuro con normalidad"
+                    : "Selected wallpaper will apply in both light and dark mode normally";
+        }
+        if (es) {
+            return "El fondo seleccionado se aplicará solo cuando el dispositivo esté en modo "
+                    + (isNight(c) ? "oscuro" : "claro");
         }
         return "Selected wallpaper will apply only when device is on "
                 + (isNight(c) ? "dark" : "light") + " mode";
+    }
+
+    private static String reloadLabel(Context c) {
+        return isSpanish(c) ? "Recargar fondos" : "Reload wallpapers";
     }
 
     private static void tintSwitch(Switch sw, boolean en) {
@@ -142,6 +185,14 @@ public final class DualWallpaper {
                 }
                 if (card != null) {
                     applyCardBackground(card, darkMode);
+                }
+                View reload = wrapperExisting.findViewWithTag(TAGR);
+                if (reload != null) {
+                    applyCardBackground(reload, darkMode);
+                }
+                TextView reloadTv = (TextView) wrapperExisting.findViewWithTag(TAGR_LABEL);
+                if (reloadTv != null) {
+                    reloadTv.setText(reloadLabel(a));
                 }
                 return;
             }
@@ -246,10 +297,16 @@ public final class DualWallpaper {
             // statusBar + 150 (unchanged). The card (80% of the band) is vertically centred
             // between the status bar and the visible app content: move it down by the status
             // bar height (2 * statusBar + bandGap), overlapping only the Compose top padding.
+            // The reload button sits below the card (small gap, right aligned); the band grows
+            // by gap + button height so the card + button stack stays centred with the same
+            // top/bottom margins.
             int bandPx = 150;
             int cardH = (int) (bandPx * 0.8f);
             int bandGap = (bandPx - cardH) / 2;
-            int headerTop = statusBar + bandPx;
+            int cardTop = statusBar + bandGap + statusBar;
+            int reloadH = RELOAD_H;
+            int reloadGap = RELOAD_GAP;
+            int headerTop = statusBar + bandPx + reloadGap + reloadH;
 
             FrameLayout wrapper = new FrameLayout(a);
             wrapper.setTag(TAGW);
@@ -279,14 +336,115 @@ public final class DualWallpaper {
             int side = (int) (18 * d);
             clp.leftMargin = side;
             clp.rightMargin = side;
-            clp.topMargin = statusBar + bandGap + statusBar;
+            clp.topMargin = cardTop;
             wrapper.addView(card, clp);
+
+            // reload button: label + icon inside one rounded box below the card, aligned with
+            // the card's right edge. Relaunches the activity so the wallpaper list is fetched
+            // again (fresh ViewModel).
+            LinearLayout reloadBox = new LinearLayout(a);
+            reloadBox.setTag(TAGR);
+            reloadBox.setOrientation(LinearLayout.HORIZONTAL);
+            reloadBox.setGravity(Gravity.CENTER_VERTICAL);
+            reloadBox.setElevation(3.5f * d);
+            reloadBox.setClickable(true);
+            reloadBox.setFocusable(true);
+            reloadBox.setPadding((int) (14 * d), 0, (int) (10 * d), 0);
+            applyCardBackground(reloadBox, darkMode);
+            TextView reloadTv = new TextView(a);
+            reloadTv.setTag(TAGR_LABEL);
+            reloadTv.setText(reloadLabel(a));
+            reloadTv.setTextColor(ORANGE);
+            reloadTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
+            reloadTv.setSingleLine(true);
+            reloadBox.addView(reloadTv, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            ImageView reloadIcon = new ImageView(a);
+            reloadIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            int iconPx = (int) (22 * d);
+            reloadIcon.setImageBitmap(makeReloadIcon(iconPx, ORANGE));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(iconPx, iconPx);
+            ilp.setMarginStart((int) (8 * d));
+            reloadBox.addView(reloadIcon, ilp);
+            reloadBox.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    reloadActivity(a);
+                }
+            });
+            FrameLayout.LayoutParams rlp2 = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, reloadH);
+            rlp2.gravity = Gravity.TOP | Gravity.END;
+            rlp2.rightMargin = side;
+            rlp2.topMargin = cardTop + cardH + reloadGap;
+            wrapper.addView(reloadBox, rlp2);
 
             content.addView(wrapper, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } catch (Throwable t) {
             Log.d(TAG, "attachUi failed: " + t);
         }
+    }
+
+    /** Reload the wallpaper screen: restart the activity so a fresh ViewModel fetches the list again. */
+    private static void reloadActivity(Activity a) {
+        try {
+            Intent i = a.getIntent();
+            if (i == null) {
+                a.recreate();
+                return;
+            }
+            Log.d(TAG, "reload tapped");
+            Intent relaunch = new Intent(i);
+            a.startActivity(relaunch);
+            try {
+                a.overridePendingTransition(0, 0);
+            } catch (Throwable ignored) {
+            }
+            a.finish();
+        } catch (Throwable t) {
+            Log.d(TAG, "reload failed: " + t);
+            try {
+                a.recreate();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** Draws a circular reload arrow (clockwise arc + arrowhead) as a bitmap icon. */
+    private static Bitmap makeReloadIcon(int sizePx, int color) {
+        Bitmap bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(sizePx * 0.11f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        float cx = sizePx / 2f;
+        float cy = sizePx / 2f;
+        float r = sizePx * 0.32f;
+        RectF oval = new RectF(cx - r, cy - r, cx + r, cy + r);
+        float start = 30f;   // degrees, 0 = 3 o'clock, clockwise
+        float sweep = 300f;  // gap at the right/top-right for the arrowhead
+        cv.drawArc(oval, start, sweep, false, p);
+        double endRad = Math.toRadians(start + sweep);
+        float ex = cx + r * (float) Math.cos(endRad);
+        float ey = cy + r * (float) Math.sin(endRad);
+        float tx = (float) -Math.sin(endRad);   // clockwise tangent
+        float ty = (float) Math.cos(endRad);
+        float nx = (float) Math.cos(endRad);
+        float ny = (float) Math.sin(endRad);
+        float len = sizePx * 0.22f;
+        float half = sizePx * 0.16f;
+        Path tri = new Path();
+        tri.moveTo(ex + tx * len, ey + ty * len);
+        tri.lineTo(ex + nx * half, ey + ny * half);
+        tri.lineTo(ex - nx * half, ey - ny * half);
+        tri.close();
+        p.setStyle(Paint.Style.FILL);
+        p.setStrokeCap(Paint.Cap.BUTT);
+        cv.drawPath(tri, p);
+        return bmp;
     }
 
     // ------------------------------------------------------------- capture

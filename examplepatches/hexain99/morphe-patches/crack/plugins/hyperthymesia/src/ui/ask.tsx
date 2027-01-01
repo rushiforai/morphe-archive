@@ -149,16 +149,16 @@ function readiness(app: App): { lacks: string } | { asks: string } {
   const connection = model && connections.find((each) => each.id === model.credential);
   if (!connections.length) {
     return {
-      lacks: `AI 연결이 없습니다. ${SETTINGS_PLACE}에서 추가하고 공통 설정의 AI 학습에서 고르면 물어볼 수 있습니다.`,
+      lacks: `AI 연결이 없습니다. ${SETTINGS_PLACE}에서 추가하고 Hyperthymesia 설정에서 고르면 물어볼 수 있습니다.`,
     };
   }
   if (!model) {
     return {
-      lacks: 'AI 연결을 아직 고르지 않았습니다. 공통 설정의 AI 학습에서 고르면 물어볼 수 있습니다.',
+      lacks: 'AI 연결을 아직 고르지 않았습니다. Hyperthymesia 설정에서 고르면 물어볼 수 있습니다.',
     };
   }
   if (!connection) {
-    return { lacks: '고른 AI 연결이 없습니다. 공통 설정의 AI 학습에서 다시 골라 주세요.' };
+    return { lacks: '고른 AI 연결이 없습니다. Hyperthymesia 설정에서 다시 골라 주세요.' };
   }
   const reason = connection.availability.generate;
   return reason
@@ -299,7 +299,7 @@ export function Ask(props: {
               <Button
                 variant="outline"
                 size="small"
-                label="공통 설정 열기"
+                label="모든 채팅 설정 열기"
                 onPress={props.onSettings}
               />
             </ButtonRow>

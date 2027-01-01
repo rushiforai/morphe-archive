@@ -32,6 +32,7 @@ import java.util.WeakHashMap;
 public final class CaptionStyle {
     private static final Map<View, Drawable.ConstantState> BACKGROUNDS = new WeakHashMap<>();
     private static final Map<TextView, Float> SIZES = new WeakHashMap<>();
+    private static final Map<TextView, android.content.res.ColorStateList> COLORS = new WeakHashMap<>();
 
     /**
      * The caption text view and the strip behind it, by their obfuscated names.
@@ -76,11 +77,48 @@ public final class CaptionStyle {
         return clampSize(Settings.CAPTION_TEXT_SIZE.get());
     }
 
-    /** The highest a caption height may lift a caption, in dp. The settings rows say this number. */
+    /**
+     * The most a caption height may move a caption, in dp: up to this far up, and as far down with
+     * a minus number (#19). The settings rows say this number.
+     */
     public static final int MAX_HEIGHT_DP = 300;
 
     public static int clampHeight(int value) {
-        return Math.max(0, Math.min(MAX_HEIGHT_DP, value));
+        return Math.max(-MAX_HEIGHT_DP, Math.min(MAX_HEIGHT_DP, value));
+    }
+
+    /** Caption color's choice as a color, or 0 for PineDrama's own (#19). */
+    static int textColor() {
+        String value = Settings.CAPTION_TEXT_COLOR.get();
+        if (value == null) return 0;
+        switch (value) {
+            case "white": return 0xFFFFFFFF;
+            case "yellow": return 0xFFFFE600;
+            case "cyan": return 0xFF00E5FF;
+            case "green": return 0xFF00E676;
+            case "pink": return 0xFFFF80AB;
+            case "orange": return 0xFFFFAB40;
+            default: return 0;
+        }
+    }
+
+    /** The thickest Caption outline step. The settings row says this number. */
+    public static final int MAX_OUTLINE = 6;
+    static final int OUTLINE_COLOR = Color.BLACK;
+    /**
+     * Each outline step's stroke width. Half a stroke lies over the letter and half outside it,
+     * so a step shows as 0.75 dp of black edge.
+     */
+    private static final float OUTLINE_DP_PER_STEP = 1.5f;
+
+    public static int clampOutline(int value) {
+        return Math.max(0, Math.min(MAX_OUTLINE, value));
+    }
+
+    /** Caption outline's stroke width in pixels, or 0 for none. */
+    static float outlinePx(android.util.DisplayMetrics metrics) {
+        int step = clampOutline(Settings.CAPTION_OUTLINE.get());
+        return step == 0 ? 0 : TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, step * OUTLINE_DP_PER_STEP, metrics);
     }
 
     /**
@@ -101,7 +139,9 @@ public final class CaptionStyle {
     public static Layout layout(Layout original) {
         int size = size();
         int weight = fontWeight();
-        if (original == null || size == 0 && weight == 0) return original;
+        int color = textColor();
+        int outline = clampOutline(Settings.CAPTION_OUTLINE.get());
+        if (original == null || size == 0 && weight == 0 && color == 0 && outline == 0) return original;
         // On the host's render path, so nothing here may throw. The context is set long before
         // a caption is drawn, but a null answer costs one line. The window's width caps it, so
         // a split view's half of the screen isn't given the whole display's.
@@ -113,19 +153,62 @@ public final class CaptionStyle {
         if (weight > 0) {
             applyWeight(paint, paint.getTextSize() / TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1, metrics), weight);
         }
+        if (color != 0) paint.setColor(color);
+        float stroke = outlinePx(metrics);
         int cap = metrics.widthPixels
                 - Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, TIKTOK_MARGINS_DP, metrics));
-        int width = width(original.getWidth(), original.getPaint().getTextSize(), paint.getTextSize(), cap);
-        Layout built = build(original, paint, width);
+        // An outline's edge reaches past the letters, so the layout keeps a stroke's width of room.
+        int room = (int) Math.ceil(stroke);
+        int width = width(original.getWidth(), original.getPaint().getTextSize(), paint.getTextSize(), cap) + room;
+        CharSequence text = scaledLineHeights(original.getText(), original.getPaint().getTextSize(), paint);
+        Layout built = build(original, text, paint, width, stroke);
         // PineDrama sizes the caption view to its layout and builds that layout as wide as its
         // longest line, so the strip behind it fits the text. A layout left wider than its text
         // left an empty band beside it (refutation review of ecf26b6c).
-        int longest = longestLine(built);
+        int longest = longestLine(built) + room;
         if (longest > 0 && longest < width) {
-            Layout fitted = build(original, paint, longest);
+            Layout fitted = build(original, text, paint, longest, stroke);
             if (fitted.getLineCount() == built.getLineCount()) return fitted;
         }
         return built;
+    }
+
+    /**
+     * A caption with Caption outline on (#19): each line stroked in black first, then filled over
+     * it. The caption view draws its layout with {@code draw(Canvas)} ({@code X.0cOd.onDraw} on
+     * 48.3.4), so both passes happen there. The paint is this layout's own copy, put back after the
+     * stroke pass.
+     */
+    static final class OutlinedLayout extends StaticLayout {
+        private final float stroke;
+
+        OutlinedLayout(CharSequence text, TextPaint paint, int width, Layout.Alignment alignment,
+                       float spacingMultiplier, float spacingAdd, float stroke) {
+            super(text, paint, width, alignment, spacingMultiplier, spacingAdd, true);
+            this.stroke = stroke;
+        }
+
+        @Override public void draw(android.graphics.Canvas canvas) {
+            TextPaint paint = getPaint();
+            int color = paint.getColor();
+            android.graphics.Paint.Style style = paint.getStyle();
+            float width = paint.getStrokeWidth();
+            android.graphics.Paint.Join join = paint.getStrokeJoin();
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(stroke);
+            // Round corners on the stroke, or thick edges grow spikes at sharp letters.
+            paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            paint.setColor(OUTLINE_COLOR);
+            try {
+                super.draw(canvas);
+            } finally {
+                paint.setStyle(style);
+                paint.setStrokeWidth(width);
+                paint.setStrokeJoin(join);
+                paint.setColor(color);
+            }
+            super.draw(canvas);
+        }
     }
 
     /**
@@ -160,9 +243,87 @@ public final class CaptionStyle {
         }
     }
 
-    private static Layout build(Layout original, TextPaint paint, int width) {
-        return new StaticLayout(original.getText(), paint, width,
+    private static Layout build(Layout original, CharSequence text, TextPaint paint, int width, float stroke) {
+        if (stroke > 0) {
+            return new OutlinedLayout(text, paint, width,
+                    original.getAlignment(), original.getSpacingMultiplier(), original.getSpacingAdd(), stroke);
+        }
+        return new StaticLayout(text, paint, width,
                 original.getAlignment(), original.getSpacingMultiplier(), original.getSpacingAdd(), true);
+    }
+
+    /**
+     * PineDrama's caption text carries a span that sets each line's height in pixels for its own
+     * caption size ({@code X.0IWf}, a {@code LineHeightSpan.WithDensity}, on 48.3.4). Kept as it is,
+     * a bigger caption got PineDrama's line height and its lines drew over each other. Each such
+     * span is wrapped so it still decides at PineDrama's size, and its answer is scaled to the
+     * chosen one. The words stay the same; at PineDrama's own size the text comes back as it was.
+     */
+    static CharSequence scaledLineHeights(CharSequence text, float originalSize, TextPaint paint) {
+        float ratio = originalSize > 0 ? paint.getTextSize() / originalSize : 1;
+        if (!(text instanceof android.text.Spanned) || Math.abs(ratio - 1) < 0.01f) return text;
+        android.text.Spanned spanned = (android.text.Spanned) text;
+        android.text.style.LineHeightSpan[] spans = spanned.getSpans(0, text.length(), android.text.style.LineHeightSpan.class);
+        android.text.SpannableString copy = null;
+        TextPaint basis = null;
+        for (android.text.style.LineHeightSpan span : spans) {
+            // A span with another job too (a style, a background, a margin) stays as it is, so
+            // nothing else about the caption changes.
+            if (span instanceof android.text.style.CharacterStyle || span instanceof android.text.style.LineBackgroundSpan
+                    || span instanceof android.text.style.LeadingMarginSpan || span instanceof android.text.style.AlignmentSpan) {
+                continue;
+            }
+            if (copy == null) {
+                copy = new android.text.SpannableString(text);
+                basis = new TextPaint(paint);
+                basis.setTextSize(originalSize);
+            }
+            int start = spanned.getSpanStart(span);
+            int end = spanned.getSpanEnd(span);
+            int flags = spanned.getSpanFlags(span);
+            copy.removeSpan(span);
+            copy.setSpan(new ScaledLineHeight(span, ratio, basis), start, end, flags);
+        }
+        return copy == null ? text : copy;
+    }
+
+    /** One of PineDrama's line height spans, answering for a caption {@code ratio} times its size. */
+    static final class ScaledLineHeight implements android.text.style.LineHeightSpan.WithDensity {
+        private final android.text.style.LineHeightSpan inner;
+        private final float ratio;
+        private final TextPaint basis;
+
+        ScaledLineHeight(android.text.style.LineHeightSpan inner, float ratio, TextPaint basis) {
+            this.inner = inner;
+            this.ratio = ratio;
+            this.basis = basis;
+        }
+
+        @Override public void chooseHeight(CharSequence text, int start, int end, int spanstartv, int lineHeight,
+                                           android.graphics.Paint.FontMetricsInt fm) {
+            chooseHeight(text, start, end, spanstartv, lineHeight, fm, null);
+        }
+
+        @Override public void chooseHeight(CharSequence text, int start, int end, int spanstartv, int lineHeight,
+                                           android.graphics.Paint.FontMetricsInt fm, TextPaint paint) {
+            // The metrics arrive for the chosen size: bring them to PineDrama's, let its span
+            // decide there with a paint at its size, and take the answer back up.
+            fm.top = Math.round(fm.top / ratio);
+            fm.ascent = Math.round(fm.ascent / ratio);
+            fm.descent = Math.round(fm.descent / ratio);
+            fm.bottom = Math.round(fm.bottom / ratio);
+            int v = Math.round(spanstartv / ratio);
+            int height = Math.round(lineHeight / ratio);
+            if (inner instanceof android.text.style.LineHeightSpan.WithDensity) {
+                ((android.text.style.LineHeightSpan.WithDensity) inner).chooseHeight(text, start, end, v, height, fm, basis);
+            } else {
+                inner.chooseHeight(text, start, end, v, height, fm);
+            }
+            fm.top = Math.round(fm.top * ratio);
+            fm.ascent = Math.round(fm.ascent * ratio);
+            fm.descent = Math.round(fm.descent * ratio);
+            fm.bottom = Math.round(fm.bottom * ratio);
+        }
     }
 
     /** The widest line's drawn width, trailing spaces left out. */
@@ -188,8 +349,9 @@ public final class CaptionStyle {
     }
 
     /**
-     * Caption heights (#206). The caption's container moves up by a translation, which TikTok's
-     * layout never sees, so the room it leaves for the caption stays as it was. What PineDrama set as
+     * Caption heights (#206), which lower the caption below zero (#19). The caption's container
+     * moves by a translation, which TikTok's layout never sees, so the room it leaves for the
+     * caption stays as it was. What PineDrama set as
      * the container's translation is kept: each pass works out PineDrama's part from what this one
      * left there, and a value that changed since is PineDrama's own. A lifted caption also gets a
      * little Z, so it draws above the views it now overlaps rather than under them.
@@ -240,7 +402,7 @@ public final class CaptionStyle {
         float y = root.getTranslationY();
         // PineDrama's own part: what this left there less the lift, unless PineDrama has set it since.
         float tiktok = lift != null && y == lift.y ? y + lift.px : y;
-        if (px <= 0) {
+        if (px == 0) {
             if (lift == null) return;
             LIFTS.remove(root);
             if (y != tiktok) root.setTranslationY(tiktok);
@@ -266,28 +428,36 @@ public final class CaptionStyle {
         lift.liftedZ = lift.z + TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, LIFT_Z_DP,
                 root.getResources().getDisplayMetrics());
         if (root.getTranslationZ() != lift.liftedZ) root.setTranslationZ(lift.liftedZ);
-        unclip(root, lift);
+        unclip(root, lift, px < 0);
     }
 
-    private static void unclip(View root, Lift lift) {
-        // The lifted caption's top edge in its parent, PineDrama's own translation included.
+    /** {@code down}: a lowered caption, which pokes out of the bottom edges instead of the top ones. */
+    private static void unclip(View root, Lift lift, boolean down) {
+        // The moved caption's edge in its parent, PineDrama's own translation included.
         float top = root.getTop() + root.getTranslationY();
+        float bottom = top + root.getHeight();
         ViewParent parent = root.getParent();
         for (int depth = 0; depth < UNCLIP_DEPTH && parent instanceof ViewGroup; depth++) {
             ViewGroup group = (ViewGroup) parent;
             top -= group.getScrollY();
-            if (top >= group.getPaddingTop()) return;
-            if (group.getClipToPadding() && group.getPaddingTop() > 0) {
+            bottom -= group.getScrollY();
+            int padding = down ? group.getPaddingBottom() : group.getPaddingTop();
+            boolean inPadding = down ? bottom > group.getHeight() - padding : top < padding;
+            if (!inPadding) return;
+            if (group.getClipToPadding() && padding > 0) {
                 group.setClipToPadding(false);
                 lift.unpadded.add(new WeakReference<>(group));
             }
-            if (top >= 0 || !(group.getParent() instanceof ViewGroup)) return;
+            boolean outside = down ? bottom > group.getHeight() : top < 0;
+            if (!outside || !(group.getParent() instanceof ViewGroup)) return;
             ViewGroup outer = (ViewGroup) group.getParent();
             if (outer.getClipChildren()) {
                 outer.setClipChildren(false);
                 lift.unclipped.add(new WeakReference<>(outer));
             }
-            top += group.getTop() + group.getTranslationY();
+            float shift = group.getTop() + group.getTranslationY();
+            top += shift;
+            bottom += shift;
             parent = outer;
         }
     }
@@ -304,6 +474,11 @@ public final class CaptionStyle {
                 if (!SIZES.containsKey(text)) SIZES.put(text, text.getTextSize());
                 text.setTextSize(TypedValue.COMPLEX_UNIT_SP, size());
             } else if (SIZES.containsKey(text)) text.setTextSize(TypedValue.COMPLEX_UNIT_PX, SIZES.remove(text));
+            int color = textColor();
+            if (color != 0) {
+                if (!COLORS.containsKey(text)) COLORS.put(text, text.getTextColors());
+                if (text.getCurrentTextColor() != color) text.setTextColor(color);
+            } else if (COLORS.containsKey(text)) text.setTextColor(COLORS.remove(text));
         }
         int backgroundId = identifier(root, BACKGROUND_IDS);
         View background = backgroundId == 0 ? null : root.findViewById(backgroundId);

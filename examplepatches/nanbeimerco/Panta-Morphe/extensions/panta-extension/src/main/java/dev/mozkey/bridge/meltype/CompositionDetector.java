@@ -51,6 +51,13 @@ public final class CompositionDetector {
     ) {
         if (raw == null || raw.isEmpty()) return Collections.emptyList();
 
+        // Registered in Panta with these letters for its reading (obsidian -> Obsidian): English, so
+        // that the word is among the candidates, unless the user made it Japanese since.
+        String small = Chars.toLowerAscii(raw);
+        if (!manual && words.isUserSpelled(small) && !Boolean.FALSE.equals(learning.get(small))) {
+            return Collections.singletonList(new ReadingLattice.CompositionSegment(true, "", raw));
+        }
+
         // User dictionary shortcut protection (e.g. Gboard personal dict "masa" -> email):
         // keep as Japanese so Mozc surfaces the user's registered shortcut candidate.
         if (!manual && words.isUserShortcutKey(Chars.toLowerAscii(raw))) {

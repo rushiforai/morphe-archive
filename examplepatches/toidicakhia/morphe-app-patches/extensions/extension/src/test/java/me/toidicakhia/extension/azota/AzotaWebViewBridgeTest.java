@@ -25,14 +25,15 @@ import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.TestReflect;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -75,7 +76,7 @@ class AzotaWebViewBridgeTest {
                 "getActiveBadge",
                 "openSettings"
         }) {
-            Method m = AzotaWebViewBridge.BridgeObject.class.getDeclaredMethod(name);
+            ReflectMethod m = Reflect.declaredMethod(AzotaWebViewBridge.BridgeObject.class, name);
             assertTrue(m.isAnnotationPresent(JavascriptInterface.class),
                     "Missing @JavascriptInterface on " + name);
         }
@@ -109,8 +110,7 @@ class AzotaWebViewBridgeTest {
 
         // openSettingsIfAllowed() gates on HTTPS *.azota.vn / azota.vn origins
         Activity fakeActivity = allocateInstance(Activity.class);
-        Field activityRefField = AzotaRuntime.class.getDeclaredField("currentActivityRef");
-        activityRefField.setAccessible(true);
+        ReflectField activityRefField = Reflect.declaredField(AzotaRuntime.class, "currentActivityRef");
         activityRefField.set(null, new WeakReference<>(fakeActivity));
 
         List<Activity> opened = new ArrayList<>();
@@ -284,8 +284,8 @@ class AzotaWebViewBridgeTest {
                 View.class
         };
         for (Class<?> owner : new Class<?>[]{AzotaWebViewBridge.class, AzotaWebViewBridge.BridgeObject.class}) {
-            for (Field field : owner.getDeclaredFields()) {
-                if (!Modifier.isStatic(field.getModifiers())) {
+            for (ReflectField field : Reflect.declaredFields(owner)) {
+                if (!field.isStatic()) {
                     continue;
                 }
                 Class<?> type = field.getType();
@@ -301,8 +301,7 @@ class AzotaWebViewBridgeTest {
     @Test
     void multiWebViewBridgeValidatesOwnerUrlNotActiveWebView() throws Exception {
         Activity fakeActivity = allocateInstance(Activity.class);
-        Field activityRefField = AzotaRuntime.class.getDeclaredField("currentActivityRef");
-        activityRefField.setAccessible(true);
+        ReflectField activityRefField = Reflect.declaredField(AzotaRuntime.class, "currentActivityRef");
         activityRefField.set(null, new WeakReference<>(fakeActivity));
 
         List<Activity> opened = new ArrayList<>();
@@ -374,13 +373,7 @@ class AzotaWebViewBridgeTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> T allocateInstance(Class<T> type) throws Exception {
-        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
-        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
-        theUnsafe.setAccessible(true);
-        Object unsafe = theUnsafe.get(null);
-        Method allocate = unsafeClass.getMethod("allocateInstance", Class.class);
-        return (T) allocate.invoke(unsafe, type);
+    private static <T> T allocateInstance(Class<T> type) {
+        return TestReflect.allocateInstance(type);
     }
 }

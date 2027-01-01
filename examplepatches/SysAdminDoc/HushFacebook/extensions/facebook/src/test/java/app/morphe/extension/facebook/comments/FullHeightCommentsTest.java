@@ -20,6 +20,7 @@ import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -36,6 +37,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.time.Duration;
 import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.facebook.media.TapClock;
@@ -123,6 +125,7 @@ public class FullHeightCommentsTest {
     @Before
     public void start() {
         HookStatus.clear();
+        FullHeightComments.screenDownAt = Long.MIN_VALUE;
         bridge = FullHeightComments.reelTap;
         FullHeightComments.reelTap = () -> {
             reelTaps++;
@@ -626,6 +629,22 @@ public class FullHeightCommentsTest {
         assertEquals("a drag closed the sheet", 0, closed);
     }
 
+    /** Holding the reel tab's sheet above its comments is no tap either, however still the finger stays. */
+    @Test
+    public void aLongHoldAboveTheReelsTabsCommentsIsNoTap() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = screen();
+        ViewGroup sheet = reelsTabSheet(screen);
+        show(screen, sheet);
+        FullHeightComments.watchHeader(sheet, HEADER, true);
+        long down = SystemClock.uptimeMillis();
+        sheet.dispatchTouchEvent(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 30, 30, 0));
+        sheet.dispatchTouchEvent(MotionEvent.obtain(down, down + ViewConfiguration.getLongPressTimeout() + 50,
+                MotionEvent.ACTION_UP, 30, 30, 0));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a hold played or paused the reel", 0, reelTaps);
+    }
+
     @Test
     public void withNoReelFoundATapAboveTheCommentsClosesTheSheetAsBefore() {
         Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
@@ -667,7 +686,19 @@ public class FullHeightCommentsTest {
 
     /** The reel's screen, its page taking taps, under a part-height sheet [tapThrough] let taps through, as on 590 (#731). */
     private Activity reelUnderSheet() {
-        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        return reelUnderSheet(Activity.class);
+    }
+
+    /** A screen sharing the display with another app. */
+    public static final class InSplitScreen extends Activity {
+        @Override
+        public boolean isInMultiWindowMode() {
+            return true;
+        }
+    }
+
+    private Activity reelUnderSheet(Class<? extends Activity> type) {
+        Activity screen = Robolectric.buildActivity(type).setup().get();
         FrameLayout page = new FrameLayout(screen);
         page.setClickable(true);
         buttonAbove = new View(screen);
@@ -726,15 +757,192 @@ public class FullHeightCommentsTest {
         sheetOver.dismiss();
     }
 
+    /** A finger down at [x],[y] outside [sheetOver]'s window, the way Android tells a sheet watching for them, then the wait. */
+    private void touchOutside(long down, float x, float y) {
+        View decor = sheetOver.getWindow().getDecorView();
+        MotionEvent outside = MotionEvent.obtain(down, down, MotionEvent.ACTION_OUTSIDE, x, y, 0);
+        decor.dispatchTouchEvent(outside);
+        outside.recycle();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FullHeightComments.OUTSIDE_WAIT_MS + 50));
+    }
+
+    /**
+     * #731 on a Poco with Android 17: no touch above the half-height sheet reached the screen behind
+     * it, so the sheet, told of a touch outside it, plays or pauses the reel itself. A touch on a
+     * button there is left alone, and the sheet stays open.
+     */
     @Test
-    public void aDragOrAButtonAboveTheSheetStaysFacebooks() {
+    public void aTouchTheScreenNeverGetsGoesToTheReelThroughTheSheet() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        reelUnderSheet();
+        assertTrue("the sheet isn't told of touches outside it",
+                (sheetOver.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH) != 0);
+        touchOutside(SystemClock.uptimeMillis(), 200, 150);
+        assertEquals(1, reelTaps);
+        assertTrue("the sheet closed", sheetOver.isShowing());
+        int[] at = new int[2];
+        buttonAbove.getLocationOnScreen(at);
+        touchOutside(SystemClock.uptimeMillis(), at[0] + 30, at[1] + 30);
+        assertEquals("a button above the sheet played or paused the reel", 1, reelTaps);
+        assertTrue(statusLine(), statusLine().contains(FullHeightComments.REEL_TAPPED + " 1"));
+        sheetOver.dismiss();
+    }
+
+    /**
+     * The sheet is told of touches in other apps too, beside Facebook in split screen or on the
+     * phone's own bars, and Android gives those no place, 0,0. None of them is a tap on the reel.
+     */
+    @Test
+    public void aTouchInAnotherAppIsNoTapOnTheReel() {
         Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
         Activity screen = reelUnderSheet();
-        assertEquals(MotionEvent.ACTION_UP, tapOn(screen, 200, 150, 200));
+        touchOutside(SystemClock.uptimeMillis(), 0, 0);
+        assertEquals("a touch Android gave no place played or paused the reel", 0, reelTaps);
+        touchOutside(SystemClock.uptimeMillis(), 200, screen.getWindow().getDecorView().getHeight() + 40);
+        assertEquals("a touch below Facebook's window played or paused the reel", 0, reelTaps);
+        sheetOver.dismiss();
+
+        reelUnderSheet(InSplitScreen.class);
+        touchOutside(SystemClock.uptimeMillis(), 200, 150);
+        assertEquals("a touch in split screen played or paused the reel", 0, reelTaps);
+        sheetOver.dismiss();
+    }
+
+    /** Holding the reel above the sheet is Facebook's own hold, not a tap, so it neither plays nor pauses it. */
+    @Test
+    public void aLongHoldAboveTheSheetIsNoTap() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        long down = SystemClock.uptimeMillis();
+        MotionEvent press = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 200, 150, 0);
+        TapClock.touch(screen, press);
+        press.recycle();
+        MotionEvent lift = MotionEvent.obtain(down, down + ViewConfiguration.getLongPressTimeout() + 50, MotionEvent.ACTION_UP,
+                200, 150, 0);
+        TapClock.touch(screen, lift);
+        assertEquals("Facebook lost the end of the hold", MotionEvent.ACTION_UP, lift.getActionMasked());
+        lift.recycle();
+        assertEquals("a hold played or paused the reel", 0, reelTaps);
+        sheetOver.dismiss();
+    }
+
+    /** Where the screen behind the sheet gets the touch too, as on the S22, only the screen's own check decides. */
+    @Test
+    public void aTouchTheScreenGetsTooIsLeftToTheScreensCheck() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        long down = SystemClock.uptimeMillis();
+        assertEquals("the reel moved under its comments", MotionEvent.ACTION_CANCEL, tapOn(screen, 200, 150, 200));
+        assertEquals("the screen took a drag for a tap", 0, reelTaps);
+        touchOutside(down, 200, 150);
+        assertEquals("a drag the screen saw went to the reel through the sheet", 0, reelTaps);
+        sheetOver.dismiss();
+    }
+
+    @Test
+    public void aButtonAboveTheSheetKeepsItsTap() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
         int[] at = new int[2];
         buttonAbove.getLocationInWindow(at);
         assertEquals("a button above the sheet lost its tap", MotionEvent.ACTION_UP, tapOn(screen, at[0] + 30, at[1] + 30, 0));
         assertEquals(0, reelTaps);
+        sheetOver.dismiss();
+    }
+
+    /** One [action] of the touch that began at [down], with a finger at each x,y pair of [at], through the hook. Answers it as Facebook sees it. */
+    private static int send(Activity screen, long down, int action, float... at) {
+        int fingers = at.length / 2;
+        MotionEvent.PointerProperties[] who = new MotionEvent.PointerProperties[fingers];
+        MotionEvent.PointerCoords[] where = new MotionEvent.PointerCoords[fingers];
+        for (int i = 0; i < fingers; i++) {
+            who[i] = new MotionEvent.PointerProperties();
+            who[i].id = i;
+            who[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
+            where[i] = new MotionEvent.PointerCoords();
+            where[i].x = at[i * 2];
+            where[i].y = at[i * 2 + 1];
+        }
+        MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, fingers, who, where,
+                0, 0, 1, 1, 0, 0, 0, 0);
+        TapClock.touch(screen, event);
+        int seen = event.getActionMasked();
+        event.recycle();
+        return seen;
+    }
+
+    private static final int SECOND_DOWN = MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
+    private static final int SECOND_UP = MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
+
+    /**
+     * #731 on 591: the sheet lets a swipe above it through as well as a tap, so the next reel came in
+     * while the last one's comments stayed. Facebook's own sheet takes every touch outside it. From the
+     * moment the finger swipes, Facebook gets cancels until it lifts, a second finger included, and the
+     * next touch starts afresh.
+     */
+    @Test
+    public void aSwipeAboveTheSheetLeavesTheReelWithItsComments() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        long down = SystemClock.uptimeMillis();
+        assertEquals(MotionEvent.ACTION_DOWN, send(screen, down, MotionEvent.ACTION_DOWN, 200, 150));
+        assertEquals("a finger that hasn't moved was held", MotionEvent.ACTION_MOVE,
+                send(screen, down, MotionEvent.ACTION_MOVE, 200, 149));
+        assertEquals("the reel followed the swipe", MotionEvent.ACTION_CANCEL,
+                send(screen, down, MotionEvent.ACTION_MOVE, 200, 80));
+        assertEquals("back where it started, the swipe went on", MotionEvent.ACTION_CANCEL,
+                send(screen, down, MotionEvent.ACTION_MOVE, 200, 150));
+        assertEquals(MotionEvent.ACTION_CANCEL, send(screen, down, SECOND_DOWN, 200, 150, 250, 150));
+        assertEquals(MotionEvent.ACTION_CANCEL, send(screen, down, SECOND_UP, 200, 150, 250, 150));
+        assertEquals("the swipe's lift reached Facebook", MotionEvent.ACTION_CANCEL,
+                send(screen, down, MotionEvent.ACTION_UP, 200, 150));
+        assertEquals("a swipe played or paused the reel", 0, reelTaps);
+        assertTrue(statusLine(), statusLine().contains(FullHeightComments.REEL_HELD + " 1"));
+
+        // Sideways goes to the reel's page or another tab, so it's held too.
+        down = SystemClock.uptimeMillis();
+        send(screen, down, MotionEvent.ACTION_DOWN, 200, 150);
+        assertEquals(MotionEvent.ACTION_CANCEL, send(screen, down, MotionEvent.ACTION_MOVE, 80, 150));
+        assertEquals(MotionEvent.ACTION_CANCEL, send(screen, down, MotionEvent.ACTION_UP, 80, 150));
+
+        assertEquals("the tap after a swipe was lost", MotionEvent.ACTION_CANCEL, tapOn(screen, 200, 150, 0));
+        assertEquals(1, reelTaps);
+        sheetOver.dismiss();
+        assertEquals("with the comments closed a swipe was held", MotionEvent.ACTION_UP, tapOn(screen, 200, 150, 200));
+    }
+
+    /** A swipe up or down that starts on a button moves the reel as well, while a drag along a bar there is the bar's. */
+    @Test
+    public void aSwipeFromAButtonIsHeldAndADragAlongOneIsnt() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        int[] at = new int[2];
+        buttonAbove.getLocationInWindow(at);
+        float x = at[0] + 30;
+        float y = at[1] + 30;
+        assertEquals("a swipe from a button moved the reel", MotionEvent.ACTION_CANCEL, tapOn(screen, x, y, 200));
+        long down = SystemClock.uptimeMillis();
+        send(screen, down, MotionEvent.ACTION_DOWN, x, y);
+        assertEquals("a drag along a button was held", MotionEvent.ACTION_MOVE,
+                send(screen, down, MotionEvent.ACTION_MOVE, x + 120, y + 5));
+        assertEquals(MotionEvent.ACTION_UP, send(screen, down, MotionEvent.ACTION_UP, x + 120, y + 5));
+        assertEquals(0, reelTaps);
+        sheetOver.dismiss();
+    }
+
+    /** Two fingers down before either moves are a pinch, Facebook's or Pinch to zoom's, and stay theirs. */
+    @Test
+    public void aPinchAboveTheSheetStaysFacebooks() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        long down = SystemClock.uptimeMillis();
+        send(screen, down, MotionEvent.ACTION_DOWN, 200, 150);
+        assertEquals(SECOND_DOWN & MotionEvent.ACTION_MASK, send(screen, down, SECOND_DOWN, 200, 150, 250, 150));
+        assertEquals("a pinch was held", MotionEvent.ACTION_MOVE,
+                send(screen, down, MotionEvent.ACTION_MOVE, 100, 50, 350, 250));
+        assertEquals(SECOND_UP & MotionEvent.ACTION_MASK, send(screen, down, SECOND_UP, 100, 50, 350, 250));
+        assertEquals(MotionEvent.ACTION_UP, send(screen, down, MotionEvent.ACTION_UP, 100, 50));
+        assertEquals("a pinch played or paused the reel", 0, reelTaps);
         sheetOver.dismiss();
     }
 

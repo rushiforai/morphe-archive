@@ -9,10 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Persistent descriptor for one customizable Home tab (either one of the 4 default
- * tabs or a user-added Twitter List tab, up to MAX_LIST_TABS=10).
- */
+/** Persistent descriptor for a home tab. */
 final class TabSpec {
 
     static final String TYPE_DEFAULT = "default";
@@ -36,10 +33,10 @@ final class TabSpec {
     String type;
     int pageIndex;
     String listId;
-    // Legacy single-language name: fallback for list tabs and pre-migration data.
+    // Legacy single-language name.
     String name;
-    // Per-language custom names keyed by resolved lang ("en-US" / "zh-CN").
-    // Key present with "" means icon-only in that language; absent means unset.
+    // Per-language custom names.
+    // "" means icon-only; absent means unset.
     final Map<String, String> namesByLang = new LinkedHashMap<>();
     String iconKey;
     boolean hidden;
@@ -89,7 +86,7 @@ final class TabSpec {
         return HarpyI18n.t("tab." + key, key);
     }
 
-    /** Name for the currently resolved language; "" means icon-only there. */
+    /** Returns the tab name for the current language. */
     String displayName() {
         String lang = HarpyI18n.getResolvedLang();
         if (namesByLang.containsKey(lang)) {
@@ -101,7 +98,7 @@ final class TabSpec {
             return legacy;
         }
         if (!namesByLang.isEmpty()) {
-            // Customized/migrated in another language only: fall back to default.
+            // Returns the default name when unset.
             return localizedDefaultName();
         }
         if (legacy.isEmpty() || legacy.equalsIgnoreCase(defaultKeyForPage(pageIndex))) {
@@ -114,12 +111,7 @@ final class TabSpec {
         namesByLang.put(HarpyI18n.getResolvedLang(), value != null ? value : "");
     }
 
-    /**
-     * One-time migration of the legacy single name into per-language buckets.
-     * List names are language-independent, so they seed every bucket; a default
-     * tab's custom legacy name seeds only the currently resolved language.
-     * Returns true when any bucket was created.
-     */
+    /** Migrates the legacy single name into per-language buckets. */
     boolean migrateLegacyNames() {
         if (!namesByLang.isEmpty()) return false;
         String legacy = name != null ? name : "";

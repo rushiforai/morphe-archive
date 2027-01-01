@@ -14,7 +14,7 @@ configurations.configureEach {
 
 patches {
     about {
-        name = "Melo"
+        name = "Meloneko"
         description = "Instagram-only Morphe patches combining Piko, HushGram, and community PRs cleanly"
         source = "https://github.com/kuntal-devrat/Melo"
         author = "kuntal-devrat"

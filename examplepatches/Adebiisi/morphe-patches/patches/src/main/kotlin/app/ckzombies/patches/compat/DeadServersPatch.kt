@@ -34,16 +34,16 @@ internal object TapjoyConnectInstanceFingerprint : Fingerprint(
  * Stops the requests the game still sends to servers that are gone, and the wait one of them
  * causes.
  *
- * Online, the loading screen waits about 30 seconds for gServe's version check, which only ends
- * on its own timeout; [networkAvailabilityPatch] makes the game's network availability check return
+ * Online, the loading screen waits for gServe's version check, which only ends on its own
+ * timeout; [networkAvailabilityPatch] makes the game's network availability check return
  * false, so the login flow never starts and the loading step finishes on its first frame.
  *
- * The engine drives Tapjoy from its frame loop: the points balance about every five seconds in
- * the menus and on every resume, a banner and a featured app in the shop, and Tapjoy's offer page
- * behind "Get free Glu credits". All of it goes through Glu's wrapper, and only its `initialize`
+ * The engine drives Tapjoy from its frame loop: the points balance in the menus and on every
+ * resume, a banner and a featured app in the shop, and Tapjoy's offer page behind
+ * "Get free Glu credits". All of it goes through Glu's wrapper, and only its `initialize`
  * connects, so dropping that one call leaves every request unsent while the wrapper keeps its
- * activity as before. The Tapjoy SDK logs an error whenever it is asked for an instance it never
- * made, several times a minute here, so that getter returns without the log.
+ * activity as before. The Tapjoy SDK logs an error whenever it is asked for an instance it
+ * never made, so that getter returns without the log.
  *
  * The native part stops Glu's own banner and the content update check, takes out the Games
  * button, which opened Glu's deleted games page, and the Boards button, which opened OpenFeint's

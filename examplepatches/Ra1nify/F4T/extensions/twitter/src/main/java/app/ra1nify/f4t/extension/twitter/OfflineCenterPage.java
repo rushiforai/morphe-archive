@@ -18,10 +18,7 @@ import java.io.File;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Offline Center: network status, cached timeline reader, downloaded media cache
- * manager, and durable offline actions queue (retry / clear).
- */
+/** Offline center: network status, cached timeline, media cache, and action queue. */
 final class OfflineCenterPage implements HarpyPage {
 
     interface Host {

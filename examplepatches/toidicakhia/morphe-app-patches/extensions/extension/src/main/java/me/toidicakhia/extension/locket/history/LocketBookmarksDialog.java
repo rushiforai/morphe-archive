@@ -48,7 +48,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -59,6 +58,8 @@ import java.util.concurrent.Executors;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Dark rounded bottom sheet displaying offline cached bookmarked moments with inline search,
@@ -860,13 +861,13 @@ public final class LocketBookmarksDialog extends Dialog {
 
         private static Uri resolveFileProviderUri(Activity activity, File file) {
             try {
-                Class<?> fpClass = Class.forName("androidx.core.content.FileProvider");
-                Method getUri;
+                Class<?> fpClass = Reflect.loadClass("androidx.core.content.FileProvider");
+                ReflectMethod getUri;
                 try {
-                    getUri = fpClass.getMethod("getUriForFile", Context.class, String.class, File.class);
-                } catch (NoSuchMethodException renamed) {
+                    getUri = Reflect.method(fpClass, "getUriForFile", Context.class, String.class, File.class);
+                } catch (Throwable renamed) {
                     // 2.6.2 renames getUriForFile to c.
-                    getUri = fpClass.getMethod("c", Context.class, String.class, File.class);
+                    getUri = Reflect.method(fpClass, "c", Context.class, String.class, File.class);
                 }
                 String pkg = activity.getPackageName();
                 // Only the cropper provider's paths cover all of filesDir, where bookmark media lives.

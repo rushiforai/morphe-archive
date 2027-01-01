@@ -47,6 +47,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_POST_SAVE_BUTTON) return L10n.t("Hide Save under posts");
         if (setting == Settings.IGNORE_POST_ROW_TAPS) return L10n.t("Ignore taps beside the buttons");
         if (setting == Settings.POST_BUTTON_ICONS) return L10n.t("Icons when buttons don't fit");
+        if (setting == Settings.POST_BUTTON_ICONS_ONLY) return L10n.t("Icons only on post buttons");
         if (setting == Settings.HIDE_AFFILIATE_LINKS) return L10n.t("Hide affiliate product links");
         if (setting == Settings.HIDE_COMMISSION_LABEL) return L10n.t("Hide the Commission eligible label");
         if (setting == Settings.HIDE_SUGGESTED_POSTS) return L10n.t("Hide page suggestions and Facebook's own promos");
@@ -361,12 +362,14 @@ final class SwitchLabels {
         if (setting == Settings.PLAY_FEED_REELS_WHOLE) return L10n.t("Play whole reels in the feed's Reels row");
         if (setting == Settings.UNCROPPED_FEED_REELS) return L10n.t("Show feed reels uncropped");
         if (setting == Settings.DONT_SEND_REEL_WATCH_HISTORY) return L10n.t("Don't send reel watch history");
+        if (setting == Settings.WATCH_LIVES_UNCOUNTED) return L10n.t("Watch live videos without being counted");
         if (setting == Settings.NEWEST_REELS_FIRST) return L10n.t("Sort loaded reels");
         if (setting == Settings.PROFILE_REELS_MOST_VIEWED) return L10n.t("Most viewed on profile Reels");
         if (setting == Settings.PROFILE_REELS_SORT_BUTTONS) return L10n.t("Sort buttons on profile Reels");
         if (setting == Settings.HOLD_ANALYTICS_UPLOADS) return L10n.t("Hold back analytics uploads");
         if (setting == Settings.HOLD_CAMERA_ROLL_PROCESSING) return L10n.t("Hold back camera roll processing");
         if (setting == Settings.HOLD_MOTION_SENSORS) return L10n.t("Hold back motion sensors");
+        if (setting == Settings.REMOVE_PHOTO_METADATA) return L10n.t("Remove photo metadata");
         if (setting == Settings.ALLOW_SCREENSHOTS) return L10n.t("Allow screenshots");
         if (setting == Settings.TURN_OFF_HAPTICS) return L10n.t("Turn off haptics");
         if (setting == Settings.HIDE_DATA_MODE_BANNER) return L10n.t("Hide the Data mode banner");
@@ -515,10 +518,13 @@ final class SwitchLabels {
         if (setting == Settings.OPENING_PAUSE) return L10n.t("Opening pause");
         if (setting == Settings.TAKE_BREAKS) return L10n.t("Take breaks");
         if (setting == Settings.BREAK_AFTER_REELS) return L10n.t("Also break after reels");
+        if (setting == Settings.BREAK_AFTER_POSTS) return L10n.t("Also break after posts");
         if (setting == Settings.BREAK_SNOOZE) return L10n.t("Allow 5 more minutes");
+        if (setting == Settings.BREAK_LOCK) return L10n.t("Lock breaks");
         if (setting == Settings.BREAK_FADE) return L10n.t("Fade before a break");
         if (setting == Settings.BREAK_REELS_LONGER) return L10n.t("Make each reels break longer");
         if (setting == Settings.BREAK_DAILY) return L10n.t("Daily total");
+        if (setting == Settings.BREAK_TODAY_READOUT) return L10n.t("Show today's time");
         if (setting == Settings.BREAK_NIGHT) return L10n.t("Night hours");
         if (setting == Settings.HIDE_BLOCKED_LIST_PICTURES) return L10n.t("Hide pictures on the Blocked list");
         if (setting == Settings.BLOCKED_LIST_COUNT) return L10n.t("Count blocked accounts");
@@ -556,6 +562,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS) return L10n.t("Hide sponsored Marketplace listings");
         if (setting == Settings.MARKETPLACE_ADVANCED_SEARCH) return L10n.t("Advanced Marketplace search");
         if (setting == Settings.MARKETPLACE_FILTERS_BUTTON) return L10n.t("Adv. Filters button");
+        if (setting == Settings.REMEMBER_MARKETPLACE_FILTERS) return L10n.t("Remember Marketplace filters");
         if (setting == Settings.MARKETPLACE_LISTING_DATE) return L10n.t("Show when listings went up");
         if (setting == Settings.HIDE_MARKETPLACE_FEED) return L10n.t("Hide the Marketplace feed");
         if (setting == Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS) return L10n.t("Hide listings that only ship");
@@ -626,6 +633,7 @@ final class SwitchLabels {
         if (setting == Settings.CLASSIC_TABS_KEEP_PROFILE) return L10n.t("Keep the profile tab");
         if (setting == Settings.SEARCH_WITH_PICTURE) return L10n.t("Search with a picture");
         if (setting == Settings.FORCE_DARK_MODE) return L10n.t("Force dark mode");
+        if (setting == Settings.READABLE_PICKERS) return L10n.t("Fix dark text in dark mode");
         if (setting == Settings.AMOLED_BLACK) return L10n.t("AMOLED black theme");
         if (setting == Settings.AMOLED_FLAT_CARDS) return L10n.t("Black cards");
         if (setting == Settings.AMOLED_FEED_GAPS) return L10n.t("Lines between posts");

@@ -1,0 +1,30 @@
+--- a/FeedFixture.java
++++ b/FeedFixture.java
+@@ -29,14 +29,21 @@
+  static void more(Object[] h){call("loadMoreHome",h[0],h[1],h[2]);}
+  public static void main(String[] args)throws Exception{
+   Object[] h=home();Object s=h[1],v=h[2];reentrant=true;
+-  responses.add(rows(1,23));responses.add(rows(22,23));responses.add(rows(43,23));start(h,true);next();
+-  check(items(s).size()==23&&launched==0&&renders>0,"first page rendered/autoplay");check(NetworkTask.todo.isEmpty(),"no speculative requests during playback");check((int)get(v,"initialPages")==3,"budget armed on first entry");
+-  resume(h);check(NetworkTask.todo.size()==1,"home resume prefetch without scroll");next();check(items(s).size()==44,"dedup real parser add 21");next();check(items(s).size()==65&&NetworkTask.todo.isEmpty(),"target60 ends after two follow-ups");check(urls.size()==3,"exact first plus two requests");
++  responses.add(rows(1,23));responses.add(rows(22,23));responses.add(rows(41,23));responses.add(rows(62,23));responses.add(rows(82,23));start(h,true);next();
++  check(items(s).size()==23&&launched==0&&renders>0,"first page rendered/autoplay");check(NetworkTask.todo.isEmpty(),"no speculative requests during playback");check((int)get(v,"initialPages")==5,"budget armed on first entry");
++  resume(h);check(NetworkTask.todo.size()==1,"home resume prefetch without scroll");next();check(items(s).size()==44,"dedup real parser add 21");next();check(items(s).size()==63&&NetworkTask.todo.size()==1,"continue beyond former 60-item threshold without scroll");next();check(items(s).size()==84&&NetworkTask.todo.size()==1,"next additional page remains sequential");next();check(items(s).size()==104&&NetworkTask.todo.isEmpty(),"target100 ends after four follow-ups");check(urls.size()==5,"exact first plus four requests");
+   check((int)get(items(s).get(0),"comments")==0&&(int)get(items(s).get(22),"comments")==22,"real parsed zero/nonzero comment");check((int)get(s,"index")==0,"stable selected index");reentrant=false;
+-  responses.add(rows(1,23));more(h);next();check(items(s).size()==65,"duplicate kept out");more(h);check(NetworkTask.todo.isEmpty(),"no-progress cooldown");
++  responses.add(rows(1,23));more(h);next();check(items(s).size()==104,"duplicate kept out");more(h);check(NetworkTask.todo.isEmpty(),"no-progress cooldown");
+   android.os.SystemClock.time+=6000;responses.add("error");more(h);next();more(h);check(NetworkTask.todo.isEmpty(),"error cooldown no storm");
+-  Object[] e=home();responses.add(rows(1,23));responses.add(rows(1,23));responses.add(rows(1,23));responses.add(rows(1,23));start(e,false);next();next();next();next();check(items(e[1]).size()==23&&NetworkTask.todo.isEmpty(),"max3 duplicate initial followups");
+-  Object[] f=home();responses.add(rows(1,23));start(f,false);next();check((int)get(f[2],"initialPages")==2,"consumed only one followup");Object stale=get(f[1],"request");set(f[1],"homeVisible",false);call("cancelPrefetch277",f[1]);check((int)get(f[2],"initialPages")==3&&NetworkTask.todo.size()==1,"refund on cancel");next();check(items(f[1]).size()==23,"canceled callback ignored");
++  android.os.SystemClock.time+=6000;responses.add(rows(103,23));more(h);next();check(items(s).size()==125&&NetworkTask.todo.isEmpty(),"post-target demand still adds unique pages");
++  Object[] e=home();for(int i=0;i<6;i++)responses.add(rows(1,23));start(e,false);for(int i=0;i<6;i++)next();check(items(e[1]).size()==23&&NetworkTask.todo.isEmpty(),"max5 duplicate initial followups");
++  Object[] low=home();responses.add(rows(1,23));for(int i=1;i<=5;i++)responses.add(rows(1+i,23));start(low,false);for(int i=0;i<6;i++)next();
++  check(items(low[1]).size()==28&&NetworkTask.todo.isEmpty()&&(int)get(low[2],"initialPages")==0,"max5 low-yield followups stops below target");
++  responses.add(rows(28,23));more(low);next();check(items(low[1]).size()==50&&NetworkTask.todo.isEmpty(),"demand can continue exhausted initial budget");
++  Object[] failure=home();responses.add(rows(1,23));responses.add("error");start(failure,false);next();next();
++  check(items(failure[1]).size()==23&&NetworkTask.todo.isEmpty()&&(int)get(failure[2],"initialPages")==0,"initial network error stops automatic batch");
++  more(failure);check(NetworkTask.todo.isEmpty(),"initial transport-error cooldown");
++  Object[] f=home();responses.add(rows(1,23));start(f,false);next();check((int)get(f[2],"initialPages")==4,"consumed only one followup");Object stale=get(f[1],"request");set(f[1],"homeVisible",false);call("cancelPrefetch277",f[1]);check((int)get(f[2],"initialPages")==5&&NetworkTask.todo.size()==1,"refund on cancel");next();check(items(f[1]).size()==23,"canceled callback ignored");
+   more(f);check(NetworkTask.todo.isEmpty(),"detached no new requests");
+   responses.add(rows(22,23));resume(f);next();check(items(f[1]).size()==44,"resumed follows fresh anchor");
+   set(f[1],"homeVisible",false);call("cancelPrefetch277",f[1]);next();

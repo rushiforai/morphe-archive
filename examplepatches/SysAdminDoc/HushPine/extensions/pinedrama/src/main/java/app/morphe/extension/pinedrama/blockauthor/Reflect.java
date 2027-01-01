@@ -10,6 +10,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -249,6 +250,36 @@ public final class Reflect {
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    /**
+     * What the first instance field of {@code target}'s class or a superclass declared as
+     * {@code type} (or a subtype) holds, or null when none holds one. For a member whose name the
+     * obfuscator changes between builds, such as a share package's post (48.3.4's
+     * {@code AwemeSharePackage.LLILLL}).
+     */
+    public static Object readFieldOfType(Object target, Class<?> type) {
+        if (target == null || type == null) {
+            return null;
+        }
+        for (Class<?> current = target.getClass(); current != null && current != Object.class;
+             current = current.getSuperclass()) {
+            for (Field field : current.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || !type.isAssignableFrom(field.getType())) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    Object value = field.get(target);
+                    if (value != null) {
+                        return value;
+                    }
+                } catch (Throwable ignored) {
+                    // A field that can't be read holds nothing here.
+                }
+            }
+        }
+        return null;
     }
 
     /**

@@ -32,7 +32,7 @@ import java.util.Set;
 
 /** Uses Android's document picker, without all-files access or Android/data access. */
 public final class ThemeImportActivity extends HaiagaruComposeActivity {
-    private static final int FILES = 41, FOLDER = 42;
+    private static final int FILES = 41, FOLDER = 42, MATERIAL_ZIP = 43, MATERIAL_EXPORT = 44;
     private static final long MAX_TOTAL = 64L * 1024 * 1024;
     private static final Object IMPORT_LOCK = new Object();
     private TextView status;
@@ -46,6 +46,31 @@ public final class ThemeImportActivity extends HaiagaruComposeActivity {
         layout.setOrientation(LinearLayout.VERTICAL);
         int padding = (int) (20 * getResources().getDisplayMetrics().density);
         layout.setPadding(padding, padding, padding, padding);
+        if(getIntent().getBooleanExtra("haiagaru.material.zip",false)){
+            boolean export=getIntent().getBooleanExtra("haiagaru.material.export",false);
+            setTitle("画像付きMaterial Youテーマ");
+            TextView info=new TextView(this);
+            info.setText(export?"現在の Material You 設定と画像アイコンをZIPに書き出します。":
+                    "theme.json と icons/ の画像をまとめたZIPを選択します。投稿者ごとの自動アイコンに画像が使われます。");
+            layout.addView(info);
+            Button select=new Button(this);
+            select.setText(export?"テーマZIPの保存先を選ぶ":"テーマZIPを選ぶ");
+            select.setOnClickListener(v->{
+                if(busy)return;
+                try{
+                    Intent picker=new Intent(export?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
+                            .setType(export?"application/zip":"*/*").addCategory(Intent.CATEGORY_OPENABLE);
+                    if(export)picker.putExtra(Intent.EXTRA_TITLE,"haiagaru-theme.zip");
+                    startActivityForResult(picker,export?MATERIAL_EXPORT:MATERIAL_ZIP);
+                }
+                catch(Exception error){status.setText("ファイル選択画面を開けませんでした");}
+            });
+            layout.addView(select);
+            status=new TextView(this);
+            layout.addView(status);
+            HaiagaruUi.showModel(this,"画像付きMaterial Youテーマ",layout);
+            return;
+        }
         TextView help = new TextView(this);
         help.setText("Downloadなどに保存した自作テーマをChMateに取り込みます。Android/dataの操作や特別な権限は不要です。\n\n"
                 + "テーマ名.day.txt、テーマ名.night.txt、テーマ名.ingrs.txt、テーマ名.gray.txt、テーマ名.sky.txt、テーマ名.ml.txt、テーマ名.day3.txt に対応（内容はUTF-8のJSON形式）。\n\n"
@@ -156,6 +181,40 @@ public final class ThemeImportActivity extends HaiagaruComposeActivity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request==MATERIAL_EXPORT){
+            if(result!=RESULT_OK||data==null||data.getData()==null||busy)return;
+            busy=true;
+            status.setText("テーマを書き出しています…");
+            new Thread(()->{
+                try(java.io.OutputStream output=getContentResolver().openOutputStream(data.getData(),"w")){
+                    if(output==null)throw new IOException("保存先を開けません");
+                    MaterialYouIconPack.export(this,output);
+                    runOnUiThread(()->{busy=false;if(!isFinishing()&&!isDestroyed())status.setText("書き出し完了");});
+                }catch(Exception error){showManagementFailure(error);}
+            },"Haiagaru-material-export").start();
+            return;
+        }
+        if(request==MATERIAL_ZIP){
+            if(result!=RESULT_OK||data==null||data.getData()==null||busy)return;
+            busy=true;
+            status.setText("テーマを読み込んでいます…");
+            new Thread(()->{
+                try(InputStream input=getContentResolver().openInputStream(data.getData())){
+                    if(input==null)throw new IOException("ZIPを開けません");
+                    MaterialYouIconPack.Pack pack=MaterialYouIconPack.install(this,input);
+                    MaterialYouEditor.applyValues(this,pack.theme);
+                    runOnUiThread(()->{
+                        if(isFinishing()||isDestroyed())return;
+                        try{
+                            EmojiFontFallback.refreshVisibleRows();
+                            status.setText("取り込み完了：アイコン "+pack.icons.size()+"枚");
+                            busy=false;
+                        }catch(Exception error){busy=false;status.setText(error.getMessage());}
+                    });
+                }catch(Exception error){showManagementFailure(error);}
+            },"Haiagaru-material-import").start();
+            return;
+        }
         if ((request != FILES && request != FOLDER) || result != RESULT_OK || data == null || busy) return;
         busy = true;
         status.setText("ファイルを確認しています…");

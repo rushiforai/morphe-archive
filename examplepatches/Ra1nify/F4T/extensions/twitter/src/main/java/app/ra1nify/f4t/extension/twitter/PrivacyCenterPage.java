@@ -6,11 +6,7 @@ import android.view.View;
 
 import java.util.List;
 
-/**
- * Drawer -> Social & Safety -> Privacy & Safety. Distinct page node from the
- * Settings Accessibility page; sharing only the implementation keeps the
- * navigation tree free of shared tabbed/mode-switched subtrees.
- */
+/** Privacy and safety page. */
 final class PrivacyCenterPage implements HarpyPage {
 
     private final PrivacyAccessibilityPage inner;

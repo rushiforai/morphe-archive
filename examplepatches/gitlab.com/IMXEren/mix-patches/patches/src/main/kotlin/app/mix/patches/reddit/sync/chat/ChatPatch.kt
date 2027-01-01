@@ -8,6 +8,7 @@ package app.mix.patches.reddit.sync.chat
 
 import app.mix.patches.reddit.sync.extension.sharedExtensionPatch
 import app.mix.patches.reddit.sync.shared.Constants.COMPATIBILITY_SYNC
+import app.mix.patches.reddit.sync.shared.captureOkHttpClient
 import app.mix.patches.reddit.sync.shared.installOkHttpInterceptor
 import app.mix.patches.reddit.sync.shared.recyclerViewPatch
 import app.mix.patches.reddit.sync.shared.themePatch
@@ -113,6 +114,7 @@ val chatPatch = patch(
     execute {
         // Messages between people are listed in Chat, under Legacy PMs.
         installOkHttpInterceptor("Lapp/mix/extension/syncforreddit/chat/data/InboxInterceptor;")
+        captureOkHttpClient("Lapp/mix/extension/syncforreddit/web/InboxRequests;")
         MessagingChipsFingerprint.method.addInstructions(1,
             "invoke-static {p0}, $CHAT_ENTRY->install(Landroid/view/ViewGroup;)V")
         val chips = mutableClassDefBy(MessagingChipsFingerprint.method.definingClass)

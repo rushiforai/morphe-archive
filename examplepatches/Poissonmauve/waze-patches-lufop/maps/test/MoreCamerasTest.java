@@ -143,6 +143,10 @@ final class MoreCamerasTest {
         TestHarness.assertContains(MobileSpeedCameras.label(all.get(1)), "50 km/h · Radarbot", "the source is named");
         TestHarness.assertTrue(MobileSpeedCameras.passesTypeAndConfirmFilter(all.get(1), 3, true, false),
                 "a fixed camera is shown with Blitzer.de's mobile ones alone");
+        MobileSpeedCameras.MOBILE_ONLY = true;
+        TestHarness.assertFalse(MobileSpeedCameras.passesTypeAndConfirmFilter(all.get(1), 3, true, false),
+                "hidden when the driver asks for mobile ones only");
+        MobileSpeedCameras.MOBILE_ONLY = false;
     }
 
     private static void sound() {

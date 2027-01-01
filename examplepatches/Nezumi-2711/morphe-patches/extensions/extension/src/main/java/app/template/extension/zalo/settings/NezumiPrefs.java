@@ -9,8 +9,14 @@ public final class NezumiPrefs {
 
     private static final String NAME = "nezumi_settings";
     public static final String REACTION = "unlock_icon_react";
-    /** Prefix of a chat's default reaction, followed by "account:conversation"; value is an emoji code, e.g. {@code /-strong}. */
-    public static final String DEFAULT_REACTION = "default_reaction:";
+    /** Default reaction of every chat without its own: an emoji code, e.g. {@code /-strong}, or a short text; unset = Zalo's own default. */
+    public static final String DEFAULT_REACTION = "default_reaction";
+    /** Prefix of a chat's own default reaction, followed by "account:conversation"; value is an emoji code or a short text. */
+    public static final String CHAT_DEFAULT_REACTION = "default_reaction:";
+    /** Milliseconds between reactions sent several times: 100-10000, the last one used; default 500. */
+    public static final String REACTION_REPEAT_DELAY_MS = "reaction_repeat_delay_ms";
+    /** Whether the user confirmed once that sending a reaction several times is at their own risk. */
+    public static final String REACTION_REPEAT_ACCEPTED = "reaction_repeat_accepted";
     public static final String HIDE_TYPING = "hide_text_typing";
     public static final String HIDE_READ_RECEIPTS = "hide_read_receipts";
     /** Child of {@link #HIDE_READ_RECEIPTS}: whether the chat toolbar shows the Mark as read button. */
@@ -22,12 +28,23 @@ public final class NezumiPrefs {
     public static final String RICH_TEXT_TOOLBAR_OPEN = "rich_text_toolbar_open";
     /** Message input lines before scrolling: 1-25 (clamped), 0 = up to the header; default 4 (Zalo's own). */
     public static final String MESSAGE_INPUT_LINES = "message_input_lines";
-    /** Chat header "more" button: milliseconds after expanding before the buttons collapse again; 0 = never; default 5000. */
+    /** Fold the buttons right of the message field behind an arrow; default off. */
+    public static final String COLLAPSE_COMPOSER_BUTTONS = "collapse_composer_buttons";
+    /** Delay before the expanded composer buttons fold again, in ms; default 5000. */
+    public static final String COMPOSER_AUTO_COLLAPSE_MS = "composer_auto_collapse_ms";
+    /** Children of {@link #COLLAPSE_COMPOSER_BUTTONS}: which buttons fold; all default on. */
+    public static final String COLLAPSE_COMPOSER_AA = "collapse_composer_aa";
+    public static final String COLLAPSE_COMPOSER_MORE = "collapse_composer_more";
+    public static final String COLLAPSE_COMPOSER_MIC = "collapse_composer_mic";
+    public static final String COLLAPSE_COMPOSER_PHOTO = "collapse_composer_photo";
+    /** Chat header "more" button: milliseconds after expanding before the buttons collapse again; 0 = never collapse them, no "more" button; default 5000. */
     public static final String CHAT_HEADER_AUTO_COLLAPSE_MS = "chat_header_auto_collapse_ms";
     /** Send a text longer than Zalo's per-message limit as a .txt file in 1-1 chats, and raise the composer cap; default on. */
     public static final String SEND_LONG_TEXT_AS_FILE = "send_long_text_as_file";
     /** Ask before a voice, video or group call is placed; default on. */
     public static final String CONFIRM_BEFORE_CALLING = "confirm_before_calling";
+    /** Show calls and missed calls as Android Live Updates; default on. */
+    public static final String CALL_LIVE_UPDATES = "call_live_updates";
     /** Give every chat notification its own group instead of one shared "Zalo" bundle; default on. */
     public static final String GROUP_NOTIFICATIONS_BY_CONVERSATION = "group_notifications_by_conversation";
     /** Hide Zalo's own prompts to update itself; default on. */
@@ -60,7 +77,7 @@ public final class NezumiPrefs {
     public static final String SEND_VIDEOS_IN_HIGH_QUALITY = "send_videos_in_high_quality";
     /** Translate messages with Google instead of Zalo; default off. */
     public static final String TRANSLATE_WITH_GOOGLE = "translate_with_google";
-    /** Language to translate into, as Zalo names it; unset = the app language. */
+    /** Language to translate into, as Zalo names it; unset = the app language. A chat may have its own. */
     public static final String TRANSLATE_LANGUAGE = "translate_language";
     /** Offer scheduled sends, and send them when due; default on. */
     public static final String SCHEDULE_MESSAGES = "schedule_messages";
@@ -78,7 +95,7 @@ public final class NezumiPrefs {
     public static final String HIDE_ME_TAB_ZBUSINESS = "hide_me_tab_zbusiness";
     /** Me tab: hide the zCloud row while the account has no zCloud plan; default off. */
     public static final String HIDE_ME_TAB_ZCLOUD = "hide_me_tab_zcloud";
-    /** Me tab: hide the zStyle row; default off. */
+    /** Me tab: hide the zStyle row, and the zStyle buttons and music suggestions on the profile page; default off. */
     public static final String HIDE_ME_TAB_ZSTYLE = "hide_me_tab_zstyle";
     public static final String HIDE_OA_MESSAGES = "hide_oa_messages";
     public static final String MUTE_OA_MESSAGES = "mute_oa_messages";
@@ -122,6 +139,8 @@ public final class NezumiPrefs {
     public static final String SHOW_HEADER_AVATAR = "show_header_avatar";
     /** Child of {@link #MODERN_UI}: floating blocks and a menu instead of the flat chat header; default on. */
     public static final String FLOATING_CHAT_HEADER = "floating_chat_header";
+    /** Child of {@link #MODERN_UI}: the composer as glass blocks floating over the messages; default on. */
+    public static final String FLOATING_CHAT_COMPOSER = "floating_chat_composer";
     private static final String LEGACY_MODERN_UI_HEADER = "modern_ui_header";
     private static final String LEGACY_MODERN_UI_CHAT = "modern_ui_chat";
     /*

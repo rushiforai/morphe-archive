@@ -36,3 +36,12 @@ tasks {
         dependsOn("generatePatchesList")
     }
 }
+
+// Diagnostic patches (patches/diagnostics) are only for dev pre-releases. Stable releases are built from main, so
+// they are left out there. STABLE_BUILD=true does the same for a local or test build.
+val stableBuild = System.getenv("GITHUB_REF_NAME") == "main" || System.getenv("STABLE_BUILD") == "true"
+if (stableBuild) {
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        exclude("app/archivetune/patches/diagnostics/**")
+    }
+}

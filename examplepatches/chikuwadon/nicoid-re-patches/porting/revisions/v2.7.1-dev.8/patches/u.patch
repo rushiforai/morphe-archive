@@ -1,0 +1,18 @@
+--- a/e/e/a/u.smali
++++ b/e/e/a/u.smali
+@@ -748,14 +748,7 @@
+     iput-boolean p2, p0, Le/e/a/u;->z:Z
+ 
+     const-string p2, "comment_fps"
+-
+-    const-string p3, "60"
+-
+-    invoke-interface {p1, p2, p3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+-
+-    move-result-object p2
+-
+-    invoke-static {p2}, Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I
++    invoke-static {p1, p2}, Le/e/a/CommentMotion;->configuredFps(Landroid/content/SharedPreferences;Ljava/lang/String;)I
+ 
+     move-result p2
+ 

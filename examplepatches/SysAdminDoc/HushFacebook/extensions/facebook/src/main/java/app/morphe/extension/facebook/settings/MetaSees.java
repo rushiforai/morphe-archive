@@ -49,6 +49,7 @@ final class MetaSees {
             // Each holds back a seen or watched record, or the typing and read marks, Facebook would send.
             Settings.VIEW_STORIES_ANONYMOUSLY,
             Settings.DONT_SEND_REEL_WATCH_HISTORY,
+            Settings.WATCH_LIVES_UNCOUNTED,
             Settings.HIDE_CHAT_TYPING,
             Settings.HIDE_COMMENT_TYPING,
             Settings.HIDE_READ_RECEIPTS,
@@ -63,6 +64,8 @@ final class MetaSees {
             Settings.HOLD_ANALYTICS_UPLOADS,
             Settings.HOLD_CAMERA_ROLL_PROCESSING,
             Settings.HOLD_MOTION_SENSORS,
+            // The place, date and camera a photo says about itself, taken out before it goes up.
+            Settings.REMOVE_PHOTO_METADATA,
             Settings.BLOCK_SCREENSHOT_DETECTION,
             Settings.HOLD_LINK_HISTORY,
             Settings.DONT_SAVE_SEARCH_HISTORY,

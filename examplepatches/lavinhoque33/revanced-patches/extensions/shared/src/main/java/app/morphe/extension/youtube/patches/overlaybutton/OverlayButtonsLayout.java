@@ -41,11 +41,12 @@
 package app.morphe.extension.youtube.patches.overlaybutton;
 
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 
@@ -57,11 +58,16 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.function.Function;
 
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.utils.Logger;
+import app.morphe.extension.shared.utils.ResourceType;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.general.ToolbarButtonOrder;
+import app.morphe.extension.youtube.patches.player.PlayerPatch;
+import app.morphe.extension.youtube.patches.utils.PlayerControlsPatch;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.ScrollableOverlayButtonsContainer;
 
 /**
  * Sizes the overlay buttons and the space below them for the selected settings, and arranges the buttons
@@ -103,15 +109,128 @@ public final class OverlayButtonsLayout {
     private static final String FULLSCREEN_BUTTON_ID = "fullscreen_button";
     private static final String FULLSCREEN_BUTTON_STUB_ID = "youtube_controls_fullscreen_button_stub";
 
-    // The bottom controls the buttons were last arranged in, to arrange them again when the order is saved.
-    @Nullable
-    private static WeakReference<View> lastControls;
+    private static WeakReference<ScrollableOverlayButtonsContainer> lastRow = new WeakReference<>(null);
     private static WeakReference<View> lastTop = new WeakReference<>(null);
     private static final String TOP_ROW_TAG = "rvx_top_player_buttons";
+    private static WeakReference<TopRow> paired = new WeakReference<>(null);
+
+    /** Called at native button binding, which can precede our bottom inflation callback. */
+    public static boolean isModernFullscreenAnchor(View button) {
+        int id = ResourceUtils.getIdentifier(ROW_ID, ResourceType.ID, button.getContext());
+        if (id == 0) return false;
+        if (button.getParent() instanceof ViewGroup host) {
+            View row = host.findViewById(id);
+            if (row != null) return "morphe_modern_overlay".equals(row.getTag());
+        }
+        // A stub bound before attachment has no sibling yet. Use the selected control layout,
+        // never the tag of a previous player. An omitted overlay patch has no row resource.
+        return !PlayerControlsPatch.restoreOldPlayerButtons();
+    }
+
+    /** The selected style can force legacy controls, or the host may inflate them independently. */
+    public static boolean fixedLayout() {
+        View row = lastRow.get();
+        return (row != null && LEGACY_ROW_TAG.equals(row.getTag())) || PlayerControlsPatch.restoreOldPlayerButtons();
+    }
+
+    public static final class ModernAvailability implements Setting.Availability {
+        @Override
+        public boolean isAvailable() {
+            return !fixedLayout();
+        }
+
+        @Override
+        public boolean isVisible() {
+            return isAvailable();
+        }
+    }
+
+    @Nullable
+    private static ScrollableOverlayButtonsContainer topViewport() {
+        View top = lastTop.get();
+        View row = top == null ? null : top.findViewWithTag(TOP_ROW_TAG);
+        return row != null && row.getParent() instanceof ScrollableOverlayButtonsContainer scroll ? scroll : null;
+    }
+
+    /** A zero-width row may never have measured its children. Invalidate the viewport itself. */
+    public static void refreshLimits() {
+        View bottom = lastRow.get();
+        if (bottom != null) bottom.requestLayout();
+        View top = topViewport();
+        if (top != null) top.requestLayout();
+    }
+
+    /** Use the actual host width and button margins, even when drafting moves between rows. */
+    public static int previewCapacity(Resources resources, boolean above, List<OverlayButton> buttons) {
+        int orientation = resources.getConfiguration().orientation;
+        int maximum = ScrollableOverlayButtonsContainer.limit(above, orientation);
+        if (maximum == 0 || buttons.isEmpty()) return 0;
+
+        var upper = topViewport();
+        var lower = lastRow.get();
+        var viewport = above ? upper : lower;
+        DisplayMetrics metrics = resources.getDisplayMetrics();
+        var capacity = new ScrollableOverlayButtonsContainer.Capacity();
+        boolean first = true;
+        for (OverlayButton button : buttons) {
+            View view = upper == null ? null : findView(upper, button.getViewIdName());
+            if (view == null && lower != null) view = findView(lower, button.getViewIdName());
+            int slot = view == null ? 0 : ScrollableOverlayButtonsContainer.slotWidth(view);
+            if (slot <= 0) slot = defaultSlot(resources, button);
+            if (first) {
+                int available = viewport == null ? -1 : viewport.availableWidth(orientation, slot);
+                int padding = 0;
+                if (available < 0) {
+                    // With no live host, estimate from the window and native action sizes.
+                    available = Math.max(0, metrics.widthPixels - Math.round((above ? 96 : 60) * metrics.density));
+                } else {
+                    View row = viewport.getChildAt(0);
+                    padding = viewport.getPaddingLeft() + viewport.getPaddingRight()
+                            + row.getPaddingLeft() + row.getPaddingRight();
+                }
+                capacity.reset(above, available, maximum, padding);
+                first = false;
+            }
+            if (!capacity.add(slot)) break;
+        }
+        return capacity.getCount();
+    }
+
+    private static int defaultSlot(Resources resources, OverlayButton button) {
+        float density = resources.getDisplayMetrics().density;
+        if (!button.startsOnTop()) return ScrollableOverlayButtonsContainer.bottomSlot(density);
+        int sizeId = ResourceUtils.getDimenIdentifier("controls_overlay_action_button_size");
+        int size = sizeId == 0 ? Math.round(48 * density) : resources.getDimensionPixelSize(sizeId);
+        return switch (button) {
+            case RELOAD, SB_CREATE, SB_VOTE -> size + Math.round(4 * density);
+            default -> size;
+        };
+    }
 
     public static void initializeTop(View view) {
-        lastTop = new WeakReference<>(view);
-        if (Settings.OVERLAY_BUTTONS_ORDER.get().contains("|")) view.post(OverlayButtonsLayout::refreshButtonOrder);
+        try {
+            unpair();
+            lastTop = new WeakReference<>(view);
+            scheduleRefresh(view);
+        } catch (Exception ex) {
+            Logger.printException(() -> "initializeTop failure", ex);
+        }
+    }
+
+    // Only the latest inflation may run a posted arrangement. Wait for all button hooks to finish.
+    private static void scheduleRefresh(View host) {
+        var top = lastTop;
+        var bottom = lastRow;
+        host.post(() -> {
+            if (lastTop == top && lastRow == bottom) refreshButtonOrder();
+        });
+    }
+
+    private static void unpair() {
+        TopRow previous = paired.get();
+        if (previous == null) return;
+        paired.clear();
+        previous.restore();
     }
 
     private OverlayButtonsLayout() {
@@ -152,24 +271,25 @@ public final class OverlayButtonsLayout {
      */
     public static void refreshButtonOrder() {
         try {
-            View controlsView = lastControls == null ? null : lastControls.get();
-            if (controlsView == null) return;
-
-            View row = findView(controlsView, ROW_ID);
+            // Wait for the paired bottom layout: its tag is authoritative even if the top
+            // inflation callback ran first. Never touch the stock chain in a fixed layout.
+            var row = lastRow.get();
+            if (row == null || !(row.getChildAt(0) instanceof LinearLayout bottom)) return;
+            boolean fixed = fixedLayout();
+            String saved = OverlayButtonOrder.effectiveOrder(Settings.OVERLAY_BUTTONS_ORDER.get(), fixed);
             View top = lastTop.get();
-            String saved = Settings.OVERLAY_BUTTONS_ORDER.get();
-            if (top != null && top.getRootView() == controlsView.getRootView()
-                    && row instanceof ViewGroup scroll && scroll.getChildAt(0) instanceof LinearLayout bottom
-                    && (saved.contains("|") || top.findViewWithTag(TOP_ROW_TAG) != null)) {
-                LinearLayout upper = topRow(top);
-                if (upper != null) {
-                    int circle = LEGACY_ROW_TAG.equals(row.getTag()) ? 0
-                            : ResourceUtils.getDrawableIdentifier("revanced_overlay_button_background");
-                    arrangeRows(upper, bottom, view -> getIdName(row.getResources(), view), saved, circle);
-                    return;
+            boolean together = top != null && top.getRootView() == row.getRootView();
+            if (fixed || !together) unpair();
+            TopRow upper = fixed || !together ? null : topRow(top);
+            if (upper != null) {
+                if (paired.get() != upper) {
+                    upper.bind(row, bottom);
+                    paired = new WeakReference<>(upper);
                 }
+                arrangeRows(upper, bottom, view -> getIdName(row.getResources(), view), saved, upper.circle);
+            } else if (!saved.contains("|") && (!fixed || !saved.isEmpty())) {
+                arrangeButtons(bottom, view -> getIdName(row.getResources(), view), saved);
             }
-            arrangeButtons(row, true);
         } catch (Exception ex) {
             Logger.printException(() -> "refreshButtonOrder failure", ex);
         }
@@ -178,16 +298,11 @@ public final class OverlayButtonsLayout {
     private static void applyLayout(View controlsView) {
         boolean widerSpace = Settings.OVERLAY_BUTTONS_WIDER_SPACE.get();
 
-        View row = findView(controlsView, ROW_ID);
-        lastControls = new WeakReference<>(controlsView);
-        if (Settings.OVERLAY_BUTTONS_ORDER.get().contains("|")) {
-            // Wait for the individual button hooks to capture their views and placeholders first.
-            controlsView.post(OverlayButtonsLayout::refreshButtonOrder);
-        } else {
-            arrangeButtons(row, false);
-        }
-
-        boolean legacyControls = row != null && LEGACY_ROW_TAG.equals(row.getTag());
+        if (!(findView(controlsView, ROW_ID) instanceof ScrollableOverlayButtonsContainer row)) return;
+        unpair();
+        lastRow = new WeakReference<>(row);
+        boolean legacyControls = LEGACY_ROW_TAG.equals(row.getTag());
+        scheduleRefresh(row);
         if (legacyControls) {
             applyBottomMargin(controlsView);
             applyLegacyControls(controlsView, row, widerSpace);
@@ -196,21 +311,6 @@ public final class OverlayButtonsLayout {
         if (widerSpace && controlsView instanceof ViewGroup controls) {
             widenButtons(controls, legacyControls);
         }
-    }
-
-    /**
-     * @param row           The scrolling row of the buttons, or null for controls without it.
-     * @param restoreLayout If the buttons are put back in the order of the layout when no order is saved,
-     *                      which is needed once the buttons of showing controls were arranged.
-     */
-    private static void arrangeButtons(@Nullable View row, boolean restoreLayout) {
-        if (!(row instanceof ViewGroup scroll) || !(scroll.getChildAt(0) instanceof ViewGroup buttons)) return;
-
-        String savedOrder = Settings.OVERLAY_BUTTONS_ORDER.get();
-        if (savedOrder.isEmpty() && !restoreLayout) return;
-
-        Resources resources = row.getResources();
-        arrangeButtons(buttons, view -> getIdName(resources, view), savedOrder);
     }
 
     /**
@@ -246,8 +346,8 @@ public final class OverlayButtonsLayout {
 
     /** Replace the contiguous extension portion of the top START_OF chain, never a native control. */
     @Nullable
-    private static LinearLayout topRow(View controls) {
-        LinearLayout existing = controls.findViewWithTag(TOP_ROW_TAG);
+    private static TopRow topRow(View controls) {
+        TopRow existing = controls.findViewWithTag(TOP_ROW_TAG);
         if (existing != null) return existing;
         View start = findView(controls, "music_app_deeplink_button");
         if (start == null) start = findView(controls, "music_app_deeplink_button_view");
@@ -265,8 +365,125 @@ public final class OverlayButtonsLayout {
         return left != 0 ? left : params.getRule(RelativeLayout.RIGHT_OF);
     }
 
-    static LinearLayout groupTopButtons(RelativeLayout parent, View start, Function<View, String> idNameOf) {
-        RelativeLayout.LayoutParams anchor = (RelativeLayout.LayoutParams) start.getLayoutParams();
+    /** Keep the native ripple with its action while the bottom row supplies a different background. */
+    private static final class TopActionParams extends LinearLayout.LayoutParams {
+        @Nullable final Drawable original;
+        final RelativeLayout.LayoutParams nativeParams;
+        final int nativeIndex;
+
+        TopActionParams(View button, int index) {
+            super((ViewGroup.MarginLayoutParams) button.getLayoutParams());
+            original = button.getBackground();
+            nativeParams = (RelativeLayout.LayoutParams) button.getLayoutParams();
+            nativeIndex = index;
+        }
+    }
+
+    /**
+     * Each inflation owns its original views, even when the other host is displaying them.
+     * Both hosts retain this binding, not the static hook. Replacing either host first returns
+     * the borrowed actions (including placeholders) and restores the native top constraints.
+     */
+    static final class TopRow extends LinearLayout implements View.OnAttachStateChangeListener {
+        private final RelativeLayout parent;
+        private final View start;
+        private final int firstId;
+        private final ScrollableOverlayButtonsContainer scroll;
+        private final List<View> originals;
+        private final List<View> bottomChildren = new ArrayList<>();
+        private LinearLayout bottom;
+        private int circle;
+        private View heading;
+        private int headingTarget;
+        private OnLayoutChangeListener protect;
+        private final Runnable remeasureTitle = () -> heading.requestLayout();
+
+        TopRow(RelativeLayout parent, View start, ScrollableOverlayButtonsContainer scroll, List<View> originals) {
+            super(parent.getContext());
+            this.parent = parent;
+            this.start = start;
+            this.scroll = scroll;
+            this.originals = originals;
+            firstId = startOf(start);
+            setTag(TOP_ROW_TAG);
+            setGravity(Gravity.CENTER_VERTICAL);
+        }
+
+        void bind(ScrollableOverlayButtonsContainer row, LinearLayout buttons) {
+            bottom = buttons;
+            circle = ResourceUtils.getDrawableIdentifier("revanced_overlay_button_background");
+            for (int i = 0; i < buttons.getChildCount(); i++) bottomChildren.add(buttons.getChildAt(i));
+            addOnAttachStateChangeListener(this);
+            row.addOnAttachStateChangeListener(this);
+        }
+
+        void watchTitle(View title, int next) {
+            heading = title;
+            headingTarget = startOf(title);
+            if (headingTarget == next && next != 0) anchorTitle(title, start);
+            protect = (v, l, t, r, b, oldL, oldT, oldR, oldB) -> protectTitle(title, start, scroll, remeasureTitle);
+            title.addOnLayoutChangeListener(protect);
+            start.addOnLayoutChangeListener(protect);
+            scroll.addOnLayoutChangeListener(protect);
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            if (paired.get() == this) scheduleRefresh(view);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            // Never mutate the children while Android is traversing them for detach.
+            Utils.runOnMainThread(() -> {
+                if (paired.get() != this || view.isAttachedToWindow()) return;
+                unpair();
+                scheduleRefresh(view == this ? parent : view);
+            });
+        }
+
+        void restore() {
+            removeOnAttachStateChangeListener(this);
+            View viewport = lastRow.get();
+            if (viewport != null) viewport.removeOnAttachStateChangeListener(this);
+            if (heading != null) {
+                heading.removeCallbacks(remeasureTitle);
+                heading.removeOnLayoutChangeListener(protect);
+                start.removeOnLayoutChangeListener(protect);
+                scroll.removeOnLayoutChangeListener(protect);
+                if (startOf(heading) == start.getId() && headingTarget != start.getId()) {
+                    setStartOf(heading, headingTarget);
+                }
+            }
+            parent.removeView(scroll);
+            setStartOf(start, firstId);
+            // Indices were captured immediately before removal. Undo those removals in reverse.
+            for (int i = originals.size() - 1; i >= 0; i--) {
+                View child = originals.get(i);
+                TopActionParams params = (TopActionParams) child.getLayoutParams();
+                if (child.getParent() != this) styleAction(child, true, circle);
+                if (child.getParent() instanceof ViewGroup owner) owner.removeView(child);
+                parent.addView(child, Math.min(params.nativeIndex, parent.getChildCount()), params.nativeParams);
+            }
+            for (int i = 0; i < bottomChildren.size(); i++) {
+                View child = bottomChildren.get(i);
+                if (bottom.getChildAt(i) == child) continue;
+                if (child.getParent() != bottom) styleAction(child, false, circle);
+                if (child.getParent() instanceof ViewGroup owner) owner.removeView(child);
+                bottom.addView(child, i);
+            }
+        }
+    }
+
+    private static void setStartOf(View view, int id) {
+        var params = (RelativeLayout.LayoutParams) view.getLayoutParams();
+        params.removeRule(RelativeLayout.LEFT_OF);
+        params.removeRule(RelativeLayout.RIGHT_OF);
+        params.addRule(RelativeLayout.START_OF, id);
+        view.setLayoutParams(params);
+    }
+
+    static TopRow groupTopButtons(RelativeLayout parent, View start, Function<View, String> idNameOf) {
         int next = startOf(start);
         List<View> chain = new ArrayList<>();
         while (next != 0) {
@@ -277,38 +494,69 @@ public final class OverlayButtonsLayout {
             chain.add(child);
             next = startOf(child);
         }
-        HorizontalScrollView scroll = new HorizontalScrollView(parent.getContext()) {
-            @Override
-            protected void onMeasure(int widthSpec, int heightSpec) {
-                // Leave room for collapse, cast, settings and the native player controls on narrow screens.
-                int limit = MeasureSpec.getSize(widthSpec) / 2;
-                super.onMeasure(MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST), heightSpec);
-            }
-        };
+        var scroll = new ScrollableOverlayButtonsContainer(parent.getContext());
+        scroll.setTopRow(true);
         scroll.setId(View.generateViewId());
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout top = new LinearLayout(parent.getContext());
-        top.setTag(TOP_ROW_TAG);
-        top.setGravity(Gravity.CENTER_VERTICAL);
+        TopRow top = new TopRow(parent, start, scroll, chain);
         scroll.addView(top);
         for (View child : chain) {
+            var params = new TopActionParams(child, parent.indexOfChild(child));
             parent.removeView(child);
-            top.addView(child, new LinearLayout.LayoutParams(child.getLayoutParams()));
+            top.addView(child, params);
         }
         RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.addRule(RelativeLayout.START_OF, next);
         params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
         params.alignWithParent = true;
-        anchor.removeRule(RelativeLayout.LEFT_OF);
-        anchor.removeRule(RelativeLayout.RIGHT_OF);
-        anchor.addRule(RelativeLayout.START_OF, scroll.getId());
-        start.setLayoutParams(anchor);
+        setStartOf(start, scroll.getId());
         parent.addView(scroll, params);
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if ("player_video_heading".equals(idNameOf.apply(child))) {
+                // Install the constraint before the first measure. A requestLayout made from the
+                // parent's layout callback can be consumed by the very pass it needs to invalidate.
+                top.watchTitle(child, next);
+                break;
+            }
+        }
         return top;
     }
 
+    private static void anchorTitle(View heading, View start) {
+        var params = (RelativeLayout.LayoutParams) heading.getLayoutParams();
+        if (params.getRule(RelativeLayout.BELOW) != 0 || startOf(heading) == start.getId()) return;
+
+        setStartOf(heading, start.getId());
+    }
+
+    private static void protectTitle(View heading, View start, View scroll, Runnable remeasure) {
+        if (heading.getVisibility() == View.GONE || scroll.getWidth() == 0
+                || heading.getLeft() >= scroll.getRight() || heading.getRight() <= scroll.getLeft()
+                || heading.getTop() >= scroll.getBottom() || heading.getBottom() <= scroll.getTop()) return;
+        var params = (RelativeLayout.LayoutParams) heading.getLayoutParams();
+        if (params.getRule(RelativeLayout.BELOW) != 0 || startOf(heading) == start.getId()) return;
+
+        anchorTitle(heading, start);
+        // Clip this frame to the free span, then remeasure the text against the corrected rule
+        // outside the current layout pass so it ellipsizes instead of drawing under a button.
+        boolean rtl = scroll.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        View edge = start.getVisibility() == View.GONE ? scroll : start;
+        if (rtl) {
+            heading.setLeft(Math.min(heading.getRight(), Math.max(scroll.getRight(), edge.getRight())));
+        } else {
+            heading.setRight(Math.max(heading.getLeft(), Math.min(scroll.getLeft(), edge.getLeft())));
+        }
+        heading.post(remeasure);
+    }
+
+    private static void styleAction(View button, boolean above, int bottomBackground) {
+        if (!(button instanceof ImageView action)) return;
+        Drawable original = button.getLayoutParams() instanceof TopActionParams params ? params.original : null;
+        PlayerPatch.styleMovedOverlayButton(action, above, original, bottomBackground);
+    }
     static void arrangeRows(LinearLayout top, LinearLayout bottom, Function<View, String> idNameOf,
                             String saved, int bottomBackground) {
         var groups = new EnumMap<OverlayButton, List<View>>(OverlayButton.class);
@@ -326,7 +574,7 @@ public final class OverlayButtonsLayout {
             LinearLayout target = above ? top : bottom;
             List<View> unit = groups.get(order.buttons().get(i));
             View button = unit.get(0);
-            if (button.getParent() != target) button.setBackgroundResource(above ? 0 : bottomBackground);
+            if (button.getParent() != target) styleAction(button, above, bottomBackground);
             for (View child : unit) {
                 int index = above ? topIndex++ : bottomIndex++;
                 if (target.getChildAt(index) == child) continue;

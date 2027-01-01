@@ -998,6 +998,16 @@
             <SwitchPreference android:title="@string/revanced_hide_player_fullscreen_button_title" android:key="revanced_hide_player_fullscreen_button" android:summaryOn="@string/revanced_hide_player_fullscreen_button_summary_on" android:summaryOff="@string/revanced_hide_player_fullscreen_button_summary_off" />
             <SwitchPreference android:title="@string/revanced_hide_player_control_buttons_background_title" android:key="revanced_hide_player_control_buttons_background" android:summaryOn="@string/revanced_hide_player_control_buttons_background_summary_on" android:summaryOff="@string/revanced_hide_player_control_buttons_background_summary_off" />
             <SwitchPreference
+                android:key="revanced_hide_player_previous_next_button"
+                android:title="@string/revanced_hide_player_previous_next_button_title"
+                android:summaryOn="@string/revanced_hide_player_previous_next_button_summary_on"
+                android:summaryOff="@string/revanced_hide_player_previous_next_button_summary_off" />
+            <SwitchPreference
+                android:key="revanced_hide_player_youtube_music_button"
+                android:title="@string/revanced_hide_player_youtube_music_button_title"
+                android:summaryOn="@string/revanced_hide_player_youtube_music_button_summary_on"
+                android:summaryOff="@string/revanced_hide_player_youtube_music_button_summary_off" />
+            <SwitchPreference
                 android:key="morphe_glass_player_control_buttons"
                 android:title="@string/morphe_glass_player_control_buttons_title"
                 android:summary="@string/morphe_glass_player_control_buttons_summary" />
@@ -1029,9 +1039,7 @@
                 android:title="@string/morphe_player_other_overlay_background_opacity_title"
                 android:key="morphe_player_other_overlay_background_opacity"
                 android:summary="@string/morphe_player_other_overlay_background_opacity_summary"
-                android:inputType="number" />
-            <SwitchPreference android:title="@string/revanced_hide_player_previous_next_button_title" android:key="revanced_hide_player_previous_next_button" android:summaryOn="@string/revanced_hide_player_previous_next_button_summary_on" android:summaryOff="@string/revanced_hide_player_previous_next_button_summary_off" />
-            <SwitchPreference android:title="@string/revanced_hide_player_youtube_music_button_title" android:key="revanced_hide_player_youtube_music_button" android:summaryOn="@string/revanced_hide_player_youtube_music_button_summary_on" android:summaryOff="@string/revanced_hide_player_youtube_music_button_summary_off" />SETTINGS: HIDE_PLAYER_BUTTONS -->
+                android:inputType="number" />SETTINGS: HIDE_PLAYER_BUTTONS -->
 
             <!-- SETTINGS: CENTER_PLAYBACK_BUTTON_SIZE
             <app.morphe.extension.shared.settings.preference.SliderPreference
@@ -1104,14 +1112,34 @@
             <SwitchPreference android:title="@string/morphe_fullscreen_video_scale_button_title" android:key="morphe_fullscreen_video_scale_button" android:summary="@string/morphe_fullscreen_video_scale_button_summary" />
             <SwitchPreference android:title="@string/morphe_fullscreen_video_scale_button_fullscreen_only_title" android:key="morphe_fullscreen_video_scale_button_fullscreen_only" android:summary="@string/morphe_fullscreen_video_scale_button_fullscreen_only_summary" />
             <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_fullscreen_video_scale_entries" android:title="@string/morphe_fullscreen_video_scale_title" android:key="morphe_fullscreen_video_scale" android:entryValues="@array/morphe_fullscreen_video_scale_entry_values" />
-            <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_fullscreen_video_scale_custom_target_entries" android:title="@string/morphe_fullscreen_video_scale_custom_target_title" android:key="morphe_fullscreen_video_scale_custom_target" android:entryValues="@array/morphe_fullscreen_video_scale_custom_target_entry_values" />
-            <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_fullscreen_video_scale_width_title" android:key="morphe_fullscreen_video_scale_width" android:summary="@string/morphe_fullscreen_video_scale_width_summary" android:inputType="number" />
-            <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_fullscreen_video_scale_height_title" android:key="morphe_fullscreen_video_scale_height" android:summary="@string/morphe_fullscreen_video_scale_height_summary" android:inputType="number" />
+            <app.morphe.extension.youtube.settings.preference.VideoShapePreference
+                android:entries="@array/morphe_fullscreen_video_scale_custom_target_entries"
+                android:title="@string/morphe_fullscreen_video_scale_custom_target_title"
+                android:key="morphe_fullscreen_video_scale_custom_target"
+                android:entryValues="@array/morphe_fullscreen_video_scale_custom_target_entry_values" />
+            <app.morphe.extension.youtube.settings.preference.VideoDimensionPreference
+                android:title="@string/morphe_fullscreen_video_scale_width_title"
+                android:key="morphe_fullscreen_video_scale_width"
+                android:summary="@string/morphe_fullscreen_video_scale_width_summary"
+                android:inputType="number" />
+            <app.morphe.extension.youtube.settings.preference.VideoDimensionPreference
+                android:title="@string/morphe_fullscreen_video_scale_height_title"
+                android:key="morphe_fullscreen_video_scale_height"
+                android:summary="@string/morphe_fullscreen_video_scale_height_summary"
+                android:inputType="number" />
             <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_fullscreen_video_alignment_entries" android:title="@string/morphe_fullscreen_video_alignment_title" android:key="morphe_fullscreen_video_alignment" android:entryValues="@array/morphe_fullscreen_video_alignment_entry_values" />
             <SwitchPreference android:title="@string/morphe_fullscreen_video_alignment_button_title" android:key="morphe_fullscreen_video_alignment_button" android:summary="@string/morphe_fullscreen_video_alignment_button_summary" />SETTINGS: FULLSCREEN_VIDEO_SCALE -->
 
             <!-- SETTINGS: OVERLAY_BUTTONS
             <app.morphe.extension.youtube.settings.preference.OverlayButtonOrderPreference android:title="@string/revanced_overlay_buttons_order_title" android:key="revanced_overlay_buttons_order" android:summary="@string/revanced_overlay_buttons_order_summary" />
+            <app.morphe.extension.shared.settings.preference.SliderPreference
+                android:title="@string/revanced_overlay_buttons_top_max_portrait_title"
+                android:key="revanced_overlay_buttons_top_max_portrait"
+                android:summary="@string/revanced_overlay_buttons_top_max_summary" android:inputType="number" />
+            <app.morphe.extension.shared.settings.preference.SliderPreference
+                android:title="@string/revanced_overlay_buttons_top_max_landscape_title"
+                android:key="revanced_overlay_buttons_top_max_landscape"
+                android:summary="@string/revanced_overlay_buttons_top_max_summary" android:inputType="number" />
             <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/revanced_overlay_buttons_max_portrait_title" android:key="revanced_overlay_buttons_max_portrait" android:summary="@string/revanced_overlay_buttons_max_portrait_summary" android:inputType="number" />
             <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/revanced_overlay_buttons_max_landscape_title" android:key="revanced_overlay_buttons_max_landscape" android:summary="@string/revanced_overlay_buttons_max_landscape_summary" android:inputType="number" />
             <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/revanced_overlay_buttons_icon_type_entries" android:title="@string/revanced_overlay_buttons_icon_type_title" android:key="revanced_overlay_buttons_icon_type" android:summary="@string/revanced_overlay_buttons_icon_type_summary" android:entryValues="@array/revanced_overlay_buttons_icon_type_entry_values" />

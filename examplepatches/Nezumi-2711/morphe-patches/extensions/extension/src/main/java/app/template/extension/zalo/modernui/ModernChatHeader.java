@@ -130,7 +130,7 @@ public final class ModernChatHeader {
 
     /** End of {@code LinearLayoutManagerFixed.R0} (calculateExtraLayoutSpace). */
     public static void extraSpace(Object layoutManager, int[] extra) {
-        FloatingHeader.extraSpace(layoutManager, extra);
+        ListBleed.extraSpace(layoutManager, extra);
     }
 
     static String moreLabel(Context context) {

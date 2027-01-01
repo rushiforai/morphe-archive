@@ -26,11 +26,7 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Advanced tweet search query builder (Harpy TweetSearchFilter): general
- * fields, include/exclude chip lists and switches. Submit opens the host
- * search results for the built query; result capture does not exist yet.
- */
+/** Advanced tweet search query builder. */
 final class TweetSearchFilterPage implements HarpyPage {
 
     interface Host {
@@ -176,7 +172,7 @@ final class TweetSearchFilterPage implements HarpyPage {
     private HarpyTheme theme;
     private final int topInsetPx;
 
-    // Query state, kept across theme rebuilds exactly like FilterPage spec data.
+    // Query state preserved across theme rebuilds.
     private String tweetAuthor = "";
     private String replyingTo = "";
     private int resultType = RESULT_MIXED;
@@ -989,7 +985,7 @@ final class TweetSearchFilterPage implements HarpyPage {
         String raw = input.getText() != null ? input.getText().toString() : "";
         String value = normalizeChipInput(raw, kind);
         if (value.isEmpty()) return;
-        // Duplicates are allowed per source; only blank input is rejected.
+        // Allow duplicates per source; reject blank input.
         listFor(includeGroup, kind).add(value);
         input.setText("");
         rebuildChips(chipsView, includeGroup, kind);
@@ -1148,8 +1144,7 @@ final class TweetSearchFilterPage implements HarpyPage {
         if (state.excludesRetweets) tokens.add("-filter:retweets");
         addMediaToken(tokens, state.excludesImages, state.excludesVideo, true);
 
-        // X standard search `since:` only supports YYYY-MM-DD day granularity.
-        // Do not emit a fake operator for "hour"; keep it in state for UI pills only.
+        // since: uses date-only granularity.
         String sinceDate = computeSinceDate(state.datePreset);
         if (!sinceDate.isEmpty()) tokens.add("since:" + sinceDate);
 
@@ -1161,7 +1156,7 @@ final class TweetSearchFilterPage implements HarpyPage {
         if (state.minReplies > 0) tokens.add("min_replies:" + state.minReplies);
         if (state.verifiedOnly) tokens.add("filter:blue_verified");
         if (state.followingOnly) tokens.add("filter:follows");
-        // hideBlockedMuted is a client-side flag; never emit a fake search operator.
+        // hideBlockedMuted is client-side only.
 
         return joinTokens(tokens);
     }
@@ -1240,7 +1235,7 @@ final class TweetSearchFilterPage implements HarpyPage {
         if (token != null) tokens.add(exclude ? "-" + token : token);
     }
 
-    // Phrases containing spaces are quoted, per the original buildQuery rules.
+    // Quote phrases containing spaces.
     private static String quotePhrase(String value) {
         String cleaned = value.replace("\"", "").trim();
         if (cleaned.isEmpty()) return "";
@@ -1326,8 +1321,6 @@ final class TweetSearchFilterPage implements HarpyPage {
         if (host != null) {
             host.onSearchFilterSubmit(buildQueryFromState(state), suffix, state);
         } else {
-            NavIntents.openUrl(activity,
-                    "https://twitter.com/search?q=" + Uri.encode(buildQueryFromState(state)) + suffix);
             closeHost();
         }
     }

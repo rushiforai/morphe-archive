@@ -151,6 +151,7 @@ final class WebEditorDialog extends Dialog {
         barsHeld = keptBars(activity);
         if (barsHeld == null && Build.VERSION.SDK_INT >= 30) { // the first visit: what the screen itself has now
             WindowInsets now = activity.getWindowManager().getCurrentWindowMetrics().getWindowInsets();
+            if (statusBarHidden()) now = new WindowInsets.Builder(now).setInsets(WindowInsets.Type.statusBars(), android.graphics.Insets.NONE).build();
             if (!now.isVisible(WindowInsets.Type.ime())) barsHeld = bars(now);
         }
         root = new FrameLayout(activity);
@@ -264,6 +265,7 @@ final class WebEditorDialog extends Dialog {
                 }
             }
         }
+        hideStatusBar();
         if (early != null) early.start(new Bridge(), this::fail);
         else web.loadUrl(PAGE); // (loads beside the reading below: the page asks for the settings once its scripts are there)
         try {
@@ -502,7 +504,9 @@ final class WebEditorDialog extends Dialog {
         web.evaluateJavascript("window.morpheEnter && window.morpheEnter()", null);
         if (MenuPicture.shown()) {
             MenuPicture.passTap(web);
-            root.postDelayed(() -> MenuPicture.takeOff(backdrop), PICTURE_OFF_MS); // (under the editor by then: two windows, two clocks)
+            root.postDelayed(() -> {
+                if (!destroyed) MenuPicture.takeOff(backdrop); // (closed since: the next opening may wear one already)
+            }, PICTURE_OFF_MS); // (under the editor by then: two windows, two clocks)
         }
         // The page tells when its motion has ended (Bridge.entered); this timer is the fallback, whichever comes first runs.
         root.postDelayed(this::settleAfterEnter, ENTER_MS + 30);
@@ -517,6 +521,41 @@ final class WebEditorDialog extends Dialog {
      */
     @Nullable private Rect barsHeld;
     private static final long BARS_HOLD_MS = 1200;
+    private static final String HIDE_STATUS_BAR = "app.morphe.extension.youtube.patches.HideStatusBarPatch";
+
+    /** Morphe's "Hide status bar" is on since YouTube started. Read by name: older Morphe versions have no such patch. */
+    static boolean statusBarHidden() {
+        try {
+            java.lang.reflect.Field on = Class.forName(HIDE_STATUS_BAR).getDeclaredField("HIDE_STATUS_BAR");
+            on.setAccessible(true);
+            return on.getBoolean(null);
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
+    /**
+     * Like Morphe's own settings pages: every window asks for its bars anew, so without this the status bar YouTube
+     * hides came back as the editor opened, and went again as it closed (Max's phone, Dec 30).
+     */
+    private void hideStatusBar() {
+        Window w = getWindow();
+        if (w == null || !statusBarHidden()) return;
+        // Morphe's call only counts once the window is laid out, and until then the bar was back (filmed: for 1.2 s). The
+        // flag counts from the moment the window is there. Up to Android 14 a window without the bar would end below the camera.
+        w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            w.setAttributes(lp);
+        }
+        try {
+            Class.forName(HIDE_STATUS_BAR).getMethod("hideStatusBar", android.app.Dialog.class).invoke(null, this);
+        } catch (Throwable ex) {
+            Logger.printDebug(() -> "Visual editor: the status bar stays (" + ex + ")");
+        }
+    }
+
     private static final String BARS = "menu_bars";
 
     @Nullable
@@ -528,6 +567,7 @@ final class WebEditorDialog extends Dialog {
     /** The opening is over: the bars' room follows Android again, and is kept for the next opening. */
     private void letBarsGo() {
         if (destroyed) return;
+        Rect held = barsHeld;
         barsHeld = null;
         root.requestApplyInsets();
         WindowInsets now = root.getRootWindowInsets();
@@ -535,6 +575,24 @@ final class WebEditorDialog extends Dialog {
         if (now == null || Build.VERSION.SDK_INT >= 30 && now.isVisible(WindowInsets.Type.ime())) return;
         activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(BARS + MenuPicture.screen(activity), bars(now).flattenToString()).apply();
+        if (held == null || held.equals(bars(now))) return;
+        MenuPicture.drop(activity); // a picture made meanwhile has the menu at another height
+        long touched = touchedAt;
+        root.postDelayed(() -> {
+            if (!destroyed) keepPicture(touched);
+        }, 400); // (the menu has fitted its cards to the new room)
+    }
+
+    /** What the page last told of the resting menu; "": it is not at rest. */
+    private String lookTold = "";
+
+    /**
+     * The room around the page counts as part of the look: the first visit guessed 103 px at the top, Android then gave 120,
+     * and the picture of that first moment stayed for good, so the menu dropped by 17 px at every opening (filmed on Max's phone, Dec 30).
+     */
+    private void keepPicture(long touched) {
+        String room = root.getPaddingLeft() + " " + root.getPaddingTop() + " " + root.getPaddingRight() + " " + root.getPaddingBottom();
+        MenuPicture.take(activity, getWindow(), lookTold.isEmpty() ? "" : lookTold + "|" + room, () -> touchedAt == touched);
     }
 
     private static final long PICTURE_OFF_MS = 300;
@@ -856,12 +914,14 @@ final class WebEditorDialog extends Dialog {
             return LiveSettings.available().toString();
         }
 
-        /** The menu rests, and what it looks like; "": the menu left does not look like its kept picture ({@link MenuPicture#take}). */
+        /** The menu rests, and what it looks like; "": the menu was left with another design than its kept picture ({@link MenuPicture#take}). */
         @JavascriptInterface
         public void menuLook(String look) {
             long now = touchedAt;
             Utils.runOnMainThread(() -> {
-                if (!destroyed && revealed) MenuPicture.take(activity, getWindow(), look, () -> touchedAt == now);
+                if (destroyed || !revealed) return;
+                lookTold = look;
+                keepPicture(now);
             });
         }
 

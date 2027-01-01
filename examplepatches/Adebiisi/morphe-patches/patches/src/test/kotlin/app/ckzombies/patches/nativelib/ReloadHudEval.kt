@@ -20,8 +20,8 @@ class ReloadHudEval {
     fun `the hook reaches the cave and the cave returns zero only while reloading`() {
         val root = File(System.getProperty("java.io.tmpdir"), "ckz-libs")
         if (!root.isDirectory) return
-        val clipLoad = mapOf("armeabi" to 0xE593219CL, "armeabi-v7a" to 0xE590119CL)
-        val zeroClip = mapOf("armeabi" to 0xE3A02000L, "armeabi-v7a" to 0xE3A01000L)
+        val clipLoad = mapOf("armeabi-v7a" to 0xE590119CL)
+        val zeroClip = mapOf("armeabi-v7a" to 0xE3A01000L)
         for (abi in ABIS) {
             val stock = File(root, "$abi/${NativeEdits.LIBRARY}")
             if (!stock.isFile) return

@@ -821,10 +821,13 @@
             }
           },
           {
-            "swipe": "up"
+            "restart": true
           },
           {
-            "wait": 2500
+            "open": "feed"
+          },
+          {
+            "wait": 3000
           },
           {
             "probe": "textviews",
@@ -851,7 +854,7 @@
         "auto": true
       }
     ],
-    "notes": "The patch flips PineDrama's 'hide the post time on main feeds' decision (showPostTimeForMainFeeds). The exact-time check assumes a full time stamp such as 'Oct 2, 2026 3:42:17 PM EDT' is at least 16 characters while PineDrama's relative text ('2d ago', 'Oct 2') is shorter; the first textviews read in that check is only the control that the view exists. Grid dates (publish_date_on_grid) need a profile grid and are not covered."
+    "notes": "The patch flips PineDrama's 'hide the post time on main feeds' decision (showPostTimeForMainFeeds). The exact-time check assumes a full time stamp such as 'Oct 2, 2026 3:42:17 PM EDT' is at least 16 characters while PineDrama's relative text ('2d ago', 'Oct 2') is shorter; the first textviews read in that check is only the control that the view exists. The second read comes after a restart, since the next video in the feed is already laid out when the switch flips. Grid dates (publish_date_on_grid) need a profile grid and are not covered."
   },
   {
     "name": "AMOLED dark theme",
@@ -962,6 +965,16 @@
           },
           {
             "wait": 2500
+          },
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.privacy.AppLock",
+              "names": "toldNoScreenLock"
+            },
+            "expect": "\\btoldNoScreenLock=false\\b",
+            "precondition": true,
+            "waitMs": 1500
           },
           {
             "probe": "fields",
@@ -2135,7 +2148,7 @@
             "expect": "^ok click \\S+ at .* touched="
           },
           {
-            "wait": 2000
+            "wait": 5000
           },
           {
             "probe": "findtext",
@@ -3923,9 +3936,9 @@
             "extras": {
               "text": "^Add comment",
               "match": "regex",
-              "click": "true"
+              "touch": "true"
             },
-            "expect": "ok findtext found .*clicked=true"
+            "expect": "ok findtext found .*touched=true"
           },
           {
             "wait": 1800
@@ -3991,9 +4004,9 @@
             "extras": {
               "text": "^Add comment",
               "match": "regex",
-              "click": "true"
+              "touch": "true"
             },
-            "expect": "ok findtext found .*clicked=true"
+            "expect": "ok findtext found .*touched=true"
           },
           {
             "wait": 1800
@@ -4057,9 +4070,9 @@
             "extras": {
               "text": "^Add comment",
               "match": "regex",
-              "click": "true"
+              "touch": "true"
             },
-            "expect": "ok findtext found .*clicked=true"
+            "expect": "ok findtext found .*touched=true"
           },
           {
             "wait": 1800
@@ -6213,9 +6226,9 @@
             "extras": {
               "text": "^Add comment",
               "match": "regex",
-              "click": "true"
+              "touch": "true"
             },
-            "expect": "ok findtext found .*clicked=true"
+            "expect": "ok findtext found .*touched=true"
           },
           {
             "wait": 1800
@@ -6263,9 +6276,9 @@
             "extras": {
               "text": "^Add comment",
               "match": "regex",
-              "click": "true"
+              "touch": "true"
             },
-            "expect": "ok findtext found .*clicked=true"
+            "expect": "ok findtext found .*touched=true"
           },
           {
             "wait": 1800
@@ -7430,7 +7443,10 @@
             "open": "profile"
           },
           {
-            "wait": 3500
+            "log": "Profile shortcuts: \\S+ #\\d+ ",
+            "within": 12000,
+            "fromStep": 2,
+            "precondition": true
           },
           {
             "probe": "get",
@@ -7492,7 +7508,7 @@
         "auto": true
       }
     ],
-    "notes": "Which shortcuts exist depends on the account: the test account shows whatever the server sends. If it has none, the catalog is empty and both checks fail for lack of a precondition rather than a bug. The shortcut titles typed here are English; the checklist normally stores a kind or feature id, and typed titles hide alike (ProfileShortcuts.canonical). Thoughts (hide_profile_thoughts, restart-required) removes the Thoughts bubble; it is a visual check only. On PineDrama 47.5.3 the test account's profile shows no shortcut row (seen 2026-11-01), so shortcut-hidden first waits for any shortcut line and is inconclusive when none is served. Shop and LIVE events in the typed list match by kind."
+    "notes": "Which shortcuts exist depends on the account: the test account shows whatever the server sends. If it has none (@nickelplease on 48.3.4 shows no shortcut row), no 'Profile shortcuts:' line comes and both checks read inconclusive rather than fail. The shortcut titles typed here are English; the checklist normally stores a kind or feature id, and typed titles hide alike (ProfileShortcuts.canonical). Thoughts (hide_profile_thoughts, restart-required) removes the Thoughts bubble; it is a visual check only. On PineDrama 47.5.3 the test account's profile shows no shortcut row (seen 2026-11-01), so shortcut-hidden first waits for any shortcut line and is inconclusive when none is served. Shop and LIVE events in the typed list match by kind."
   },
   {
     "name": "Hide search suggestions",
@@ -9157,7 +9173,7 @@
           },
           {
             "tap": {
-              "text": "^(HushPine test account|\\+ Add bio)$"
+              "text": "^(Hush\\w* test account|\\+ Add bio)$"
             }
           },
           {
@@ -9197,7 +9213,7 @@
           },
           {
             "tap": {
-              "text": "^(HushPine test account|\\+ Add bio)$"
+              "text": "^(Hush\\w* test account|\\+ Add bio)$"
             }
           },
           {
@@ -10494,8 +10510,8 @@
           {
             "probe": "playerspeed",
             "extras": {
-              "holder": "X.03DS",
-              "getter": "LJIJI",
+              "holder": "X.0UYK",
+              "getter": "LJLJLJ",
               "gap": "1500"
             },
             "expect": "moved=(-\\d{3,}|[6-9]\\d\\d|\\d{4,})ms",
@@ -13163,7 +13179,7 @@
           {
             "probe": "countformat",
             "extras": {
-              "class": "X.0EhX",
+              "class": "X.0e9D",
               "method": "LIZIZ",
               "count": "123456"
             },
@@ -13172,7 +13188,7 @@
           {
             "probe": "countformat",
             "extras": {
-              "class": "X.0gqJ",
+              "class": "X.05jB",
               "method": "LIZ",
               "count": "123456"
             },
@@ -13186,7 +13202,7 @@
           {
             "probe": "countformat",
             "extras": {
-              "class": "X.0EhX",
+              "class": "X.0e9D",
               "method": "LIZIZ",
               "count": "123456"
             },
@@ -13195,7 +13211,7 @@
           {
             "probe": "countformat",
             "extras": {
-              "class": "X.0gqJ",
+              "class": "X.05jB",
               "method": "LIZ",
               "count": "123456"
             },
@@ -13263,7 +13279,7 @@
         "auto": true
       }
     ],
-    "notes": "Exact counts only differ for counts of 10,000 and up (PineDrama already shows 1,234 whole), so the check needs a video with a big like count; videoinfo's 'likes=over10000' bucket picks one (2,447 is written whole by PineDrama itself, seen 2026-10-16). textwords takes onscreen=true, since the feed keeps the next cell's g9g laid out. The rail count view is g9g (like), ekg (comment), i93 (save) and w6x (share) on 47.6.3. The comment sheet title, the likes list and the viewers list come from X/0HAE.LIZIZ(Aweme, long) on 47.1.4. For someone else's video it calls PineDrama's general formatter with no compact style, which writes the count whole with the switch off too (123456 as 123,456 through probe countformat on the S22, 2026-10-16); your own video goes to X/0HAE.LIZ(J) and the flag-off path to X/0EYv.LIZIZ(J), both hooked. So it needs no hook of its own, and the one added that morning was reverted (a1a60d832). comment-title-exact picks its video by videoinfo's comments bucket (probe since 2026-10-16): with likes=over10000 the a8 run opened a video with 35 comments, whose title reads the same either way. Videos with 10,000 comments are rarer than ones with 10,000 likes, hence 30 swipes. A live flip reaches only cells bound after it: the next cell is already laid out with the old text, which is why pass 3 read 69.4K right after the flip. On 2026-10-16 the comma was there both after a restart and live three swipes on, so like-count-exact restarts for its off half and swipes three times after turning it on. formatters-exact calls the main formatter (CountFormatterFingerprint, X.0EV1.LIZIZ) and a compact one (CompactCountFormatterFingerprint, X.0FR0.LIZ) through probe countformat with a count of its own, so it reads the same on any feed (none of 31 videos had 10,000 comments on 2026-10-16, and like-count-exact went inconclusive once). The names are 47.1.4's obfuscated ones: on a new PineDrama build put in what those two fingerprints match there (the anchors fixture test resolves them). The switch is read at each call, so the off half needs no restart."
+    "notes": "Exact counts only differ for counts of 10,000 and up (PineDrama already shows 1,234 whole), so the check needs a video with a big like count; videoinfo's 'likes=over10000' bucket picks one (2,447 is written whole by PineDrama itself, seen 2026-10-16). textwords takes onscreen=true, since the feed keeps the next cell's g9g laid out. The rail count view is g9g (like), ekg (comment), i93 (save) and w6x (share) on 47.6.3. The comment sheet title, the likes list and the viewers list come from X/0HAE.LIZIZ(Aweme, long) on 47.1.4. For someone else's video it calls PineDrama's general formatter with no compact style, which writes the count whole with the switch off too (123456 as 123,456 through probe countformat on the S22, 2026-10-16); your own video goes to X/0HAE.LIZ(J) and the flag-off path to X/0EYv.LIZIZ(J), both hooked. So it needs no hook of its own, and the one added that morning was reverted (a1a60d832). comment-title-exact picks its video by videoinfo's comments bucket (probe since 2026-10-16): with likes=over10000 the a8 run opened a video with 35 comments, whose title reads the same either way. Videos with 10,000 comments are rarer than ones with 10,000 likes, hence 30 swipes. A live flip reaches only cells bound after it: the next cell is already laid out with the old text, which is why pass 3 read 69.4K right after the flip. On 2026-10-16 the comma was there both after a restart and live three swipes on, so like-count-exact restarts for its off half and swipes three times after turning it on. formatters-exact calls the main formatter (CountFormatterFingerprint, X.0EV1.LIZIZ) and a compact one (CompactCountFormatterFingerprint, X.0FR0.LIZ) through probe countformat with a count of its own, so it reads the same on any feed (none of 31 videos had 10,000 comments on 2026-10-16, and like-count-exact went inconclusive once). The names are obfuscated and change with every build: 48.3.4 has X.0e9D.LIZIZ (one of the three static (J)String methods carrying 1.0M) and X.0e9D's compact sibling X.05jB.LIZ (two calls to the general number formatter X.0eAp.LIZIZ). On a new PineDrama build put in what those two fingerprints match there (the anchors fixture test resolves them). The switch is read at each call, so the off half needs no restart."
   },
   {
     "name": "Show feed buttons",

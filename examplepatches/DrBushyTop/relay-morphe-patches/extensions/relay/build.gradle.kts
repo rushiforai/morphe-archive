@@ -8,4 +8,6 @@ android {
 
 dependencies {
     compileOnly(project(":stub"))
+    testImplementation(project(":stub"))
+    testImplementation("junit:junit:4.13.2")
 }

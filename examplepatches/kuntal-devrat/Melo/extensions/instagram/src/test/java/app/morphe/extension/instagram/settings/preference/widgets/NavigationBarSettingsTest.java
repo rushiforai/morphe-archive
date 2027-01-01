@@ -394,4 +394,21 @@ public class NavigationBarSettingsTest {
         reopened.toggle(messages);
         assertFalse(reopened.needsSettingsLockoutWarning());
     }
+
+    @Test
+    public void hideSettingsFromProfileDefaultsOffAndRespectsAccessPolicy() {
+        assertFalse(Settings.HIDE_SETTINGS_FROM_PROFILE.defaultValue);
+        SharedPref.setBooleanPref(Settings.HIDE_SETTINGS_FROM_PROFILE.key, false);
+        SharedPref.setSetPref(Settings.ACTION_BAR_MAIN_FEED.key, Set.of());
+        SharedPref.setSetPref(Settings.ACTION_BAR_USER_PROFILE.key, Set.of());
+        SharedPref.setSetPref(Settings.ACTION_BAR_INBOX.key, Set.of());
+        SharedPref.setSetPref(Settings.ACTION_BAR_CHAT.key, Set.of());
+
+        Set<Tab> visible = Set.of(Tab.HOME, Tab.PROFILE);
+        assertTrue(NavigationSettingsAccessPolicy.hasDirectAccess(visible));
+        assertFalse(NavigationSettingsAccessPolicy.hasDirectAccessAfterHideFromProfileChange(visible, true));
+
+        SharedPref.setSetPref(Settings.ACTION_BAR_MAIN_FEED.key, Set.of(Constants.AB_SETTINGS_ICON));
+        assertTrue(NavigationSettingsAccessPolicy.hasDirectAccessAfterHideFromProfileChange(visible, true));
+    }
 }

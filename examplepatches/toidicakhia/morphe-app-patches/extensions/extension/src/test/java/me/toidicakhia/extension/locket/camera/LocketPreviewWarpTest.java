@@ -5,14 +5,15 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.WeakHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 class LocketPreviewWarpTest {
     enum FakeMode { PERFORMANCE, COMPATIBLE }
@@ -98,8 +99,7 @@ class LocketPreviewWarpTest {
         assertSame(proxy1, proxy2, "cached proxy should be returned while alive");
         assertNotSame(provider, proxy1);
 
-        Field wrappedField = LocketPreviewWarp.class.getDeclaredField("WRAPPED");
-        wrappedField.setAccessible(true);
+        ReflectField wrappedField = Reflect.declaredField(LocketPreviewWarp.class, "WRAPPED");
         WeakHashMap<?, ?> wrapped = (WeakHashMap<?, ?>) wrappedField.get(null);
         Object storedValue;
         synchronized (wrapped) {
@@ -112,7 +112,8 @@ class LocketPreviewWarpTest {
 
     @Test
     void sessionProvideOnceAndFailEngageNeverDoubleProvide() throws Exception {
-        Method method = FakeSurfaceProvider.class.getMethod("onSurfaceRequested", Object.class);
+        ReflectMethod method =
+                Reflect.method(FakeSurfaceProvider.class, "onSurfaceRequested", Object.class);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
             for (int i = 0; i < 100; i++) {
@@ -151,7 +152,8 @@ class LocketPreviewWarpTest {
 
     @Test
     void sessionFailEngageDelegatesOnceAfterCleanupAndProvideException() throws Exception {
-        Method method = FakeSurfaceProvider.class.getMethod("onSurfaceRequested", Object.class);
+        ReflectMethod method =
+                Reflect.method(FakeSurfaceProvider.class, "onSurfaceRequested", Object.class);
         AtomicInteger stockCalls = new AtomicInteger();
         FakeSurfaceProvider provider = request -> stockCalls.incrementAndGet();
         LocketPreviewWarp.Session session = new LocketPreviewWarp.Session(
@@ -170,7 +172,8 @@ class LocketPreviewWarpTest {
 
     @Test
     void sessionFailEngageDoesNotPoisonProvidedSession() throws Exception {
-        Method method = FakeSurfaceProvider.class.getMethod("onSurfaceRequested", Object.class);
+        ReflectMethod method =
+                Reflect.method(FakeSurfaceProvider.class, "onSurfaceRequested", Object.class);
         AtomicInteger stockCalls = new AtomicInteger();
         AtomicInteger warpCalls = new AtomicInteger();
         FakeSurfaceProvider provider = request -> stockCalls.incrementAndGet();

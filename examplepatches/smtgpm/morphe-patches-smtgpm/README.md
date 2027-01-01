@@ -16,21 +16,12 @@ Patches for card games, Doctolib, WeatherPro and Le Monde, for use with [Morphe]
 
 ## 🎮 Patched apps
 
-| App | Package | Tested version | Input |
-|---|---|---|---|
-| **Belote.com** (GameDuell) | `com.gameduell.mobile.belote` | 2.12.9 (arm64-v8a) | APKMirror `.apkm` |
-| [**Exoty Belote**](docs/exoty.md) | `com.gampark.belote` | 7.6.0 (arm64-v8a, patcher tests only) | APKPure `.xapk` |
-| **French Tarot** (Eryod Soft) | `com.eryodsoft.android.cards.tarot.lite` | 3.3.2 (arm64-v8a) | [APKPure](https://apkpure.com/french-tarot/com.eryodsoft.android.cards.tarot.lite) |
-| **French Coinche** (Eryod Soft) | `com.eryodsoft.android.cards.coinche.lite` | 3.3.3 (arm64-v8a) | APKPure `.apk` |
-| **Doctolib** | `fr.doctolib.www` | 5.21.0 | [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-21-0-release/) `.apkm` |
-| **WeatherPro** (MeteoGroup) | `com.mg.android` | 5.6.14 | APKMirror `.apkm` |
-| **Le Monde** | `com.lemonde.androidapp` | 9.31.1 (arm64-v8a) | APKMirror `.apkm` |
-| **Balatro** ⚠️ | `com.playstack.balatro.android` | 1.9 build 48 | [AN1 or APKVision · setup guide](docs/balatro.md) |
-
 Some apps also accept newer versions as experimental. Balatro requires one of the two builds listed in its guide.
 
 <details>
 <summary><img src=".github/assets/icons/belote.png" alt="" height="36" align="center">&nbsp; <b>Belote.com</b> · 9 patches</summary>
+
+`com.gameduell.mobile.belote` · Tested on 2.12.9 (arm64-v8a) · APKMirror `.apkm`
 
 | Patch | What it does |
 |---|---|
@@ -61,6 +52,8 @@ zip -0 belote-2.12.9.apkm base.apk split_config.arm64_v8a.apk
 <details>
 <summary><img src=".github/assets/icons/exoty.png" alt="" height="36" align="center">&nbsp; <b>Exoty Belote</b> · 11 patches</summary>
 
+`com.gampark.belote` · Tested on 7.6.0 (arm64-v8a, patcher tests only) · APKPure `.xapk`
+
 | Patch | What it does |
 |---|---|
 | Hide purchase promotions | Hides automatic sales popups, post-game offers, six lobby widgets and the shop promotion badge. |
@@ -84,6 +77,8 @@ Use the full ARM64 XAPK from APKPure. Tested with the patcher only.
 <details>
 <summary><img src=".github/assets/icons/tarot.png" alt="" height="36" align="center">&nbsp; <b>French Tarot</b> · 2 patches</summary>
 
+`com.eryodsoft.android.cards.tarot.lite` · Tested on 3.3.2 (arm64-v8a) · [APKPure](https://apkpure.com/french-tarot/com.eryodsoft.android.cards.tarot.lite)
+
 | Patch | What it does |
 |---|---|
 | Remove ads | Removes all ads, like the paid version. The ads consent ("cookies") screen goes with them. |
@@ -98,6 +93,8 @@ Use the single APK from APKPure. Uninstalling the original deletes your local st
 <details>
 <summary><img src=".github/assets/icons/coinche.png" alt="" height="36" align="center">&nbsp; <b>French Coinche</b> · 2 patches</summary>
 
+`com.eryodsoft.android.cards.coinche.lite` · Tested on 3.3.3 (arm64-v8a) · APKPure `.apk`
+
 | Patch | What it does |
 |---|---|
 | Remove ads | Skips banners, full-screen ads, reward videos and the ad consent form. |
@@ -110,6 +107,8 @@ Use the single APK from APKPure (version code 50000032). Both patches share the
 
 <details>
 <summary><img src=".github/assets/icons/doctolib.png" alt="" height="36" align="center">&nbsp; <b>Doctolib</b> · 6 patches</summary>
+
+`fr.doctolib.www` · Tested on 5.21.0 · [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-21-0-release/) `.apkm`
 
 | Patch | What it does |
 |---|---|
@@ -131,6 +130,8 @@ Use the APKMirror `.apkm`. To update, patch a newer version. The Play Store cann
 <details>
 <summary><img src=".github/assets/icons/weatherpro.png" alt="" height="36" align="center">&nbsp; <b>WeatherPro</b> · 4 patches</summary>
 
+`com.mg.android` · Tested on 5.6.14 · APKMirror `.apkm`
+
 | Patch | What it does |
 |---|---|
 | Remove ads | Removes the banner and the ad cards, and the consent form that comes with them. |
@@ -147,11 +148,13 @@ Premium features stay locked. Input is the `.apkm` bundle from APKMirror.
 <details>
 <summary><img src=".github/assets/icons/lemonde.png" alt="" height="36" align="center">&nbsp; <b>Le Monde</b> · 4 patches</summary>
 
+`com.lemonde.androidapp` · Tested on 9.31.1 (arm64-v8a) · APKMirror `.apkm`
+
 | Patch | What it does |
 |---|---|
 | Remove ads | Removes the ads and sponsored content from the home page, the sections and the articles, and the full screen ad at launch. |
 | Disable analytics and tracking | Turns off Amplitude, AppsFlyer, Piano, Firebase Analytics and Le Monde's own tracking, in the app and in the articles, and hides the advertising ID. |
-| Add link to read full article under paywalls | Adds a button under the paywall of articles for subscribers that opens the article on archive.is. |
+| Add link to read full article under paywalls | Adds a button under the paywall of articles that opens the full article on archive.is. |
 | Disable cookie notice | Never shows the cookie and consent notice. |
 
 Use the APKMirror `.apkm`. Breaking news alerts still work. Subscriber-only articles stay locked.
@@ -163,15 +166,17 @@ Use the APKMirror `.apkm`. Breaking news alerts still work. Subscriber-only arti
 <details>
 <summary><img src=".github/assets/icons/balatro.png" alt="" height="36" align="center">&nbsp; <b>Balatro</b> (AN1 or APKVision) · 5 patches</summary>
 
-**Balatro 1.9, build 48, ARM64 only.** These are third-party repacks. Cleanup removes known additions but cannot guarantee the APK is safe.
+`com.playstack.balatro.android` · [Setup guide](docs/balatro.md)
+
+⚠️ **Balatro 1.9, build 48, ARM64 only.** These are third-party repacks. Cleanup removes known additions but cannot guarantee the APK is safe.
 
 | Patch | What it does |
 |---|---|
 | Remove potential malicious code (AN1 or APKVision) | Removes the AN1 updater and pop-up or the APKVision startup loader, plus the shared string library. |
 | Offline sandbox | Blocks network access, Google sign-in and cloud saves. Progress stays on your device. |
 | Skip intro animation | Takes you straight to the main menu. |
-| In-game mods | Adds **Mods** to the title screen and settings. Includes 16 mods and Pocket Grove. |
-| Pokermon (experimental) | Adds Pokermon to the catalog. Morphe downloads about 55 MB the first time you patch. |
+| In-game mods | Adds **Mods** to the title screen and settings. Includes Undo, fast-forward scoring and Pocket Grove. |
+| Pokermon | Adds Pokermon to the catalog. Morphe downloads about 55 MB the first time you patch. |
 
 [Setup and saves](docs/balatro.md) · [Mod settings and screenshots](docs/balatro-mods.md) · [Pokermon](tools/pokermon/README.md) · [Cleanup findings](docs/balatro-cleanup.md)
 
@@ -183,22 +188,7 @@ Use the APKMirror `.apkm`. Breaking news alerts still work. Subscriber-only arti
 
 </details>
 
-## 🩹 Patches list
-
-<!-- PATCHES_START -->
-> **[v1.14.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.14.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**43 patches** across **8 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
-
-| # | App | Patches | Version | Package |
-|---|---|---|---|---|
-| 1 | [**Balatro (AN1 or APKVision)**](PATCHES.md#balatro-an1-or-apkvision-complaystackbalatroandroid) | 5 | `1.9` | [`com.playstack.balatro.android`](https://play.google.com/store/apps/details?id=com.playstack.balatro.android) |
-| 2 | [**Belote.com**](PATCHES.md#belotecom-comgameduellmobilebelote) | 9 | `2.12.9` | [`com.gameduell.mobile.belote`](https://play.google.com/store/apps/details?id=com.gameduell.mobile.belote) |
-| 3 | [**Doctolib**](PATCHES.md#doctolib-frdoctolibwww) | 6 | `5.21.0` | [`fr.doctolib.www`](https://play.google.com/store/apps/details?id=fr.doctolib.www) |
-| 4 | [**Exoty Belote**](PATCHES.md#exoty-belote-comgamparkbelote) | 11 | `7.6.0` | [`com.gampark.belote`](https://play.google.com/store/apps/details?id=com.gampark.belote) |
-| 5 | [**French Coinche**](PATCHES.md#french-coinche-comeryodsoftandroidcardscoinchelite) | 2 | `3.3.3` | [`com.eryodsoft.android.cards.coinche.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.coinche.lite) |
-| 6 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
-| 7 | [**Le Monde**](PATCHES.md#le-monde-comlemondeandroidapp) | 4 | `9.31.1` | [`com.lemonde.androidapp`](https://play.google.com/store/apps/details?id=com.lemonde.androidapp) |
-| 8 | [**WeatherPro**](PATCHES.md#weatherpro-commgandroid) | 4 | `5.6.14` | [`com.mg.android`](https://play.google.com/store/apps/details?id=com.mg.android) |
-<!-- PATCHES_END -->
+## Development
 
 <details>
 <summary><b>🛠️ Building and releases</b></summary>

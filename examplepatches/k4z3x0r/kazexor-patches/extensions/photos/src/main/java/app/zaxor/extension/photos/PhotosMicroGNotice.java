@@ -19,7 +19,7 @@ public final class PhotosMicroGNotice {
 
     public static final String MICROG_RE_PACKAGE = "app.morphe.android.gms";
     public static final String MICROG_ALT_PACKAGE = "app.revanced.android.gms";
-    public static final String MICROG_DOWNLOAD_URL = "https://github.com/MorpheApp/MicroG-RE/releases/latest";
+    public static final String MICROG_DOWNLOAD_URL = "https://morphe.software/microg";
 
     private PhotosMicroGNotice() {
     }

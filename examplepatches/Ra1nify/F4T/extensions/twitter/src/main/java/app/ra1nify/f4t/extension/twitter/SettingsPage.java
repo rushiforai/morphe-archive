@@ -27,16 +27,13 @@ import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
-/**
- * Self-drawn settings hub with in-page theme, display, media and general subpages.
- * Structure follows harpy_ref vol 01/11/18: hub ExpansionCards (tweet /
- * appearance / other), ThemeCard gradient rows, display preview card + font
- * slider, tri-state media radios, home-app-bar expansion card. F4T extension
- * rows (hide promoted, account & security, setup guide, about, customize
- * tabs, open original X) are kept at the end of their host sections.
- */
+import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
+import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
+
+/** Settings hub with theme, display, media, general, language, and account sections. */
 final class SettingsPage implements HarpyPage {
 
     interface Host {
@@ -135,7 +132,7 @@ final class SettingsPage implements HarpyPage {
     }
 
     enum Section {
-        HUB, THEME, DISPLAY, MEDIA, GENERAL, LANGUAGE, ACCOUNT
+        HUB, THEME, DISPLAY, MEDIA, GENERAL, ACCOUNT
     }
 
     private static final int[] FONT_DELTAS = {-4, -2, 0, 2, 4};
@@ -286,7 +283,7 @@ final class SettingsPage implements HarpyPage {
                 ? bodyFontFamily : Fonts.FAMILY_OPEN_SANS;
         this.displayFontFamily = displayFontFamily != null
                 ? displayFontFamily : Fonts.FAMILY_COMFORTAA;
-        if (content != null && (section == Section.LANGUAGE || section == Section.DISPLAY
+        if (content != null && (section == Section.HUB || section == Section.DISPLAY
                 || section == Section.GENERAL || section == Section.MEDIA)) {
             rebuildInPlace();
         }
@@ -295,7 +292,7 @@ final class SettingsPage implements HarpyPage {
     void setAppLanguage(String code) {
         this.appLanguage = (code != null && !code.isEmpty())
                 ? code : HarpyI18n.LANG_SYSTEM;
-        if (content != null && section == Section.LANGUAGE) rebuildInPlace();
+        if (content != null && section == Section.HUB) rebuildInPlace();
     }
 
     void setAutoplaySettings(int gifsMode, int videosMode) {
@@ -458,12 +455,11 @@ final class SettingsPage implements HarpyPage {
 
         final Section[] sections = {
                 Section.HUB, Section.THEME, Section.DISPLAY, Section.MEDIA,
-                Section.GENERAL, Section.LANGUAGE, Section.ACCOUNT
+                Section.GENERAL, Section.ACCOUNT
         };
         final HarpyIcons.Icon[] icons = {
                 HarpyIcons.Icon.SLIDERS, HarpyIcons.Icon.PALETTE, HarpyIcons.Icon.LAYOUT,
-                HarpyIcons.Icon.PHOTO, HarpyIcons.Icon.SLIDERS,
-                HarpyIcons.Icon.TRANSLATE, HarpyIcons.Icon.SHIELD
+                HarpyIcons.Icon.PHOTO, HarpyIcons.Icon.SLIDERS, HarpyIcons.Icon.SHIELD
         };
         final String[] labels = {
                 HarpyI18n.t("settings.overview", "overview"),
@@ -471,7 +467,6 @@ final class SettingsPage implements HarpyPage {
                 HarpyI18n.t("settings.display", "display"),
                 HarpyI18n.t("settings.media", "media"),
                 HarpyI18n.t("settings.general", "general"),
-                HarpyI18n.t("settings.language", "language"),
                 HarpyI18n.t("settings.account", "account & security")
         };
         for (int i = 0; i < sections.length; i++) {
@@ -511,6 +506,57 @@ final class SettingsPage implements HarpyPage {
             navIcons.add(icon);
         }
         applyNavStyles();
+        java.util.List<SettingsRegistry.Entry> extraEntries = new java.util.ArrayList<>();
+        for (SettingsRegistry.Entry entry : SettingsRegistry.all()) {
+            if (!entry.hubVisible) continue;
+            if (entry.action == SettingsRegistry.Action.SECTION
+                    || entry.action == SettingsRegistry.Action.CLEAR_CACHE
+                    || entry.action == SettingsRegistry.Action.SHARE_SCREENSHOT) {
+                continue;
+            }
+            extraEntries.add(entry);
+        }
+        if (!extraEntries.isEmpty()) {
+            View div = new View(activity);
+            div.setBackgroundColor(theme.divider);
+            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+            divLp.topMargin = dp(10);
+            divLp.bottomMargin = dp(6);
+            divLp.leftMargin = dp(10);
+            divLp.rightMargin = dp(10);
+            navColumn.addView(div, divLp);
+            for (final SettingsRegistry.Entry entry : extraEntries) {
+                LinearLayout row = new LinearLayout(activity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(12), dp(10), dp(12), dp(10));
+                row.setBackground(HarpyButtons.transparentRipple(activity, theme, 12));
+                ImageView icon = HarpyIcons.create(activity, entry.icon, dp(20), theme.subtext);
+                icon.setPadding(dp(4), dp(4), dp(4), dp(4));
+                icon.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
+                row.addView(icon);
+                TextView label = new TextView(activity);
+                label.setText(entry.label);
+                label.setTextSize(14);
+                label.setTypeface(Fonts.comfortaa(activity, false));
+                label.setTextColor(theme.text);
+                label.setSingleLine(true);
+                label.setEllipsize(TextUtils.TruncateAt.END);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+                lp.leftMargin = dp(10);
+                row.addView(label, lp);
+                row.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        performEntry(entry);
+                    }
+                });
+                HarpyA11y.button(row, entry.label);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+                rowParams.topMargin = dp(2);
+                navColumn.addView(row, rowParams);
+            }
+        }
     }
 
     private void applyNavStyles() {
@@ -563,9 +609,6 @@ final class SettingsPage implements HarpyPage {
             case GENERAL:
                 buildGeneralContent();
                 break;
-            case LANGUAGE:
-                buildLanguageContent();
-                break;
             case ACCOUNT:
                 buildAccountContent();
                 break;
@@ -589,13 +632,45 @@ final class SettingsPage implements HarpyPage {
     }
 
     private void showSection(Section next, String anchor) {
+        Section prev = section;
         section = next;
         if (content == null) return;
         content.removeAllViews();
         buildContent();
         if (rootView != null) rootView.scrollTo(0, 0);
         applyNavStyles();
+        if (next != prev) {
+            animateContentTransition(next != Section.HUB);
+        }
         if (anchor != null && !anchor.isEmpty()) scrollToAnchor(anchor);
+    }
+
+    private void animateContentTransition(boolean isPush) {
+        if (theme.performanceMode || content == null || rootView == null) return;
+        int w = rootView.getWidth();
+        if (w <= 0) return;
+        content.animate().cancel();
+        android.view.animation.PathInterpolator easing =
+                new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
+        if (layoutTwoPane) {
+            content.setTranslationX(0f);
+            content.setAlpha(0f);
+            content.animate()
+                    .alpha(1f)
+                    .setDuration(140)
+                    .setInterpolator(easing)
+                    .start();
+            return;
+        }
+        float dx = isPush ? w * 0.14f : -w * 0.08f;
+        content.setTranslationX(dx);
+        content.setAlpha(0f);
+        content.animate()
+                .translationX(0f)
+                .alpha(1f)
+                .setDuration(isPush ? 220 : 180)
+                .setInterpolator(easing)
+                .start();
     }
 
     private void registerAnchor(String anchor, View view) {
@@ -716,6 +791,15 @@ final class SettingsPage implements HarpyPage {
             case ABOUT:
                 host.onOpenAbout();
                 break;
+            case TRANSLATE_LANGUAGE:
+                host.onOpenLanguagePicker();
+                break;
+            case TRANSLATION_BACKEND:
+                showTranslationProviderDialog();
+                break;
+            case APP_LANGUAGE:
+                showAppLanguageDialog();
+                break;
             case SECTION:
             default:
                 showSection(entry.section, entry.anchor);
@@ -754,9 +838,10 @@ final class SettingsPage implements HarpyPage {
                 label.setTypeface(Fonts.comfortaa(activity, false));
                 label.setTextColor(theme.text);
                 texts.addView(label);
-                if (!entry.subtitle.isEmpty()) {
+                String subText = dynamicSubtitle(entry);
+                if (subText != null && !subText.isEmpty()) {
                     TextView sub = new TextView(activity);
-                    sub.setText(entry.subtitle);
+                    sub.setText(subText);
                     sub.setTextSize(13);
                     sub.setTypeface(Fonts.openSans(activity, false));
                     sub.setTextColor(theme.subtext);
@@ -850,7 +935,7 @@ final class SettingsPage implements HarpyPage {
             if (entry.action == SettingsRegistry.Action.SECTION) {
                 addHubRow(card, entry.icon, entry.label, entry.subtitle, entry.section);
             } else {
-                addHubActionRow(card, entry.icon, entry.label, entry.subtitle,
+                addHubActionRow(card, entry.icon, entry.label, dynamicSubtitle(entry),
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
@@ -883,7 +968,7 @@ final class SettingsPage implements HarpyPage {
         labelView.setTypeface(Fonts.comfortaa(activity, false));
         labelView.setTextColor(theme.text);
         texts.addView(labelView);
-        if (subtitle != null) {
+        if (subtitle != null && !subtitle.isEmpty()) {
             TextView sub = new TextView(activity);
             sub.setText(subtitle);
             sub.setTextSize(13);
@@ -967,7 +1052,7 @@ final class SettingsPage implements HarpyPage {
         labelView.setTypeface(Fonts.comfortaa(activity, false));
         labelView.setTextColor(theme.text);
         texts.addView(labelView);
-        if (subtitle != null) {
+        if (subtitle != null && !subtitle.isEmpty()) {
             TextView sub = new TextView(activity);
             sub.setText(subtitle);
             sub.setTextSize(13);
@@ -984,206 +1069,110 @@ final class SettingsPage implements HarpyPage {
 
     // ---- Theme ----
 
-    private void buildThemeContent() {
-        content.addView(buildHeader(HarpyI18n.t("settings.theme", "theme"), true),
-                topMarginParams(8));
-        java.util.List<HarpyTheme> presets = HarpyTheme.pickerThemes(activity);
-        for (int i = 0; i < presets.size(); i++) {
-            content.addView(buildThemeRow(presets.get(i), false),
-                    i == 0 ? topMarginParams(8) : topMarginParams(10));
-        }
-        if (!customThemes.isEmpty()) {
-            View divider = new View(activity);
-            divider.setBackgroundColor(theme.divider);
-            LinearLayout.LayoutParams divParams =
-                    new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
-            divParams.topMargin = dp(12);
-            content.addView(divider, divParams);
-            for (HarpyTheme custom : customThemes) {
-                content.addView(buildThemeRow(custom, true), topMarginParams(12));
-            }
-        }
-        content.addView(buildCreateCustomRow(), topMarginParams(10));
-    }
+    private SettingsThemeSection themeSection;
+    private SettingsAccountSection accountSection;
 
-    private View buildCreateCustomRow() {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(14), dp(16), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(android.graphics.Color.TRANSPARENT);
-        bg.setStroke(dp(1), theme.divider);
-        bg.setCornerRadius(dp(12));
-        row.setBackground(bg);
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                host.onCreateCustomTheme();
-            }
-        });
-        ImageView plus = HarpyIcons.create(activity, HarpyIcons.Icon.PLUS, dp(20), theme.text);
-        plus.setPadding(dp(4), dp(4), dp(4), dp(4));
-        plus.setLayoutParams(new LinearLayout.LayoutParams(dp(28), dp(28)));
-        row.addView(plus);
-        TextView label = new TextView(activity);
-        label.setText(HarpyI18n.t("settings.create_custom_theme",
-                "create custom theme"));
-        label.setTextSize(16);
-        label.setTypeface(Fonts.comfortaaLight(activity));
-        label.setTextColor(theme.text);
-        LinearLayout.LayoutParams labelParams =
-                new LinearLayout.LayoutParams(-2, -2);
-        labelParams.leftMargin = dp(12);
-        label.setLayoutParams(labelParams);
-        row.addView(label);
-        return row;
-    }
+    private SettingsThemeSection getThemeSection() {
+        if (themeSection == null) {
+            themeSection = new SettingsThemeSection(activity, new SettingsThemeSection.Host() {
+                @Override
+                public HarpyTheme getTheme() {
+                    return theme;
+                }
 
-    private View buildThemeRow(final HarpyTheme preset, final boolean custom) {
-        final int index = preset.index;
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(10), dp(8), dp(10));
-        GradientDrawable rowBg = new GradientDrawable();
-        rowBg.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
-        int[] bgSrc = preset.backgroundColors;
-        if (bgSrc == null || bgSrc.length == 0) {
-            rowBg.setColors(new int[]{preset.background, preset.background});
-        } else if (bgSrc.length == 1) {
-            rowBg.setColors(new int[]{bgSrc[0], bgSrc[0]});
-        } else {
-            rowBg.setColors(bgSrc.clone());
-        }
-        rowBg.setCornerRadius(dp(12));
-        boolean selected = index == theme.index;
-        boolean isLightAssigned = index == systemLightIndex;
-        boolean isDarkAssigned = index == systemDarkIndex;
-        boolean systemAssigned = isLightAssigned || isDarkAssigned;
-        if (selected) {
-            rowBg.setStroke(Math.max(1, dp(1)), theme.primary);
-        } else if (systemAssigned) {
-            rowBg.setStroke(Math.max(1, dp(1)), theme.divider);
-        }
-        row.setBackground(rowBg);
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (custom && index == theme.index) {
+                @Override
+                public java.util.List<HarpyTheme> getCustomThemes() {
+                    return customThemes;
+                }
+
+                @Override
+                public int getSystemLightIndex() {
+                    return systemLightIndex;
+                }
+
+                @Override
+                public int getSystemDarkIndex() {
+                    return systemDarkIndex;
+                }
+
+                @Override
+                public View buildHeader(String titleText, boolean showBack) {
+                    return SettingsPage.this.buildHeader(titleText, showBack);
+                }
+
+                @Override
+                public LinearLayout.LayoutParams topMarginParams(int dpValue) {
+                    return SettingsPage.this.topMarginParams(dpValue);
+                }
+
+                @Override
+                public int dp(float value) {
+                    return SettingsPage.this.dp(value);
+                }
+
+                @Override
+                public FrameLayout sheetOverlay() {
+                    return SettingsPage.this.sheetOverlay();
+                }
+
+                @Override
+                public LinearLayout sheetPanel(FrameLayout overlay) {
+                    return SettingsPage.this.sheetPanel(overlay);
+                }
+
+                @Override
+                public void addSheetHandle(LinearLayout panel) {
+                    SettingsPage.this.addSheetHandle(panel);
+                }
+
+                @Override
+                public View sheetRow(View overlay, HarpyIcons.Icon iconKind, String label,
+                                     int textColor, boolean bold, View.OnClickListener action) {
+                    return SettingsPage.this.sheetRow(overlay, iconKind, label,
+                            textColor, bold, action);
+                }
+
+                @Override
+                public void attachSheet(FrameLayout overlay, LinearLayout panel) {
+                    SettingsPage.this.attachSheet(overlay, panel);
+                }
+
+                @Override
+                public void dismissOverlay(View overlay) {
+                    SettingsPage.dismissOverlay(overlay);
+                }
+
+                @Override
+                public void onCreateCustomTheme() {
+                    host.onCreateCustomTheme();
+                }
+
+                @Override
+                public void onEditCustomTheme(int index) {
                     host.onEditCustomTheme(index);
-                } else {
+                }
+
+                @Override
+                public void onThemeSelected(int index) {
                     host.onThemeSelected(index);
                 }
-            }
-        });
 
-        TextView name = new TextView(activity);
-        name.setText(preset.name);
-        name.setTextSize(16);
-        name.setTypeface(Fonts.comfortaaLight(activity));
-        name.setTextColor(preset.text);
-        row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+                @Override
+                public void onDeleteCustomTheme(int index) {
+                    host.onDeleteCustomTheme(index);
+                }
 
-        boolean nightNow = isNight(activity);
-        if (isLightAssigned) {
-            int tint = (selected && !nightNow) ? preset.secondary : preset.subtext;
-            ImageView marker = HarpyIcons.create(activity, HarpyIcons.Icon.SUN,
-                    dp(20), tint);
-            marker.setPadding(dp(4), dp(4), dp(4), dp(4));
-            marker.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
-            row.addView(marker);
+                @Override
+                public void onSystemThemeAssigned(boolean light, int index) {
+                    host.onSystemThemeAssigned(light, index);
+                }
+            });
         }
-        if (isDarkAssigned) {
-            int tint = (selected && nightNow) ? preset.secondary : preset.subtext;
-            ImageView marker = HarpyIcons.create(activity, HarpyIcons.Icon.MOON,
-                    dp(20), tint);
-            marker.setPadding(dp(4), dp(4), dp(4), dp(4));
-            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(30), dp(30));
-            if (isLightAssigned) mp.leftMargin = dp(4);
-            marker.setLayoutParams(mp);
-            row.addView(marker);
-        }
-
-        ImageView more = HarpyIcons.create(activity,
-                HarpyIcons.Icon.ELLIPSIS_VERTICAL, dp(20), preset.text);
-        more.setPadding(dp(8), dp(8), dp(8), dp(8));
-        more.setLayoutParams(new LinearLayout.LayoutParams(dp(36), dp(36)));
-        more.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showThemeSheet(preset, custom);
-            }
-        });
-        row.addView(more);
-        return row;
+        return themeSection;
     }
 
-    private void showThemeSheet(final HarpyTheme preset, final boolean custom) {
-        final FrameLayout overlay = sheetOverlay();
-        if (overlay == null) return;
-        LinearLayout panel = sheetPanel(overlay);
-        addSheetHandle(panel);
-        TextView title = new TextView(activity);
-        title.setText(preset.name);
-        title.setTextSize(16);
-        title.setTypeface(Fonts.comfortaa(activity, true));
-        title.setTextColor(theme.accent);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(dp(16), dp(8), dp(16), dp(12));
-        panel.addView(title);
-
-        if (custom) {
-            panel.addView(sheetRow(overlay, HarpyIcons.Icon.DELETE,
-                    HarpyI18n.t("common.delete", "delete"),
-                    theme.error, true, new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            dismissOverlay(overlay);
-                            host.onDeleteCustomTheme(preset.index);
-                        }
-                    }));
-            panel.addView(sheetRow(overlay, HarpyIcons.Icon.EDIT,
-                    HarpyI18n.t("common.edit", "edit"),
-                    theme.text, false, new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            dismissOverlay(overlay);
-                            host.onEditCustomTheme(preset.index);
-                        }
-                    }));
-        }
-        final boolean isLightAssigned = preset.index == systemLightIndex;
-        final boolean isDarkAssigned = preset.index == systemDarkIndex;
-        panel.addView(sheetRow(overlay, HarpyIcons.Icon.SUN,
-                isLightAssigned
-                        ? HarpyI18n.t("settings.used_light_theme",
-                                "used as system light theme")
-                        : HarpyI18n.t("settings.use_light_theme",
-                                "use as system light theme"),
-                isLightAssigned ? theme.accent : theme.text, isLightAssigned,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        dismissOverlay(overlay);
-                        host.onSystemThemeAssigned(true, preset.index);
-                    }
-                }));
-        panel.addView(sheetRow(overlay, HarpyIcons.Icon.MOON,
-                isDarkAssigned
-                        ? HarpyI18n.t("settings.used_dark_theme",
-                                "used as system dark theme")
-                        : HarpyI18n.t("settings.use_dark_theme",
-                                "use as system dark theme"),
-                isDarkAssigned ? theme.accent : theme.text, isDarkAssigned,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        dismissOverlay(overlay);
-                        host.onSystemThemeAssigned(false, preset.index);
-                    }
-                }));
-        attachSheet(overlay, panel);
+    private void buildThemeContent() {
+        getThemeSection().build(content);
     }
 
     // ---- Display ----
@@ -1268,6 +1257,19 @@ final class SettingsPage implements HarpyPage {
                 });
         swipeLeftValueView = (TextView) swipeLeftRow.findViewWithTag("row_subtitle");
         content.addView(anchored("display_swipe_left", swipeLeftRow), topMarginParams(12));
+
+        content.addView(anchored("display_pinned_timelines", buildSubtitleNavRow(
+                HarpyIcons.Icon.PIN,
+                HarpyI18n.t("settings.pinned_timelines", "pinned timelines"),
+                HarpyI18n.t("settings.pinned_timelines_desc",
+                        "choose timelines pinned to your navigation"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        showPinnedTimelinesDialog();
+                    }
+                })), topMarginParams(12));
     }
 
     private String layoutModeLabel(String mode) {
@@ -1400,6 +1402,173 @@ final class SettingsPage implements HarpyPage {
                                     .apply();
                         } catch (Throwable ignored) {
                         }
+                    }
+                });
+    }
+
+    private void showPinnedTimelinesDialog() {
+        if (!HarpyBackend.isInstalled()) return;
+        HarpyBackend.get().search().fetchPinnableTimelines(
+                new BackendTypes.Callback<List<BackendTypes.PinnedTimelineItem>>() {
+                    @Override
+                    public void onSuccess(final List<BackendTypes.PinnedTimelineItem> pinnable) {
+                        HarpyBackend.get().search().fetchPinnedTimelines(
+                                new BackendTypes.Callback<List<BackendTypes.PinnedTimelineItem>>() {
+                                    @Override
+                                    public void onSuccess(
+                                            final List<BackendTypes.PinnedTimelineItem> pinned) {
+                                        activity.runOnUiThread(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                if (!activity.isFinishing()
+                                                        && !activity.isDestroyed()) {
+                                                    showPinnedTimelinesPicker(pinnable, pinned);
+                                                }
+                                            }
+                                        });
+                                    }
+
+                                    @Override
+                                    public void onError(BackendTypes.Error err) {
+                                        showPinnedTimelinesPicker(pinnable, null);
+                                    }
+                                });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                                    HarpyToast.show(activity, theme,
+                                            HarpyI18n.t("common.load_failed",
+                                                    "something went wrong"), true);
+                                }
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void showPinnedTimelinesPicker(
+            final List<BackendTypes.PinnedTimelineItem> pinnable,
+            List<BackendTypes.PinnedTimelineItem> pinned) {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
+        final java.util.Set<String> selected = new java.util.HashSet<>();
+        if (pinned != null) {
+            for (BackendTypes.PinnedTimelineItem item : pinned) {
+                if (item != null) selected.add(pinnedKey(item));
+            }
+        }
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        if (pinnable == null || pinnable.isEmpty()) {
+            TextView empty = new TextView(activity);
+            empty.setText(HarpyI18n.t("settings.pinned_timelines_empty",
+                    "no pinnable timelines"));
+            empty.setTextSize(14);
+            empty.setTypeface(Fonts.openSans(activity, false));
+            empty.setTextColor(theme.subtext);
+            empty.setPadding(dp(4), dp(10), dp(4), dp(10));
+            list.addView(empty);
+        } else {
+            for (final BackendTypes.PinnedTimelineItem item : pinnable) {
+                if (item == null) continue;
+                final TextView row = new TextView(activity);
+                row.setTextSize(15);
+                row.setTypeface(Fonts.openSans(activity, false));
+                row.setTextColor(theme.text);
+                row.setPadding(dp(6), dp(11), dp(6), dp(11));
+                row.setBackground(HarpyButtons.transparentRipple(activity, theme, 10));
+                paintPinnedRow(row, item, selected.contains(pinnedKey(item)));
+                row.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        String key = pinnedKey(item);
+                        if (selected.contains(key)) {
+                            selected.remove(key);
+                        } else {
+                            selected.add(key);
+                        }
+                        paintPinnedRow(row, item, selected.contains(key));
+                    }
+                });
+                list.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
+        }
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(list, new ScrollView.LayoutParams(-1, -2));
+
+        new HarpyDialog.Builder(activity, theme)
+                .title(HarpyI18n.t("settings.pinned_timelines", "pinned timelines"))
+                .view(scroll)
+                .positiveButton(HarpyI18n.t("common.save", "save"), false,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                savePinnedTimelines(pinnable, selected);
+                            }
+                        })
+                .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
+                .show();
+    }
+
+    private String pinnedKey(BackendTypes.PinnedTimelineItem item) {
+        return (item.kind != null ? item.kind : "") + ":"
+                + (item.id != null ? item.id : "");
+    }
+
+    private void paintPinnedRow(TextView row, BackendTypes.PinnedTimelineItem item,
+                                boolean checked) {
+        String mark = checked ? "✓ " : "○ ";
+        String name = item.name != null && !item.name.trim().isEmpty()
+                ? item.name.trim() : (item.id != null ? item.id : "");
+        row.setText(mark + name);
+    }
+
+    private void savePinnedTimelines(
+            final List<BackendTypes.PinnedTimelineItem> pinnable,
+            final java.util.Set<String> selected) {
+        List<BackendTypes.PinnedTimelineItem> items = new java.util.ArrayList<>();
+        if (pinnable != null) {
+            for (BackendTypes.PinnedTimelineItem item : pinnable) {
+                if (item != null && selected.contains(pinnedKey(item))) {
+                    items.add(item);
+                }
+            }
+        }
+        HarpyBackend.get().search().updatePinnedTimelines(items,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(Boolean ok) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (activity.isFinishing() || activity.isDestroyed()) return;
+                                HarpyToast.show(activity, theme,
+                                        HarpyI18n.t(Boolean.TRUE.equals(ok)
+                                                        ? "settings.pinned_timelines_saved"
+                                                        : "common.failed",
+                                                Boolean.TRUE.equals(ok)
+                                                        ? "pinned timelines saved"
+                                                        : "something went wrong"),
+                                        !Boolean.TRUE.equals(ok));
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (activity.isFinishing() || activity.isDestroyed()) return;
+                                HarpyToast.show(activity, theme,
+                                        HarpyI18n.t("common.failed",
+                                                "something went wrong"), true);
+                            }
+                        });
                     }
                 });
     }
@@ -1882,624 +2051,130 @@ final class SettingsPage implements HarpyPage {
                 null, hidePromoted, CHOICE_PROMOTED)), topMarginParams(16));
     }
 
-    // ---- Language ----
+    // ---- Language helpers ----
 
-    private void buildLanguageContent() {
-        content.addView(buildHeader(HarpyI18n.t("settings.language", "language"), true),
-                topMarginParams(16));
-        content.addView(spacer(16));
-
-        content.addView(anchored("language_translate", buildSubtitleNavRow(HarpyIcons.Icon.TRANSLATE,
-                HarpyI18n.t("settings.translate_language", "translate language"),
-                LanguagePickerPage.displayName(translateLanguage),
-                true, false,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        host.onOpenLanguagePicker();
-                    }
-                })), topMarginParams(8));
-
-        final String currentProvider = Translator.getProvider();
-        String providerSubtitle = Translator.PROVIDER_TWITTER.equals(currentProvider)
-                ? HarpyI18n.t("settings.translate_provider_twitter", "X (Twitter)")
-                : HarpyI18n.t("settings.translate_provider_google", "Google Translate");
-        content.addView(anchored("language_provider", buildSubtitleNavRow(HarpyIcons.Icon.TRANSLATE,
-                HarpyI18n.t("settings.translate_provider", "translation backend"),
-                providerSubtitle,
-                true, false,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        final String[] codes = {
-                                Translator.PROVIDER_GOOGLE,
-                                Translator.PROVIDER_TWITTER,
-                        };
-                        String[] labels = {
-                                HarpyI18n.t("settings.translate_provider_google",
-                                        "Google Translate"),
-                                HarpyI18n.t("settings.translate_provider_twitter",
-                                        "X (Twitter)"),
-                        };
-                        int selected = Translator.PROVIDER_TWITTER
-                                .equals(Translator.getProvider()) ? 1 : 0;
-                        showRadioDialog(
-                                HarpyI18n.t("settings.translate_provider", "translation backend"),
-                                labels, selected, new RadioListener() {
-                                    @Override
-                                    public void onSelected(int index) {
-                                        if (index < 0 || index >= codes.length) return;
-                                        try {
-                                            activity.getSharedPreferences("f4t_harpy",
-                                                            android.content.Context.MODE_PRIVATE)
-                                                    .edit()
-                                                    .putString(Translator.PREF_PROVIDER,
-                                                            codes[index])
-                                                    .apply();
-                                        } catch (Throwable ignored) {
-                                        }
-                                        rebuildInPlace();
-                                    }
-                                });
-                    }
-                })), topMarginParams(12));
-
-        content.addView(anchored("language_app", buildSubtitleNavRow(HarpyIcons.Icon.TRANSLATE,
-                HarpyI18n.t("settings.app_language", "app language"),
-                HarpyI18n.displayName(appLanguage),
-                true, false,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        final String[] codes = {
-                                HarpyI18n.LANG_SYSTEM,
-                                HarpyI18n.LANG_EN_US,
-                                HarpyI18n.LANG_ZH_CN,
-                        };
-                        String[] labels = {
-                                HarpyI18n.displayName(HarpyI18n.LANG_SYSTEM),
-                                HarpyI18n.displayName(HarpyI18n.LANG_EN_US),
-                                HarpyI18n.displayName(HarpyI18n.LANG_ZH_CN),
-                        };
-                        int selected = 0;
-                        for (int i = 0; i < codes.length; i++) {
-                            if (codes[i].equals(appLanguage)) {
-                                selected = i;
-                                break;
-                            }
-                        }
-                        showRadioDialog(
-                                HarpyI18n.t("settings.app_language", "app language"),
-                                labels, selected, new RadioListener() {
-                                    @Override
-                                    public void onSelected(int index) {
-                                        if (index < 0 || index >= codes.length) return;
-                                        appLanguage = codes[index];
-                                        host.onAppLanguageChanged(appLanguage);
-                                    }
-                                });
-                    }
-                })), topMarginParams(12));
+    private String dynamicSubtitle(SettingsRegistry.Entry entry) {
+        if (entry == null) return "";
+        if (entry.action == SettingsRegistry.Action.TRANSLATE_LANGUAGE) {
+            return LanguagePickerPage.displayName(translateLanguage);
+        }
+        if (entry.action == SettingsRegistry.Action.TRANSLATION_BACKEND) {
+            return Translator.displayName(Translator.getProvider());
+        }
+        if (entry.action == SettingsRegistry.Action.APP_LANGUAGE) {
+            return HarpyI18n.displayName(appLanguage);
+        }
+        return entry.subtitle;
     }
 
-    // ---- Account (F4T extension, host-managed) ----
+    private void showTranslationProviderDialog() {
+        final String[] codes = {
+                Translator.PROVIDER_GOOGLE,
+                Translator.PROVIDER_MICROSOFT,
+                Translator.PROVIDER_LINGVA,
+                Translator.PROVIDER_TWITTER,
+                Translator.PROVIDER_SYSTEM,
+        };
+        String[] labels = new String[codes.length];
+        String current = Translator.getProvider();
+        int selected = 0;
+        for (int i = 0; i < codes.length; i++) {
+            labels[i] = Translator.displayName(codes[i]);
+            if (codes[i].equals(current)) {
+                selected = i;
+            }
+        }
+        showRadioDialog(
+                HarpyI18n.t("settings.translate_provider", "translation backend"),
+                labels, selected, new RadioListener() {
+                    @Override
+                    public void onSelected(int index) {
+                        if (index < 0 || index >= codes.length) return;
+                        try {
+                            activity.getSharedPreferences("f4t_harpy",
+                                            android.content.Context.MODE_PRIVATE)
+                                    .edit()
+                                    .putString(Translator.PREF_PROVIDER, codes[index])
+                                    .apply();
+                        } catch (Throwable ignored) {
+                        }
+                        rebuildInPlace();
+                    }
+                });
+    }
+
+    private void showAppLanguageDialog() {
+        final String[] codes = HarpyI18n.ALL_OPTION_CODES;
+        String[] labels = new String[codes.length];
+        int selected = 0;
+        for (int i = 0; i < codes.length; i++) {
+            labels[i] = HarpyI18n.displayName(codes[i]);
+            if (codes[i].equals(appLanguage)) {
+                selected = i;
+            }
+        }
+        showRadioDialog(
+                HarpyI18n.t("settings.app_language", "app language"),
+                labels, selected, new RadioListener() {
+                    @Override
+                    public void onSelected(int index) {
+                        if (index < 0 || index >= codes.length) return;
+                        appLanguage = codes[index];
+                        host.onAppLanguageChanged(appLanguage);
+                    }
+                });
+    }
+
+    // ---- Account ----
+
+    private SettingsAccountSection getAccountSection() {
+        if (accountSection == null) {
+            accountSection = new SettingsAccountSection(activity,
+                    new SettingsAccountSection.Host() {
+                        @Override
+                        public HarpyTheme getTheme() {
+                            return theme;
+                        }
+
+                        @Override
+                        public View buildHeader(String titleText, boolean showBack) {
+                            return SettingsPage.this.buildHeader(titleText, showBack);
+                        }
+
+                        @Override
+                        public View anchored(String anchor, View view) {
+                            return SettingsPage.this.anchored(anchor, view);
+                        }
+
+                        @Override
+                        public LinearLayout.LayoutParams topMarginParams(int dpValue) {
+                            return SettingsPage.this.topMarginParams(dpValue);
+                        }
+
+                        @Override
+                        public int dp(float value) {
+                            return SettingsPage.this.dp(value);
+                        }
+
+                        @Override
+                        public void showRadioDialog(
+                                String title, String[] options, int selected,
+                                final SettingsAccountSection.RadioListener listener) {
+                            SettingsPage.this.showRadioDialog(title, options, selected,
+                                    new RadioListener() {
+                                        @Override
+                                        public void onSelected(int index) {
+                                            if (listener != null) listener.onSelected(index);
+                                        }
+                                    });
+                        }
+                    });
+        }
+        return accountSection;
+    }
 
     private void buildAccountContent() {
-        content.addView(buildHeader(HarpyI18n.t("settings.account", "account & security"), true),
-                topMarginParams(16));
-
-        UserModel me = HarpyAccount.getCurrentUser();
-        if (me != null && ((me.screenName != null && !me.screenName.isEmpty())
-                || (me.name != null && !me.name.isEmpty()))) {
-            content.addView(buildAccountSummaryCard(me), topMarginParams(12));
-        }
-
-        if (app.ra1nify.f4t.extension.twitter.backend.HarpyBackend.isInstalled()) {
-            content.addView(anchored("account_live", buildLiveAccountSettingsCard()),
-                    topMarginParams(12));
-        }
-
-        // X-hosted sensitive operations; keep the safety note right above them.
-        TextView note = new TextView(activity);
-        note.setText(HarpyI18n.t("settings.account_note",
-                "managed directly by X for account safety."));
-        note.setTextSize(12);
-        note.setTypeface(Fonts.openSans(activity, false));
-        note.setTextColor(theme.subtext);
-        content.addView(note, topMarginParams(14));
-
-        content.addView(buildExternalSettingRow(
-                HarpyI18n.t("settings.account_info", "account information"),
-                HarpyI18n.t("settings.account_info_desc", "username, phone, email & country"),
-                theme.text,
-                "https://x.com/settings/account/information"), topMarginParams(12));
-        content.addView(buildExternalSettingRow(
-                HarpyI18n.t("settings.change_password", "change password"),
-                HarpyI18n.t("settings.change_password_desc", "update your X password"),
-                theme.text,
-                "https://x.com/settings/password"), topMarginParams(12));
-        content.addView(buildExternalSettingRow(
-                HarpyI18n.t("settings.two_factor", "two-factor authentication"),
-                HarpyI18n.t("settings.two_factor_desc",
-                        "authenticator app, SMS & security keys"),
-                theme.text,
-                "https://x.com/settings/login_verification"), topMarginParams(12));
-        content.addView(buildExternalSettingRow(
-                HarpyI18n.t("settings.passkeys", "passkeys"),
-                HarpyI18n.t("settings.passkeys_desc", "sign in faster with device passkeys"),
-                theme.text,
-                "https://x.com/settings/passkeys"), topMarginParams(12));
-        content.addView(buildExternalSettingRow(
-                HarpyI18n.t("settings.security_keys", "security keys"),
-                HarpyI18n.t("settings.security_keys_desc",
-                        "physical keys and two-factor hardware"),
-                theme.text,
-                "https://x.com/settings/account/login_verification/security_keys"),
-                topMarginParams(12));
-        content.addView(buildExternalSettingRow(
-                HarpyI18n.t("settings.connected_accounts", "connected accounts"),
-                HarpyI18n.t("settings.connected_accounts_desc",
-                        "Google and Apple sign-in connections"),
-                theme.text,
-                "https://x.com/settings/connected_accounts"), topMarginParams(12));
-        content.addView(buildExternalSettingRow(
-                HarpyI18n.t("settings.identity_verification", "identity verification"),
-                HarpyI18n.t("settings.identity_verification_desc",
-                        "verify your identity with X"),
-                theme.text,
-                "https://x.com/settings/account/id_verification"), topMarginParams(12));
-        content.addView(buildExternalSettingRow(
-                HarpyI18n.t("settings.sessions", "connected sessions & apps"),
-                HarpyI18n.t("settings.sessions_desc", "active logins and OAuth permissions"),
-                theme.text,
-                "https://x.com/settings/apps_and_sessions"), topMarginParams(12));
-        content.addView(buildExternalSettingRow(
-                HarpyI18n.t("settings.deactivate", "deactivate account"),
-                HarpyI18n.t("settings.deactivate_desc", "review deactivation steps in X"),
-                theme.error,
-                "https://x.com/settings/deactivate"), topMarginParams(16));
-    }
-
-    private View buildLiveAccountSettingsCard() {
-        final LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(theme.card);
-        bg.setCornerRadius(dp(12));
-        card.setBackground(bg);
-
-        final TextView status = new TextView(activity);
-        status.setTextSize(13);
-        status.setTypeface(Fonts.openSans(activity, false));
-        status.setTextColor(theme.subtext);
-        card.addView(status);
-
-        final app.ra1nify.f4t.extension.twitter.backend.BackendServices.AccountSettingsService svc =
-                app.ra1nify.f4t.extension.twitter.backend.HarpyBackend.get().accountSettings();
-        loadLiveAccountSettings(card, status, svc);
-        return card;
-    }
-
-    private void loadLiveAccountSettings(
-            final LinearLayout card,
-            final TextView status,
-            final app.ra1nify.f4t.extension.twitter.backend.BackendServices.AccountSettingsService svc) {
-        card.setOnClickListener(null);
-        card.setClickable(false);
-        status.setText(HarpyI18n.t("settings.account_loading",
-                "loading live account settings..."));
-        svc.fetchSettings(
-                new app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<
-                        app.ra1nify.f4t.extension.twitter.backend.BackendTypes.AccountSettings>() {
-                    @Override
-                    public void onSuccess(
-                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.AccountSettings s) {
-                        card.removeAllViews();
-                        card.setPadding(dp(16), dp(14), dp(16), dp(14));
-                        if (s == null) {
-                            status.setText(HarpyI18n.t("settings.account_load_failed",
-                                    "could not load live settings: "));
-                            card.addView(status);
-                            return;
-                        }
-                        addLiveAccountToggle(card, svc, "protected",
-                                HarpyI18n.t("settings.protect_posts", "protect your posts"),
-                                s.isProtected);
-                        addLiveAccountToggle(card, svc, "display_sensitive_media",
-                                HarpyI18n.t("settings.sensitive_media", "display sensitive media"),
-                                s.displaySensitiveMedia);
-                        addLiveAccountToggle(card, svc, "discoverable_by_email",
-                                HarpyI18n.t("settings.discover_email", "discoverable by email"),
-                                s.discoverableByEmail);
-                        addLiveAccountToggle(card, svc, "discoverable_by_mobile_phone",
-                                HarpyI18n.t("settings.discover_phone", "discoverable by phone"),
-                                s.discoverableByPhone);
-                        addLiveAccountToggle(card, svc, "allow_ads_personalization",
-                                HarpyI18n.t("settings.ads_personalization", "personalized ads"),
-                                s.allowAdsPersonalization);
-                        addLiveAccountToggle(card, svc,
-                                "allow_location_history_personalization",
-                                HarpyI18n.t("settings.account_location_history",
-                                        "location history personalization"),
-                                s.allowLocationHistory);
-                        addLiveAccountInfoRow(card,
-                                HarpyI18n.t("settings.account_language", "account language"),
-                                s.language,
-                                new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        NavIntents.openHostRoute(activity,
-                                                "https://x.com/settings/languages");
-                                    }
-                                });
-                        addLiveAccountChoiceRow(card, svc, "allow_dms_from",
-                                HarpyI18n.t("settings.account_dms_from",
-                                        "direct messages from"),
-                                s.allowDmsFrom,
-                                new String[]{"all", "following", "none"},
-                                new String[]{
-                                        HarpyI18n.t("settings.dm_from_all", "anyone"),
-                                        HarpyI18n.t("settings.dm_from_following",
-                                                "people you follow"),
-                                        HarpyI18n.t("settings.dm_from_none", "no one")
-                                });
-                        addLiveAccountChoiceRow(card, svc, "dm_receipt_setting",
-                                HarpyI18n.t("settings.account_dm_receipt", "read receipts"),
-                                s.dmReceiptSetting,
-                                new String[]{"all_enabled", "followings_enabled",
-                                        "no_one_enabled"},
-                                new String[]{
-                                        HarpyI18n.t("settings.dm_receipt_all", "anyone"),
-                                        HarpyI18n.t("settings.dm_receipt_following",
-                                                "people you follow"),
-                                        HarpyI18n.t("settings.dm_receipt_none", "no one")
-                                });
-                        addLiveAccountChoiceRow(card, svc, "allow_media_tagging",
-                                HarpyI18n.t("settings.account_media_tagging",
-                                        "who can tag you"),
-                                s.allowMediaTagging,
-                                new String[]{"all", "following", "none"},
-                                new String[]{
-                                        HarpyI18n.t("settings.media_tag_all", "anyone"),
-                                        HarpyI18n.t("settings.media_tag_following",
-                                                "people you follow"),
-                                        HarpyI18n.t("settings.media_tag_none", "no one")
-                                });
-                    }
-
-                    @Override
-                    public void onError(
-                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error err) {
-                        status.setText(HarpyI18n.t("settings.account_load_failed",
-                                "could not load live settings: ")
-                                + (err != null ? err.message : "")
-                                + " · " + HarpyI18n.t("settings.tap_retry", "tap to retry"));
-                        card.setOnClickListener(new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                loadLiveAccountSettings(card, status, svc);
-                            }
-                        });
-                        card.setClickable(true);
-                    }
-                });
-    }
-
-    private void addLiveAccountToggle(
-            LinearLayout parent,
-            final app.ra1nify.f4t.extension.twitter.backend.BackendServices.AccountSettingsService svc,
-            final String apiKey,
-            String label,
-            boolean initialValue) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(6), 0, dp(6));
-
-        TextView tv = new TextView(activity);
-        tv.setText(label);
-        tv.setTextSize(15);
-        tv.setTypeface(Fonts.openSans(activity, false));
-        tv.setTextColor(theme.text);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        row.addView(tv, lp);
-
-        final HarpySwitch sw = new HarpySwitch(activity, theme);
-        sw.setChecked(initialValue);
-        sw.setOnCheckedChangeListener(new HarpySwitch.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(HarpySwitch view, final boolean isChecked) {
-                if (!sw.isEnabled()) return;
-                sw.setEnabled(false);
-                svc.updateBooleanSetting(apiKey, isChecked,
-                        new app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<
-                                app.ra1nify.f4t.extension.twitter.backend.BackendTypes.AccountSettings>() {
-                            @Override
-                            public void onSuccess(
-                                    app.ra1nify.f4t.extension.twitter.backend.BackendTypes.AccountSettings s) {
-                                sw.setEnabled(true);
-                                HarpyToast.show(activity, theme,
-                                        HarpyI18n.t("settings.saved", "saved"), false);
-                            }
-
-                            @Override
-                            public void onError(
-                                    app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error err) {
-                                sw.setEnabled(true);
-                                sw.setChecked(!isChecked);
-                                HarpyToast.show(activity, theme,
-                                        HarpyI18n.t("settings.account_update_failed",
-                                                "update failed: ")
-                                                + (err != null ? err.message : ""), false);
-                            }
-                        });
-            }
-        });
-        row.addView(sw);
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (sw.isEnabled()) sw.toggle();
-            }
-        });
-        HarpyA11y.button(row, label);
-        parent.addView(row);
-    }
-
-    private void addLiveAccountChoiceRow(
-            LinearLayout parent,
-            final app.ra1nify.f4t.extension.twitter.backend.BackendServices.AccountSettingsService svc,
-            final String apiKey,
-            final String label,
-            String currentValue,
-            final String[] values,
-            final String[] valueLabels) {
-        final String clean = currentValue != null ? currentValue.trim() : "";
-        if (clean.isEmpty() || "null".equalsIgnoreCase(clean)) return;
-        final String[] allValues;
-        final String[] allLabels;
-        int selected = -1;
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equalsIgnoreCase(clean)) {
-                selected = i;
-                break;
-            }
-        }
-        if (selected < 0) {
-            allValues = new String[values.length + 1];
-            allLabels = new String[valueLabels.length + 1];
-            allValues[0] = clean;
-            allLabels[0] = clean;
-            System.arraycopy(values, 0, allValues, 1, values.length);
-            System.arraycopy(valueLabels, 0, allLabels, 1, valueLabels.length);
-            selected = 0;
-        } else {
-            allValues = values;
-            allLabels = valueLabels;
-        }
-        final int[] currentSelected = {selected};
-
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(8), 0, dp(8));
-        TextView labelView = new TextView(activity);
-        labelView.setText(label);
-        labelView.setTextSize(15);
-        labelView.setTypeface(Fonts.openSans(activity, false));
-        labelView.setTextColor(theme.text);
-        row.addView(labelView, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        final TextView valueView = new TextView(activity);
-        valueView.setText(allLabels[currentSelected[0]]);
-        valueView.setTextSize(13);
-        valueView.setTypeface(Fonts.openSans(activity, false));
-        valueView.setTextColor(theme.subtext);
-        valueView.setSingleLine(true);
-        valueView.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(valueView, new LinearLayout.LayoutParams(-2, -2));
-
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showRadioDialog(label, allLabels, currentSelected[0], new RadioListener() {
-                    @Override
-                    public void onSelected(final int index) {
-                        if (index < 0 || index >= allValues.length) return;
-                        final int previous = currentSelected[0];
-                        final String next = allValues[index];
-                        currentSelected[0] = index;
-                        valueView.setText(allLabels[index]);
-                        svc.updateStringSetting(apiKey, next,
-                                new app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<
-                                        app.ra1nify.f4t.extension.twitter.backend.BackendTypes.AccountSettings>() {
-                                    @Override
-                                    public void onSuccess(
-                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.AccountSettings s) {
-                                        HarpyToast.show(activity, theme,
-                                                HarpyI18n.t("settings.saved", "saved"), false);
-                                    }
-
-                                    @Override
-                                    public void onError(
-                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error err) {
-                                        currentSelected[0] = previous;
-                                        valueView.setText(allLabels[previous]);
-                                        HarpyToast.show(activity, theme,
-                                                HarpyI18n.t("settings.account_update_failed",
-                                                        "update failed")
-                                                        + (err != null ? ": " + err.message : ""),
-                                                false);
-                                    }
-                                });
-                    }
-                });
-            }
-        });
-        HarpyA11y.button(row, label + ": " + allLabels[currentSelected[0]]);
-        parent.addView(row);
-    }
-
-    private void addLiveAccountInfoRow(LinearLayout parent, String label, String value) {
-        addLiveAccountInfoRow(parent, label, value, null);
-    }
-
-    private void addLiveAccountInfoRow(LinearLayout parent, String label, String value,
-                                       final Runnable onClick) {
-        String clean = value != null ? value.trim() : "";
-        if (clean.isEmpty() || "null".equalsIgnoreCase(clean)) return;
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(6), 0, dp(6));
-        TextView labelView = new TextView(activity);
-        labelView.setText(label);
-        labelView.setTextSize(15);
-        labelView.setTypeface(Fonts.openSans(activity, false));
-        labelView.setTextColor(theme.text);
-        row.addView(labelView, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView valueView = new TextView(activity);
-        valueView.setText(clean);
-        valueView.setTextSize(13);
-        valueView.setTypeface(Fonts.openSans(activity, false));
-        valueView.setTextColor(theme.subtext);
-        valueView.setSingleLine(true);
-        valueView.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(valueView, new LinearLayout.LayoutParams(-2, -2));
-        if (onClick != null) {
-            row.setBackground(HarpyButtons.transparentRipple(activity, theme, 8));
-            ImageView chevron = HarpyIcons.create(activity, HarpyIcons.Icon.BACK_CHEVRON,
-                    dp(14), theme.subtext);
-            chevron.setRotation(180f);
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(14), dp(14));
-            cp.leftMargin = dp(4);
-            row.addView(chevron, cp);
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    onClick.run();
-                }
-            });
-        }
-        HarpyA11y.button(row, label + ": " + clean);
-        parent.addView(row);
-    }
-
-    private View buildAccountSummaryCard(UserModel me) {
-        LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(theme.card);
-        bg.setCornerRadius(dp(12));
-        card.setBackground(bg);
-
-        FrameLayout avatarWrap = new FrameLayout(activity);
-        String display = me.name != null && !me.name.isEmpty() ? me.name : me.screenName;
-        String initial = display != null && !display.isEmpty()
-                ? display.substring(0, 1).toUpperCase(java.util.Locale.US) : "@";
-        TextView letter = new TextView(activity);
-        letter.setText(initial);
-        letter.setTextSize(18);
-        letter.setTypeface(Fonts.comfortaa(activity, false));
-        letter.setTextColor(theme.onPrimary);
-        letter.setGravity(Gravity.CENTER);
-        GradientDrawable lbg = new GradientDrawable();
-        lbg.setShape(GradientDrawable.OVAL);
-        lbg.setColor(theme.accent);
-        letter.setBackground(lbg);
-        avatarWrap.addView(letter, new FrameLayout.LayoutParams(-1, -1));
-        if (me.avatarUrl != null && !me.avatarUrl.isEmpty()) {
-            ImageView img = new ImageView(activity);
-            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            if (android.os.Build.VERSION.SDK_INT >= 21) {
-                img.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                    @Override
-                    public void getOutline(View view, android.graphics.Outline outline) {
-                        outline.setOval(0, 0, view.getWidth(), view.getHeight());
-                    }
-                });
-                img.setClipToOutline(true);
-            }
-            letter.setVisibility(View.GONE);
-            avatarWrap.addView(img, new FrameLayout.LayoutParams(-1, -1));
-            ImageLoader.load(me.avatarUrl, img);
-        }
-        card.addView(avatarWrap, new LinearLayout.LayoutParams(dp(44), dp(44)));
-
-        LinearLayout info = new LinearLayout(activity);
-        info.setOrientation(LinearLayout.VERTICAL);
-        TextView name = new TextView(activity);
-        name.setText(display != null ? display : "");
-        name.setTextSize(16 + theme.fontDelta);
-        name.setTypeface(Fonts.comfortaa(activity, false));
-        name.setTextColor(theme.text);
-        name.setSingleLine(true);
-        info.addView(name);
-        if (me.screenName != null && !me.screenName.isEmpty()) {
-            TextView handle = new TextView(activity);
-            handle.setText("@" + me.screenName);
-            handle.setTextSize(13 + theme.fontDelta);
-            handle.setTypeface(Fonts.openSans(activity, false));
-            handle.setTextColor(theme.subtext);
-            handle.setSingleLine(true);
-            info.addView(handle);
-        }
-        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(0, -2, 1f);
-        infoLp.leftMargin = dp(12);
-        card.addView(info, infoLp);
-        return card;
-    }
-
-    private View buildExternalSettingRow(String titleText, String subtitleText,
-                                         int titleColor, final String targetUrl) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(14), dp(16), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(theme.card);
-        bg.setCornerRadius(dp(12));
-        row.setBackground(bg);
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                NavIntents.openHostRoute(activity, targetUrl);
-            }
-        });
-        HarpyA11y.button(row, titleText);
-
-        LinearLayout texts = new LinearLayout(activity);
-        texts.setOrientation(LinearLayout.VERTICAL);
-
-        TextView title = new TextView(activity);
-        title.setText(titleText);
-        title.setTextSize(16);
-        title.setTypeface(Fonts.comfortaa(activity, false));
-        title.setTextColor(titleColor);
-        texts.addView(title);
-
-        TextView sub = new TextView(activity);
-        sub.setText(subtitleText);
-        sub.setTextSize(13);
-        sub.setTypeface(Fonts.openSans(activity, false));
-        sub.setTextColor(theme.subtext);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
-        sp.topMargin = dp(2);
-        texts.addView(sub, sp);
-
-        row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        ImageView ext = HarpyIcons.create(activity, HarpyIcons.Icon.OPEN_EXTERNAL,
-                dp(18), titleColor == theme.error ? theme.error : theme.subtext);
-        ext.setPadding(dp(6), dp(6), dp(6), dp(6));
-        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(dp(30), dp(30));
-        ep.leftMargin = dp(8);
-        row.addView(ext, ep);
-        return row;
+        getAccountSection().build(content);
     }
 
     // ---- Shared row builders ----
@@ -2545,7 +2220,7 @@ final class SettingsPage implements HarpyPage {
         labelView.setTypeface(Fonts.comfortaa(activity, false));
         labelView.setTextColor(theme.text);
         texts.addView(labelView);
-        if (subtitle != null) {
+        if (subtitle != null && !subtitle.isEmpty()) {
             TextView sub = new TextView(activity);
             sub.setText(subtitle);
             sub.setTextSize(13);
@@ -2763,6 +2438,15 @@ final class SettingsPage implements HarpyPage {
         titleView.setGravity(Gravity.CENTER);
         titleView.setPadding(dp(16), dp(8), dp(16), dp(12));
         panel.addView(titleView);
+        LinearLayout optionList = panel;
+        ScrollView optionScroll = null;
+        if (options.length > 7) {
+            optionScroll = new ScrollView(activity);
+            optionScroll.setVerticalScrollBarEnabled(true);
+            optionList = new LinearLayout(activity);
+            optionList.setOrientation(LinearLayout.VERTICAL);
+            optionScroll.addView(optionList, new ScrollView.LayoutParams(-1, -2));
+        }
         for (int i = 0; i < options.length; i++) {
             final int optionIndex = i;
             LinearLayout row = new LinearLayout(activity);
@@ -2786,7 +2470,12 @@ final class SettingsPage implements HarpyPage {
                     if (listener != null) listener.onSelected(optionIndex);
                 }
             });
-            panel.addView(row);
+            optionList.addView(row);
+        }
+        if (optionScroll != null) {
+            int maxListH = Math.min(dp(420),
+                    Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.6f));
+            panel.addView(optionScroll, new LinearLayout.LayoutParams(-1, maxListH));
         }
         attachSheet(overlay, panel);
     }
@@ -3002,6 +2691,11 @@ final class SettingsPage implements HarpyPage {
                     }
                 }));
         attachSheet(overlay, panel);
+    }
+
+    @Override
+    public String routeKey() {
+        return "settings";
     }
 
     @Override

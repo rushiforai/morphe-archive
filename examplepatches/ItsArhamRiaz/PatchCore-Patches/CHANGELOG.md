@@ -1,3 +1,9 @@
+## [1.2.1](https://github.com/ItsArhamRiaz/PatchCore-Patches/compare/v1.2.0...v1.2.1) (2026-12-31)
+
+### 🚀 Updated App Support
+
+* update Nusuk support to 17.8.2 ([ba79390](https://github.com/ItsArhamRiaz/PatchCore-Patches/commit/ba79390817c18faa550a20f049da391cb731451d))
+
 ## [1.2.0](https://github.com/ItsArhamRiaz/PatchCore-Patches/compare/v1.1.0...v1.2.0) (2026-12-29)
 
 ### ✨ New Features

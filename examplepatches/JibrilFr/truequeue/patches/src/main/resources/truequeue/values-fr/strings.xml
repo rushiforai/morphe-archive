@@ -23,4 +23,8 @@
     <string name="truequeue_lifetime_0">Jamais</string>
     <string name="truequeue_swipe_to_queue">Glisser pour ajouter</string>
     <string name="truequeue_swipe_to_queue_summary">Glisse un titre vers la droite pour l\'ajouter à la file d\'attente. Ce geste remplace le « Lire ensuite » de l\'appli.</string>
+    <string name="truequeue_playlist_search_button">Bouton de recherche dans les playlists</string>
+    <string name="truequeue_playlist_search_button_summary">Affiche un bouton de recherche en haut des playlists. Il prend la place de « Partager » ou des commentaires, qui passent dans le menu.</string>
+    <string name="truequeue_keep_search_keyboard">Garder le clavier en cherchant</string>
+    <string name="truequeue_keep_search_keyboard_summary">Dans une playlist, le retour ferme d\'abord le clavier, et pas la recherche. Le clavier se ferme aussi quand tu fais défiler les résultats.</string>
 </resources>

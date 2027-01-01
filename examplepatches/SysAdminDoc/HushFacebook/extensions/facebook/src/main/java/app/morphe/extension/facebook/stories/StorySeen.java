@@ -4,7 +4,6 @@
  */
 package app.morphe.extension.facebook.stories;
 
-import android.content.Context;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.SystemClock;
@@ -264,13 +263,17 @@ public final class StorySeen {
 
     /** Set while the code here asks a bucket for Facebook's own answer, or reads one itself. */
     private static final ThreadLocal<boolean[]> ASKING = ThreadLocal.withInitial(() -> new boolean[1]);
-    private static volatile SeenBuckets store;
+    private static final AccountBuckets store =
+            new AccountBuckets(SeenBuckets.FILE, SeenBuckets.MAX_BUCKETS, SeenBuckets.KEEP_MS);
     /** Every card watched with the switch on, by its own id (#218). */
-    private static volatile SeenBuckets cardStore;
+    private static final AccountBuckets cardStore =
+            new AccountBuckets(SeenBuckets.CARDS_FILE, SeenBuckets.MAX_CARDS, SeenBuckets.KEEP_MS);
     /** Every tray bucket Facebook sent as watched with the switch on, by its expiration_time (#340). */
-    private static volatile SeenBuckets trayStore;
+    private static final AccountBuckets trayStore =
+            new AccountBuckets(SeenBuckets.TRAY_FILE, SeenBuckets.MAX_BUCKETS, SeenBuckets.KEEP_MS);
     /** Whose stories were watched to the end with the switch on, by the owner's id, for a day (#666). */
-    private static volatile SeenBuckets ownerStore;
+    private static final AccountBuckets ownerStore =
+            new AccountBuckets(SeenBuckets.OWNERS_FILE, SeenBuckets.MAX_BUCKETS, STORY_LIFE_MS);
     /** The buckets watched to the end since the last send, until it's held back. */
     private static final List<WeakReference<Object>> finished = new ArrayList<>();
     /** Each bucket's window: when it opened, by SystemClock.elapsedRealtime, and the marks in it. */
@@ -468,14 +471,6 @@ public final class StorySeen {
         }
     }
 
-    /** Empties [kept] and answers how many it held. */
-    private static int forget(@Nullable SeenBuckets kept, long now) {
-        if (kept == null) return 0;
-        int held = kept.size(now);
-        if (held > 0) kept.clear();
-        return held;
-    }
-
     /** Hands a viewed card to Recently watched, which asks its own switch first. Never throws. */
     private static void remember(Object bucket, Object card) {
         try {
@@ -490,7 +485,7 @@ public final class StorySeen {
     /**
      * Injection point, last thing in the constructor of Facebook's story bucket. One kept here as
      * watched is checked on the main thread, once it's built. With the switch off, and not just
-     * paused, everything kept here is forgotten. Never throws.
+     * paused, everything kept here is forgotten, every account's. Never throws.
      */
     public static void bucketMade(Object bucket) {
         try {
@@ -499,8 +494,8 @@ public final class StorySeen {
             if (seen == null) return;
             long now = System.currentTimeMillis();
             if (!Settings.VIEW_STORIES_ANONYMOUSLY.savedValue()) {
-                int forgotten = forget(seen, now) + forget(cardStore(), now) + forget(trayStore(), now)
-                        + forget(ownerStore(), now);
+                int forgotten = store.clearAll(now) + cardStore.clearAll(now) + trayStore.clearAll(now)
+                        + ownerStore.clearAll(now);
                 if (forgotten > 0) {
                     Logger.printDebug(() -> "Story views: the switch is off, so " + forgotten + " watched buckets and stories were forgotten");
                 }
@@ -1028,60 +1023,22 @@ public final class StorySeen {
 
     @Nullable
     private static SeenBuckets store() {
-        SeenBuckets seen = store;
-        if (seen != null) return seen;
-        Context context = Utils.getContext();
-        if (context == null) return null;
-        synchronized (StorySeen.class) {
-            if (store == null) {
-                store = new SeenBuckets(context.getSharedPreferences(SeenBuckets.FILE, Context.MODE_PRIVATE));
-            }
-            return store;
-        }
+        return store.get();
     }
 
     @Nullable
     private static SeenBuckets cardStore() {
-        SeenBuckets cards = cardStore;
-        if (cards != null) return cards;
-        Context context = Utils.getContext();
-        if (context == null) return null;
-        synchronized (StorySeen.class) {
-            if (cardStore == null) {
-                cardStore = new SeenBuckets(context.getSharedPreferences(SeenBuckets.CARDS_FILE, Context.MODE_PRIVATE),
-                        SeenBuckets.MAX_CARDS);
-            }
-            return cardStore;
-        }
+        return cardStore.get();
     }
 
     @Nullable
     private static SeenBuckets trayStore() {
-        SeenBuckets tray = trayStore;
-        if (tray != null) return tray;
-        Context context = Utils.getContext();
-        if (context == null) return null;
-        synchronized (StorySeen.class) {
-            if (trayStore == null) {
-                trayStore = new SeenBuckets(context.getSharedPreferences(SeenBuckets.TRAY_FILE, Context.MODE_PRIVATE));
-            }
-            return trayStore;
-        }
+        return trayStore.get();
     }
 
     @Nullable
     private static SeenBuckets ownerStore() {
-        SeenBuckets owners = ownerStore;
-        if (owners != null) return owners;
-        Context context = Utils.getContext();
-        if (context == null) return null;
-        synchronized (StorySeen.class) {
-            if (ownerStore == null) {
-                ownerStore = new SeenBuckets(context.getSharedPreferences(SeenBuckets.OWNERS_FILE, Context.MODE_PRIVATE),
-                        SeenBuckets.MAX_BUCKETS, STORY_LIFE_MS);
-            }
-            return ownerStore;
-        }
+        return ownerStore.get();
     }
 
     @Nullable
@@ -1091,10 +1048,10 @@ public final class StorySeen {
 
     static void useForTests(@Nullable Stories access) {
         stories = access == null ? PATCHED : access;
-        store = null;
-        cardStore = null;
-        trayStore = null;
-        ownerStore = null;
+        store.reset();
+        cardStore.reset();
+        trayStore.reset();
+        ownerStore.reset();
         synchronized (finished) {
             finished.clear();
         }

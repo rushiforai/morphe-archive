@@ -36,6 +36,11 @@ local last_hand = {
 }
 local mods = {
     last_hand,
+    {id = 'undo', name = 'Undo', description = {
+        'After the redraw, tap Undo to restore your previous',
+        'hand and score. Works once per play or discard.',
+        'Collection unlocks and career stats stay recorded.'
+    }},
     {id = 'suits', name = 'Joker Suit Badges', description = {
         'Shows the current suit on single-suit Jokers.'
     }},
@@ -614,10 +619,10 @@ G.FUNCS.morphe_mod_details = function(e)
 end
 
 local categories = {
-    {'All'}, {'Quality of life', last_hand = true, scoring = true, cash = true, planets = true,
+    {'All'}, {'Quality of life', undo = true, last_hand = true, scoring = true, cash = true, planets = true,
         seed = true, clock = true, handy = true, suits = true, boss = true},
     {'Gameplay', lock = true, first_shop = true},
-    {'Cheats', hermit = true, wheel = true, easy = true, slots = true, unlocks = true},
+    {'Cheats', undo = true, hermit = true, wheel = true, easy = true, slots = true, unlocks = true},
     {'Cards & packs', pocket_grove = true, pokermon = true}
 }
 

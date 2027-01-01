@@ -1,3 +1,36 @@
+## [1.20.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.19.0...v1.20.0) (2026-12-31)
+
+### ✨ New Features
+
+* **batteryguru:** support 2.5.1.6 (Play 751 + community 753) ([2691223](https://github.com/NotknownnA/KnownnPatches/commit/269122340bd2b21ecf37f595f5e1196b1778c2ba))
+* release Battery Guru 2.5.1.6 and YouCut 1.731.1227 support ([978eaae](https://github.com/NotknownnA/KnownnPatches/commit/978eaae73b86f2f78c568b50da2204e380ffb46f))
+* **youcut:** support 1.731.1227 ([317f91e](https://github.com/NotknownnA/KnownnPatches/commit/317f91e631ac8a44ebf3cc2c1b0ea7944a4ee1be))
+
+## [1.20.0-dev.2](https://github.com/NotknownnA/KnownnPatches/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2026-12-31)
+
+### ✨ New Features
+
+* **youcut:** support 1.731.1227 ([317f91e](https://github.com/NotknownnA/KnownnPatches/commit/317f91e631ac8a44ebf3cc2c1b0ea7944a4ee1be))
+
+## [1.20.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.19.0...v1.20.0-dev.1) (2026-12-31)
+
+### ✨ New Features
+
+* **batteryguru:** support 2.5.1.6 (Play 751 + community 753) ([2691223](https://github.com/NotknownnA/KnownnPatches/commit/269122340bd2b21ecf37f595f5e1196b1778c2ba))
+
+## [1.19.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.18.0...v1.19.0) (2026-12-31)
+
+### ✨ New Features
+
+* release Smart Launcher 6.6 build 034 support (dual wallpaper reload button, ES/EN labels) ([80116c1](https://github.com/NotknownnA/KnownnPatches/commit/80116c17618aa12cbbff8bc24301cf7de72481e4))
+* **smartlauncher:** support 6.6 build 034 ([5046ff4](https://github.com/NotknownnA/KnownnPatches/commit/5046ff45a1d88d67621a0e5ca627a7ba6d007fcf))
+
+## [1.19.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.18.0...v1.19.0-dev.1) (2026-12-31)
+
+### ✨ New Features
+
+* **smartlauncher:** support 6.6 build 034 ([5046ff4](https://github.com/NotknownnA/KnownnPatches/commit/5046ff45a1d88d67621a0e5ca627a7ba6d007fcf))
+
 ## [1.18.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.17.0...v1.18.0) (2026-12-28)
 
 ### ✨ New Features

@@ -1,0 +1,3 @@
+PASS: INTERNET permission removed; ACCESS_NETWORK_STATE and ACCESS_WIFI_STATE preserved.
+PASS: Output native library matches all 43 intended ARM64 instruction edits, with no unintended differences.
+Other permission changes: []

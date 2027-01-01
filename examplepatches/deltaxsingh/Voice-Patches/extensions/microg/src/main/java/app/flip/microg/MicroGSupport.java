@@ -148,7 +148,9 @@ public class MicroGSupport extends ContentProvider {
 
             private boolean isExcludedActivity(Activity activity) {
                 String name = activity.getClass().getName();
-                return name.equals("app.flip.emergency.PatchSettingsActivity")
+                return name.startsWith("com.google.android.apps.voice.voip.")
+                        || name.contains("VoipCall")
+                        || name.equals("app.flip.emergency.PatchSettingsActivity")
                         || name.equals("app.flip.emergency.EmergencyDialActivity")
                         || name.equals("app.flip.voicedialer.extension.DialActivity")
                         || name.equals("app.flip.voicedialer.extension.InCallActivity");

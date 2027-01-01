@@ -36,6 +36,7 @@ import app.southstar21.extension.shared.liquidglass.GlassShaders;
 import app.southstar21.extension.shared.liquidglass.GlassTouchRouter;
 import app.southstar21.extension.shared.liquidglass.GlassyCapsule;
 import app.southstar21.extension.shared.liquidglass.Spring;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 import app.southstar21.extension.shared.settings.ColorMath;
 import app.southstar21.extension.shared.settings.Dims;
@@ -1795,11 +1796,15 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             for (int i = 0; i <= barIndex; i++) {
                 View child = parent.getChildAt(i);
                 if (child.getVisibility() != VISIBLE || child.getAlpha() == 0f) continue;
+                RenderLoop.recorded(child);
+                if (!(child instanceof EdgeBlurView)) {
+                    // Without its videos' own views, which would move their surfaces (see Siblings).
+                    Siblings.draw(rc, child, true);
+                    continue;
+                }
                 int save = rc.save();
                 rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
-                RenderLoop.recorded(child);
-                if (child instanceof EdgeBlurView) ((EdgeBlurView) child).drawRecorded(rc);
-                else child.draw(rc);
+                ((EdgeBlurView) child).drawRecorded(rc);
                 rc.restoreToCount(save);
             }
             // Videos under the bar are holes in the recording: fill them, then the base.

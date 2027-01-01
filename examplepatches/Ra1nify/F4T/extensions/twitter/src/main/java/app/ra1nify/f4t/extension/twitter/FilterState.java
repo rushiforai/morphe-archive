@@ -13,19 +13,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Single global timeline filter state (replaces the old preset/spec system).
- *
- * Two parts:
- *  - Tweet Format: positive per-component display toggles (checked = show,
- *    unchecked = hide that component locally). Replies are the one tweet-level
- *    toggle: unchecked hides reply tweets entirely.
- *  - Blacklist: whole-tweet body-text matching block list. Each entry can be
- *    enabled/disabled and can opt into regex; default is literal substring.
- *
- * Feed source (For You / Following) also lives here as a plain field; it is
- * global state, not part of any template (templates no longer exist).
- */
+/** Global timeline filter state: format toggles, blacklist entries, and feed source. */
 public final class FilterState {
 
     public static volatile FilterState current = new FilterState();
@@ -123,7 +111,7 @@ public final class FilterState {
         return isHiddenTweet(context, model.tweetId);
     }
 
-    /** Returns true when the user marked this tweet as not interested. */
+    /** Returns whether the tweet is marked not interested. */
     public static boolean isHiddenTweet(Context context, long tweetId) {
         if (context == null || tweetId <= 0L) return false;
         try {
@@ -135,7 +123,7 @@ public final class FilterState {
         }
     }
 
-    /** Persists a local "not interested" mark for the tweet id. */
+    /** Marks the tweet as not interested locally. */
     public static void hideTweet(Context context, long tweetId) {
         if (context == null || tweetId <= 0L) return;
         try {
@@ -274,11 +262,7 @@ public final class FilterState {
         return state;
     }
 
-    /**
-     * Migrates one legacy FilterSpec JSON (the previously active preset) into
-     * the new state. Include lists have no equivalent in the new model and are
-     * dropped; exclude lists become blacklist entries.
-     */
+    /** Migrates legacy FilterSpec JSON into the current state. */
     public static FilterState fromLegacySpecJson(String json) {
         FilterState state = new FilterState();
         if (json == null || json.isEmpty()) return state;

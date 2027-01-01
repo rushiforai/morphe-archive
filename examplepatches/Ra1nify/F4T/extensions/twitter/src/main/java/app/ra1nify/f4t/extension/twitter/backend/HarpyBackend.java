@@ -1,9 +1,6 @@
 package app.ra1nify.f4t.extension.twitter.backend;
 
-/**
- * Central facade through which the Harpy UI shell accesses all Twitter/X data services.
- * The UI shell never imports or reflects host classes directly.
- */
+/** Facade for UI access to backend services. */
 public final class HarpyBackend {
 
     public interface Provider {

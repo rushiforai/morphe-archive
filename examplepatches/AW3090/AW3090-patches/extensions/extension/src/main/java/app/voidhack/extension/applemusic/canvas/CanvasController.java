@@ -237,7 +237,7 @@ public final class CanvasController implements Application.ActivityLifecycleCall
 
     private void toast(String text) {
         Activity a = activity.get();
-        if (a != null && CanvasSettings.preferences(a).getBoolean("toasts", true)) android.widget.Toast.makeText(a, text, android.widget.Toast.LENGTH_LONG).show();
+        if (a != null && CanvasSettings.preferences(a).getBoolean("toasts", false)) android.widget.Toast.makeText(a, text, android.widget.Toast.LENGTH_LONG).show();
     }
 
     private void remove() {

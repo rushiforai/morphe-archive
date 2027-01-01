@@ -1,0 +1,17 @@
+name: Feature Request
+description: Suggest an improvement or a new feature for Gboard Patches.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issue titles and descriptions must be written in English. Please suggest one feature per issue.
+  - type: textarea
+    id: requested-behavior
+    attributes:
+      label: Describe the solution you'd like
+      description: Explain how you would use the feature and the result you expect.
+      placeholder: I would like to ... so that ...
+    validations:
+      required: true

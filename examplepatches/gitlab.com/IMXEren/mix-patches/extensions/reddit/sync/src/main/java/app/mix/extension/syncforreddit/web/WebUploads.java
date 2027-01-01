@@ -49,6 +49,12 @@ public final class WebUploads {
         }
     }
 
+    public static final class CommentUnconfirmed extends IOException {
+        private CommentUnconfirmed(String reason) {
+            super(reason);
+        }
+    }
+
     private WebUploads() {
     }
 
@@ -107,6 +113,9 @@ public final class WebUploads {
     }
 
     private static JSONObject commentLocked(String parent, String content, String media) throws IOException {
+        if (parent == null || !(parent.startsWith("t1_") || parent.startsWith("t3_"))) {
+            throw new IOException("The video comment has no valid parent");
+        }
         String csrf = verifiedCsrf();
         String post = parent;
         String form = "";
@@ -136,23 +145,40 @@ public final class WebUploads {
         connection.setRequestProperty("Referer", RedditWeb.WWW_BASE + "/");
         connection.setRequestProperty("User-Agent", WebSettings.getDefaultUserAgent(Utils.getContext()));
         connection.setRequestProperty("Cookie", CookieManager.getInstance().getCookie(RedditWeb.WWW_BASE));
-        byte[] bytes = form.getBytes(StandardCharsets.UTF_8);
-        connection.setFixedLengthStreamingMode(bytes.length);
-        try (OutputStream output = connection.getOutputStream()) {
-            output.write(bytes);
-        }
-        int status = connection.getResponseCode();
-        String html = read(status >= 400 ? connection.getErrorStream() : connection.getInputStream());
-        connection.disconnect();
-        if (status != 200) throw new IOException("Reddit web comment HTTP " + status);
-        Element created = Jsoup.parse(html).select("shreddit-comment[thingid]").first();
-        String id = created == null ? "" : created.attr("thingid");
-        if (!id.startsWith("t1_") || id.length() < 4) throw new IOException("Reddit did not accept the video comment");
+        String id = submitComment(connection, form.getBytes(StandardCharsets.UTF_8));
         try {
-            return thing(id);
+            JSONObject created = thing(id);
+            return id.equals(created.optString("name")) ? created : null;
         } catch (IOException error) {
             return null;
         }
+    }
+
+    private static String submitComment(HttpURLConnection connection, byte[] form) throws IOException {
+        connection.setInstanceFollowRedirects(false);
+        connection.setFixedLengthStreamingMode(form.length);
+        int status;
+        String html;
+        try {
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(form);
+            }
+            status = connection.getResponseCode();
+            html = status >= 200 && status < 300 ? read(connection.getInputStream()) : "";
+        } catch (IOException error) {
+            throw new CommentUnconfirmed(error.getClass().getSimpleName());
+        } finally {
+            connection.disconnect();
+        }
+        switch (status) {
+            case 400: case 401: case 403: case 404: case 405: case 413: case 415: case 422: case 429:
+                throw new IOException("Reddit web comment HTTP " + status);
+        }
+        if (status < 200 || status >= 300) throw new CommentUnconfirmed("HTTP " + status);
+        Element created = Jsoup.parse(html).select("shreddit-comment[thingid]").first();
+        String id = created == null ? "" : created.attr("thingid");
+        if (!id.startsWith("t1_") || id.length() < 4) throw new CommentUnconfirmed("No comment ID");
+        return id;
     }
 
     /** Whether the community lists video among its comment media; unknown settings are left to Reddit. */

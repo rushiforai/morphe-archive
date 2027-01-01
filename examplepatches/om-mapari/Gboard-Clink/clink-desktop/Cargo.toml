@@ -1,0 +1,61 @@
+[package]
+name = "clink-desktop"
+version = "0.1.1"
+edition = "2021"
+description = "Clipboard Link desktop core: pairing, discovery, and pinned TLS transport"
+license = "MIT"
+publish = false
+default-run = "clink-desktop"
+
+[lib]
+name = "clink_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "clink-desktop"
+path = "src/bin/clink-desktop.rs"
+
+[[bin]]
+name = "gboard-clink"
+path = "src/bin/gboard-clink.rs"
+
+[dependencies]
+base64 = "0.22"
+directories = "6.0"
+getrandom = "0.2"
+hmac = "0.12"
+mdns-sd = "0.23"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+rcgen = "0.13"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2.0"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "io-util"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring"] }
+
+[target.'cfg(windows)'.dependencies]
+image = { version = "0.25", default-features = false, features = ["bmp", "png", "jpeg", "webp", "gif"] }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

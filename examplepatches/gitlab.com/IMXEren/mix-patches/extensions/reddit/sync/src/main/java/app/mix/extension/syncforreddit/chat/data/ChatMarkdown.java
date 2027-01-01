@@ -8,11 +8,15 @@ package app.mix.extension.syncforreddit.chat.data;
 
 import android.text.Html;
 
+import org.json.JSONObject;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Small Matrix HTML fallback for the editor's supported inline Markdown controls. */
+/** Matrix chat formatting for the editor and message renderer. */
 final class ChatMarkdown {
+    static final String MATRIX_HTML = "org.matrix.custom.html";
+    private static final String REDDIT_RICH_TEXT = "com.reddit.rtjson";
     private static final Pattern TOKEN = Pattern.compile(
             "`([^`\\n]+)`|\\*\\*([^*\\n]+)\\*\\*|~~([^~\\n]+)~~"
                     + "|>!([^\\n]+?)!<|(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)"
@@ -20,6 +24,16 @@ final class ChatMarkdown {
                     + "|\\^([^\\s^\\n]+)");
 
     private ChatMarkdown() {}
+
+    static String incomingHtml(JSONObject content) {
+        return content != null && MATRIX_HTML.equals(content.optString("format"))
+                ? content.optString("formatted_body", null) : null;
+    }
+
+    static String incomingRichText(JSONObject content) {
+        return content != null && REDDIT_RICH_TEXT.equals(content.optString("format"))
+                ? content.optString("formatted_body", null) : null;
+    }
 
     static String html(String text) {
         StringBuilder result = new StringBuilder();

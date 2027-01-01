@@ -1,3 +1,33 @@
+## [1.15.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.14.0...v1.15.0) (2026-12-31)
+
+### ✨ New Features
+
+* **Balatro:** Add opt-in Play Store 1.8 patching experiment ([07c115f](https://github.com/smtgpm/morphe-patches-smtgpm/commit/07c115f11e6ac9a29d0ee52c84fe7d17a5a50525))
+* **Balatro:** Undo the last play or discard after drawing a new hand ([e81ea47](https://github.com/smtgpm/morphe-patches-smtgpm/commit/e81ea470d5a801640ade5d40b2baa23c98c13f7b))
+
+### 🐛 Bug Fixes
+
+* **Balatro:** Apply Houndoom permanent Mult when scoring cards in Pokermon ([b1031ca](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b1031ca6e143918d94a3f9d35c0bdb992a689e7f))
+* **Balatro:** Restore Pokermon collection flags before saving progress ([05b0f33](https://github.com/smtgpm/morphe-patches-smtgpm/commit/05b0f337a4fdfb378bc792ec23caf710fce1ecb3))
+* **Balatro:** Shorten the patch name to Pokermon ([632a5c1](https://github.com/smtgpm/morphe-patches-smtgpm/commit/632a5c121b3070cf7ce93a00411ea0006559bc38))
+
+## [1.15.0-dev.2](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Balatro:** Apply Houndoom permanent Mult when scoring cards in Pokermon ([b1031ca](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b1031ca6e143918d94a3f9d35c0bdb992a689e7f))
+* **Balatro:** Shorten the patch name to Pokermon ([632a5c1](https://github.com/smtgpm/morphe-patches-smtgpm/commit/632a5c121b3070cf7ce93a00411ea0006559bc38))
+
+## [1.15.0-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.14.0...v1.15.0-dev.1) (2026-12-30)
+
+### ✨ New Features
+
+* **Balatro:** Undo the last play or discard after drawing a new hand ([e81ea47](https://github.com/smtgpm/morphe-patches-smtgpm/commit/e81ea470d5a801640ade5d40b2baa23c98c13f7b))
+
+### 🐛 Bug Fixes
+
+* **Balatro:** Restore Pokermon collection flags before saving progress ([05b0f33](https://github.com/smtgpm/morphe-patches-smtgpm/commit/05b0f337a4fdfb378bc792ec23caf710fce1ecb3))
+
 ## [1.14.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.13.0...v1.14.0) (2026-12-28)
 
 ### ✨ New Features

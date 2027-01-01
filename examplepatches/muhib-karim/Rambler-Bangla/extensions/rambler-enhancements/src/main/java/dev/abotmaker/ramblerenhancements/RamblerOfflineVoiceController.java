@@ -318,9 +318,25 @@ public final class RamblerOfflineVoiceController {
         OfflineSpeechBackend backend = getSpeechBackend();
         if (backend == null || !backend.isReady(appCtx, effEngine, effLang)) {
             currentSession = null;
-            String rawMsg = backend != null ? backend.getMissingModelMessage(appCtx, effEngine, effLang) : null;
-            runOnMain(() -> surfacePromptBannerOnMain(service, compactMissingModelPrompt(rawMsg), "Download Model",
-                    () -> { dismissUiOnMain(); launchOfflineStudio(appCtx, false); }));
+            if (!backendExplicitlySetForTesting && RamblerDirectAsrModelManager.isDownloadInProgress()) {
+                RamblerDirectAsrModelManager.DownloadProgressSnapshot dl = RamblerDirectAsrModelManager.getProgressSnapshot();
+                String dlMsg = "Downloading " + RamblerDirectAsrModelManager.formatProgressSummary(dl);
+                runOnMain(() -> surfacePromptBannerOnMain(service, dlMsg, "Cancel", () -> {
+                    RamblerDirectAsrModelManager.cancelDownload();
+                    dismissUiOnMain();
+                }));
+                return true;
+            }
+            RamblerDirectAsrModelManager.ModelPackDescriptor rec = resolveDownloadPackFor(effEngine, effLang);
+            if (!backendExplicitlySetForTesting && rec != null && RamblerDirectAsrModelManager.hasNativeRuntimeSupport(appCtx)) {
+                String sz = String.format(Locale.US, "%.1f MB", rec.sizeBytes / (1024.0 * 1024.0));
+                runOnMain(() -> surfacePromptBannerOnMain(service, rec.displayName + " (" + sz + ") needed", "Download",
+                        () -> startModelDownloadFromIme(appCtx, service, rec)));
+            } else {
+                String rawMsg = backend != null ? backend.getMissingModelMessage(appCtx, effEngine, effLang) : null;
+                runOnMain(() -> surfacePromptBannerOnMain(service, compactMissingModelPrompt(rawMsg), "Download Model",
+                        () -> { dismissUiOnMain(); launchOfflineStudio(appCtx, false); }));
+            }
             return true;
         }
         if (!backendExplicitlySetForTesting) RamblerOfflineVoiceBackendClient.prewarmForSessionAsync(appCtx, effEngine, effLang);
@@ -839,8 +855,68 @@ public final class RamblerOfflineVoiceController {
             if ((HexOfflineSettings.ENGINE_ZIPFORMER_BN.equals(eng) || HexOfflineSettings.ENGINE_SHOBDO_BANGLA.equals(eng))
                     && !isBn && !HexOfflineSettings.LANG_AUTO.equals(normLang))
                 return HexOfflineSettings.ENGINE_AUTO;
+            if (HexOfflineSettings.ENGINE_TINYASR_BN.equals(eng) && !isBn && !isEn && !HexOfflineSettings.LANG_AUTO.equals(normLang))
+                return HexOfflineSettings.ENGINE_AUTO;
         }
         return eng;
+    }
+
+    static RamblerDirectAsrModelManager.ModelPackDescriptor resolveDownloadPackFor(String eng, String lang) {
+        String normEng = HexOfflineSettings.normalizeEngine(eng), normLang = HexOfflineSettings.normalizeLanguage(lang);
+        if (HexOfflineSettings.ENGINE_AUTO.equals(normEng)) {
+            if ("en".equals(normLang) || normLang.startsWith("en-")) return RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_PARAKEET_FAST);
+            if ("bn".equals(normLang) || normLang.startsWith("bn-") || "auto".equals(normLang)) return RamblerOfflineModelCatalog.findPack(RamblerOfflineModelCatalog.PACK_TINYASR_BN);
+        }
+        return RamblerOfflineModelCatalog.recommendedPackFor(eng, lang);
+    }
+
+    static void startModelDownloadFromIme(Context appCtx, InputMethodService service, RamblerDirectAsrModelManager.ModelPackDescriptor pack) {
+        if (appCtx == null || pack == null) return;
+        final RamblerDirectAsrModelManager.ProgressListener[] listenerHolder = new RamblerDirectAsrModelManager.ProgressListener[1];
+        final int[] lastBucket = {-2};
+        listenerHolder[0] = s -> {
+            if (s == null || !pack.id.equals(s.packId)) return;
+            if (!s.inProgress) {
+                RamblerDirectAsrModelManager.removeProgressListener(listenerHolder[0]);
+                runOnMain(() -> {
+                    if (s.completed) {
+                        surfacePromptBannerOnMain(service, pack.displayName + " ready \u2014 tap mic!", "Dictate",
+                                () -> { dismissUiOnMain(); startSession(appCtx, service); });
+                    } else if (s.errorMessage != null && !s.errorMessage.isEmpty() && !"Download cancelled.".equals(s.statusMessage)) {
+                        surfacePromptBannerOnMain(service, "Download failed", "Retry",
+                                () -> startModelDownloadFromIme(appCtx, service, pack));
+                    } else {
+                        dismissUiOnMain();
+                    }
+                });
+                return;
+            }
+            int bucket = s.verifying ? -1 : (s.percent / 2);
+            if (bucket == lastBucket[0]) return;
+            lastBucket[0] = bucket;
+            String msg = (s.verifying ? "Preparing " : "Downloading ") + RamblerDirectAsrModelManager.formatProgressSummary(s);
+            runOnMain(() -> {
+                if (service != null && !RamblerVoiceOrbRuntime.isFloatingModeActive()) {
+                    HEADER_HOST.showBanner(service, msg, "Cancel", () -> {
+                        RamblerDirectAsrModelManager.cancelDownload();
+                        dismissUiOnMain();
+                    }, createHeaderListener(service));
+                }
+            });
+        };
+        RamblerDirectAsrModelManager.addProgressListener(listenerHolder[0]);
+        runOnMain(() -> surfacePromptBannerOnMain(service, "Downloading " + pack.displayName + "...", "Cancel", () -> {
+            RamblerDirectAsrModelManager.cancelDownload();
+            dismissUiOnMain();
+        }));
+        RamblerDirectAsrModelManager.downloadPackAsync(appCtx, pack, new RamblerDirectAsrModelManager.DownloadCallback() {
+            @Override public void onProgress(RamblerDirectAsrModelManager.DownloadProgressSnapshot s) {}
+            @Override public void onCompleted(RamblerDirectAsrModelManager.ModelPackDescriptor p, java.io.File d, String sha) {
+                RamblerOfflineVoiceBackendClient.prewarmForSessionAsync(appCtx, p.id, "auto");
+                RamblerOfflineVoiceSelectorRuntime.refreshVoiceMicIcon();
+            }
+            @Override public void onError(String id, String err) {}
+        });
     }
 
     static String resolveEffectiveLanguage(Context appCtx, HexOfflineSettings.Snapshot cfg) {

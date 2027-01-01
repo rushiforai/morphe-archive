@@ -12,12 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Local SharedPreferences-backed store for bookmark folders.
- *
- * Persists a JSON array of objects shaped as:
- * {@code {"id": "...", "name": "...", "tweetIds": [123, 456]}}
- */
+/** Local bookmark folder store persisted in SharedPreferences. */
 final class BookmarkFoldersStore {
 
     private static final String PREFS_NAME = "f4t_harpy_bookmark_folders";

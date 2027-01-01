@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T23:49:46",
-  "description": "## [1.9.0](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.14...v1.9.0) (2026-12-30)\n\n### ✨ New Features\n\n* add Keep Notes and Pixel Camera patches, update Quick IPTV, remove example app ([1ec543e](https://github.com/bensmithgb53/Morphe-patchess/commit/1ec543e2444fbf2a2a02f9c9373fad8dcae6f4f3))\n\n### 🐛 Bug Fixes\n\n* include Nutracheck in README patches table with placeholder files ([1887b4e](https://github.com/bensmithgb53/Morphe-patchess/commit/1887b4e2a35bd7c7cccce1650a568ea37b67d856))\n* remove example app targets and update README patches table ([d61b88b](https://github.com/bensmithgb53/Morphe-patchess/commit/d61b88b8e31b7f3f834e02f8f7ce032accaa11ef))",
-  "download_url": "https://github.com/bensmithgb53/Morphe-patchess/releases/download/v1.9.0/patches-1.9.0.mpp",
+  "created_at": "2026-12-31T13:44:32",
+  "description": "## [1.9.1](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.9.0...v1.9.1) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **keep:** bypass requestGoogleAccountsAccess SecurityException on MicroG RE ([d3fb20c](https://github.com/bensmithgb53/Morphe-patchess/commit/d3fb20c43c7b7ff019f27b756faf214bdb446f83))",
+  "download_url": "https://github.com/bensmithgb53/Morphe-patchess/releases/download/v1.9.1/patches-1.9.1.mpp",
   "signature_download_url": "",
-  "version": "1.9.0"
+  "version": "1.9.1"
 }

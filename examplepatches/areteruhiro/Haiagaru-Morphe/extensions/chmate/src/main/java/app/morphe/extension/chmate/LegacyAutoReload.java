@@ -32,7 +32,132 @@ public final class LegacyAutoReload {
     private static final WeakHashMap<Object, Session> SESSIONS = new WeakHashMap<>();
     private static final WeakHashMap<Object, Long> LAST_COMPLETIONS = new WeakHashMap<>();
     private static final WeakHashMap<Object, TitleState> TITLES = new WeakHashMap<>();
+    private static Reply reply;
     private LegacyAutoReload() {}
+
+    private static Object model242(Object fragment) throws Exception {
+        Object lazy = field(fragment, "t");
+        return method(lazy.getClass(), "getValue").invoke(lazy);
+    }
+
+    private static String thread242(Object model) throws Exception {
+        Object flow = field(model, "af");
+        Object info = method(flow.getClass(), "d").invoke(flow);
+        return info == null ? null : (String) method(info.getClass(), "A").invoke(info);
+    }
+
+    public static void replyCommand242(Object fragment, int command) {
+        if (command != 2 && command != 0x7f090119) return;
+        if (reply != null && reply.open) return;
+        try {
+            Object model = model242(fragment);
+            Session session = SESSIONS.get(fragment);
+            Object controller = null;
+            Object nativeState = null;
+            if (session == null) {
+                controller = field(model, "ac");
+                Object flow = field(controller, "h");
+                nativeState = method(flow.getClass(), "d").invoke(flow);
+                if (nativeState == null || !nativeState.getClass().getName()
+                        .equals("o.zzaef$RemoteActionCompatParcelizer")) return;
+            }
+            String thread = thread242(model);
+            if (thread == null) return;
+            Reply captured = new Reply(fragment, thread, controller, nativeState);
+            reply = captured;
+            MAIN.postDelayed(() -> {
+                if (reply == captured && !captured.open && captured.returnDeadline == 0) reply = null;
+            }, 5000);
+        } catch (Exception error) {
+            Log.w("HaiagaruAutoReload", "Could not capture reply state", error);
+        }
+    }
+
+    static void replyEditor242(View root, String thread) {
+        Reply captured = reply;
+        if (captured == null || captured.open || !root.isAttachedToWindow()
+                || !BackgroundPostingUi.sameThread(captured.thread, thread)) return;
+        captured.open = true;
+        Session session = SESSIONS.get(captured.fragment.get());
+        if (session != null) MAIN.removeCallbacks(session);
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {}
+
+            @Override public void onViewDetachedFromWindow(View view) {
+                view.removeOnAttachStateChangeListener(this);
+                captured.open = false;
+                captured.returnDeadline = SystemClock.elapsedRealtime() + 10000;
+                MAIN.postDelayed(captured, 250);
+            }
+        });
+    }
+
+    private static boolean replying(Object fragment) {
+        return reply != null && reply.fragment.get() == fragment;
+    }
+
+    public static void pause(Object fragment) {
+        if (!replying(fragment)) stop(fragment);
+    }
+
+    private static final class Reply implements Runnable {
+        final WeakReference<Object> fragment;
+        final WeakReference<Object> controller;
+        final Object nativeState;
+        final String thread;
+        boolean open;
+        long returnDeadline;
+
+        Reply(Object fragment, String thread, Object controller, Object nativeState) {
+            this.fragment = new WeakReference<>(fragment);
+            this.controller = new WeakReference<>(controller);
+            this.nativeState = nativeState;
+            this.thread = thread;
+        }
+
+        @Override public void run() {
+            if (reply != this || open) return;
+            Object target = fragment.get();
+            try {
+                if (target == null || !BackgroundPostingUi.sameThread(thread, thread242(model242(target)))) {
+                    reply = null;
+                    if (target != null) stop(target);
+                    return;
+                }
+                View list = (View) field(target, "n");
+                if (Boolean.TRUE.equals(method(target.getClass(), "isResumed").invoke(target))
+                        && Boolean.TRUE.equals(method(target.getClass(), "isVisible").invoke(target))
+                        && list != null && list.hasWindowFocus()) {
+                    reply = null;
+                    Session session = SESSIONS.get(target);
+                    if (session != null) {
+                        session.settleUntil = SystemClock.elapsedRealtime() + 500;
+                        session.startScrolling(false);
+                        MAIN.removeCallbacks(session);
+                        MAIN.postDelayed(session, 250);
+                        return;
+                    }
+                    Object nativeController = controller.get();
+                    if (nativeController == null || nativeController != field(model242(target), "ac")) return;
+                    Object flow = field(nativeController, "h");
+                    Object current = method(flow.getClass(), "d").invoke(flow);
+                    if (current != null && current.getClass() == nativeState.getClass()) return;
+                    if (current != null && current.getClass().getName().equals("o.zzaef$IconCompatParcelizer"))
+                        method(nativeController.getClass(), "d", nativeState.getClass()).invoke(nativeController,
+                                field(current, "b"));
+                    return;
+                }
+                if (SystemClock.elapsedRealtime() < returnDeadline) {
+                    MAIN.postDelayed(this, 250);
+                    return;
+                }
+            } catch (Exception error) {
+                Log.w("HaiagaruAutoReload", "Could not resume after replying", error);
+            }
+            reply = null;
+            if (target != null) stop(target);
+        }
+    }
 
     public static boolean supported(Context context) {
         String version = version(context);
@@ -142,6 +267,7 @@ public final class LegacyAutoReload {
     }
 
     public static void stop(Object fragment) {
+        if (replying(fragment)) reply = null;
         Session session = SESSIONS.remove(fragment);
         if (session == null) return;
         MAIN.removeCallbacks(session);
@@ -157,7 +283,7 @@ public final class LegacyAutoReload {
     }
 
     public static void activeTab(Object fragment, boolean active) {
-        if (!active) stop(fragment);
+        if (!active) pause(fragment);
     }
 
     /** Hooked only into the native 241/242 title-bar display setter. */
@@ -194,7 +320,7 @@ public final class LegacyAutoReload {
 
     public static void scrollState(Object fragment, boolean scrolling) {
         Session session = SESSIONS.get(fragment);
-        if (session == null) return;
+        if (session == null || replying(fragment)) return;
         session.scrolling = scrolling;
         View list = session.list.get();
         // A manual interruption above the bottom is not a reason to keep polling.
@@ -514,6 +640,10 @@ public final class LegacyAutoReload {
         @Override public void run() {
             Object target = fragment.get();
             if (target == null || SESSIONS.get(target) != this) return;
+            if (replying(target)) {
+                if (!reply.open) MAIN.postDelayed(this, 250);
+                return;
+            }
             try {
                 View view = list.get();
                 if ((!v241 && !enabled242()) || view == null || !Boolean.TRUE.equals(resumed.invoke(target))

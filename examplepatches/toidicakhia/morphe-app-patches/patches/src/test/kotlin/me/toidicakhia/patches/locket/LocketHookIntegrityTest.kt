@@ -20,6 +20,25 @@ class LocketHookIntegrityTest {
     }
 
     @Test
+    fun `spoof time leaves the upload engine clock real`() {
+        val timeSpoof = File(patchesRoot, "locket/privacy/LocketTimeSpoofPatch.kt").readText()
+        assertTrue(
+            timeSpoof.contains("UNSPOOFED_CLOCK_CLASSES = setOf(\"Lwxa;\")"),
+            "Expected Spoof time to keep the upload engine clock (Lwxa;) on real time",
+        )
+    }
+
+    @Test
+    fun `upload stage recovery hook keeps range invokes`() {
+        val uploadStage = File(patchesRoot, "locket/camera/LocketUploadStagePatch.kt").readText()
+        assertTrue(
+            uploadStage.contains("invoke-static/range {v\$register .. v\$register}, ") &&
+                uploadStage.contains("invoke-static/range {v\$resultRegister .. v\$resultRegister}, "),
+            "Expected upload recovery hooks to use range invokes",
+        )
+    }
+
+    @Test
     fun `concrete object returns in Locket camera patches emit check-cast`() {
         val camSettings = File(patchesRoot, "locket/camera/LocketCameraSettingsPatch.kt").readText()
         val recordVideo = File(patchesRoot, "locket/camera/LocketRecordVideoPatch.kt").readText()

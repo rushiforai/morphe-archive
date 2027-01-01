@@ -58,6 +58,7 @@ public final class PatchSettingsBridge {
                     public void onActivityResumed(Activity activity) {
                         currentActivityRef = new WeakReference<>(activity);
                         StarRepoPrompt.maybeShow(activity);
+                        OneTimeNotification.maybeShow(activity);
                     }
 
                     @Override

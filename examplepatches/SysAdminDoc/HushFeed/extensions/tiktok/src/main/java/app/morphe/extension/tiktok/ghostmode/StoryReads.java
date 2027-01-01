@@ -113,6 +113,53 @@ public final class StoryReads {
         }
     }
 
+    /**
+     * Called as TikTok picks the story a person's stories open on, with their UserStory. Once
+     * you've been in them this run TikTok starts on the first unwatched one it counted; after a
+     * restart it starts where the server says you were. Either place is moved past the stories
+     * Ghost mode kept unreported, which the server still counts unwatched, so reopening goes on
+     * from the next story instead of the first again (#866). Only for a person whose whole list is
+     * loaded, where the index is a place in that list, and never past the last story: with all of
+     * them watched TikTok starts where it would. Never throws.
+     */
+    public static void startPastWatched(Object userStory) {
+        try {
+            if (userStory == null || HushfeedPause.isPaused()) return;
+            String account = SignedInUser.id();
+            if (account == null) return;
+            load();
+            if (watched.isEmpty()) return;
+            boolean counted = Boolean.TRUE.equals(call(userStory, "getShouldStartFromUnViewedStoryIdx"));
+            // A place inside the stories from this run is where you left them, so it stays.
+            if (!counted && read(call(userStory, "getCurrentInfo"), "currentIndex") != null) return;
+            Object stories = call(userStory, "getStories");
+            Object total = call(userStory, "getTotalCount");
+            Object first = call(userStory, counted ? "getFirstUnViewedStoryIdx" : "getCurrentPosition");
+            if (!(stories instanceof List) || !(total instanceof Long) || !(first instanceof Number)) return;
+            List<?> list = (List<?>) stories;
+            int start = Math.max(0, ((Number) first).intValue());
+            if (list.size() != (Long) total) {
+                Logger.printDebug(() -> "Stories open on " + start + ": " + list.size() + " of " + total + " are loaded");
+                return;
+            }
+            int next = start;
+            while (next < list.size() && list.get(next) instanceof Aweme
+                    && watched.containsKey(key(account, ((Aweme) list.get(next)).getAid()))) {
+                next++;
+            }
+            if (next == start || next >= list.size()) return;
+            userStory.getClass().getMethod("setFirstUnViewedStoryIdx", int.class).invoke(userStory, next);
+            if (!counted) {
+                userStory.getClass().getMethod("setShouldStartFromUnViewedStoryIdx", boolean.class).invoke(userStory, true);
+            }
+            int to = next;
+            Logger.printDebug(() -> "Stories open on " + to + ", past the watched ones, not " + start);
+        } catch (Throwable unreadable) {
+            // The stories open where TikTok picks.
+            Logger.printDebug(() -> "Could not start past watched stories: " + unreadable);
+        }
+    }
+
     /** The stories TikTok leaves out of a ring (filterStoryIds), which never count as unwatched. */
     private static Set<Long> hiddenStories(Object filter) {
         try {

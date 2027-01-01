@@ -85,13 +85,13 @@ public class StoryShareSaveTest {
         }
     }
 
-    /** The share package a sheet is built from, holding its post where PineDrama's does. */
+    /** The share package a sheet is built from, with 48.3.4's names (the post in LLILLL). */
     public static final class SharePackage {
-        public final String itemType = "aweme";
-        public final Object aweme;
+        public final String LL = "aweme";
+        public final Aweme LLILLL;
 
         SharePackage(Object aweme) {
-            this.aweme = aweme;
+            this.LLILLL = (Aweme) aweme;
         }
     }
 

@@ -1,0 +1,61 @@
+--- Review181$2.smali
++++ Review181$2.smali
+@@ -176,55 +176,14 @@
+ 
+     invoke-virtual {v3, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+ 
+-    iget-object v1, p0, Le/e/a/Review181$2;->val$overlay:Landroid/widget/FrameLayout;
+-
+-    iget-object v3, p0, Le/e/a/Review181$2;->val$a:Landroid/app/Activity;
+-
+-    # invokes: Le/e/a/Review181;->bindLike(Landroid/widget/FrameLayout;Lorg/json/JSONObject;Landroid/app/Activity;)V
+-    invoke-static {v1, v0, v3}, Le/e/a/Review181;->access$1(Landroid/widget/FrameLayout;Lorg/json/JSONObject;Landroid/app/Activity;)V
+-
+     iget-object v1, p0, Le/e/a/Review181$2;->val$owner:Landroid/widget/LinearLayout;
+ 
+-    invoke-static {v1, v0}, Le/e/a/VideoDetails;->bindOwner(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
+-
+-    const/4 v0, 0x1
+-
+-    :goto_7b
+-    iget-object v1, p0, Le/e/a/Review181$2;->val$owner:Landroid/widget/LinearLayout;
+-
+-    invoke-virtual {v1}, Landroid/widget/LinearLayout;->getChildCount()I
+-
+-    move-result v1
+-
+-    if-lt v0, v1, :cond_84
+-
+-    return-void
+-
+-    :cond_84
+-    iget-object v1, p0, Le/e/a/Review181$2;->val$owner:Landroid/widget/LinearLayout;
+-
+-    invoke-virtual {v1, v0}, Landroid/widget/LinearLayout;->getChildAt(I)Landroid/view/View;
+-
+-    move-result-object v1
+-
+-    const v3, 0x3f266666    # 0.65f
+-
+-    invoke-virtual {v1, v3}, Landroid/view/View;->setAlpha(F)V
+-
+-    instance-of v3, v1, Le/e/a/VideoDetails$FollowIcon;
+-
+-    if-eqz v3, :cond_99
+-
+-    check-cast v1, Le/e/a/VideoDetails$FollowIcon;
+-
+-    invoke-virtual {v1}, Le/e/a/VideoDetails$FollowIcon;->shortStyle()V
++    invoke-static {v1, v0}, Le/e/a/ShortsPlayer276;->social(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
++
+     :try_end_99
+     .catch Ljava/lang/Exception; {:try_start_21 .. :try_end_99} :catch_9c
+ 
+-    :cond_99
+-    add-int/lit8 v0, v0, 0x1
+-
+-    goto :goto_7b
++    return-void
+ 
+     :catch_9c
+     move-exception v0

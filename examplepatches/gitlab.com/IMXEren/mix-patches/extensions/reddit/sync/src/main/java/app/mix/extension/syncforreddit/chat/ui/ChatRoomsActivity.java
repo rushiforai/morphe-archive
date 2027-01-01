@@ -526,7 +526,17 @@ public final class ChatRoomsActivity extends Activity {
         }
         if (account != null && !rooms.isEmpty()) {
             // A request looked at meanwhile stops counting at once, before the reload.
-            updateTabBadges();
+            List<ChatRepository.Room> previous = new ArrayList<>(rooms);
+            String visibleId = visibleRoom();
+            int top = list.getChildCount() == 0 ? list.getPaddingTop() : list.getChildAt(0).getTop();
+            rooms.clear();
+            rooms.addAll(ChatStore.rooms(account));
+            sortRooms();
+            if (rooms.equals(previous)) updateTabBadges();
+            else {
+                filterRooms();
+                restorePosition(visibleId, top);
+            }
             load();
         }
         if (account != null) ChatFeed.listen(account, live, true);
@@ -726,6 +736,7 @@ public final class ChatRoomsActivity extends Activity {
             showLoading();
             ChatRepository.showLoading();
         }
+        long startedAt = System.currentTimeMillis();
         ChatRepository.rooms(account, (result, error) -> {
             refreshing = false;
             if (isFinishing() || isDestroyed()) return;
@@ -741,7 +752,7 @@ public final class ChatRoomsActivity extends Activity {
             String visibleId = visibleRoom();
             int top = list.getChildCount() == 0 ? list.getPaddingTop() : list.getChildAt(0).getTop();
             rooms.clear();
-            if (result != null) rooms.addAll(ChatStore.replace(account, result));
+            if (result != null) rooms.addAll(ChatStore.replace(account, result, startedAt));
             sortRooms();
             filterRooms();
             restorePosition(visibleId, top);
@@ -785,6 +796,7 @@ public final class ChatRoomsActivity extends Activity {
 
     private String visibleRoom() {
         int first = list.getFirstVisiblePosition();
+        if (first == 0 && list.getChildCount() > 0 && list.getChildAt(0).getTop() >= list.getPaddingTop()) return null;
         return first >= 0 && first < visibleRooms.size() ? visibleRooms.get(first).id : null;
     }
 

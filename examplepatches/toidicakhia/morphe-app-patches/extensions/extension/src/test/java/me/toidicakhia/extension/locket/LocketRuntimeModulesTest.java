@@ -31,7 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -52,6 +51,8 @@ import me.toidicakhia.extension.locket.network.LocketDataSaver;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofs;
 import me.toidicakhia.extension.locket.widget.LocketWidgetPause;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 public class LocketRuntimeModulesTest {
 
@@ -419,16 +420,14 @@ public class LocketRuntimeModulesTest {
     // ------------------------------------------------------------------
 
     private static void resetSettingsState(InMemorySharedPreferences preferences) throws Exception {
-        LocketSettings.setPausedForTest(false);
+        LocketSettings.setPausedForTest(preferences == null ? null : false);
         for (String id : PATCH_IDS) {
             LocketSettings.unmarkApplied(id);
         }
-        Field appContext = LocketPreferences.class.getDeclaredField("appContext");
-        appContext.setAccessible(true);
+        ReflectField appContext = Reflect.declaredField(LocketPreferences.class, "appContext");
         appContext.set(null, null);
 
-        Field cachedPreferences = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cachedPreferences.setAccessible(true);
+        ReflectField cachedPreferences = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         cachedPreferences.set(null, preferences);
     }
 

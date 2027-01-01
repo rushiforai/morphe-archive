@@ -31,6 +31,7 @@ import java.net.SocketAddress;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -41,6 +42,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.net.SocketFactory;
 
+import app.morphe.extension.youtube.patches.utils.requests.PlaylistTransport;
 import app.morphe.extension.youtube.testing.RecordingHttpServer;
 import app.morphe.extension.youtube.testing.RecordingHttpServer.Reply;
 import app.morphe.extension.youtube.testing.RecordingHttpServer.Request;
@@ -148,6 +150,45 @@ public class FastFallbackHttpURLConnectionTest {
         } finally {
             connection.disconnect();
         }
+    }
+
+    @Test
+    public void playlistRevokedDuringDnsCannotSendCaptionsOrAccountHeaders() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> reply(200, "{\"ok\":true}"));
+        for (boolean revoke : new boolean[] {true, false}) {
+            for (boolean signed : new boolean[] {false, true}) {
+                AtomicBoolean revoked = new AtomicBoolean();
+                var client = clientBuilder().dns(host -> {
+                    revoked.set(revoke);
+                    return List.of(ipv4);
+                }).build();
+                var transport = new PlaylistTransport(new Object(), () -> {}, () -> {
+                    if (revoked.get()) throw new CancellationException();
+                });
+                HttpURLConnection connection = open(signed ? "/browse" : "/captions", client);
+                byte[] body = signed ? "{}".getBytes(StandardCharsets.UTF_8) : null;
+                if (signed) {
+                    connection.setRequestMethod("POST");
+                    connection.setDoOutput(true);
+                    connection.setRequestProperty("Authorization", "Bearer local-test");
+                }
+                if (revoke) {
+                    assertThrows(CancellationException.class, () -> transport.json(connection, body));
+                    assertTrue(server.requests().isEmpty());
+                } else {
+                    assertTrue(transport.json(connection, body).getBoolean("ok"));
+                }
+            }
+        }
+        List<Request> received = server.requests();
+        assertEquals(2, received.size());
+        assertEquals("GET", received.get(0).method);
+        assertEquals("/captions", received.get(0).path);
+        assertNull(received.get(0).headers.get("authorization"));
+        assertEquals("POST", received.get(1).method);
+        assertEquals("/browse", received.get(1).path);
+        assertEquals("Bearer local-test", received.get(1).headers.get("authorization"));
+        assertEquals("{}", received.get(1).body);
     }
 
     @Test

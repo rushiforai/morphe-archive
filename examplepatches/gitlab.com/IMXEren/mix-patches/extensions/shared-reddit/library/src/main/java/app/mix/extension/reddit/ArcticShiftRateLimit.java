@@ -19,6 +19,8 @@ import java.util.TimeZone;
 /** Prevents further Arctic Shift requests until a reported rate-limit reset. */
 @SuppressWarnings("unused")
 public final class ArcticShiftRateLimit {
+    /** Marks an error Reddit gave for a request sent to an archive address. */
+    public static final String NATIVE_HEADER = "X-Mix-Native";
     private static final String HOST = "arctic-shift.photon-reddit.com";
     private static final long FALLBACK_DELAY_MS = 60_000L;
     private static volatile long throttledUntil;
@@ -35,6 +37,7 @@ public final class ArcticShiftRateLimit {
             return;
         }
         Map<String, String> headers = response.headers;
+        if (header(headers, NATIVE_HEADER) != null) return;
         observe(
                 url,
                 response.statusCode,

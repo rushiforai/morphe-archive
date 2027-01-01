@@ -24,7 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.Reader;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,6 +37,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import me.toidicakhia.extension.locket.history.LocketHistoryEmptyState;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -298,8 +299,7 @@ class LocketLocalizationTest {
     }
 
     private static void setStaticField(String name, Object value) throws Exception {
-        Field field = LocketPreferences.class.getDeclaredField(name);
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketPreferences.class, name);
         field.set(null, value);
     }
 }

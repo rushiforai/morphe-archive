@@ -6,11 +6,7 @@ import android.view.View;
 
 import java.util.List;
 
-/**
- * Profile-scoped lists page. Kept as a distinct route/page from the Drawer Lists
- * page so the profile branch and create/library branch never share a tabbed
- * subtree (each page owns its own navigation stack entry and top-tab state).
- */
+/** Profile-scoped lists page. */
 final class ProfileListsPage implements HarpyPage {
 
     private final ListShowPage inner;

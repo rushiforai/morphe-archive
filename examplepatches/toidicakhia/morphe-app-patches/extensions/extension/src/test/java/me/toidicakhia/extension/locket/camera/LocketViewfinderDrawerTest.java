@@ -26,6 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import me.toidicakhia.extension.locket.InMemorySharedPreferences;
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import org.junit.jupiter.api.Test;
 
@@ -101,6 +104,27 @@ class LocketViewfinderDrawerTest {
                 true, false, false, true, true, true, true, true, true, true, true).length);
         assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons(
                 true, false, true, true, false, true, false, true, false, true, false).length);
+    }
+
+    @Test
+    void dualCameraSwitchHidesOnlyTheDrawerTool() throws Exception {
+        java.lang.reflect.Field cached = LocketPreferences.class.getDeclaredField("cachedPreferences");
+        cached.setAccessible(true);
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        cached.set(null, prefs);
+        LocketSettings.markApplied("viewfinderDrawer");
+        LocketSettings.markApplied("dualCamera");
+        try {
+            assertArrayEquals(new int[]{LocketViewfinderDrawer.BTN_DUAL},
+                    LocketViewfinderDrawer.resolveVisibleIcons());
+            prefs.edit().putBoolean(LocketSettings.DRAWER_SHOW_DUAL.key(), false).apply();
+            assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons().length);
+            assertTrue(LocketSettings.DUAL_CAMERA.isActive());
+        } finally {
+            LocketSettings.unmarkApplied("viewfinderDrawer");
+            LocketSettings.unmarkApplied("dualCamera");
+            cached.set(null, null);
+        }
     }
 
     @Test

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.4",
+  "version": "1.2.7",
   "patches": [
     {
       "name": "BroBuddy Free Store & Unlimited Currency",
@@ -126,11 +126,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.5",
+              "version": "1.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Murderhill v1.0.5"
+              "description": "Murderhill v1.1.0"
             }
           ]
         }
@@ -153,11 +153,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.5",
+              "version": "1.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Murderhill v1.0.5"
+              "description": "Murderhill v1.1.0"
             }
           ]
         }
@@ -166,7 +166,7 @@
     },
     {
       "name": "Murderhill Native IAP Verification Bypass",
-      "description": "Bypasses client-side receipt verification and confirmation failures in Murderhill's native engine, allowing free store purchases to validate and confirm immediately.",
+      "description": "Bypasses client-side receipt verification and confirmation failures in Murderhill's native engine, allowing free store purchases to validate and confirm immediately. Supports both ARM32 and ARM64.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -180,11 +180,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.5",
+              "version": "1.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Murderhill v1.0.5"
+              "description": "Murderhill v1.1.0"
             }
           ]
         }
@@ -207,11 +207,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.5",
+              "version": "1.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Murderhill v1.0.5"
+              "description": "Murderhill v1.1.0"
             }
           ]
         }
@@ -234,11 +234,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.5",
+              "version": "1.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Murderhill v1.0.5"
+              "description": "Murderhill v1.1.0"
             }
           ]
         }
@@ -261,11 +261,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.2",
+              "version": "1.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "On Raft v1.0.2"
+              "description": "On Raft v1.0.3"
             }
           ]
         }
@@ -288,11 +288,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.2",
+              "version": "1.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "On Raft v1.0.2"
+              "description": "On Raft v1.0.3"
             }
           ]
         }
@@ -315,11 +315,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.2",
+              "version": "1.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "On Raft v1.0.2"
+              "description": "On Raft v1.0.3"
             }
           ]
         }
@@ -342,11 +342,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.2",
+              "version": "1.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "On Raft v1.0.2"
+              "description": "On Raft v1.0.3"
             }
           ]
         }
@@ -369,11 +369,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.2",
+              "version": "1.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "On Raft v1.0.2"
+              "description": "On Raft v1.0.3"
             }
           ]
         }

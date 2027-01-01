@@ -71,11 +71,12 @@ public final class DashVideoData implements VideoVariant {
         final int height;
         final double frameRate;
         final int bandwidth;
+        boolean hdr;
         final Map<Integer, Double> quality;
         String url;
 
         Track(boolean video, String codecs, int adaptationSet, int width, int height, double frameRate,
-              int bandwidth, Map<Integer, Double> quality) {
+              int bandwidth, boolean hdr, Map<Integer, Double> quality) {
             this.video = video;
             this.codec = Codec.of(codecs);
             this.codecs = codecs;
@@ -84,7 +85,55 @@ public final class DashVideoData implements VideoVariant {
             this.height = height;
             this.frameRate = frameRate;
             this.bandwidth = bandwidth;
+            this.hdr = hdr;
             this.quality = quality;
+        }
+    }
+
+    /**
+     * Detects HDR or 10-bit video codecs from an RFC 6381 codecs string (PQ/HLG transfer 16/18,
+     * bit depth > 8 for AV1/VP9, or HEVC Main 10 profile 2).
+     */
+    public static boolean isHdrCodecs(String codecs) {
+        if (codecs == null || codecs.isEmpty()) return false;
+        String lower = codecs.toLowerCase(Locale.US);
+        String[] fields = lower.split("\\.");
+        if (lower.startsWith("av01")) {
+            return (fields.length > 3 && parseSafeInt(fields[3]) > 8)
+                    || (fields.length > 7 && isPqOrHlg(fields[7]));
+        }
+        if (lower.startsWith("vp09")) {
+            return (fields.length > 3 && parseSafeInt(fields[3]) > 8)
+                    || (fields.length > 6 && isPqOrHlg(fields[6]));
+        }
+        if (lower.startsWith("hvc1") || lower.startsWith("hev1")) {
+            return fields.length > 1 && parseSafeInt(fields[1]) == 2;
+        }
+        return false;
+    }
+
+    private static boolean isPqOrHlg(String value) {
+        int code = parseSafeInt(value);
+        return code == 16 || code == 18;
+    }
+
+    private static boolean isHdrCicpProperty(String schemeIdUri, String value) {
+        if (schemeIdUri == null || value == null) return false;
+        String scheme = schemeIdUri.toLowerCase(Locale.US);
+        int code = parseSafeInt(value);
+        if (scheme.endsWith(":23001:7:1") || scheme.contains("colourprimaries")) return code == 9;
+        if (scheme.endsWith(":23001:7:2") || scheme.contains("transfercharacteristics")) {
+            return code == 16 || code == 18;
+        }
+        return false;
+    }
+
+    private static int parseSafeInt(String value) {
+        if (value == null) return 0;
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException ignored) {
+            return 0;
         }
     }
 
@@ -110,6 +159,7 @@ public final class DashVideoData implements VideoVariant {
             String setMimeType = null;
             String setCodecs = null;
             String setFrameRate = null;
+            boolean setHdr = false;
             int adaptationSet = 0;
             boolean periodSeen = false;
             Track pending = null;
@@ -130,6 +180,7 @@ public final class DashVideoData implements VideoVariant {
                         setMimeType = null;
                         setCodecs = null;
                         setFrameRate = null;
+                        setHdr = false;
                     }
                     continue;
                 }
@@ -144,22 +195,37 @@ public final class DashVideoData implements VideoVariant {
                         setMimeType = parser.getAttributeValue(null, "mimeType");
                         setCodecs = parser.getAttributeValue(null, "codecs");
                         setFrameRate = parser.getAttributeValue(null, "frameRate");
+                        setHdr = false;
                         break;
                     case "Representation":
                         String mimeType = attribute(parser, "mimeType", setMimeType);
                         String codecs = attribute(parser, "codecs", setCodecs);
+                        String safeCodecs = codecs == null ? "" : codecs;
                         boolean video = mimeType != null && mimeType.startsWith("video/");
                         pending = video || (mimeType != null && mimeType.startsWith("audio/"))
                                 ? new Track(
                                         video,
-                                        codecs == null ? "" : codecs,
+                                        safeCodecs,
                                         adaptationSet,
                                         parseInt(parser.getAttributeValue(null, "width")),
                                         parseInt(parser.getAttributeValue(null, "height")),
                                         parseFrameRate(attribute(parser, "frameRate", setFrameRate)),
                                         parseInt(parser.getAttributeValue(null, "bandwidth")),
+                                        setHdr || isHdrCodecs(safeCodecs),
                                         parseQuality(parser.getAttributeValue(null, "FBPlaybackResolutionMos")))
                                 : null;
+                        break;
+                    case "EssentialProperty":
+                    case "SupplementalProperty":
+                        String scheme = parser.getAttributeValue(null, "schemeIdUri");
+                        String propValue = parser.getAttributeValue(null, "value");
+                        if (isHdrCicpProperty(scheme, propValue)) {
+                            if (pending != null) {
+                                pending.hdr = true;
+                            } else {
+                                setHdr = true;
+                            }
+                        }
                         break;
                     case "BaseURL":
                         if (pending != null) pending.url = parser.nextText().trim();
@@ -168,7 +234,13 @@ public final class DashVideoData implements VideoVariant {
             }
         }
 
-        audioTracks.sort(Comparator.comparingInt((Track audio) -> audio.bandwidth).reversed());
+        // Prefer AAC (mp4a.*) over Opus for broader WhatsApp/CapCut MP4 compatibility when available.
+        audioTracks.sort((a, b) -> {
+            boolean aAac = a.codecs.toLowerCase(Locale.US).startsWith("mp4a.");
+            boolean bAac = b.codecs.toLowerCase(Locale.US).startsWith("mp4a.");
+            if (aAac != bAac) return aAac ? -1 : 1;
+            return Integer.compare(b.bandwidth, a.bandwidth);
+        });
         if (!audioTracks.isEmpty()) {
             Track preferred = audioTracks.get(0);
             // Other adaptation sets can be a different language or mix. Keep the same audio encoding.
@@ -207,6 +279,16 @@ public final class DashVideoData implements VideoVariant {
     @Override
     public String getVideoCodec() {
         return track.codec.label;
+    }
+
+    @Override
+    public String getRawCodecs() {
+        return track.codecs;
+    }
+
+    @Override
+    public boolean isHdr() {
+        return track.hdr;
     }
 
     @Override

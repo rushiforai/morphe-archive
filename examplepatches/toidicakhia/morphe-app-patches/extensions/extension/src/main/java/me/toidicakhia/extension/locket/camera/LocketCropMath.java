@@ -81,8 +81,30 @@ final class LocketCropMath {
         keepCovered();
     }
 
+    float zoom() {
+        return zoom;
+    }
+
     void zoomBy(float factor) {
         zoom = clamp(zoom * factor, 1f, MAX_ZOOM);
+        keepCovered();
+    }
+
+    /**
+     * Zooms around a focal point offset from the square crop window centre, in window widths.
+     */
+    void zoomAround(float factor, float focusDx, float focusDy) {
+        float oldScale = scale();
+        zoom = clamp(zoom * factor, 1f, MAX_ZOOM);
+        float newScale = scale();
+        if (oldScale > 0f && newScale > 0f && oldScale != newScale) {
+            double radians = Math.toRadians(angle());
+            float cos = (float) Math.cos(radians);
+            float sin = (float) Math.sin(radians);
+            float deltaInv = (1f / oldScale) - (1f / newScale);
+            centerX += (focusDx * cos + focusDy * sin) * deltaInv;
+            centerY += (focusDy * cos - focusDx * sin) * deltaInv;
+        }
         keepCovered();
     }
 

@@ -30,11 +30,7 @@ import java.util.List;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 
-/**
- * Self-drawn UserSearchPage (Harpy vol 17):
- * SearchAppBar (back + ClearableTextField, autofocus=true, no right action button),
- * SEARCH_PEOPLE stream consumption via LegacyUserCardView, and shimmer placeholders.
- */
+/** User search page with query bar, suggestions, and results. */
 final class UserSearchPage implements HarpyPage, LegacyUserCardView.Listener {
 
     interface Host {
@@ -65,7 +61,6 @@ final class UserSearchPage implements HarpyPage, LegacyUserCardView.Listener {
     private LinearLayout emptyBox;
     private ErrorRetryView errorView;
     private TextView emptyView;
-    private TextView openXButton;
     private UserAdapter adapter;
     private LinearLayout suggestionPanel;
     private ScrollView suggestionScroll;
@@ -101,7 +96,7 @@ final class UserSearchPage implements HarpyPage, LegacyUserCardView.Listener {
             submitQuery(currentQuery);
         } else {
             showRecentInitial();
-            // Spec: UserSearchPage ClearableTextField has autofocus=true.
+            // Autofocus the search field.
             if (editText != null) {
                 editText.post(new Runnable() {
                     @Override
@@ -189,28 +184,6 @@ final class UserSearchPage implements HarpyPage, LegacyUserCardView.Listener {
         emptyView.setGravity(Gravity.CENTER);
         emptyBox.addView(emptyView);
 
-        openXButton = new TextView(activity);
-        openXButton.setText(HarpyI18n.t("common.open_in_x", "open in X"));
-        openXButton.setTextSize(14);
-        openXButton.setTypeface(Fonts.comfortaa(activity, false));
-        openXButton.setTextColor(theme.onPrimary);
-        openXButton.setGravity(Gravity.CENTER);
-        openXButton.setPadding(dp(18), dp(10), dp(18), dp(10));
-        GradientDrawable openBg = new GradientDrawable();
-        openBg.setColor(theme.accent);
-        openBg.setCornerRadius(dp(16));
-        openXButton.setBackground(openBg);
-        openXButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                NavIntents.openUrl(activity,
-                        "https://twitter.com/search?q=" + Uri.encode(currentQuery) + "&f=user");
-            }
-        });
-        LinearLayout.LayoutParams obp = new LinearLayout.LayoutParams(-2, -2);
-        obp.topMargin = dp(16);
-        emptyBox.addView(openXButton, obp);
-
         emptyBox.setVisibility(View.GONE);
         body.addView(emptyBox, new FrameLayout.LayoutParams(-1, -1));
 
@@ -260,7 +233,7 @@ final class UserSearchPage implements HarpyPage, LegacyUserCardView.Listener {
 
         editText = new EditText(activity);
         editText.setBackground(null);
-        // Spec: no hint on SearchAppBar ClearableTextField.
+        // Search field without hint text.
         editText.setSingleLine(true);
         editText.setInputType(InputType.TYPE_CLASS_TEXT);
         editText.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -413,27 +386,24 @@ final class UserSearchPage implements HarpyPage, LegacyUserCardView.Listener {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                             if (destroyed || !hasSearched || gen != searchGeneration) return;
                             activity.runOnUiThread(new Runnable() {
                                 @Override
                                 public void run() {
                                     if (destroyed || !hasSearched || gen != searchGeneration) return;
-                                    if (true || (true && java.util.Collections.<UserModel>emptyList().isEmpty())) {
-                                        if (loadingBox != null) {
-                                            loadingBox.setVisibility(View.GONE);
-                                        }
-                                        if (adapter != null) {
-                                            adapter.setUsers(new ArrayList<UserModel>());
-                                        }
-                                        if (emptyBox != null) emptyBox.setVisibility(View.GONE);
-                                        if (errorView != null) {
-                                            errorView.setVisibility(View.VISIBLE);
-                                        }
-                                        return;
+                                    if (loadingBox != null) {
+                                        loadingBox.setVisibility(View.GONE);
                                     }
-                                    nextCursor = "";
-                                    showUsers(java.util.Collections.<UserModel>emptyList());
+                                    if (adapter != null) {
+                                        adapter.setUsers(new ArrayList<UserModel>());
+                                    }
+                                    if (emptyBox != null) emptyBox.setVisibility(View.GONE);
+                                    if (errorView != null) {
+                                        errorView.setDetail(
+                                                ErrorRetryView.formatError("UserSearchPage", err));
+                                        errorView.setVisibility(View.VISIBLE);
+                                    }
                                 }
                             });
                         

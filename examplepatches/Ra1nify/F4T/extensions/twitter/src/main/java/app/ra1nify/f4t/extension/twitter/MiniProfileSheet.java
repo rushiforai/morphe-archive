@@ -17,11 +17,7 @@ import java.util.Locale;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
-/**
- * Lightweight bottom sheet previewing a user profile with quick Follow, Message,
- * and View profile actions. Seeds immediately from caller data (plus cached profile)
- * and refreshes bio, counts, and relationship state asynchronously.
- */
+/** Bottom sheet with quick profile actions and async details. */
 public final class MiniProfileSheet {
 
     public interface Callbacks {
@@ -365,7 +361,7 @@ public final class MiniProfileSheet {
 
                         @Override
                         public void onError(BackendTypes.Error err) {
-                            // Keep seed/cached profile visible on network error.
+                            // Shows cached profile on network error.
                         }
                     };
             if (!state.handle.isEmpty()) {

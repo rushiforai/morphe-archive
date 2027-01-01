@@ -14,10 +14,7 @@ import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
-/**
- * Pure-framework pull-to-refresh container (no androidx dependency).
- * Wraps a scrollable child and renders a Harpy-styled circular refresh indicator.
- */
+/** Pull-to-refresh container with circular indicator. */
 final class HarpyPullToRefreshLayout extends FrameLayout {
 
     interface OnRefreshListener {

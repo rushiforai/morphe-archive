@@ -197,6 +197,8 @@ public final class FloatingMaps {
     private static VirtualDisplay display, retiring;
     private static View window;
     private static WindowManager.LayoutParams windowParams;
+    /** The screen the window was last fitted to. */
+    private static Point windowScreen;
     private static SurfaceView picture;
 
     // For the problem report, read from another thread.
@@ -295,6 +297,7 @@ public final class FloatingMaps {
 
         @Override
         public void onConfigurationChanged(Configuration configuration) {
+            fitWindow();
         }
     }
 
@@ -1612,6 +1615,7 @@ public final class FloatingMaps {
         try {
             WindowManager windows = (WindowManager) application.getSystemService(Context.WINDOW_SERVICE);
             Point screen = screenSize(windows);
+            windowScreen = screen;
             Spot spot = Spot.load(application, screen);
             WindowManager.LayoutParams params = new WindowManager.LayoutParams(spot.width, spot.height,
                     WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
@@ -1641,9 +1645,9 @@ public final class FloatingMaps {
             });
             root.addView(close, new FrameLayout.LayoutParams(button, button, Gravity.TOP | Gravity.RIGHT));
             Corner grip = new Corner(context, false);
-            grip.setOnTouchListener(new Drag(windows, screen, true));
+            grip.setOnTouchListener(new Drag(windows, true));
             root.addView(grip, new FrameLayout.LayoutParams(button, button, Gravity.TOP | Gravity.LEFT));
-            root.setOnTouchListener(new Drag(windows, screen, false));
+            root.setOnTouchListener(new Drag(windows, false));
 
             windows.addView(root, params);
             window = root;
@@ -1658,6 +1662,34 @@ public final class FloatingMaps {
             picture = null;
             holdCardLater();
             note("window not shown", error);
+        }
+    }
+
+    // The screen turned: the window goes to its saved place, kept on the screen as it is now. The saved place stays, for when
+    // the screen turns back.
+    private static void fitWindow() {
+        View current = window;
+        WindowManager.LayoutParams params = windowParams;
+        SurfaceView shownPicture = picture;
+        if (current == null || params == null) return;
+        try {
+            WindowManager windows = (WindowManager) application.getSystemService(Context.WINDOW_SERVICE);
+            Point screen = screenSize(windows);
+            // Day/night and other changes come here too, and must not move a window that is being dragged.
+            if (screen.equals(windowScreen)) return;
+            windowScreen = screen;
+            Spot spot = Spot.load(application, screen);
+            if (params.x == spot.right && params.y == spot.bottom && params.width == spot.width && params.height == spot.height) return;
+            boolean resized = params.width != spot.width || params.height != spot.height;
+            params.x = spot.right;
+            params.y = spot.bottom;
+            params.width = spot.width;
+            params.height = spot.height;
+            windows.updateViewLayout(current, params);
+            if (resized && shownPicture != null) shownPicture.getHolder().setFixedSize(spot.width, spot.height);
+            ReportLog.i(TAG, "window fitted to the screen, now " + screen.x + "x" + screen.y + ": " + spot);
+        } catch (Throwable error) {
+            note("window not fitted to the screen", error);
         }
     }
 
@@ -1791,16 +1823,16 @@ public final class FloatingMaps {
     /** Moves the window (the body) or resizes it from the top-left corner (the grip); the bottom-right corner stays. */
     private static final class Drag implements View.OnTouchListener {
         private final WindowManager windows;
-        private final Point screen;
         private final boolean resize;
         private final int slop;
+        /** The screen when the finger came down. A drag ends without a saved place when the screen turns. */
+        private Point screen;
         private float downX, downY;
         private int startRight, startBottom, startWidth, startHeight;
         private boolean moved;
 
-        Drag(WindowManager windows, Point screen, boolean resize) {
+        Drag(WindowManager windows, boolean resize) {
             this.windows = windows;
-            this.screen = screen;
             this.resize = resize;
             this.slop = Math.round(8 * application.getResources().getDisplayMetrics().density);
         }
@@ -1812,6 +1844,8 @@ public final class FloatingMaps {
             if (params == null || current == null) return false;
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    fitWindow();
+                    screen = windowScreen;
                     downX = event.getRawX();
                     downY = event.getRawY();
                     startRight = params.x;
@@ -1821,6 +1855,7 @@ public final class FloatingMaps {
                     moved = false;
                     return true;
                 case MotionEvent.ACTION_MOVE: {
+                    if (screen == null || screen != windowScreen) return true;
                     int dx = Math.round(event.getRawX() - downX), dy = Math.round(event.getRawY() - downY);
                     if (!moved && Math.abs(dx) + Math.abs(dy) < slop) return true;
                     moved = true;
@@ -1836,6 +1871,7 @@ public final class FloatingMaps {
                 }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    if (screen != windowScreen) return true;
                     if (!moved && !resize && event.getActionMasked() == MotionEvent.ACTION_UP
                             && event.getEventTime() - event.getDownTime() < ViewConfiguration.getLongPressTimeout()) {
                         openMaps();

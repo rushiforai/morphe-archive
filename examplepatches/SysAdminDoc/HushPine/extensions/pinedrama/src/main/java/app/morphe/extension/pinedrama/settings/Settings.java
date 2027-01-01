@@ -109,11 +109,15 @@ public class Settings extends BaseSettings {
     public static final IntegerSetting CAPTION_TEXT_SIZE =
             new IntegerSetting("caption_text_size", 0).withRange(0, 48);
     // How far a spoken caption is lifted above PineDrama's spot, in dp, with the phone upright and
-    // turned sideways (#206, from OmerKurdi79's branch, whose keys these are).
+    // turned sideways (#206, from OmerKurdi79's branch, whose keys these are). Below zero lowers it (#19).
     public static final IntegerSetting CAPTION_BOTTOM_OFFSET =
-            new IntegerSetting("caption_bottom_offset", 0).withRange(0, 300);
+            new IntegerSetting("caption_bottom_offset", 0).withRange(-300, 300);
     public static final IntegerSetting CAPTION_LANDSCAPE_OFFSET =
-            new IntegerSetting("caption_landscape_offset", 0).withRange(0, 300);
+            new IntegerSetting("caption_landscape_offset", 0).withRange(-300, 300);
+    /** "default" for PineDrama's own text color, or one of CaptionStyle's named colors (#19). */
+    public static final StringSetting CAPTION_TEXT_COLOR = new StringSetting("caption_text_color", "default");
+    /** A black edge around each letter, 0 for none (#19). CaptionStyle turns a step into a width. */
+    public static final IntegerSetting CAPTION_OUTLINE = new IntegerSetting("caption_outline", 0).withRange(0, 6);
     /** "default" for PineDrama's own weight, or a font weight from 300 to 800. */
     public static final StringSetting CAPTION_FONT_WEIGHT = new StringSetting("caption_font_weight", "default");
     /**
@@ -125,7 +129,7 @@ public class Settings extends BaseSettings {
     public static final StringSetting CAPTION_BACKGROUND = new StringSetting("caption_background", "default");
     public static final BooleanSetting KEEP_CAPTIONS_CLEAR_DISPLAY = new BooleanSetting("keep_captions_clear_display", FALSE);
     public static final IntegerSetting CAPTION_CLEAR_DISPLAY_OFFSET = new IntegerSetting(
-            "caption_clear_display_offset", 0, Setting.parent(KEEP_CAPTIONS_CLEAR_DISPLAY)).withRange(0, 300);
+            "caption_clear_display_offset", 0, Setting.parent(KEEP_CAPTIONS_CLEAR_DISPLAY)).withRange(-300, 300);
     public static final BooleanSetting ALLOW_SCREEN_CAPTURE = new BooleanSetting("allow_screen_capture", FALSE, true);
     public static final BooleanSetting SYSTEM_FONT = new BooleanSetting("system_font", FALSE, true);
     public static final BooleanSetting SYSTEM_EMOJI = new BooleanSetting("system_emoji", FALSE, true);

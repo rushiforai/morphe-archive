@@ -70,7 +70,7 @@ public final class RamblerSwiftKeyStripCase {
         return word;
     }
 
-    /** Mentions, emails, digit IDs, Bangla script, emoji and long tokens are never re-cased. */
+    /** Mentions, emails, digit IDs, non-Latin scripts, emoji and long tokens are never re-cased. */
     public static boolean isRecasable(String word) {
         if (word == null || word.isEmpty() || word.length() > MAX_WORD_LEN) return false;
         if (!hasCasedLetter(word)) return false;

@@ -19,11 +19,11 @@ import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAc
 import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenuFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.quickinsert.gboardQuickInsertFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.quickinsert.gboardQuickInsertFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.showallemoji.gboardShowAllEmojiBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.showallemoji.gboardShowAllEmojiFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.advisor.gboardPatchAdvisorPatch
@@ -67,6 +67,13 @@ import dev.abotmaker.ramblerenhancements.patches.gboardClipboardReorderPatch
 import dev.abotmaker.ramblerenhancements.patches.gboardHiddenFlagsOverridePatch
 import dev.abotmaker.ramblerenhancements.patches.fullTranscriptChipPatch
 import dev.abotmaker.ramblerenhancements.patches.verbatimModePatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerSpoofVersionPatch
+import dev.abotmaker.ramblerenhancements.patches.gboardUnlimitedUndoPatch
+import dev.abotmaker.ramblerenhancements.patches.gboardFeaturesMenuAccessibilityPatch
+import dev.abotmaker.ramblerenhancements.patches.gboardRowSwipeUndoPatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerScriptPolicyPatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerPhoneticEnginePatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerHinglishLayoutPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardAdapterTrimPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardColumnCountPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardItemBindPatch
@@ -213,6 +220,9 @@ import dev.jason.gboardpatches.patches.gboard.features.toolbar.gboardToolbarHotk
 import dev.jason.gboardpatches.patches.gboard.features.toolbar.gboardToolbarHotkeysFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbar.gboardToolbarIdAdmissionPatch
 import dev.jason.gboardpatches.patches.gboard.features.playstoreupdates.gboardDisablePlayStoreUpdatesResourcePatch
+import dev.jason.gboardpatches.patches.gboard.features.liquidglass.gboardLiquidGlassFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.liquidglass.gboardLiquidGlassPopupPatch
+import dev.jason.gboardpatches.patches.gboard.features.liquidglass.gboardLiquidGlassSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextShortcutsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardSmoothSuggestionsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
@@ -242,10 +252,9 @@ import dev.custom.gboardpatches.patches.shared.encarnianSettingsHubPatch
 import dev.custom.gboardpatches.patches.shared.gboardSettingsUiBridgePatch
 import dev.arch.gboardairewrite.patches.oneTapAiRewritePatch
 import dev.custom.gboardpatches.patches.punctuation.punctuationSpacingPatch
-import dev.mozkey.panta.patches.pantaBrandingPatch
-import dev.mozkey.panta.patches.pantaMozkeyEnginePatch
-import dev.mozkey.panta.patches.pantaOfflinePatch
-import dev.mozkey.panta.patches.pantaScienceThemePatch
+import dev.panta.patches.pantaBrandingPatch
+import dev.panta.patches.pantaOfflinePatch
+import dev.panta.patches.pantaScienceThemePatch
 
 @Suppress("unused")
 val gboardLanguageModelVersionsPatch = gboardPublicResourcePatch(
@@ -349,6 +358,24 @@ val gboardAccessPointsMenuStylePatch = gboardPublicResourcePatch(
         gboardAccessPointsMenuFlagValuePatch,
     )
 }
+
+@Suppress("unused")
+val gboardTextShortcutsPatch = gboardPublicResourcePatch(
+    featureId = "text_shortcuts",
+    name = "Text Shortcuts",
+    description = "Add Samsung Keyboard-style case-sensitive Text Shortcuts with top-bar suggestion pill, optional Space auto-replace, and a quick-access tile in the toolbar grid.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardTextShortcutsFeatureMarkerPatch,
+        gboardToolbarRoundChipsSoftKeyPatch,
+    )
+}
+
+
 
 
 @Suppress("unused")
@@ -714,22 +741,6 @@ val gboardEmojiKitchenBrowsePatch = gboardPublicResourcePatch(
     )
 }
 
-@Suppress("unused")
-val gboardEmojiSizePatch = gboardPublicResourcePatch(
-    featureId = "emoji_size",
-    name = "Change Emoji Size",
-    description = "自訂 Gboard Emoji 顯示大小\n" +
-        "Customize Gboard emoji display size.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesExtensionCarrierPatch,
-        gboardEmojiSizeFeatureMarkerPatch,
-        gboardEmojiSizeFlagValuePatch,
-    )
-}
 
 @Suppress("unused")
 val gboardEmojiFastAccessRowPatch = gboardPublicResourcePatch(
@@ -748,13 +759,22 @@ val gboardEmojiFastAccessRowPatch = gboardPublicResourcePatch(
     )
 }
 
-// Duplicate of a patch already shipped by the ported suite: this registration was
-// removed so the bundle exposes a single implementation of the feature.
+@Suppress("unused")
+val gboardEmojiSizePatch = gboardPublicResourcePatch(
+    featureId = "emoji_size",
+    name = "Change Emoji Size",
+    description = "自訂 Gboard Emoji 顯示大小\n" +
+        "Customize Gboard emoji display size.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
 
-
-// Duplicate of a patch already shipped by the ported suite: this registration was
-// removed so the bundle exposes a single implementation of the feature.
-
+    dependsOn(
+        gboardPatchesExtensionCarrierPatch,
+        gboardEmojiSizeFeatureMarkerPatch,
+        gboardEmojiSizeFlagValuePatch,
+    )
+}
 
 @Suppress("unused")
 val gboardAccessPointCountPatch = gboardPublicResourcePatch(
@@ -1362,6 +1382,24 @@ val gboardGlassPressEffectPublicPatch = gboardDirectResourcePatch(
 }
 
 @Suppress("unused")
+val gboardLiquidGlassPatch = gboardPublicResourcePatch(
+    featureId = "liquid_glass",
+    name = "Liquid Glass Keys",
+    description = "Render keyboard keys with a real-time AGSL liquid glass shader (Fresnel rim, angled glare, chromatic dispersion, pressed-key lens, and spring squish) that pairs cleanly with Frosted Glass.\n" +
+        "???????????? ??????? ? ????? ??????? ?????? ? ??????? AGSL-??????? (???????????? ????, ?????, ????????????? ?????????, ?????? ????? ??? ??????? ? ????????? ??????).",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardLiquidGlassFeatureMarkerPatch,
+        gboardLiquidGlassSoftKeyPatch,
+        gboardLiquidGlassPopupPatch,
+    )
+}
+
+@Suppress("unused")
 val gboardThemeFollowsDarkModePublicPatch = gboardDirectResourcePatch(
     name = "Theme Follows Dark Mode",
     description = "Adds a \"Light & dark pair\" menu to the top of Gboard's Themes screen, so the " +
@@ -1701,6 +1739,7 @@ object GboardPublishedPatchCatalog {
         gboardTranslucentBottomBarPublicPatch,
         gboardGlassPanelPublicPatch,
         gboardGlassPressEffectPublicPatch,
+        gboardLiquidGlassPatch,
         gboardThemeFollowsDarkModePublicPatch,
         gboardKeyMapperWatchdogPublicPatch,
         gintypeMultiglidePatch,
@@ -1714,7 +1753,7 @@ object GboardPublishedPatchCatalog {
         gboardToolbarIdAdmissionPatch,
         gboardToolbarHotkeysFeatureMarkerPatch,
         gboardDisablePlayStoreUpdatesResourcePatch,
-        gboardTextShortcutsFeatureMarkerPatch,
+        gboardTextShortcutsPatch,
         gboardSmoothSuggestionsFeatureMarkerPatch,
         gboardWhatsAppEnterFeatureMarkerPatch,
         gboardTypingStatsPatch,
@@ -1741,6 +1780,13 @@ object GboardPublishedPatchCatalog {
         ramblerToolbarExtrasPatch,
         fullTranscriptChipPatch,
         verbatimModePatch,
+        ramblerSpoofVersionPatch,
+        gboardUnlimitedUndoPatch,
+        gboardFeaturesMenuAccessibilityPatch,
+        gboardRowSwipeUndoPatch,
+        ramblerScriptPolicyPatch,
+        ramblerPhoneticEnginePatch,
+        ramblerHinglishLayoutPatch,
         ramblerAtMentionSuggestionsPatch,
         gboardClipboardReorderPatch,
         gboardHiddenFlagsOverridePatch,
@@ -1782,7 +1828,6 @@ object GboardPublishedPatchCatalog {
         encarnianSettingsHubPatch,
         gboardSettingsUiBridgePatch,
         oneTapAiRewritePatch,
-        pantaMozkeyEnginePatch,
         pantaScienceThemePatch,
         pantaBrandingPatch,
         pantaOfflinePatch,

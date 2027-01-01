@@ -8,10 +8,12 @@
 
 package app.mix.extension.syncforreddit.restore;
 
+import android.os.SystemClock;
 import android.util.Log;
 import androidx.annotation.NonNull;
 
 import app.mix.extension.reddit.ArchiveResponseCache;
+import app.mix.extension.reddit.Diagnostics;
 import app.morphe.extension.shared.Utils;
 
 import java.io.IOException;
@@ -27,6 +29,10 @@ import okhttp3.ResponseBody;
 
 @SuppressWarnings("unused")
 public final class DeletedContentInterceptor implements Interceptor {
+    /** Marks the first page of a subreddit that Reddit refused and the archive could not replace. */
+    public static final String UNRECOVERED_HEADER = "X-Mix-Unrecovered";
+    private static final String FEED_LOG_TAG = "MixFeedRestore";
+    private static final String LOG_TAG = "MixThreadRestore";
     private static final String MORE_CHILDREN = "/api/morechildren";
     private static final long AUTHOR_SCAN_BYTES = 1L << 20;
     // A deleted account's name field, whatever spacing the JSON uses. Text that only mentions it doesn't match.
@@ -34,6 +40,7 @@ public final class DeletedContentInterceptor implements Interceptor {
 
     public static OkHttpClient.Builder install(OkHttpClient.Builder builder) {
         ArchiveResponseCache.initialize(Utils.getContext());
+
         // Outermost, so it restores the response Sync finally receives, including ones other
         // interceptors build themselves, such as load-more-comments rebuilt from the thread.
         builder.interceptors().add(0, new DeletedContentInterceptor());
@@ -44,13 +51,23 @@ public final class DeletedContentInterceptor implements Interceptor {
     @Override
     public Response intercept(@NonNull Chain chain) throws IOException {
         Request request = chain.request();
-        if (!UndeleteSettings.undeleteEnabled() || !isReddit(request)) return chain.proceed(request);
+        boolean undelete = UndeleteSettings.undeleteEnabled();
+        if (!undelete && !UndeleteSettings.restoreDeletedAuthors() || !isReddit(request)) return chain.proceed(request);
         if ("POST".equals(request.method()) && MORE_CHILDREN.equals(request.url().encodedPath())) {
-            Response response = chain.proceed(request);
-            if (!response.isSuccessful() || response.body() == null) return response;
-            String body = response.body().string();
-            return jsonResponse(response, DeletedPostRestorer.restoreMoreChildren(body, request.header("User-Agent"),
-                    new RestoredAvatars.Lookup(chain, request)));
+            long started = Diagnostics.tracing() ? SystemClock.elapsedRealtime() : 0;
+            try {
+                Response response = chain.proceed(request);
+                long step = Diagnostics.traceElapsed(LOG_TAG, "more response", started);
+                if (!response.isSuccessful() || response.body() == null) return response;
+                String body = response.body().string();
+                step = Diagnostics.traceElapsed(LOG_TAG, "more body", step);
+                Response restored = jsonResponse(response, DeletedPostRestorer.restoreMoreChildren(body,
+                        request.header("User-Agent"), request));
+                Diagnostics.traceElapsed(LOG_TAG, "more restore", step);
+                return restored;
+            } finally {
+                Diagnostics.traceElapsed(LOG_TAG, "more total", started);
+            }
         }
         if (!"GET".equals(request.method())) return chain.proceed(request);
         String[] segments = request.url().encodedPath().split("/");
@@ -66,22 +83,32 @@ public final class DeletedContentInterceptor implements Interceptor {
         }
         String id = segments[comments + 1];
         if (id.endsWith(".json")) id = id.substring(0, id.length() - 5);
-        Response response = chain.proceed(request);
-        String userAgent = request.header("User-Agent");
-        if (response.isSuccessful()) {
-            String body = response.body().string();
-            String restored = DeletedPostRestorer.restore(body, userAgent, new RestoredAvatars.Lookup(chain, request));
-            if (!body.equals(restored)) Log.i("MixSync", "Restored direct post " + id);
-            return jsonResponse(response, restored);
+        long started = Diagnostics.tracing() ? SystemClock.elapsedRealtime() : 0;
+        try {
+            Response response = chain.proceed(request);
+            long step = Diagnostics.traceElapsed(LOG_TAG, "thread response", started);
+            String userAgent = request.header("User-Agent");
+            if (response.isSuccessful()) {
+                String body = response.body().string();
+                step = Diagnostics.traceElapsed(LOG_TAG, "thread body", step);
+                String restored = DeletedPostRestorer.restore(body, userAgent, request);
+
+                Response result = jsonResponse(response, restored);
+                Diagnostics.traceElapsed(LOG_TAG, "thread restore", step);
+                return result;
+            }
+            if (!undelete || response.code() != 403 && response.code() != 404 && response.code() != 410) {
+                return response;
+            }
+            String restored = DeletedPostRestorer.restoreMissing(id, userAgent, request);
+            Diagnostics.traceElapsed(LOG_TAG, "thread recover", step);
+            if (restored == null) return response;
+            Log.i("MixSync", "Recovered missing post " + id + " after HTTP " + response.code());
+            response.close();
+            return jsonResponse(request, restored);
+        } finally {
+            Diagnostics.traceElapsed(LOG_TAG, "thread total", started);
         }
-        if (response.code() != 403 && response.code() != 404 && response.code() != 410) {
-            return response;
-        }
-        String restored = DeletedPostRestorer.restoreMissing(id, userAgent, new RestoredAvatars.Lookup(chain, request));
-        if (restored == null) return response;
-        Log.i("MixSync", "Recovered missing post " + id + " after HTTP " + response.code());
-        response.close();
-        return jsonResponse(request, restored);
     }
 
     private static Response handleSubreddit(Chain chain, Request request, String[] segments)
@@ -97,31 +124,43 @@ public final class DeletedContentInterceptor implements Interceptor {
         boolean rules = "about".equals(resource) && segments.length > 4
                 && "rules.json".equals(segments[4]);
         boolean listing = resource.isEmpty() || ".json".equals(resource)
-                || "new.json".equals(resource) || "hot.json".equals(resource)
+                || "new.json".equals(resource) || "hot.json".equals(resource) || "best.json".equals(resource)
                 || "top.json".equals(resource) || "rising.json".equals(resource)
                 || "controversial.json".equals(resource);
         if (!about && !rules && !listing) return restoreAuthors(chain, request);
+        long started = listing && Diagnostics.tracing() ? SystemClock.elapsedRealtime() : 0;
         Response response = chain.proceed(request);
+        Diagnostics.traceElapsed(FEED_LOG_TAG, "subreddit feed response", started);
+        if (Diagnostics.tracing()) Diagnostics.trace(FEED_LOG_TAG, "subreddit route "
+                + (listing ? "listing" : about ? "about" : "rules") + " status=" + response.code());
         String userAgent = request.header("User-Agent");
         if (listing && response.isSuccessful()) {
             String body = response.body().string();
             String feed = "r:" + subreddit.toLowerCase(Locale.ROOT);
-            return jsonResponse(response, DeletedPostRestorer.restoreListing(body, feed, userAgent));
+            String restored = DeletedPostRestorer.restoreListing(body, feed, userAgent, true);
+            Diagnostics.traceElapsed(FEED_LOG_TAG, "subreddit feed total", started);
+            return jsonResponse(response, restored);
         }
-        if (response.isSuccessful() || response.code() != 403 && response.code() != 404
-                && response.code() != 410) return response;
+        if (response.isSuccessful() || !UndeleteSettings.undeleteEnabled() || response.code() != 403
+                && response.code() != 404 && response.code() != 410) return response;
         try {
             String restored = about ? BannedSubredditRestorer.about(subreddit, userAgent)
                     : rules ? BannedSubredditRestorer.rules(subreddit, userAgent)
                     : BannedSubredditRestorer.posts(request, subreddit, userAgent);
-            if (restored == null) return response;
+            if (restored == null) return unrecovered(request, response);
             Log.i("MixSync", "Recovered subreddit " + subreddit + " after HTTP " + response.code());
             response.close();
             return jsonResponse(request, restored);
         } catch (Exception error) {
             Log.w("MixSync", "Subreddit recovery failed for " + subreddit, error);
-            return response;
+            return unrecovered(request, response);
         }
+    }
+
+    private static Response unrecovered(Request request, Response response) {
+        String after = request.url().queryParameter("after");
+        boolean first = after == null || after.isEmpty() || "null".equals(after);
+        return first ? response.newBuilder().header(UNRECOVERED_HEADER, "1").build() : response;
     }
 
     /** Other post lists, such as the front page, search or saved: only deleted accounts' names. */

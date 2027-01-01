@@ -1,0 +1,7 @@
+{
+  "version": "v2.0.0",
+  "created_at": "2026-12-31T09:20:10",
+  "description": "Side-by-side Google Discover (-1) via MicroG/GmsCore (third-party launchers, pagination fix, Android 17 QPR2 relay, experimental in-app Custom Tabs) plus Lawnchair patches (activity starts, Custom Tabs/Google App search, Gemini mic fix, web search order, app drawer folders to home).",
+  "download_url": "https://github.com/kartikbillimoria/gdiscover-lawnchair-morphe/releases/download/v2.0.0/gdiscover-lawnchair-morphe-2.0.0.mpp",
+  "signature_download_url": ""
+}

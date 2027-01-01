@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.71",
+  "version": "1.0.78",
   "patches": [
     {
       "name": "Accept AARE as car host",
@@ -218,6 +218,51 @@
           "type": "int (Kotlin reflection is not available)",
           "default": 120,
           "values": null
+        }
+      ]
+    },
+    {
+      "name": "Android Auto limit sign size",
+      "description": "Makes the speed-limit sign bigger on the Android Auto speedometer without changing the phone cluster.",
+      "default": false,
+      "category": "UI Customization",
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "size",
+          "title": "AA limit sign size",
+          "description": "Scales the whole sign (background and number) on the car speedometer only.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "1.3",
+          "values": {
+            "stock": "Stock",
+            "1.15": "1.15x",
+            "1.3": "1.3x",
+            "1.5": "1.5x",
+            "2": "2x"
+          }
         }
       ]
     },

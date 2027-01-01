@@ -44,6 +44,7 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
 import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketOptionPickerDialog;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
@@ -80,6 +81,8 @@ final class LocketExtraFormat {
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_TIMER.get(), LocketStrings.t("locket.timer"));
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_MIC.get(), LocketStrings.t("locket.mic"));
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_DRAFTS.get(), LocketStrings.t("locket.drafts"));
+        appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_DUAL.isApplied() && LocketSettings.DRAWER_SHOW_DUAL.get(),
+                LocketStrings.t("locket.dual_camera"));
         return sb.length() > 0 ? sb.toString() : LocketStrings.t("locket.all_tools_hidden");
     }
 
@@ -106,23 +109,19 @@ final class LocketExtraFormat {
         sb.append(label);
     }
 
+    private static void appendPillItem(StringBuilder sb, FeatureBoolSetting setting, String labelId) {
+        appendSummaryItem(sb, setting.isApplied() && setting.get(), LocketStrings.t(labelId));
+    }
+
     String buildQuickActionPillSummary() {
         StringBuilder sb = new StringBuilder(32);
-        if (LocketSettings.PILL_SHOW_BOOKMARK.isApplied() && LocketSettings.PILL_SHOW_BOOKMARK.get()) {
-            sb.append(LocketStrings.t("locket.bookmark"));
-        }
-        if (LocketSettings.PILL_SHOW_SEARCH.isApplied() && LocketSettings.PILL_SHOW_SEARCH.get()) {
-            if (sb.length() > 0) {
-                sb.append(" \u00B7 ");
-            }
-            sb.append(LocketStrings.t("locket.search"));
-        }
-        if (LocketSettings.PILL_SHOW_VIP.isApplied() && LocketSettings.PILL_SHOW_VIP.get()) {
-            if (sb.length() > 0) {
-                sb.append(" \u00B7 ");
-            }
-            sb.append(LocketStrings.t("locket.vip"));
-        }
+        appendPillItem(sb, LocketSettings.PILL_SHOW_BOOKMARK, "locket.bookmark");
+        appendPillItem(sb, LocketSettings.PILL_SHOW_SEARCH, "locket.search");
+        appendPillItem(sb, LocketSettings.PILL_SHOW_VIP, "locket.vip");
+        appendPillItem(sb, LocketSettings.PILL_SHOW_GHOST_VIEW, "locket.mark_as_viewed");
+        appendPillItem(sb, LocketSettings.PILL_SHOW_EXPORT, "locket.animation_export");
+        appendPillItem(sb, LocketSettings.PILL_SHOW_METADATA, "locket.metadata_inspector");
+        appendPillItem(sb, LocketSettings.PILL_SHOW_SHUFFLE, "locket.shuffle");
         return sb.length() > 0 ? sb.toString() : LocketStrings.t("locket.all_buttons_hidden");
     }
 

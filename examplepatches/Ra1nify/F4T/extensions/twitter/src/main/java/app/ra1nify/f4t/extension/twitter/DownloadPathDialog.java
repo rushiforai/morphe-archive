@@ -17,11 +17,7 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-/**
- * Download location picker (vol 21 DownloadPathSelectionDialog): sub-directory
- * field plus Pictures / Download / DCIM / Movies radio list, cancel / confirm.
- * Also owns the download-location preference keys shared with SettingsPage.
- */
+/** Download location picker with folder choices. */
 final class DownloadPathDialog {
 
     interface Listener {

@@ -1,5 +1,5 @@
 /*
- * Rambler Bangla - Gboard 18.5.4 ports of nl-morphe-patches features:
+ * Rambler - Gboard 18.5.4 ports of nl-morphe-patches features:
  *   1. AMOLED Dark Keyboard (pure #000000 Material 3 dark surfaces)
  *   2. Rambler Toolbar & Revert Extras (overflow menu, keep rewritten on revert, quick-paste)
  *   3. Hidden Flags Override (native Gboard override-store toggles)

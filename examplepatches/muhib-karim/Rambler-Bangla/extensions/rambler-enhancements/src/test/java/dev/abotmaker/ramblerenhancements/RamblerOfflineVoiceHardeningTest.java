@@ -182,7 +182,7 @@ public final class RamblerOfflineVoiceHardeningTest {
         assertFalse(HexOfflineSettings.snapshot(app).vadStreaming);
         assertEquals(0, HexOfflineSettings.DEFAULT_SILENCE_AUTO_STOP_MS);
         assertEquals(0, HexOfflineSettings.Snapshot.defaults().silenceAutoStopMs);
-        for (String want : new String[]{"Offline readiness", "Microphone permission", "Grant", "Native runtime ready", "Active ASR packs", "Download below", "Zipformer Bangla", "Parakeet English", "Whisper Small (99 Languages)", "Active model", "Dictation language", "Auto (Keyboard)", "Advanced options"}) assertTrue(want, text.contains(want));
+        for (String want : new String[]{"Offline readiness", "Microphone permission", "Grant", "Native runtime ready", "Active ASR packs", "Download below", "TinyASR Bangla", "Parakeet English", "Whisper Small (99 Languages)", "Set up offline dictation", "Active model", "Dictation language", "Auto (Keyboard)", "Advanced options"}) assertTrue(want, text.contains(want));
         for (String drop : new String[]{"Shobdo Ear FC22", "Hex Whisper Tiny Q5_1", "Hex Whisper Base Q5_1", "Whisper Tiny INT8 (Sherpa Legacy", "Shobdo Sense v2", "Parakeet 0.6B", "Silero VAD (INT8", "Voice typing mode", "Voice-only compact bar", "Offline translation packs (optional)", "On-Device NMT packs (optional)", "Translation mode enabled", "Offline NMT: Bangla -> English", "Remove fillers & stutters"}) assertFalse(drop, text.contains(drop));
 
         act.findViewById(android.R.id.content).findViewWithTag(HexOfflineStudioSection.TAG_ADVANCED_TOGGLE_ROW).performClick(); idle(); assertTrue(HexOfflineStudioSection.isAdvancedExpanded(act));

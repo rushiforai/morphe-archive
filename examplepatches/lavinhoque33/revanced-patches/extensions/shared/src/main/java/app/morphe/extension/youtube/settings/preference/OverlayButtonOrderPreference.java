@@ -8,33 +8,31 @@
 package app.morphe.extension.youtube.settings.preference;
 
 import static app.morphe.extension.shared.utils.StringRef.str;
+import static app.morphe.extension.shared.utils.Utils.dipToPixels;
 
-import android.annotation.SuppressLint;
-import android.app.Dialog;
 import android.content.ClipData;
-import android.content.ClipDescription;
 import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
 import android.preference.Preference;
 import android.util.AttributeSet;
-import android.text.TextUtils;
-import android.util.Pair;
-import android.util.TypedValue;
 import android.view.DragEvent;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.AbsListView;
-import android.widget.BaseAdapter;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
@@ -45,47 +43,23 @@ import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceType;
 import app.morphe.extension.shared.utils.ResourceUtils;
-import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.overlaybutton.OverlayButton;
 import app.morphe.extension.youtube.patches.overlaybutton.OverlayButtonOrder;
 import app.morphe.extension.youtube.patches.overlaybutton.OverlayButtonsLayout;
+import app.morphe.extension.youtube.patches.utils.PatchStatus;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.ScrollableOverlayButtonsContainer;
 
-/**
- * Lets the user arrange the buttons between the top and bottom player rows by dragging them.
- * <p>
- * The order is saved when the dialog's OK button is pressed, and the controls that are showing are arranged
- * at once. Only the buttons this build has are listed. A button that is turned off by its own setting is
- * listed too, so the order stays complete when the button is turned on.
- */
+/** The preview projects enabled controls from the full saved order, including hidden slots. */
 @SuppressWarnings({"unused", "deprecation"})
 public class OverlayButtonOrderPreference extends Preference {
-
-    /** The height of one row of the list. */
-    private static final int ROW_HEIGHT_DIP = 48;
-
-    /** The most the list takes of the dialog, which scrolls when there are more rows. */
-    private static final int MAX_LIST_HEIGHT_DIP = 440;
-
-    private static final int ICON_SIZE_DIP = 24;
-
-    /** The band at the top and bottom edge of the list in which a dragged row scrolls it. */
-    private static final int EDGE_SCROLL_BAND_DIP = 36;
-
-    /** The most the list scrolls in one frame while a row is dragged, so it never runs away from the finger. */
-    private static final int EDGE_SCROLL_MAX_STEP_DIP = 8;
-
-    /** The label the quality button draws as its icon. */
-    private static final String QUALITY_ICON_LABEL = "HD";
-
-    public OverlayButtonOrderPreference(Context context, AttributeSet attrs,
-                                        int defStyleAttr, int defStyleRes) {
-        super(context, attrs, defStyleAttr, defStyleRes);
+    public OverlayButtonOrderPreference(Context context, AttributeSet attrs, int style, int resource) {
+        super(context, attrs, style, resource);
         init();
     }
 
-    public OverlayButtonOrderPreference(Context context, AttributeSet attrs, int defStyleAttr) {
-        super(context, attrs, defStyleAttr);
+    public OverlayButtonOrderPreference(Context context, AttributeSet attrs, int style) {
+        super(context, attrs, style);
         init();
     }
 
@@ -100,192 +74,92 @@ public class OverlayButtonOrderPreference extends Preference {
     }
 
     private void init() {
-        setSelectable(true);
         setPersistent(false);
         updateSummary();
     }
 
-    /** Updates the summary after an import or a change made by another preference instance. */
     public void updateSummary() {
-        var rows = OverlayButtonOrder.rows(Settings.OVERLAY_BUTTONS_ORDER.get(), getBuildButtons(getContext()));
-        StringBuilder summary = new StringBuilder(str("revanced_overlay_order_top"));
-        for (int i = 0; i < rows.buttons().size(); i++) {
-            if (i == rows.topCount()) summary.append("\n").append(str("revanced_overlay_order_bottom"));
-            summary.append(i == rows.topCount() || i == 0 ? ": " : " → ").append(getLabel(rows.buttons().get(i)));
-        }
-        setSummary(summary.toString());
+        setSummary(str(OverlayButtonsLayout.fixedLayout()
+                ? "revanced_overlay_buttons_order_legacy" : "revanced_overlay_buttons_order_summary"));
+    }
+
+    // The shared bottom layout has some slots even when their individual hooks were not patched in.
+    private boolean included(OverlayButton button) {
+        if (ResourceUtils.getIdentifier(button.getViewIdName(), ResourceType.ID, getContext()) == 0) return false;
+        return switch (button) {
+            case GEMINI -> PatchStatus.Gemini();
+            case VOT -> PatchStatus.VoiceOverTranslation();
+            case GOOGLE_VOT -> PatchStatus.GoogleVoiceOverTranslation();
+            case VIDEO_QUALITY -> findPreferenceInHierarchy(Settings.OVERLAY_BUTTON_VIDEO_QUALITY.key) != null;
+            case FULLSCREEN_VIDEO_SCALE, FULLSCREEN_VIDEO_ALIGNMENT ->
+                    findPreferenceInHierarchy(Settings.FULLSCREEN_VIDEO_SCALE_BUTTON.key) != null;
+            default -> true;
+        };
+    }
+
+    static boolean enabled(OverlayButton button) {
+        return switch (button) {
+            case DEARROW -> Settings.DEARROW_VOTE_BUTTON.get();
+            case SB_VOTE -> Settings.SB_ENABLED.get() && Settings.SB_VOTING_BUTTON.get();
+            case SB_CREATE -> Settings.SB_ENABLED.get() && Settings.SB_CREATE_NEW_SEGMENT.get();
+            case VIDEO_DELAY -> Settings.VIDEO_DELAY_OVERLAY_BUTTON.get();
+            case WATCH_LATER -> Settings.SAVE_TO_WATCH_LATER_BUTTON.get();
+            case RELOAD -> Settings.RELOAD_VIDEO.get();
+            case PIP -> Settings.PIP_OVERLAY_BUTTON.get() && Settings.PIP_OVERLAY_BUTTON.isAvailable();
+            case GEMINI -> Settings.OVERLAY_BUTTON_GEMINI.get();
+            case VOT -> Settings.VOT_ENABLED.get();
+            case GOOGLE_VOT -> Settings.GOOGLE_VOT_ENABLED.get();
+            case SPEED_DIALOG -> Settings.OVERLAY_BUTTON_SPEED_DIALOG.get();
+            case VIDEO_QUALITY -> Settings.OVERLAY_BUTTON_VIDEO_QUALITY.get();
+            case COPY_VIDEO_URL -> Settings.OVERLAY_BUTTON_COPY_VIDEO_URL.get();
+            case COPY_VIDEO_URL_TIMESTAMP -> Settings.OVERLAY_BUTTON_COPY_VIDEO_URL_TIMESTAMP.get();
+            case GHOST_PLAY -> Settings.GHOST_PLAY_ENABLED.get() && Settings.GHOST_PLAY_PLAYER_BUTTON.get();
+            case LOOP_SEGMENT -> Settings.OVERLAY_BUTTON_LOOP_SEGMENT.get();
+            case MUTE_VOLUME -> Settings.OVERLAY_BUTTON_MUTE_VOLUME.get();
+            case WHITELIST -> Settings.OVERLAY_BUTTON_WHITELIST.get();
+            case PLAY_ALL -> Settings.OVERLAY_BUTTON_PLAY_ALL.get();
+            case ALWAYS_REPEAT -> Settings.OVERLAY_BUTTON_ALWAYS_REPEAT.get();
+            case EXTERNAL_DOWNLOAD -> Settings.OVERLAY_BUTTON_EXTERNAL_DOWNLOADER.get();
+            case FULLSCREEN_VIDEO_SCALE -> Settings.FULLSCREEN_VIDEO_SCALE_BUTTON.get();
+            case FULLSCREEN_VIDEO_ALIGNMENT -> Settings.FULLSCREEN_VIDEO_ALIGNMENT_BUTTON.get();
+        };
     }
 
     @Override
     protected void onClick() {
-        showOrderDialog();
-    }
-
-    /** @return The buttons this build has in the player controls layout, in their default order. */
-    static List<OverlayButton> getBuildButtons(Context context) {
-        List<OverlayButton> buttons = new ArrayList<>();
+        List<OverlayButton> build = new ArrayList<>();
         for (OverlayButton button : OverlayButton.defaultOrder()) {
-            if (ResourceUtils.getIdentifier(button.getViewIdName(), ResourceType.ID, context) != 0) {
-                buttons.add(button);
-            }
+            if (included(button)) build.add(button);
         }
-        return buttons;
-    }
-
-    private void showOrderDialog() {
-        Context context = getContext();
-        PendingOrder pendingOrder = new PendingOrder(getBuildButtons(context));
-        OverlayButtonAdapter adapter = new OverlayButtonAdapter(context, pendingOrder);
-
-        ListView listView = getListView(context, adapter);
-
-        LinearLayout content = new LinearLayout(context);
-        content.setOrientation(LinearLayout.VERTICAL);
-        TextView instructions = new TextView(context);
-        instructions.setText(str("revanced_overlay_buttons_order_instructions"));
-        instructions.setTextColor(BaseThemeUtils.getAppForegroundColor());
-        instructions.setPadding(Utils.dipToPixels(8), 0, Utils.dipToPixels(8), Utils.dipToPixels(12));
-        content.addView(instructions);
-        content.addView(listView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                Utils.dipToPixels(Math.min(ROW_HEIGHT_DIP * adapter.getCount(), MAX_LIST_HEIGHT_DIP))));
-
-        Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
-                context,
-                getTitle() != null ? getTitle().toString() : "",
-                null,
-                null,
-                null,
+        var pending = new PendingOrder(build);
+        boolean fixed = pending.fixed;
+        var preview = new Preview(getContext(), pending, fixed);
+        String title = getTitle() == null ? "" : getTitle().toString();
+        var dialog = CustomDialog.create(getContext(), title, null, null, null,
                 () -> {
-                    if (pendingOrder.save()) OverlayButtonsLayout.refreshButtonOrder();
-                    updateSummary();
-                },
-                null,
-                str("revanced_settings_reset"),
-                () -> {
-                    pendingOrder.reset();
-                    adapter.notifyDataSetChanged();
-                },
-                false
-        );
-
-        LinearLayout mainLayout = dialogPair.second;
-        mainLayout.addView(content, mainLayout.getChildCount() - 1,
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT));
-        dialogPair.first.show();
+                    if (pending.save()) OverlayButtonsLayout.refreshButtonOrder();
+                }, null, fixed ? null : str("revanced_settings_reset"), () -> {
+                    pending.reset();
+                    preview.render();
+                }, false);
+        ScrollView content = new ScrollView(getContext());
+        content.addView(preview);
+        dialog.second.addView(content, dialog.second.getChildCount() - 1,
+                new LinearLayout.LayoutParams(-1, -2, 1));
+        dialog.first.show();
     }
 
-    @NonNull
-    private static ListView getListView(Context context, OverlayButtonAdapter adapter) {
-        ListView listView = new ListView(context);
-        listView.setAdapter(adapter);
-        // A divider would add to the row height that the slot under a dragged finger is computed from.
-        listView.setDivider(null);
-        listView.setDividerHeight(0);
-
-        DragScroller scroller = new DragScroller(listView, adapter);
-        listView.setOnDragListener((view, event) -> {
-            switch (event.getAction()) {
-                case DragEvent.ACTION_DRAG_STARTED:
-                    return event.getClipDescription() != null
-                            && event.getClipDescription().hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN);
-                case DragEvent.ACTION_DRAG_LOCATION:
-                    if (event.getLocalState() instanceof OverlayButton button) {
-                        scroller.onDragLocation(button, event.getY());
-                    }
-                    return true;
-                case DragEvent.ACTION_DRAG_ENDED:
-                case DragEvent.ACTION_DROP:
-                    scroller.stop();
-                    return true;
-                default:
-                    return true;
-            }
-        });
-        return listView;
-    }
-
-    /**
-     * Moves the dragged row to the slot under the finger and scrolls the list at its edges.
-     * <p>
-     * The slot is computed from the content coordinates of the finger, so a list that scrolls under a still
-     * finger keeps the finger on the slot it is on. The row moves by changing the adapter only: the list is
-     * never told to scroll to the row, which would move the viewport under the finger on every move.
-     */
-    private static final class DragScroller implements Runnable {
-        private final ListView listView;
-        private final OverlayButtonAdapter adapter;
-        private final int rowHeight = Utils.dipToPixels(ROW_HEIGHT_DIP);
-        private final int bandSize = Utils.dipToPixels(EDGE_SCROLL_BAND_DIP);
-        private final int maxStep = Utils.dipToPixels(EDGE_SCROLL_MAX_STEP_DIP);
-
-        @Nullable
-        private OverlayButton dragged;
-        private float lastY;
-        private boolean scrolling;
-
-        DragScroller(ListView listView, OverlayButtonAdapter adapter) {
-            this.listView = listView;
-            this.adapter = adapter;
-        }
-
-        void onDragLocation(OverlayButton button, float viewY) {
-            dragged = button;
-            lastY = viewY;
-
-            moveToSlotUnderFinger();
-            if (!scrolling && edgeStep() != 0) {
-                scrolling = true;
-                listView.postOnAnimation(this);
-            }
-        }
-
-        void stop() {
-            dragged = null;
-            scrolling = false;
-            listView.removeCallbacks(this);
-        }
-
-        // One frame of the edge scroll. A finger that rests in the band sends no events, so this repeats itself.
-        @Override
-        public void run() {
-            int step = edgeStep();
-            if (dragged == null || step == 0) {
-                scrolling = false;
-                return;
-            }
-
-            listView.scrollListBy(step);
-            moveToSlotUnderFinger();
-            listView.postOnAnimation(this);
-        }
-
-        private int edgeStep() {
-            return OverlayButtonDragMath.edgeScrollStep(lastY, listView.getHeight(), bandSize, maxStep);
-        }
-
-        private void moveToSlotUnderFinger() {
-            View first = listView.getChildAt(0);
-            if (dragged == null || first == null) return;
-
-            int offset = OverlayButtonDragMath.scrollOffset(
-                    listView.getFirstVisiblePosition(), first.getTop(), rowHeight);
-            int slot = OverlayButtonDragMath.slotAt(lastY, offset, rowHeight, adapter.getCount());
-            adapter.moveButton(dragged, slot);
-        }
-    }
-
-    /** Stages edits until OK. Saving the default order removes the setting, so the overlay is as the layout has it. */
     static final class PendingOrder {
         private final List<OverlayButton> defaultOrder;
         final List<OverlayButton> buttons;
         int topCount;
 
+        final boolean fixed = OverlayButtonsLayout.fixedLayout();
+
         PendingOrder(List<OverlayButton> defaultOrder) {
             this.defaultOrder = List.copyOf(defaultOrder);
-            var rows = OverlayButtonOrder.rows(Settings.OVERLAY_BUTTONS_ORDER.get(), defaultOrder);
+            String saved = OverlayButtonOrder.effectiveOrder(Settings.OVERLAY_BUTTONS_ORDER.get(), fixed);
+            var rows = OverlayButtonOrder.rows(saved, defaultOrder);
             buttons = rows.buttons();
             topCount = rows.topCount();
         }
@@ -296,162 +170,303 @@ public class OverlayButtonOrderPreference extends Preference {
             topCount = OverlayButtonOrder.rows("", defaultOrder).topCount();
         }
 
-        boolean move(OverlayButton button, int slot) {
-            int from = buttons.indexOf(button);
-            if (from < 0 || slot < 0 || slot > buttons.size() + 1) return false;
-            // Both section headers accept drops, including when the section has no buttons.
-            boolean top = slot <= topCount;
-            int firstBottom = topCount - (from < topCount ? 1 : 0);
-            int to = top ? Math.max(0, slot - 1) : Math.max(firstBottom, slot - 2);
-            if (from == to && top == (from < topCount)) return false;
-            if (from < topCount) topCount--;
-            if (top) topCount++;
-            buttons.remove(from);
-            buttons.add(to, button);
-            return true;
-        }
-
-        /** @return If the saved order changed. */
-        boolean save() {
-            String serialized = new OverlayButtonOrder.Rows(buttons, topCount).encode(defaultOrder);
-            boolean changed = !serialized.equals(Settings.OVERLAY_BUTTONS_ORDER.get());
-            Settings.OVERLAY_BUTTONS_ORDER.save(serialized);
-            return changed;
-        }
-    }
-
-    static String getLabel(OverlayButton button) {
-        return str(button.getLabelKey());
-    }
-
-    private static final class OverlayButtonAdapter extends BaseAdapter {
-        private final Context context;
-        private final PendingOrder pending;
-        private final int foregroundColor;
-
-        private OverlayButtonAdapter(Context context, PendingOrder pending) {
-            this.context = context;
-            this.pending = pending;
-            this.foregroundColor = BaseThemeUtils.getAppForegroundColor();
-        }
-
-        @Override
-        public int getCount() {
-            return pending.buttons.size() + 2;
-        }
-
-        @Override
-        public OverlayButton getItem(int position) {
-            if (position == 0 || position == pending.topCount + 1) return null;
-            return pending.buttons.get(position - (position <= pending.topCount ? 1 : 2));
-        }
-
-        @Override
-        public long getItemId(int position) {
-            return position;
-        }
-
-        @SuppressLint({"ClickableViewAccessibility", "SetTextI18n"})
-        @NonNull
-        @Override
-        public View getView(int position, View convertView, @NonNull ViewGroup parent) {
-            OverlayButton button = getItem(position);
-            LinearLayout row = new LinearLayout(context);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            // Every row has the same height, which the slot under a dragged finger is computed from.
-            row.setLayoutParams(new AbsListView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Utils.dipToPixels(ROW_HEIGHT_DIP)));
-            row.setPadding(Utils.dipToPixels(8), 0, Utils.dipToPixels(8), 0);
-
-            if (button == null) {
-                TextView title = new TextView(context);
-                title.setText(str(position == 0 ? "revanced_overlay_order_top" : "revanced_overlay_order_bottom"));
-                title.setTextColor(foregroundColor);
-                title.setTypeface(Typeface.DEFAULT_BOLD);
-                row.addView(title);
-                return row;
+        List<OverlayButton> visible(boolean top) {
+            var row = new ArrayList<OverlayButton>();
+            for (int i = top ? 0 : topCount; i < (top ? topCount : buttons.size()); i++) {
+                OverlayButton button = buttons.get(i);
+                if (enabled(button)) row.add(button);
             }
-
-            View icon = createIcon(button);
-            LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
-                    Utils.dipToPixels(ICON_SIZE_DIP), Utils.dipToPixels(ICON_SIZE_DIP));
-            iconParams.setMarginEnd(Utils.dipToPixels(16));
-            row.addView(icon, iconParams);
-
-            TextView label = new TextView(context);
-            label.setText(getLabel(button));
-            label.setTextColor(foregroundColor);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            label.setSingleLine();
-            label.setEllipsize(TextUtils.TruncateAt.END);
-            row.addView(label, new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
-
-            TextView handle = new TextView(context);
-            handle.setText("═");
-            handle.setTextColor(foregroundColor);
-            handle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
-            handle.setGravity(Gravity.CENTER);
-            handle.setMinWidth(Utils.dipToPixels(ROW_HEIGHT_DIP));
-            handle.setContentDescription(str("revanced_overlay_buttons_order_drag_handle", getLabel(button)));
-            row.setOnClickListener(v -> {
-                int index = pending.buttons.indexOf(button);
-                moveButton(button, index < pending.topCount ? pending.topCount + 1 : 0);
-            });
-            handle.setOnTouchListener((view, event) -> {
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    // The list and the dialog must not take the gesture over from the drag.
-                    view.getParent().requestDisallowInterceptTouchEvent(true);
-                    ClipData clipData = ClipData.newPlainText("overlay_button", button.getKey());
-                    View.DragShadowBuilder shadowBuilder = new View.DragShadowBuilder(view);
-                    view.startDragAndDrop(clipData, shadowBuilder, button, 0);
-                }
-                return true;
-            });
-            row.addView(handle, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.MATCH_PARENT));
             return row;
         }
 
-        /** The icon of the button in the color of the dialog text, since the icons are white for the player. */
+        // Anchor the drop to a real button rather than treating hidden controls as visible slots.
+        boolean move(OverlayButton button, boolean top, @Nullable OverlayButton before) {
+            int from = buttons.indexOf(button);
+            int target = before == null ? (top ? topCount : buttons.size()) : buttons.indexOf(before);
+            if (from < 0 || target < 0 || button == before) return false;
+            if (from < target) target--;
+            if (from == target && top == (from < topCount)) return false;
+            if (from < topCount) topCount--;
+            if (top) topCount++;
+            buttons.remove(from);
+            buttons.add(target, button);
+            return true;
+        }
+
+        boolean save() {
+            if (fixed) return false;
+            String serialized = new OverlayButtonOrder.Rows(buttons, topCount).encode(defaultOrder);
+            if (serialized.equals(Settings.OVERLAY_BUTTONS_ORDER.get())) return false;
+            Settings.OVERLAY_BUTTONS_ORDER.save(serialized);
+            return true;
+        }
+    }
+
+    static final class Preview extends LinearLayout {
+        private final PendingOrder pending;
+        private final boolean fixed;
+        private final Row top;
+        private final Row bottom;
+        private final TextView instructions;
+        private final int size = dipToPixels(48);
+
+        Preview(Context context, PendingOrder pending, boolean fixed) {
+            super(context);
+            this.pending = pending;
+            this.fixed = fixed;
+            setOrientation(VERTICAL);
+            instructions = new TextView(context);
+            instructions.setTextColor(BaseThemeUtils.getAppForegroundColor());
+            instructions.setPadding(0, 0, 0, dipToPixels(12));
+            addView(instructions);
+
+            LinearLayout player = new LinearLayout(context);
+            player.setOrientation(VERTICAL);
+            GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xe51b202c, 0xb4384559, 0xe51b202c});
+            glass.setCornerRadius(dipToPixels(16));
+            player.setBackground(glass);
+            int inset = dipToPixels(8);
+            player.setPadding(inset, inset, inset, inset);
+            addView(player, -1, -2);
+            top = new Row(player, true);
+            ImageView play = new ImageView(context);
+            play.setImageResource(android.R.drawable.ic_media_play);
+            play.setColorFilter(Color.WHITE);
+            play.setAlpha(0.7f);
+            player.addView(play, -1, dipToPixels(36));
+            View progress = new View(context);
+            progress.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0xffff365e, 0x99ffffff, 0x55ffffff}));
+            player.addView(progress, -1, dipToPixels(2));
+            bottom = new Row(player, false);
+            render();
+        }
+
+        @Override
+        protected void onConfigurationChanged(Configuration config) {
+            super.onConfigurationChanged(config);
+            render();
+        }
+
+        void render() {
+            top.render();
+            bottom.render();
+            boolean empty = top.icons.getChildCount() == 0 && bottom.icons.getChildCount() == 0;
+            instructions.setText(str(fixed ? "revanced_overlay_buttons_order_legacy"
+                    : empty ? "revanced_overlay_buttons_order_empty" : "revanced_overlay_buttons_order_instructions"));
+        }
+
+        /** Draw the insertion marker without shifting any touch targets during a drag. */
+        private final class DropTarget extends HorizontalScrollView {
+            private final Paint marker = new Paint();
+            int insertion = -1;
+
+            DropTarget(Context context) {
+                super(context);
+                marker.setColor(Color.WHITE);
+                marker.setStrokeWidth(dipToPixels(2));
+            }
+
+            void mark(int index) {
+                if (index == insertion) return;
+                insertion = index;
+                invalidate();
+            }
+
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                super.dispatchDraw(canvas);
+                if (insertion < 0) return;
+                View row = getChildAt(0);
+                float x = row.getLayoutDirection() == LAYOUT_DIRECTION_RTL
+                        ? row.getRight() - insertion * size : row.getLeft() + insertion * size;
+                int inset = dipToPixels(2);
+                x = Math.max(getScrollX() + inset, Math.min(x, getScrollX() + getWidth() - inset));
+                canvas.drawLine(x, size / 4f, x, size * 0.75f, marker);
+            }
+        }
+
+        private final class Row implements View.OnDragListener, Runnable {
+            final boolean above;
+            final TextView caption = new TextView(getContext());
+            final DropTarget scroll = new DropTarget(getContext());
+            final LinearLayout icons = new LinearLayout(getContext());
+            int step;
+            float lastX;
+
+            Row(LinearLayout player, boolean above) {
+                this.above = above;
+                caption.setTextSize(12);
+                caption.setPadding(dipToPixels(8), dipToPixels(4), 0, 0);
+                player.addView(caption);
+                // YouTube forces the bottom controls to LTR, including in RTL locales.
+                if (!above) scroll.setLayoutDirection(LAYOUT_DIRECTION_LTR);
+                scroll.setHorizontalScrollBarEnabled(true);
+                scroll.setScrollbarFadingEnabled(false);
+                scroll.addView(icons);
+                player.addView(scroll, -1, size);
+                if (!fixed) scroll.setOnDragListener(this);
+            }
+
+            void render() {
+                icons.removeAllViews();
+                var visible = pending.visible(above);
+                int orientation = getResources().getConfiguration().orientation;
+                int limit = ScrollableOverlayButtonsContainer.limit(above, orientation);
+                int capacity = fixed && above ? visible.size()
+                        : OverlayButtonsLayout.previewCapacity(getResources(), above, visible);
+                String label = str(above ? "revanced_overlay_order_top" : "revanced_overlay_order_bottom");
+                boolean overflow = visible.size() > capacity;
+                if (overflow) {
+                    label += " · " + (limit == 0 ? str("revanced_overlay_buttons_order_hidden")
+                            : str("revanced_overlay_buttons_order_overflow", capacity));
+                }
+                caption.setText(label);
+                caption.setTextColor(overflow ? 0xffffca80 : Color.WHITE);
+                for (OverlayButton button : visible) {
+                    View icon = createIcon(button);
+                    icon.setTag(button);
+                    icon.setContentDescription(str(button.getLabelKey()));
+                    if (!fixed) bind(icon, button);
+                    icons.addView(icon, size, size);
+                }
+            }
+
+            private void bind(View icon, OverlayButton button) {
+                icon.setOnClickListener(view -> {
+                    pending.move(button, !above, null);
+                    Preview.this.render();
+                    (above ? bottom : top).reveal(button);
+                });
+                icon.setOnLongClickListener(view -> view.startDragAndDrop(
+                        ClipData.newPlainText("overlay_button", button.getKey()),
+                        new View.DragShadowBuilder(view), button, 0));
+                icon.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                    @Override
+                    public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                        super.onInitializeAccessibilityNodeInfo(host, info);
+                        int index = icons.indexOfChild(host);
+                        if (index > 0) info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+                        if (index + 1 < icons.getChildCount()) {
+                            info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+                        }
+                    }
+
+                    @Override
+                    public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                        int index = icons.indexOfChild(host);
+                        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD && index > 0) {
+                            return drop(button, index - 1);
+                        }
+                        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                                && index + 1 < icons.getChildCount()) {
+                            return drop(button, index + 2);
+                        }
+                        return super.performAccessibilityAction(host, action, args);
+                    }
+                });
+            }
+
+            private void reveal(OverlayButton button) {
+                View icon = icons.findViewWithTag(button);
+                if (icon != null) icon.post(() -> icon.requestRectangleOnScreen(
+                        new android.graphics.Rect(0, 0, size, size), true));
+            }
+
+            private boolean drop(OverlayButton button, int index) {
+                View source = icons.findViewWithTag(button);
+                if (source != null) {
+                    int from = icons.indexOfChild(source);
+                    if (index == from || index == from + 1) return true;
+                }
+                View next = icons.getChildAt(index);
+                if (pending.move(button, above, next == null ? null : (OverlayButton) next.getTag())) {
+                    Preview.this.render();
+                    reveal(button);
+                }
+                return true;
+            }
+
+            @Override
+            public boolean onDrag(View view, DragEvent event) {
+                if (!(event.getLocalState() instanceof OverlayButton button)) return false;
+                switch (event.getAction()) {
+                    case DragEvent.ACTION_DRAG_ENTERED -> scroll.setBackgroundColor(0x44ffffff);
+                    case DragEvent.ACTION_DRAG_LOCATION -> {
+                        lastX = event.getX();
+                        scroll.mark(indexAt(lastX));
+                        int next = OverlayButtonDragMath.edgeScrollStep(lastX, scroll.getWidth(),
+                                size / 2, dipToPixels(8));
+                        if (next == 0) scroll.removeCallbacks(this);
+                        if (step == 0 && next != 0) scroll.postOnAnimation(this);
+                        step = next;
+                    }
+                    case DragEvent.ACTION_DROP -> {
+                        stop();
+                        return drop(button, indexAt(event.getX()));
+                    }
+                    case DragEvent.ACTION_DRAG_EXITED, DragEvent.ACTION_DRAG_ENDED -> stop();
+                }
+                return true;
+            }
+
+            private int indexAt(float pointerX) {
+                float x = pointerX + scroll.getScrollX() - icons.getLeft();
+                if (icons.getLayoutDirection() == LAYOUT_DIRECTION_RTL) x = icons.getWidth() - x;
+                return OverlayButtonDragMath.insertionIndex(x, size, icons.getChildCount());
+            }
+
+            private void stop() {
+                step = 0;
+                scroll.mark(-1);
+                scroll.removeCallbacks(this);
+                scroll.setBackgroundColor(Color.TRANSPARENT);
+            }
+
+            @Override
+            public void run() {
+                if (step != 0 && scroll.canScrollHorizontally(step)) {
+                    scroll.scrollBy(step, 0);
+                    scroll.mark(indexAt(lastX));
+                    scroll.postOnAnimation(this);
+                } else {
+                    step = 0;
+                }
+            }
+        }
+
         private View createIcon(OverlayButton button) {
             Drawable drawable = loadIcon(button.getIconName());
             if (drawable == null) {
-                TextView text = new TextView(context);
-                text.setText(button == OverlayButton.VIDEO_QUALITY ? QUALITY_ICON_LABEL : "");
-                text.setTextColor(foregroundColor);
-                text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                TextView text = new TextView(getContext());
+                text.setText(button == OverlayButton.VIDEO_QUALITY
+                        ? "HD" : str(button.getLabelKey()).substring(0, 1));
+                text.setTextColor(Color.WHITE);
                 text.setTypeface(Typeface.DEFAULT_BOLD);
                 text.setGravity(Gravity.CENTER);
                 return text;
             }
-
-            ImageView image = new ImageView(context);
+            ImageView image = new ImageView(getContext());
+            int inset = size / 4;
+            image.setPadding(inset, inset, inset, inset);
             image.setImageDrawable(drawable);
-            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            image.setColorFilter(foregroundColor, PorterDuff.Mode.SRC_IN);
+            image.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
             return image;
         }
 
         @Nullable
         private Drawable loadIcon(@Nullable String iconName) {
             if (iconName == null) return null;
-
-            int id = ResourceUtils.getIdentifier(iconName, ResourceType.DRAWABLE, context);
+            int id = ResourceUtils.getIdentifier(iconName, ResourceType.DRAWABLE, getContext());
             if (id == 0) return null;
-
             try {
-                Drawable drawable = context.getDrawable(id);
+                Drawable drawable = getContext().getDrawable(id);
                 return drawable == null ? null : drawable.mutate();
             } catch (Exception ex) {
                 Logger.printDebug(() -> "Could not load overlay button icon: " + iconName, ex);
                 return null;
             }
-        }
-
-        private void moveButton(OverlayButton button, int targetPosition) {
-            if (pending.move(button, targetPosition)) notifyDataSetChanged();
         }
     }
 }

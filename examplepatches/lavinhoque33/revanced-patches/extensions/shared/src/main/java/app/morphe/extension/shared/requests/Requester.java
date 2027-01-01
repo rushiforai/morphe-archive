@@ -43,6 +43,11 @@ public class Requester {
     public static final int HTTP_STATUS_CODE_CONFLICT = 409;
     public static final int HTTP_STATUS_CODE_TOO_MANY_REQUESTS = 429;
 
+    /** A transport that can defer sending beyond the caller's initial permission check. */
+    public interface GuardedConnection {
+        void setRequestGuard(Runnable guard);
+    }
+
     /**
      * Opens the connections of every request made through this class.
      * Set by the Network proxy patch; without it the default extension transport is used.

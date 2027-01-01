@@ -1,0 +1,12 @@
+--- a/verify_shorts_followup.py
++++ b/verify_shorts_followup.py
+@@ -66,7 +66,8 @@
+  require(release is not None,entry+' fails to release reentry guard')
+ first=body('ModernShorts','lambda$9')
+ require(first.index('->initialPages:I')<first.index('->renderHome(') and first.index('->prefetchDeadline:J')<first.index('->renderHome('),'initial budget/deadline configured after render')
+-has('ModernShorts','fillInitialHome','0x3c','->loadMoreHome')
++has('ModernShorts','fillInitialHome','0x64','->loadMoreHome')
++require(re.search(r'const/4 p4, 0x5\s+iput p4, p2, Le/e/a/ModernShorts\$Home;->initialPages:I',first) is not None,'initial followup budget must be 5')
+ has('ModernShorts$2','onActivityPaused','->homeVisible:Z','ModernShorts;->cancelPrefetch277')
+ has('ModernShorts$2','onActivityResumed','->homeVisible:Z')
+ has('ModernShorts','lambda$28','NetworkTask;->cancelled','->request:Le/e/a/NetworkTask;','->requestAccount:Ljava/lang/String;','->cookie()Ljava/lang/String;')

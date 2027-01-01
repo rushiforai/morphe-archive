@@ -35,14 +35,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Locale;
 
-/**
- * Bottom-sheet action menu opened by long-pressing a media tile.
- *
- * Mirrors {@link TweetActionsSheet}: a full-screen overlay attached to the activity
- * decor view with a dim scrim and a slide-up bottom panel. No header and no dividers.
- * Download honors the show-download-dialog preference and per-kind location prefs
- * (see {@link DownloadPathDialog}).
- */
+/** Bottom-sheet actions for a media tile. */
 final class MediaActionsSheet {
 
     private interface RowAction {
@@ -148,7 +141,7 @@ final class MediaActionsSheet {
         sheet.attach(decor);
     }
 
-    /** Entry point for the viewer download button: dialog or direct download per pref. */
+    /** Opens download dialog or downloads directly per preference. */
     static void startDownloadFlow(Activity activity, HarpyTheme theme, String url) {
         if (activity == null || theme == null || url == null || url.isEmpty()) return;
         SharedPreferences prefs =
@@ -244,7 +237,7 @@ final class MediaActionsSheet {
 
     private void openExternally() {
         try {
-            // No setPackage: open media in the external browser, not the host app.
+            // Open media in external browser.
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity.startActivity(intent);
@@ -718,7 +711,7 @@ final class MediaActionsSheet {
         return name + "." + ext;
     }
 
-    /** Derives a safe filename from the last URL path segment. */
+    /** Builds filename from URL path. */
     static String filenameGuess(String url) {
         String raw = url == null ? "" : url;
         int cut = raw.length();

@@ -24,6 +24,7 @@ class LocketExifWatermarkTest {
         assertArrayEquals(new String[0],
                 LocketExifWatermark.badgeLines(null, " ", "0", "1/0", "NaN", null, null));
         LocketExifWatermark.rememberSource(null);
+        LocketExifWatermark.rememberSource(new java.io.File("/nonexistent/source.jpg"));
         assertSame(null, LocketExifWatermark.apply(null));
     }
 

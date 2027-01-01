@@ -1,0 +1,120 @@
+{
+  "effective_changed": [
+    "Le/e/a/CommentFrames;",
+    "Le/e/a/CommentMotion;",
+    "Le/e/a/CommentRate221;",
+    "Le/e/a/CommentStyle;",
+    "Le/e/a/t;",
+    "Le/e/a/u;"
+  ],
+  "helper_add": [],
+  "helper_remove": [],
+  "patches": [
+    {
+      "after": "c2fb716b7b67f592d6543c91c4844e34419be8243771a60e199f4e17bfd083a8",
+      "before": "d37e77dd9e933cf16412ae6d2d8f78cf306314b0660f202efdd4bc49a9140bb6",
+      "member": "helper",
+      "method_after": {
+        ".method static refreshActiveFps()V": "7304d182fc37900f7313329073ef2c846b83f289c8d12e68df6e83272cadd11d"
+      },
+      "method_before": {},
+      "methods": [
+        ".method static refreshActiveFps()V"
+      ],
+      "owner": "Le/e/a/CommentFrames;",
+      "path": "patches/CommentFrames.patch"
+    },
+    {
+      "after": "7cdd4bc583dd8f230b1458c5c2495bd636cf1bb16dae8f1deebb78c8e169a501",
+      "before": "8372103474b52337d331f0c425932ade304c754533a97b61c2ba16a64986a8a9",
+      "member": "helper",
+      "method_after": {
+        ".method public static fps(Ljava/lang/Object;)I": "44dcb4b37eea062dcbfae50d3dc97c8bcc95786f26cc7a80e1de12eeaad08610",
+        ".method static configuredFps(Landroid/content/SharedPreferences;)I": "c2d251ae32b0b17a1e4205db594fc29299d05078cee6302e6ec2c0d4a9d78b71",
+        ".method static configuredFps(Landroid/content/SharedPreferences;Ljava/lang/String;)I": "b4e6dcbd2b18214ad67de9486944d07a2ee40b2183ac225d9cbb364effc251d3"
+      },
+      "method_before": {
+        ".method public static fps(Ljava/lang/Object;)I": "d5767a981f5833373e45a15ada3e0a6ffcf10f476766e733a8cf90743f3cb9c3",
+        ".method static configuredFps(Landroid/content/SharedPreferences;)I": "e29a2716b881245ae569cd153e898193579e4613db3579efe090a64c207fde73"
+      },
+      "methods": [
+        ".method public static fps(Ljava/lang/Object;)I",
+        ".method static configuredFps(Landroid/content/SharedPreferences;)I",
+        ".method static configuredFps(Landroid/content/SharedPreferences;Ljava/lang/String;)I"
+      ],
+      "owner": "Le/e/a/CommentMotion;",
+      "path": "patches/CommentMotion.patch"
+    },
+    {
+      "after": "0d12c938ed6f837b27ad0c73ed2a6abc346db170a40d7d549e43e75cde1ae25f",
+      "before": "2de0b117a6cda5d38502dd9b345010a03d5bb3b2d50b3f8488258f48e1360313",
+      "member": "helper",
+      "method_after": {
+        ".method private apply(Landroid/view/View;I)V": "8d7055c11f954f701e07b9735a9315d95168bd3726cbada89f5067735fe3b2b6",
+        ".method private setDesired(I)V": "ed2db4aefb0eba9fbcab41e97dfbeddf41b1e1b7d9d8dfd01756ecf02c1cdd5a",
+        ".method public run()V": "a7213f1bf51a2320536fa51b136890b2519abd42333ad65b8158a4b8cf09dde3"
+      },
+      "method_before": {
+        ".method private apply(Landroid/view/View;I)V": "6bfb27dc6a4bebb14515c9307933d90bd389528d2775dd39e2f03e4741e05f2f",
+        ".method private setDesired(I)V": "a585e4606ca1755abcaad4d51cf00c08ffd8aefe4cf235c6359831bf853da0ac",
+        ".method public run()V": "1dfadf7e15cac4be26833687426b9940a457cfc3b41c10b1d95f90d63a33b449"
+      },
+      "methods": [
+        ".method private apply(Landroid/view/View;I)V",
+        ".method private setDesired(I)V",
+        ".method public run()V"
+      ],
+      "owner": "Le/e/a/CommentRate221;",
+      "path": "patches/CommentRate221.patch"
+    },
+    {
+      "after": "ca3ec0f3bdec154219679be09e6e4ae09445fcffb0282b3aedcb23f099eef96a",
+      "before": "f55a3495a1b1d53152fd776c092d8c96581eaa7a727751c25687a0442f9dad8c",
+      "member": "helper",
+      "method_after": {
+        ".method static synthetic lambda$0(Landroid/content/SharedPreferences;Ljava/lang/String;)V": "271f3df008d8987bcef9e76aae58cba111518193265b482ee1cfd948bb2ddf4d"
+      },
+      "method_before": {
+        ".method static synthetic lambda$0(Landroid/content/SharedPreferences;Ljava/lang/String;)V": "2680fd007dce9c9029d6af75d0a29c4274ac10372037a83e8265d29f399b1a49"
+      },
+      "methods": [
+        ".method static synthetic lambda$0(Landroid/content/SharedPreferences;Ljava/lang/String;)V"
+      ],
+      "owner": "Le/e/a/CommentStyle;",
+      "path": "patches/CommentStyle.patch"
+    },
+    {
+      "after": "d3f3e98fbaaef99bc48c6d44fa787f65ec432eab54702894621026d14fad81ce",
+      "before": "cf1d16245f7f0bfa9119fa2520ba2ff5c2013dbbf370c6dc0939ee82edf61630",
+      "member": "native",
+      "method_after": {
+        ".method public constructor <init>(Landroid/content/Context;Ljava/lang/Float;Le/e/a/v;)V": "ce4b47bf0692852ef66b5c94581319e12e35fc259cfa72922340118541bbc520"
+      },
+      "method_before": {
+        ".method public constructor <init>(Landroid/content/Context;Ljava/lang/Float;Le/e/a/v;)V": "ebbb719fba9977bc60162fa603414b3163a4c05de3f87990cf3ca4a7fdd3b687"
+      },
+      "methods": [
+        ".method public constructor <init>(Landroid/content/Context;Ljava/lang/Float;Le/e/a/v;)V"
+      ],
+      "owner": "Le/e/a/t;",
+      "path": "patches/t.patch"
+    },
+    {
+      "after": "062d97bef95e413c67b304e3803fc4277e28139b6734211de9afc466a1a2843c",
+      "before": "900b374c248d9aefa4ffb59c67860799bc71293866b3141287994c61fee19a1b",
+      "member": "native",
+      "method_after": {
+        ".method public constructor <init>(Landroid/content/Context;Ljava/lang/Float;Le/e/a/v;)V": "6c55aedfed4fc50a7da6a18a615e3185e156e84e3fafa5179b0c18a4105b1b3c"
+      },
+      "method_before": {
+        ".method public constructor <init>(Landroid/content/Context;Ljava/lang/Float;Le/e/a/v;)V": "c3ab65e19692087ebb298cec33c0a965bd807ee0c94fc4d29e5942e6a3ef1a6c"
+      },
+      "methods": [
+        ".method public constructor <init>(Landroid/content/Context;Ljava/lang/Float;Le/e/a/v;)V"
+      ],
+      "owner": "Le/e/a/u;",
+      "path": "patches/u.patch"
+    }
+  ],
+  "source_sha256": {}
+}

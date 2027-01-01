@@ -49,6 +49,7 @@ export type {
   AiModelPickerProps,
   AiModelRowProps,
   AiPicker,
+  AiReasoningRowProps,
   AiPickerChoice,
   AiSelection,
 } from './picker.tsx';

@@ -4,12 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Data models and in-memory store for Harpy-styled Direct Messages (DM).
- *
- * Fed by {@link DmStore} (reading host XChat dmv2 SQLite + CBOR attachments) and
- * live-updated via {@link XChatBridge} write hooks and optimistic sends.
- */
+/** DM data models and in-memory conversation store. */
 public final class MessagesModel {
 
     interface Listener {
@@ -111,7 +106,7 @@ public final class MessagesModel {
         }
     }
 
-    /** Read-only XChat key backup / PIN / verification status snapshot (never holds secrets). */
+    /** XChat key backup and verification status. */
     public static final class SecurityStatus {
         public boolean hasLocalKeypair;
         public long latestLocalKeyVersion;
@@ -124,7 +119,7 @@ public final class MessagesModel {
         public String hostBackupState = "";
         public boolean hostBridgeAvailable;
 
-        /** True when XChat has ever been used on this account (keys or encrypted conversations). */
+        /** Returns whether XChat has been used. */
         public boolean hasXchatData() {
             return hasLocalKeypair || hasKeyMaterial || blockedConversationCount > 0
                     || encryptedConversationCount > 0;
@@ -151,7 +146,7 @@ public final class MessagesModel {
         public String message = "";
     }
 
-    /** Safety number blocks (12 x 5 digits, exact X cg.d output) + host verified flag. */
+    /** Safety number blocks and verified flag. */
     public static final class SafetyNumberResult {
         public String peerUserId = "";
         public boolean verified;

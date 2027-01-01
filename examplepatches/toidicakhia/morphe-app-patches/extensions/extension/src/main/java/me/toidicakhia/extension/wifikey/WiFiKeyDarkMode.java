@@ -33,13 +33,15 @@ import android.webkit.WebView;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import me.toidicakhia.extension.shared.reflect.HiddenApi;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Follow-system dark mode runtime for WiFi Master.
@@ -88,6 +90,10 @@ public final class WiFiKeyDarkMode {
         if (context == null || installed) {
             return;
         }
+        WiFiKeyExtraPreferences.init(context);
+        if (!WiFiKeyExtraRuntime.followSystemDarkMode()) {
+            return;
+        }
         try {
             appContext = context.getApplicationContext() != null
                     ? context.getApplicationContext()
@@ -118,12 +124,7 @@ public final class WiFiKeyDarkMode {
     }
 
     private static void exemptWindowManagerGlobal() {
-        try {
-            Class<?> bypass = Class.forName("org.lsposed.hiddenapibypass.HiddenApiBypass");
-            Method add = bypass.getMethod("addHiddenApiExemptions", String[].class);
-            add.invoke(null, (Object) new String[]{"Landroid/view/WindowManagerGlobal;"});
-        } catch (Throwable ignored) {
-        }
+        HiddenApi.exempt("Landroid/view/WindowManagerGlobal;");
     }
 
     private static boolean computeNight(Context context) {
@@ -139,8 +140,17 @@ public final class WiFiKeyDarkMode {
         }
     }
 
+    /**
+     * Replaces the forced MODE_NIGHT_NO constant in WifiApp.onCreate: follows
+     * the system (-1) while the Extra switch is on, otherwise keeps stock (1).
+     */
+    public static int defaultNightMode(Context context) {
+        WiFiKeyExtraPreferences.init(context);
+        return WiFiKeyExtraRuntime.followSystemDarkMode() ? -1 : 1;
+    }
+
     private static void onNightModeChanged(boolean night) {
-        if (nightMode == night) {
+        if (nightMode == night || !WiFiKeyExtraRuntime.followSystemDarkMode()) {
             return;
         }
         nightMode = night;
@@ -191,7 +201,7 @@ public final class WiFiKeyDarkMode {
      * of it in dark mode.
      */
     public static Object colorScheme(Object light) {
-        if (light == null || !nightMode) {
+        if (light == null || !nightMode || !WiFiKeyExtraRuntime.followSystemDarkMode()) {
             return light;
         }
         try {
@@ -213,7 +223,7 @@ public final class WiFiKeyDarkMode {
      * Called instead of reading {@code ExtendedColorsKt.a}.
      */
     public static Object extendedColors(Object light) {
-        if (light == null || !nightMode) {
+        if (light == null || !nightMode || !WiFiKeyExtraRuntime.followSystemDarkMode()) {
             return light;
         }
         try {
@@ -237,8 +247,8 @@ public final class WiFiKeyDarkMode {
      */
     private static Object convertColorObject(Object light, int fieldCount) throws Exception {
         Class<?> cls = light.getClass();
-        Constructor<?> constructor = null;
-        for (Constructor<?> candidate : cls.getDeclaredConstructors()) {
+        ReflectConstructor constructor = null;
+        for (ReflectConstructor candidate : Reflect.declaredConstructors(cls)) {
             Class<?>[] params = candidate.getParameterTypes();
             if (params.length != fieldCount) {
                 continue;
@@ -260,14 +270,12 @@ public final class WiFiKeyDarkMode {
         }
         Object[] args = new Object[fieldCount];
         for (int i = 0; i < fieldCount; i++) {
-            Field field = cls.getDeclaredField(longFieldName(i));
-            field.setAccessible(true);
+            ReflectField field = Reflect.declaredField(cls, longFieldName(i));
             long packed = field.getLong(light);
             int argb = (int) (packed >>> 32);
             int mapped = mapToneColor(argb);
             args[i] = ((long) mapped) << 32;
         }
-        constructor.setAccessible(true);
         return constructor.newInstance(args);
     }
 
@@ -285,6 +293,9 @@ public final class WiFiKeyDarkMode {
     private static final class Lifecycle implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+            if (!WiFiKeyExtraRuntime.followSystemDarkMode() || isExtensionActivity(activity)) {
+                return;
+            }
             if (activity != null) {
                 ACTIVITIES.put(activity, Boolean.TRUE);
             }
@@ -300,6 +311,9 @@ public final class WiFiKeyDarkMode {
 
         @Override
         public void onActivityResumed(Activity activity) {
+            if (!WiFiKeyExtraRuntime.followSystemDarkMode() || isExtensionActivity(activity)) {
+                return;
+            }
             refreshNight(activity);
             if (activity == null) {
                 return;
@@ -344,6 +358,11 @@ public final class WiFiKeyDarkMode {
             } catch (Throwable ignored) {
             }
         }
+    }
+
+    private static boolean isExtensionActivity(Activity activity) {
+        return activity != null
+                && activity.getClass().getName().startsWith("me.toidicakhia.extension.");
     }
 
     private static void refreshNight(Context context) {
@@ -434,10 +453,9 @@ public final class WiFiKeyDarkMode {
     @SuppressWarnings("unchecked")
     private static void applyToPendingWindows() {
         try {
-            Class<?> wmg = Class.forName("android.view.WindowManagerGlobal");
-            Object instance = wmg.getMethod("getInstance").invoke(null);
-            Field viewsField = wmg.getDeclaredField("mViews");
-            viewsField.setAccessible(true);
+            Class<?> wmg = Reflect.loadClass("android.view.WindowManagerGlobal");
+            Object instance = Reflect.method(wmg, "getInstance").invokeStatic();
+            ReflectField viewsField = Reflect.declaredField(wmg, "mViews");
             Object raw = viewsField.get(instance);
             if (!(raw instanceof ArrayList)) {
                 return;
@@ -467,11 +485,10 @@ public final class WiFiKeyDarkMode {
     @SuppressWarnings("unchecked")
     private static void applyToAllWindows() {
         try {
-            Class<?> wmg = Class.forName("android.view.WindowManagerGlobal");
-            Method getInstance = wmg.getMethod("getInstance");
-            Object instance = getInstance.invoke(null);
-            Field viewsField = wmg.getDeclaredField("mViews");
-            viewsField.setAccessible(true);
+            Class<?> wmg = Reflect.loadClass("android.view.WindowManagerGlobal");
+            ReflectMethod getInstance = Reflect.method(wmg, "getInstance");
+            Object instance = getInstance.invokeStatic();
+            ReflectField viewsField = Reflect.declaredField(wmg, "mViews");
             Object raw = viewsField.get(instance);
             if (!(raw instanceof ArrayList)) {
                 return;
@@ -951,10 +968,12 @@ public final class WiFiKeyDarkMode {
                 bitmap = ((BitmapDrawable) drawable).getBitmap();
             } else if (drawable instanceof NinePatchDrawable) {
                 try {
-                    Method getBitmap = drawable.getClass().getMethod("getBitmap");
-                    Object value = getBitmap.invoke(drawable);
-                    if (value instanceof Bitmap) {
-                        bitmap = (Bitmap) value;
+                    ReflectMethod getBitmap = Reflect.findMethod(drawable.getClass(), "getBitmap");
+                    if (getBitmap != null) {
+                        Object value = getBitmap.invoke(drawable);
+                        if (value instanceof Bitmap) {
+                            bitmap = (Bitmap) value;
+                        }
                     }
                 } catch (Throwable ignored) {
                 }
@@ -1078,8 +1097,10 @@ public final class WiFiKeyDarkMode {
         try {
             int[][] states = null;
             try {
-                Method getStates = ColorStateList.class.getMethod("getStates");
-                states = (int[][]) getStates.invoke(source);
+                ReflectMethod getStates = Reflect.findMethod(ColorStateList.class, "getStates");
+                if (getStates != null) {
+                    states = (int[][]) getStates.invoke(source);
+                }
             } catch (Throwable ignored) {
             }
             if (states != null && states.length > 0) {
@@ -1200,9 +1221,11 @@ public final class WiFiKeyDarkMode {
             int[][] statesA = null;
             int[][] statesB = null;
             try {
-                Method getStates = ColorStateList.class.getMethod("getStates");
-                statesA = (int[][]) getStates.invoke(a);
-                statesB = (int[][]) getStates.invoke(b);
+                ReflectMethod getStates = Reflect.findMethod(ColorStateList.class, "getStates");
+                if (getStates != null) {
+                    statesA = (int[][]) getStates.invoke(a);
+                    statesB = (int[][]) getStates.invoke(b);
+                }
             } catch (Throwable ignored) {
             }
             if (statesA == null || statesB == null || statesA.length != statesB.length) {

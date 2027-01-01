@@ -85,3 +85,5 @@ nezumi_ic_attach.xml
 nezumi_ic_close.xml
 nezumi_ic_menu_schedule.xml
 nezumi_ic_menu_schedule_fill.xml
+nezumi_ic_menu_translate.xml
+nezumi_ic_menu_translate_fill.xml

@@ -13,7 +13,6 @@ import app.morphe.patcher.InstructionLocation
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
@@ -269,7 +268,7 @@ val keepMessageHistoryPatch = patch(
                 val inflater = provider.getFreeRegister4Bit()
                 val request = provider.getFreeRegister4Bit()
 
-                addInstructionsWithLabels(
+                addInstructions(
                     0,
                     """
                         move-object/from16 v$inflater, p0

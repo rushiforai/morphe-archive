@@ -5,10 +5,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Parsed view of a host UrtTimelineUser / MinimalUser item captured from
- * SEARCH_PEOPLE or user-relation timeline streams.
- */
+/** User data model. */
 public final class UserModel {
 
     public String id = "";
@@ -146,7 +143,7 @@ public final class UserModel {
         return out;
     }
 
-    /** Builds a TweetModel seed so tapping a user row opens the self-drawn UserProfilePage. */
+    /** Builds a TweetModel seed from this user. */
     TweetModel toSeedTweet() {
         TweetModel seed = new TweetModel();
         seed.authorId = id;

@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-30T20:35:00",
+  "description": "### ✨ Gboard Patches v5.3.0 — Upstream Sync + Fork Customizations\n\nSynchronizes upstream `jasonwu1994/Gboard-patches` through `v5.3.0` (`e8dccd3`) while preserving all fork enhancements.\n\n#### ✨ Upstream Highlights (v5.2.0 – v5.3.0):\n* **Show All Emoji:** Keeps unsupported emoji visible in the emoji panel.\n* **Expanded Simple Calculator:** Percentages, consecutive discounts, powers (`^`, `**`), squares/cubes, square roots (`√`), `π`, implicit multiplication, 6-decimal precision, dismiss button, and searchable limits guide.\n* **Clipboard Enhancements & Fixes:** Max count now applies strictly to unpinned items; fixes pinning >100 items and backup suggestion restore.\n* **Select All Copy/Cut Fix:** Cancels pending actions on field/selection changes and completes on first attempt.\n* **Morphe Patcher 2.10 Compatibility:** Fixes `Helper assembler already supplied exception metadata` while staying backward-compatible.\n\n#### 🎨 Preserved Fork Suite:\n* **Expressive Keyboard (Beta)**\n* **Custom Emoji Font (.ttf)**\n* **English-only UI (Zhuyin removed)**\n* **English US & India Rambler + Universal Advanced Voice Typing**\n* **Permanent Cursor Trackpad & Persistent AI Writing Tools**",
+  "download_url": "https://github.com/mrdarksidetm/Gboard-patches/releases/download/v5.3.0/patches-5.3.0.mpp",
+  "signature_download_url": "",
+  "version": "5.3.0"
+}

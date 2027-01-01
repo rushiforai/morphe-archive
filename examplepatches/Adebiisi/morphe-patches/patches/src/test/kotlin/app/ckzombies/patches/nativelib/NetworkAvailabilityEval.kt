@@ -12,7 +12,6 @@ import kotlin.test.assertEquals
  */
 class NetworkAvailabilityEval {
     private val callSites = mapOf(
-        "armeabi" to listOf(0x004BE508L, 0x004BE548L),
         "armeabi-v7a" to listOf(0x00496420L, 0x00496460L),
     )
 

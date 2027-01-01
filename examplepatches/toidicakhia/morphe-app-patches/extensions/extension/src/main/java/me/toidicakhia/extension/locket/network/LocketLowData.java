@@ -35,6 +35,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
 
 /**
  * Holds video Lockets on mobile data and hotspots. The player is built as usual but not told to
@@ -134,8 +135,8 @@ public final class LocketLowData {
                 return;
             }
             try {
-                target.getClass().getMethod("t").invoke(target);
-                target.getClass().getMethod("C", boolean.class).invoke(target, true);
+                Reflect.method(target.getClass(), "t").invoke(target);
+                Reflect.method(target.getClass(), "C", boolean.class).invoke(target, true);
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "video could not start", error);
             }

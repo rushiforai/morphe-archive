@@ -18,10 +18,7 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-/**
- * Translate target language picker containing System default plus Harpy's 104
- * kTranslateLanguages entries.
- */
+/** Translation target language picker. */
 final class LanguagePickerPage implements HarpyPage {
 
     interface Host {
@@ -164,35 +161,16 @@ final class LanguagePickerPage implements HarpyPage {
     }
 
     private View buildHeader() {
-        FrameLayout header = new FrameLayout(activity);
-        header.setMinimumHeight(dp(56));
-
-        ImageView back = HarpyIcons.create(activity,
-                HarpyIcons.Icon.BACK_CHEVRON, dp(20), theme.text);
-        back.setScaleType(ImageView.ScaleType.CENTER);
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                host.onLanguagePickerBack();
-            }
-        });
-        HarpyA11y.button(back, HarpyI18n.t("common.back", "back"));
-        header.addView(back, new FrameLayout.LayoutParams(
-                dp(44), dp(44), Gravity.START | Gravity.CENTER_VERTICAL));
-
-        TextView title = new TextView(activity);
-        title.setText(HarpyI18n.t("lang.translate_title",
-                "change the language used to translate tweets"));
-        title.setTextSize(18);
-        title.setTypeface(Fonts.comfortaaLight(activity));
-        title.setTextColor(theme.text);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(dp(48), dp(6), dp(48), dp(6));
-        title.setMaxLines(2);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        header.addView(title, new FrameLayout.LayoutParams(
-                -1, -2, Gravity.CENTER));
-        return header;
+        return HarpyPageHeader.build(
+                activity, theme,
+                HarpyI18n.t("settings.translate_language", "translate language"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        host.onLanguagePickerBack();
+                    }
+                }).root;
     }
 
     private View buildSearchField() {

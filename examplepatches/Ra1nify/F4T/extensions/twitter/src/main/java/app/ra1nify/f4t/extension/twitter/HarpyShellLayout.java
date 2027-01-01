@@ -13,15 +13,7 @@ import android.widget.TextView;
 
 import java.util.List;
 
-/**
- * Harpy shell geometry and tablet navigation sidebar.
- *
- * Mobile mode keeps the existing top/bottom capsule tab bar and centered content.
- * Tablet mode shows a persistent left sidebar (icon rail at 600-839dp, icon+label
- * sidebar at >=840dp), removes the capsule bar, and aligns content/FABs inside the
- * centered content column. Overlay scrims remain full-window; callers constrain only
- * their content panels.
- */
+/** Shell layout and tablet navigation sidebar. */
 final class HarpyShellLayout {
 
     interface Host {
@@ -153,11 +145,11 @@ final class HarpyShellLayout {
 
         if (sideNav != null) {
             sideNav.setVisibility(tablet && sidebarVisible ? View.VISIBLE : View.GONE);
-            // Keep sidebar background edge-to-edge while padding interactive items past cutouts.
+            // Sidebar padding and background bounds.
             FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
                     sidebarPx + leftSafe, -1, Gravity.START);
             sideNav.setLayoutParams(slp);
-            sideNav.setPadding(leftSafe, 0, 0, 0);
+            sideNav.setPaddingRelative(leftSafe, 0, 0, 0);
             if (theme != null) {
                 GradientDrawable bg = new GradientDrawable();
                 bg.setColor(theme.solidCard1);
@@ -170,17 +162,17 @@ final class HarpyShellLayout {
             FrameLayout.LayoutParams scp = new FrameLayout.LayoutParams(
                     sideColumnPx + rightSafe, -1, Gravity.END);
             sideColumnHost.setLayoutParams(scp);
-            sideColumnHost.setPadding(0, 0, rightSafe, 0);
+            sideColumnHost.setPaddingRelative(0, 0, rightSafe, 0);
             if (theme != null) {
                 sideColumnHost.setBackgroundColor(theme.solidCard1);
             }
         }
         if (pageHost != null) {
             FrameLayout.LayoutParams php = new FrameLayout.LayoutParams(-1, -1);
-            php.leftMargin = tablet ? (sidebarPx + leftSafe) : safeLeftPx;
-            php.rightMargin = sideColumnPx + rightSafe;
+            php.setMarginStart(tablet ? (sidebarPx + leftSafe) : safeLeftPx);
+            php.setMarginEnd(sideColumnPx + rightSafe);
             pageHost.setLayoutParams(php);
-            pageHost.setPadding(sidePad, pageHost.getPaddingTop(),
+            pageHost.setPaddingRelative(sidePad, pageHost.getPaddingTop(),
                     sidePad, Math.max(0, pageBottomInsetPx));
         }
         if (topBar != null) {
@@ -198,7 +190,7 @@ final class HarpyShellLayout {
         if (fab.getLayoutParams() instanceof FrameLayout.LayoutParams) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) fab.getLayoutParams();
             lp.gravity = Gravity.BOTTOM | Gravity.END;
-            lp.rightMargin = sidePad + HarpyLayout.dp(activity, 16);
+            lp.setMarginEnd(sidePad + HarpyLayout.dp(activity, 16));
             lp.bottomMargin = Math.max(0, bottomMarginPx);
             fab.setLayoutParams(lp);
         }
@@ -228,7 +220,7 @@ final class HarpyShellLayout {
         sideList.setPadding(hPad, HarpyLayout.dp(activity, 4), hPad,
                 navBarHeightPx + HarpyLayout.dp(activity, 12));
 
-        // Pin Drawer/Menu at the top of the sidebar; Compose uses global FAB, Settings lives in Drawer.
+        // Sidebar top items and ordering.
         sideTop.addView(buildSideItem(HarpyIcons.Icon.LIST_BULLET, null,
                 HarpyI18n.t("tab.menu", "menu"), expanded, menuSelected, false,
                 new View.OnClickListener() {
@@ -340,7 +332,7 @@ final class HarpyShellLayout {
             labelView.setSingleLine(true);
             labelView.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
-            tlp.leftMargin = HarpyLayout.dp(activity, 8);
+            tlp.setMarginStart(HarpyLayout.dp(activity, 8));
             row.addView(labelView, tlp);
         }
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(

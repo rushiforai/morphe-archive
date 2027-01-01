@@ -39,6 +39,15 @@ private val DYNAMIC_FIELD_GETTERS = mapOf(
     "PRODUCT"      to "getProduct",
 )
 
+private val AI_FIELD_GETTERS = mapOf(
+    "BRAND"        to "getAiBrand",
+    "DEVICE"       to "getAiDevice",
+    "FINGERPRINT"  to "getAiFingerprint",
+    "MANUFACTURER" to "getAiManufacturer",
+    "MODEL"        to "getAiModel",
+    "PRODUCT"      to "getAiProduct",
+)
+
 /** Class-type prefixes where Build spoofing must be suppressed (codec / media stack). */
 private val EXCLUDED_TYPE_PREFIXES = listOf(
     "Lapp/morphe/",
@@ -48,10 +57,15 @@ private val EXCLUDED_TYPE_PREFIXES = listOf(
     "Lcom/google/android/apps/photos/photoeditor",
 )
 private val EXCLUDED_TYPE_SEGMENTS = listOf("/media/", "/video/", "/videoplayer/", "/codec/")
+private val AI_CANDIDATE_HINTS = listOf("/editing/", "/eraser/", "/sky/", "/fondue/", "/udon/", "/nixie/")
 
 private fun String.isSpoofExcluded() =
     EXCLUDED_TYPE_PREFIXES.any { startsWith(it) } ||
     EXCLUDED_TYPE_SEGMENTS.any { contains(it) }
+
+private fun String.isAiBuildCandidate() =
+    !contains("/backup/") && !contains("/upload/") && !contains("/quota/") &&
+    AI_CANDIDATE_HINTS.any(::contains)
 
 fun baseSpoofBuildInfoPatch(buildInfoSupplier: () -> BuildInfo) = bytecodePatch {
     val replacements by lazy {
@@ -118,7 +132,8 @@ fun baseSpoofBuildInfoPatch(buildInfoSupplier: () -> BuildInfo) = bytecodePatch 
 
                 val reference = instruction.getReference<FieldReference>() ?: return@filterMap null
                 if (reference.definingClass != BUILD_CLASS_DESCRIPTOR) return@filterMap null
-                val getter = DYNAMIC_FIELD_GETTERS[reference.name] ?: return@filterMap null
+                val getters = if (classDef.type.isAiBuildCandidate()) AI_FIELD_GETTERS else DYNAMIC_FIELD_GETTERS
+                val getter = getters[reference.name] ?: return@filterMap null
 
                 return@filterMap instructionIndex to getter
             },

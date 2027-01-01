@@ -12,7 +12,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
-import android.text.InputFilter;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -21,28 +20,31 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
-import android.view.inputmethod.BaseInputConnection;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import app.laftel.extension.clipboard.TitleClipboard;
 import app.laftel.extension.settings.PatchSettings;
 import app.laftel.extension.shared.Utils;
+import app.laftel.extension.shared.WindowTheme;
+import app.laftel.extension.text.TextInsert;
 
 /**
  * Comment timestamps patch: while the comment (or reply) input of the player page has focus, a small
  * panel over the page adds a time such as {@code 12:34} to the comment: the playback position, or one
  * of the episode's bookmarks (when the Playback bookmarks patch is applied too). It also has the
  * 1 second and 1 frame seek buttons of {@link SeekButtons}, to find the moment while typing.
+ *
+ * <p>With the Title clipboard patch on too there is one window for both: the same tools are then a part
+ * of the clipboard's window ({@link #docked}), and the panel here stays away.
  *
  * <p>The time is plain text put at the cursor of the app's own input; the app links times of this
  * form in comments by itself (its placeholder suggests "14:21"). Nothing is sent from here.
@@ -147,36 +149,40 @@ public final class CommentTimestamps {
     private static void insert(EditText input, int second, String source) {
         Editable text = input.getText();
         if (text == null) return;
-        int start = Math.min(input.getSelectionStart(), input.getSelectionEnd());
-        int end = Math.max(input.getSelectionStart(), input.getSelectionEnd());
-        if (start < 0 || end > text.length()) start = end = text.length();
+        int start = TextInsert.start(input);
+        int end = TextInsert.end(input);
         String time = Bookmarks.format(second);
         if (start > 0 && isTimeChar(text.charAt(start - 1))) time = " " + time;
         if (end < text.length() && isTimeChar(text.charAt(end))) time = time + " ";
-
-        // A length limit would cut the time in half: add all of it or nothing.
-        for (InputFilter filter : input.getFilters()) {
-            CharSequence allowed = filter.filter(time, 0, time.length(), text, start, end);
-            if (allowed != null && allowed.length() < time.length()) {
-                Toast.makeText(input.getContext(), "글자 수 제한 때문에 시간을 넣지 못했습니다.", Toast.LENGTH_SHORT).show();
-                return;
-            }
-        }
-
-        input.beginBatchEdit();
-        try {
-            // A Korean syllable is usually still being composed here: keep it as it is.
-            BaseInputConnection.removeComposingSpans(text);
-            text.replace(start, end, time);
-            input.setSelection(Math.min(start + time.length(), input.length()));
-        } finally {
-            input.endBatchEdit();
-        }
-        // The text changed outside the keyboard: without this it would go on composing the old syllable.
-        InputMethodManager imm = (InputMethodManager) input.getContext()
-                .getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (imm != null) imm.restartInput(input);
+        if (!TextInsert.insert(input, time, "글자 수 제한 때문에 시간을 넣지 못했습니다.")) return;
         Utils.logDebug("Comment timestamps: added " + time.trim() + " (" + source + ")");
+    }
+
+    /**
+     * The tools for the Title clipboard window, while they belong there; else null. The height in its
+     * layout parameters is fixed.
+     */
+    public static View docked(View root) {
+        Host host = Host.find(root);
+        return host != null && host.dockShown ? host.dock : null;
+    }
+
+    /** Brings {@link #docked} up to date now, not at the next tick. */
+    public static void refresh(View root) {
+        Host host = Host.find(root);
+        if (host != null) host.update();
+    }
+
+    /**
+     * Whether the tools may still come for this comment input: a player is in the window, but it is not
+     * recognized yet, e.g. while the page moves for the keyboard.
+     */
+    public static boolean mayDock(View root, View input) {
+        if (!isOn() || !isCommentInput(input) || Host.find(root) == null) return false;
+        for (View player : PlayerOverlay.attachedPlayers()) {
+            if (player.getRootView() == root && player.isShown()) return true;
+        }
+        return false;
     }
 
     private static boolean isTimeChar(char c) {
@@ -189,12 +195,19 @@ public final class CommentTimestamps {
         private final ViewGroup content;
         private final FrameLayout layer;
         private final LinearLayout panel;
+        private final GradientDrawable background = new GradientDrawable();
+        private final TextView bar;
+        private final View line;
         /** {@link #now} and {@link #steps}: side by side, or stacked when that is too wide. */
         private final LinearLayout row;
         private final TextView now;
         private final LinearLayout steps;
         private final LinearLayout bookmarks;
         private final HorizontalScrollView scroller;
+        /** Holds {@link #row} and {@link #scroller} instead of the panel while they are in the clipboard's window. */
+        private final LinearLayout dock;
+        /** The clipboard's window may be narrower than the row. */
+        private final HorizontalScrollView dockRow;
         private final float density;
         private final Handler handler = new Handler(Looper.getMainLooper());
         private final Runnable tick = this::update;
@@ -212,6 +225,11 @@ public final class CommentTimestamps {
         private int fitNowWidth;
         private int geometry;
         private boolean dragging;
+        /** Whether the tools are in {@link #dock}, and whether the clipboard's window is to show it. */
+        private boolean inDock;
+        private boolean dockShown;
+        /** The colors in use; null: none yet. */
+        private Boolean dark;
 
         static Host find(View root) {
             View content = root == null ? null : root.findViewById(android.R.id.content);
@@ -241,18 +259,14 @@ public final class CommentTimestamps {
             panel = new LinearLayout(context);
             panel.setOrientation(LinearLayout.VERTICAL);
             panel.setPadding(dp(8), 0, dp(8), dp(8));
-            GradientDrawable background = new GradientDrawable();
-            background.setColor(0xE6202020);
             background.setCornerRadius(dp(14));
-            background.setStroke(Math.max(1, dp(1)), 0x33FFFFFF);
             panel.setBackground(background);
             panel.setContentDescription("댓글 시간 도구. 끌어서 옮기기");
             // The bar on top and the gaps between the buttons drag it (the bookmark row scrolls instead).
             panel.setOnTouchListener(new Drag());
 
-            TextView bar = new TextView(context);
+            bar = new TextView(context);
             bar.setText("• • •");
-            bar.setTextColor(0x99FFFFFF);
             bar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
             bar.setGravity(Gravity.CENTER);
             bar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -261,7 +275,7 @@ public final class CommentTimestamps {
             row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            now = pill(context, 0xFF816BFF);
+            now = pill(context, 0xFF816BFF, 0xFFFFFFFF, 0x40FFFFFF);
             now.setFontFeatureSettings("tnum");
             now.setOnClickListener(v -> {
                 try {
@@ -278,8 +292,6 @@ public final class CommentTimestamps {
             SeekButtons.addStepButtons(steps, () -> (PlayerAccess) player.get(), false);
             row.addView(steps, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            panel.addView(row, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             // As wide as the row above; more bookmarks scroll sideways.
             scroller = new HorizontalScrollView(context);
@@ -290,11 +302,24 @@ public final class CommentTimestamps {
             bookmarks.setGravity(Gravity.CENTER_VERTICAL);
             scroller.addView(bookmarks, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            LinearLayout.LayoutParams scrollerParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            scrollerParams.topMargin = dp(4);
-            panel.addView(scroller, scrollerParams);
             scroller.setVisibility(Bookmarks.isAvailable() ? View.VISIBLE : View.GONE);
+
+            dock = new LinearLayout(context);
+            dock.setOrientation(LinearLayout.VERTICAL);
+            dock.setPadding(dp(10), 0, dp(10), 0);
+            dockRow = new HorizontalScrollView(context);
+            dockRow.setHorizontalScrollBarEnabled(false);
+            dockRow.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            dock.addView(dockRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
+            line = new View(context);
+            LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
+            lineParams.topMargin = dp(6);
+            dock.addView(line, lineParams);
+            dock.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(Bookmarks.isAvailable() ? 87 : 47)));
+            putTools();
+            showTheme(true);
 
             if (Build.VERSION.SDK_INT >= 29) {
                 // The panel may lie at the screen's edge (a tablet's comment pane does): scrolling the
@@ -311,6 +336,47 @@ public final class CommentTimestamps {
             observer.addOnGlobalFocusChangeListener(onFocus);
             observer.addOnPreDrawListener(onPreDraw);
             Utils.logInfo("Comment timestamps installed");
+        }
+
+        /** Puts the row and the bookmarks into the panel or the dock, whichever is in use. */
+        private void putTools() {
+            for (View tool : new View[]{row, scroller}) {
+                if (tool.getParent() instanceof ViewGroup) ((ViewGroup) tool.getParent()).removeView(tool);
+            }
+            LinearLayout.LayoutParams scrollerParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(36));
+            scrollerParams.topMargin = dp(4);
+            if (inDock) {
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                dockRow.addView(row, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                dock.addView(scroller, 1, scrollerParams);
+            } else {
+                panel.addView(row, 1, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                panel.addView(scroller, 2, scrollerParams);
+                fitAvailable = 0;
+            }
+        }
+
+        /** Colors everything for a dark or a light page. */
+        private void showTheme(boolean dark) {
+            if (this.dark != null && this.dark == dark) return;
+            this.dark = dark;
+            background.setColor(WindowTheme.panel(dark));
+            background.setStroke(Math.max(1, dp(1)), WindowTheme.border(dark));
+            bar.setTextColor(WindowTheme.faint(dark));
+            line.setBackgroundColor(WindowTheme.divider(dark));
+            SeekButtons.restyleSteps(steps, dark);
+            builtKey = null; // The bookmarks are built anew.
+        }
+
+        /** Tells the clipboard's window when it has to take the tools in or drop them. */
+        private void showDock(boolean shown) {
+            if (dockShown == shown) return;
+            dockShown = shown;
+            Utils.logDebug("Comment timestamps " + (shown ? "shown" : "hidden") + " in the clipboard window");
+            TitleClipboard.refreshWindow(root);
         }
 
         private void dispose() {
@@ -358,9 +424,21 @@ public final class CommentTimestamps {
                 player = new WeakReference<>(found);
                 input = new WeakReference<>((EditText) focused);
                 if (dragging) return;
+                showTheme(WindowTheme.isDark((EditText) focused, PlayerOverlay.activityOf(content.getContext())));
+                boolean toClipboard = TitleClipboard.hasWindowFor(root, focused);
+                if (inDock != toClipboard) {
+                    if (!toClipboard) showDock(false);
+                    inDock = toClipboard;
+                    putTools();
+                }
                 showTime((PlayerAccess) found);
                 fitRow();
                 showBookmarks(found);
+                if (toClipboard) {
+                    layer.setVisibility(View.GONE);
+                    showDock(true);
+                    return;
+                }
                 if (PlayerOverlay.needsFront(content, layer)) layer.bringToFront();
                 if (layer.getVisibility() != View.VISIBLE) {
                     layer.setVisibility(View.VISIBLE);
@@ -376,6 +454,7 @@ public final class CommentTimestamps {
         private void hide() {
             dragging = false;
             input = new WeakReference<>(null);
+            showDock(false);
             if (layer.getVisibility() == View.GONE) return;
             layer.setVisibility(View.GONE);
             Utils.logDebug("Comment timestamps hidden");
@@ -428,6 +507,7 @@ public final class CommentTimestamps {
 
         /** Large fonts on a narrow screen: the seek buttons go below the time button instead of being cut. */
         private void fitRow() {
+            if (inDock) return; // One line there, which scrolls sideways.
             int available = content.getWidth() - panel.getPaddingLeft() - panel.getPaddingRight();
             int nowWidth = now.getLayoutParams().width;
             if (available <= 0 || (available == fitAvailable && nowWidth == fitNowWidth)) return;
@@ -456,7 +536,7 @@ public final class CommentTimestamps {
             if (seconds.isEmpty()) {
                 TextView empty = new TextView(context);
                 empty.setText("저장한 북마크가 없습니다");
-                empty.setTextColor(0xFFABABAB);
+                empty.setTextColor(WindowTheme.hint(dark));
                 empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 empty.setGravity(Gravity.CENTER_VERTICAL);
                 empty.setPadding(dp(4), 0, dp(4), 0);
@@ -464,7 +544,8 @@ public final class CommentTimestamps {
                         ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
             }
             for (int second : seconds) {
-                TextView chip = pill(context, 0xFF454545);
+                TextView chip = pill(context, WindowTheme.chip(dark), WindowTheme.text(dark),
+                        WindowTheme.ripple(dark));
                 String label = Bookmarks.format(second);
                 chip.setText(label);
                 chip.setContentDescription("북마크 " + label + " 댓글에 넣기");
@@ -483,9 +564,9 @@ public final class CommentTimestamps {
             scroller.scrollTo(0, 0);
         }
 
-        private TextView pill(Context context, int color) {
+        private TextView pill(Context context, int color, int textColor, int rippleColor) {
             TextView view = new TextView(context);
-            view.setTextColor(0xFFFFFFFF);
+            view.setTextColor(textColor);
             view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             view.setGravity(Gravity.CENTER);
@@ -494,7 +575,7 @@ public final class CommentTimestamps {
             GradientDrawable shape = new GradientDrawable();
             shape.setColor(color);
             shape.setCornerRadius(dp(18));
-            view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), shape, null));
+            view.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor), shape, null));
             return view;
         }
 

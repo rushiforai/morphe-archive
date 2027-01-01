@@ -95,6 +95,8 @@ public class SettingsStatus {
     public static boolean discoverTabEnabled = false;
     /** Whether TikTok's list of bottom tabs can take more than one tab from the second spot. */
     public static boolean severalBottomTabsEnabled = false;
+    /** Whether tabs can be added to the row above the feed (#867). */
+    public static boolean addedTopTabsEnabled = false;
     /** Playback speed found the on-screen player's progress report, so a strip can drag the speed. */
     public static boolean liveSpeedEnabled = false;
     public static boolean longPressSpeedLockEnabled = false;
@@ -193,6 +195,8 @@ public class SettingsStatus {
     public static boolean pinMoreChatsEnabled = false;
     public static boolean unreadCountsEnabled = false;
     public static boolean messageTimesEnabled = false;
+    public static boolean chatRowsEnabled = false;
+    public static boolean chatGlassEnabled = false;
     public static boolean seenTimesEnabled = false;
     public static boolean keepChatPlaceEnabled = false;
     public static boolean activityLogEnabled = false;
@@ -210,6 +214,8 @@ public class SettingsStatus {
     public static boolean duetStitchEnabled = false;
     public static boolean notificationControlsEnabled = false;
     public static boolean keepUnsentEnabled = false;
+    /** Keep unsent messages reached the chat's rows, for the bin under a kept message (#833). */
+    public static boolean keptBinEnabled = false;
     public static boolean suggestedVideoPushBlockEnabled = false;
     public static boolean autoStreakEnabled = false;
     public static boolean hideReadReceiptsEnabled = false;
@@ -313,6 +319,13 @@ public class SettingsStatus {
 
     public static void enableAppLock() {
         appLockEnabled = true;
+    }
+
+    /** The build's chat page tells App lock when it opens, which Only lock the Inbox needs. */
+    public static boolean appLockInboxEnabled = false;
+
+    public static void enableAppLockInbox() {
+        appLockInboxEnabled = true;
     }
 
     public static void enableFeedFilter() {
@@ -531,6 +544,10 @@ public class SettingsStatus {
         severalBottomTabsEnabled = true;
     }
 
+    public static void enableAddedTopTabs() {
+        addedTopTabsEnabled = true;
+    }
+
     public static void enableDiscoverTab() {
         discoverTabEnabled = true;
     }
@@ -745,6 +762,16 @@ public class SettingsStatus {
     }
 
     /**
+     * Always show publish date hooked TikTok Lite's own profile grid adapter to sort its loaded
+     * videos (#860), without TikTok's page loading, grid button and other grids.
+     */
+    public static boolean liteGridSortEnabled = false;
+
+    public static void enableLiteGridSort() {
+        liteGridSortEnabled = true;
+    }
+
+    /**
      * Downloads hooked TikTok Lite's readers of a video's download permissions (#588). Lite saves
      * with its own downloader, so of the Downloads page only Remove watermark reaches it.
      */
@@ -901,6 +928,10 @@ public class SettingsStatus {
         keepUnsentEnabled = true;
     }
 
+    public static void enableKeptBin() {
+        keptBinEnabled = true;
+    }
+
     public static void enableSuggestedVideoPushBlock() {
         suggestedVideoPushBlockEnabled = true;
     }
@@ -937,6 +968,16 @@ public class SettingsStatus {
     /** Both chat message row slots were found and hooked, for Show message times. */
     public static void enableMessageTimes() {
         messageTimesEnabled = true;
+    }
+
+    /** A chat's time line and the buttons beside its messages were found and hooked (#758). */
+    public static void enableChatRows() {
+        chatRowsEnabled = true;
+    }
+
+    /** Both of a chat's bars and the views TikTok lays under them were found and hooked (#866). */
+    public static void enableChatGlass() {
+        chatGlassEnabled = true;
     }
 
     /** The Inbox's Seen line and both ways TikTok learns of a read were found and hooked (#754). */
@@ -1147,6 +1188,20 @@ public class SettingsStatus {
         feedTextSizeEnabled = true;
     }
 
+    /** Feed text sizes on TikTok Lite (#860): the description and author sizes, and none of the other rows. */
+    public static boolean liteFeedTextSizeEnabled = false;
+
+    public static void enableLiteFeedTextSize() {
+        liteFeedTextSizeEnabled = true;
+    }
+
+    /** The time over TikTok Lite's thin progress bar (#860): its switch, and none of the other bar extras. */
+    public static boolean liteSeekbarTimeEnabled = false;
+
+    public static void enableLiteSeekbarTime() {
+        liteSeekbarTimeEnabled = true;
+    }
+
     /** Hide caption extras found where TikTok finishes a caption on this build and hooked it. */
     public static boolean hideCaptionExtrasEnabled = false;
 
@@ -1286,6 +1341,13 @@ public class SettingsStatus {
 
     public static void enableStoryTrayLayout() {
         storyTrayLayoutEnabled = true;
+    }
+
+    /** Hide inbox items found the menu a held story ring opens and hooked its rows (#866). */
+    public static boolean storyRingMenuEnabled = false;
+
+    public static void enableStoryRingMenu() {
+        storyRingMenuEnabled = true;
     }
 
     public static boolean followingStoryOrderEnabled = false;

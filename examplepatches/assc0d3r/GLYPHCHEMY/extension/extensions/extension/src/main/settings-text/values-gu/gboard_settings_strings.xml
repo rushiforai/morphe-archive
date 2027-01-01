@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="gboard_patches_rambler_bangla_title">Rambler Bangla</string>
-    <string name="gboard_patches_material_3_expressive_look_bangla_title">Material 3 Expressive Look Bangla</string>
-    <string name="gboard_patches_key_bounce_bangla_title">Key Bounce Bangla</string>
     <string name="gboard_patches_quick_insert_title">ઝડપી ઇન્સર્ટ</string>
     <string name="gboard_patches_quick_insert_error_title">ઝડપી ઇન્સર્ટ સેટિંગ ઉપલબ્ધ નથી</string>
     <string name="gboard_patches_quick_insert_error_summary">ઝડપી ઇન્સર્ટ સેટિંગ્સ સ્ક્રીન લોડ થઈ નથી. Gboard સેટિંગ્સ ફરી ખોલો અને ફરી પ્રયાસ કરો.</string>

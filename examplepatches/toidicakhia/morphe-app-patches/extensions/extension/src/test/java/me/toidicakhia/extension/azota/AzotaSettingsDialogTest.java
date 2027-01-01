@@ -25,13 +25,13 @@ import android.content.Context;
 import android.view.View;
 import android.webkit.WebView;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.TestReflect;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -106,8 +106,8 @@ class AzotaSettingsDialogTest {
                 AzotaToggleView.class, AzotaSettingsDialog.class
         };
         for (Class<?> cls : classes) {
-            for (Field f : cls.getDeclaredFields()) {
-                if (!Modifier.isStatic(f.getModifiers())) {
+            for (ReflectField f : Reflect.declaredFields(cls)) {
+                if (!f.isStatic()) {
                     continue;
                 }
                 Class<?> type = f.getType();
@@ -230,13 +230,7 @@ class AzotaSettingsDialogTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> T allocate(Class<T> type) throws Exception {
-        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
-        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
-        theUnsafe.setAccessible(true);
-        Object unsafe = theUnsafe.get(null);
-        Method allocate = unsafeClass.getMethod("allocateInstance", Class.class);
-        return (T) allocate.invoke(unsafe, type);
+    private static <T> T allocate(Class<T> type) {
+        return TestReflect.allocateInstance(type);
     }
 }

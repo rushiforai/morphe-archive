@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="49dp"
+    android:height="48dp"
+    android:viewportWidth="49"
+    android:viewportHeight="48">
+    <path
+        android:pathData="M24.5,0A24,24 0,0 1,24.5 48A24,24 0,0 1,24.5 0z"
+        android:fillColor="@drawable/nezumi_ic_menu_translate_fill" />
+    <path
+        android:pathData="M12.5,16.5H25.5M19,13.5V16.5M23,16.5C22,21.5 18,25.5 13,27.5M15.5,20.5C17,23.5 20,26 23,27"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M24,35.5L30.250,20.500L36.500,35.500M26.100,30.500H34.400"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

@@ -1025,6 +1025,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_post_button_icons", FALSE);
 
     /**
+     * The buttons under a post show their icons alone, also where Facebook has room for their words
+     * (#778, {@link app.morphe.extension.facebook.feed.PostButtonIcons}). Counts stay. Read as each
+     * row picks its layout, so a change shows on the posts drawn after it. Starts off.
+     */
+    public static final BooleanSetting POST_BUTTON_ICONS_ONLY =
+            new BooleanSetting("hushfacebook_post_button_icons_only", FALSE);
+
+    /**
      * The ads and boosted listings of Marketplace's feed: its query asks the server to skip them,
      * and its ads-only queries aren't sent.
      */
@@ -1049,6 +1057,22 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting MARKETPLACE_FILTERS_BUTTON =
             new BooleanSetting("hushfacebook_marketplace_filters_button", FALSE, true,
                     Setting.parent(MARKETPLACE_ADVANCED_SEARCH));
+
+    /**
+     * The price, sort order, condition, date listed and availability picked on one Marketplace search
+     * are on in the next one from the search box ({@link
+     * app.morphe.extension.facebook.ads.MarketplaceFilterMemory}, #805). Read as each search goes out,
+     * so it needs no restart. Off by default.
+     */
+    public static final BooleanSetting REMEMBER_MARKETPLACE_FILTERS =
+            new BooleanSetting("hushfacebook_remember_marketplace_filters", FALSE);
+
+    /**
+     * The filters {@link #REMEMBER_MARKETPLACE_FILTERS} puts back, in the words of a search page's
+     * address. Hushfacebook writes it, never a person, and a settings file leaves it out.
+     */
+    public static final StringSetting MARKETPLACE_FILTERS_KEPT =
+            new StringSetting("hushfacebook_marketplace_filters_kept", "");
 
     /**
      * A listing's own page says when it was listed, after its place
@@ -1483,8 +1507,11 @@ public class Settings extends BaseSettings {
     /**
      * A long video in the Reels viewer gets Like, Comment, Share and Save down its right side, which
      * Facebook leaves off it by presetting its side column to the three dots alone
-     * ({@link app.morphe.extension.facebook.reels.ReelDeclutter#presetButtons}, #525). Off by
-     * default. A change shows from the next video.
+     * ({@link app.morphe.extension.facebook.reels.ReelDeclutter#presetButtons}, #525). The first reel
+     * opened from Saved also gets its name, caption and buttons from the start, which Facebook holds
+     * back until the reel ends on some accounts
+     * ({@link app.morphe.extension.facebook.reels.ReelDeclutter#firstReelOverlay}). Off by default. A
+     * change shows from the next video.
      */
     public static final BooleanSetting LONG_VIDEO_BUTTONS =
             new BooleanSetting("hushfacebook_long_video_buttons", FALSE);
@@ -1798,6 +1825,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_dont_send_reel_watch_history", FALSE);
 
     /**
+     * Live videos left out of the message Facebook sends every 15 seconds to count who's watching
+     * ({@link app.morphe.extension.facebook.media.LiveViewerCount}, #722). Starts off. Read each
+     * time the message is put together, so a change counts from the next one. The answer carries
+     * the viewer count, so a live watched with this on may show none.
+     */
+    public static final BooleanSetting WATCH_LIVES_UNCOUNTED =
+            new BooleanSetting("hushfacebook_watch_lives_uncounted", FALSE);
+
+    /**
      * The Reels tab's next reel, picked from what Facebook has loaded ({@link
      * app.morphe.extension.facebook.reels.NewestReels}): the newest posted first instead of
      * Facebook's ranking, or what {@link #REELS_ORDER} picks. Starts off. Reels already placed stay
@@ -1871,6 +1907,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HOLD_MOTION_SENSORS =
             new BooleanSetting("hushfacebook_hold_motion_sensors", FALSE, true);
+
+    /**
+     * Photos go up without their location, date, camera and other hidden details
+     * ({@link app.morphe.extension.facebook.misc.PhotoMetadata}, #807). Starts off. Read as each
+     * upload starts, so a change counts from the next photo.
+     */
+    public static final BooleanSetting REMOVE_PHOTO_METADATA =
+            new BooleanSetting("hushfacebook_remove_photo_metadata", FALSE);
 
     /**
      * Screenshots of the screens Facebook marks secure ({@link app.morphe.extension.facebook.misc.Screenshots}).
@@ -4037,12 +4081,30 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_break_after_reels", FALSE, Setting.parent(TAKE_BREAKS));
 
     /**
+     * {@link #TAKE_BREAKS} also starts a break once {@link #BREAK_POSTS} different posts (30 unless
+     * picked) have gone by on Home, Feeds or Most recent, whichever comes first. Counted from Hide
+     * seen posts' viewport hook, whatever that switch says, so it's in that family. Off by default.
+     */
+    public static final BooleanSetting BREAK_AFTER_POSTS =
+            new BooleanSetting("hushfacebook_break_after_posts", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
      * {@link #TAKE_BREAKS}'s cover offers "5 more minutes" once a break: the cover goes, and the
      * break comes back 5 minutes later with no snooze on it. The settings entry's own, like Take
      * breaks. Off by default.
      */
     public static final BooleanSetting BREAK_SNOOZE =
             new BooleanSetting("hushfacebook_break_snooze", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
+     * A {@link #TAKE_BREAKS} break from the use time or the reels or posts count, started with this on or
+     * running when it comes on, is locked until it ends: its cover offers neither "5 more minutes"
+     * nor Break settings, the break rows are greyed out, Pause Hushfacebook and a settings import
+     * wait, and Take breaks turned off another way doesn't end it. Daily total and Night hours aren't
+     * locked. Safe mode still lifts it. The settings entry's own, like Take breaks. Off by default.
+     */
+    public static final BooleanSetting BREAK_LOCK =
+            new BooleanSetting("hushfacebook_break_lock", FALSE, Setting.parent(TAKE_BREAKS));
 
     /**
      * Over the last 5 minutes before a {@link #TAKE_BREAKS} break, the browsing screen in front turns
@@ -4069,6 +4131,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting BREAK_DAILY =
             new BooleanSetting("hushfacebook_break_daily", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
+     * {@link #TAKE_BREAKS} shows today's browsing time in a small line on Home, Feeds,
+     * Video and Reels. It's the count {@link #BREAK_DAILY} goes by, kept while either is on, and it
+     * starts over at local midnight. The line takes no touches. The settings entry's own, like Take
+     * breaks. Off by default.
+     */
+    public static final BooleanSetting BREAK_TODAY_READOUT =
+            new BooleanSetting("hushfacebook_break_today_readout", FALSE, Setting.parent(TAKE_BREAKS));
 
     /**
      * {@link #TAKE_BREAKS} also covers Home, Feeds, Video and Reels from the start of
@@ -4782,6 +4853,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting FORCE_DARK_MODE =
             new BooleanSetting("hushfacebook_force_dark_mode", FALSE, true);
+
+    /**
+     * While Facebook is dark, the pickers on its React Native screens (Dating's age range,
+     * Marketplace's ranges) show light text, where Facebook leaves Android's near black
+     * ({@link app.morphe.extension.facebook.theme.PickerText}, #806). Asked as each row draws, so a
+     * change shows on the next screen opened. Starts off.
+     */
+    public static final BooleanSetting READABLE_PICKERS =
+            new BooleanSetting("hushfacebook_readable_pickers", FALSE);
 
     /**
      * With the AMOLED black theme, a card, a comment or a popover takes the page's colour instead of
@@ -5600,6 +5680,14 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushfacebook_stories_playback_quality", SurfaceQuality.SAME);
 
     /**
+     * The quality videos start at on mobile data while {@link #DEFAULT_PLAYBACK_QUALITY} is on: the
+     * same as {@link #PLAYBACK_QUALITY} until someone picks one, so an update changes nothing on its
+     * own. A Reels or Stories quality of their own still wins. It isn't a switch.
+     */
+    public static final EnumSetting<SurfaceQuality> MOBILE_DATA_PLAYBACK_QUALITY =
+            new EnumSetting<>("hushfacebook_mobile_data_playback_quality", SurfaceQuality.SAME);
+
+    /**
      * How much of a video the player loads before it plays and keeps loaded ahead (#526,
      * {@link app.morphe.extension.facebook.media.VideoBuffer}). Facebook's own numbers until a size
      * is picked. It isn't a switch, and a paused Facebook uses its own numbers.
@@ -5666,6 +5754,11 @@ public class Settings extends BaseSettings {
     public static final EnumSetting<BreakTimer.Reels> BREAK_REELS =
             new EnumSetting<>("hushfacebook_break_reels", BreakTimer.Reels.TWENTY,
                     Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_REELS));
+
+    /** How many different posts start a {@link #BREAK_AFTER_POSTS} break. It isn't a switch. */
+    public static final EnumSetting<BreakTimer.Posts> BREAK_POSTS =
+            new EnumSetting<>("hushfacebook_break_posts", BreakTimer.Posts.THIRTY,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_POSTS));
 
     /** How long {@link #BREAK_DAILY} lets browsing go in a day. It isn't a switch. */
     public static final EnumSetting<BreakTimer.Daily> BREAK_DAILY_LIMIT =

@@ -1,16 +1,12 @@
-# 👋🧩 Morphe Patches template
-
-Template repository for Morphe Patches.
+# AJ-cubes' Morphe Patches
 
 ## ❓ About
 
-Patches for apps I like.
-
-<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
+These are patches for utility apps that I use, or other apps that people may want.
 
 ### How to use these patches
 
-Click the button below, or manually add this repo url to Morphe Manager: https://github.com/AJcubes/morphe-patches
+Click the button below, or manually add this repo url to Morphe Manager: httpURL/github.com/AJcubes/morphe-patches
 
 <a href="https://morphe.software/add-source?github=AJcubes/morphe-patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
@@ -19,7 +15,25 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.2.4](https://github.com/AJcubes/morphe-patches/releases/tag/v2.2.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;10 patches total
+> **[v2.3.1](https://github.com/AJcubes/morphe-patches/releases/tag/v2.3.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
+<details open>
+<summary>📦 MacroDroid&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `com.arlosoft.macrodroid`
+
+**🎯 Supported versions:**
+
+| 6.4.4 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Block house ads](#block-house-ads) | Suppresses MacroDroid house adverts and fallback promo activities. Includes signature/installer spoofs and GmsCore compatibility for re-signed builds. |  |
+| [Unlock Pro](#unlock-pro) | Unlocks Pro for MacroDroid - Device Automation and clears initial welcome state. |  |
+
+</details>
+
 <details open>
 <summary>📦 Cricbuzz&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -69,23 +83,6 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 </details>
 
 <details open>
-<summary>📦 MacroDroid&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
-
-**Package name:** `com.arlosoft.macrodroid`
-
-**🎯 Supported versions:**
-
-| 6.4.4 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Unlock Pro](#unlock-pro) | Unlocks Pro for MacroDroid - Device Automation |  |
-
-</details>
-
-<details open>
 <summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
@@ -111,4 +108,4 @@ See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation
 
 ## 📜 License
 
-UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+AJ-cubes' Morphe Patches are licensed under the [GNU General Public License v3.0](LICENSE)

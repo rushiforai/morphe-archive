@@ -1,5 +1,6 @@
 package app.showshin.patches.chesscom.upsell
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
@@ -47,6 +48,17 @@ val limitToastsPatch = bytecodePatch(
                     return-void
                 """,
                 ExternalLabel("morphe_navigate", getInstruction(0)),
+            )
+        }
+
+        // Hide only the Conditional Moves promotional tooltip on the daily game page; the feature stays.
+        ConditionalMovesTooltipFingerprint.method.apply {
+            addInstructions(
+                0,
+                """
+                    sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+                    return-object v0
+                """,
             )
         }
     }

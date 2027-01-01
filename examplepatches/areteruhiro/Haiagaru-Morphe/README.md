@@ -78,21 +78,13 @@ https://2chmate.jp.uptodown.com/android/dw/1024004246
 
 パッチ適用後に選べる機能と、Haiagaru設定でオン／オフする機能は異なります。機能を有効にする際は、各項目の説明と初期値を確認してください。
 
-### 任意の追加ファイル
+### 追加ライブラリ
 
-通常のHaiagaru利用に、以下の追加ファイルは必須ではありません。対象機能を使う場合だけ[ReleaseのAssets](https://github.com/areteruhiro/Haiagaru-Morphe/releases/latest)から保存し、ZIPを展開せずMorpheのファイル選択で指定します。
+パッチを適用してインストールした後、**Haiagaru設定 → 基本設定 → 追加ライブラリ** で必要なものを一括または個別にダウンロードします。画像取得専用VPNと成人向け・グロ画像の自動検出もアプリ内で導入できます。
 
-| 機能 | 指定するファイル | 補足 |
-|---|---|---|
-| したらばStormバックアップの復元 | `haiagaru-storm-realm-runtime.zip` | 追加ライブラリを選択した場合だけStormバックアップを復元できます。ほかの機能には影響しません。 |
-| 191の自動NG画像判定の修正 | `haiagaru-image-ng.zip` | 191のみ。修正ファイルがない場合、既知のJNIクラッシュを避けるため標準Image NGの推論を保護停止します。226／242には不要です。 |
-| 成人向け・グロ画像の追加検出 | `haiagaru-image-moderation.zip` | 任意パッチ。モデル・4 ABIのONNX Runtime・191用修正をまとめたZIPです。Android 7以降。 |
-| 画像判定と画像取得専用VPN | `haiagaru-image-moderation-vpn.zip` | 「成人向け・グロ画像の自動検出」と「画像取得専用VPN」の両方のオプションで同じZIPを選択します。 |
-| モデル・実行ライブラリの個別指定 | `haiagaru-image-moderation-model.zip` ＋ `haiagaru-image-moderation-runtime.zip` | 一括ZIPの代わりに両方を選択します。191の標準Image NGには別途修正ZIPも指定します。 |
-| 画像取得専用VPN | `haiagaru-image-vpn-v2.zip` | 実験用の任意パッチです。Image NG用ZIPとは別です。 |
-| 絵文字フォント | `NotoColorEmoji.ttf`などの対応フォント | パッチオプションで指定します。未選択なら端末標準を使用します。 |
-
-[追加ファイルの導入案内](docs/optional-assets.md)
+- [追加ライブラリの導入案内](docs/optional-assets.md)
+- [Material Youの導入と使い方](docs/material-you-guide.md)
+- [自作テーマ仕様](docs/material-you-theme-format.md)
 
 ## Haiagaru設定
 

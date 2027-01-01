@@ -35,7 +35,7 @@ internal val hotMicResourcesPatch = resourcePatch(
 
 val autoCollapseVoiceFirstPatch = bytecodePatch(
     name = "Auto-Collapse to Voice-First Pill",
-    description = "Automatically opens Gboard into the collapsed voice-first toolbar whenever a normal text field opens and starts Rambler dictation immediately (hot mic, no tap on the mic needed), skipping passwords, PINs, numbers, emails, and URIs. Adds a Hot Mic toggle in Rambler voice typing settings and the overflow menu.",
+    description = "Automatically opens Gboard into the collapsed voice-first toolbar whenever a normal text field opens and starts Rambler dictation immediately (hot mic, no tap on the mic needed) unless media playback or a call is active, skipping passwords, PINs, numbers, emails, and URIs. Adds a Hot Mic toggle in Rambler voice typing settings and the overflow menu.",
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
     dependsOn(hotMicResourcesPatch, voiceFirstExtensionCarrierPatch, ramblerInVoiceToolbarPatch)
@@ -534,7 +534,7 @@ private fun addHotMicStrings() = with(context) {
         }
         for ((name, value) in listOf(
             "vf_hot_mic_title" to "Hot mic",
-            "vf_hot_mic_summary" to "Automatically start listening when opening a text field",
+            "vf_hot_mic_summary" to "Start listening when opening a text field (skips while media or a call is active)",
         )) {
             if (name !in existing) {
                 val el = doc.createElement("string")

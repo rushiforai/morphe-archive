@@ -1,0 +1,463 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.5.0",
+  "patches": [
+    {
+      "name": "App lock",
+      "description": "Asks for the fingerprint, face or screen lock when the app opens and when it returns after the chosen delay. The preview in recent apps stays blank.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "X",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "0fd9a0cfb07b65950997b4eaebdc53931392391aa406538a3b04073bc2ce2fe9"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.48.1-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "12.43.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "timeoutMinutes",
+          "title": "Lock again after",
+          "description": "How long the app can stay in the background before it asks again.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": {
+            "Right away": 0,
+            "After 1 minute": 1,
+            "After 5 minutes": 5,
+            "After 15 minutes": 15
+          }
+        }
+      ]
+    },
+    {
+      "name": "Block data collection",
+      "description": "Disables Sentry crash/telemetry upload so no diagnostic data leaves the device.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Meteosolutions.Meteo3b",
+          "name": "3B Meteo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#005B9A",
+          "signatures": [
+            "41ff2de94fb33930710f72093bbf102dc03e35f9a60e96693b7cd090bd5b2bfb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.9.24",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block data collection",
+      "description": "No-ops AppsFlyer and comScore tracking (events, sessions, locations, lifecycle) and disables Firebase auto-initialization, so no analytics data leaves the device.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nytimes.android",
+          "name": "The New York Times",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#121212",
+          "signatures": [
+            "4ddc7c55449e05f2518961fcd5f219763a0160c4c04c6e443f9b864c10e2fb26"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block data collection",
+      "description": "Stops AppsFlyer from starting or uploading events/sessions/locations and disables Firebase auto-initialization, so no analytics data leaves the device.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.wetteronline.wetterapp",
+          "name": "WetterOnline",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#009EE0",
+          "signatures": [
+            "7bf4ea7a5cdc7309e1c9984ceff666e99852599be0b8b8ab5c83e0656fdf7a7e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass consent manager",
+      "description": "Never launches the iubenda consent notice/popup activity.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Meteosolutions.Meteo3b",
+          "name": "3B Meteo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#005B9A",
+          "signatures": [
+            "41ff2de94fb33930710f72093bbf102dc03e35f9a60e96693b7cd090bd5b2bfb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.9.24",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass consent manager",
+      "description": "Neutralizes the Purr consent SDK: directive lookups return null and the consent UI never offers to show, so no cookie/privacy popup or blocking message appears.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nytimes.android",
+          "name": "The New York Times",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#121212",
+          "signatures": [
+            "4ddc7c55449e05f2518961fcd5f219763a0160c4c04c6e443f9b864c10e2fb26"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass consent manager",
+      "description": "Neutralizes the Sourcepoint consent flow so no cookie/privacy popup or blocking message is shown.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.wetteronline.wetterapp",
+          "name": "WetterOnline",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#009EE0",
+          "signatures": [
+            "7bf4ea7a5cdc7309e1c9984ceff666e99852599be0b8b8ab5c83e0656fdf7a7e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force dark theme",
+      "description": "Forces the Compose UI (and legacy night resources) to always use the Dark appearance, regardless of system or saved setting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.wetteronline.wetterapp",
+          "name": "WetterOnline",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#009EE0",
+          "signatures": [
+            "7bf4ea7a5cdc7309e1c9984ceff666e99852599be0b8b8ab5c83e0656fdf7a7e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Stops the in-app banner/promo slot from loading or adding any ad view.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Meteosolutions.Meteo3b",
+          "name": "3B Meteo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#005B9A",
+          "signatures": [
+            "41ff2de94fb33930710f72093bbf102dc03e35f9a60e96693b7cd090bd5b2bfb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.9.24",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Empties every ad placement flow so no ad is ever requested or rendered, and disables the Google Mobile Ads auto-init provider.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nytimes.android",
+          "name": "The New York Times",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#121212",
+          "signatures": [
+            "4ddc7c55449e05f2518961fcd5f219763a0160c4c04c6e443f9b864c10e2fb26"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Blocks every gated ad placement (banner, stream, interstitial, ticker, radar slots) at the ad slot gate.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.wetteronline.wetterapp",
+          "name": "WetterOnline",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#009EE0",
+          "signatures": [
+            "7bf4ea7a5cdc7309e1c9984ceff666e99852599be0b8b8ab5c83e0656fdf7a7e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip onboarding & offers",
+      "description": "Immediately finishes the launch onboarding flow and the free-month offer interstitial instead of showing them.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nytimes.android",
+          "name": "The New York Times",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#121212",
+          "signatures": [
+            "4ddc7c55449e05f2518961fcd5f219763a0160c4c04c6e443f9b864c10e2fb26"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Reports the user as premium so premium maps, radar and features are enabled.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Meteosolutions.Meteo3b",
+          "name": "3B Meteo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#005B9A",
+          "signatures": [
+            "41ff2de94fb33930710f72093bbf102dc03e35f9a60e96693b7cd090bd5b2bfb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.9.24",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Forces every local entitlement check to succeed, unlocking the full paywall, metered articles and subscriber-only features.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.nytimes.android",
+          "name": "The New York Times",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#121212",
+          "signatures": [
+            "4ddc7c55449e05f2518961fcd5f219763a0160c4c04c6e443f9b864c10e2fb26"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Forces the local purchase check to always succeed, unlocking premium radar, stream customization and other subscriber features.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.wetteronline.wetterapp",
+          "name": "WetterOnline",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#009EE0",
+          "signatures": [
+            "7bf4ea7a5cdc7309e1c9984ceff666e99852599be0b8b8ab5c83e0656fdf7a7e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

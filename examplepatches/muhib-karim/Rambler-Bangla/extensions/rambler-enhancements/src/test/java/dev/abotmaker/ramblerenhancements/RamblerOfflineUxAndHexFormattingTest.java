@@ -113,7 +113,7 @@ public final class RamblerOfflineUxAndHexFormattingTest {
         };
         for (String[] c : cases) assertEquals(c[1], HexOfflineSettings.normalizeEngine(c[0]));
         for (String id : new String[]{
-                HexOfflineSettings.ENGINE_AUTO, HexOfflineSettings.ENGINE_SHOBDO_BANGLA, HexOfflineSettings.ENGINE_ZIPFORMER_BN,
+                HexOfflineSettings.ENGINE_AUTO, HexOfflineSettings.ENGINE_TINYASR_BN, HexOfflineSettings.ENGINE_SHOBDO_BANGLA, HexOfflineSettings.ENGINE_ZIPFORMER_BN,
                 HexOfflineSettings.ENGINE_PARAKEET_TDT, HexOfflineSettings.ENGINE_HEX_WHISPER_TINY,
                 HexOfflineSettings.ENGINE_HEX_WHISPER_BASE, HexOfflineSettings.ENGINE_HEX_WHISPER_SMALL}) {
             String label = HexOfflineSettings.displayEngineName(id); assertNotNull(label); assertFalse(label.trim().isEmpty());
@@ -356,9 +356,9 @@ public final class RamblerOfflineUxAndHexFormattingTest {
             app.getApplicationInfo().nativeLibraryDir = fakeNativeDir.getAbsolutePath(); if (pkgInfo != null) pkgInfo.nativeLibraryDir = fakeNativeDir.getAbsolutePath();
             ActivityController<RamblerEnhancementsActivity> studioCtrl = Robolectric.buildActivity(RamblerEnhancementsActivity.class, intent).setup();
             RamblerEnhancementsActivity act = studioCtrl.get(); String studioText = collectVisibleText(act.findViewById(android.R.id.content));
-            assertTrue(studioText.contains("Native runtime ready") && (studioText.contains("ONNX Runtime, Sherpa-ONNX & libhexspeech.so (arm64-v8a) ready.") || studioText.contains("Isolated worker error:")));
-            assertTrue(studioText.contains("Download Zipformer Bangla, Parakeet English, or Whisper Small below."));
-            assertEquals(4, HexOfflineStudioSection.pickerEngineIds().length); idle();
+            assertTrue(studioText.contains("Native runtime ready") && (studioText.contains("TinyASR, ONNX Runtime, Sherpa-ONNX & Whisper (arm64-v8a) ready.") || studioText.contains("Isolated worker error:")));
+            assertTrue(studioText.contains("Download TinyASR Bangla (Bangla), Parakeet English (English & Mix), or Whisper Small (99 languages) below."));
+            assertEquals(5, HexOfflineStudioSection.pickerEngineIds().length); idle();
 
             Constructor<?> ctor = Class.forName("dev.abotmaker.ramblerenhancements.HexOfflineStudioSection$StudioDownloadCallback")
                     .getDeclaredConstructor(Context.class, HexOfflineStudioSection.SafHost.class, RamblerEnhancementsActivity.class);

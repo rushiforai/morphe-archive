@@ -20,9 +20,13 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.feed.AuthorRegion;
+import app.morphe.extension.tiktok.profile.LocalOtherProfiles;
 import app.morphe.extension.tiktok.publishdate.AlwaysShowPublishDatePatch;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.theme.OwnColor;
+
+import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -148,17 +152,31 @@ public final class CommenterDetails {
 
     /** "@handle" for the comment's account, or TikTok's name when it gets none. */
     private static CharSequence handleName(Object comment, CharSequence name) {
-        if (!handlesOn() || comment == null
+        boolean handles = handlesOn();
+        if (comment == null || !handles && !LocalOtherProfiles.hasMyNames()
                 || Reflect.property(comment, "getCommerceInfo", "commerceInfo") != null) {
             return name;
         }
         Object user = Reflect.property(comment, "getUser", "user");
-        String handle = handleOf(user);
+        String uid = Reflect.string(user, "getUid", "uid");
+        String handle = handles ? handleOf(user) : null;
         if (handle == null) {
-            return name;
+            return myName(uid, name);
         }
-        remember(Reflect.string(user, "getUid", "uid"), handle);
-        return "@" + handle;
+        remember(uid, handle);
+        return "@" + myHandle(uid, handle);
+    }
+
+    /** The display name you picked for your own account on this phone (#814), or the name as it came. */
+    private static CharSequence myName(@Nullable String uid, CharSequence name) {
+        String mine = LocalOtherProfiles.myName(uid, LocalOtherProfiles.Name.NAME);
+        return mine == null ? name : mine;
+    }
+
+    /** The username you picked for your own account on this phone (#814), or the handle as it is. */
+    private static String myHandle(@Nullable String uid, String handle) {
+        String mine = LocalOtherProfiles.myName(uid, LocalOtherProfiles.Name.USERNAME);
+        return mine == null ? handle : mine;
     }
 
     /**
@@ -183,15 +201,18 @@ public final class CommenterDetails {
 
     /** "@handle" for the person a reply answers, or TikTok's name until their handle is known. */
     private static CharSequence replyName(Object comment, CharSequence name) {
-        if (!handlesOn() || comment == null) {
+        boolean handles = handlesOn();
+        if (comment == null || !handles && !LocalOtherProfiles.hasMyNames()) {
             return name;
         }
         String uid = Reflect.string(comment, "getReplyToUserId", "replyToUserId");
-        String handle;
-        synchronized (HANDLE_BY_UID) {
-            handle = uid == null ? null : HANDLE_BY_UID.get(uid);
+        String handle = null;
+        if (handles && uid != null) {
+            synchronized (HANDLE_BY_UID) {
+                handle = HANDLE_BY_UID.get(uid);
+            }
         }
-        return handle == null ? name : "@" + handle;
+        return handle == null ? myName(uid, name) : "@" + myHandle(uid, handle);
     }
 
     /** Called right after TikTok writes the reply label, with the view it went on. */
@@ -315,7 +336,8 @@ public final class CommenterDetails {
             int[] colored = COLORED.get(name);
             // Ours still on the view means TikTok wrote no color of its own this time.
             int tikTok = colored != null && colored[0] == current ? colored[1] : current;
-            Integer ours = colorsOn() ? nameColor(comment, tikTok) : null;
+            int picked = SettingsStatus.commenterDetailsEnabled ? OwnColor.of(Settings.COLOR_COMMENT_NAMES) : 0;
+            Integer ours = picked != 0 ? Integer.valueOf(picked) : colorsOn() ? nameColor(comment, tikTok) : null;
             if (ours == null) {
                 COLORED.remove(name);
                 if (tikTok != current) {

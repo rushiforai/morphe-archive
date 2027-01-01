@@ -279,7 +279,7 @@ internal object Constants {
     )
 
     /**
-     * Credential types of Credential Manager. MicroG-RE only accepts and returns
+     * Credential types of Credential Manager. Morphe MicroG only accepts and returns
      * a Google ID token credential under its own vendor group.
      */
     val CREDENTIAL_TYPES = setOf(

@@ -3,7 +3,6 @@ package app.morphe.patches.shared.compat
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import app.morphe.patcher.patch.FormFactor
 
 internal object AppCompatibilities {
     const val VIX_NAME = "ViX"
@@ -163,44 +162,6 @@ internal object AppCompatibilities {
                     version = "9.47.53",
                     versionCode = YOUTUBE_MUSIC_9_47_53_VERSION_CODE,
                     minSdk = YOUTUBE_MUSIC_9_47_53_MIN_SDK,
-                ),
-            ),
-        ),
-    )
-
-    const val YOUTUBE_TV_NAME = "YouTube for Android TV"
-    const val YOUTUBE_TV_PACKAGE = "com.google.android.youtube.tv"
-    const val YOUTUBE_TV_COLOR = 0xFF0000
-    // Official Google YouTube for Android TV (CN=ytandroidtv) SHA-256 certificate digest
-    const val YOUTUBE_TV_SIGNER_SHA256 = "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-    const val YOUTUBE_TV_8_05_300_VERSION_CODE = 805300320
-    const val YOUTUBE_TV_8_05_300_MIN_SDK = 29
-    const val YOUTUBE_TV_8_08_300_VERSION_CODE = 808300320
-    const val YOUTUBE_TV_8_08_300_MIN_SDK = 24
-
-    fun youtubeTv(): Array<Compatibility> = arrayOf(
-        Compatibility(
-            name = YOUTUBE_TV_NAME,
-            packageName = YOUTUBE_TV_PACKAGE,
-            description = "Experimental PatchLab support for YouTube for Android TV (Chrobalt) with low-RAM tuning and crash-guard safe mode.",
-            apkFileType = ApkFileType.APKM,
-            appIconColor = YOUTUBE_TV_COLOR,
-            signatures = setOf(YOUTUBE_TV_SIGNER_SHA256),
-            formFactor = FormFactor.TV,
-            targets = listOf(
-                AppTarget(
-                    version = "8.08.300",
-                    versionCode = YOUTUBE_TV_8_08_300_VERSION_CODE,
-                    isExperimental = true,
-                    minSdk = YOUTUBE_TV_8_08_300_MIN_SDK,
-                    description = "Experimental Chrobalt TV build (armeabi-v7a, v3 stability/low-RAM/safe-mode). Bytecode, Android 14 extension harness, and V8 JS runtime verified; physical TV hardware confirmation recommended.",
-                ),
-                AppTarget(
-                    version = "8.05.300",
-                    versionCode = YOUTUBE_TV_8_05_300_VERSION_CODE,
-                    isExperimental = true,
-                    minSdk = YOUTUBE_TV_8_05_300_MIN_SDK,
-                    description = "Legacy experimental Chrobalt TV build (armeabi-v7a). Prefer 8.08.300 for v3 crash-guard and low-RAM fixes.",
                 ),
             ),
         ),

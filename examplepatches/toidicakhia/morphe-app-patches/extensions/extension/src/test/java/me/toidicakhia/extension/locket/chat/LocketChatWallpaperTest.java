@@ -6,14 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.chat.LocketChatWallpaper.Mode;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.Test;
 
 class LocketChatWallpaperTest {
@@ -25,8 +26,7 @@ class LocketChatWallpaperTest {
     @Test
     void storedChoiceSurvivesPauseAndRequiresAnAppliedPatch() throws Exception {
         var preferences = new InMemorySharedPreferences();
-        Field cache = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cache.setAccessible(true);
+        ReflectField cache = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         Object previous = cache.get(null);
         String featureId = LocketChatWallpaper.FEATURE.featureId();
         boolean wasApplied = LocketChatWallpaper.FEATURE.isApplied();
@@ -58,7 +58,7 @@ class LocketChatWallpaperTest {
 
     @Test
     void selectsTheNewestUsableSnapInTheSuppliedConversation() throws Exception {
-        Constructor<?> message = Class.forName("l47").getConstructor(long.class, String.class);
+        ReflectConstructor message = Reflect.constructor(Reflect.loadClass("l47"), long.class, String.class);
         String oldest = "https://storage.googleapis.com/locket/older.jpg";
         String latest = "https://firebasestorage.googleapis.com/locket/new.jpg";
         var oldSnap = message.newInstance(200L, oldest);

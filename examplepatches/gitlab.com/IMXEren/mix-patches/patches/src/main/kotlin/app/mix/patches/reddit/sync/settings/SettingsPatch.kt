@@ -15,6 +15,7 @@ internal val settingsPatch = patch {
 
     execute {
         installSettingsUi()
+        installSettingsDeepLinkFix()
         installMorpheBackupAndReset()
     }
 }

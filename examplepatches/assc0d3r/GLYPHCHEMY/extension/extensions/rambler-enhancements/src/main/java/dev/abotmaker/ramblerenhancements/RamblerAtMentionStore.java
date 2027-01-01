@@ -1,5 +1,5 @@
 /*
- * Rambler Bangla - SwiftKey-style @mention & email domain suggestion store.
+ * Rambler - SwiftKey-style @mention & email domain suggestion store.
  *
  * Automatically learns typed @handles (e.g. @grok, @claude) and email domains
  * (e.g. @gmail.com) on-device, ranks them by frequency + recency, and never

@@ -128,6 +128,9 @@ public final class PatchSettingsBottomSheet {
             PatchSettingsPrefs.OPT_PLAYER_SQUIGGLY_SEEKBAR,
             PatchSettingsPrefs.OPT_EXPRESSIVE_PLAY_QUEUE,
             PatchSettingsPrefs.OPT_PLAYER_TABLET_DESKTOP_LAYOUT,
+            PatchSettingsPrefs.OPT_APPLE_NOW_PLAYING_ENABLED,
+            PatchSettingsPrefs.OPT_APPLE_NOW_PLAYING_BLUR_STRENGTH,
+            PatchSettingsPrefs.OPT_APPLE_NOW_PLAYING_CONTRAST_SCRIM,
     };
     private static final int[] OPT_IDS_PLAYER_WAVEFORM = {
             PatchSettingsPrefs.OPT_WAVEFORM_ENABLED,
@@ -1194,6 +1197,56 @@ public final class PatchSettingsBottomSheet {
                     null
             ));
             addGroupedSection(layoutGroup);
+
+            if (MaterialYouConfig.isAppleLikeNowPlayingPatchInstalled()) {
+                addSectionHeader(de ? "Apple-like Now Playing" : "Apple like now playing");
+                final LinearLayout appleDetailsHolder = new LinearLayout(contentContainer.getContext());
+                appleDetailsHolder.setOrientation(LinearLayout.VERTICAL);
+
+                List<View> appleMaster = new ArrayList<>();
+                appleMaster.add(createToggleRow(
+                        PatchSettingsIcons.ICON_PLAYER,
+                        de ? "Vollbild-Cover mit Progressive Blur" : "Full-bleed cover & progressive blur",
+                        de ? "Kantenloses Albumcover mit weichem Blur-Verlauf im Apple-Stil"
+                                : "Edge-to-edge artwork with multi-tier progressive blur",
+                        MaterialYouConfig::isAppleLikeNowPlayingEnabled,
+                        v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_APPLE_NOW_PLAYING_ENABLED, v),
+                        RELOAD_NONE,
+                        false,
+                        enabled -> appleDetailsHolder.setAlpha(enabled ? 1f : 0.45f)
+                ));
+                addGroupedSection(appleMaster);
+
+                List<View> appleDetails = new ArrayList<>();
+                appleDetails.add(createChoiceRow(
+                        PatchSettingsIcons.ICON_BLUR,
+                        de ? "Blur-Stärke" : "Progressive blur strength",
+                        null,
+                        new Choice[]{
+                                new Choice(MaterialYouConfig.APPLE_BLUR_SUBTLE, de ? "Dezent" : "Subtle"),
+                                new Choice(MaterialYouConfig.APPLE_BLUR_BALANCED, de ? "Normal" : "Balanced"),
+                                new Choice(MaterialYouConfig.APPLE_BLUR_STRONG, de ? "Stark" : "Strong"),
+                        },
+                        MaterialYouConfig::getAppleBlurStrength,
+                        v -> PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_APPLE_NOW_PLAYING_BLUR_STRENGTH, v),
+                        RELOAD_NONE,
+                        false
+                ));
+                appleDetails.add(createToggleRow(
+                        PatchSettingsIcons.ICON_SUN_MOON,
+                        de ? "Kontrast-Schleier unten" : "Extra text contrast scrim",
+                        de ? "Sorgt auf sehr hellen Covern für klar lesbare weiße Texte"
+                                : "Keeps white text and controls crisp over bright album covers",
+                        MaterialYouConfig::isAppleBackdropDimEnabled,
+                        v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_APPLE_NOW_PLAYING_CONTRAST_SCRIM, v),
+                        RELOAD_NONE,
+                        false,
+                        null
+                ));
+                addGroupedSectionInto(appleDetailsHolder, appleDetails);
+                appleDetailsHolder.setAlpha(MaterialYouConfig.isAppleLikeNowPlayingEnabled() ? 1f : 0.45f);
+                contentContainer.addView(appleDetailsHolder);
+            }
         }
 
         private void populatePlayerWaveformPage() {
@@ -3833,6 +3886,11 @@ public final class PatchSettingsBottomSheet {
                         if (MaterialYouConfig.isPlayerSquigglySeekbarEnabled() != MaterialYouConfig.defaultPlayerSquigglySeekbarEnabled()) c++;
                         if (MaterialYouConfig.isExpressivePlayQueueEnabled() != MaterialYouConfig.defaultExpressivePlayQueueEnabled()) c++;
                         if (MaterialYouConfig.isPlayerTabletDesktopLayoutEnabled() != MaterialYouConfig.defaultPlayerTabletDesktopLayoutEnabled()) c++;
+                    }
+                    if (MaterialYouConfig.isAppleLikeNowPlayingPatchInstalled()) {
+                        if (MaterialYouConfig.isAppleLikeNowPlayingEnabled() != MaterialYouConfig.defaultAppleLikeNowPlayingEnabled()) c++;
+                        if (MaterialYouConfig.getAppleBlurStrength() != MaterialYouConfig.defaultAppleBlurStrength()) c++;
+                        if (MaterialYouConfig.isAppleBackdropDimEnabled() != MaterialYouConfig.defaultAppleBackdropDimEnabled()) c++;
                     }
                     return c;
                 }

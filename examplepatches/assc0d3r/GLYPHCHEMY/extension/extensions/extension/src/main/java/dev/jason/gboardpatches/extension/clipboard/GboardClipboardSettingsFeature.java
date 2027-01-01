@@ -144,6 +144,45 @@ public final class GboardClipboardSettingsFeature
                                             value)
                                     .apply()));
                     generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                            GboardSettingsText.get(context,
+                                    R.string.gboard_patches_clipboard_clear_all_button_title),
+                            GboardSettingsText.get(context,
+                                    R.string.gboard_patches_clipboard_clear_all_button_summary),
+                            clipboardEnabled,
+                            GboardClipboardSettings.readClipboardClearAllButton(preferences),
+                            value -> preferences.edit()
+                                    .putBoolean(
+                                            GboardClipboardSettings
+                                                    .PREF_KEY_CLIPBOARD_CLEAR_ALL_BUTTON,
+                                            value)
+                                    .apply()));
+                    generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                            GboardSettingsText.get(context,
+                                    R.string.gboard_patches_clipboard_backspace_button_title),
+                            GboardSettingsText.get(context,
+                                    R.string.gboard_patches_clipboard_backspace_button_summary),
+                            clipboardEnabled,
+                            GboardClipboardSettings.readClipboardBackspaceButton(preferences),
+                            value -> preferences.edit()
+                                    .putBoolean(
+                                            GboardClipboardSettings
+                                                    .PREF_KEY_CLIPBOARD_BACKSPACE_BUTTON,
+                                            value)
+                                    .apply()));
+                    generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                            GboardSettingsText.get(context,
+                                    R.string.gboard_patches_clipboard_samsung_mode_title),
+                            GboardSettingsText.get(context,
+                                    R.string.gboard_patches_clipboard_samsung_mode_summary),
+                            clipboardEnabled,
+                            GboardClipboardSettings.readClipboardSamsungMode(preferences),
+                            value -> preferences.edit()
+                                    .putBoolean(
+                                            GboardClipboardSettings
+                                                    .PREF_KEY_CLIPBOARD_SAMSUNG_MODE,
+                                            value)
+                                    .apply()));
+                    generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
                             GboardSettingsText.get(
                                     context,
                                     R.string.gboard_patches_clipboard_show_sensitive_content_title),

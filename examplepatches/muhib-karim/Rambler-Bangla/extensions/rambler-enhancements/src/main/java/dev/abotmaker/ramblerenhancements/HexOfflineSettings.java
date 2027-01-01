@@ -16,7 +16,7 @@ public final class HexOfflineSettings {
             STYLE_POLISHED = "polished", STYLE_CASUAL = "casual", STYLE_FORMAL = "formal", STYLE_NOTES = "notes", STYLE_VERBATIM = "verbatim",
             CASE_SENTENCE = "sentence", CASE_LOWER = "lower", CASE_UPPER = "upper", CASE_KEEP = "keep",
             HEDGE_CONSERVATIVE = "conservative", HEDGE_AGGRESSIVE = "aggressive", LANG_AUTO = "auto",
-            ENGINE_AUTO = "auto", ENGINE_SHOBDO_BANGLA = "shobdo_bangla", ENGINE_ZIPFORMER_BN = "zipformer_bn",
+            ENGINE_AUTO = "auto", ENGINE_TINYASR_BN = "tinyasr_bn", ENGINE_SHOBDO_BANGLA = "shobdo_bangla", ENGINE_ZIPFORMER_BN = "zipformer_bn",
             ENGINE_PARAKEET_TDT = "parakeet_tdt_v2", ENGINE_SENSEVOICE = "sensevoice_multi",
             ENGINE_WHISPER_TINY = "whisper_tiny", ENGINE_WHISPER_BASE = "whisper_base",
             ENGINE_HEX_WHISPER_TINY = "hex_whisper_tiny", ENGINE_HEX_WHISPER_BASE = "hex_whisper_base", ENGINE_HEX_WHISPER_SMALL = "hex_whisper_small",
@@ -144,6 +144,7 @@ public final class HexOfflineSettings {
 
     public static String displayEngineName(String engine) {
         return switch (normalizeEngine(engine)) {
+            case ENGINE_TINYASR_BN -> "TinyASR Bangla";
             case ENGINE_SHOBDO_BANGLA -> "Shobdo Ear FC22 (Legacy)";
             case ENGINE_ZIPFORMER_BN -> "Zipformer Bangla";
             case ENGINE_PARAKEET_TDT -> "Parakeet English";
@@ -172,6 +173,7 @@ public final class HexOfflineSettings {
     public static String normalizeEngine(String raw) {
         if (raw == null) return ENGINE_AUTO;
         return switch (raw.trim().toLowerCase(Locale.ROOT)) {
+            case ENGINE_TINYASR_BN, "tinyasr", RamblerOfflineModelCatalog.PACK_TINYASR_BN -> ENGINE_TINYASR_BN;
             case ENGINE_SHOBDO_BANGLA -> ENGINE_SHOBDO_BANGLA;
             case ENGINE_ZIPFORMER_BN, RamblerOfflineModelCatalog.PACK_ZIPFORMER_BN_V2, RamblerOfflineModelCatalog.PACK_ZIPFORMER_BN -> ENGINE_ZIPFORMER_BN;
             case ENGINE_PARAKEET_TDT, "parakeet_fast", RamblerOfflineModelCatalog.PACK_PARAKEET_FAST -> ENGINE_PARAKEET_TDT;

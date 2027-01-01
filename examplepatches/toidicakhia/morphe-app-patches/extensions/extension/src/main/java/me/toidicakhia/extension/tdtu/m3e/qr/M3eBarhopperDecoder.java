@@ -9,13 +9,14 @@ import android.os.Build;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Reflection wrapper over the host APK's bundled {@code com.google.android.libraries.barhopper.BarhopperV3}
@@ -173,30 +174,30 @@ public final class M3eBarhopperDecoder {
     }
 
     private static final class ReflectionHandles {
-        final Constructor<?> barhopperCtor;
-        final Method createMethod;
-        final Method createWithClientOptionsMethod;
-        final Field nativePointerField;
-        final Method recognizeNativeMethod;
-        final Method recognizeBitmapNativeMethod;
-        final Method recognizeNv21FallbackMethod;
-        final Method recognizeBitmapFallbackMethod;
-        final Method closeMethod;
-        final Constructor<?> optionsCtor;
-        final Method setBarcodeFormatsMethod;
+        final ReflectConstructor barhopperCtor;
+        final ReflectMethod createMethod;
+        final ReflectMethod createWithClientOptionsMethod;
+        final ReflectField nativePointerField;
+        final ReflectMethod recognizeNativeMethod;
+        final ReflectMethod recognizeBitmapNativeMethod;
+        final ReflectMethod recognizeNv21FallbackMethod;
+        final ReflectMethod recognizeBitmapFallbackMethod;
+        final ReflectMethod closeMethod;
+        final ReflectConstructor optionsCtor;
+        final ReflectMethod setBarcodeFormatsMethod;
 
         ReflectionHandles(
-                Constructor<?> barhopperCtor,
-                Method createMethod,
-                Method createWithClientOptionsMethod,
-                Field nativePointerField,
-                Method recognizeNativeMethod,
-                Method recognizeBitmapNativeMethod,
-                Method recognizeNv21FallbackMethod,
-                Method recognizeBitmapFallbackMethod,
-                Method closeMethod,
-                Constructor<?> optionsCtor,
-                Method setBarcodeFormatsMethod
+                ReflectConstructor barhopperCtor,
+                ReflectMethod createMethod,
+                ReflectMethod createWithClientOptionsMethod,
+                ReflectField nativePointerField,
+                ReflectMethod recognizeNativeMethod,
+                ReflectMethod recognizeBitmapNativeMethod,
+                ReflectMethod recognizeNv21FallbackMethod,
+                ReflectMethod recognizeBitmapFallbackMethod,
+                ReflectMethod closeMethod,
+                ReflectConstructor optionsCtor,
+                ReflectMethod setBarcodeFormatsMethod
         ) {
             this.barhopperCtor = barhopperCtor;
             this.createMethod = createMethod;
@@ -825,10 +826,12 @@ public final class M3eBarhopperDecoder {
             return (byte[]) rawResult;
         }
         try {
-            Method toByteArray = rawResult.getClass().getMethod("toByteArray");
-            Object bytes = toByteArray.invoke(rawResult);
-            if (bytes instanceof byte[]) {
-                return (byte[]) bytes;
+            ReflectMethod toByteArray = Reflect.findMethod(rawResult.getClass(), "toByteArray");
+            if (toByteArray != null) {
+                Object bytes = toByteArray.invoke(rawResult);
+                if (bytes instanceof byte[]) {
+                    return (byte[]) bytes;
+                }
             }
         } catch (Throwable ignored) {
             // Unsupported result type.
@@ -855,48 +858,46 @@ public final class M3eBarhopperDecoder {
             sReflectionResolved = true;
             try {
                 ClassLoader loader = M3eBarhopperDecoder.class.getClassLoader();
-                Class<?> barhopperClass = loadClass(BARHOPPER_CLASS, loader);
-                Class<?> optionsClass = loadClass(RECOGNITION_OPTIONS_CLASS, loader);
+                Class<?> barhopperClass = Reflect.findClass(BARHOPPER_CLASS, loader, false);
+                Class<?> optionsClass = Reflect.findClass(RECOGNITION_OPTIONS_CLASS, loader, false);
                 if (barhopperClass == null) {
                     return null;
                 }
-                Constructor<?> barhopperCtor = barhopperClass.getDeclaredConstructor();
-                barhopperCtor.setAccessible(true);
+                ReflectConstructor barhopperCtor = Reflect.constructor(barhopperClass);
 
-                Method createMethod = findMethod(barhopperClass, "create");
-                Method createWithClientOptionsMethod = findMethod(
+                ReflectMethod createMethod = Reflect.findMethod(barhopperClass, "create");
+                ReflectMethod createWithClientOptionsMethod = Reflect.findMethod(
                         barhopperClass, "createNativeWithClientOptions", byte[].class);
-                Field nativePointerField = findField(barhopperClass, "nativePointer");
-                Method closeMethod = findMethod(barhopperClass, "close");
+                ReflectField nativePointerField = Reflect.findField(barhopperClass, "nativePointer");
+                ReflectMethod closeMethod = Reflect.findMethod(barhopperClass, "close");
 
-                Method recognizeNative = null;
-                Method recognizeBitmapNative = null;
-                Method recognizeNv21Fallback = null;
-                Method recognizeBitmapFallback = null;
-                Constructor<?> optionsCtor = null;
-                Method setBarcodeFormats = null;
+                ReflectMethod recognizeNative = null;
+                ReflectMethod recognizeBitmapNative = null;
+                ReflectMethod recognizeNv21Fallback = null;
+                ReflectMethod recognizeBitmapFallback = null;
+                ReflectConstructor optionsCtor = null;
+                ReflectMethod setBarcodeFormats = null;
 
                 if (optionsClass != null) {
-                    optionsCtor = optionsClass.getDeclaredConstructor();
-                    optionsCtor.setAccessible(true);
-                    setBarcodeFormats = findMethod(optionsClass, "setBarcodeFormats", int.class);
+                    optionsCtor = Reflect.constructor(optionsClass);
+                    setBarcodeFormats = Reflect.findMethod(optionsClass, "setBarcodeFormats", int.class);
 
-                    recognizeNative = findMethod(
+                    recognizeNative = Reflect.findMethod(
                             barhopperClass,
                             "recognizeNative",
                             long.class, int.class, int.class, byte[].class, optionsClass
                     );
-                    recognizeBitmapNative = findMethod(
+                    recognizeBitmapNative = Reflect.findMethod(
                             barhopperClass,
                             "recognizeBitmapNative",
                             long.class, Bitmap.class, optionsClass
                     );
-                    recognizeNv21Fallback = findMethod(
+                    recognizeNv21Fallback = Reflect.findMethod(
                             barhopperClass,
                             "recognize",
                             int.class, int.class, byte[].class, optionsClass
                     );
-                    recognizeBitmapFallback = findMethod(
+                    recognizeBitmapFallback = Reflect.findMethod(
                             barhopperClass,
                             "recognize",
                             Bitmap.class, optionsClass
@@ -929,53 +930,4 @@ public final class M3eBarhopperDecoder {
         }
     }
 
-    private static Class<?> loadClass(String name, ClassLoader preferred) {
-        try {
-            return Class.forName(name, false, preferred);
-        } catch (Throwable ignored) {
-            try {
-                return Class.forName(name);
-            } catch (Throwable ignoredAgain) {
-                return null;
-            }
-        }
-    }
-
-    private static Method findMethod(Class<?> type, String name, Class<?>... params) {
-        Class<?> current = type;
-        while (current != null) {
-            try {
-                Method m = current.getDeclaredMethod(name, params);
-                m.setAccessible(true);
-                return m;
-            } catch (NoSuchMethodException ignored) {
-                current = current.getSuperclass();
-            } catch (Throwable ignored) {
-                return null;
-            }
-        }
-        try {
-            Method m = type.getMethod(name, params);
-            m.setAccessible(true);
-            return m;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static Field findField(Class<?> type, String name) {
-        Class<?> current = type;
-        while (current != null) {
-            try {
-                Field f = current.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (NoSuchFieldException ignored) {
-                current = current.getSuperclass();
-            } catch (Throwable ignored) {
-                return null;
-            }
-        }
-        return null;
-    }
 }

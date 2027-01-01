@@ -39,15 +39,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.TestReflect;
 
 class LocketDialogLifecycleTest {
 
@@ -101,19 +101,13 @@ class LocketDialogLifecycleTest {
         }
     }
 
-    private static <T> T allocate(Class<T> type) throws Exception {
-        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
-        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
-        theUnsafe.setAccessible(true);
-        Object unsafe = theUnsafe.get(null);
-        Method allocateInstance = unsafeClass.getMethod("allocateInstance", Class.class);
-        return type.cast(allocateInstance.invoke(unsafe, type));
+    private static <T> T allocate(Class<T> type) {
+        return TestReflect.allocateInstance(type);
     }
 
     private static StubApplication newStubApplication() throws Exception {
         StubApplication app = allocate(StubApplication.class);
-        Field countField = StubApplication.class.getDeclaredField("registerCount");
-        countField.setAccessible(true);
+        ReflectField countField = Reflect.declaredField(StubApplication.class, "registerCount");
         countField.set(app, new AtomicInteger(0));
         return app;
     }
@@ -194,12 +188,10 @@ class LocketDialogLifecycleTest {
         assertEquals(2, LocketUiKit.getTrackedDialogCountForTest());
 
         // Simulate GC clearing the WeakReference inside the first tracked entry.
-        Field trackedField = LocketUiKit.class.getDeclaredField("TRACKED_DIALOGS");
-        trackedField.setAccessible(true);
+        ReflectField trackedField = Reflect.declaredField(LocketUiKit.class, "TRACKED_DIALOGS");
         List<?> tracked = (List<?>) trackedField.get(null);
         Object firstEntry = tracked.get(0);
-        Field dialogRefField = firstEntry.getClass().getDeclaredField("dialogRef");
-        dialogRefField.setAccessible(true);
+        ReflectField dialogRefField = Reflect.declaredField(firstEntry.getClass(), "dialogRef");
         ((WeakReference<?>) dialogRefField.get(firstEntry)).clear();
 
         // Dismissing an unrelated activity prunes cleared WeakReferences.
@@ -215,8 +207,8 @@ class LocketDialogLifecycleTest {
 
     @Test
     void locketUiKitHoldsNoStrongStaticActivityOrDialogFields() {
-        for (Field field : LocketUiKit.class.getDeclaredFields()) {
-            if (!Modifier.isStatic(field.getModifiers())) {
+        for (ReflectField field : Reflect.declaredFields(LocketUiKit.class)) {
+            if (!field.isStatic()) {
                 continue;
             }
             Class<?> type = field.getType();

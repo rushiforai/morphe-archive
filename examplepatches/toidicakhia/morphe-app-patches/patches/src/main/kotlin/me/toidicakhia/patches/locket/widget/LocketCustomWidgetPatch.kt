@@ -35,6 +35,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketWidgetRenderFingerprint
@@ -52,7 +53,7 @@ private const val WIDGET_SIZE_RENDERER =
 val locketCustomWidgetPatch = patch(
     name = "Custom home screen widget",
     description = "Hides captions, sender avatar, badges/streak, or decorative frames on the " +
-        "home-screen widget. Locket Extra also offers timestamp formatting, frosted privacy blur, and scheduled photo dimming.",
+        "home-screen widget. Locket Extra also offers timestamp visibility and formatting, frosted privacy blur, and scheduled photo dimming.",
     default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -68,8 +69,28 @@ val locketCustomWidgetPatch = patch(
         patchWidgetRenderMethod(LocketWidgetRenderFingerprint.matchSingle().method)
         val sizeRenderer = mutableClassDefBy("Lkug;").methods.singleOrNull { it.toString() == WIDGET_SIZE_RENDERER }
             ?: throw PatchException("Expected Locket's per-size widget renderer")
+        patchWidgetOverlaySize(sizeRenderer)
         patchWidgetTimestamp(sizeRenderer)
     }
+}
+
+internal fun patchWidgetOverlaySize(method: MutableMethod) {
+    val instructions = method.instructions.toList()
+    fun findCall(reference: String, vararg registers: Int): Int = instructions.indices.singleOrNull { index ->
+        val call = instructions[index] as? FiveRegisterInstruction
+        call?.registerCount == registers.size &&
+            (call as? ReferenceInstruction)?.reference?.toString() == reference &&
+            listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG)
+                .take(registers.size) == registers.toList()
+    } ?: throw PatchException("Expected one widget overlay call to $reference")
+
+    // The avatar RectF is reused for the bitmap, initials and outline. Adjust it inside its saved clip.
+    val avatar = findCall("Landroid/graphics/Path;->addOval(Landroid/graphics/RectF;Landroid/graphics/Path\$Direction;)V", 8, 1, 3)
+    val caption = findCall("Lkug;->a(Landroid/graphics/Canvas;Liwg;Landroid/graphics/RectF;Lctg;)V", 0, 1, 11, 2, 10)
+    if (avatar >= caption) throw PatchException("Expected avatar before widget caption")
+    method.addInstruction(caption + 1, "invoke-virtual {v1}, Landroid/graphics/Canvas;->restore()V")
+    method.addInstruction(caption, "invoke-static {v1, v2}, $CUSTOM_WIDGET->layoutCaption(Landroid/graphics/Canvas;Landroid/graphics/RectF;)V")
+    method.addInstruction(avatar, "invoke-static {v6, v1}, $CUSTOM_WIDGET->layoutAvatar(Landroid/graphics/Canvas;Landroid/graphics/RectF;)V")
 }
 
 internal fun patchWidgetTimestamp(method: MutableMethod) {
@@ -85,6 +106,21 @@ internal fun patchWidgetTimestamp(method: MutableMethod) {
     val image = findCall("Landroid/widget/RemoteViews;->setImageViewBitmap(ILandroid/graphics/Bitmap;)V", 1, 0, 12)
     val description = findCall("Landroid/widget/RemoteViews;->setContentDescription(ILjava/lang/CharSequence;)V", 1, 0, 6)
     if (description <= image) throw PatchException("Expected the widget image before its content description")
+
+    // Stock reuses p5 (SizeF) for its initials layout. Move that temporary to the dead v64 slot.
+    val sizeScratch = instructions.indices.mapNotNull { index ->
+        val move = instructions[index] as? TwoRegisterInstruction ?: return@mapNotNull null
+        if (move.opcode == Opcode.MOVE_OBJECT_FROM16 && (move.registerA == 66 || move.registerB == 66)) index to move
+        else null
+    }
+    if (method.implementation?.registerCount != 67 || sizeScratch.size != 5 || sizeScratch.any { it.first >= image }) {
+        throw PatchException("Unexpected widget SizeF register layout")
+    }
+    for ((index, move) in sizeScratch) {
+        val dest = if (move.registerA == 66) 64 else move.registerA
+        val src = if (move.registerB == 66) 64 else move.registerB
+        method.replaceInstruction(index, "move-object/from16 v$dest, v$src")
+    }
 
     // The native renderer no longer reads the bitmap register after publishing it.
     method.replaceInstruction(description, """
@@ -102,7 +138,13 @@ internal fun patchWidgetTimestamp(method: MutableMethod) {
         if-eqz v11, :timestamp_done
         iget-object v2, v11, Liwg;->k:Ljava/lang/Long;
         move-object/from16 v3, v30
-        invoke-static {v3, v12, v2}, $WIDGET_TIMESTAMP->draw(Landroid/content/Context;Landroid/graphics/Bitmap;Ljava/lang/Long;)Ljava/lang/String;
+        move-object/from16 v4, p0
+        iget-object v4, v4, Lkug;->b:Lcef;
+        invoke-virtual {v4}, Lcef;->getValue()Ljava/lang/Object;
+        move-result-object v4
+        check-cast v4, Landroid/graphics/Typeface;
+        move-object/from16 v6, p5
+        invoke-static {v3, v12, v2, v4, v6}, $WIDGET_TIMESTAMP->draw(Landroid/content/Context;Landroid/graphics/Bitmap;Ljava/lang/Long;Landroid/graphics/Typeface;Landroid/util/SizeF;)Ljava/lang/String;
         move-result-object v5
         :timestamp_done
         nop

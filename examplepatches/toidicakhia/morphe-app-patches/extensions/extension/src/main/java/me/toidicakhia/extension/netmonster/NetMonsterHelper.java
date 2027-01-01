@@ -3,11 +3,12 @@ package me.toidicakhia.extension.netmonster;
 import android.content.pm.PackageInfo;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
+import me.toidicakhia.extension.shared.reflect.HiddenApi;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 public class NetMonsterHelper {
     private static final String SPOOFED_CERT_HEX =
@@ -26,89 +27,73 @@ public class NetMonsterHelper {
         try {
             try {
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                    org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions("L");
+                    HiddenApi.exemptAll();
                 }
             } catch (Throwable e) {
             }
 
-            Class<?> activityThreadClass = Class.forName("android.app.ActivityThread");
-            Field sPackageManagerField = activityThreadClass.getDeclaredField("sPackageManager");
-            sPackageManagerField.setAccessible(true);
+            Class<?> activityThreadClass = Reflect.loadClass("android.app.ActivityThread");
+            ReflectField sPackageManagerField =
+                    Reflect.declaredField(activityThreadClass, "sPackageManager");
 
-            Object currentPackageManager = sPackageManagerField.get(null);
+            Object currentPackageManager = sPackageManagerField.getStatic();
             if (currentPackageManager == null) {
-                Method getPackageManagerMethod = activityThreadClass.getDeclaredMethod("getPackageManager");
-                getPackageManagerMethod.setAccessible(true);
-                getPackageManagerMethod.invoke(null);
-                currentPackageManager = sPackageManagerField.get(null);
+                ReflectMethod getPackageManagerMethod =
+                        Reflect.findDeclaredMethod(activityThreadClass, "getPackageManager");
+                if (getPackageManagerMethod != null) {
+                    getPackageManagerMethod.invokeStatic();
+                }
+                currentPackageManager = sPackageManagerField.getStatic();
             }
             if (currentPackageManager == null) return;
 
             final Object originalPackageManager = currentPackageManager;
-            Class<?> iPackageManagerClass = Class.forName("android.content.pm.IPackageManager");
+            Class<?> iPackageManagerClass = Reflect.loadClass("android.content.pm.IPackageManager");
 
-            final Object packageManagerProxy = Proxy.newProxyInstance(
+            final Object packageManagerProxy = ReflectProxy.newProxy(
                     iPackageManagerClass.getClassLoader(),
-                    new Class<?>[] {iPackageManagerClass},
-                    new InvocationHandler() {
-                        @Override
-                        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-                            try {
-                                String methodName = method.getName();
-                                if (("getPackageInfo".equals(methodName) || "getPackageInfoAsUser".equals(methodName))
-                                        && args != null
-                                        && args.length > 0
-                                        && "cz.mroczis.netmonster".equals(args[0])) {
-                                    PackageInfo info = (PackageInfo) method.invoke(originalPackageManager, args);
-                                    if (info != null) spoofSignature(info);
-                                    return info;
-                                }
-                                if (("getApplicationInfo".equals(methodName)
-                                                || "getApplicationInfoAsUser".equals(methodName))
-                                        && args != null
-                                        && args.length > 0
-                                        && "cz.mroczis.netmonster".equals(args[0])) {
-                                    android.content.pm.ApplicationInfo info = (android.content.pm.ApplicationInfo)
-                                            method.invoke(originalPackageManager, args);
-                                    if (info != null) spoofApiKey(info);
-                                    return info;
-                                }
-                                return method.invoke(originalPackageManager, args);
-                            } catch (InvocationTargetException e) {
-                                Throwable target = e.getTargetException();
-                                throw target != null ? target : e;
-                            }
+                    iPackageManagerClass,
+                    (proxy, method, args) -> {
+                        String methodName = method.getName();
+                        if (("getPackageInfo".equals(methodName) || "getPackageInfoAsUser".equals(methodName))
+                                && args != null
+                                && args.length > 0
+                                && "cz.mroczis.netmonster".equals(args[0])) {
+                            PackageInfo info = method.invoke(originalPackageManager, args);
+                            if (info != null) spoofSignature(info);
+                            return info;
                         }
+                        if (("getApplicationInfo".equals(methodName)
+                                        || "getApplicationInfoAsUser".equals(methodName))
+                                && args != null
+                                && args.length > 0
+                                && "cz.mroczis.netmonster".equals(args[0])) {
+                            android.content.pm.ApplicationInfo info =
+                                    method.invoke(originalPackageManager, args);
+                            if (info != null) spoofApiKey(info);
+                            return info;
+                        }
+                        return method.invoke(originalPackageManager, args);
                     });
 
-            sPackageManagerField.set(null, packageManagerProxy);
+            sPackageManagerField.setStatic(packageManagerProxy);
             installed = true;
 
             try {
-                Class<?> serviceManagerClass = Class.forName("android.os.ServiceManager");
-                Field sCacheField = serviceManagerClass.getDeclaredField("sCache");
-                sCacheField.setAccessible(true);
+                Class<?> serviceManagerClass = Reflect.loadClass("android.os.ServiceManager");
+                ReflectField sCacheField = Reflect.declaredField(serviceManagerClass, "sCache");
                 @SuppressWarnings("unchecked")
-                java.util.Map<String, android.os.IBinder> sCache =
-                        (java.util.Map<String, android.os.IBinder>) sCacheField.get(null);
-                final android.os.IBinder originalBinder = (android.os.IBinder) serviceManagerClass
-                        .getMethod("getService", String.class)
-                        .invoke(null, "package");
+                java.util.Map<String, android.os.IBinder> sCache = sCacheField.getStatic();
+                final android.os.IBinder originalBinder = (android.os.IBinder) Reflect.method(
+                                serviceManagerClass, "getService", String.class)
+                        .invokeStatic("package");
                 if (originalBinder != null) {
-                    android.os.IBinder proxiedBinder = (android.os.IBinder) Proxy.newProxyInstance(
+                    android.os.IBinder proxiedBinder = ReflectProxy.newProxy(
                             android.os.IBinder.class.getClassLoader(),
-                            new Class<?>[] {android.os.IBinder.class},
-                            new InvocationHandler() {
-                                @Override
-                                public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-                                    try {
-                                        if ("queryLocalInterface".equals(method.getName())) return packageManagerProxy;
-                                        return method.invoke(originalBinder, args);
-                                    } catch (InvocationTargetException e) {
-                                        Throwable target = e.getTargetException();
-                                        throw target != null ? target : e;
-                                    }
-                                }
+                            android.os.IBinder.class,
+                            (proxy, method, args) -> {
+                                if ("queryLocalInterface".equals(method.getName())) return packageManagerProxy;
+                                return method.invoke(originalBinder, args);
                             });
                     sCache.put("package", proxiedBinder);
                 }
@@ -148,18 +133,15 @@ public class NetMonsterHelper {
             if (sdClass == null) return null;
             Object signingDetails = null;
             try {
-                Class<?> builderClass = Class.forName(sdClass.getName() + "$Builder");
-                Object builder = builderClass.getConstructor().newInstance();
-                builderClass
-                        .getDeclaredMethod("setSignatures", Signature[].class)
+                Class<?> builderClass = Reflect.loadClass(sdClass.getName() + "$Builder");
+                Object builder = Reflect.constructor(builderClass).newInstance();
+                Reflect.method(builderClass, "setSignatures", Signature[].class)
                         .invoke(builder, (Object) new Signature[] {sig});
-                builderClass
-                        .getDeclaredMethod("setSignatureSchemeVersion", int.class)
+                Reflect.method(builderClass, "setSignatureSchemeVersion", int.class)
                         .invoke(builder, 1);
-                signingDetails = builderClass.getDeclaredMethod("build").invoke(builder);
+                signingDetails = Reflect.method(builderClass, "build").invoke(builder);
             } catch (Throwable t) {
-                for (java.lang.reflect.Constructor<?> c : sdClass.getDeclaredConstructors()) {
-                    c.setAccessible(true);
+                for (ReflectConstructor c : Reflect.declaredConstructors(sdClass)) {
                     Class<?>[] p = c.getParameterTypes();
                     try {
                         if (p.length == 2 && p[0] == Signature[].class && p[1] == int.class) {
@@ -172,14 +154,10 @@ public class NetMonsterHelper {
             }
             if (signingDetails == null) return null;
             try {
-                java.lang.reflect.Constructor<SigningInfo> c = SigningInfo.class.getDeclaredConstructor(sdClass);
-                c.setAccessible(true);
-                return c.newInstance(signingDetails);
+                return Reflect.constructor(SigningInfo.class, sdClass).newInstance(signingDetails);
             } catch (Throwable t) {
                 SigningInfo si = new SigningInfo();
-                Field f = SigningInfo.class.getDeclaredField("mSigningDetails");
-                f.setAccessible(true);
-                f.set(si, signingDetails);
+                Reflect.declaredField(SigningInfo.class, "mSigningDetails").set(si, signingDetails);
                 return si;
             }
         } catch (Throwable t) {
@@ -189,15 +167,11 @@ public class NetMonsterHelper {
     }
 
     private static Class<?> resolveSigningDetailsClass() {
-        try {
-            return Class.forName("android.content.pm.SigningDetails");
-        } catch (ClassNotFoundException e) {
-            try {
-                return Class.forName("android.content.pm.PackageParser$SigningDetails");
-            } catch (ClassNotFoundException ignored) {
-                return null;
-            }
+        Class<?> signingDetails = Reflect.findClass("android.content.pm.SigningDetails");
+        if (signingDetails != null) {
+            return signingDetails;
         }
+        return Reflect.findClass("android.content.pm.PackageParser$SigningDetails");
     }
 
     private static void spoofApiKey(android.content.pm.ApplicationInfo info) {

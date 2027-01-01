@@ -175,6 +175,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	أيقونات عندما لا تتسع الأزرار
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	عندما لا تتسع الأزرار أسفل المنشور لأيقوناتها وكلماتها معًا، تبقي أيقوناتها بدلًا من كلماتها. يظهر التغيير على المنشورات المرسومة بعده.
+Icons only on post buttons	أيقونات فقط على أزرار المنشور
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	تعرض الأزرار أسفل المنشور أيقونات بلا كلمات، حتى عندما يتسع المكان لكليهما. تبقى الأعداد. يظهر التغيير على المنشورات المرسومة بعده.
 A thin gray line between posts in the feed, so posts without photos don't run together on the black page.	خط رمادي رفيع بين المنشورات في الخلاصة، حتى لا تلتصق المنشورات بلا صور ببعضها في الصفحة السوداء.
 A video comment gets Save video when you long-press it.	تعليق فيديو يحصل على حفظ الفيديو عند الضغط المطوّل عليه.
 A video you open from Saved goes on to the next one in Saved when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	فيديو تفتحه من المحفوظات يستمر إلى التالي في المحفوظات عندما ينتهي أو عندما تسحب لأعلى، بدلًا من ريل مقترح. اسحب لأسفل للعودة واحدًا.
@@ -1053,8 +1055,8 @@ How much of the buttons, caption and bars still shows once they dim, in percent,
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	ما يحتفظ به الشريط الشفاف من لونه، بالنسبة المئوية، من %1$s إلى %2$s. الأقل يُظهر أكثر من الخلاصة وضبابها. اتركه فارغًا لِـ %3$s، أو %4$s فوق الضباب.
 How to block Reels	كيف تحجب الريلز
 Home ends here. Suggested posts past it are hidden.	الرئيسية تنتهي هنا. المقترحات مخفية.
-Home ends here. Posts past it are ones you've seen.	الرئيسية تنتهي هنا. المنشورات بعدها شاهدتها من قبل.
-Home ends here. Suggested and seen posts past it are hidden.	الرئيسية تنتهي هنا. المقترحات والمنشورات التي شاهدتها مخفية.
+Home ends here. Posts past it are ones you've seen.	الرئيسية تنتهي هنا. وما بعدها شاهدته.
+Home ends here. Suggested and seen posts are hidden.	الرئيسية تنتهي هنا. البقية مخفية.
 Hushfacebook %1$s is out. Update it in Morphe Manager.	صدر Hushfacebook %1$s. حدّثه في Morphe Manager.
 Hushfacebook %1$s on Facebook %2$s	Hushfacebook %1$s على فيسبوك %2$s
 Hushfacebook %1$s targets Facebook %2$s.	Hushfacebook %1$s يستهدف فيسبوك %2$s.
@@ -1102,7 +1104,10 @@ In Opening Facebook, Marketplace only blocks the feed, the Reels tab and the oth
 In Reels and Watch, Hide the Reels tab blocks it after a restart.	في الريلز وWatch، يحجب إخفاء تبويب الريلز التبويب بعد إعادة التشغيل.
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	في قائمة الأشخاص الذين تفاعلوا مع منشور، يصبح الزر على كل صف، مثل إضافة صديق أو رسالة، حجبًا. نقرة واحدة تفتح شاشة الحجب الخاصة بفيسبوك.
 Hold a profile picture to see it bigger	اضغط مطولًا على صورة الملف الشخصي لرؤيتها أكبر
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	في قائمة الأشخاص الذين تفاعلوا مع منشور، اضغط مطولًا على صورة الشخص لرؤيتها كبيرة. تُغلقها نقرة أو زر الرجوع، وتظل النقرة العادية تفتح ملفه الشخصي. تُحمّل القائمة صورًا أكبر ما دام هذا مفعّلًا.
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	في قائمة الأشخاص الذين تفاعلوا مع منشور، اضغط مطولًا على صورة الشخص لرؤيتها كبيرة. ينتقل السابق والتالي بين صور الجميع بترتيب القائمة. تُغلقها نقرة أو زر الرجوع، وتظل النقرة العادية تفتح ملفه الشخصي. تُحمّل القائمة صورًا أكبر ما دام هذا مفعّلًا.
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	السابق
+Next	التالي
 Open the picture with a tap	افتح الصورة بنقرة
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	مع تشغيل اضغط مطولًا على صورة الملف الشخصي لرؤيتها أكبر، تفتح نقرة واحدة على صورة الشخص الصورة كبيرة أيضًا. والنقر على اسمه أو على أي مكان آخر في الصف لا يزال يفتح ملفه الشخصي.
 In this order: %1$s. Facebook opens on the first one. Restart Facebook after you change this.	بهذا الترتيب: %1$s. يفتح فيسبوك على الأول. أعد تشغيل فيسبوك بعد تغيير هذا.
@@ -1146,8 +1151,8 @@ Keeps Facebook dark no matter its own setting. Meant for tablets where Facebook 
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	يُبقي زر التعليق على الريل التي تم إيقاف تعليقاتها، حتى تتمكن من قراءة الموجود بالفعل. يظهر التغيير من الريل التالي.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	أزرار جانبية للفيديوهات الطويلة
-# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names
-Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.	يعيد أزرار الإعجاب والتعليق والمشاركة والحفظ على جانب الفيديو الطويل في عارض Reels، حيث يحذفها فيسبوك. يظهر التغيير من الفيديو التالي.
+# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names, and Saved is its list of saved videos. On some accounts the first reel opened from there plays with no buttons, name or caption until it ends
+Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.	يعيد أزرار الإعجاب والتعليق والمشاركة والحفظ على الفيديوهات الطويلة، ويعرضها من البداية على أول ريل تفتحه من المحفوظات، حيث قد يخفيها فيسبوك حتى ينتهي. يظهر التغيير من الفيديو التالي.
 Keeps the Messenger button but drops the unread count on it.	يُبقي زر Messenger ولكنه يزيل العدّاد غير المقروء عليه.
 Kept: %s	محفوظ: %s
 Languages to keep	اللغات المطلوب الاحتفاظ بها
@@ -2955,11 +2960,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	حذف منشوراتك دفعة واحدة
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	يحتفظ بقائمة بمنشوراتك التي يعرضها ملفك الشخصي أثناء التمرير، لتختار بعضها وتحذفها. لا يُحذف شيء حتى تضغط «حذف» أسفل القائمة.
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	يحتفظ بقائمة بمنشوراتك التي يعرضها ملفك الشخصي أثناء التمرير، لتختار بعضها وتحذفها أو تغيّر من يمكنه رؤيتها. لا يحدث شيء حتى تضغط زرًا أسفل القائمة.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	عمليات الحذف في اليوم
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	تشترك المنشورات ومراجعات التعليقات في حد يومي من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	المنشورات التي تحذفها أو تغيّرها ومراجعات التعليقات تشترك في حد يومي من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	حتى %1$s يوميًا بفاصل 3 إلى 6 ثوانٍ. بعد الإخفاق، حتى 25 يوميًا بفاصل 5 إلى 9 ثوانٍ.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -2974,7 +2979,7 @@ Daily limit reached.	بلغت الحد اليومي.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	منشوراتك للحذف
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	اختر منشوراتك حسب النوع والتاريخ، واقرأ القائمة، ثم احذفها.
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	اختر منشوراتك حسب النوع والتاريخ، واقرأ القائمة، ثم احذفها أو غيّر من يمكنه رؤيتها.
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	المنشورات
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3005,6 +3010,13 @@ This build can't delete posts from here.	لا يمكن لهذا الإصدار �
 Deleted %1$d of %2$d, %3$d failed	تم حذف %1$d من %2$d، وفشل %3$d
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	المنشورات المحذوفة: %1$d
+Change who can see %1$d	تغيير من يرى %1$d
+Changed %1$d of %2$d, %3$d failed	تم تغيير %1$d من %2$d، وفشل %3$d
+Posts changed: %1$d	المنشورات المغيّرة: %1$d
+Stopped. Posts changed: %1$d	تم الإيقاف. المنشورات المغيّرة: %1$d
+Daily limit reached. Posts changed: %1$d	تم بلوغ الحد اليومي. المغيّرة: %1$d
+Only me	أنا فقط
+Public	العامة
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	تم الإيقاف. المنشورات المحذوفة: %1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
@@ -3257,3 +3269,57 @@ This phone doesn't have it. Install it, then restart Facebook.	هذا الهات
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	يحتوي هذا الهاتف على %1$s بدلًا منه. ثبّت المذكور أعلاه، أو عدّل فيسبوك مرة أخرى مع اختيار %1$s ضمن %2$s.
 Ambient mode behind reels	الوضع المحيطي خلف الريلز
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	تعرض الأشرطة السوداء حول الريلز أو الفيديو بملء الشاشة الذي لا يملأ الشاشة نسخة ناعمة ومعتمة من ألوانه بدلًا منها. تبقى الصورة كاملة.
+Lock breaks	قفل الاستراحات
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	بعد بدء استراحة بسبب وقتك أو الريلز أو المنشورات، لا يمكن تقصيرها. تختفي من شاشة الاستراحة أزرار 5 دقائق إضافية وإعدادات الاستراحة، وتنتظر هذه الصفوف وإيقاف Hushfacebook مؤقتًا واستيراد الإعدادات حتى تنتهي. الإجمالي اليومي وساعات الليل غير مقفلة.
+Your break is locked until %1$s.	استراحتك مقفلة حتى %1$s.
+Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.	يُفتح خذ استراحات والصفوف الباهتة تحته حينها، وكذلك إيقاف Hushfacebook مؤقتًا واستيراد الإعدادات.
+Pausing waits until your locked break ends at %1$s.	الإيقاف المؤقت ينتظر حتى تنتهي استراحتك المقفلة عند %1$s.
+Importing settings waits until your locked break ends at %1$s.	استيراد الإعدادات ينتظر حتى تنتهي استراحتك المقفلة عند %1$s.
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	أيضًا بعد عدد من المنشورات
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	تبدأ الاستراحة أيضًا بعد تمرير عدد المنشورات الذي تختاره في الرئيسية أو الخلاصات، إن جاء ذلك أولًا. يُحسب كل منشور مرة واحدة، ولا تُحسب الريلز والقصص.
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	عدد المنشورات قبل الاستراحة
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d منشور
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	تبدأ الاستراحة بعد تمرير %1$d من المنشورات المختلفة.
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	مع تشغيل أيضًا بعد عدد من المنشورات، ستبدأ الاستراحة بعد %1$d من المنشورات.
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	الجودة على بيانات الجوال
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	على بيانات الجوال، تتبع الفيديوهات صف الجودة الافتراضية.
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	%1$s على بيانات الجوال. شبكة Wi-Fi تتبع الجودة الافتراضية، وتُقدَّم جودة الريلز أو القصص عند تعيينها.
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	على بيانات الجوال، ستعمل الفيديوهات بالجودة الافتراضية.
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	سيتم تعيين الجودة على بيانات الجوال إلى %1$s.
+# context: a switch under Take breaks; with it on, a small line on Home, Feeds, Video and Reels shows how long they've been browsed today
+Show today's time	عرض وقت اليوم
+# context: summary of Show today's time
+A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	يعرض سطر صغير على الرئيسية والخلاصات والفيديو والريلز المدة التي تصفحتها فيها اليوم. إنه العدّاد نفسه الذي يستخدمه الإجمالي اليومي، ويبدأ من جديد عند منتصف الليل.
+# context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
+%1$d h %2$d min	%1$d س %2$d دقيقة
+# context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min
+%1$s today	%1$s اليوم
+# context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
+Time on Facebook today, %1$s	الوقت على فيسبوك اليوم، %1$s
+Fix dark text in dark mode	إصلاح النص الداكن في الوضع الداكن
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	بعض الفلاتر، مثل نطاق العمر في المواعدة، تُبقي نصها داكنًا على صفحات فيسبوك الداكنة. هذا يجعله فاتحًا. لا يتغير شيء في الوضع الفاتح.
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	إزالة بيانات الصور الوصفية
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	تُرفع صورك دون الموقع والتاريخ والكاميرا وغيرها من التفاصيل المخفية فيها. الصورة التي يتعذّر تنظيفها لا تُرسَل. وتحتفظ مقاطع الفيديو بتفاصيلها.
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	لم تُرسَل الصورة. تعذّرت إزالة بياناتها الوصفية.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	مشاهدة الفيديوهات المباشرة دون احتسابك
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	يستبعد الفيديوهات المباشرة من الرسالة التي يعدّ بها فيسبوك المشاهدين، لذلك قد لا يظهر عدد المشاهدين في البث المباشر الذي تشاهده. التعليق أو التفاعل ما زال يُظهرك. لم يتم التحقق بعد من قائمة المشاهدين لدى صاحب البث، لذلك قد تظل ظاهرًا فيها.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	تذكّر فلاتر Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	يبقى السعر والترتيب والحالة وتاريخ النشر والتوفر التي تختارها في فلاتر Marketplace مفعّلة في بحثك التالي. إعادة تعيين الكل هناك تمسحها.

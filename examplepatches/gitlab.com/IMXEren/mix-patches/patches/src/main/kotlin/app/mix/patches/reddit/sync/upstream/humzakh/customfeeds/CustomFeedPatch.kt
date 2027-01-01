@@ -11,6 +11,7 @@ import app.mix.patches.reddit.sync.shared.Constants.COMPATIBILITY_SYNC
 
 import app.mix.patches.reddit.sync.extension.syncPreferencesPatch
 import app.mix.patches.reddit.sync.settings.settingsPatch
+import app.mix.patches.reddit.sync.sort.SubredditSortOptionsFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -377,18 +378,11 @@ private fun installFeedPages() {
     // Taken where a link is routed rather than where its address is read, because the address is
     // read to show as well as to open - long pressing one offers it as it is written, which is the
     // site's address rather than the one this patch serves it under.
-    //
-    // This method declares enough locals to push its parameters out of the range the four bit
-    // register forms can address, so the link is moved into a low register before being used.
     OpenLinkFingerprint.method.addInstructions(
         0,
         """
-            move-object/from16 t0, p3
-
-            invoke-static { t0 }, $EXTENSION_CLASS_DESCRIPTOR->linkFor(Ljava/lang/String;)Ljava/lang/String;
-            move-result-object t0
-
-            move-object/from16 p3, t0
+            invoke-static {p3}, $EXTENSION_CLASS_DESCRIPTOR->linkFor(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object p3
         """
     )
 }
@@ -491,7 +485,7 @@ private fun installFeedSorts() {
 
 /** Offers [sorts] in the sort dialog of [feedName] in place of Reddit's, which mean nothing there. */
 private fun installFeedSortOptions(feedName: String, sorts: List<FeedSort>) {
-    SortOptionsFingerprint.method.apply {
+    SubredditSortOptionsFingerprint.method.apply {
         // The option type, the method adding one and the field holding the current sort are taken
         // from the options the method already builds, rather than being named directly.
         //

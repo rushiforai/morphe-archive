@@ -24,11 +24,7 @@ import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 
-/**
- * List timeline page (Harpy ListTimelinePage):
- * Header with list name, top action row [Refresh] <spacer> [Members] [Filter],
- * LIST_POSTS stream rendering via TweetCardView, and shimmer -> honest empty fallback.
- */
+/** List timeline page with refresh, members, filter, and tweets. */
 final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
 
     interface Host {
@@ -53,7 +49,6 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
 
     private static final long SKELETON_DELAY_MS = 1200L;
     private static final int SKELETON_CARDS = 6;
-    private static final String LIST_BASE_URL = "https://twitter.com/i/lists";
 
     private final Activity activity;
     private final Host host;
@@ -61,7 +56,6 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
     private final int topInsetPx;
     private final String displayName;
     private final String listId;
-    private final String listUrl;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable showEmptyRunnable = new Runnable() {
@@ -81,6 +75,7 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
     private boolean loadingMore;
     private boolean showingLoading = true;
     private boolean loadError;
+    private String lastErrorDetail = "";
     private ErrorRetryView errorView;
     private LinearLayout rootView;
     private HarpyPullToRefreshLayout pullRefresh;
@@ -121,7 +116,6 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
         this.currentName = this.displayName;
         String trimmedId = listId == null ? "" : listId.trim();
         this.listId = trimmedId;
-        this.listUrl = trimmedId.isEmpty() ? LIST_BASE_URL : LIST_BASE_URL + "/" + trimmedId;
         this.topActions = new PageTopActions(activity, theme, "list:" + listId,
                 new PageTopActions.Provider() {
                     @Override
@@ -230,6 +224,7 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
         listView.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {
+                InlineMediaPlayer.onScrollStateChanged(scrollState);
             }
 
             @Override
@@ -332,7 +327,7 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
@@ -340,16 +335,9 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
                                 if (destroyed || adapter == null) return;
                                 showingLoading = false;
                                 if (pullRefresh != null) pullRefresh.setRefreshing(false);
-                                if (false && !true) {
-                                    loadError = false;
-                                    if (!java.util.Collections.<TweetModel>emptyList().isEmpty()) {
-                                        nextCursor = "";
-                                        unfilteredModels.clear();
-                                        unfilteredModels.addAll(java.util.Collections.<TweetModel>emptyList());
-                                    }
-                                } else {
-                                    loadError = true;
-                                }
+                                loadError = true;
+                                lastErrorDetail = ErrorRetryView.formatError("ListTimeline", err);
+                                if (errorView != null) errorView.setDetail(lastErrorDetail);
                                 applyFilteredModels();
                             }
                         });
@@ -459,6 +447,7 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;
@@ -483,6 +472,7 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;
@@ -577,7 +567,7 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
 
                     @Override
                     public void onError(BackendTypes.Error err) {
-                        // Keep the constructor-provided title and default menu flags.
+                        // Restores title and menu defaults.
                     }
                 });
     }
@@ -812,7 +802,7 @@ final class ListTimelinePage implements HarpyPage, TweetCardView.Listener {
         return fallback;
     }
 
-    /** Spec: [Refresh] <spacer> [Members] [Filter], no Compose button. */
+    /** Builds the list action row. */
     private LinearLayout buildActionRow() {
         LinearLayout row = topActions.createRow();
         row.setPadding(0, dp(8), 0, dp(8));

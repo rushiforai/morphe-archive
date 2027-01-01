@@ -1,0 +1,20 @@
+<resources>
+    <bool name="rov3r_vsco_feature_download_tools">true</bool>
+    <bool name="rov3r_vsco_feature_copy_link_button">true</bool>
+    <bool name="rov3r_vsco_feature_share_link_button">true</bool>
+    <bool name="rov3r_vsco_feature_profile_photo_viewer">true</bool>
+    <bool name="rov3r_vsco_feature_hide_action_favorite">true</bool>
+    <bool name="rov3r_vsco_feature_hide_action_repost">true</bool>
+    <bool name="rov3r_vsco_feature_hide_action_message">true</bool>
+    <bool name="rov3r_vsco_feature_hide_profile_follow">true</bool>
+    <bool name="rov3r_vsco_feature_hide_profile_message">true</bool>
+    <bool name="rov3r_vsco_feature_hide_member_badge">true</bool>
+    <bool name="rov3r_vsco_feature_hide_suggested_users">true</bool>
+    <bool name="rov3r_vsco_feature_hide_membership_promotions">true</bool>
+    <bool name="rov3r_vsco_feature_hide_promotional_cards">true</bool>
+    <bool name="rov3r_vsco_feature_force_full_resolution">true</bool>
+    <bool name="rov3r_vsco_feature_disable_video_autoplay">true</bool>
+    <bool name="rov3r_vsco_feature_always_unmute_video">true</bool>
+    <bool name="rov3r_vsco_feature_block_usage_analytics">true</bool>
+    <bool name="rov3r_vsco_feature_block_marketing_attribution">true</bool>
+</resources>

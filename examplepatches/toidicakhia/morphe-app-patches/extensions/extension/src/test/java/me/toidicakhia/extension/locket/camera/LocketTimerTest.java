@@ -28,11 +28,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -195,14 +196,13 @@ class LocketTimerTest {
 
         // Cache values must be WeakReferences so wrapper->delegate->key never pins raw lambdas in memory.
         try {
-            Field photoCacheField = LocketTimer.class.getDeclaredField("PHOTO_WRAPPERS");
-            photoCacheField.setAccessible(true);
+            ReflectField photoCacheField = Reflect.declaredField(LocketTimer.class, "PHOTO_WRAPPERS");
             Map<?, ?> photoCache = (Map<?, ?>) photoCacheField.get(null);
             Object entry = photoCache.get(rawPhoto);
             assertTrue(entry instanceof WeakReference,
                     "PHOTO_WRAPPERS must store WeakReference values to prevent WeakHashMap value-holds-key leak");
             assertSame(wrapped1, ((WeakReference<?>) entry).get());
-        } catch (ReflectiveOperationException e) {
+        } catch (Throwable e) {
             throw new AssertionError(e);
         }
     }

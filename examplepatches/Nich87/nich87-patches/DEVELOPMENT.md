@@ -129,7 +129,7 @@ tab bar and mini-player into one row as you scroll down. Scroll back up or tap
 the left button to expand the bar. With no active mini-player, Apple Music
 keeps its usual navigation.
 
-In **Settings → Nich87 Patches → Appearance and controls**, choose **Left button
+In **Settings → Nich87 Patches → Navigation**, choose **Left button
 when minimized**. The default follows the current tab. Choose a specific tab
 to keep a shortcut to it on the left. Tapping that shortcut opens the tab
 unless it is already selected. If the chosen tab becomes unavailable, the
@@ -205,6 +205,15 @@ selectable patches sharing an internal sheet/observation base (`AudioQualityBase
   - USB Direct playback and reconnection were verified on Apple Music 7.0.3 with
     a UAC 1.0 DAC. UAC 2.0 clock validation is covered by host tests.
 
+For USB output diagnostics, run `adb logcat -s VoidhackUsbDirect VoidhackBitPerfect`
+and test the two output modes separately. USB Direct accepts repeated active
+configuration values only when the descriptors are complete and the interface
+associations and USB audio descriptors match. A configuration lookup failure
+occurs before any interface claim. The Android mixer can retry another lossless
+PCM format at the same rate and channel layout if Android rejects its first
+choice. Check `rawSupported` for the requested rate. A 384 kHz maximum alone
+does not guarantee a 44.1 kHz mixer profile.
+
 ### Binaural playback
 
 The Now Playing **Playback quality switch** offers Apple's binaural mix on speakers
@@ -217,7 +226,7 @@ The Binaural label appears when the player reports the binaural mix.
 
 On Android 13 and later the optional `Binaural playback` patch prefers Apple's
 headphone mix when streaming to wired, USB or Bluetooth headsets on a device
-without native Atmos playback. For classic Bluetooth, open **Settings → Audio
+without native Atmos playback. For classic Bluetooth, open **Settings → Nich87 Patches → Audio & Playback
 → Binaural playback → Identify Bluetooth devices** and allow Nearby devices.
 Apple Music uses its usual selection when a playable binaural mix is unavailable.
 During online playback it requests the streaming variants again if the cached
@@ -364,7 +373,7 @@ pass on the stereo downmix and apply per-bin Wiener masks to all audible
 non-LFE channels (skipping silent channels) to preserve spatial placement and
 subwoofer bass without extra neural inference passes.
 
-Under Nich87 Patches → Audio → Vocal separation CPU threads, Automatic
+Under Nich87 Patches → Audio & Playback → Vocal separation CPU threads, Automatic
 uses the calibration below by default. Adaptive starts from the cached CPU
 choice or two threads and adjusts between one and four workers. Fixed
 modes request one to four workers, capped by the available processors.
@@ -464,7 +473,7 @@ blending, outer refraction lip, luma-compressed YCC face treatment, ambient edge
 bleed, inline key/fill highlight, hue-preserving highlight clamping and a
 dual-lobe specular/diffuse SDF rim.
 
-On Android 13 and later, **Settings → Nich87 Patches → Liquid Glass** provides
+On Android 13 and later, **Settings → Nich87 Patches → Appearance → Liquid Glass** provides
 separate blur and opacity sliders. Both default to 50%, preserving the original
 rendering. Opacity tints the glass face toward white in light mode and charcoal
 in dark mode. Small circular buttons use a midtone sampled from the artwork
@@ -884,13 +893,11 @@ in the app's private preferences.
 Build the bundle and run the tests with:
 
 ```sh
-./scripts/gradle.sh :patches:test buildAndroid
+./scripts/gradle.sh :patches:buildAndroid test testDebugUnitTest --no-daemon
 ```
 
-The spring is Android-independent. The JVM patch module runs its tests against
-the actual extension source because the extension plugin disables Android unit
-test variants. Tests cover settling, collision rebound, retargeting momentum
-and agreement across refresh rates.
+This runs the JVM patch tests and every extension Android unit test before
+building the bundle.
 
 Apply only the real patch to a local APK with Morphe Desktop:
 

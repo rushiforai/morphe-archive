@@ -13,10 +13,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Single source of truth for classifying and routing Image, GIF, and Video media across
- * GraphQL feeds, host captures, DM attachments, and MediaViewerActivity.
- */
+/** Classifies and routes image, GIF, and video media. */
 final class MediaResolver {
 
     enum Kind {
@@ -36,7 +33,7 @@ final class MediaResolver {
 
     private MediaResolver() { }
 
-    /** Parses an explicit upstream kind token; returns null if unrecognized/empty. */
+    /** Parses a media kind token. */
     static Kind fromExplicit(String raw) {
         if (raw == null || raw.trim().isEmpty()) return null;
         String lower = raw.trim().toLowerCase(Locale.ROOT);
@@ -55,10 +52,7 @@ final class MediaResolver {
         return "image";
     }
 
-    /**
-     * Classifies a single URL/path with strict priority:
-     * thumbnails -> IMAGE, Twitter /tweet_video/ & .gif -> GIF, playable video -> VIDEO.
-     */
+    /** Classifies a media URL or path. */
     static Kind classifyUrl(String url) {
         if (url == null || url.isEmpty()) return Kind.IMAGE;
         String lower = url.toLowerCase(Locale.ROOT);
@@ -74,7 +68,7 @@ final class MediaResolver {
         return Kind.IMAGE;
     }
 
-    /** Resolves final Kind; strong GIF URL/path markers cannot be downgraded by a stale "video" label. */
+    /** Resolves media kind. */
     static Kind resolve(String explicitKind, String playbackUrl, String previewUrl) {
         if (playbackUrl != null && !playbackUrl.isEmpty()
                 && classifyUrl(playbackUrl) == Kind.GIF) {
@@ -99,7 +93,7 @@ final class MediaResolver {
         return Kind.IMAGE;
     }
 
-    /** True only for URLs VideoView may play; excludes image thumbnails & native .gif files. */
+    /** Returns whether VideoView can play the URL. */
     static boolean isPlayableVideoUrl(String url) {
         if (url == null || url.isEmpty()) return false;
         String lower = url.toLowerCase(Locale.ROOT);
@@ -112,7 +106,7 @@ final class MediaResolver {
                 || path.endsWith(".webm") || path.endsWith(".mov");
     }
 
-    /** True for looping MP4-backed GIFs (Twitter /tweet_video/*.mp4) or native .gif URLs. */
+    /** Returns whether the URL is a looping GIF. */
     static boolean isGifPlaybackUrl(String url) {
         if (url == null || url.isEmpty()) return false;
         String lower = url.toLowerCase(Locale.ROOT);
@@ -205,7 +199,7 @@ final class MediaResolver {
         return ViewerRoute.IMAGE;
     }
 
-    /** True when the URL points directly to an animated image (GIF/WebP), not a static JPG thumbnail. */
+    /** Returns whether the URL is an animated image. */
     static boolean isAnimatedImageUrl(String url) {
         if (url == null || url.isEmpty()) return false;
         String lower = url.toLowerCase(Locale.ROOT);
@@ -257,10 +251,7 @@ final class MediaResolver {
         return "";
     }
 
-    /**
-     * Loads a true .gif image as an AnimatedImageDrawable, falling back cleanly
-     * to ImageLoader.loadFull on decode failures without blocking the UI thread.
-     */
+    /** Loads GIF with ImageLoader fallback. */
     static void loadAnimatedGif(final String url, final ImageView target) {
         if (target == null || url == null || url.isEmpty()) return;
         final String tag = "gif@" + url;
@@ -306,7 +297,7 @@ final class MediaResolver {
                                 ((AnimatedImageDrawable) finalDrawable).start();
                             }
                         } else {
-                            // Never call setImageURI synchronously on UI thread; decode safely on background pool.
+                            // Decode images on background pool.
                             ImageLoader.loadFull(url, v);
                         }
                     }

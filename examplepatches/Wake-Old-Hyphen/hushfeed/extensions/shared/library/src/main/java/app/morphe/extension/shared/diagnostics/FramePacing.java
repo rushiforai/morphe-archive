@@ -67,6 +67,37 @@ public final class FramePacing implements LogBufferManager.ReportSection {
         private long overTwo;
         private long overSix;
         private long unreported;
+        /** Frames that came with their stage times, and those times summed. */
+        private long staged;
+        private long mainNs, drawNs, renderNs, gpuNs;
+        private boolean gpuKnown;
+        /** Frames held to their own deadline (Android 12 and up), and the ones past it. */
+        private long withDeadline, overDeadline, firstDraws;
+
+        /**
+         * One frame's stages: main thread (input, animation, layout), recording the draw, the
+         * render thread's sync, commands and swap, and the GPU, -1 below Android 12, against
+         * the frame's own {@code deadlineNs}, also -1 there. A window's first frame does extra
+         * work and has no deadline to keep, so it isn't held to one.
+         */
+        synchronized void stages(long totalNs, long main, long draw, long render, long gpu, long deadlineNs,
+                boolean firstDraw) {
+            staged++;
+            mainNs += Math.max(0, main);
+            drawNs += Math.max(0, draw);
+            renderNs += Math.max(0, render);
+            if (gpu >= 0) {
+                gpuNs += gpu;
+                gpuKnown = true;
+            }
+            if (deadlineNs <= 0) return;
+            if (firstDraw) {
+                firstDraws++;
+                return;
+            }
+            withDeadline++;
+            if (totalNs >= deadlineNs) overDeadline++;
+        }
 
         synchronized void add(long frameNs) {
             frames++;
@@ -94,6 +125,18 @@ public final class FramePacing implements LogBufferManager.ReportSection {
             lines.add("frames_over_33ms: " + share(overTwo, frames));
             lines.add("frames_over_100ms: " + share(overSix, frames));
             if (unreported > 0) lines.add("frames_not_reported: " + unreported);
+            if (withDeadline > 0 || firstDraws > 0) {
+                lines.add("frames_over_their_deadline: " + share(overDeadline, withDeadline)
+                        + (firstDraws > 0 ? ", first draws left out: " + firstDraws : ""));
+            }
+            if (staged > 0) {
+                // Side by side and never one named the cause: the stages overlap, the render
+                // thread working on one frame while the main thread starts the next.
+                lines.add("frame_stage_avg_ms: main thread " + ms(mainNs / staged) + ", draw " + ms(drawNs / staged)
+                        + ", render thread " + ms(renderNs / staged)
+                        + (gpuKnown ? ", gpu " + ms(gpuNs / staged) : "")
+                        + " (stages overlap)");
+            }
             return lines;
         }
     }
@@ -108,7 +151,7 @@ public final class FramePacing implements LogBufferManager.ReportSection {
         return String.format(Locale.US, "%.1f", ns / 1_000_000.0);
     }
 
-    /** Time in Hushfeed's timed layout callbacks, per feature. Written on the main thread, read on any. */
+    /** Time in Hushfeed's timed layout and pre-draw callbacks, per feature. Written on the main thread, read on any. */
     static final class Times {
         /** Per callback class: calls, total ns, longest ns, calls past {@link #SLOW_CALLBACK}. */
         private final Map<String, long[]> byClass = new HashMap<>();
@@ -176,10 +219,47 @@ public final class FramePacing implements LogBufferManager.ReportSection {
         return timing != null;
     }
 
-    /** One layout callback's time, from {@link app.morphe.extension.shared.GlobalLayoutHook}. */
+    /**
+     * One timed callback's time: a layout callback from
+     * {@link app.morphe.extension.shared.GlobalLayoutHook}, or a {@link TimedPreDraw}.
+     */
     public static void timed(String owner, long ns) {
         Times times = timing;
         if (times != null && owner != null) times.add(owner, ns);
+    }
+
+    /**
+     * A pre-draw listener of Hushfeed's own, timed while a capture runs. It runs before every
+     * frame rather than on a layout pass, so its time is reported apart, as its feature's name
+     * with ".preDraw" after it (#859).
+     */
+    public static final class TimedPreDraw implements ViewTreeObserver.OnPreDrawListener {
+        private final ViewTreeObserver.OnPreDrawListener listener;
+        private final String owner;
+        private final String timedAs;
+
+        public TimedPreDraw(ViewTreeObserver.OnPreDrawListener listener) {
+            this.listener = listener;
+            owner = listener.getClass().getName();
+            String name = shortName(owner);
+            timedAs = (name == null ? owner : name) + ".preDraw";
+        }
+
+        /** The class that made the listener, which the listener list names. */
+        public String owner() {
+            return owner;
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            if (!timing()) return listener.onPreDraw();
+            long started = System.nanoTime();
+            try {
+                return listener.onPreDraw();
+            } finally {
+                timed(timedAs, System.nanoTime() - started);
+            }
+        }
     }
 
     /** One capture's listening. */
@@ -348,9 +428,12 @@ public final class FramePacing implements LogBufferManager.ReportSection {
         Map<String, Integer> counts = new TreeMap<>();
         for (Object listener : listeners) {
             if (listener == null) continue;
-            // A shared layout hook is named after the feature that installed it, not the hook.
+            // A shared layout hook or a timed pre-draw listener is named after the feature that
+            // made it, not the wrapper.
             String name = shortName(listener instanceof GlobalLayoutHook.Listener
-                    ? ((GlobalLayoutHook.Listener) listener).owner() : listener.getClass().getName());
+                    ? ((GlobalLayoutHook.Listener) listener).owner()
+                    : listener instanceof TimedPreDraw
+                    ? ((TimedPreDraw) listener).owner() : listener.getClass().getName());
             if (name == null) continue;
             Integer count = counts.get(name);
             counts.put(name, count == null ? 1 : count + 1);
@@ -393,7 +476,19 @@ public final class FramePacing implements LogBufferManager.ReportSection {
             Stats stats = session.stats;
             Window.OnFrameMetricsAvailableListener listener = (where, metrics, dropped) -> {
                 stats.missed(dropped);
-                stats.add(metrics.getMetric(FrameMetrics.TOTAL_DURATION));
+                long total = metrics.getMetric(FrameMetrics.TOTAL_DURATION);
+                stats.add(total);
+                stats.stages(total,
+                        metrics.getMetric(FrameMetrics.INPUT_HANDLING_DURATION)
+                                + metrics.getMetric(FrameMetrics.ANIMATION_DURATION)
+                                + metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION),
+                        metrics.getMetric(FrameMetrics.DRAW_DURATION),
+                        metrics.getMetric(FrameMetrics.SYNC_DURATION)
+                                + metrics.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION)
+                                + metrics.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION),
+                        Build.VERSION.SDK_INT >= 31 ? metrics.getMetric(FrameMetrics.GPU_DURATION) : -1L,
+                        Build.VERSION.SDK_INT >= 31 ? metrics.getMetric(FrameMetrics.DEADLINE) : -1L,
+                        metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L);
             };
             window.addOnFrameMetricsAvailableListener(listener, new Handler(thread.getLooper()));
             session.listener = listener;

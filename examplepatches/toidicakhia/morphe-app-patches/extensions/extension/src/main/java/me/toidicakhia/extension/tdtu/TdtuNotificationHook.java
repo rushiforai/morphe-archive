@@ -1,6 +1,7 @@
 package me.toidicakhia.extension.tdtu;
 
-import java.lang.reflect.Field;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Notification channel metadata sanitizer replacing placeholder channel name/description strings.
@@ -42,26 +43,15 @@ public final class TdtuNotificationHook {
             return;
         }
         try {
-            Field field = findField(target.getClass(), fieldName);
+            ReflectField field = Reflect.findField(target.getClass(), fieldName);
             if (field == null) {
                 return;
             }
-            field.setAccessible(true);
             Object value = field.get(target);
             if (value instanceof String && placeholder.equalsIgnoreCase(((String) value).trim())) {
                 field.set(target, replacement);
             }
         } catch (Throwable ignored) {
         }
-    }
-
-    private static Field findField(Class<?> type, String fieldName) {
-        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
-            try {
-                return current.getDeclaredField(fieldName);
-            } catch (NoSuchFieldException ignored) {
-            }
-        }
-        return null;
     }
 }

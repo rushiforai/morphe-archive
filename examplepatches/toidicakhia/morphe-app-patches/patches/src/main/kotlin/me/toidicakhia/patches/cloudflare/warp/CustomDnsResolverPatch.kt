@@ -42,6 +42,7 @@ val customDnsResolverPatch = patch(
 ) {
     compatibleWith(WARP_COMPATIBILITY)
     dependsOn(warpAboutPatch)
+    dependsOn(warpExtraPatch)
     extendWith("extensions/extension.mpe")
 
     val dohResolverHost by textOption(

@@ -92,10 +92,46 @@ private fun BytecodePatchContext.resolveProStatusMethod() = run {
     }
 }
 
+private fun BytecodePatchContext.resolveMacroLimitGetterMethod() = run {
+    val fingerprintMatch = resolveQuiet { MacroLimitGetterFingerprint.method }
+    if (fingerprintMatch != null) {
+        return@run mutableClassDefByOrNull(fingerprintMatch.definingClass)?.methods?.firstOrNull {
+            it.name == fingerprintMatch.name &&
+                it.returnType == fingerprintMatch.returnType &&
+                it.parameterTypes == fingerprintMatch.parameterTypes
+        }
+    }
+
+    val matches = resolveQuiet {
+        classDefByStrings("preferences:last_event_code", StringComparisonType.EQUALS)
+    }.orEmpty()
+
+    val target = matches.asSequence()
+        .distinctBy { it.type }
+        .flatMap { cls ->
+            cls.methods.asSequence()
+                .filter { method ->
+                    AccessFlags.STATIC.isSet(method.accessFlags) &&
+                        method.returnType == "I" &&
+                        method.parameterTypes == listOf("Landroid/content/Context;")
+                }
+                .map { cls to it }
+        }
+        .firstOrNull()
+        ?: return@run null
+
+    val (cls, method) = target
+    mutableClassDefByOrNull(cls.type)?.methods?.firstOrNull {
+        it.name == method.name &&
+            it.returnType == method.returnType &&
+            it.parameterTypes == method.parameterTypes
+    }
+}
+
 @Suppress("unused")
 val macroDroidProPatch = bytecodePatch(
     name = "Unlock Pro",
-    description = "Unlocks Pro for MacroDroid - Device Automation",
+    description = "Unlocks Pro for MacroDroid - Device Automation and clears initial welcome state.",
 ) {
     compatibleWith(MACRODROID_COMPATIBILITY)
 
@@ -121,27 +157,6 @@ val macroDroidProPatch = bytecodePatch(
             println("[MacroDroidProPatch] FAIL ProStatusResolver")
         }
 
-        val tamperMethod = resolveQuiet { TamperCheckFingerprint.method }
-        if (tamperMethod != null) {
-            val isStatic = AccessFlags.STATIC.isSet(tamperMethod.accessFlags)
-            if (tamperMethod.returnType != "Z" || tamperMethod.parameterTypes.isNotEmpty() || !isStatic) {
-                println(
-                    "[MacroDroidProPatch] WARN TamperCheck unexpected match: " +
-                        "${tamperMethod.definingClass}.${tamperMethod.name}" +
-                        "${tamperMethod.parameterTypes}:${tamperMethod.returnType} flags=0x${tamperMethod.accessFlags.toString(16)}",
-                )
-            }
-            tamperMethod.addInstructions(
-                0,
-                """
-                    const/4 v0, 0x0
-                    return v0
-                """.trimIndent(),
-            )
-        } else {
-            println("[MacroDroidProPatch] FAIL TamperCheck")
-        }
-
         val limitFreeUseMethod = resolveQuiet { LimitFreeUseFingerprint.method }
         if (limitFreeUseMethod != null) {
             val isStatic = AccessFlags.STATIC.isSet(limitFreeUseMethod.accessFlags)
@@ -163,13 +178,39 @@ val macroDroidProPatch = bytecodePatch(
             println("[MacroDroidProPatch] FAIL LimitFreeUse")
         }
 
+        val macroLimitGetterMethod = resolveMacroLimitGetterMethod()
+        if (macroLimitGetterMethod != null) {
+            val isStatic = AccessFlags.STATIC.isSet(macroLimitGetterMethod.accessFlags)
+            if (
+                macroLimitGetterMethod.returnType != "I" ||
+                macroLimitGetterMethod.parameterTypes != listOf("Landroid/content/Context;") ||
+                !isStatic
+            ) {
+                println(
+                    "[MacroDroidProPatch] WARN MacroLimitGetter unexpected match: " +
+                        "${macroLimitGetterMethod.definingClass}.${macroLimitGetterMethod.name}" +
+                        "${macroLimitGetterMethod.parameterTypes}:${macroLimitGetterMethod.returnType} flags=0x${macroLimitGetterMethod.accessFlags.toString(16)}",
+                )
+            }
+            macroLimitGetterMethod.addInstructions(
+                0,
+                """
+                    const v0, 0x7fffffff
+                    return v0
+                """.trimIndent(),
+            )
+        } else {
+            println("[MacroDroidProPatch] FAIL MacroLimitGetter")
+        }
+
         val homeResumeMethod = resolveQuiet { HomeScreenOnResumeFingerprint.method }
         if (homeResumeMethod != null) {
-            if (homeResumeMethod.returnType != "V" || homeResumeMethod.parameterTypes.isNotEmpty()) {
+            val isStatic = AccessFlags.STATIC.isSet(homeResumeMethod.accessFlags)
+            if (homeResumeMethod.returnType != "V" || homeResumeMethod.parameterTypes.isNotEmpty() || isStatic) {
                 println(
                     "[MacroDroidProPatch] WARN HomeScreenOnResume unexpected match: " +
                         "${homeResumeMethod.definingClass}.${homeResumeMethod.name}" +
-                        "${homeResumeMethod.parameterTypes}:${homeResumeMethod.returnType}",
+                        "${homeResumeMethod.parameterTypes}:${homeResumeMethod.returnType} flags=0x${homeResumeMethod.accessFlags.toString(16)}",
                 )
             }
             homeResumeMethod.addInstructions(

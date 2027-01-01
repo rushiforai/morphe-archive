@@ -31,10 +31,7 @@ import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 
-/**
- * User profile page from one seed author model plus the captured timeline
- * tweets by that author. Bio and follower counts are pending host data.
- */
+/** User profile page with header, tabs, and profile actions. */
 final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
 
     interface Host {
@@ -71,11 +68,12 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
     private static final int TAB_REPLIES = 4;
     private static final int TAB_REPOSTS = 5;
     private static final int TAB_VIDEOS = 6;
+    private static final int TAB_LIVE = 7;
     private static final int TAB_HIGHLIGHTS = 8;
     private static final int TAB_ARTICLES = 9;
     private static final int TAB_SLOT_COUNT = 10;
     private static final int[] EXTRA_TABS = {
-            TAB_REPLIES, TAB_REPOSTS, TAB_HIGHLIGHTS, TAB_ARTICLES, TAB_PHOTOS, TAB_VIDEOS
+            TAB_REPLIES, TAB_REPOSTS, TAB_HIGHLIGHTS, TAB_ARTICLES, TAB_PHOTOS, TAB_VIDEOS, TAB_LIVE
     };
 
     private final Activity activity;
@@ -178,6 +176,8 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
     // Per-tab request state.
     private boolean profileUserLoading;
     private boolean profileUserError;
+    private String profileUserErrorDetail = "";
+    private String mediaErrorDetail = "";
     private int pendingRetryTab = -1;
     private boolean timelineRequested;
     private boolean timelineLoading;
@@ -320,6 +320,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         tabs.add(TAB_MEDIA);
         tabs.add(TAB_PHOTOS);
         tabs.add(TAB_VIDEOS);
+        tabs.add(TAB_LIVE);
         tabs.add(TAB_HIGHLIGHTS);
         tabs.add(TAB_ARTICLES);
         if (isSelfProfile) tabs.add(TAB_MENTIONS);
@@ -473,6 +474,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                                     public void run() {
                                         translatingBio = false;
                                         if (destroyed) return;
+                                        if (result != null && result.handledExternally) return;
                                         if (result != null && !result.text.isEmpty()) {
                                             translatedBio = result.text;
                                             if (descView != null) {
@@ -510,6 +512,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                                     public void run() {
                                         translatingBio = false;
                                         if (destroyed) return;
+                                        if (result != null && result.handledExternally) return;
                                         if (result != null && !result.text.isEmpty()) {
                                             translatedBio = result.text;
                                             if (descView != null) {
@@ -582,7 +585,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         countsParams.topMargin = dp(12);
         column.addView(countsRow, countsParams);
 
-        if (!isSelfProfile && !str(seed.authorHandle).isEmpty()) {
+        if (!str(seed.authorHandle).isEmpty()) {
             LinearLayout mutualRow = new LinearLayout(activity);
             mutualRow.setOrientation(LinearLayout.HORIZONTAL);
             mutualRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -882,7 +885,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
             }
 
             @Override
-            public void onError(BackendTypes.Error err) {
+            public void onError(final BackendTypes.Error err) {
                 if (destroyed || generation != profileGeneration) return;
                 activity.runOnUiThread(new Runnable() {
                     @Override
@@ -890,6 +893,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                         if (destroyed || generation != profileGeneration) return;
                         profileUserLoading = false;
                         profileUserError = true;
+                        profileUserErrorDetail = ErrorRetryView.formatError("UserProfilePage", err);
                         pendingRetryTab = -1;
                         updateAllTabStates();
                     }
@@ -1119,7 +1123,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                     }
 
                     @Override
-                    public void onError(BackendTypes.Error err) {
+                    public void onError(final BackendTypes.Error err) {
                         if (destroyed || generation != profileGeneration) return;
                         activity.runOnUiThread(new Runnable() {
                             @Override
@@ -1127,20 +1131,11 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                                 if (destroyed || generation != profileGeneration) return;
                                 mediaLoading = false;
                                 mediaRefreshing = false;
-                                if (true || true) {
-                                    mediaLoadError = true;
-                                    if (mediaUrls.isEmpty()) mediaRequested = false;
-                                    if (refresh && !mediaUrls.isEmpty()) {
-                                        showActionError();
-                                    }
-                                    rebuildMediaContent();
-                                    return;
-                                }
-                                mediaLoadError = false;
-                                mediaNextCursor = "";
-                                if (refresh) mediaUrls.clear();
-                                for (String url : dedupeMedia(java.util.Collections.<TweetModel>emptyList())) {
-                                    if (!mediaUrls.contains(url)) mediaUrls.add(url);
+                                mediaLoadError = true;
+                                mediaErrorDetail = ErrorRetryView.formatError("UserProfilePage", err);
+                                if (mediaUrls.isEmpty()) mediaRequested = false;
+                                if (refresh && !mediaUrls.isEmpty()) {
+                                    showActionError();
                                 }
                                 rebuildMediaContent();
                             }
@@ -2111,6 +2106,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         if (tabId == TAB_MEDIA) return HarpyI18n.t("profile.tab_media", "media");
         if (tabId == TAB_PHOTOS) return HarpyI18n.t("profile.tab_photos", "photos");
         if (tabId == TAB_VIDEOS) return HarpyI18n.t("profile.tab_videos", "videos");
+        if (tabId == TAB_LIVE) return HarpyI18n.t("profile.tab_live", "live");
         if (tabId == TAB_MENTIONS) return HarpyI18n.t("profile.tab_mentions", "mentions");
         if (tabId == TAB_REPLIES) return HarpyI18n.t("profile.tab_replies", "replies");
         if (tabId == TAB_REPOSTS) return HarpyI18n.t("profile.tab_reposts", "reposts");
@@ -2123,6 +2119,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         if (tabId == TAB_MEDIA) return HarpyIcons.Icon.PHOTO;
         if (tabId == TAB_PHOTOS) return HarpyIcons.Icon.PHOTO;
         if (tabId == TAB_VIDEOS) return HarpyIcons.Icon.VIDEO;
+        if (tabId == TAB_LIVE) return HarpyIcons.Icon.PLAY_CIRCLE;
         if (tabId == TAB_MENTIONS) return HarpyIcons.Icon.REPLY_ALL;
         if (tabId == TAB_REPLIES) return HarpyIcons.Icon.REPLY;
         if (tabId == TAB_REPOSTS) return HarpyIcons.Icon.REPEAT;
@@ -2247,6 +2244,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         list.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(AbsListView view, int scrollState) {
+                InlineMediaPlayer.onScrollStateChanged(scrollState);
             }
 
             @Override
@@ -2494,6 +2492,8 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                 return BackendServices.TimelineKind.USER_PHOTOS;
             case TAB_VIDEOS:
                 return BackendServices.TimelineKind.USER_VIDEOS;
+            case TAB_LIVE:
+                return BackendServices.TimelineKind.USER_LIVE;
             default:
                 return null;
         }
@@ -2515,6 +2515,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         if (tabId == TAB_ARTICLES) return HarpyI18n.t("profile.no_articles", "no articles found");
         if (tabId == TAB_PHOTOS) return HarpyI18n.t("profile.no_photos", "no photos found");
         if (tabId == TAB_VIDEOS) return HarpyI18n.t("profile.no_videos", "no videos found");
+        if (tabId == TAB_LIVE) return HarpyI18n.t("profile.no_live", "no live broadcasts found");
         return HarpyI18n.t("profile.no_tweets", "no tweets found");
     }
 
@@ -2882,7 +2883,9 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
             return;
         }
         if (mediaLoadError || (profileUserError && resolvedUserId.isEmpty())) {
+            String detail = mediaLoadError ? mediaErrorDetail : profileUserErrorDetail;
             ErrorRetryView retry = new ErrorRetryView(activity, theme, null,
+                    detail,
                     new Runnable() {
                         @Override
                         public void run() {
@@ -3626,6 +3629,12 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
     }
 
     @Override
+    public String routeKey() {
+        String h = seed != null ? str(seed.authorHandle) : "";
+        return h.isEmpty() ? "" : "profile:" + h.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    @Override
     public boolean onBackPressed() {
         if (removeOverlayByTag("f4t_profile_menu")) return true;
         if (removeOverlayByTag("f4t_profile_filter")) return true;
@@ -3711,6 +3720,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;
@@ -3735,6 +3745,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                             @Override
                             public void run() {
                                 if (destroyed) return;
+                                if (result != null && result.handledExternally) return;
                                 if (result != null && !result.text.isEmpty()) {
                                     model.translatedText = result.text;
                                     model.translatedFromLang = result.sourceLanguage;
@@ -3893,6 +3904,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
             }
             if (mode == MODE_ERROR) {
                 ErrorRetryView retry = new ErrorRetryView(activity, theme, null,
+                        profileUserErrorDetail,
                         new Runnable() {
                             @Override
                             public void run() {
@@ -3915,10 +3927,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         }
     }
 
-    /**
-     * Minimal framework horizontal pager: keeps one page attached and visible,
-     * preserves offscreen pages' layout/scroll state, and switches on swipe.
-     */
+    /** Horizontal pager keeping one page attached. */
     private static final class ProfilePager extends FrameLayout {
 
         interface Listener {
@@ -4256,8 +4265,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
     @Override
     public void onShow() {
         if (destroyed || !HarpyBackend.isReady()) return;
-        // Retry the active tab if its first fetch never ran (backend not ready
-        // at create time); ensureTabLoaded itself guards in-flight/loaded tabs.
+        // Retry active tab if initial fetch did not run.
         ensureTabLoaded(activeTabId());
     }
 

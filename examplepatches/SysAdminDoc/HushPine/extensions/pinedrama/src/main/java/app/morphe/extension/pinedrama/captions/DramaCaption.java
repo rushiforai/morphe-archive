@@ -25,6 +25,9 @@ import java.util.WeakHashMap;
  * <p>One method styles the view, one places it, and each line goes through its setText. Subtitle
  * tools calls in from all three. PineDrama leaves these captions up in clear display by itself, so
  * there's nothing to keep there, only a height to change.
+ *
+ * <p>The view's onDraw can stroke each letter in a color before filling it, which PineDrama's
+ * style always switches off. Caption outline switches it on with its own width, in black (#19).
  */
 public final class DramaCaption {
     private static final float CORNER_DP = 4;
@@ -35,10 +38,13 @@ public final class DramaCaption {
         final Typeface typeface;
         final int maxLines;
         final Drawable background;
+        final int textColor;
         /** The translation PineDrama last placed the view at, once it has. */
         float y;
         boolean placed;
         int size, weight, lift;
+        /** The outline's stroke width this turned on, 0 while PineDrama's own (off) stands. */
+        float outline;
         GradientDrawable box;
 
         Look(TextView view) {
@@ -46,7 +52,13 @@ public final class DramaCaption {
             typeface = view.getTypeface();
             maxLines = view.getMaxLines();
             background = view.getBackground();
+            textColor = view.getCurrentTextColor();
         }
+    }
+
+    /** Lets a test's view stand in for PineDrama's, whose outline fields only the patch can reach. */
+    interface OutlineForTests {
+        void outline(boolean on, int color, float width);
     }
 
     private static final Map<TextView, Look> LOOKS = new WeakHashMap<>();
@@ -120,8 +132,25 @@ public final class DramaCaption {
         }
         int weight = CaptionStyle.fontWeight();
         if (weight != look.weight) weigh(view, look, weight);
+        int color = CaptionStyle.textColor();
+        int wanted = color != 0 ? color : look.textColor;
+        // The view's own onDraw swaps the color for its outline pass and back, so this reads ours.
+        if (view.getCurrentTextColor() != wanted) view.setTextColor(wanted);
+        float stroke = CaptionStyle.outlinePx(view.getResources().getDisplayMetrics());
+        if (stroke != look.outline) {
+            // Round corners on the stroke, or thick edges grow spikes at sharp letters.
+            if (stroke > 0) view.getPaint().setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            outline(view, stroke > 0, CaptionStyle.OUTLINE_COLOR, stroke);
+            look.outline = stroke;
+            view.invalidate();
+        }
         paint(view, look, text);
         move(view, look);
+    }
+
+    // Subtitle tools replaces this body with writes to PineDrama's own outline fields on the view.
+    private static void outline(TextView view, boolean on, int color, float width) {
+        if (view instanceof OutlineForTests) ((OutlineForTests) view).outline(on, color, width);
     }
 
     private static void weigh(TextView view, Look look, int weight) {
@@ -164,10 +193,15 @@ public final class DramaCaption {
     /**
      * These captions start near the middle, so a big lift stops at the top of the frame they're in.
      * That frame is the whole player, so over a wide video the line can end up above the picture.
+     * A height below zero lowers the line, down to the bottom of that frame.
      */
     private static float lifted(TextView view, Look look) {
-        if (look.lift <= 0) return look.y;
-        return Math.min(look.y, Math.max(look.y - look.lift, -view.getTop()));
+        if (look.lift == 0) return look.y;
+        if (look.lift > 0) return Math.min(look.y, Math.max(look.y - look.lift, -view.getTop()));
+        android.view.ViewParent parent = view.getParent();
+        float lowest = parent instanceof android.view.View
+                ? ((android.view.View) parent).getHeight() - view.getBottom() : look.y - look.lift;
+        return Math.max(look.y, Math.min(look.y - look.lift, lowest));
     }
 
     static void resetForTests() {

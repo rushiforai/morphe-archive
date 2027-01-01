@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T10:22:27",
-  "description": "## [2.2.2](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.2.1...v2.2.2) (2026-12-30)\n\n### 🐛 Bug Fixes\n\n* **gearslip:** Quiet chats matches WhatsApp's bundled messages, which start with an invisible mark ([cabb530](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/cabb530d007bb1f7816a83409d40da7b1dff5f7c))",
-  "download_url": "https://github.com/DutchPharaoh/DutchPharaoh-Patches/releases/download/v2.2.2/patches-2.2.2.mpp",
+  "created_at": "2026-12-31T13:41:14",
+  "description": "## [2.4.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.3.0...v2.4.0) (2026-12-31)\n\n### ✨ New Features\n\n* **gearslip:** Fixed colors ([4905c91](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/4905c91cb3e6e448bb93b5543a6f3d797d0ed452))",
+  "download_url": "https://github.com/DutchPharaoh/DutchPharaoh-Patches/releases/download/v2.4.0/patches-2.4.0.mpp",
   "signature_download_url": "",
-  "version": "2.2.2"
+  "version": "2.4.0"
 }

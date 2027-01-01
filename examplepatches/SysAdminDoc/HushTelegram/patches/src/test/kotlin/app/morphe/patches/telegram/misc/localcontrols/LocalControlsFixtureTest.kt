@@ -21,6 +21,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.morphe.patches.telegram.misc.commerce.COMMERCE
 import app.morphe.patches.telegram.misc.commerce.hideCommercePatch
 import app.morphe.patches.telegram.misc.doubletap.*
+import app.morphe.patches.telegram.misc.folders.CHAT_LOCK_PROFILE
+import app.morphe.patches.telegram.misc.folders.insertChatGate
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.telegram.misc.ids.*
@@ -739,6 +741,29 @@ class LocalControlsFixtureTest {
             assertEquals("${build.name}: the stock visibility refresh still ends the builder", stock.takeLast(3).map { it.opcode },
                 after.takeLast(3).map { it.opcode })
             flags(context, ID_FLAGS + "specialContacts" + "localNames" + "commerceProfileSendGram" + "profileNamePress", true)
+        }
+    }
+
+    /**
+     * Lock picked chats puts its profile gate at the start of the onFragmentCreate the IDs are read from. Play opens
+     * that method with a copy of this the IDs are bound through, and the gate goes in front of it, so the copy has to
+     * be found past the gate whichever patch runs first.
+     */
+    @Test fun `profile IDs and the chat lock's profile gate share the profile's start in either order`() {
+        for (build in Fixtures.declaredBuilds()) for (gateFirst in listOf(true, false)) {
+            val context = context(build)
+            val start = context.tgMutableClassDefBy(PROFILE).methods.single { it.origName == "onFragmentCreate" }
+            val stock = start.controlBody().map { listOf(it.opcode, it.namedRegisters(), it.origRef()) }
+            if (gateFirst) insertChatGate(start, CHAT_LOCK_PROFILE)
+            val warnings = idWarnings { showLocalIdsPatch.execute(context) }
+            assertEquals("${build.name} gate first $gateFirst", emptyList<String>(), warnings)
+            if (!gateFirst) insertChatGate(start, CHAT_LOCK_PROFILE)
+            val after = start.controlBody()
+            assertEquals("${build.name}: the gate asks first", CHAT_LOCK_PROFILE, after[0].controlRef())
+            assertEquals("${build.name}: the stock start after the gate", stock, after.drop(5).map { listOf(it.opcode, it.namedRegisters(), it.origRef()) })
+            val builder = context.tgMutableClassDefBy(PROFILE).methods.flatMap { it.controlBody() }
+            assertEquals(1, builder.count { it.controlRef() == "$LOCAL_IDS->addToProfile(Landroid/view/View;JJ)V" })
+            flags(context, ID_FLAGS + "specialContacts" + "localNames" + "profileNamePress", true)
         }
     }
 

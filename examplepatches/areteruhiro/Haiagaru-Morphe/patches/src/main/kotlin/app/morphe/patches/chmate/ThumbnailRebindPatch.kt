@@ -17,6 +17,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 /** Binding is not an explicit image retry. Leave the retry entry point intact. */
 internal fun BytecodePatchContext.patchThumbnailRebind242(version: String) {
     patchThumbnailPlaybackOverlay(version)
+    patchDisplayedResponseImages(version)
     if (version == "0.8.10.191 dev" || version == "0.8.10.226 dev") {
         patchLegacyThumbnailRequery(version)
         patchLegacyThumbnailBinding(version)
@@ -117,6 +118,46 @@ internal fun BytecodePatchContext.patchThumbnailRebind242(version: String) {
     beforeDecode.replaceInstruction(beforeSite.index,
         "invoke-virtual {v${beforeCall.registerC}, v${beforeCall.registerD}}, ${image.type}->haiagaruResetForRequery(Lo/zzbes${'$'}write;)V")
     image.methods.add(guarded)
+}
+
+/** Snapshot displayed response rows before the native recycler resets their image views. */
+private fun BytecodePatchContext.patchDisplayedResponseImages(version: String) {
+    val owner = when (version) {
+        "0.8.10.191 dev" -> "Lo/qrExternalSyntheticLambda2;"
+        "0.8.10.226 dev" -> "Lo/setCornerBottomRightRadius;"
+        "0.8.10.242 dev" -> "Lo/zzbhe;"
+        else -> return
+    }
+    val row = mutableClassDefBy(owner)
+    val hook = "Lapp/morphe/extension/chmate/DisplayedResponseImages;"
+    row.methods.single { it.name == "onDraw" && it.parameterTypes == listOf("Landroid/graphics/Canvas;") }
+        .addInstructions(0, "invoke-static/range {p0 .. p0}, $hook->displayed(Ljava/lang/Object;)V")
+    row.methods.single { it.name == "onMovedToScrapHeap" && it.parameterTypes == listOf("Landroid/view/View;") }
+        .addInstructions(0, "invoke-static/range {p0 .. p0}, $hook->recycle(Ljava/lang/Object;)V")
+    row.methods.singleOrNull { it.name == "onDetachedFromWindow" && it.parameterTypes.isEmpty() }
+        ?.addInstructions(0, "invoke-static/range {p0 .. p0}, $hook->recycle(Ljava/lang/Object;)V")
+    // The stock downloader pops queued URLs and skips them if the view listener
+    // disappeared. Preserve that rule except for explicit response reservations.
+    val (queueOwner, queueMethod) = when (version) {
+        "0.8.10.191 dev" -> "Lo/ndc\$6;" to "e"
+        "0.8.10.226 dev" -> "Lo/setFilterBitmap\$6;" to "b"
+        else -> "Lo/getEndpointPackageName\$r8lambdavCwjfXDiSGcirCy4I008VOiJ_lw;" to "d"
+    }
+    val dequeue = mutableClassDefBy(queueOwner).methods.single {
+        it.name == queueMethod && it.parameterTypes.isEmpty() && it.returnType == "V"
+    }
+    val code = dequeue.implementation!!.instructions.toList()
+    val listenerCheck = code.withIndex().single { (index, instruction) ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        reference?.definingClass == "Ljava/util/AbstractMap;" && reference.name == "get"
+                && reference.parameterTypes == listOf("Ljava/lang/Object;")
+                && code[index + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+                && code[index + 2].opcode in setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)
+    }
+    val call = listenerCheck.value as FiveRegisterInstruction
+    dequeue.replaceInstruction(listenerCheck.index,
+        "invoke-static {v${call.registerC}, v${call.registerD}}, $hook->queuedListener(Ljava/util/Map;Ljava/lang/Object;)Ljava/lang/Object;")
+
 }
 
 /** A retained GIF bitmap must retain the decoder's play badge as well. */

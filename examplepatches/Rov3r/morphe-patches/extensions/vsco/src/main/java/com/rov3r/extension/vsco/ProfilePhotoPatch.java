@@ -7,6 +7,8 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,12 +21,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
-import java.io.BufferedInputStream;
-import java.io.InputStream;
-import java.lang.reflect.Field;
+import java.io.File;
 import java.lang.reflect.Method;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -72,7 +70,7 @@ public final class ProfilePhotoPatch {
     }
 
     private static void bind(Object owner, Object userModel) {
-        if (owner == null || userModel == null) {
+        if (owner == null) {
             return;
         }
         try {
@@ -81,6 +79,8 @@ public final class ProfilePhotoPatch {
                 return;
             }
             View photoView = (View) value;
+            PHOTOS.remove(photoView);
+            if (userModel == null) return;
             String sourceUrl = invokeString(userModel, "getProfileImageUrlOnlyIfSetByUser");
             if (sourceUrl.isEmpty()) {
                 sourceUrl = invokeString(userModel, "getProfileImageUrlOrDefaultUrl");
@@ -90,7 +90,7 @@ public final class ProfilePhotoPatch {
                 // profile-image URL (built from profile_image); it is null when the
                 // user has no custom photo. The size query is removed below.
                 String sized = Reflect.readStringField(userModel, "c");
-                if (sized.startsWith("http")) {
+                if (!sized.isEmpty()) {
                     sourceUrl = stripSizeQuery(sized);
                 }
             }
@@ -127,6 +127,7 @@ public final class ProfilePhotoPatch {
             if (!(value instanceof View)) {
                 return;
             }
+            PHOTOS.remove((View) value);
             Class<?> repositoryClass =
                 Class.forName("com.vsco.cam.account.v2.VscoAccountRepository");
             Class<?> accountClass = Class.forName("com.vsco.cam.account.v2.VscoAccount");
@@ -144,7 +145,7 @@ public final class ProfilePhotoPatch {
                 Object sized = account.getClass()
                     .getMethod("getProfileImageIconUrl", int.class)
                     .invoke(account, 2048);
-                if (sized instanceof String && ((String) sized).startsWith("http")) {
+                if (sized instanceof String && !((String) sized).isEmpty()) {
                     sourceUrl = stripSizeQuery((String) sized);
                 }
             } catch (ReflectiveOperationException | RuntimeException ignored) {
@@ -152,9 +153,7 @@ public final class ProfilePhotoPatch {
             }
             if (sourceUrl.isEmpty()) {
                 String stored = invokeString(account, "getProfileImageUrl");
-                if (stored.startsWith("http")) {
-                    sourceUrl = stripSizeQuery(stored);
-                }
+                sourceUrl = stored;
             }
             if (sourceUrl.isEmpty()) {
                 return;
@@ -170,7 +169,13 @@ public final class ProfilePhotoPatch {
         if (username.isEmpty()) {
             username = "profile";
         }
+        // A recycled header must never retain the previously bound profile.
+        PHOTOS.remove(photoView);
+        if (sourceUrl == null || !(sourceUrl.startsWith("https://") || sourceUrl.startsWith("//"))) {
+            return;
+        }
         String fullQualityUrl = DownloadPostsPatch.fullQualityUrl(sourceUrl, false);
+        if (!NativePhotoCache.isHttps(fullQualityUrl)) return;
         ProfilePhoto photo = new ProfilePhoto(fullQualityUrl, username);
         PHOTOS.put(photoView, photo);
         photoView.setOnLongClickListener(view -> {
@@ -190,10 +195,9 @@ public final class ProfilePhotoPatch {
         });
     }
 
-    /** Drops VSCO's ?w=..&c=1 resize parameters so the original upload is fetched. */
+    /** Remove only the exact width/crop suffix appended by VSCO 508's avatar helper. */
     private static String stripSizeQuery(String url) {
-        int query = url.indexOf('?');
-        return query < 0 ? url : url.substring(0, query);
+        return url.replaceFirst("\\?w=[0-9]+x&c=1$", "");
     }
 
     private static void showViewer(Context context, ProfilePhoto photo) {
@@ -227,30 +231,8 @@ public final class ProfilePhotoPatch {
         actions.setBackgroundColor(0x99000000);
 
         Button save = new Button(context);
-        save.setText("Save");
-        save.setOnClickListener(view -> {
-            Uri destination = DownloadPostsPatch.savedDestinationPublic(context);
-            if (destination == null) {
-                Toast.makeText(context, "Choose a download folder first", Toast.LENGTH_SHORT).show();
-                DownloadPostsPatch.chooseDownloadDestination(context);
-                return;
-            }
-            String fileName = DownloadPostsPatch.createFileName(
-                context,
-                "profile",
-                photo.username,
-                "profile_image",
-                ".jpg"
-            );
-            DownloadPostsPatch.saveExternalUrl(
-                context,
-                destination,
-                photo.url,
-                photo.username,
-                fileName,
-                "image/jpeg"
-            );
-        });
+        save.setText("Download");
+        save.setEnabled(false);
         actions.addView(save);
 
         Button close = new Button(context);
@@ -284,39 +266,84 @@ public final class ProfilePhotoPatch {
         });
         dialog.show();
 
-        new Thread(() -> {
-            Bitmap bitmap = downloadBitmap(photo.url);
-            image.post(() -> {
-                progress.setVisibility(View.GONE);
-                if (bitmap == null) {
-                    Toast.makeText(context, "Couldn't load profile photo", Toast.LENGTH_SHORT).show();
+        Thread worker = new Thread(() -> {
+            LoadedPhoto loaded = loadPhoto(context.getApplicationContext(), photo.url);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (!dialog.isShowing()) {
+                    if (loaded != null) loaded.bitmap.recycle();
                     return;
                 }
-                image.setImageBitmap(bitmap);
+                progress.setVisibility(View.GONE);
+                if (loaded == null) {
+                    Toast.makeText(context, "Couldn't load full-resolution profile photo",
+                        Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                image.setImageBitmap(loaded.bitmap);
+                save.setEnabled(true);
+                save.setOnClickListener(view -> savePhoto(context, photo, loaded));
             });
-        }, "Morphe-VSCO-Profile-Photo").start();
+        }, "Morphe-VSCO-Profile-Photo");
+        dialog.setOnDismissListener(ignored -> worker.interrupt());
+        worker.start();
     }
 
-    private static Bitmap downloadBitmap(String url) {
-        HttpURLConnection connection = null;
+    private static void savePhoto(Context context, ProfilePhoto photo, LoadedPhoto loaded) {
+        Uri destination = DownloadPostsPatch.savedDestinationPublic(context);
+        if (destination == null) {
+            Toast.makeText(context, "Choose a download folder first", Toast.LENGTH_SHORT).show();
+            DownloadPostsPatch.chooseDownloadDestination(context);
+            return;
+        }
+        String fileName = DownloadPostsPatch.createFileName(
+            context, "profile", photo.username, "profile_image", loaded.extension
+        );
+        DownloadPostsPatch.saveCachedProfilePhoto(
+            context, destination, photo.url, photo.username, fileName, loaded.mimeType
+        );
+    }
+
+    private static LoadedPhoto loadPhoto(Context context, String url) {
         try {
-            connection = (HttpURLConnection) new URL(url).openConnection();
-            connection.setConnectTimeout(20000);
-            connection.setReadTimeout(60000);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) VSCO");
-            if (connection.getResponseCode() < 200 || connection.getResponseCode() >= 300) {
-                return null;
+            File source = NativePhotoCache.requestProfileSource(context, url);
+            if (source == null || Thread.currentThread().isInterrupted()) return null;
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(source.getPath(), bounds);
+            String extension = imageExtension(bounds.outMimeType);
+            if (extension == null || bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+
+            // Decode a bounded screen preview; the cached source is never re-encoded
+            // or resized when saving. Very large uploads remain original on disk.
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = 1;
+            while (Math.max(bounds.outWidth, bounds.outHeight) / options.inSampleSize > 4096) {
+                options.inSampleSize *= 2;
             }
-            try (InputStream input = new BufferedInputStream(connection.getInputStream())) {
-                return BitmapFactory.decodeStream(input);
-            }
-        } catch (Exception ignored) {
+            Bitmap bitmap = BitmapFactory.decodeFile(source.getPath(), options);
+            return bitmap == null ? null : new LoadedPhoto(bitmap, bounds.outMimeType, extension);
+        } catch (RuntimeException | OutOfMemoryError ignored) {
             return null;
-        } finally {
-            if (connection != null) {
-                connection.disconnect();
-            }
+        }
+    }
+
+    private static String imageExtension(String mimeType) {
+        if ("image/jpeg".equals(mimeType)) return ".jpg";
+        if ("image/png".equals(mimeType)) return ".png";
+        if ("image/webp".equals(mimeType)) return ".webp";
+        if ("image/gif".equals(mimeType)) return ".gif";
+        return null;
+    }
+
+    private static final class LoadedPhoto {
+        final Bitmap bitmap;
+        final String mimeType;
+        final String extension;
+
+        LoadedPhoto(Bitmap bitmap, String mimeType, String extension) {
+            this.bitmap = bitmap;
+            this.mimeType = mimeType;
+            this.extension = extension;
         }
     }
 
@@ -328,20 +355,6 @@ public final class ProfilePhotoPatch {
         } catch (Exception ignored) {
             return "";
         }
-    }
-
-    private static Field findField(Class<?> type, String name) throws NoSuchFieldException {
-        Class<?> current = type;
-        while (current != null) {
-            try {
-                Field field = current.getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException ignored) {
-                current = current.getSuperclass();
-            }
-        }
-        throw new NoSuchFieldException(name);
     }
 
     private static int dp(Context context, int value) {

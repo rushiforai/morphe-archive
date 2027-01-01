@@ -165,12 +165,13 @@ object Constants {
         ),
     )
 
-    // VTVGo 12.12.27 (version code 260952), distributed as XAPK/APKM bundles
+    // VTVGo 13.01.01 (version code 270101), distributed as XAPK/APKM bundles
     // with arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+). Obfuscated
-    // class names were remapped from 12.12.18, so the fingerprints target the
-    // names in this build (base APK SHA-256
-    // ba443468b693609797593e9af6388f3ab9570eff0e1c4f0b6b144168b8974b81);
-    // the signing certificate and target method signatures are unchanged.
+    // class names are unchanged from 12.12.27, so the fingerprints target the
+    // same names (base APK SHA-256
+    // c486edb9f0afe667cebd431b51d121e5a7349ef3c052f27552db78d8db982c63);
+    // the signing certificate is unchanged, and BetterPlayer's redesigned
+    // setTrackParameters (now .locals 0) is handled by the video-quality patch.
     val VTVGO_COMPATIBILITY = Compatibility(
         name = "VTVGo",
         packageName = "vn.vtv.vtvgo",
@@ -181,20 +182,20 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.12.27",
-                versionCode = 260952,
+                version = "13.01.01",
+                versionCode = 270101,
                 minSdk = 32,
             ),
         ),
     )
 
-    // VTV Go for Smart TV 12.12.28 (version code 260945), distributed as APKM
+    // VTV Go for Smart TV 13.01.01 (version code 270101), distributed as APKM
     // bundles with base APK + ABI/density splits. The universal Android 6.0+
-    // (minSdk 23), arm64 Android 10+ (minSdk 29) and universal Android 12L+
-    // (minSdk 32) variants share byte-identical DEX files (classes.dex
-    // aae1ef13d5f75f4ba32483465dc1b15899a9fabb24fc3b4ae813bf276be9db02,
-    // classes2.dex 67142d31046dd75a42623176c9fa812f4e9b9d22aedeb4e617e9cbb1ac09ffcd,
-    // classes3.dex aefeaa23d7f5ff23200e9b0a2b1e738db28eabd458df3fd326533870eed304d4).
+    // (minSdk 23), Play TV armeabi-v7a Android 10+ (minSdk 29) and arm64
+    // Android 12L+ (minSdk 32) variants share byte-identical DEX files
+    // (classes.dex f9eeae203f8e52aa9460ee2b81b6ea8905af73c0668fd7a13d974ccfab37ee7d,
+    // classes2.dex 768bf642e57db5ab0839fbd16fa8121edf61fa76f8eb68860b7c7b11ae4f74a1,
+    // classes3.dex 7fe8df6db00b7a9faaca13873d8f4965914a0c94d5d488e3c00f04786d94c410).
     // Fingerprints were verified against all three base APKs; the signing
     // certificate is the same one used by VTVGo. Like Universal Copy's APKM
     // entry, minSdk is pinned to the lowest bundle (universal Android 6.0+) so
@@ -210,8 +211,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.12.28",
-                versionCode = 260945,
+                version = "13.01.01",
+                versionCode = 270101,
                 minSdk = 23,
             ),
         ),
@@ -261,12 +262,15 @@ object Constants {
         ),
     )
 
-    // Proxyman 1.35.0 (version code 76), distributed as an XAPK with a base APK
-    // plus config.arm64_v8a, config.en, config.fr and config.mdpi splits
-    // (Android 12L+). The entitlement data class, its six-argument constructor
-    // and both entitlement enums kept their obfuscated names, so the Unlock Pro
-    // patch applies unchanged (base APK SHA-256
-    // e62cd73840359668c40043ba8a9d9bfb9fee3ec0d1c30e0ce5dfb2c876902ac2).
+    // Proxyman 1.36.0 (version code 77), distributed as an XAPK with a base APK
+    // plus config.arm64_v8a, config.en, config.vi and config.xxhdpi splits
+    // (Android 12L+). Version 1.36.0 remaps the R8-obfuscated UI classes, so the
+    // fingerprints and patch targets were refreshed against this build (base APK
+    // SHA-256
+    // 065f9ec8f0a675cdbfa96c9cd85cbbad94ab5d98f9e794a770efa47983dc566b;
+    // signing certificate SHA-256
+    // a4df951c3df60683024f119851ff4a93bd3572f45c7f873c18aa2de35a39038c
+    // unchanged).
     val PROXYMAN_COMPATIBILITY = Compatibility(
         name = "Proxyman",
         packageName = "com.proxyman.proxymanandroid",
@@ -274,8 +278,8 @@ object Constants {
         appIconColor = 0x4F46E5,
         targets = listOf(
             AppTarget(
-                version = "1.35.0",
-                versionCode = 76,
+                version = "1.36.0",
+                versionCode = 77,
                 minSdk = 32,
             ),
         ),
@@ -283,9 +287,14 @@ object Constants {
 
     // Scientific Calculator 991+ (CalcES) 7.8.4.99 (version code 20261229),
     // distributed as an XAPK with config.arm64_v8a and config.xxhdpi splits
-    // (Android 12+). It ships the VM-based PairIP variant, whose signature
-    // check expects this signing certificate (base APK SHA-256
-    // 9db8558db50621cfeaa8c0eae011376387a5348b9ee2d5cb7438af1599a3928d).
+    // (Android 10+, API 29). It ships the VM-based PairIP variant, whose
+    // signature check expects this signing certificate (Play base APK SHA-256
+    // 9db8558db50621cfeaa8c0eae011376387a5348b9ee2d5cb7438af1599a3928d;
+    // APKPure publishes the same build as a minSdk 29 XAPK, base APK SHA-256
+    // 4f61e568e232f19a001e205b01d61f479632e4f610181718652227f9f6a75554, and
+    // Google Play ships a minSdk 32 variant of the same version). No 7.8.4.99
+    // build supports Android 7.0-9: the newest minSdk 24 release is 7.4.7.69.
+    // minSdk 29 is the floor of the version as published by the vendor.
     val CALC991_COMPATIBILITY = Compatibility(
         name = "Scientific Calculator 991+",
         packageName = "advanced.scientific.calculator.calc991.plus",
@@ -298,15 +307,15 @@ object Constants {
             AppTarget(
                 version = "7.8.4.99",
                 versionCode = 20261229,
-                minSdk = 32,
+                minSdk = 29,
             ),
         ),
     )
 
-    // Same 7.8.4.99 build distributed as an APKS bundle (APKCube) with the
-    // armeabi-v7a split instead of arm64-v8a and locale/density splits. The
-    // dex code and signing certificate are identical to the XAPK build; only
-    // the native library split and the base manifest minSdk (24) differ.
+    // Same 7.8.4.99 build distributed as an APKS split bundle (APKCube) for
+    // Android 10+ (API 29; the APKCube listing states "for Android 10 and
+    // up"). The dex code and signing certificate are identical to the XAPK
+    // build; only the native library split and the base manifest minSdk differ.
     val CALC991_APKS_COMPATIBILITY = Compatibility(
         name = "Scientific Calculator 991+",
         packageName = "advanced.scientific.calculator.calc991.plus",
@@ -319,7 +328,7 @@ object Constants {
             AppTarget(
                 version = "7.8.4.99",
                 versionCode = 20261229,
-                minSdk = 24,
+                minSdk = 29,
             ),
         ),
     )
@@ -383,11 +392,11 @@ object Constants {
         ),
     )
 
-    // Claude 1.261228.19 (version code 26122819), distributed as an XAPK
+    // Claude 1.261229.19 (version code 26122919), distributed as an XAPK
     // split bundle with a base APK plus arm64-v8a and locale/density splits
     // (Android 8.0+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // 192e2c7c0136a1e5ec8ccebd2f3eeeb6dec2d761854082c4057b612b8df95903).
+    // 2126f2b3dd8d35b65fdea3ce601fa968037826607934c00311bb9033e591c555).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
@@ -399,40 +408,45 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261228.19",
-                versionCode = 26122819,
+                version = "1.261229.19",
+                versionCode = 26122919,
                 minSdk = 26,
             ),
         ),
     )
 
-    // QuickEdit Text Editor 1.12.13 (version code 286), distributed as an APKM
-    // bundle with a base APK plus arm64-v8a/armeabi-v7a/x86/x86_64 splits
-    // (Android 7.0+). The signing certificate is unchanged from the Play build
-    // and every fingerprint was verified against this exact build (base APK
-    // SHA-256 e8c86f4d2fef04af150f335f16f3f03aeab607ecf63f5c4408db3e55a15077d7).
+    // QuickEdit Text Editor 1.12.14 (version code 288), distributed as an XAPK
+    // bundle from APKPure with a base APK plus arm64-v8a split (Android 7.0+).
+    // The signing certificate is unchanged from the Play build and every
+    // fingerprint was verified against this exact build (base APK SHA-256
+    // d91deeb19776f191e3744fa8b309b227f93c36f080553a8191a162407fce4d75).
     // The app has no in-app purchase: the ad-free build is a separate paid
     // package (com.rhmsoft.edit.pro).
     val QUICKEDIT_COMPATIBILITY = Compatibility(
         name = "QuickEdit Text Editor",
         packageName = "com.rhmsoft.edit",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x5D75FE,
         signatures = setOf(
             "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce",
         ),
         targets = listOf(
             AppTarget(
-                version = "1.12.13",
-                versionCode = 286,
+                version = "1.12.14",
+                versionCode = 288,
                 minSdk = 24,
             ),
         ),
     )
 
-    // G Navigation 3.2 (version code 2227), distributed as an XAPK bundle from
-    // APKPure with a base APK plus arm64-v8a, fr and mdpi splits (Android 12L+).
-    // Signing certificate is unchanged.
+    // G Navigation 3.3 (version code 2236), distributed as an XAPK bundle with a
+    // base APK plus arm64-v8a, locale and xxhdpi splits. APKPure publishes a
+    // minSdk 29 XAPK (base APK SHA-256
+    // 938c1d26522ff02285c3109eeee72b47c00836639a88b846940be71ad299c4a0) and
+    // Google Play ships a minSdk 32 variant of the same build (base APK SHA-256
+    // a4dbc3f8fcf7689eab5b82e252240db9b6f9b194e9db3a6c88db296a18e58093); the
+    // dex and resource files are byte-identical. minSdk is pinned to the 29
+    // floor published by APKPure. Signing certificate is unchanged.
     val GNAV_COMPATIBILITY = Compatibility(
         name = "G Navigation",
         packageName = GNAV_PACKAGE_NAME,
@@ -444,22 +458,20 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "3.2",
-                versionCode = 2227,
-                minSdk = 32,
+                version = "3.3",
+                versionCode = 2236,
+                minSdk = 29,
             ),
         ),
     )
 
-    // NCT 8.5.05 (version code 298), distributed as an XAPK bundle from APKPure
+    // NCT 8.5.06 (version code 299), distributed as an XAPK bundle from APKPure
     // (https://apkpure.com/vn/nct-nhaccuatui-nghe-mp3/ht.nct/download) with a
-    // base APK plus arm64-v8a and mdpi splits (Android 12L+, API 32). Google
-    // Play also serves an armeabi-v7a base APK for Android 7.0+ (API 24); both
-    // bases ship byte-identical DEX files. All fingerprints were verified
-    // against both builds (Play armeabi-v7a base APK SHA-256
-    // 88a7e4f67fd3976b609a27b7dee62a0bc05a05d383f49813d83e9ebd554687fb; APKPure
-    // XAPK arm64-v8a base APK SHA-256
-    // 49b628266198518853db92085e1735faa3f795618f94e9535665dda9cbe67584).
+    // base APK plus arm64-v8a and xxhdpi splits (Android 10+, API 29). All
+    // fingerprints were verified against this build (APKPure XAPK arm64-v8a
+    // base APK SHA-256
+    // cb1688f16ce39eb8bf9ac38f995a8d8c1eb2453dfca5a324994440a080ef4bf7; XAPK
+    // SHA-256 d29b1cc31d61b774877288ae195cfb5697cda731a38644049b675b86c5add96c).
     val HTNCT_COMPATIBILITY = Compatibility(
         name = "NCT",
         packageName = "ht.nct",
@@ -470,9 +482,9 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "8.5.05",
-                versionCode = 298,
-                minSdk = 24,
+                version = "8.5.06",
+                versionCode = 299,
+                minSdk = 29,
             ),
         ),
     )

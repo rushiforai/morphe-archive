@@ -48,7 +48,7 @@ interface ChatInputProps {
   inputValue?: string;
 }
 
-/** The props of Crack's send button the hold reads (InputActionButton, module 8247). */
+/** The props of Crack's send button the hold reads (InputActionButton, module 8298). */
 interface SendButtonProps {
   streamingStatus?: unknown;
   isAutoPlay?: boolean;

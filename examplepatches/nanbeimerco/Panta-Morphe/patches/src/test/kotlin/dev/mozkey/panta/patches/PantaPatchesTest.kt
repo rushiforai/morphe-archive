@@ -1,6 +1,8 @@
 package dev.mozkey.panta.patches
 
 import dev.mozkey.panta.patches.branding.rebrandLabelText
+import dev.mozkey.panta.patches.keys.addModeKeySwipes
+import dev.mozkey.panta.patches.keys.nameQuestionMarks
 import dev.mozkey.panta.patches.settings.MOZKEY_SETTINGS_ACTIVITY_CLASS
 import dev.mozkey.panta.patches.settings.MOZKEY_SETTINGS_ENTRY_KEY
 import dev.mozkey.panta.patches.settings.MOZKEY_TUTORIAL_ACTIVITY_CLASS
@@ -60,6 +62,52 @@ class PantaPatchesTest {
             "android.permission.VIBRATE",
             (perms.item(0) as org.w3c.dom.Element).getAttributeNS("http://schemas.android.com/apk/res/android", "name"),
         )
+    }
+
+    @Test
+    fun `addModeKeySwipes goes back with a swipe to the left on the three-state key only`() {
+        fun key(id: String, to: String) = """<softkey id="@id/$id">
+            <action data="$to" keycode="SWITCH_KEYBOARD" type="PRESS" /><icon value="@drawable/$id" /></softkey>"""
+        val doc = parseXml(
+            "<softkeys><softkey_list>" + key("symbol", "rich_symbol") + key("a", "tri_state_digit") +
+                key("one", "prime") + key("kana", "alphabet") + key("two_state_a", "alphabet") +
+                key("two_state_kana", "prime") + "</softkey_list></softkeys>",
+        )
+        assertEquals(3, addModeKeySwipes(doc))
+        val keys = doc.getElementsByTagName("softkey")
+        val sensitivity = (0 until keys.length).map { (keys.item(it) as org.w3c.dom.Element).getAttribute("slide_sensitivity") }
+        assertEquals(listOf("", "NORMAL", "NORMAL", "NORMAL", "", ""), sensitivity)
+        val targets = (0 until keys.length).associate { i ->
+            val key = keys.item(i) as org.w3c.dom.Element
+            val actions = key.getElementsByTagName("action")
+            key.getAttribute("id").removePrefix("@id/") to (0 until actions.length).associate { j ->
+                val action = actions.item(j) as org.w3c.dom.Element
+                assertEquals("SWITCH_KEYBOARD", action.getAttribute("keycode"))
+                action.getAttribute("type") to action.getAttribute("data")
+            }
+        }
+        fun swipes(next: String, back: String) = mapOf("PRESS" to next, "SLIDE_RIGHT" to next, "SLIDE_LEFT" to back)
+        assertEquals(swipes("alphabet", "tri_state_digit"), targets["kana"])
+        assertEquals(swipes("tri_state_digit", "prime"), targets["a"])
+        assertEquals(swipes("prime", "alphabet"), targets["one"])
+        listOf("symbol", "two_state_a", "two_state_kana").forEach { assertEquals(setOf("PRESS"), targets[it]!!.keys) }
+        // Done once: a key that has its swipes is left as it is.
+        assertEquals(0, addModeKeySwipes(doc))
+    }
+
+    @Test
+    fun `nameQuestionMarks keeps a key's question mark from the patcher`() {
+        val doc = parseXml(
+            """<softkeys><softkey data="?" id="@id/a"/><softkey data="~" layout="?attr/b"/></softkeys>""",
+        )
+        assertEquals(1, nameQuestionMarks(doc))
+        val keys = doc.getElementsByTagName("softkey")
+        fun value(i: Int, name: String) = (keys.item(i) as org.w3c.dom.Element).getAttribute(name)
+        assertEquals("@string/panta_question_mark", value(0, "data"))
+        assertEquals("~", value(1, "data"))
+        assertEquals("?attr/b", value(1, "layout"))
+        // Anything longer has no string to come from: the build stops instead of a key going wrong.
+        assertTrue(runCatching { nameQuestionMarks(parseXml("""<softkey data="?!"/>""")) }.isFailure)
     }
 
     @Test

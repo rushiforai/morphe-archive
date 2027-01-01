@@ -40,7 +40,11 @@ fun main() {
 private fun generatePatchList(version: String, patches: Set<Patch>) {
     val listJson = File("../patches-list.json")
 
-    val preferredOrder = listOf("Brave Enhanced Video Player")
+    val preferredOrder = listOf(
+        "Brave Extensions toolbar button",
+        "Brave Enhanced Video Player",
+        "Morphe Patches Settings",
+    )
     val patchesMap = patches.sortedWith(
         compareBy<Patch>(
             { p -> preferredOrder.indexOf(p.name).let { if (it >= 0) it else Int.MAX_VALUE } },

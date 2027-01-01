@@ -3,7 +3,6 @@ package me.toidicakhia.patches.wifikey
 import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 
 @Suppress("unused")
@@ -14,11 +13,24 @@ val wifiKeyDisablePushNotificationsPatch = patch(
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
-        WiFiKeyFcmMessageFingerprint.matchSingle().method.returnEarly()
-        WiFiKeyFcmTokenFingerprint.matchSingle().method.returnEarly()
-        WiFiKeyLocalPushScheduleFingerprint.matchSingle().method.returnEarly()
-        WiFiKeyLocalPushDailyFingerprint.matchSingle().method.returnEarly()
+        WiFiKeyFcmMessageFingerprint.matchSingle().method.addVoidSwitchGate(
+            "disablePushNotifications",
+            "wifikey_extra_push_continue",
+        )
+        WiFiKeyFcmTokenFingerprint.matchSingle().method.addVoidSwitchGate(
+            "disablePushNotifications",
+            "wifikey_extra_push_continue",
+        )
+        WiFiKeyLocalPushScheduleFingerprint.matchSingle().method.addVoidSwitchGate(
+            "disablePushNotifications",
+            "wifikey_extra_push_continue",
+        )
+        WiFiKeyLocalPushDailyFingerprint.matchSingle().method.addVoidSwitchGate(
+            "disablePushNotifications",
+            "wifikey_extra_push_continue",
+        )
     }
 }

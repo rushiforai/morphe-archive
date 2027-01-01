@@ -1,0 +1,42 @@
+--- a/SelectionD4.smali
++++ b/SelectionD4.smali
+@@ -231,6 +231,18 @@
+     move-object p1, v2
+ 
+     :goto_93
++
++    const/16 v2, 0x26
++
++    invoke-static {p0, p1, v2}, Le/e/a/IconMotion265;->adopt(Landroid/view/View;Landroid/graphics/drawable/Drawable;I)Le/e/a/IconMotion265;
++
++    move-result-object v2
++
++    if-eqz v2, :motion_footer
++
++    move-object p1, v2
++
++    :motion_footer
+     invoke-virtual {p0, v3, p1, v3, v3}, Landroid/widget/TextView;->setCompoundDrawablesRelative(Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;)V
+ 
+     invoke-static {v0, v5}, Le/e/a/PlaylistVisualD2;->dp(Landroid/content/Context;I)I
+@@ -1703,6 +1715,20 @@
+ 
+     invoke-virtual {p0, v1}, Landroid/widget/ImageButton;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
+ 
++    const/16 v2, 0x8
++
++    if-ne p1, v2, :motion_entry
++
++    const/16 v2, 0x1b
++
++    goto :motion_bind
++
++    :motion_entry
++    const/16 v2, 0x26
++
++    :motion_bind
++    invoke-static {p0, v2}, Le/e/a/ControlChrome270;->bindImage(Landroid/widget/ImageView;I)Z
++
+     return-void
+ .end method
+ 

@@ -1,7 +1,7 @@
 {
-  "version": "1.4.2",
-  "created_at": "2026-12-29T08:22:00Z",
-  "description": "### Gboard Voice-First (v1.4.2)\n\n* **Proactive Suggestion Pills While Listening**: Hides Rambler's blank listening status view instead of posting an empty `\"\"` banner when dictation starts, so already-visible proactive chips (Clipboard, Autofill, etc.) stay visible and tappable on the Voice Toolbar strip even with Hot Mic on.\n",
-  "download_url": "https://github.com/eggmasonvalue/gboard-voicefirst/releases/download/v1.4.2/GboardVoiceFirst.mpp",
+  "version": "1.4.3",
+  "created_at": "2026-12-31T21:16:00Z",
+  "description": "### Gboard Voice-First (v1.4.3)\n\n* **Media- & Call-Aware Hot Mic**: When Hot Mic is enabled, skips auto-starting the microphone if media playback or a phone/VoIP call is already active—opening the collapsed voice pill cleanly without interrupting audio. Tapping the mic manually still works normally.\n",
+  "download_url": "https://github.com/eggmasonvalue/gboard-voicefirst/releases/download/v1.4.3/GboardVoiceFirst.mpp",
   "signature_download_url": ""
 }

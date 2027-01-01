@@ -1,0 +1,45 @@
+name: Finish initial source consolidation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the exact reviewed source archive
+        run: |
+          curl --fail --location --retry 3 https://github.com/AAK1767/ultron-patches/releases/download/v1.0.0/ultron-patches-1.0.0-source.zip -o ultron-patches-1.0.0-source.zip
+          echo "e239c77b4901259ee5a79bf613cdabb4ba59459be9a88ebc456fc90cd4acf796  ultron-patches-1.0.0-source.zip" | sha256sum -c -
+      - name: Synchronize repository with approved combined source
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q ultron-patches-1.0.0-source.zip -d "$RUNNER_TEMP/ultron-source"
+          source="$RUNNER_TEMP/ultron-source/ultron-patches-1.0.0"
+          test -f "$source/patches-list.json"
+          test -f "$source/patches/src/main/kotlin/app/arham/patches/twoplayer/NativeHouseAdPatcher.kt"
+          test -f "$source/patches/src/main/kotlin/app/morphe/patches/instagram/saveinstants/SaveInstantsPatch.kt"
+          # Keep git history and the GitHub workflows. The temporary archive is
+          # removed from the working tree; it will also be available as a release asset.
+          rsync -a --delete --exclude='/.git' --exclude='/.github/' "$source/" ./
+          chmod +x gradlew
+          python scripts/check-wiring.py
+          python - <<'PY'
+          import json
+          c = json.load(open('patches-list.json'))
+          assert c['version'] == '1.0.0'
+          assert len(c['patches']) == 6
+          assert {a['packageName'] for p in c['patches'] for a in p['compatiblePackages']} == {'com.instagram.android','com.JindoBlu.TwoPlayerGamesChallenge'}
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git diff --cached --quiet || git commit -m "Synchronize complete reviewed combined source tree"
+          git push origin HEAD:main

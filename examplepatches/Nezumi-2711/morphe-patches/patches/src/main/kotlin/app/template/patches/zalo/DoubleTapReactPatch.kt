@@ -4,7 +4,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 
 /**
- * Hidden dependency of Chat reaction picker and Modern UI: hides the quick-react button of a message, gives back
+ * Hidden dependency of Custom reactions and Modern UI: hides the quick-react button of a message, gives back
  * the space Zalo keeps for it, and lets a double tap on a text message react. `ModernFooter` decides at runtime
  * which of the two patches is applied and on.
  */

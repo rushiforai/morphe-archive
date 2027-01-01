@@ -7,7 +7,7 @@ Instrument cluster only tested on a BYD Destroyer 05 (DiLink 3.0, Android 10). O
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/darkfakinaway69)
 
 <table>
-<tr><th colspan="2">Song on the instrument cluster</th></tr>
+<tr><th colspan="2">Song on the instrument cluster(Youtube music, notice the icon uses the generic icon for local songs played in BYD)</th></tr>
 <tr>
 <td><img src=".github/assets/cluster-song-1.jpg" alt="Instrument cluster of a BYD Destroyer 05 with the song title scrolling under the gear"></td>
 <td><img src=".github/assets/cluster-song-2.jpg" alt="The same song title a moment later"></td>

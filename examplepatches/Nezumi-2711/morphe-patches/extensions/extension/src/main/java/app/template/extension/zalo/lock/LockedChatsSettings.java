@@ -36,7 +36,7 @@ public final class LockedChatsSettings {
     }
 
     private static void build(LinearLayout list, Context context, boolean dark, boolean vi) {
-        // The rows close the Chat page, so they need a heading of their own.
+        // The rows close the Privacy page, under a heading of their own.
         ZaloUi.addGroup(list, context, vi ? "Khóa cuộc trò chuyện" : "Locked chats", dark);
 
         // Grace period.

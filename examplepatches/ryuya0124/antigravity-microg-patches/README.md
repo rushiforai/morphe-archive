@@ -93,3 +93,11 @@ For manual setup, import the MPP file or copy the **Morphe JSON** link and add i
 [Test results and startup times](TESTING.md) · [Build and development guide](DEVELOPMENT.md)
 
 This is an unofficial project with no affiliation to Google.
+
+## 開発を応援する / Support development
+
+このプロジェクトが役に立ったら、[GitHub Sponsors](https://github.com/sponsors/ryuya0124) で開発を応援していただけるとうれしいです。
+
+If this project helps you, consider supporting my work on [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![開発を応援する / Support development](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

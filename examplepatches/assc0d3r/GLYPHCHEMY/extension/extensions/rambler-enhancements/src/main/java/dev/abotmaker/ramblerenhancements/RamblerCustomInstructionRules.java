@@ -451,6 +451,32 @@ public final class RamblerCustomInstructionRules {
                             ? "none"
                             : resolved.length() + " chars"));
         }
+        if (RamblerDynamicConfig.FEATURE_SCRIPT_OUTPUT
+                && RamblerEnhancementsSettings.readPreferNativeIndicScript(context)
+                && (packageName == null || !disabled.contains(packageName.trim()))) {
+            appendScriptPreference(bundle);
+        }
+    }
+
+    private static void appendScriptPreference(Bundle bundle) {
+        ArrayList<String> existing = bundle.getStringArrayList(BUNDLE_USER_PREFERENCES_KEY);
+        ArrayList<String> updated = existing == null
+                ? new ArrayList<>() : new ArrayList<>(existing);
+        String guidance = RamblerScriptOutput.NATIVE_INDIC_GUIDANCE;
+        for (int i = 0; i < updated.size(); i++) {
+            String entry = updated.get(i);
+            if (entry == null || !entry.contains(CUSTOM_INSTRUCTION_MARKER)) {
+                continue;
+            }
+            int end = entry.lastIndexOf(CUSTOM_INSTRUCTION_END);
+            if (end >= 0 && !entry.substring(0, end).endsWith(guidance)) {
+                updated.set(i, entry.substring(0, end) + "\n" + guidance + entry.substring(end));
+                bundle.putStringArrayList(BUNDLE_USER_PREFERENCES_KEY, updated);
+            }
+            return;
+        }
+        updated.add(wrapCustomInstruction(guidance));
+        bundle.putStringArrayList(BUNDLE_USER_PREFERENCES_KEY, updated);
     }
 
     public static void rewriteBundleCustomInstruction(Bundle bundle, String resolvedInstruction) {

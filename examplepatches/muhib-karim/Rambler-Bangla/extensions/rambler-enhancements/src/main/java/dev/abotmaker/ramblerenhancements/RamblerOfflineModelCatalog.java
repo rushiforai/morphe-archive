@@ -13,7 +13,10 @@ import java.util.*;
 
 /** Curated offline speech & NMT model catalog. */
 public final class RamblerOfflineModelCatalog {
-    public static final String PACK_SILERO_VAD = "silero-vad-int8", PACK_SHOBDO_EAR = "shobdo-ear-fc22-int8",
+    public static final String PACK_SILERO_VAD = "silero-vad-int8",
+            PACK_TINYASR_VAD = "tinyasr-silero-vad-fp32",
+            PACK_TINYASR_BN = "tinyasr-bn-int4",
+            PACK_SHOBDO_EAR = "shobdo-ear-fc22-int8",
             PACK_SHOBDO_SENSE = "shobdo-sense-v2-int8", PACK_ZIPFORMER_BN = "zipformer-bn-vosk-int8",
             PACK_ZIPFORMER_BN_V2 = "zipformer-bn-v2-int8",
             PACK_PARAKEET_FAST = "parakeet-tdt-ctc-110m-en-int8", PACK_PARAKEET_BEST = "parakeet-tdt-0.6b-v2-en-int8",
@@ -25,7 +28,7 @@ public final class RamblerOfflineModelCatalog {
             PACK_LLM_QWEN3_17B = "bangla-llm-qwen3-1.7b-q4km",
             PACK_NMT_BN_EN = "nmt-bn-en-int8", PACK_NMT_EN_BN = "nmt-en-bn-int8",
             PACK_NMT_MUL_EN = "nmt-mul-en-int8", PACK_NMT_EN_MUL = "nmt-en-mul-int8",
-            ENGINE_TYPE_VAD = "silero_vad_onnx", ENGINE_TYPE_SHOBDO_EAR = "shobdo_ear_ort",
+            ENGINE_TYPE_VAD = "silero_vad_onnx", ENGINE_TYPE_TINYASR = "tinyasr_tzf", ENGINE_TYPE_SHOBDO_EAR = "shobdo_ear_ort",
             ENGINE_TYPE_SHOBDO_SENSE = "shobdo_sense_ort", ENGINE_TYPE_SHERPA_NEMO_CTC = "sherpa_nemo_ctc",
             ENGINE_TYPE_SHERPA_NEMO_TRANSDUCER = "sherpa_nemo_transducer",
             ENGINE_TYPE_SHERPA_OFFLINE_TRANSDUCER = "sherpa_offline_transducer",
@@ -35,6 +38,7 @@ public final class RamblerOfflineModelCatalog {
             ENGINE_TYPE_ONNX_NMT = "onnx_nmt_translate";
 
     private static final String SHOBDO_V2_BASE = "https://github.com/muhib-karim/shobdo/releases/download/v2.0.0/",
+            TINYASR_HF_BASE = "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/",
             SHERPA_ASR_BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/",
             SAYEDSHAUN_ZIPFORMER_BASE = "https://huggingface.co/SayedShaun/bangla-zipformer-onnx/resolve/d3698b7410692c27d99592235fca2bfa824d0940/",
             HEX_WHISPER_BASE = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/",
@@ -60,6 +64,12 @@ public final class RamblerOfflineModelCatalog {
     private static final ModelPackDescriptor PACK_DESC_SILERO_VAD = pack(PACK_SILERO_VAD, "Silero VAD (INT8, Humming Pause Detector)", ENGINE_TYPE_VAD, 212_860L,
             SHERPA_ASR_BASE + "silero_vad.int8.onnx", "c36d490aff5ab924ca6c7aeec4d8f6bd3d22db6fa17611b9c5b17eae58ac3a20",
             "silero_vad.int8.onnx", null, 512, 16, "213 KB auto-managed Silero VAD ONNX model powering pause segmentation.");
+    private static final ModelPackDescriptor PACK_DESC_TINYASR_VAD = pack(PACK_TINYASR_VAD, "Silero VAD (TinyASR v5/v6)", ENGINE_TYPE_VAD, 1_936_861L,
+            TINYASR_HF_BASE + "models/silero_vad.onnx.gz", "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+            "silero_vad.onnx", null, 512, 16, "1.9 MB auto-managed Silero VAD v5/v6 model powering TinyASR speech segmentation.");
+    private static final ModelPackDescriptor PACK_DESC_TINYASR_BN = pack(PACK_TINYASR_BN, "TinyASR Bangla", ENGINE_TYPE_TINYASR, 35_834_382L,
+            TINYASR_HF_BASE + "models/bn.tzf.gz", "acf676cdf33b97072f83224a5af7af105f1a4d86d7e448b6a4afc5d387cba791",
+            "bn.tzf", null, 1000, 160, "Recommended \u00B7 Fast, accurate Bangla + English Mix in one 34 MB INT4 model (~120 MB RAM).");
     private static final ModelPackDescriptor PACK_DESC_SHOBDO_EAR = pack(PACK_SHOBDO_EAR, "Shobdo Ear FC22 (Bangladeshi Bangla + Banglish)", ENGINE_TYPE_SHOBDO_EAR,
             24_653_639L, SHOBDO_V2_BASE + "shobdo-ear-fc22-int8.onnx", "67e1f130f4417a85f4e35056cafd88909cab18a5b91abfa2322c40dbc92c08ca",
             "shobdo-ear-fc22-int8.onnx,shobdo-ear-meta.json,shobdo-ear-kn3-lm.json.gz", Arrays.asList(
@@ -106,9 +116,9 @@ public final class RamblerOfflineModelCatalog {
             "Higher-fluency opt-in Apache-2.0 Q4_K_M neural Bangla LLM (~2.0 GB runtime RAM).");
 
     private static final List<ModelPackDescriptor> VISIBLE_VOICE_PACKS = List.of(
-            PACK_DESC_ZIPFORMER_BN_V2, PACK_DESC_PARAKEET_FAST, PACK_DESC_HEX_WHISPER_SMALL);
+            PACK_DESC_TINYASR_BN, PACK_DESC_PARAKEET_FAST, PACK_DESC_HEX_WHISPER_SMALL);
     private static final List<ModelPackDescriptor> OFFLINE_PACKS = List.of(
-            PACK_DESC_SILERO_VAD, PACK_DESC_SHOBDO_EAR, PACK_DESC_ZIPFORMER_BN_V2, PACK_DESC_ZIPFORMER_BN, PACK_DESC_PARAKEET_FAST,
+            PACK_DESC_SILERO_VAD, PACK_DESC_TINYASR_VAD, PACK_DESC_TINYASR_BN, PACK_DESC_SHOBDO_EAR, PACK_DESC_ZIPFORMER_BN_V2, PACK_DESC_ZIPFORMER_BN, PACK_DESC_PARAKEET_FAST,
             PACK_DESC_HEX_WHISPER_TINY, PACK_DESC_HEX_WHISPER_BASE, PACK_DESC_HEX_WHISPER_SMALL, PACK_DESC_WHISPER_TINY);
     private static final List<ModelPackDescriptor> OFFLINE_LLM_PACKS = List.of(
             PACK_DESC_LLM_QWEN3_06B, PACK_DESC_LLM_QWEN3_17B);
@@ -128,7 +138,11 @@ public final class RamblerOfflineModelCatalog {
     public static List<ModelPackDescriptor> getVisibleOfflineVoicePacks() { return VISIBLE_VOICE_PACKS; }
     public static List<ModelPackDescriptor> getOfflineTranslatePacks() { return OFFLINE_TRANSLATE_PACKS; }
     public static List<ModelPackDescriptor> getOfflineLlmPacks() { return OFFLINE_LLM_PACKS; }
-    public static boolean isAutoManagedPack(String id) { return id != null && PACK_SILERO_VAD.equals(id.trim()); }
+    public static boolean isAutoManagedPack(String id) {
+        if (id == null) return false;
+        String t = id.trim();
+        return PACK_SILERO_VAD.equals(t) || PACK_TINYASR_VAD.equals(t);
+    }
 
     public static List<ModelPackDescriptor> getAllOfflinePacks() {
         ArrayList<ModelPackDescriptor> all = new ArrayList<>(OFFLINE_PACKS.size() + OFFLINE_TRANSLATE_PACKS.size() + OFFLINE_LLM_PACKS.size());
@@ -173,13 +187,16 @@ public final class RamblerOfflineModelCatalog {
         return ENGINE_TYPE_SHERPA_ONLINE_TRANSDUCER.equals(pack.engineType)
                 || ENGINE_TYPE_SHERPA_OFFLINE_TRANSDUCER.equals(pack.engineType)
                 || ENGINE_TYPE_SHERPA_NEMO_CTC.equals(pack.engineType)
-                || ENGINE_TYPE_SHOBDO_EAR.equals(pack.engineType);
+                || ENGINE_TYPE_SHOBDO_EAR.equals(pack.engineType)
+                || ENGINE_TYPE_TINYASR.equals(pack.engineType);
     }
 
     private static String[] packCandidates(String engineId, String langCode, boolean autoPrefersBn) {
         String rawEng = engineId == null ? "" : engineId.trim().toLowerCase(Locale.US);
-        if ("zipformer_bn".equals(rawEng) || PACK_ZIPFORMER_BN_V2.equals(rawEng)) return new String[] {PACK_ZIPFORMER_BN_V2, PACK_ZIPFORMER_BN, PACK_SHOBDO_EAR};
-        if (PACK_ZIPFORMER_BN.equals(rawEng)) return new String[] {PACK_ZIPFORMER_BN, PACK_ZIPFORMER_BN_V2, PACK_SHOBDO_EAR};
+        if (HexOfflineSettings.ENGINE_TINYASR_BN.equals(rawEng) || "tinyasr".equals(rawEng) || PACK_TINYASR_BN.equals(rawEng))
+            return new String[] {PACK_TINYASR_BN, PACK_ZIPFORMER_BN_V2, PACK_ZIPFORMER_BN, PACK_SHOBDO_EAR};
+        if ("zipformer_bn".equals(rawEng) || PACK_ZIPFORMER_BN_V2.equals(rawEng)) return new String[] {PACK_ZIPFORMER_BN_V2, PACK_TINYASR_BN, PACK_ZIPFORMER_BN, PACK_SHOBDO_EAR};
+        if (PACK_ZIPFORMER_BN.equals(rawEng)) return new String[] {PACK_ZIPFORMER_BN, PACK_ZIPFORMER_BN_V2, PACK_TINYASR_BN, PACK_SHOBDO_EAR};
         if (HexOfflineSettings.ENGINE_PARAKEET_TDT.equals(rawEng) || "parakeet_fast".equals(rawEng) || PACK_PARAKEET_FAST.equals(rawEng))
             return new String[] {PACK_PARAKEET_FAST, PACK_HEX_WHISPER_SMALL, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY, PACK_WHISPER_TINY};
         if ("hex_whisper_small".equals(rawEng) || PACK_HEX_WHISPER_SMALL.equals(rawEng)) return new String[] {PACK_HEX_WHISPER_SMALL, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY};
@@ -188,15 +205,15 @@ public final class RamblerOfflineModelCatalog {
         if ("hex_whisper_tiny".equals(rawEng) || PACK_HEX_WHISPER_TINY.equals(rawEng)) return new String[] {PACK_HEX_WHISPER_TINY, PACK_HEX_WHISPER_BASE, PACK_WHISPER_TINY};
         String eng = HexOfflineSettings.normalizeEngine(engineId), lang = HexOfflineSettings.normalizeLanguage(langCode);
         if (HexOfflineSettings.ENGINE_SHOBDO_BANGLA.equals(eng))
-            return new String[] {PACK_SHOBDO_EAR, PACK_ZIPFORMER_BN_V2, PACK_ZIPFORMER_BN, PACK_HEX_WHISPER_SMALL, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY, PACK_WHISPER_TINY};
+            return new String[] {PACK_SHOBDO_EAR, PACK_TINYASR_BN, PACK_ZIPFORMER_BN_V2, PACK_ZIPFORMER_BN, PACK_HEX_WHISPER_SMALL, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY, PACK_WHISPER_TINY};
         if (HexOfflineSettings.ENGINE_HEX_WHISPER_TINY.equals(eng) || HexOfflineSettings.ENGINE_WHISPER_TINY.equals(eng))
             return new String[] {PACK_HEX_WHISPER_TINY, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_SMALL, PACK_WHISPER_TINY};
         if ("bn".equals(lang) || lang.startsWith("bn-"))
-            return new String[] {PACK_ZIPFORMER_BN_V2, PACK_ZIPFORMER_BN, PACK_SHOBDO_EAR, PACK_HEX_WHISPER_SMALL, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY};
+            return new String[] {PACK_TINYASR_BN, PACK_ZIPFORMER_BN_V2, PACK_ZIPFORMER_BN, PACK_SHOBDO_EAR, PACK_HEX_WHISPER_SMALL, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY};
         if ("en".equals(lang) || lang.startsWith("en-"))
-            return new String[] {PACK_PARAKEET_FAST, PACK_HEX_WHISPER_SMALL, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY, PACK_WHISPER_TINY};
+            return new String[] {PACK_PARAKEET_FAST, PACK_TINYASR_BN, PACK_HEX_WHISPER_SMALL, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY, PACK_WHISPER_TINY};
         if ("auto".equals(lang))
-            return new String[] {PACK_ZIPFORMER_BN_V2, PACK_PARAKEET_FAST, PACK_HEX_WHISPER_SMALL, PACK_ZIPFORMER_BN, PACK_SHOBDO_EAR, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY, PACK_WHISPER_TINY};
+            return new String[] {PACK_TINYASR_BN, PACK_ZIPFORMER_BN_V2, PACK_PARAKEET_FAST, PACK_HEX_WHISPER_SMALL, PACK_ZIPFORMER_BN, PACK_SHOBDO_EAR, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY, PACK_WHISPER_TINY};
         return new String[] {PACK_HEX_WHISPER_SMALL, PACK_HEX_WHISPER_BASE, PACK_HEX_WHISPER_TINY, PACK_WHISPER_TINY};
     }
 

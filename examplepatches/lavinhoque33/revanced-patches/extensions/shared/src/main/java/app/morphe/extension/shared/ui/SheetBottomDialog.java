@@ -471,7 +471,7 @@ public class SheetBottomDialog {
      */
     public static class SlideDialog extends Dialog {
         private View animView;
-        private boolean isDismissing = false;
+        private volatile boolean isDismissing;
         private int duration;
         private final int screenHeight;
         private ValueAnimator dimAnimator;
@@ -543,6 +543,11 @@ public class SheetBottomDialog {
             } catch (IllegalArgumentException ex) {
                 Logger.printDebug(() -> "The dialog window was already removed", ex);
             }
+        }
+
+        /** A cancellation can take effect before the dismissal animation finishes. */
+        public boolean isDismissing() {
+            return isDismissing;
         }
 
         /** Removes the window immediately, including if a dismiss animation is already running. */

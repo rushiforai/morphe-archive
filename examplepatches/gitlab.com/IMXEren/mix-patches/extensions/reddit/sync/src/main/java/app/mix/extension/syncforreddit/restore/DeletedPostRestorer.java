@@ -23,14 +23,23 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import app.mix.extension.reddit.ArcticShiftApi;
+import app.mix.extension.reddit.Diagnostics;
+
+import okhttp3.Request;
 
 final class DeletedPostRestorer {
+    private static final String FEED_LOG_TAG = "MixFeedRestore";
+    private static final String LOG_TAG = "MixThreadRestore";
     private static final int MAX_ENTRIES = 1000;
+    private static final int COMMENT_BATCH_SIZE = 100;
+    private static final String[] COMMENT_FIELDS = {"body", "author", "author_fullname", "author_flair_text"};
+
     private static final long MISS_TTL_MS = 300_000L;
     private static final Map<String, CacheEntry> cache = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -42,20 +51,38 @@ final class DeletedPostRestorer {
     private DeletedPostRestorer() {
     }
 
-    static String restore(String body, String userAgent, RestoredAvatars.Lookup avatars) {
+    static String restore(String body, String userAgent, Request request) {
         // Errors and redirected listings aren't threads and pass through.
         if (!isArray(body)) return body;
         try {
+            long step = Diagnostics.tracing() ? SystemClock.elapsedRealtime() : 0;
             JSONArray response = new JSONArray(body);
             JSONObject post = child(response.optJSONObject(0));
+            step = Diagnostics.traceElapsed(LOG_TAG, "thread parse", step);
             boolean changed = restorePost(post, userAgent);
+            if (changed) Log.i(LOG_TAG, "Restored direct post");
+            step = Diagnostics.traceElapsed(LOG_TAG, "thread post", step);
             JSONObject commentsListing = response.optJSONObject(1);
             JSONObject data = commentsListing == null ? null : commentsListing.optJSONObject("data");
-            if (data != null) changed |= restoreComments(data.optJSONArray("children"), userAgent);
+            if (data != null) {
+                JSONArray children = data.optJSONArray("children");
+                JSONArray pending = LazyThreadRestore.eligible(request) ? prepareLazyComments(children) : null;
+                if (pending != null) {
+                    commentsListing.put(LazyThreadRestore.IDS, pending);
+                    commentsListing.put(LazyThreadRestore.AGENT, userAgent == null ? "" : userAgent);
+                    changed = true;
+                } else {
+                    changed |= restoreComments(children, userAgent);
+                }
+            }
+            step = Diagnostics.traceElapsed(LOG_TAG, "thread comments", step);
             if (!changed) return body;
-            RestoredAvatars.fill(things(response.optJSONObject(0)), avatars);
-            if (data != null) RestoredAvatars.fill(data.optJSONArray("children"), avatars);
-            return response.toString();
+            RestoredAvatars.fill(request, things(response.optJSONObject(0)),
+                    data == null ? null : data.optJSONArray("children"));
+            step = Diagnostics.traceElapsed(LOG_TAG, "thread avatars", step);
+            String restored = response.toString();
+            Diagnostics.traceElapsed(LOG_TAG, "thread serialize", step);
+            return restored;
         } catch (Exception error) {
             Log.w("MixSync", "Direct post restore failed", error);
             return body;
@@ -71,15 +98,28 @@ final class DeletedPostRestorer {
     }
 
     /** Restores the removed comments a load-more-comments response returns as a flat list. */
-    static String restoreMoreChildren(String body, String userAgent, RestoredAvatars.Lookup avatars) {
+    static String restoreMoreChildren(String body, String userAgent, Request request) {
         try {
+            long step = Diagnostics.tracing() ? SystemClock.elapsedRealtime() : 0;
             JSONObject response = new JSONObject(body);
             JSONObject json = response.optJSONObject("json");
             JSONObject data = json == null ? null : json.optJSONObject("data");
             JSONArray things = data == null ? null : data.optJSONArray("things");
-            if (!restoreComments(things, userAgent)) return body;
-            RestoredAvatars.fill(things, avatars);
-            return response.toString();
+            step = Diagnostics.traceElapsed(LOG_TAG, "more parse", step);
+            JSONArray pending = LazyThreadRestore.eligible(request) ? prepareLazyComments(things) : null;
+            if (pending != null) {
+                data.put(LazyThreadRestore.IDS, pending);
+                data.put(LazyThreadRestore.AGENT, userAgent == null ? "" : userAgent);
+                return response.toString();
+            }
+            boolean changed = restoreComments(things, userAgent);
+            step = Diagnostics.traceElapsed(LOG_TAG, "more comments", step);
+            if (!changed) return body;
+            RestoredAvatars.fill(request, things);
+            step = Diagnostics.traceElapsed(LOG_TAG, "more avatars", step);
+            String restored = response.toString();
+            Diagnostics.traceElapsed(LOG_TAG, "more serialize", step);
+            return restored;
         } catch (Exception error) {
             Log.w("MixSync", "More comments restore failed", error);
             return body;
@@ -89,6 +129,10 @@ final class DeletedPostRestorer {
     /** Restores the removed posts of a listing page that the feed's filter shows, in one archive request. */
     /** A null feed restores only the names of deleted accounts, for listings without a removal filter. */
     static String restoreListing(String body, String feed, String userAgent) {
+        return restoreListing(body, feed, userAgent, false);
+    }
+
+    static String restoreListing(String body, String feed, String userAgent, boolean defer) {
         try {
             JSONObject listing = new JSONObject(body);
             if (!"Listing".equals(listing.optString("kind"))) return body;
@@ -105,7 +149,7 @@ final class DeletedPostRestorer {
                 String reason = post == null ? null : RemovalIndicator.reason(post, true);
                 String id = post == null ? "" : post.optString("id");
                 if (id.isEmpty()) continue;
-                if (reason == null || feed == null) {
+                if (reason == null || feed == null || !UndeleteSettings.undeleteEnabled()) {
                     if (!deletedAuthor(post) || reason != null) continue;
                     authorless.add(post);
                 } else {
@@ -116,8 +160,17 @@ final class DeletedPostRestorer {
                 if (!isCached("t3_" + id)) missing.add(id);
             }
             if (removed.isEmpty() && authorless.isEmpty()) return body;
-            if (!missing.isEmpty()) {
-                storeAll("t3_", missing, ArcticShiftApi.postsByIds(missing, null, userAgent));
+            if (defer && !missing.isEmpty()) {
+                listing.put(LazyFeedRestore.FEED, feed);
+                listing.put(LazyFeedRestore.AGENT, userAgent);
+                listing.put(LazyFeedRestore.IDS, new JSONArray(missing));
+            } else if (!missing.isEmpty()) {
+                long started = Diagnostics.tracing() ? SystemClock.elapsedRealtime() : 0;
+                try {
+                    storeAll("t3_", missing, ArcticShiftApi.postsByIds(missing, null, userAgent));
+                } finally {
+                    Diagnostics.traceElapsed(FEED_LOG_TAG, "feed restore posts", started);
+                }
             }
             boolean changed = false;
             Set<String> lossy = new HashSet<>();
@@ -144,16 +197,18 @@ final class DeletedPostRestorer {
                 JSONObject archived = lookup("t3_" + post.optString("id"));
                 if (archived != null) changed |= fillAuthor(post, archived);
             }
-            return changed ? listing.toString() : body;
+            return changed || listing.has(LazyFeedRestore.FEED) ? listing.toString() : body;
         } catch (Exception error) {
             Log.w("MixSync", "Listing restore failed", error);
             return body;
         }
     }
 
-    static String restoreMissing(String id, String userAgent, RestoredAvatars.Lookup avatars) {
+    static String restoreMissing(String id, String userAgent, Request request) {
         try {
+            long step = Diagnostics.tracing() ? SystemClock.elapsedRealtime() : 0;
             JSONObject post = postById(id, userAgent);
+            step = Diagnostics.traceElapsed(LOG_TAG, "recover post", step);
             if (post == null) return null;
             post = new JSONObject(post.toString());
             // A notice is not a title: left out, the app keeps the one the post is already shown with.
@@ -179,28 +234,40 @@ final class DeletedPostRestorer {
             }
             RemovalIndicator.remember(id, RemovalIndicator.reason(post, true));
 
-            JSONArray comments = new JSONArray();
-            JSONArray archivedComments = ArcticShiftApi.commentTree(id, userAgent);
-            if (archivedComments != null) {
-                for (int i = 0; i < archivedComments.length(); i++) {
-                    JSONObject archived = archivedComments.optJSONObject(i);
-                    JSONObject data = archived == null ? null : archived.optJSONObject("data");
-                    if (data == null) continue;
-                    normalizeReplies(data);
-                    comments.put(new JSONObject().put("kind", "t1").put("data", data));
-                }
-            }
+            step = Diagnostics.traceElapsed(LOG_TAG, "recover normalize", step);
+            boolean defer = LazyThreadRestore.eligible(request) && post.optInt("num_comments") > 0;
+            JSONArray comments = defer ? null : archivedTree(id, userAgent);
+            step = Diagnostics.traceElapsed(LOG_TAG, "recover comments", step);
+            if (comments == null) comments = new JSONArray();
             JSONArray posts = new JSONArray().put(new JSONObject().put("kind", "t3").put("data", post));
-            RestoredAvatars.fill(posts, avatars);
-            RestoredAvatars.fill(comments, avatars);
+            RestoredAvatars.fill(request, posts, comments);
+            step = Diagnostics.traceElapsed(LOG_TAG, "recover avatars", step);
             JSONArray response = new JSONArray();
             response.put(RedditListings.listing(posts, null));
-            response.put(RedditListings.listing(comments, null));
-            return response.toString();
+            JSONObject commentListing = RedditListings.listing(comments, null);
+            if (defer) commentListing.put(LazyThreadRestore.MISSING, userAgent == null ? "" : userAgent);
+            response.put(commentListing);
+            String restored = response.toString();
+            Diagnostics.traceElapsed(LOG_TAG, "recover serialize", step);
+            return restored;
         } catch (Exception error) {
             Log.w("MixSync", "Missing post recovery failed for " + id, error);
             return null;
         }
+    }
+
+    static JSONArray archivedTree(String id, String agent) throws Exception {
+        JSONArray archivedComments = ArcticShiftApi.commentTree(id, agent);
+        if (archivedComments == null) return null;
+        JSONArray comments = new JSONArray();
+        for (int i = 0; i < archivedComments.length(); i++) {
+            JSONObject archived = archivedComments.optJSONObject(i);
+            JSONObject data = archived == null ? null : archived.optJSONObject("data");
+            if (data == null) continue;
+            normalizeReplies(data);
+            comments.put(new JSONObject().put("kind", "t1").put("data", data));
+        }
+        return comments;
     }
 
     private static JSONArray things(JSONObject listing) {
@@ -222,7 +289,7 @@ final class DeletedPostRestorer {
         String id = post.optString("id");
         if (reason == null) {
             boolean changed = false;
-            if (post.optBoolean("archived")) {
+            if (post.optBoolean("archived") && UndeleteSettings.undeleteEnabled()) {
                 changed = PostPreviews.ensure(post);
                 changed |= ArchiveMedia.stripKnown(post);
                 ArchiveMedia.schedule(post, userAgent);
@@ -231,7 +298,7 @@ final class DeletedPostRestorer {
             JSONObject archived = postById(id, userAgent);
             return archived != null && fillAuthor(post, archived) || changed;
         }
-        if (id.isEmpty()) return false;
+        if (id.isEmpty() || !UndeleteSettings.undeleteEnabled()) return false;
         RemovalIndicator.remember(id, reason);
         JSONObject archived = postById(id, userAgent);
         return archived != null && fill(post, archived, userAgent);
@@ -281,7 +348,7 @@ final class DeletedPostRestorer {
         return true;
     }
 
-    /** Content intact but the account deleted, filled in only when Restore deleted authors is on. */
+    /** Content intact but the account deleted, filled in only when Restore deleted usernames is on. */
     private static boolean deletedAuthor(JSONObject item) {
         return UndeleteSettings.restoreDeletedAuthors() && "[deleted]".equalsIgnoreCase(item.optString("author"));
     }
@@ -310,7 +377,21 @@ final class DeletedPostRestorer {
         return true;
     }
 
-    private static boolean restoreComments(JSONArray children, String userAgent) throws Exception {
+    private static JSONArray prepareLazyComments(JSONArray children) throws Exception {
+        if (children == null) return null;
+        List<JSONObject> removed = new ArrayList<>();
+        List<JSONObject> kept = new ArrayList<>();
+        collectRemovedComments(children, removed, kept, parents(children));
+        if (removed.isEmpty()) return null;
+        for (JSONObject comment : kept) {
+            if ("DELETED".equals(comment.optString("collapsed_reason_code"))) comment.put("collapsed", false);
+        }
+        JSONArray ids = new JSONArray();
+        for (JSONObject comment : removed) ids.put(comment.optString("id"));
+        return ids;
+    }
+
+    static boolean restoreComments(JSONArray children, String userAgent) throws Exception {
         if (children == null) return false;
         List<JSONObject> removed = new ArrayList<>();
         List<JSONObject> kept = new ArrayList<>();
@@ -324,38 +405,60 @@ final class DeletedPostRestorer {
             }
         }
         if (removed.isEmpty()) return changed;
-        for (int start = 0; start < removed.size(); start += 100) {
-            int end = Math.min(start + 100, removed.size());
-            List<String> missing = new ArrayList<>();
-            for (JSONObject comment : removed.subList(start, end)) {
-                String id = comment.optString("id");
-                if (!isCached("t1_" + id)) missing.add(id);
-            }
-            if (!missing.isEmpty()) {
-                storeAll("t1_", missing, ArcticShiftApi.commentsByIds(missing, userAgent));
-            }
-            for (JSONObject comment : removed.subList(start, end)) {
-                JSONObject archived = lookup("t1_" + comment.optString("id"));
-                if (archived == null) continue;
-                for (String field : new String[]{"body", "author", "author_fullname",
-                        "author_flair_text"}) {
-                    String original = comment.optString(field);
-                    String replacement = archived.optString(field);
-                    if ((original.isEmpty() || isRemoved(original)) && !replacement.isEmpty()
-                            && !isRemoved(replacement)) {
-                        comment.put(field, replacement);
-                        changed = true;
-                        if ("body".equals(field)) comment.remove("body_html");
-                        if ("author".equals(field)) RemovalIndicator.markAuthorRestored(comment.optString("id"));
-                    }
-                }
-                if ("DELETED".equals(comment.optString("collapsed_reason_code"))) {
-                    comment.put("collapsed", false);
+        Map<String, JSONObject> archivedComments = archivedComments(removed, userAgent);
+        for (JSONObject comment : removed) {
+            JSONObject archived = archivedComments.get(comment.optString("id"));
+            if (archived == null) continue;
+            for (String field : COMMENT_FIELDS) {
+                String original = comment.optString(field);
+                String replacement = archived.optString(field);
+                if ((original.isEmpty() || isRemoved(original)) && !replacement.isEmpty()
+                        && !isRemoved(replacement)) {
+                    comment.put(field, replacement);
                     changed = true;
+                    if ("body".equals(field)) comment.remove("body_html");
+                    if ("author".equals(field)) RemovalIndicator.markAuthorRestored(comment.optString("id"));
                 }
+            }
+            if ("DELETED".equals(comment.optString("collapsed_reason_code"))) {
+                comment.put("collapsed", false);
+                changed = true;
             }
         }
         return changed;
+    }
+
+    private static Map<String, JSONObject> archivedComments(List<JSONObject> removed, String userAgent)
+            throws Exception {
+        Map<String, JSONObject> found = new HashMap<>();
+        Set<String> missing = new LinkedHashSet<>();
+        synchronized (cache) {
+            for (JSONObject comment : removed) {
+                String id = comment.optString("id");
+                String key = "t1_" + id;
+                if (isCached(key)) found.put(id, lookup(key));
+                else missing.add(id);
+            }
+        }
+        boolean tracing = Diagnostics.tracing();
+        if (tracing) Diagnostics.trace(LOG_TAG, "archive comments candidates=" + removed.size()
+                + " cached=" + found.size() + " missing=" + missing.size()
+                + " namesOnly=" + !UndeleteSettings.undeleteEnabled());
+        List<String> ids = new ArrayList<>(missing);
+        for (int start = 0; start < ids.size(); start += COMMENT_BATCH_SIZE) {
+            List<String> batch = ids.subList(start, Math.min(start + COMMENT_BATCH_SIZE, ids.size()));
+            long started = tracing ? SystemClock.elapsedRealtime() : 0;
+            JSONArray archived = null;
+            try {
+                archived = ArcticShiftApi.commentsByIds(batch, userAgent);
+                found.putAll(storeAll("t1_", batch, archived));
+            } finally {
+                if (tracing) Diagnostics.trace(LOG_TAG, "archive comments requested=" + batch.size()
+                        + " returned=" + (archived == null ? -1 : archived.length())
+                        + " ms=" + (SystemClock.elapsedRealtime() - started));
+            }
+        }
+        return found;
     }
 
     /**
@@ -374,7 +477,7 @@ final class DeletedPostRestorer {
             JSONObject listing = replies == null ? null : replies.optJSONObject("data");
             JSONArray repliesChildren = listing == null ? null : listing.optJSONArray("children");
             String reason = RemovalIndicator.reason(data, false);
-            if (reason != null && !id.isEmpty()) {
+            if (reason != null && !id.isEmpty() && UndeleteSettings.undeleteEnabled()) {
                 RemovalIndicator.remember(id, reason);
                 boolean answered = repliesChildren != null && repliesChildren.length() > 0
                         || flatParents.contains("t1_" + id);
@@ -460,14 +563,15 @@ final class DeletedPostRestorer {
     }
 
     /** Caches the archive's answer for each requested id, remembering the ones it lacks too. */
-    private static void storeAll(String prefix, List<String> ids, JSONArray archived) {
-        if (archived == null) return;
+    private static Map<String, JSONObject> storeAll(String prefix, List<String> ids, JSONArray archived) {
+        if (archived == null) return Collections.emptyMap();
         Map<String, JSONObject> found = new HashMap<>();
         for (int i = 0; i < archived.length(); i++) {
             JSONObject candidate = archived.optJSONObject(i);
             if (candidate != null) found.put(candidate.optString("id"), candidate);
         }
         for (String id : ids) store(prefix + id, found.get(id));
+        return found;
     }
 
     private static void store(String key, JSONObject data) {

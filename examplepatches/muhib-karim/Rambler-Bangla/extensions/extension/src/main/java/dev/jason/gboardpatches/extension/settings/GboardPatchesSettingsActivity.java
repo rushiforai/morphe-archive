@@ -68,6 +68,19 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
     private static final String DOCUMENT_READ_FAILED = "Failed to import file.", ACTION_UNAVAILABLE_FAILED = "This action is not available on this device.";
     private static final String STATE_NAVIGATION_PATH = "dev.jason.gboardpatches.extension.state.NAVIGATION_PATH";
     private static final String STATE_PENDING_SAF_TOKEN = "dev.jason.gboardpatches.extension.state.PENDING_SAF_TOKEN";
+    private static final Set<String> DETAILED_ROOT_FEATURE_CLASSES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "dev.jason.gboardpatches.extension.keyboard.GboardWaveformAnimationSettingsFeature",
+            "dev.jason.gboardpatches.extension.keyboard.GboardRamblerCustomInstructionsSettingsFeature",
+            "dev.jason.gboardpatches.extension.keyboard.GboardAiVoiceSettingsGroupFeature",
+            "dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelSettingsFeature",
+            "dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature",
+            "dev.jason.gboardpatches.extension.keyboard.GboardAtMentionSettingsFeature",
+            "dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeySettingsFeature",
+            "dev.jason.gboardpatches.extension.lanftp.settings.GboardLanFtpSettingsFeature",
+            "dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepageSettingsFeature",
+            "dev.jason.gboardpatches.extension.keyboard.GboardLauncherIconSettingsFeature",
+            "dev.jason.gboardpatches.extension.backuprestore.GboardBackupRestoreSettingsFeature",
+            "dev.jason.gboardpatches.extension.developeroptions.GboardDeveloperOptionsSettingsFeature")));
     private static final int MAX_PENDING_SAF_OPERATIONS = 8, MAX_TEXT_DOCUMENT_BYTES = 16 * 1024 * 1024;
     private static final Map<String, PendingSafOperation> PENDING_SAF_OPERATIONS = new LinkedHashMap<>();
     private static volatile WeakReference<GboardPatchesSettingsActivity> activeInstanceRef = new WeakReference<>(null);
@@ -1628,6 +1641,7 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
         headerTitleView.setLineSpacing(0f, longTitle ? 1.1f : 1.0f); headerSummaryView.setText(screen.getHeaderSummary());
         headerSummaryView.setVisibility(TextUtils.isEmpty(screen.getHeaderSummary()) ? View.GONE : View.VISIBLE);
         applyPanelStyle(screen.getPanelStyle()); panelContainer.removeAllViews();
+        if (rootScreen) panelContainer.addView(buildMenuModeToggleCard());
         List<GboardPatchesSettingsContract.Section> sections = screen.getSections();
         var masterToggle = rootScreen ? null : findMasterToggle(sections);
         View masterCard = masterToggle == null ? null : buildMasterSwitchCard(masterToggle, screen.getToolbarTitle());
@@ -1846,16 +1860,49 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
         if (c != null) try { c.detach(); } catch (Throwable t) { try { Log.w(TAG, "Failed to detach keyboard preview", t); } catch (Throwable ignored) {} }
     }
 
+    static boolean isEasyRootFeature(GboardPatchesSettingsContract.Feature feature) {
+        return feature != null && !DETAILED_ROOT_FEATURE_CLASSES.contains(feature.getClass().getName());
+    }
+
+    static int countEasyRootFeatures(List<? extends GboardPatchesSettingsContract.Feature> rootFeatures) {
+        if (rootFeatures == null) return 0;
+        int count = 0;
+        for (var feature : rootFeatures) if (isEasyRootFeature(feature)) count++;
+        return count;
+    }
+
+    private View buildMenuModeToggleCard() {
+        boolean detailed = GboardPatchesSettings.readDetailedMenuEnabled(featureHost().getContext());
+        List<GboardPatchesSettingsContract.Feature> available = features == null ? Collections.emptyList() : features;
+        int easyCount = countEasyRootFeatures(available), totalCount = available.size() + 1;
+        String title = text(R.string.gboard_patches_detailed_menu_title);
+        String summary = detailed
+                ? GboardSettingsText.format(this, R.string.gboard_patches_detailed_menu_detailed_summary, totalCount)
+                : GboardSettingsText.format(this, R.string.gboard_patches_detailed_menu_easy_summary, easyCount, totalCount);
+        View card = createToggleRow(new GboardPatchesSettingsContract.ToggleRow(
+                title, summary, true, detailed,
+                checked -> GboardPatchesSettings.writeDetailedMenuEnabled(featureHost().getContext(), checked)));
+        card.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0f, 0, 6, 0, 0));
+        return card;
+    }
+
     private GboardPatchesSettingsContract.Screen buildRootScreen() {
+        boolean detailedMenu = GboardPatchesSettings.readDetailedMenuEnabled(featureHost().getContext());
         return createRootScreen(featureHost(), features, BuildConfig.PATCH_AUTHOR, BuildConfig.PATCH_VERSION,
-                () -> openExternalUrl(ABOUT_AUTHOR_URL), () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL));
+                () -> openExternalUrl(ABOUT_AUTHOR_URL), () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL), detailedMenu);
     }
 
     static GboardPatchesSettingsContract.Screen createRootScreen(GboardPatchesSettingsContract.FeatureHost host,
             List<? extends GboardPatchesSettingsContract.Feature> rootFeatures, String aboutAuthor, String patchVersion, Runnable authorAction, Runnable repoAction) {
+        return createRootScreen(host, rootFeatures, aboutAuthor, patchVersion, authorAction, repoAction, true);
+    }
+
+    static GboardPatchesSettingsContract.Screen createRootScreen(GboardPatchesSettingsContract.FeatureHost host,
+            List<? extends GboardPatchesSettingsContract.Feature> rootFeatures, String aboutAuthor, String patchVersion, Runnable authorAction, Runnable repoAction, boolean detailedMenu) {
         List<GboardPatchesSettingsContract.Row> kb = new ArrayList<>(), voice = new ArrayList<>(), clip = new ArrayList<>(), sys = new ArrayList<>();
         Context context = host == null ? null : host.getContext();
         for (var feature : rootFeatures) {
+            if (!detailedMenu && !isEasyRootFeature(feature)) continue;
             String badge = null; if (!feature.showRootEntryToggle() && context != null) try { badge = feature.getEntryBadge(context); } catch (Throwable ignored) {}
             var navRow = new GboardPatchesSettingsContract.NavigationRow(feature.getEntryTitle(), feature.getEntrySummary(), badge, true, () -> feature.openRootEntry(host));
             var dec = feature.getEntryIcon() != GboardPatchesIcons.NONE ? new GboardPatchesSettingsContract.RowDecoration().leadingIcon(feature.getEntryIcon(), feature.getEntryTone()) : null;
@@ -1871,15 +1918,17 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
             else kb.add(navRow);
         }
         List<GboardPatchesSettingsContract.Row> sysAndPref = new ArrayList<>();
-        sysAndPref.add(new GboardPatchesSettingsContract.SelectorRow(GboardSettingsText.get(context, R.string.gboard_patches_language_title),
-                GboardSettingsText.get(context, R.string.gboard_patches_language_summary), currentLanguageLabel(context), true, () -> showLanguageDialog(host))
-                .setDecoration(new GboardPatchesSettingsContract.RowDecoration().leadingIcon(GboardPatchesIcons.TRANSLATE, "slate")));
+        if (detailedMenu) {
+            sysAndPref.add(new GboardPatchesSettingsContract.SelectorRow(GboardSettingsText.get(context, R.string.gboard_patches_language_title),
+                    GboardSettingsText.get(context, R.string.gboard_patches_language_summary), currentLanguageLabel(context), true, () -> showLanguageDialog(host))
+                    .setDecoration(new GboardPatchesSettingsContract.RowDecoration().leadingIcon(GboardPatchesIcons.TRANSLATE, "slate")));
+        }
         sysAndPref.addAll(sys);
         List<GboardPatchesSettingsContract.Section> sections = new ArrayList<>();
         addSectionIfNonEmpty(sections, context, R.string.gboard_patches_section_voice_input, voice);
         addSectionIfNonEmpty(sections, context, R.string.gboard_patches_section_keyboard, kb);
         addSectionIfNonEmpty(sections, context, R.string.gboard_patches_section_clipboard_sharing, clip);
-        sections.add(new GboardPatchesSettingsContract.Section(GboardSettingsText.get(context, R.string.gboard_patches_section_system), sysAndPref));
+        addSectionIfNonEmpty(sections, context, R.string.gboard_patches_section_system, sysAndPref);
         String rootTitle = GboardSettingsText.get(context, R.string.gboard_patches_activity_title);
         return new GboardPatchesSettingsContract.Screen(rootTitle, GboardSettingsText.get(context, R.string.gboard_patches_header_badge),
                 rootTitle, GboardSettingsText.get(context, R.string.gboard_patches_header_summary), Collections.emptyList(), sections);

@@ -1,0 +1,11 @@
+--- androidx/appcompat/widget/ActionMenuPresenter$d$a.smali
++++ androidx/appcompat/widget/ActionMenuPresenter$d$a.smali
+@@ -59,6 +59,8 @@
+ 
+     iget-object v0, p0, Landroidx/appcompat/widget/ActionMenuPresenter$d$a;->k:Landroidx/appcompat/widget/ActionMenuPresenter$d;
+ 
++    invoke-static {v0}, Le/e/a/AppBarMotion273;->overflowClick(Landroid/widget/ImageView;)V
++
+     iget-object v0, v0, Landroidx/appcompat/widget/ActionMenuPresenter$d;->c:Landroidx/appcompat/widget/ActionMenuPresenter;
+ 
+     invoke-virtual {v0}, Landroidx/appcompat/widget/ActionMenuPresenter;->f()Z

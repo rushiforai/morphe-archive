@@ -1,3 +1,21 @@
+## [2.2.0](https://github.com/likhsout/google-photonest/compare/v2.1.1...v2.2.0) (2026-12-31)
+
+### ✨ New Features
+
+* **Google Photos:** make Hybrid Mode the default and recommended backup storage profile ([#9](https://github.com/likhsout/google-photonest/issues/9)) ([7967243](https://github.com/likhsout/google-photonest/commit/7967243c59bb7188c0cf909cdc031e4cc13e5d4b))
+
+## [2.1.1](https://github.com/likhsout/google-photonest/compare/v2.1.0...v2.1.1) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** make Backup Storage Profile choice dialog scrollable so action buttons are never clipped ([#8](https://github.com/likhsout/google-photonest/issues/8)) ([123d019](https://github.com/likhsout/google-photonest/commit/123d0198c32039a3973e3822862b87b113d1c909))
+
+## [2.1.0](https://github.com/likhsout/google-photonest/compare/v2.0.0...v2.1.0) (2026-12-31)
+
+### ✨ New Features
+
+* **Google Photos:** expose dynamic Hybrid Storage Profile with Pixel 10 Pro XL AI ([#6](https://github.com/likhsout/google-photonest/issues/6)) ([#7](https://github.com/likhsout/google-photonest/issues/7)) ([b6e3f7c](https://github.com/likhsout/google-photonest/commit/b6e3f7cf909bccee3487f076664c7974f24ac167))
+
 ## [2.0.0](https://github.com/likhsout/google-photonest/compare/v1.10.0...v2.0.0) (2026-12-30)
 
 ### ⚠ BREAKING CHANGES

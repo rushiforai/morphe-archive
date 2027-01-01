@@ -7,11 +7,7 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import org.w3c.dom.Document
 
-/**
- * The receivers and service of two dead services. Urban Airship delivered push over C2DM, which
- * Google shut down in 2015, yet its PushService still starts a process of its own on every launch;
- * the rest wake the game for boot, push and install-referrer broadcasts nothing sends any more.
- */
+/** The receivers and service of two dead services. */
 internal val REMOVED_COMPONENTS = listOf(
     "receiver" to "com.tapjoy.TapjoyReferralTracker",
     "receiver" to "com.glu.platform.android.GluPushHandler",

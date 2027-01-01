@@ -12,6 +12,8 @@ import android.content.SharedPreferences;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -19,7 +21,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -959,8 +960,7 @@ class LocketDraftStoreTest {
 
     private static void resetSettingsState(SharedPreferences prefs, boolean applied)
             throws Exception {
-        Field prefsField = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        prefsField.setAccessible(true);
+        ReflectField prefsField = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         prefsField.set(null, prefs);
 
         if (applied) {

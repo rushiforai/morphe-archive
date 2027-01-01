@@ -50,8 +50,14 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  *   debug dump reports as isFbShorts, the same two Keep the reel speed reads. 581's Reels tab starts
  *   each reel it lands on with BY_AUTOPLAY, which feed videos send too, so the gate asks the params
  *   (read from 581 on a phone, 2026-10-07).
+ * - What takes a video off display (#800): VideoDisplayedCoordinator's setOffOnDisplayMaybeAsync, the
+ *   static method holding "vdc_async_runnable_scheduled", which takes the view going off, the view
+ *   coming on, the coordinator, each view's controller and two booleans (591 LX/051Y;->A06 on both
+ *   ABIs). It runs the switch itself or hands it to another thread, and the switch has the old view's
+ *   GrootVideoController pause its player with the player's own last trigger, or BY_USER without one.
  */
 
+internal const val VIEW = "Landroid/view/View;"
 internal const val TAP_TO_PLAY = "$EXTENSION_PACKAGE/media/TapToPlay;"
 internal const val TAP_CLOCK = "$EXTENSION_PACKAGE/media/TapClock;"
 internal const val ALLOW_START = "$TAP_TO_PLAY->allowStart(Ljava/lang/Object;Ljava/lang/Object;)Z"
@@ -59,6 +65,7 @@ internal const val ALLOW_LEGACY_START = "$TAP_TO_PLAY->allowLegacyStart(Ljava/la
 internal const val PAUSED = "$TAP_TO_PLAY->paused(Ljava/lang/Object;)V"
 internal const val ALLOW_PAUSE = "$TAP_TO_PLAY->allowPause(Ljava/lang/Object;Ljava/lang/Object;)Z"
 internal const val REBOUND = "$TAP_TO_PLAY->rebound(Ljava/lang/Object;)V"
+internal const val DISPLAY_SWITCHED = "$TAP_TO_PLAY->displaySwitched(${VIEW}${VIEW})V"
 internal const val AUTOPLAY_SETTING = "$TAP_TO_PLAY->autoplaySetting(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val TOUCH = "$TAP_CLOCK->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V"
 internal const val DOUBLE_TAP_TOUCH =
@@ -73,6 +80,7 @@ internal const val FB_SHORTS = "isFbShorts"
 internal const val GROOT_PLAY = "FbGrootPlayer.play"
 internal const val GROOT_PAUSE = "FbGrootPlayer.pause"
 internal const val GROOT_BIND = "FbGrootPlayer.bindVideoSources"
+internal const val DISPLAY_SWITCH = "vdc_async_runnable_scheduled"
 internal const val LEGACY_PLAY = "Play requested with video surface [%s]"
 internal const val LEGACY_PAUSE = "Pause requested with video surface [%s]"
 internal const val AUTOPLAY_SETTINGS_CHECKER =
@@ -133,6 +141,18 @@ internal fun grootBinds(owner: ClassDef): List<Method> = owner.methods.filter {
     !it.isStatic() && it.returnType == "V" && it.parameterTypes.size == 1 && holdsString(it, GROOT_BIND)
 }
 
+/**
+ * [owner]'s switches of the video on display: static, holding the scheduled trace, answering nothing
+ * and taking the view going off, the view coming on, [owner] itself, a controller for each and two
+ * booleans. The views come first, so the hook hands over the first two arguments as they are.
+ */
+internal fun displaySwitches(owner: ClassDef): List<Method> = owner.methods.filter {
+    val parameters = it.parameters()
+    it.isStatic() && it.returnType == "V" && parameters.size == 7 && parameters.take(3) == listOf(VIEW, VIEW, owner.type) &&
+        parameters[3].startsWith("L") && parameters[3] == parameters[4] && parameters.takeLast(2) == listOf("Z", "Z") &&
+        holdsString(it, DISPLAY_SWITCH)
+}
+
 /** The older player's play in [owner]: holds its log line, returns nothing, takes [trigger] once. */
 internal fun legacyPlays(owner: ClassDef, trigger: String): List<Method> = owner.methods.filter {
     !it.isStatic() && it.returnType == "V" && it.parameters().count { type -> type == trigger } == 1 &&
@@ -163,9 +183,13 @@ internal fun touchDispatches(activity: ClassDef): List<Method> = activity.method
         !it.isStatic() && it.implementation != null
 }
 
-/** The touch hooks already first in [method]: the calls it opens with that go to a touch hook. */
-internal fun touchHooksAtStart(method: Method): Set<String> =
-    method.implementation?.instructions?.take(2).orEmpty().mapNotNull { instruction ->
+/**
+ * The touch hooks already in [method], wherever they sit. Only our own patches call them, and a
+ * patch that goes first after them (Pinch to zoom's four lines) moves them down, so a check of the
+ * opening calls alone added the tap clock a second time (#731).
+ */
+internal fun touchHooksIn(method: Method): Set<String> =
+    method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
         val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
         "${call.definingClass}->${call.name}(${call.parameterTypes.joinToString("")})${call.returnType}"
             .takeIf { it == TOUCH || it == DOUBLE_TAP_TOUCH }

@@ -5,30 +5,48 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.text.InputType;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.BaseAdapter;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import java.util.List;
 
+import app.template.extension.zalo.ui.ZaloForm;
 import app.template.extension.zalo.ui.ZaloUi;
 
-/** Picks the default reaction of a chat from all of Zalo's: a scrolling grid with a heading per group. Picking one closes it. */
-final class ReactionGridDialog {
+/** Picks the default reaction, for all chats or for one, from all of Zalo's or a short text: a text box over a scrolling grid with a heading per group. Picking one closes it. */
+public final class ReactionGridDialog {
     private ReactionGridDialog() { }
 
     private static final int COLUMNS = 6;
 
-    static void show(Context context, boolean dark, boolean vietnamese, String title, String chatId) {
-        String chosen = DefaultReaction.chosen(context, chatId);
-        List<Object> rows = DefaultReaction.rows(chosen, vietnamese, COLUMNS);
+    /** For all chats; {@code onChosen} runs after a pick. */
+    public static void showGlobal(Context context, boolean dark, boolean vietnamese, String title, Runnable onChosen) {
+        show(context, dark, vietnamese, title, DefaultReaction.global(context), emoji -> {
+            DefaultReaction.chooseGlobal(context, emoji);
+            onChosen.run();
+        });
+    }
+
+    /** For one chat. */
+    static void showForChat(Context context, boolean dark, boolean vietnamese, String title, String chatId) {
+        show(context, dark, vietnamese, title, DefaultReaction.chosen(context, chatId),
+            emoji -> DefaultReaction.chooseOwn(context, chatId, emoji));
+    }
+
+    private static void show(Context context, boolean dark, boolean vietnamese, String title, String chosen,
+            OnPick onPick) {
+        List<Object> rows = DefaultReaction.rows(vietnamese, COLUMNS);
         String selected = chosen.isEmpty() ? DefaultReaction.HEART : chosen;
 
         Dialog dialog = new Dialog(context);
@@ -47,22 +65,59 @@ final class ReactionGridDialog {
         heading.setPadding(ZaloUi.px(context, 20), 0, ZaloUi.px(context, 20), ZaloUi.px(context, 4));
         box.addView(heading);
 
+        addTextInput(box, context, dark, vietnamese, isListed(rows, selected) ? "" : selected, text -> {
+            dialog.dismiss();
+            onPick.picked(text);
+        });
+
         ListView list = new ListView(context);
         list.setDivider(null);
         list.setSelector(new ColorDrawable(0));
         list.setAdapter(new Rows(context, dark, rows, selected, emoji -> {
             dialog.dismiss();
-            DefaultReaction.choose(context, chatId, emoji);
+            onPick.picked(emoji);
         }));
         box.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         dialog.setContentView(box);
         Window window = dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(0));
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+            | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         dialog.show();
         DisplayMetrics screen = context.getResources().getDisplayMetrics();
         window.setLayout(Math.min(screen.widthPixels - ZaloUi.px(context, 32), ZaloUi.px(context, 380)),
             Math.round(screen.heightPixels * 0.7f));
+    }
+
+    /** A text instead of an emoji: {@code chosen} when that is the default now, else empty. */
+    private static void addTextInput(LinearLayout box, Context context, boolean dark, boolean vi, String chosen,
+            OnPick onPick) {
+        LinearLayout row = new LinearLayout(context);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(ZaloUi.px(context, 20), ZaloUi.px(context, 8), ZaloUi.px(context, 20), 0);
+        LinearLayout holder = new LinearLayout(context);
+        row.addView(holder, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        EditText input = ZaloForm.field(context, dark, holder, InputType.TYPE_CLASS_TEXT, chosen,
+            vi ? "Hoặc nhập chữ" : "Or type a text", true, vi);
+        TextView save = ZaloUi.button(context, vi ? "Lưu" : "Save", true, dark);
+        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        saveParams.leftMargin = ZaloUi.px(context, 8);
+        row.addView(save, saveParams);
+        save.setOnClickListener(view -> {
+            String text = TextReactions.clean(input.getText());
+            if (text.isEmpty()) return;
+            if (TextReactions.tooLong(text)) input.setError(TextReactionSender.tooLong(vi));
+            else onPick.picked(text);
+        });
+        box.addView(row);
+    }
+
+    /** Whether the grid of {@code rows} offers {@code emoji}. */
+    static boolean isListed(List<Object> rows, String emoji) {
+        for (Object row : rows) if (row instanceof List && ((List<?>) row).contains(emoji)) return true;
+        return false;
     }
 
     private interface OnPick {

@@ -211,12 +211,21 @@ public final class RamblerTextPipeline {
      * Always returns a non-null {@link String} (or the original string if unchanged/disabled).
      */
     public static String processCommitText(Object pcn, String rawText) {
-        if (rawText == null || !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
+        if (rawText == null
+                || (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                        && !RamblerDynamicConfig.FEATURE_PHONETIC_ENGINE)) {
             return rawText;
         }
         try {
             Context ctx = RamblerFlagRuntime.resolveContext();
             if (ctx == null) {
+                return rawText;
+            }
+            if (RamblerDynamicConfig.FEATURE_PHONETIC_ENGINE
+                    && !isSensitiveOrIncognitoField(resolveEditorInfo(pcn))) {
+                rawText = RamblerPhoneticRuntime.processText(ctx, rawText);
+            }
+            if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
                 return rawText;
             }
             if (RamblerPauseResumeRuntime.hasPendingJoinSegments()) {
@@ -664,7 +673,7 @@ public final class RamblerTextPipeline {
                 || ch == '\u3002' // Ideographic full stop (Chinese / Japanese: 。)
                 || ch == '\uFF0E' // Fullwidth full stop (．)
                 || ch == '\uFF61' // Halfwidth ideographic full stop (｡)
-                || ch == '\u0964' // Devanagari danda (Hindi / Marathi / Bengali: ।)
+                || ch == '\u0964' // Devanagari danda (Hindi / Marathi)
                 || ch == '\u06D4'; // Arabic/Urdu full stop (۔)
     }
 

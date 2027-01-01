@@ -34,10 +34,6 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.lang.reflect.Proxy;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -50,6 +46,10 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 @SuppressWarnings("unused")
 public final class LocketVideoUpload {
@@ -168,8 +168,8 @@ public final class LocketVideoUpload {
         if (active != null) {
             // Media3's clipping builder stores both boundaries in microseconds.
             Class<?> type = clippingBuilder.getClass();
-            type.getField("a").setLong(clippingBuilder, active.trim.startUs);
-            type.getField("b").setLong(clippingBuilder, active.trim.endUs);
+            Reflect.field(type, "a").setLong(clippingBuilder, active.trim.startUs);
+            Reflect.field(type, "b").setLong(clippingBuilder, active.trim.endUs);
             active.trimApplied.set(true);
             GALLERY_TRIM.remove();
         }
@@ -221,8 +221,7 @@ public final class LocketVideoUpload {
                 return;
             }
             photoPick = uri;
-            Method callback = dispatcher.getClass().getMethod("e", Object.class);
-            callback.setAccessible(true);
+            ReflectMethod callback = Reflect.method(dispatcher.getClass(), "e", Object.class);
             callback.invoke(dispatcher, uri);
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Could not open the still photo", error);
@@ -303,7 +302,8 @@ public final class LocketVideoUpload {
                     deleteQuietly(transcodePoster);
                 }
                 if (!rawVideo.isFile() || rawVideo.length() <= 0L || rawVideo.length() > MAX_UPLOAD_BYTES) {
-                    throw new IllegalStateException("Video could not be prepared for upload");
+                    throw new IllegalStateException(
+                            "Video could not be prepared for upload (" + rawVideo.length() + " bytes)");
                 }
                 if (transcodeStillRunning) {
                     copyFile(rawVideo, pendingVideo);
@@ -434,15 +434,15 @@ public final class LocketVideoUpload {
 
     private static Object[] createChildJobContext(Object baseContext) {
         try {
-            Class<?> jobKtClass = Class.forName("kotlinx.coroutines.JobKt");
-            Class<?> jobClass = Class.forName("kotlinx.coroutines.Job");
-            Method jobFactory = jobKtClass.getMethod("Job", jobClass);
-            Object job = jobFactory.invoke(null, (Object) null);
+            Class<?> jobKtClass = Reflect.loadClass("kotlinx.coroutines.JobKt");
+            Class<?> jobClass = Reflect.loadClass("kotlinx.coroutines.Job");
+            ReflectMethod jobFactory = Reflect.method(jobKtClass, "Job", jobClass);
+            Object job = jobFactory.invokeStatic((Object) null);
             if (job == null) {
                 return new Object[] {baseContext, null};
             }
-            Class<?> contextClass = Class.forName("kotlin.coroutines.CoroutineContext");
-            Method plus = contextClass.getMethod("plus", contextClass);
+            Class<?> contextClass = Reflect.loadClass("kotlin.coroutines.CoroutineContext");
+            ReflectMethod plus = Reflect.method(contextClass, "plus", contextClass);
             Object childContext = plus.invoke(baseContext, job);
             if (childContext != null) {
                 return new Object[] {childContext, job};
@@ -458,15 +458,16 @@ public final class LocketVideoUpload {
                 new java.util.concurrent.CancellationException(reason);
         if (job != null) {
             try {
-                Class<?> jobClass = Class.forName("kotlinx.coroutines.Job");
-                Method cancel = jobClass.getMethod("cancel", java.util.concurrent.CancellationException.class);
+                Class<?> jobClass = Reflect.loadClass("kotlinx.coroutines.Job");
+                ReflectMethod cancel =
+                        Reflect.method(jobClass, "cancel", java.util.concurrent.CancellationException.class);
                 cancel.invoke(job, cancellation);
             } catch (Throwable ignored) {
             }
         }
         if (adapter != null) {
             try {
-                Method cancel = adapter.getClass().getMethod("cancel", Throwable.class);
+                ReflectMethod cancel = Reflect.method(adapter.getClass(), "cancel", Throwable.class);
                 cancel.invoke(adapter, cancellation);
             } catch (Throwable ignored) {
             }
@@ -478,38 +479,39 @@ public final class LocketVideoUpload {
             throws Exception {
         Object dispatchers = LocketDraftReflect.readField(captureVm, "c");
 
-        Object baseContext = Class.forName("io9").getField("a").get(null);
+        Object baseContext = Reflect.field(Reflect.loadClass("io9"), "a").getStatic();
         Object[] contextAndJob = createChildJobContext(baseContext);
         Object coroutineContext = contextAndJob[0];
         Object job = contextAndJob[1];
         ClassLoader loader = LocketVideoUpload.class.getClassLoader();
-        Class<?> continuationClass = Class.forName("em3");
+        Class<?> continuationClass = Reflect.loadClass("em3");
         final CountDownLatch latch = new CountDownLatch(1);
         final Object[] resumed = new Object[1];
-        Object completion =
-                Proxy.newProxyInstance(loader, new Class<?>[] {continuationClass}, (proxy, method, args) -> {
-                    switch (method.getName()) {
-                        case "getContext":
-                            return coroutineContext;
-                        case "resumeWith":
-                            resumed[0] = args == null || args.length == 0 ? null : args[0];
-                            session.finish();
-                            latch.countDown();
-                            return null;
-                        case "toString":
-                            return "LocketVideoUploadTranscode";
-                        case "hashCode":
-                            return System.identityHashCode(proxy);
-                        case "equals":
-                            return proxy == args[0];
-                        default:
-                            return null;
-                    }
-                });
-        Object adapter = Class.forName("nf8")
-                .getConstructor(continuationClass, Class.forName("kotlin.coroutines.CoroutineContext"))
+        Object completion = ReflectProxy.newProxy(loader, continuationClass, (proxy, method, args) -> {
+            switch (method.getName()) {
+                case "getContext":
+                    return coroutineContext;
+                case "resumeWith":
+                    resumed[0] = args == null || args.length == 0 ? null : args[0];
+                    session.finish();
+                    latch.countDown();
+                    return null;
+                case "toString":
+                    return "LocketVideoUploadTranscode";
+                case "hashCode":
+                    return System.identityHashCode(proxy);
+                case "equals":
+                    return proxy == args[0];
+                default:
+                    return null;
+            }
+        });
+        Object adapter = Reflect.constructor(
+                        Reflect.loadClass("nf8"),
+                        continuationClass,
+                        Reflect.loadClass("kotlin.coroutines.CoroutineContext"))
                 .newInstance(completion, coroutineContext);
-        Object suspended = Class.forName("fp3").getField("a").get(null);
+        Object suspended = Reflect.field(Reflect.loadClass("fp3"), "a").getStatic();
         final Throwable[] failure = new Throwable[1];
         LocketLogger.i(
                 TAG,
@@ -523,12 +525,20 @@ public final class LocketVideoUpload {
                 return;
             }
             try {
-                Object transformer = Class.forName("t9d")
-                        .getConstructor(Context.class, Class.forName("pp0"))
+                Object transformer = Reflect.constructor(
+                                Reflect.loadClass("t9d"),
+                                Context.class,
+                                Reflect.loadClass("pp0"))
                         .newInstance(context, dispatchers);
-                Method transcode = Class.forName("t9d")
-                        .getMethod("g", File.class, File.class, File.class, int.class,
-                                boolean.class, Class.forName("fm3"));
+                ReflectMethod transcode = Reflect.method(
+                        Reflect.loadClass("t9d"),
+                        "g",
+                        File.class,
+                        File.class,
+                        File.class,
+                        int.class,
+                        boolean.class,
+                        Reflect.loadClass("fm3"));
                 if (session.trim != null) {
                     GALLERY_TRIM.set(session);
                 }
@@ -583,9 +593,6 @@ public final class LocketVideoUpload {
         }
         if (failure[0] != null) {
             Throwable cause = failure[0];
-            if (cause instanceof java.lang.reflect.InvocationTargetException && cause.getCause() != null) {
-                cause = cause.getCause();
-            }
             cancelTranscodeJob(job, adapter, "Gallery video transcode failed");
             LocketLogger.w(TAG, "Gallery video transcode failed", cause);
             return session.trimApplied.get() && isUsableOutput(session.output, session.poster, durationMs, targetSize)
@@ -595,7 +602,12 @@ public final class LocketVideoUpload {
         Object value = resumed[0];
         if (value != null && !"kotlin.Unit".equals(value.getClass().getName())) {
             cancelTranscodeJob(job, adapter, "Gallery video transcode failed");
-            LocketLogger.w(TAG, "Gallery video transcode failed: " + value);
+            Throwable transcodeError = transcodeFailureCause(value);
+            if (transcodeError != null) {
+                LocketLogger.w(TAG, "Gallery video transcode failed: " + value, transcodeError);
+            } else {
+                LocketLogger.w(TAG, "Gallery video transcode failed: " + value);
+            }
             return session.trimApplied.get() && isUsableOutput(session.output, session.poster, durationMs, targetSize)
                     ? TranscodeOutcome.SUCCEEDED
                     : TranscodeOutcome.FAILED;
@@ -606,6 +618,38 @@ public final class LocketVideoUpload {
             LocketLogger.i(TAG, "Transcode finished: " + session.output.length() + " bytes");
         }
         return ok ? TranscodeOutcome.SUCCEEDED : TranscodeOutcome.FAILED;
+    }
+
+    /**
+     * Kotlin wraps a suspend failure in {@code kotlin.Result$Failure(exception)};
+     * Media3's ExportException cause chain (codec/GL/HDR errors) is only useful
+     * in the log when the wrapped Throwable is logged instead of its wrapper
+     * {@code toString()} (which just prints "Failure(<obfuscated>: ...)").
+     */
+    static Throwable transcodeFailureCause(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Throwable) {
+            return (Throwable) value;
+        }
+        try {
+            Class<?> type = value.getClass();
+            while (type != null && type != Object.class) {
+                for (ReflectField field : Reflect.declaredFields(type)) {
+                    if (field.isStatic() || !Throwable.class.isAssignableFrom(field.getType())) {
+                        continue;
+                    }
+                    Object fieldValue = field.get(value);
+                    if (fieldValue instanceof Throwable) {
+                        return (Throwable) fieldValue;
+                    }
+                }
+                type = type.getSuperclass();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private static boolean isUsableOutput(File output, File poster, long durationMs, int targetSize) {
@@ -759,13 +803,12 @@ public final class LocketVideoUpload {
             }
             Class<?> type = node.getClass();
             while (type != null && type != Object.class) {
-                for (Field field : type.getDeclaredFields()) {
-                    if (Modifier.isStatic(field.getModifiers())) {
+                for (ReflectField field : Reflect.declaredFields(type)) {
+                    if (field.isStatic()) {
                         continue;
                     }
                     Object value;
                     try {
-                        field.setAccessible(true);
                         value = field.get(node);
                     } catch (Throwable ignored) {
                         continue;
@@ -797,7 +840,7 @@ public final class LocketVideoUpload {
                 return false;
             }
             boolean hasZeroArgInvoke = false;
-            for (Method method : rootProvider.getClass().getMethods()) {
+            for (ReflectMethod method : Reflect.methods(rootProvider.getClass())) {
                 if ("invoke".equals(method.getName()) && method.getParameterCount() == 0) {
                     hasZeroArgInvoke = true;
                     break;
@@ -806,7 +849,7 @@ public final class LocketVideoUpload {
             if (!hasZeroArgInvoke) {
                 return false;
             }
-            for (Method method : store.getClass().getMethods()) {
+            for (ReflectMethod method : Reflect.methods(store.getClass())) {
                 if ("c".equals(method.getName()) && method.getParameterCount() == 2) {
                     Class<?>[] params = method.getParameterTypes();
                     if (!params[0].isPrimitive() && params[1].isInterface()) {
@@ -840,16 +883,15 @@ public final class LocketVideoUpload {
         }
         Class<?> type = root.getClass();
         while (type != null && type != Object.class && budget[0] > 0) {
-            for (Field field : type.getDeclaredFields()) {
+            for (ReflectField field : Reflect.declaredFields(type)) {
                 if (budget[0] <= 0) {
                     return null;
                 }
-                if (Modifier.isStatic(field.getModifiers())) {
+                if (field.isStatic()) {
                     continue;
                 }
                 Object value;
                 try {
-                    field.setAccessible(true);
                     value = field.get(root);
                 } catch (Throwable ignored) {
                     continue;
@@ -877,8 +919,10 @@ public final class LocketVideoUpload {
 
     private static Byte readByteField(Object target, String name) {
         try {
-            Field field = target.getClass().getField(name);
-            field.setAccessible(true);
+            ReflectField field = Reflect.findField(target.getClass(), name);
+            if (field == null) {
+                return null;
+            }
             Object value = field.get(target);
             return value instanceof Byte ? (Byte) value : null;
         } catch (Throwable ignored) {

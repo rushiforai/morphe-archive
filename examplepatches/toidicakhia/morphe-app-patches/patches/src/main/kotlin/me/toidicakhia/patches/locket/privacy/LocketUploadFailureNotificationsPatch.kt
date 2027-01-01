@@ -21,6 +21,7 @@
 package me.toidicakhia.patches.locket.privacy
 
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.camera.locketUploadStagePatch
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 /**
@@ -31,5 +32,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
  */
 @Suppress("unused")
 val locketUploadFailureNotificationsPatch = locketConfigTogglePatch(name = "Upload failure notifications",
-    description = "Notifies you when a moment upload fails. Applies after restart.",
-    category = LocketCategories.PRIVACY, markMethod = "markUploadFailureNotificationsPatchApplied")
+    description = "Notifies you when a moment upload fails and records every upload stage " +
+        "(uploading, published, failed) in the Locket Extra log. Applies after restart.",
+    category = LocketCategories.PRIVACY, markMethod = "markUploadFailureNotificationsPatchApplied",
+    extraDependencies = listOf(locketUploadStagePatch))

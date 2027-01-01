@@ -2,7 +2,7 @@
 // spent: totals, a chart, and the stories, chat modes, and extras they went to, and of the crackers
 // left, by when they expire.
 //
-// In Crack, MyPageList (module 6664) draws MY's rows as groups, each a VStack of a heading and
+// In Crack, MyPageList (module 6667) draws MY's rows as groups, each a VStack of a heading and
 // its rows (MyPageListItem, with a leftIcon, a rightIcon, and a title). The numbers come from Crack's
 // own API (api.ts), are worked out in breakdown.ts and summary.ts, and are kept in the plugin's
 // database (store.ts).

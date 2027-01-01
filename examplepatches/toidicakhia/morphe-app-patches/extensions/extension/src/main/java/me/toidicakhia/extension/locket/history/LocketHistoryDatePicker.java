@@ -20,8 +20,6 @@ package me.toidicakhia.extension.locket.history;
 
 import android.app.Activity;
 import android.app.DatePickerDialog;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -33,6 +31,9 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /** Drives the native History viewer pager from a local calendar date. */
 final class LocketHistoryDatePicker {
@@ -46,12 +47,12 @@ final class LocketHistoryDatePicker {
     static Object observeViewer(Object viewer) {
         try {
             Class<?> type = viewer.getClass();
-            Field feedField = type.getField("b");
-            Object pager = type.getField("c").get(viewer);
+            ReflectField feedField = Reflect.field(type, "b");
+            Object pager = Reflect.field(type, "c").get(viewer);
             Object feed = feedField.get(viewer);
-            PAGER_ITEMS.put(pager, (List<?>) feedField.getType().getField("a").get(feed));
+            PAGER_ITEMS.put(pager, (List<?>) Reflect.field(feedField.getType(), "a").get(feed));
             return pager;
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "Could not read the History pager", e);
             return null;
         }
@@ -141,10 +142,10 @@ final class LocketHistoryDatePicker {
             // Locket 2.6.2: Lf44 extends Lg4b, whose static s(pager, page)
             // implements Compose's requestScrollToPage with offset zero.
             Class<?> state = pager.getClass().getSuperclass();
-            Method request = state.getMethod("s", state, int.class);
+            ReflectMethod request = Reflect.method(state, "s", state, int.class);
             request.invoke(null, pager, page);
             return true;
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (Throwable e) {
             LocketLogger.w(TAG, "Could not jump to the History page", e);
             return false;
         }

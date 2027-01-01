@@ -92,6 +92,7 @@ internal data class BluetoothAudioTargets(
     fun hasAnyHook(): Boolean = micStreamCtor != null || isBluetoothMicEnabledMethod != null || requestFocusMethod != null || releaseFocusMethod != null
 }
 internal data class PerAppAutocorrectTargets(val latinImeClass: MutableClass, val shouldAutoCorrectMethod: MutableMethod) {}
+internal data class PressEffectTargets(val playerClass: MutableClass, val playSoundMethod: MutableMethod, val basicTapMethod: MutableMethod) {}
 internal data class OfflineVoiceTargets(
     val voiceSettingsInitMethod: MutableMethod?, val voiceInputEventMethod: MutableMethod?, val agenticEventMethod: MutableMethod?, val latinImeClass: MutableClass?,
     val latinVoiceCommitMethod: MutableMethod?, val resultListField: String, val tokenTextField: String, val tokenPartialField: String, val eventKeyDataField: String,
@@ -1360,5 +1361,29 @@ internal object RamblerDynamicResolver {
             sessionParamsBuilderClass, sessionParamsBuilderPrimaryField, sessionParamsBuilderSecondaryField,
             sessionParamsBuilderBuildMethod, languageTagClass, languageTagFactoryMethod,
         )
+    }
+
+    fun resolvePressEffectTargets(context: BytecodePatchContext): PressEffectTargets =
+        resolvePressEffectTargets(dexIndex(context), context::mutableClassDefBy)
+
+    internal fun resolvePressEffectTargets(forEachClass: ((ClassDef) -> Unit) -> Unit, mutableClassDefBy: (String) -> MutableClass): PressEffectTargets =
+        resolvePressEffectTargets(buildDexScanIndex(forEachClass), mutableClassDefBy)
+
+    internal fun resolvePressEffectTargets(dex: DexScanIndex, mutableClassDefBy: (String) -> MutableClass): PressEffectTargets {
+        val candidates = dex.classesWithAllStrings(
+            "PressEffectPlayerImpl.playSound",
+            "PressEffectPlayerImpl.performBasicTapEffect",
+        )
+        val playerDef = candidates.singleOrNull()
+            ?: failPatch("FAIL-CLOSED: Expected exactly 1 PressEffectPlayerImpl class, found ${candidates.size}: ${candidates.map { it.type }}")
+        val playerClass = mutableClassDefBy(playerDef.type)
+        val params = listOf(TYPE_VIEW, "I")
+        val playSound = playerClass.methods.filter { !it.isStatic && it.matchesSig(params = params, returnType = "V") && it.containsString("PressEffectPlayerImpl.playSound") }
+            .singleOrNull()
+            ?: failPatch("FAIL-CLOSED: Expected unique PressEffectPlayerImpl.playSound(View, int)V on ${playerClass.type}")
+        val basicTap = playerClass.methods.filter { !it.isStatic && it.matchesSig(params = params, returnType = "V") && it.containsString("PressEffectPlayerImpl.performBasicTapEffect") }
+            .singleOrNull()
+            ?: failPatch("FAIL-CLOSED: Expected unique PressEffectPlayerImpl.performBasicTapEffect(View, int)V on ${playerClass.type}")
+        return PressEffectTargets(playerClass, playSound, basicTap)
     }
 }

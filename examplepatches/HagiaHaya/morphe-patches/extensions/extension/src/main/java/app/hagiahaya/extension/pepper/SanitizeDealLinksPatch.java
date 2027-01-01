@@ -1,5 +1,6 @@
 package app.hagiahaya.extension.pepper;
 
+import android.app.Activity;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
@@ -45,7 +46,7 @@ public final class SanitizeDealLinksPatch {
      * @return If the extension opens the link instead.
      */
     public static boolean openLinkInCustomTab(Context context, String link) {
-        return openStoreLink(context, link, false);
+        return openStoreLink(context, link, false, null);
     }
 
     /**
@@ -54,7 +55,24 @@ public final class SanitizeDealLinksPatch {
      * @return If the extension opens the link instead.
      */
     public static boolean openLinkInBrowser(Context context, String link) {
-        return openStoreLink(context, link, true);
+        return openStoreLink(context, link, true, null);
+    }
+
+    /**
+     * Injection point. Called when the screen that opens links to the website is created.
+     * The app opens the links of the description and the comments of a deal with it.
+     *
+     * @return If the extension opens the link instead. It finishes the screen once the link is open.
+     */
+    public static boolean openDispatchedLink(Activity activity) {
+        try {
+            Uri link = activity.getIntent().getData();
+            return link != null && openStoreLink(activity, link.toString(), true, activity::finish);
+        } catch (Exception ex) {
+            Logger.printException(() -> "openDispatchedLink failure", ex);
+        }
+
+        return false;
     }
 
     /**
@@ -69,7 +87,11 @@ public final class SanitizeDealLinksPatch {
     public static void openInBrowser(Context context, String link) {
     }
 
-    private static boolean openStoreLink(Context context, String link, boolean inBrowser) {
+    /**
+     * @param onOpened Runs on the main thread after the link is opened, or null.
+     */
+    private static boolean openStoreLink(Context context, String link, boolean inBrowser,
+                                         @Nullable Runnable onOpened) {
         try {
             if (link == null || link.equals(linkBeingOpened)
                     || !Settings.isEnabled(Settings.SANITIZE_DEAL_LINKS)) {
@@ -94,7 +116,12 @@ public final class SanitizeDealLinksPatch {
                 }
 
                 String linkToOpen = storeLink != null ? storeLink : visitLink;
-                mainThreadHandler.post(() -> open(context, linkToOpen, inBrowser));
+                mainThreadHandler.post(() -> {
+                    open(context, linkToOpen, inBrowser);
+                    if (onOpened != null) {
+                        onOpened.run();
+                    }
+                });
             }).start();
 
             return true;

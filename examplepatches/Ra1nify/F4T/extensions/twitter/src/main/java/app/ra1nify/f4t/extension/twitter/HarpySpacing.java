@@ -2,7 +2,7 @@ package app.ra1nify.f4t.extension.twitter;
 
 import android.content.Context;
 
-/** Central dp conversion; compact mode maps the Harpy spacing tokens down. */
+/** Dp conversion and compact spacing helpers. */
 final class HarpySpacing {
     static volatile boolean compact;
 

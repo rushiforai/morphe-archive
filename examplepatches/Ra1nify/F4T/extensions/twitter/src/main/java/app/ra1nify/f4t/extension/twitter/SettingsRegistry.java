@@ -3,11 +3,7 @@ package app.ra1nify.f4t.extension.twitter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Single source of truth for Settings hub rows, search entries and row anchors.
- * Hub cards and the search index are both derived from this list so entries never
- * drift apart again.
- */
+/** Settings hub rows, search entries, and anchors. */
 final class SettingsRegistry {
 
     enum Group {
@@ -26,7 +22,10 @@ final class SettingsRegistry {
         MUTE_BLOCK,
         FOLLOW_REQUESTS,
         OFFLINE_CENTER,
-        ABOUT
+        ABOUT,
+        TRANSLATE_LANGUAGE,
+        TRANSLATION_BACKEND,
+        APP_LANGUAGE
     }
 
     static final class Entry {
@@ -101,8 +100,14 @@ final class SettingsRegistry {
         if ("general".equals(id)) {
             return "general behavior timeline 通用 行为 时间线";
         }
-        if ("language".equals(id)) {
-            return "language translation locale 语言 翻译";
+        if ("translate_language".equals(id)) {
+            return "language translation translate locale 语言 翻译";
+        }
+        if ("translation_backend".equals(id)) {
+            return "translation provider backend google microsoft bing edge lingva twitter system 翻译 引擎 后端 微软 必应 系统";
+        }
+        if ("app_language".equals(id)) {
+            return "app language locale system 应用 语言 界面";
         }
         if ("account".equals(id)) {
             return "account security privacy 账号 安全 隐私";
@@ -174,10 +179,18 @@ final class SettingsRegistry {
                 HarpyI18n.t("settings.setup_guide", "setup guide"),
                 "",
                 SettingsPage.Section.HUB, Action.SETUP_GUIDE));
-        list.add(hub("language", Group.LANGUAGE, HarpyIcons.Icon.TRANSLATE,
-                HarpyI18n.t("settings.language", "language"),
+        list.add(hub("translate_language", Group.LANGUAGE, HarpyIcons.Icon.TRANSLATE,
+                HarpyI18n.t("settings.translate_language", "translate language"),
                 "",
-                SettingsPage.Section.LANGUAGE, Action.SECTION));
+                SettingsPage.Section.HUB, Action.TRANSLATE_LANGUAGE));
+        list.add(hub("translation_backend", Group.LANGUAGE, HarpyIcons.Icon.TRANSLATE,
+                HarpyI18n.t("settings.translate_provider", "translation backend"),
+                "",
+                SettingsPage.Section.HUB, Action.TRANSLATION_BACKEND));
+        list.add(hub("app_language", Group.LANGUAGE, HarpyIcons.Icon.TRANSLATE,
+                HarpyI18n.t("settings.app_language", "app language"),
+                "",
+                SettingsPage.Section.HUB, Action.APP_LANGUAGE));
         list.add(hub("account", Group.ACCOUNT, HarpyIcons.Icon.SHIELD,
                 HarpyI18n.t("settings.account", "account & security"),
                 HarpyI18n.t("settings.account_desc", "managed directly by X"),
@@ -253,6 +266,10 @@ final class SettingsRegistry {
                 HarpyI18n.t("settings.swipe_left", "swipe left on a tweet"), "",
                 "swipe left gesture like reply 时间线 手势 左滑",
                 SettingsPage.Section.DISPLAY, "display_swipe_left"));
+        list.add(search("pinned_timelines", HarpyIcons.Icon.PIN,
+                HarpyI18n.t("settings.pinned_timelines", "pinned timelines"), "",
+                "pinned timelines pin tabs 时间线 置顶",
+                SettingsPage.Section.DISPLAY, "display_pinned_timelines"));
         list.add(search("image_quality", HarpyIcons.Icon.PHOTO,
                 HarpyI18n.t("settings.tweet_image_quality", "tweet image quality"), "",
                 "image quality media 图片 画质",
@@ -338,18 +355,6 @@ final class SettingsRegistry {
                 HarpyI18n.t("settings.hide_promoted", "hide promoted posts"), "",
                 "promoted ads hide 推广 隐藏",
                 SettingsPage.Section.GENERAL, "general_hide_promoted"));
-        list.add(search("translate_language", HarpyIcons.Icon.TRANSLATE,
-                HarpyI18n.t("settings.translate_language", "translate language"), "",
-                "translate language 翻译 语言",
-                SettingsPage.Section.LANGUAGE, "language_translate"));
-        list.add(search("translation_backend", HarpyIcons.Icon.TRANSLATE,
-                HarpyI18n.t("settings.translate_provider", "translation backend"), "",
-                "translation provider google twitter 翻译 后端",
-                SettingsPage.Section.LANGUAGE, "language_provider"));
-        list.add(search("app_language", HarpyIcons.Icon.TRANSLATE,
-                HarpyI18n.t("settings.app_language", "app language"), "",
-                "app language locale system 应用 语言",
-                SettingsPage.Section.LANGUAGE, "language_app"));
         list.add(search("protect_posts", HarpyIcons.Icon.LOCK,
                 HarpyI18n.t("settings.protect_posts", "protect your posts"), "",
                 "protect posts private account 保护 推文 隐私",

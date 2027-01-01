@@ -5,11 +5,11 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 
 // The three subscription SKUs are declared together in the premium class constructor
-// (2.5.1.5 Play Lz76.<init>, Community Lwn1.<init>). `strings` is method-scoped, so a bare
+// (2.5.1.6 Play Llb6.<init>, Community Lup1.<init>). `strings` is method-scoped, so a bare
 // string list also matches the purchase-parsing methods that repeat the same SKUs; the custom
 // check pins the SKU declaration site: only <init> with three parameters ending in the Android
-// Context contains all three literals (Play Ljx1;Lcc7;Landroid/content/Context;,
-// Community Lyy1;Lfh7;Landroid/content/Context;), so one constructor matches per build.
+// Context contains all three literals (Play Ljz1;Ldg7;Landroid/content/Context;,
+// Community Ly02;Lbm7;Landroid/content/Context;), so one constructor matches per build.
 object PremiumClassFingerprint : Fingerprint(
     name = "<init>",
     returnType = "V",
@@ -24,7 +24,7 @@ object PremiumClassFingerprint : Fingerprint(
     },
 )
 
-// The sole writer of the premium flow field (2.5.1.5 Play Lz76;->t, Community Lwn1;->p, .locals 0).
+// The sole writer of the premium flow field (2.5.1.6 Play Llb6;->t, Community Lup1;->p, .locals 0).
 // The method name differs per R8 mapping, so match the (Boolean)V signature inside the premium
 // class; the patch asserts the body shape: iget-object <flow field>; invoke-virtual <flow>.g(Object);
 // return-void.
@@ -34,7 +34,7 @@ object PremiumSetterFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Boolean;"),
 )
 
-// The single ads-enabled state writer g(String, Z)V (2.5.1.5 Play Lfc0, Community Lkc0).
+// The single ads-enabled state writer g(String, Z)V (2.5.1.6 Play Luc0, Community Lwc0).
 // "adProvider" and "billingProvider" are unique to this method; Objects.toString and a 2-arg
 // StateFlow `m` write pin the shape.
 object AdsGateFingerprint : Fingerprint(
@@ -55,7 +55,7 @@ object AdsGateFingerprint : Fingerprint(
     },
 )
 
-// The gatherConsent coroutine scheduler f(Activity, <X>)Object (2.5.1.5 Play Lzj3, Community Lgo3).
+// The gatherConsent coroutine scheduler f(Activity, <X>)Object (2.5.1.6 Play Lwm3, Community Ldr3).
 // "Exception scheduling gatherConsent" occurs only in this method, so the (R8-renamed) parameter
 // types are not pinned.
 object ConsentFingerprint : Fingerprint(
@@ -64,11 +64,12 @@ object ConsentFingerprint : Fingerprint(
     strings = listOf("Exception scheduling gatherConsent"),
 )
 
-// The user-initiated rewarded ad show j(Activity, <A>, <B>)V (2.5.1.5 Play Ll76, Community Lhn1).
+// The user-initiated rewarded ad show f(Activity, <A>, <B>)V (2.5.1.6 Play Lxa6, Community Lfp1;
+// the method was named j in 2.5.1.5).
 // Field access type prefix is the (non-obfuscated) ads SDK package, not an app class name; the
 // "null-ad" literal is unique to the method, so the (R8-renamed) parameter types are not pinned.
 object RewardedAdFingerprint : Fingerprint(
-    name = "j",
+    name = "f",
     returnType = "V",
     filters = listOf(
         fieldAccess(type = "Lads_mobile_sdk/"),

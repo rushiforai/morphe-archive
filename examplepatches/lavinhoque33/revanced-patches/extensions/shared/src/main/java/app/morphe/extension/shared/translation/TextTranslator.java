@@ -208,8 +208,18 @@ public final class TextTranslator {
     @NonNull
     public static List<String> translate(@NonNull List<String> lines, @NonNull String targetLanguage)
             throws Exception {
+        return translate(lines, targetLanguage, null);
+    }
+
+    /** A bulk operation owns its transport, including cancellation and pacing of each individual POST. */
+    public interface BatchTransport {
+        String post(String url, String encodedBody) throws IOException, TranslationHttpException;
+    }
+
+    public static List<String> translate(List<String> lines, String targetLanguage,
+                                         @Nullable BatchTransport transport) throws Exception {
         return requestLines(lines, GOOGLE_TRANSLATE_URL + targetLanguage,
-                GOOGLE_TRANSLATE_FALLBACK_URL + targetLanguage, false, false, "\n");
+                GOOGLE_TRANSLATE_FALLBACK_URL + targetLanguage, false, false, "\n", transport);
     }
 
     /**
@@ -299,7 +309,7 @@ public final class TextTranslator {
 
         return request(joined.toString(), GOOGLE_TRANSLATE_URL + targetLanguage,
                 GOOGLE_TRANSLATE_FALLBACK_URL + targetLanguage, false,
-                response -> parseGtxTranslations(response, count));
+                response -> parseGtxTranslations(response, count), null);
     }
 
     /**
@@ -337,14 +347,14 @@ public final class TextTranslator {
         final String url = GOOGLE_ROMANIZE_URL + targetCode(targetLanguage);
         final String fallbackUrl = GOOGLE_ROMANIZE_FALLBACK_URL + targetCode(targetLanguage);
         List<String> romanized = requestLines(lines, url, fallbackUrl, true,
-                preferTranslated(targetLanguage), "\n");
+                preferTranslated(targetLanguage), "\n", null);
         if (romanized.size() == lines.size() || containsSeparator(lines)) {
             return romanized;
         }
 
         // A count that does not match leaves the caller nothing to map, so the bar is worth one more request.
         List<String> split = requestLines(lines, url, fallbackUrl, true,
-                preferTranslated(targetLanguage), LINE_FALLBACK_SEPARATOR);
+                preferTranslated(targetLanguage), LINE_FALLBACK_SEPARATOR, null);
         return split.size() == lines.size() ? split : romanized;
     }
 
@@ -384,7 +394,8 @@ public final class TextTranslator {
                                              @NonNull String fallbackUrl,
                                              boolean romanize,
                                              boolean preferTranslatedRomanization,
-                                             @NonNull String lineSeparator) throws Exception {
+                                             @NonNull String lineSeparator,
+                                             @Nullable BatchTransport transport) throws Exception {
         StringBuilder joined = new StringBuilder(100 * lines.size());
         for (String line : lines) {
             //noinspection SizeReplaceableByIsEmpty
@@ -400,14 +411,14 @@ public final class TextTranslator {
             return romanize
                     ? extractRomanizedLines(sentences, preferTranslatedRomanization, lineSeparator)
                     : Arrays.asList(joinSentences(sentences).split("\n", -1));
-        });
+        }, transport);
     }
 
     /**
      * Sends one text and parses the response, with the retries described in {@link #requestLines}.
      */
     private static <T> T request(String text, String url, String fallbackUrl, boolean romanize,
-                                 ResponseParser<T> parser) throws Exception {
+                                 ResponseParser<T> parser, @Nullable BatchTransport transport) throws Exception {
         Exception lastFailure = null;
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             if (attempt > 0) {
@@ -415,8 +426,9 @@ public final class TextTranslator {
             }
 
             try {
-                return send(text, url, romanize, parser);
+                return send(text, url, romanize, parser, transport);
             } catch (TranslationHttpException ex) {
+                if (transport != null && ex.statusCode == 429) throw ex;
                 lastFailure = ex;
                 if (!isRetryable(ex.statusCode)) break;
             } catch (IOException ex) {
@@ -424,8 +436,10 @@ public final class TextTranslator {
             }
         }
 
+        // Never swallow a bulk job's cancellation or a 429 on its final attempt.
+        if (transport != null) return send(text, fallbackUrl, romanize, parser, transport);
         try {
-            return send(text, fallbackUrl, romanize, parser);
+            return send(text, fallbackUrl, romanize, parser, null);
         } catch (Exception fallbackFailure) {
             Logger.printDebug(() -> "The fallback client failed as well", fallbackFailure);
         }
@@ -435,10 +449,11 @@ public final class TextTranslator {
     }
 
     private static <T> T send(String text, String url, boolean romanize,
-                              ResponseParser<T> parser) throws Exception {
+                              ResponseParser<T> parser, @Nullable BatchTransport transport) throws Exception {
         String body = "q=" + URLEncoder.encode(text, "UTF-8");
-        String response = post(url, "application/x-www-form-urlencoded", body, null, null,
-                romanize ? "Romanization" : "Translation");
+        String response = transport != null ? transport.post(url, body)
+                : post(url, "application/x-www-form-urlencoded", body, null, null,
+                        romanize ? "Romanization" : "Translation");
         return parser.parse(new JSONArray(response));
     }
 

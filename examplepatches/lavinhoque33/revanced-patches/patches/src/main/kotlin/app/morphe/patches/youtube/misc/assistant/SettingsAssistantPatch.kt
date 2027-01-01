@@ -26,7 +26,6 @@ import app.morphe.util.findElementByAttributeValueOrThrow
 val settingsAssistantPatch = bytecodePatch(
     name = SETTINGS_ASSISTANT.title,
     description = SETTINGS_ASSISTANT.summary,
-    default = false,
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE)
     dependsOn(settingsPatch, settingsAssistantExtension)

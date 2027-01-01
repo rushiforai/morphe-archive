@@ -127,7 +127,7 @@ public class ChangedSettingsReportTest {
         }
 
         assertEquals(new TreeSet<>(List.of(
-                "app_lock_timeout", "bottom_navigation_tabs", "caption_background", "caption_font_weight", "default_speed",
+                "app_lock_timeout", "bottom_navigation_tabs", "caption_background", "caption_font_weight", "caption_text_color", "default_speed",
                 "double_tap_action", "double_tap_bottom_left_action", "double_tap_bottom_right_action",
                 "double_tap_top_left_action", "double_tap_top_right_action", "download_saves_at_once",
                 "download_sound_format", "download_sticker_format", "download_video_quality",

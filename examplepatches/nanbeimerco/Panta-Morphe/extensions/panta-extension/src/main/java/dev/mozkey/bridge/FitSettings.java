@@ -12,7 +12,7 @@ import java.util.WeakHashMap;
 /**
  * The rows of 「12キーの形」 that are not in its XML: the shapes to choose from, with
  * Gboard's own rows of two parts (the name opens the shape to adjust it, the radio takes it).
- * Gboard's androidx.preference has its methods renamed (18.8.3); they are called by those names.
+ * Gboard's androidx.preference has its methods renamed (18.8.3 and 18.8.4); they are called by those names.
  */
 final class FitSettings {
     static final String PAGE = "setting_panta_fit";

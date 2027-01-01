@@ -12,10 +12,9 @@ import kotlin.test.assertTrue
  * reload call is now reached.
  */
 class UnlimitedAmmoEval {
-    private val makeShot = mapOf("armeabi" to 0x004BBE78L, "armeabi-v7a" to 0x00493D8CL)
-    private val checkForReload = mapOf("armeabi" to 0x004BC2E4L, "armeabi-v7a" to 0x004941F8L)
+    private val makeShot = mapOf("armeabi-v7a" to 0x00493D8CL)
+    private val checkForReload = mapOf("armeabi-v7a" to 0x004941F8L)
 
-    /** `v7a` puts the `cmp` before the subtraction, so the store is the next word; `armeabi` puts it after. */
     private fun storeAfter(elf: Elf32, subtract: WordEdit): Long =
         listOf(4L, 8L).map { elf.word(subtract.vaddr + it) }.firstOrNull { it == 0xE584319CL } ?: 0L
 

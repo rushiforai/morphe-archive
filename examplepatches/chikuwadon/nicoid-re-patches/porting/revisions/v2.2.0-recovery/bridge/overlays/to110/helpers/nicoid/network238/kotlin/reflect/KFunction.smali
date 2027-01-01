@@ -1,6 +1,0 @@
-.class public interface abstract Lnicoid/network238/kotlin/reflect/KFunction;
-.super Ljava/lang/Object;
-.source "SourceFile"
-
-# interfaces
-.implements Lnicoid/network238/kotlin/Function;

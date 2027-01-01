@@ -5,13 +5,13 @@
 //
 // In Crack:
 //   - CommonImage (module 3599) draws every image of a message. It takes `onPress` and no long press.
-//   - PlotMarkdown (module 8136) draws the text of a story chat's message, the player's or a reply,
-//     and useEpisodeChatMessageState (module 8111) gives that message. A story event's direction is
-//     drawn without PlotMarkdown. V2AssistantMessageContent (module 7138) draws a character chat's reply.
-//   - ContextMenu (module 6350) wraps each message of both chats. Its native view opens the message's
+//   - PlotMarkdown (module 8177) draws the text of a story chat's message, the player's or a reply,
+//     and useEpisodeChatMessageState (module 8151) gives that message. A story event's direction is
+//     drawn without PlotMarkdown. V2AssistantMessageContent (module 7169) draws a character chat's reply.
+//   - ContextMenu (module 6352) wraps each message of both chats. Its native view opens the message's
 //     menu 500 ms after a touch starts anywhere in it, unless its `disabled` is set by then, and then
 //     cancels the touch for JavaScript. So a touch on such an image disables the menu until it ends. The
-//     view it draws (module 6351) is exported as ContextMenu too.
+//     view it draws (module 6353) is exported as ContextMenu too.
 import {
   createCrackChat,
   isEventMessage,

@@ -28,19 +28,63 @@ const val XZGZORUC = "libxzgzoruc.so"
  * with (base + index). The base differs per library - pass the value observed
  * for each specific library.
  */
-fun railOneStringDecoder(base: Int): (ByteArray) -> String? { return { bytes ->
+fun xorStringDecoder(base: Int): (ByteArray) -> String? = { bytes ->
     if (bytes.size < 2) {
         null
     } else {
-        val decoded = ByteArray(bytes.size - 1)
-        for (i in decoded.indices) {
-            decoded[i] = (bytes[i + 1].toInt() xor ((base + i) and 0xFF)).toByte()
+        val decoded = ByteArray(bytes.size - 1) { i ->
+            (bytes[i + 1].toInt() xor ((base + i) and 0xff)).toByte()
         }
-        // Strings are NUL-terminated; trim at first NUL.
-        val end = decoded.indexOfFirst { it.toInt() == 0 }.let { if (it == -1) decoded.size else it }
+        val end = decoded.indexOfFirst { it == 0.toByte() }.let { if (it < 0) decoded.size else it }
         runCatching { String(decoded, 0, end, Charsets.UTF_8) }.getOrNull()
     }
-} }
+}
+
+/**
+ * Decodes the Caesar-shifted plaintext strings referenced through adrp/add
+ * pairs in the anti-Frida scanners (letters are shifted by two).
+ */
+fun caesarStringDecoder(shift: Int): (ByteArray) -> String? = { bytes ->
+    if (bytes.isEmpty()) {
+        null
+    } else {
+        val decoded = ByteArray(bytes.size)
+        for (i in bytes.indices) {
+            val value = bytes[i].toInt() and 0xFF
+            decoded[i] = when (value) {
+                in 'A'.code..'Z'.code -> (value - shift).toByte()
+                in 'a'.code..'z'.code -> (value - shift).toByte()
+                else -> value.toByte()
+            }
+        }
+        val end = decoded.indexOfFirst { it == 0.toByte() }.let { if (it < 0) decoded.size else it }
+        runCatching { String(decoded, 0, end, Charsets.UTF_8) }.getOrNull()
+    }
+}
+
+/**
+ * Anti-Frida scan of /proc/self/fd looking for injector entries; the thread
+ * exits the process on match.
+ */
+internal object ZmafccxqFdScanFingerprint : NativeFingerprint(
+    definingLibrary = ZMAFCCXQ,
+    custom = { function ->
+        val strings = function.referencedStrings(caesarStringDecoder(2))
+        strings.any { "/proc/self/fd" in it } && strings.any { "linjector" in it }
+    },
+)
+
+/**
+ * Anti-Frida scan of /proc/self/task thread names looking for Frida threads;
+ * the thread exits the process on match.
+ */
+internal object ZmafccxqTaskScanFingerprint : NativeFingerprint(
+    definingLibrary = ZMAFCCXQ,
+    custom = { function ->
+        val strings = function.referencedStrings(caesarStringDecoder(2))
+        strings.any { "/proc/self/task" in it } && strings.any { "gum-js-loop" in it }
+    },
+)
 
 /**
  * A data-wipe function: JNI-reflects ActivityManager and calls
@@ -92,7 +136,6 @@ internal object XzgzorucKillDispatcherFingerprint : NativeFingerprint(
     definingLibrary = XZGZORUC,
     constants = listOf(0x66666667L),
     custom = { function ->
-        function.instructions.any { it.mnemonic == "bl" } &&
-            function.instructions.count { it.mnemonic == "bl" } >= 3
+        function.instructions.count { it.mnemonic == "bl" } >= 3
     },
 )

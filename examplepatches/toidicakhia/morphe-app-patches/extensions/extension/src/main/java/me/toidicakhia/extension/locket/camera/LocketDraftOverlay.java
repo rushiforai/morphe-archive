@@ -84,6 +84,8 @@ public final class LocketDraftOverlay {
     private static final int BASE_MARGIN_START_DP = 14;
     private static final int BASE_MARGIN_TOP_DP = 4;
     private static final int PILL_VISUAL_INSET_V_DP = 7;
+    /** Centers the Draft button on the review screen's title row. */
+    private static final int REVIEW_OFFSET_Y_DP = 8;
 
     private static final int RENDERED_MODE_NONE = 0;
     private static final int RENDERED_MODE_SAVE_DRAFT = 1;
@@ -379,9 +381,16 @@ public final class LocketDraftOverlay {
                 scheduleSync();
             }
         };
+        View.OnLayoutChangeListener followContentInsets =
+                (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                    if (top != oldTop) {
+                        applyInsetsToPill(pill, view.getRootWindowInsets(), baseStart, baseTop);
+                    }
+                };
         pill.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
+                content.addOnLayoutChangeListener(followContentInsets);
                 ViewTreeObserver vto = v.getViewTreeObserver();
                 if (vto.isAlive()) {
                     vto.addOnGlobalLayoutListener(visibilityWatcher);
@@ -390,6 +399,7 @@ public final class LocketDraftOverlay {
 
             @Override
             public void onViewDetachedFromWindow(View v) {
+                content.removeOnLayoutChangeListener(followContentInsets);
                 ViewTreeObserver vto = v.getViewTreeObserver();
                 if (vto.isAlive()) {
                     vto.removeOnGlobalLayoutListener(visibilityWatcher);
@@ -469,10 +479,12 @@ public final class LocketDraftOverlay {
                 startInset = rtl ? readLegacyRightInset(insets) : readLegacyLeftInset(insets);
             }
             ViewGroup.LayoutParams rawLp = pill.getLayoutParams();
-            if (rawLp instanceof ViewGroup.MarginLayoutParams) {
+            if (rawLp instanceof ViewGroup.MarginLayoutParams && pill.getParent() instanceof View) {
                 ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) rawLp;
+                int[] parentOrigin = new int[2];
+                ((View) pill.getParent()).getLocationInWindow(parentOrigin);
                 int targetStart = baseStartPx + startInset;
-                int targetTop = baseTopPx + topInset;
+                int targetTop = baseTopPx + Math.max(0, topInset - parentOrigin[1]);
                 if (mlp.getMarginStart() != targetStart || mlp.topMargin != targetTop) {
                     mlp.setMarginStart(targetStart);
                     mlp.topMargin = targetTop;
@@ -501,11 +513,13 @@ public final class LocketDraftOverlay {
 
     private static void applySaveDraftStyle(TextView pill, float density) {
         pill.setTextColor(COLOR_GOLD);
+        pill.setTranslationY(dp(density, REVIEW_OFFSET_Y_DP));
         applyInsetPillBackground(pill, density, COLOR_DRAFT_BG, Math.max(1, dp(density, 1.5f)), COLOR_GOLD);
     }
 
     private static void applySavedCountStyle(TextView pill, float density) {
         pill.setTextColor(COLOR_WHITE);
+        pill.setTranslationY(0f);
         applyInsetPillBackground(pill, density, COLOR_SAVED_BG, Math.max(1, dp(density, 1f)), COLOR_SAVED_STROKE);
     }
 

@@ -1,0 +1,11 @@
+--- e/e/a/PlaybackPresentation.smali
++++ e/e/a/PlaybackPresentation.smali
+@@ -1101,7 +1101,7 @@
+     invoke-virtual {v1, v0}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+ 
+     .line 57
+-    const/16 p1, 0x38
++    const/16 p1, 0x30
+ 
+     invoke-static {p0, p1}, Le/e/a/PanelUi;->dp(Landroid/content/Context;I)I
+ 

@@ -47,7 +47,7 @@ import app.template.extension.zalo.vault.crypto.StreamingAead;
  * <p>Same conversations as media ({@link VaultWorker#eligible}). Left out: self-destructing messages, Zalo's hidden
  * chats, and messages not sent yet.
  */
-final class TextBackup {
+public final class TextBackup {
     private TextBackup() { }
 
     private static final String TAG = VaultServices.TAG;
@@ -215,7 +215,7 @@ final class TextBackup {
     }
 
     /** Conversations behind Zalo's hidden-chat PIN. Throws rather than guess: they must not be uploaded. */
-    static Set<String> hiddenChats(Context context, String uid) {
+    public static Set<String> hiddenChats(Context context, String uid) {
         Set<String> hidden = new HashSet<>();
         try (SQLiteDatabase db = SQLiteDatabase.openDatabase(context.getDatabasePath("zalo").getPath(), null,
                 SQLiteDatabase.OPEN_READONLY);

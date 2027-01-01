@@ -6,7 +6,7 @@ import android.graphics.BitmapFactory;
 
 import java.io.InputStream;
 
-/** Cached loader for the staged Harpy feather logo asset (assets/harpy_icon.png). */
+/** Loads the bundled logo. */
 final class HarpyLogo {
 
     private static Bitmap cached;

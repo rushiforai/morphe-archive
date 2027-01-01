@@ -137,5 +137,5 @@ __pycache__/
 *.pyc
 app-version-report.json
 
-# APKMirror cookie jar persisted by the app version check workflow
+# Local state files for the app version check (FlareSolverr host cooldown)
 .cache/

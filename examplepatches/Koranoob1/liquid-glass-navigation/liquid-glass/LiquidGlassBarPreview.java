@@ -21,11 +21,12 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
+import app.morphe.extension.shared.ui.glass.LiquidGlassBar;
 import app.morphe.extension.youtube.patches.YouTubeGlassNavigationBar;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
- * V12.44: the navigation bar over a drawn page, in the settings. The bar is the same drawable, renderer and
+ * V12.44: the navigation bar over a drawn page, in the settings. The bar is the same {@link LiquidGlassBar} and
  * shader as the real one, at its real size, and samples the page behind it in the same way. The page is
  * dragged up and down to see the glass bend it. Nothing is animated: it is drawn again only when a setting
  * changes or the page is dragged. No resource IDs, no video and no copy of the screen.
@@ -39,7 +40,7 @@ final class LiquidGlassBarPreview extends FrameLayout {
     private final boolean dark = Utils.isDarkModeEnabled(), ko;
     private final Page page;
     private final Bar bar;
-    private final GlassCapsuleDrawable glass;
+    private final LiquidGlassBar glass;
     private int[] shown;
     private int shownQuality;
     private Boolean shownEnabled;
@@ -61,10 +62,11 @@ final class LiquidGlassBarPreview extends FrameLayout {
         addView(page, new LayoutParams(-1, -1));
         bar = new Bar(context);
         addView(bar, new LayoutParams(-1, dp(BAR_DP + BOTTOM_DP), android.view.Gravity.BOTTOM));
-        glass = new GlassCapsuleDrawable(bar, bar,
+        GlassCapsuleDrawable capsule = new GlassCapsuleDrawable(bar, bar,
                 SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_OPACITY) / 50f, false,
                 YouTubeGlassNavigationBar.getRimScale());
-        bar.setBackground(glass);
+        glass = new LiquidGlassBar(bar, bar, capsule);
+        bar.setBackground(capsule);
         page.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         bar.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
     }
@@ -76,9 +78,8 @@ final class LiquidGlassBarPreview extends FrameLayout {
         if (shownEnabled != null && shownEnabled == enabled && shownQuality == quality
                 && java.util.Arrays.equals(shown, values)) return;
         // Battery saver is left out, so the settings can be seen. No touch motion: nothing keeps running.
-        glass.configureLiquidGlass(values, false, false, quality);
+        glass.configure(values, false, false, quality);
         if (shownEnabled == null || shownEnabled != enabled) {
-            glass.setLiquidGlassEnabled(enabled);
             // As on the real bar, which is clipped to the capsule while Liquid Glass is on.
             bar.setClipToOutline(enabled);
             bar.invalidateOutline();
@@ -86,7 +87,7 @@ final class LiquidGlassBarPreview extends FrameLayout {
         shownEnabled = enabled;
         shownQuality = quality;
         shown = values.clone();
-        glass.liquidRefresh();
+        glass.refresh();
     }
 
     @Override public boolean onInterceptTouchEvent(MotionEvent event) { return true; }
@@ -104,7 +105,7 @@ final class LiquidGlassBarPreview extends FrameLayout {
                 if (move == 0) return true;
                 page.offset -= move;
                 page.invalidate();
-                glass.liquidRefresh();
+                glass.refresh();
             }
             default -> { }
         }
@@ -235,6 +236,12 @@ final class LiquidGlassBarPreview extends FrameLayout {
         }
 
         @Override public View getSelectedTabView() { return getChildAt(0); }
+
+        @Override public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
+            if (shownEnabled == null || !shownEnabled) return false;
+            glass.draw(canvas, capsule);
+            return true;
+        }
 
         @Override public float getCornerRadius(RectF capsule) {
             return capsule.height() * (shownEnabled != null && shownEnabled ? 0.5f

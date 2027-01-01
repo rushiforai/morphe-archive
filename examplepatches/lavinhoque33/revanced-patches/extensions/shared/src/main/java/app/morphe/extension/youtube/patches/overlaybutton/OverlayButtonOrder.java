@@ -94,6 +94,11 @@ public final class OverlayButtonOrder {
         return new ArrayList<>(merged);
     }
 
+    /** The old player understands comma-only bottom orders but cannot represent a two-row layout. */
+    public static String effectiveOrder(String saved, boolean fixed) {
+        return fixed && saved.contains("|") ? "" : saved;
+    }
+
     /** A vertical bar separates the rows. Older orders contain only bottom buttons. */
     public record Rows(List<OverlayButton> buttons, int topCount) {
         public String encode(List<OverlayButton> defaults) {

@@ -321,6 +321,7 @@ private val braveOriginResourcePatch = resourcePatch(
         document(targetFile.absolutePath).use { doc ->
             applyOriginSwitchDefaults(doc, ORIGIN_SWITCH_KEYS)
         }
+        writeMorphePatchMarker("brave_origin")
     }
 }
 

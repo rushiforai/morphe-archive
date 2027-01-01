@@ -4,7 +4,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import io.github.slyakotdev.patches.tunein.shared.Constants.COMPATIBILITY_TUNEIN
 
 // Arbitrary overflow-menu item id ("SH") for the home-screen shortcut entry. Kept
@@ -83,5 +85,49 @@ val stationShortcutsPatch = patch(
             """,
             ExternalLabel("orig_start", 0),
         )
+
+        // 43.0.1: Lew7.f(MenuItem) builds the overflow popup inline when its toolbar
+        // button is tapped. Add the item right after the popup menu is inflated; the
+        // helper attaches the click listener, so no click hook is needed.
+        NowPlayingMenuPopupFingerprint43.matchOrNull()?.let { popupMatch ->
+            val popupMethod = popupMatch.method
+            val instructions = popupMethod.implementation!!.instructions.toList()
+            val inflateIndex = instructions.indices.singleOrNull { index ->
+                (instructions[index] as? ReferenceInstruction)?.reference?.toString() ==
+                    "Lhua;->inflate(ILandroid/view/Menu;)V"
+            }
+            checkNotNull(inflateIndex) { "Could not locate the popup inflation in 43 Now Playing" }
+            val menuRegister =
+                (instructions[inflateIndex] as FiveRegisterInstruction).registerE
+
+            // The presenter (Lmw7;) holds the activity and the audio session.
+            val presenterIndex = (inflateIndex downTo 0).firstOrNull { index ->
+                (instructions[index] as? ReferenceInstruction)?.reference?.toString() ==
+                    "Lew7;->v:Lmw7;"
+            }
+            checkNotNull(presenterIndex) { "Could not locate the presenter in 43 Now Playing" }
+            val presenterRegister =
+                (instructions[presenterIndex] as TwoRegisterInstruction).registerA
+
+            popupMethod.addInstructions(
+                inflateIndex + 1,
+                """
+                    iget-object t0, v$presenterRegister, Lmw7;->l:Lua0;
+                    if-eqz t0, :skip_add_shortcut43
+                    iget-object t0, t0, Lua0;->a:Ljava/lang/Object;
+                    check-cast t0, Lcom/tunein/player/model/AudioStatus;
+                    if-eqz t0, :skip_add_shortcut43
+                    iget-object t0, t0, Lcom/tunein/player/model/AudioStatus;->e:Lcom/tunein/player/model/AudioMetadata;
+                    if-eqz t0, :skip_add_shortcut43
+                    iget-object t1, t0, Lcom/tunein/player/model/AudioMetadata;->a:Ljava/lang/String;
+                    iget-object t2, t0, Lcom/tunein/player/model/AudioMetadata;->b:Ljava/lang/String;
+                    iget-object t3, t0, Lcom/tunein/player/model/AudioMetadata;->d:Ljava/lang/String;
+                    iget-object t0, v$presenterRegister, Lmw7;->a:Landroidx/fragment/app/FragmentActivity;
+                    invoke-static {v$menuRegister, t0, t1, t2, t3}, Lio/github/slyakotdev/extension/tunein/StationShortcutHelper;->addMenuItem(Landroid/view/Menu;Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+                    :skip_add_shortcut43
+                    nop
+                """,
+            )
+        }
     }
 }

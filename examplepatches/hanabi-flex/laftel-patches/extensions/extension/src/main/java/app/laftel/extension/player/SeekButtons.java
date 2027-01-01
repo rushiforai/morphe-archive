@@ -21,6 +21,7 @@ import java.util.Locale;
 
 import app.laftel.extension.settings.PatchSettings;
 import app.laftel.extension.shared.Utils;
+import app.laftel.extension.shared.WindowTheme;
 
 /**
  * Seek buttons: 1 second and 1 frame back and forward, at the bottom left of the full screen
@@ -205,6 +206,18 @@ public final class SeekButtons {
         for (int i = 0; i < row.getChildCount(); i++) {
             View child = row.getChildAt(i);
             if (child instanceof TextView) paintPill((TextView) child, child.isClickable(), dark);
+        }
+    }
+
+    /** Re-colors buttons that are not on the page ({@link #addStepButtons}) for a patch window. */
+    static void restyleSteps(LinearLayout row, boolean dark) {
+        float density = row.getResources().getDisplayMetrics().density;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            if (!(row.getChildAt(i) instanceof TextView)) continue;
+            TextView view = (TextView) row.getChildAt(i);
+            view.setTextColor(WindowTheme.text(dark));
+            view.setShadowLayer(dark ? 4 * density : 0, 0, 0, dark ? 0x99000000 : 0);
+            view.setBackground(new RippleDrawable(ColorStateList.valueOf(WindowTheme.ripple(dark)), null, null));
         }
     }
 

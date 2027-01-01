@@ -110,9 +110,10 @@ class BraveCompatibilityTest {
             Spec(braveOriginPatch, false, true, true),
             Spec(braveAmoledThemePatch, false, true, true),
             Spec(braveStartupPerformanceOptimizationPatch, false, true, true),
-            Spec(braveNtpFourColumnTilesPatch, true, true, false),
+            Spec(braveNtpFourColumnTilesPatch, true, true, true),
             Spec(customNtpWallpaperPatch, true, true, true),
             Spec(braveQuettaVideoPlayerPatch, false, false, true),
+            Spec(braveMorpheSettingsPatch, false, false, true),
         )
 
         for ((patch, stableExperimental, betaNightlyExperimental, hasResourceDependency) in bravePatches) {

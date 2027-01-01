@@ -40,7 +40,7 @@ object ProEntitlementFallbackFingerprint : Fingerprint(
 // BannerAds.b(ViewGroup, String)V - the only banner entry point, and the one place where the pro
 // hook is provably not enough (2 of its 5 call sites consult neither AdDeploy nor billing/c.d).
 // "app_ad_info_list" occurs exactly once in the whole APK, inside this method body
-// (smali_classes3/com/camerasideas/mobileads/c.smali:222, literal at :386).
+// (1.731.1227: smali_classes3/com/camerasideas/mobileads/d.smali; 1.730.1226: mobileads/c).
 object BannerLoadFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/view/ViewGroup;", "Ljava/lang/String;"),
@@ -60,7 +60,7 @@ object BannerLoadFallbackFingerprint : Fingerprint(
 // ============================================================
 
 // UtAnalyticsFirebaseImpl.a(Bundle, String)V - the app's GA4 event sink.
-// "FirebaseCrashlytics init failed" occurs twice in the whole APK, both in di/a (the early-out
+// "FirebaseCrashlytics init failed" occurs twice in the whole APK, both in fi.1/a (the early-out
 // branch of a() at :196 and of b() at :254). The parameter list separates the two unambiguously,
 // so the obfuscated class name "di" and the rewritten method names are never anchors.
 object AnalyticsEventFingerprint : Fingerprint(
@@ -76,14 +76,14 @@ object AnalyticsExceptionFingerprint : Fingerprint(
     strings = listOf("FirebaseCrashlytics init failed"),
 )
 
-// ISFirebaseListener.a(Context, String, Object[], Object[])V is a SECOND, independent GA4 sink that
-// writes straight to FirebaseAnalytics -> zzy(event, bundle), bypassing di/a entirely. Identified
-// structurally: the only two methods in the APK that reach zzy() are di/a.a (via the field) and
-// this one (via FirebaseAnalytics.getInstance), so requiring both calls in one method is unique.
+// ISFirebaseListener.a(String, Object[], Object[])V (1.731.1227; 1.730.1226 had a leading Context
+// parameter) is a SECOND, independent GA4 sink that writes straight to FirebaseAnalytics ->
+// zzy(event, bundle), bypassing fi.1/a entirely. Identified structurally: the only two methods in
+// the APK that reach zzy() are fi.1/a.a (via the field) and this one (via
+// FirebaseAnalytics.getInstance), so requiring both calls in one method is unique.
 object SecondaryAnalyticsSinkFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
-        "Landroid/content/Context;",
         "Ljava/lang/String;",
         "[Ljava/lang/Object;",
         "[Ljava/lang/Object;",
@@ -125,8 +125,8 @@ object AppTrackContentFingerprint : Fingerprint(
 
 // VideoToolsMenuLayout.<init>(Context, AttributeSet)V - builds the editor primary tool strip.
 // The layout is inflated from res/layout/video_edit_tools_layout.xml (@id/video_menu_rv) and
-// builds its own ArrayList<LC9/z> for VideoToolsMenuAdapter, so it is patched separately from
-// the C9/w model (which builds the secondary menu).
+// builds its own ArrayList<LD9/z> for VideoToolsMenuAdapter, so it is patched separately from
+// the D9/w model (which builds the secondary menu).
 object VideoToolsMenuLayoutCtorFingerprint : Fingerprint(
     definingClass = "Lcom/camerasideas/instashot/video_edit/ui/menu/VideoToolsMenuLayout;",
     name = "<init>",
@@ -134,19 +134,20 @@ object VideoToolsMenuLayoutCtorFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;"),
 )
 
-// C9/w.getMenuList()Ljava/util/List; - builds the editor secondary tool menu (shown on clip
+// D9/w.getMenuList()Ljava/util/List; - builds the editor secondary tool menu (shown on clip
 // selection). `.source "VideoSecondaryMenuRv.java"`; it clears and rebuilds the delegate lists.
+// (1.730.1226: C9/w.)
 object SecondaryToolsMenuListFingerprint : Fingerprint(
-    definingClass = "LC9/w;",
+    definingClass = "LD9/w;",
     name = "getMenuList",
     returnType = "Ljava/util/List;",
     parameters = emptyList(),
 )
 
-// C9/h.getMenuList()Ljava/util/List; - builds the PIP secondary tool menu.
-// `.source "PipSecondaryMenuRv.java"`.
+// D9/h.getMenuList()Ljava/util/List; - builds the PIP secondary tool menu.
+// `.source "PipSecondaryMenuRv.java"`. (1.730.1226: C9/h.)
 object PipToolsMenuListFingerprint : Fingerprint(
-    definingClass = "LC9/h;",
+    definingClass = "LD9/h;",
     name = "getMenuList",
     returnType = "Ljava/util/List;",
     parameters = emptyList(),

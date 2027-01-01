@@ -921,6 +921,46 @@ val buildDependencyReport = tasks.register<WriteBuildDependencyReport>("buildDep
     gradleVersion.set(project.gradle.gradleVersion)
     output.set(layout.buildDirectory.file("dependency-reports/build-dependencies.json"))
 }
+
+/**
+ * One line naming the jar of every library the patch tests run with, joined by the platform's path
+ * separator, for a dex probe run as `java -cp <that line> Probe.java`: the dexlib2, smali and Guava
+ * builds the patches resolve, wherever this machine's Gradle cache keeps them. A classpath written by
+ * hand names cache folders that the next smali or Guava bump, or a cache cleanup, takes away.
+ */
+abstract class WriteProbeClasspath : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.ABSOLUTE)
+    abstract val libraries: ConfigurableFileCollection
+
+    @get:OutputFile
+    abstract val output: RegularFileProperty
+
+    @TaskAction
+    fun write() {
+        val jars = libraries.files.filter { it.isFile && it.name.endsWith(".jar") }
+        if (jars.none { it.name.startsWith("smali-dexlib2") }) {
+            throw GradleException("The patch tests' classpath has no smali-dexlib2 jar for a dex probe.")
+        }
+        output.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(jars.joinToString(File.pathSeparator) { it.absolutePath }, Charsets.UTF_8)
+        }
+    }
+}
+
+// Writes build/probe-classpath.txt, or the file -PprobeClasspathFile names (relative to the
+// repository root, or absolute).
+tasks.register<WriteProbeClasspath>("writeProbeClasspath") {
+    group = "help"
+    description = "Writes the classpath a dex probe needs (dexlib2, smali, Guava) as one line."
+    libraries.from(configurations.named("testRuntimeClasspath").map { classpath ->
+        classpath.incoming.artifactView { componentFilter { it is ModuleComponentIdentifier } }.files
+    })
+    val root = rootProject.layout.projectDirectory
+    output.set(providers.gradleProperty("probeClasspathFile").map { root.file(it) }
+        .orElse(layout.buildDirectory.file("probe-classpath.txt")))
+}
 // Each graph is resolved by a task belonging to its project, as the payload SBOM tasks are.
 // Wait for every plugin to finish creating configurations before collecting the resolvable ones.
 gradle.projectsEvaluated {

@@ -17,7 +17,7 @@ import android.os.Build;
 @SuppressWarnings("unused")
 public final class GmailPush {
 
-    private static final String MICROG = "app.revanced.android.gms";
+    private static final String MICROG = "app.morphe.android.gms";
     /** MicroG-RE 7.4.0+: registers renamed Google apps under their stock package and routes back. */
     private static final long ROUTES_SINCE = 255070319L;
     private static final String GMAIL = "com.google.android.gm";
@@ -44,7 +44,7 @@ public final class GmailPush {
             base.getSharedPreferences(FIREBASE_TOKENS, Context.MODE_PRIVATE).edit().clear().commit();
             base.getSharedPreferences(GNP_TOKEN, Context.MODE_PRIVATE).edit().remove("reg_id").commit();
             marks.edit().putString(MARK_KEY, mark).commit();
-            GmailLogger.info("Gmail push: refreshed registration state for microG-RE " + mark);
+            GmailLogger.info("Gmail push: refreshed registration state for Morphe MicroG " + mark);
         } catch (Throwable ignored) {
         }
     }

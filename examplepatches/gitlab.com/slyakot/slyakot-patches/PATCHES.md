@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0** (`main`) · **145 patches** across **14 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.12.0** (`main`) · **149 patches** across **14 apps** · back to [README](README.md)
 
 ---
 
@@ -240,16 +240,20 @@
 
 ## TuneIn Radio: Music & Sports (tunein.player)
 
-**Supported versions:** `40.0`
+**Supported versions:** `43.0.1` `40.0`
 
 | Patch | Details |
 |---|---|
-| **Block telemetry &amp; tracking** | Disables TuneIn's event, metric, listening-time, stream-status, and attribution reporting; disables third-party analytics, crash, consent, attribution, ad-verification, and ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics &amp; Sessions, Braze, Branch.io, Lotame, OneTrust CMP, OM SDK, AdSwizz, Amazon APS, AppLovin MAX, Google Mobile Ads, Facebook SDK, AdServices Measurement); and strips Advertising ID and ad-targeting parameters while keeping location (latlon) intact for Local Radio. |
-| **Skip walls &amp; prompts** | Skips unprompted sign-in registration walls (startup, play, and favorite prompts) while keeping Profile → LOGIN / SIGN UP working, disables TuneIn's in-app update prompts so this older version keeps working, never shows the rate-this-app prompt, removes the splash delay, and auto-plays the last station immediately in the background on launch with no continue-listening card (respects the Autoplay toggle in Settings). |
+| **Block telemetry &amp; tracking** | Disables TuneIn's event, metric, listening-time, stream-status, and attribution reporting; disables third-party analytics, crash, consent, attribution, ad-verification, and ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics &amp; Sessions, Braze, Branch.io, Lotame, OneTrust CMP, OM SDK, AdSwizz, Amazon APS, AppLovin MAX, MobileFuse, Google Mobile Ads, Facebook SDK, AdServices Measurement); and strips Advertising ID and ad-targeting parameters while keeping location (latlon) intact for Local Radio. |
+| **Hide Home rows** | Adds a "Hide Home rows" list to Settings → Patch settings. Tick any row seen on the Home tabs (banners, collections, recommendations) to remove it from Home. |
+| **Keep screen on in player** | Adds a "Keep screen on in player" switch (off by default) to Settings → Patch settings. It stops the screen from turning off while the full-screen player is open. |
+| **Skip walls &amp; prompts** | Skips unprompted sign-in registration walls (startup, play, and favorite prompts) while keeping Profile → LOGIN / SIGN UP working, disables TuneIn's in-app update prompts so the supported versions keep working, never shows the rate-this-app prompt, removes the splash delay, and auto-plays the last station immediately in the background on launch with no continue-listening card (respects the Autoplay toggle in Settings). |
+| **Sleep timer options** | Adds a "Custom…" length to the sleep timer list, and a "Sleep timer fade-out" switch (off by default) to Settings → Patch settings that lowers the volume gradually over the timer's last minute. |
+| **Start tab** | Adds a "Start tab" option to Settings → Patch settings that opens TuneIn on Library, Radio or Search instead of Home. |
 | **Station home shortcuts** | Adds an "Add to Home screen" entry to the Now Playing overflow menu that pins a home-screen shortcut with the station's artwork icon; tapping it opens TuneIn already tuned to that station. |
-| **True black OLED** | Uses pure black (#000000) for TuneIn's dark-theme background, toolbar, bottom navigation bar, surfaces and splash screen instead of dark navy, and defaults Display to follow the device's Light/Dark setting (still configurable in Settings). |
-| **Unlock Premium** | Unlocks TuneIn Premium on 40.0 (ad-free listening and premium content/features the app gates with its subscription check) by making the app report an active subscription, hides premium upsell screens, the Home premium banner, the PREMIUM tab and premium-only browse sections, strips TuneIn's server-side pre-roll streams, and avoids broadcaster AdSwizz AIS / SSAI pre-rolls on Leanstream and related relays. Newer TuneIn versions (41+) are not supported: their native PairIP check prevents re-signed builds from starting. Premium streams verified by TuneIn's servers and live on-air commercial breaks remain controlled server-side. |
-| **Unlock developer settings** | Unlocks TuneIn's hidden Developer Settings section at the bottom of Settings (AB Test Settings, Scrollable Now Playing toggle, on-device HTTP API monitor, partner-setting overrides, and stream/device diagnostics). |
+| **True black OLED** | Uses pure black (#000000) for TuneIn's dark-theme background, toolbar, bottom navigation bar, surfaces and splash screen instead of dark navy, and defaults Display to follow the device's Light/Dark setting (still configurable in Settings). Settings → Patch settings has a switch back to the original dark navy. |
+| **Unlock Premium** | Unlocks TuneIn Premium on 43.0.1 and 40.0 (ad-free listening and premium content/features the app gates with its subscription check) by making the app report an active subscription, hides premium upsell screens, the Home premium banner, the PREMIUM tab and premium-only browse sections, strips TuneIn's server-side pre-roll streams, and avoids broadcaster AdSwizz AIS / SSAI pre-rolls on Leanstream and related relays. Premium streams verified by TuneIn's servers and live on-air commercial breaks remain controlled server-side. |
+| **Unlock developer settings** | Adds a "Developer settings" switch (off by default) to Settings → Patch settings. It shows TuneIn's hidden Developer Settings section at the bottom of Settings (AB Test Settings, Scrollable Now Playing toggle, on-device HTTP API monitor, partner-setting overrides, and stream/device diagnostics). |
 
 ---
 

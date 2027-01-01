@@ -64,8 +64,6 @@ internal val HELPERS_LOG_LVL_REFERRERS = listOf(
  * is then dead: its 65 download classes are deleted, and the launcher jumps straight to
  * Unity. Unnamed, so it is not a toggle: [gluBackupPatch] depends on it, and every
  * visible Origins patch depends on that.
- *
- * Also drops the expansion downloader VirusTotal flags as a false positive.
  */
 internal val bundleObbPatch = patch {
     execute {

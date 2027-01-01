@@ -708,6 +708,7 @@ public final class MozkeyBridge {
             nativeReloadWords();
         } catch (UnsatisfiedLinkError ignored) {
         }
+        UserDictTracker.sync(SegmentStrip.service());
     }
 
     private static native void nativeReloadWords();

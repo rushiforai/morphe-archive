@@ -24,12 +24,6 @@ public final class GboardAiWritingToolsRuntime {
             "writing_helper_supported_language_tags";
     static final String FLAG_LLM_PC_SUPPORTED_LANGUAGE_TAGS =
             "llm_pc_supported_language_tags";
-    static final String FLAG_WRITING_HELPER_MODEL_VERSION =
-            "writing_helper_model_version";
-    static final String FLAG_WRITING_HELPER_VOICE_MODEL_VERSION =
-            "writing_helper_voice_input_model_version";
-    static final String FLAG_WRITING_HELPER_TEXT_STYLIZATION_MODEL_VERSION =
-            "writing_helper_text_stylization_model_version";
     static final String FLAG_ENABLE_WRITING_TOOLS_FOR_MINORS =
             "enable_writing_tools_for_minors";
     static final String FLAG_BACKEND_TYPE = "writing_tools_v2_backend_type";
@@ -43,8 +37,6 @@ public final class GboardAiWritingToolsRuntime {
             "nga_lab_modeless_smartedit_regex_version";
     static final String ALL_LANGUAGES_ALLOWLIST_VALUE = "*";
     static final String MODELESS_SMART_EDIT_REGEX_VERSION = "v3";
-    static final String SERVER_WRITING_CONFIGURATION =
-            "202504090000_writing_tools_config";
 
     private static final String TAG = "GboardPatches";
     private static final String LOG_PREFIX = "[gboard-writing-tools-18.0.3] ";
@@ -80,7 +72,8 @@ public final class GboardAiWritingToolsRuntime {
                 return originalResult;
             }
             GboardAiWritingToolsSettings.Snapshot settings =
-                    GboardAiWritingToolsSettings.snapshot(context);
+                    GboardAiWritingToolsSettings.snapshotForFlag(context, flagName);
+            if (settings == null) return originalResult;
             Object enforced = computeOverrideValue(
                     flagName,
                     originalResult,
@@ -110,12 +103,11 @@ public final class GboardAiWritingToolsRuntime {
             return originalResult;
         }
 
-        BackendDecision backend = backendDecision(settings.backendType);
-        if (originalResult instanceof String
-                && Long.valueOf(1L).equals(backend.backendType)
-                && isServerModelConfiguration(flagName)) {
-            return SERVER_WRITING_CONFIGURATION;
+        if (GboardAiWritingToolsServerConfig.isServerFlag(flagName)) {
+            return GboardAiWritingToolsServerConfig.serverValue(
+                    flagName, originalResult, settings.backendType);
         }
+        BackendDecision backend = backendDecision(settings.backendType);
         if (FLAG_BACKEND_TYPE.equals(flagName)) {
             return originalResult instanceof Long && backend.backendType != null ? backend.backendType : originalResult;
         }
@@ -154,7 +146,7 @@ public final class GboardAiWritingToolsRuntime {
 
     private static boolean isOverrideCandidate(String flagName, Object result) {
         if (result instanceof String) {
-            return isServerModelConfiguration(flagName)
+            return GboardAiWritingToolsServerConfig.isServerFlag(flagName)
                     || FLAG_MODELESS_SMART_EDIT_REGEX_VERSION.equals(flagName)
                     || FLAG_WRITING_HELPER_SUPPORTED_LANGUAGE_TAGS.equals(flagName)
                     || FLAG_LLM_PC_SUPPORTED_LANGUAGE_TAGS.equals(flagName);
@@ -175,12 +167,6 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_WRITING_HELPER.equals(flagName)
                 || FLAG_ENABLE_WRITING_TOOLS_FOR_MINORS.equals(flagName)
                 || FLAG_ENABLE_MODELESS_SMART_EDIT.equals(flagName);
-    }
-
-    private static boolean isServerModelConfiguration(String flagName) {
-        return FLAG_WRITING_HELPER_MODEL_VERSION.equals(flagName)
-                || FLAG_WRITING_HELPER_VOICE_MODEL_VERSION.equals(flagName)
-                || FLAG_WRITING_HELPER_TEXT_STYLIZATION_MODEL_VERSION.equals(flagName);
     }
 
     static BackendDecision backendDecision(String backendType) {

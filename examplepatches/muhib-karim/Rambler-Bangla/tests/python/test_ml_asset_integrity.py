@@ -17,7 +17,7 @@ class MlAssetIntegrityTests(unittest.TestCase):
 
     def test_shipped_assets_match_manifest_sha256_and_sizes_1_to_1(self):
         entries = self.manifest["assets"]
-        self.assertEqual(len(entries), 9)
+        self.assertEqual(len(entries), 11)
         manifested = set()
         for entry in entries:
             name = entry["asset_name"]; manifested.add(name)

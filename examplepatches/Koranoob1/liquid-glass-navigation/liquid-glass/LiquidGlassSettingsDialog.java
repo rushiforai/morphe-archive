@@ -204,7 +204,7 @@ final class LiquidGlassSettingsDialog {
             qualityRow.addView(button,qp);qualityChoices[i]=button;
         }
         add(root,qualityRow,-2,8);
-        add(root,text(tr("고품질은 배경을 더 자주 갱신하고 가장자리에 옅은 색 분산을 더합니다. 절전은 기본 배경을 우선합니다.","High updates the backdrop more often and adds a faint colour split at the edge. Eco prefers the native backdrop."),12,secondary,false),-2,8);
+        add(root,text(tr("고품질은 배경을 더 자주 갱신하고 가장자리에 옅은 색 분산을 더합니다. 절전은 기본 배경을 우선하고 플레이어 버튼 유리의 영상을 절반만 갱신합니다.","High updates the backdrop more often and adds a faint colour split at the edge. Eco prefers the native backdrop and updates the video in the player button glass half as often."),12,secondary,false),-2,8);
         heading(root,tr("성능 및 움직임","PERFORMANCE & MOTION"));
         LinearLayout performance=panel(root,8);
         power=toggle(performance,tr("자동 절전","Automatic battery saver"),tr("절전 또는 심한 발열 시 굴절 효과 줄이기","Reduce lens effects during battery saver or severe thermal stress"),Settings.LIQUID_GLASS_POWER_SAVER.get());

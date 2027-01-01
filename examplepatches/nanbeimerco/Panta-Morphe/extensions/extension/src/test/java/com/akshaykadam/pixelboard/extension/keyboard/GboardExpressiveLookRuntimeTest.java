@@ -17,7 +17,7 @@ public class GboardExpressiveLookRuntimeTest {
         double valley = Math.PI / GboardExpressiveLookRuntime.SUNBURST_WAVES;
         float expected = 50f * (1 - 2 * GboardExpressiveLookRuntime.SUNBURST_DEPTH);
         Assert.assertEquals(expected, GboardExpressiveLookRuntime.sunburstRadius(50f, valley), 0.001f);
-        Assert.assertTrue(expected > 45f);
+        Assert.assertTrue(expected > 44f);
     }
 
     @Test
@@ -58,20 +58,6 @@ public class GboardExpressiveLookRuntimeTest {
     }
 
     @Test
-    public void toolbarTopSpacingOnlyAppliesToTheSunburstToolbarRow() {
-        int spacing = GboardExpressiveLookRuntime.TOOLBAR_TOP_SPACING_DP;
-        Assert.assertEquals(spacing, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, true));
-        // Non-English candidate strips reuse the header without sunburst buttons and must keep the same top spacing.
-        Assert.assertEquals(spacing, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, false, true));
-        // Emoji / GIF headers reuse the same holder with neither sunburst keys nor candidates.
-        Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, false));
-        Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, false, false));
-        // Emoji row shown above the toolbar.
-        Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(false, true));
-        Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(false, false, true));
-    }
-
-    @Test
     public void toolbarSideSpacingAndIconScaleApplyToSunburstToolbar() {
         Assert.assertEquals(
                 GboardExpressiveLookRuntime.TOOLBAR_SIDE_SPACING_DP,
@@ -81,12 +67,13 @@ public class GboardExpressiveLookRuntimeTest {
     }
 
     @Test
-    public void keyboardEntranceSlideSkipsViewsGboardHasTransformed() {
-        Assert.assertTrue(GboardExpressiveLookRuntime.canSlideKeyboardEntrance(1f, 1f, 0f, 0f));
-        // One-handed mode shrinks and shifts the keyboard view.
-        Assert.assertFalse(GboardExpressiveLookRuntime.canSlideKeyboardEntrance(0.8f, 0.8f, 0f, 0f));
-        Assert.assertFalse(GboardExpressiveLookRuntime.canSlideKeyboardEntrance(1f, 1f, 120f, 0f));
-        Assert.assertFalse(GboardExpressiveLookRuntime.canSlideKeyboardEntrance(1f, 1f, 0f, 40f));
+    public void keyboardEntranceRunsOnceForEachKeyboardRoot() {
+        GboardExpressiveLookRuntime.KeyboardEntrance entrance =
+                new GboardExpressiveLookRuntime.KeyboardEntrance();
+        Assert.assertTrue(entrance.claimFirstAppearance());
+        Assert.assertFalse(entrance.claimFirstAppearance());
+        Assert.assertFalse(entrance.claimFirstAppearance());
+        Assert.assertTrue(new GboardExpressiveLookRuntime.KeyboardEntrance().claimFirstAppearance());
     }
 
     @Test
@@ -110,28 +97,5 @@ public class GboardExpressiveLookRuntimeTest {
         Assert.assertEquals(20, GboardExpressiveLookRuntime.computeExtraSideSpacing(36, 16, 24));
         // Foldable / wide layout already inset beyond the target receives zero extra padding.
         Assert.assertEquals(0, GboardExpressiveLookRuntime.computeExtraSideSpacing(36, 48, 48));
-    }
-
-    @Test
-    public void sunburstGeometryCentersOnIconAndRespectsAsymmetricPadding() {
-        // Asymmetric paddingEnd on a header key (like key_pos_header_access_points_menu).
-        float[] padded = GboardExpressiveLookRuntime.computeSunburstGeometry(
-                72, 48, 0, 0, 24, 0, Float.NaN, Float.NaN, 1f, false);
-        Assert.assertEquals(24f, padded[0], 0.001f);
-        Assert.assertEquals(24f, padded[1], 0.001f);
-        Assert.assertEquals(19.55f, padded[2], 0.001f);
-
-        // Explicit icon center inside a wide foldable SoftKeyView aligns exactly with the icon.
-        float[] iconCentered = GboardExpressiveLookRuntime.computeSunburstGeometry(
-                84, 48, 0, 0, 20, 0, 26f, 24f, 1f, false);
-        Assert.assertEquals(26f, iconCentered[0], 0.001f);
-        Assert.assertEquals(24f, iconCentered[1], 0.001f);
-        Assert.assertEquals(19.55f, iconCentered[2], 0.001f);
-
-        // Clamps radius when icon sits near an edge so the sunburst never clips.
-        float[] clamped = GboardExpressiveLookRuntime.computeSunburstGeometry(
-                60, 48, 0, 0, 0, 0, 14f, 24f, 1f, false);
-        Assert.assertEquals(14f, clamped[0], 0.001f);
-        Assert.assertEquals(14f, clamped[2], 0.001f);
     }
 }

@@ -32,7 +32,11 @@ public final class GboardClipboardSettings {
 
     public static final String PREF_KEY_CLIPBOARD_ENABLED = "pref_clipboard_enabled";
 
+    public static final String PREF_KEY_CLIPBOARD_SAMSUNG_MODE =
+            "pref_clipboard_samsung_mode";
     public static final String PREF_KEY_CLIPBOARD_CLEAR_ALL_BUTTON = "pref_clipboard_clear_all_button";
+    public static final String PREF_KEY_CLIPBOARD_BACKSPACE_BUTTON =
+            "pref_clipboard_backspace_button";
     public static final String PREF_KEY_CLIPBOARD_SHOW_COUNTDOWN =
             "pref_clipboard_show_countdown";
     public static final String PREF_KEY_CLIPBOARD_SHOW_CREATION_TIME =
@@ -62,7 +66,9 @@ public final class GboardClipboardSettings {
 
     public static final boolean DEFAULT_CLIPBOARD_ENABLED = true;
 
+    public static final boolean DEFAULT_CLIPBOARD_SAMSUNG_MODE = false;
     public static final boolean DEFAULT_CLIPBOARD_CLEAR_ALL_BUTTON = true;
+    public static final boolean DEFAULT_CLIPBOARD_BACKSPACE_BUTTON = true;
     public static final boolean DEFAULT_CLIPBOARD_SHOW_COUNTDOWN = true;
     public static final boolean DEFAULT_CLIPBOARD_SHOW_CREATION_TIME = false;
     public static final boolean DEFAULT_CLIPBOARD_SHOW_ORDER_INDEX = true;
@@ -115,6 +121,15 @@ public final class GboardClipboardSettings {
         editor = putBooleanPreferenceIfMissing(editor, preferences,
                 PREF_KEY_CLIPBOARD_SHOW_ORDER_INDEX,
                 DEFAULT_CLIPBOARD_SHOW_ORDER_INDEX);
+        editor = putBooleanPreferenceIfMissing(editor, preferences,
+                PREF_KEY_CLIPBOARD_SAMSUNG_MODE,
+                DEFAULT_CLIPBOARD_SAMSUNG_MODE);
+        editor = putBooleanPreferenceIfMissing(editor, preferences,
+                PREF_KEY_CLIPBOARD_CLEAR_ALL_BUTTON,
+                DEFAULT_CLIPBOARD_CLEAR_ALL_BUTTON);
+        editor = putBooleanPreferenceIfMissing(editor, preferences,
+                PREF_KEY_CLIPBOARD_BACKSPACE_BUTTON,
+                DEFAULT_CLIPBOARD_BACKSPACE_BUTTON);
         editor = putBooleanPreferenceIfMissing(editor, preferences,
                 PREF_KEY_CLIPBOARD_SHOW_SENSITIVE_CONTENT,
                 DEFAULT_CLIPBOARD_SHOW_SENSITIVE_CONTENT);
@@ -177,9 +192,27 @@ public final class GboardClipboardSettings {
         return readClipboardClearAllButton(preferences(context));
     }
 
+    public static boolean readClipboardSamsungMode(Context context) {
+        return readClipboardSamsungMode(preferences(context));
+    }
+
+    public static boolean readClipboardSamsungMode(SharedPreferences preferences) {
+        return readBooleanPreference(preferences, PREF_KEY_CLIPBOARD_SAMSUNG_MODE,
+                DEFAULT_CLIPBOARD_SAMSUNG_MODE);
+    }
+
     public static boolean readClipboardClearAllButton(SharedPreferences preferences) {
         return readBooleanPreference(preferences, PREF_KEY_CLIPBOARD_CLEAR_ALL_BUTTON,
                 DEFAULT_CLIPBOARD_CLEAR_ALL_BUTTON);
+    }
+
+    public static boolean readClipboardBackspaceButton(Context context) {
+        return readClipboardBackspaceButton(preferences(context));
+    }
+
+    public static boolean readClipboardBackspaceButton(SharedPreferences preferences) {
+        return readBooleanPreference(preferences, PREF_KEY_CLIPBOARD_BACKSPACE_BUTTON,
+                DEFAULT_CLIPBOARD_BACKSPACE_BUTTON);
     }
 
     public static boolean readClipboardShowCountdown(Context context) {

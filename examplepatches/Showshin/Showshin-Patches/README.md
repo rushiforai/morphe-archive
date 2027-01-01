@@ -57,7 +57,7 @@ Pick which sources appear under **More → Showshin's Patches → Game Review**.
 | **PC Stockfish 19** *(`sf-bridge`)* | LAN / Remote Host | `!!` `!` `!?` `★` `✓` `?!` `?` `✕` `??` | **CAPS2 all-Elo** + native **Game Rating** | Bridge token |
 | **Lichess** | Server / Analysis Board | Lichess (`?!` `?` `??` + `✕` / Book) | Lichess scale | Optional |
 | **Chessigma** | Full-screen WebView | Chessigma | Chessigma | None |
-| **ChessBird** | Full-screen WebView *(SF 18 WASM)* | ChessBird | ChessBird | None |
+| **ChessBird** | Full-screen WebView | ChessBird | ChessBird | None |
 | **Chess.com** | Official Server | Native | Native | Chess.com |
 
 ### Chess.com-Aligned Accuracy, Game Rating & Move Labels

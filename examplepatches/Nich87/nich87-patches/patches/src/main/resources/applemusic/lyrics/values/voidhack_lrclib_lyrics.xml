@@ -65,6 +65,7 @@
     <string name="voidhack_lrclib_offset_value">%1$s ms</string>
     <string name="voidhack_lrclib_offset_reset">Reset</string>
     <string name="voidhack_lrclib_section_ui">Source indicator</string>
+    <string name="voidhack_lrclib_section_display">Display and controls</string>
     <string name="voidhack_lrclib_show_button_badge">Show badge on lyrics button</string>
     <string name="voidhack_lrclib_show_button_badge_summary">Display a compact LRC badge on the Now Playing lyrics button when LRCLIB is used.</string>
     <string name="voidhack_lrclib_show_lyrics_pill">Show source badge in lyrics view</string>

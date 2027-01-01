@@ -323,7 +323,7 @@ The Reels tab only shows reels from people and Pages you follow, starting with t
 Filters ran out of reels, so these aren't filtered.	筛选器已无可用 Reels，这些未经筛选。
 Home ends here. Suggested posts past it are hidden.	主页到此为止。之后的推荐帖子已隐藏。
 Home ends here. Posts past it are ones you've seen.	主页到此为止。之后的帖子你都看过了。
-Home ends here. Suggested and seen posts past it are hidden.	主页到此为止。之后的推荐帖子和看过的帖子已隐藏。
+Home ends here. Suggested and seen posts are hidden.	主页到此为止。之后的推荐帖子和看过的帖子已隐藏。
 Download quality	下载画质
 Choose quality on each save	每次保存时选择画质
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Reels 的下载按钮和视频的“下载到手机”会先列出画质，保存你选的那一个。下载画质设置保持不变。
@@ -633,6 +633,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	按钮放不下时显示图标
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	帖子下方的按钮放不下图标和文字时，保留图标而不是文字。更改会在之后绘制的帖子上显示。
+Icons only on post buttons	帖子按钮只显示图标
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	即使放得下，帖子下方的按钮也只显示图标，不显示文字。数量会保留。更改会在之后绘制的帖子上显示。
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	此处无法打开。请长按 Facebook 徽标。
@@ -2503,8 +2505,8 @@ Shows when a reel or a video you open full screen was posted, at the end of its 
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	在关闭了评论的 Reels 上保留“评论”按钮，让你仍能阅读已有的评论。从下一个 Reel 开始生效。
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	长视频的侧边按钮
-# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names
-Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.	在 Reels 查看器中为长视频侧边找回赞、评论、分享和收藏按钮，Facebook 原本不显示它们。更改从下一个视频起生效。
+# context: summary of that switch; Like, Comment, Share and Save are Facebook's own button names, and Saved is its list of saved videos. On some accounts the first reel opened from there plays with no buttons, name or caption until it ends
+Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.	在长视频上找回赞、评论、分享和收藏按钮，并让它们在你从“收藏夹”打开的第一个 Reels 视频上从一开始就显示，Facebook 可能要等它播完才显示。更改从下一个视频起生效。
 Select part of a post's text	选择帖子文字的一部分
 Holding a post's text opens it in a box where you can select just the part you want and copy that, or copy all of it. The hold itself copies nothing.	长按帖子文字会在一个框中打开，你可以只选择想要的部分并复制，或者全部复制。长按本身不会复制任何内容。
 Hold a feed photo to react	长按动态消息照片来发表心情
@@ -2808,7 +2810,10 @@ Couldn't open Block for this comment.	无法为这条评论打开屏蔽。
 Block button on reaction lists	心情列表上的屏蔽按钮
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	在对帖子发表心情的用户列表中，每一行的按钮（如加好友或发消息）会变成屏蔽。点一下就会打开 Facebook 自己的屏蔽页面。
 Hold a profile picture to see it bigger	长按头像查看大图
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	在对帖子发表心情的用户列表中，长按某人的头像即可查看大图。点一下或按返回即可关闭，普通点按仍会打开对方的主页。开启后，列表会加载更大的头像。
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	在对帖子发表心情的用户列表中，长按某人的头像即可查看大图。“上一张”和“下一张”会按列表顺序依次查看所有人的头像。点一下或按返回即可关闭，普通点按仍会打开对方的主页。开启后，列表会加载更大的头像。
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	上一张
+Next	下一张
 Open the picture with a tap	点按即可打开头像
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	开启长按头像查看大图后，点按一下某人的头像也会打开大图。点按名字或这一行的其他位置仍会打开对方的主页.
 Couldn't open Block for this person.	无法为这个人打开屏蔽。
@@ -3860,11 +3865,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	批量删除你的帖子
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	在你滚动自己的主页时，记下其中显示的你的帖子，方便你挑选一些删除。在你点按列表下方的“删除”之前，不会删除任何内容。
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	在你滚动自己的主页时，记下其中显示的你的帖子，方便你挑选一些删除，或更改谁可以看到。在你点按列表下方的按钮之前，不会有任何改动。
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	每天删除数
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	帖子和评论审核共用每天的限额，可设为 %1$s 到 %2$s。留空则为 %3$s。
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	你删除或更改的帖子与评论审核共用每天的限额，可设为 %1$s 到 %2$s。留空则为 %3$s。
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	每天最多 %1$s 次，间隔 3 到 6 秒。失败后每天最多 25 次，间隔 5 到 9 秒。
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3879,7 +3884,7 @@ Daily limit reached.	已达每日上限。
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	要删除的你的帖子
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	按类型和日期挑选你的帖子，看过列表后再删除。
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	按类型和日期挑选你的帖子，看过列表后再删除，或更改谁可以看到。
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	帖子
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3910,6 +3915,13 @@ This build can't delete posts from here.	此版本无法在这里删除帖子。
 Deleted %1$d of %2$d, %3$d failed	已删除 %1$d/%2$d 条，%3$d 条失败
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	已删除帖子：%1$d
+Change who can see %1$d	更改谁可以看到这 %1$d 条
+Changed %1$d of %2$d, %3$d failed	已更改 %1$d/%2$d 条，%3$d 条失败
+Posts changed: %1$d	已更改帖子：%1$d
+Stopped. Posts changed: %1$d	已停止。已更改帖子：%1$d
+Daily limit reached. Posts changed: %1$d	已达到每日上限。已更改：%1$d
+Only me	仅限自己
+Public	公开
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	已停止。已删除帖子：%1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
@@ -4154,3 +4166,57 @@ This phone doesn't have it. Install it, then restart Facebook.	这部手机没�
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	这部手机装的是 %1$s。请安装上面提到的那个，或在 %2$s 中选择 %1$s 后重新修补 Facebook。
 Ambient mode behind reels	Reels 背后的氛围模式
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Reels 或全屏视频没有铺满屏幕时，周围的黑边会改为显示它颜色的柔和暗化版本。整个画面保持完整。
+Lock breaks	锁定休息
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	因使用时长、Reels 或帖子开始的休息一旦开始，就无法缩短。休息画面不再显示“再用 5 分钟”和“休息设置”，这些设置行、“暂停 Hushfacebook”和“导入设置”要等休息结束后才能使用。“每日总时长”和“夜间时段”不会锁定。
+Your break is locked until %1$s.	休息已锁定，直到 %1$s。
+Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.	届时“定时休息”及其下方变灰的各行会解锁，“暂停 Hushfacebook”和“导入设置”也一样。
+Pausing waits until your locked break ends at %1$s.	暂停要等锁定的休息在 %1$s 结束后才能进行。
+Importing settings waits until your locked break ends at %1$s.	导入设置要等锁定的休息在 %1$s 结束后才能进行。
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	看帖子后也休息
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	在主页或动态上划过你选择的帖子数量时也会开始休息，以先到者为准。每个帖子只计一次，Reels 和快拍不计入。
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	休息前的帖子数量
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d 个帖子
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	划过 %1$d 个不同的帖子后开始休息。
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	开启“看帖子后也休息”时，划过 %1$d 个帖子就会开始休息。
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	移动数据画质
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	使用移动数据时，视频沿用“默认画质”一行的设置。
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	使用移动数据时为“%1$s”。Wi-Fi 下沿用“默认画质”，设置了 Reels 或快拍画质时以其为准。
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	使用移动数据时，视频将以默认画质播放。
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	移动数据画质将设为 %1$s。
+# context: a switch under Take breaks; with it on, a small line on Home, Feeds, Video and Reels shows how long they've been browsed today
+Show today's time	显示今日时长
+# context: summary of Show today's time
+A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	主页、动态、视频和 Reels 上会用一小行显示你今天浏览它们的时长。它和每日总时长用的是同一个计数，午夜会重新开始。
+# context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
+%1$d h %2$d min	%1$d 小时 %2$d 分钟
+# context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min
+%1$s today	今天 %1$s
+# context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
+Time on Facebook today, %1$s	今天在 Facebook 上的时间，%1$s
+Fix dark text in dark mode	修复深色模式下的深色文字
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	有些筛选条件，比如“交友”里的年龄范围，在 Facebook 的深色页面上仍是深色文字。开启后文字会变浅。浅色模式不变。
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	移除照片元数据
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	你上传的照片不会带有位置、日期、相机和其他隐藏信息。无法清除这些信息的照片不会发送。视频会保留这些信息。
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	照片未发送。无法移除其元数据。
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	观看直播视频时不计入人数
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	将直播视频排除在 Facebook 用来统计观看人数的消息之外，因此你观看的直播可能不显示观看人数。评论或回应仍会暴露你。主播自己的观众名单尚未验证，你可能仍在其中。
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	记住 Marketplace 筛选条件
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	你在 Marketplace 的“筛选”中选择的价格、排序方式、成色、发布日期和库存状态，会在下次搜索时继续生效。在那里全部重置即可清除。

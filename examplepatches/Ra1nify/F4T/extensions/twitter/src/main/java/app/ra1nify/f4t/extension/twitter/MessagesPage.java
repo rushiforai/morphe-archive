@@ -31,13 +31,7 @@ import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 
-/**
- * Harpy-styled Direct Messages inbox & requests page (3to_design/02-dm-messages).
- *
- * Follows Harpy visual DNA: floating lowercase header with 44dp square action cards,
- * dual inbox/requests capsule cards, 12dp translucent ConversationCards, shimmer
- * loading, and an honest empty state with Open in X fallback until Phase 2 DM capture.
- */
+/** Direct Messages inbox and requests page. */
 final class MessagesPage implements HarpyPage {
 
     interface Host {
@@ -47,7 +41,7 @@ final class MessagesPage implements HarpyPage {
 
         void openKeySecurity();
 
-        /** True when the tablet split-pane inbox+chat layout should be used. */
+        /** Returns whether split-pane layout is enabled. */
         default boolean isTwoPaneEnabled() {
             return false;
         }
@@ -57,8 +51,6 @@ final class MessagesPage implements HarpyPage {
         }
     }
 
-    private static final String MESSAGES_URL = "https://x.com/messages";
-    private static final String COMPOSE_DM_URL = "https://x.com/messages/compose";
     private static final long SKELETON_DELAY_MS = 1000L;
     private static final int PLACEHOLDER_COUNT = 6;
 
@@ -75,7 +67,7 @@ final class MessagesPage implements HarpyPage {
     private boolean loading = true;
     private boolean destroyed;
     private String loadErrorReason;
-    // Local-pref snapshots refreshed once per applyState pass (no per-item reads).
+    // Refresh local preference snapshots.
     private Set<String> pinnedSnapshot = new HashSet<>();
     private Set<String> mutedSnapshot = new HashSet<>();
     private Set<String> acceptedSnapshot = new HashSet<>();
@@ -102,6 +94,10 @@ final class MessagesPage implements HarpyPage {
     private TextView emptyText;
     private LinearLayout errorBox;
     private TextView errorText;
+    private TextView errorDetailView;
+    private android.graphics.drawable.GradientDrawable errorDetailBg;
+    private TextView errorCopyBtn;
+    private android.graphics.drawable.GradientDrawable errorCopyBg;
     private final PageTopActions topActions;
 
     private final Runnable finishSkeletonTask = new Runnable() {
@@ -512,9 +508,7 @@ final class MessagesPage implements HarpyPage {
                     @Override
                     public void onSuccess(MessagesModel.SecurityStatus status) {
                         if (destroyed || securityBanner == null || status == null) return;
-                        // Missing local keys alone is not a problem: many accounts never
-                        // enabled XChat E2EE. Only surface the banner when chats are
-                        // actually blocked waiting for a private key version.
+                        // Show banner when chats are blocked on a missing key.
                         if (status.blockedConversationCount <= 0) {
                             securityBanner.setVisibility(View.GONE);
                             return;
@@ -703,27 +697,6 @@ final class MessagesPage implements HarpyPage {
         emptyText.setTextColor(theme.subtext);
         emptyText.setGravity(Gravity.CENTER);
         box.addView(emptyText);
-
-        TextView openBtn = new TextView(activity);
-        openBtn.setText(HarpyI18n.t("common.open_in_x", "open in X"));
-        openBtn.setTextSize(15);
-        openBtn.setTypeface(Fonts.comfortaa(activity, false));
-        openBtn.setTextColor(theme.onPrimary);
-        openBtn.setGravity(Gravity.CENTER);
-        openBtn.setPadding(dp(20), dp(10), dp(20), dp(10));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(theme.accent);
-        bg.setCornerRadius(dp(16));
-        openBtn.setBackground(bg);
-        openBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                NavIntents.openUrl(activity, MESSAGES_URL);
-            }
-        });
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
-        bp.topMargin = dp(16);
-        box.addView(openBtn, bp);
         return box;
     }
 
@@ -740,6 +713,29 @@ final class MessagesPage implements HarpyPage {
         errorText.setTextColor(theme.error);
         errorText.setGravity(Gravity.CENTER);
         box.addView(errorText);
+
+        errorDetailView = new TextView(activity);
+        errorDetailView.setTextSize(11);
+        errorDetailView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        errorDetailView.setTextColor(theme.subtext);
+        errorDetailView.setGravity(Gravity.START);
+        errorDetailView.setMaxLines(8);
+        errorDetailView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        errorDetailView.setTextIsSelectable(true);
+        errorDetailView.setPadding(dp(12), dp(8), dp(12), dp(8));
+        errorDetailBg = new GradientDrawable();
+        errorDetailBg.setColor(theme.card);
+        errorDetailBg.setCornerRadius(dp(10));
+        errorDetailView.setBackground(errorDetailBg);
+        LinearLayout.LayoutParams edp = new LinearLayout.LayoutParams(-1, -2);
+        edp.topMargin = dp(10);
+        box.addView(errorDetailView, edp);
+
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-2, -2);
+        ap.topMargin = dp(16);
 
         TextView retryBtn = new TextView(activity);
         retryBtn.setText(HarpyI18n.t("common.retry", "retry"));
@@ -760,9 +756,33 @@ final class MessagesPage implements HarpyPage {
                 HarpyBackend.get().dm().refresh(activity);
             }
         });
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
-        bp.topMargin = dp(16);
-        box.addView(retryBtn, bp);
+        actions.addView(retryBtn, new LinearLayout.LayoutParams(-2, -2));
+
+        errorCopyBtn = new TextView(activity);
+        errorCopyBtn.setText(HarpyI18n.t("action.copy_error", "copy error"));
+        errorCopyBtn.setTextSize(13);
+        errorCopyBtn.setTypeface(Fonts.comfortaa(activity, false));
+        errorCopyBtn.setTextColor(theme.primary);
+        errorCopyBtn.setGravity(Gravity.CENTER);
+        errorCopyBtn.setPadding(dp(16), dp(10), dp(16), dp(10));
+        errorCopyBg = new GradientDrawable();
+        errorCopyBg.setColor(theme.card);
+        errorCopyBg.setCornerRadius(dp(16));
+        errorCopyBtn.setBackground(errorCopyBg);
+        errorCopyBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String text = loadErrorReason != null && !loadErrorReason.trim().isEmpty()
+                        ? "[MessagesPage] " + loadErrorReason.trim() : "";
+                ErrorRetryView.copyErrorText(activity, theme, text);
+            }
+        });
+        HarpyA11y.button(errorCopyBtn, HarpyI18n.t("action.copy_error", "copy error"));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
+        cp.leftMargin = dp(10);
+        actions.addView(errorCopyBtn, cp);
+
+        box.addView(actions, ap);
         return box;
     }
 
@@ -816,6 +836,15 @@ final class MessagesPage implements HarpyPage {
         }
         if (errorBox != null) {
             errorBox.setVisibility(showError ? View.VISIBLE : View.GONE);
+            String detail = loadErrorReason != null ? loadErrorReason.trim() : "";
+            boolean hasDetail = !detail.isEmpty();
+            if (errorDetailView != null) {
+                errorDetailView.setText(hasDetail ? "[MessagesPage] " + detail : "");
+                errorDetailView.setVisibility(hasDetail ? View.VISIBLE : View.GONE);
+            }
+            if (errorCopyBtn != null) {
+                errorCopyBtn.setVisibility(hasDetail ? View.VISIBLE : View.GONE);
+            }
         }
         if (emptyBox != null) {
             if (emptyText != null) {
@@ -1054,7 +1083,10 @@ final class MessagesPage implements HarpyPage {
                     @Override
                     public void onClick(View v) {
                         if (holder[0] != null) holder[0].dismiss();
-                        DmLocalPrefs.toggleConversationPinned(activity, conv.conversationId);
+                        boolean nextPinned = DmLocalPrefs.toggleConversationPinned(
+                                activity, conv.conversationId);
+                        HarpyBackend.get().dm().setConversationPinned(
+                                conv.conversationId, nextPinned, null);
                         applyState();
                     }
                 }));
@@ -1228,25 +1260,66 @@ final class MessagesPage implements HarpyPage {
 
     private void showNewConversationDialog() {
         if (!HarpyBackend.isReady()) {
-            NavIntents.openUrl(activity, COMPOSE_DM_URL);
+            HarpyToast.show(activity, theme,
+                    HarpyI18n.t("chat.dm_not_ready", "messages backend is not ready yet"),
+                    true);
             return;
         }
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
 
         TextView groupRow = new TextView(activity);
-        groupRow.setText(HarpyI18n.t("dm.create_group_in_x", "+ create group chat (in X)"));
+        groupRow.setText("+ " + HarpyI18n.t("dm.create_group", "create group chat"));
         groupRow.setTextSize(13);
         groupRow.setTypeface(Fonts.openSans(activity, true));
         groupRow.setTextColor(theme.primary);
         groupRow.setPadding(dp(6), dp(4), dp(6), dp(10));
+        final HarpyDialog[] newDmHolder = new HarpyDialog[1];
         groupRow.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                NavIntents.openUrl(activity, COMPOSE_DM_URL);
+                if (newDmHolder[0] != null) newDmHolder[0].dismiss();
+                showCreateGroupDialog();
             }
         });
         box.addView(groupRow);
+
+        TextView inviteRow = new TextView(activity);
+        inviteRow.setText("+ " + HarpyI18n.t("dm.join_invite_link", "join via invite link"));
+        inviteRow.setTextSize(13);
+        inviteRow.setTypeface(Fonts.openSans(activity, true));
+        inviteRow.setTextColor(theme.accent);
+        inviteRow.setPadding(dp(6), dp(2), dp(6), dp(10));
+        inviteRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (newDmHolder[0] != null) newDmHolder[0].dismiss();
+                showJoinInviteDialog(activity, theme, "", new JoinInviteCallback() {
+                    @Override
+                    public void onJoined(MessagesModel.Conversation conv) {
+                        if (!destroyed && conv != null) {
+                            handleConversationOpen(conv);
+                        }
+                    }
+                });
+            }
+        });
+        box.addView(inviteRow);
+
+        TextView callLinkRow = new TextView(activity);
+        callLinkRow.setText("+ " + HarpyI18n.t("chat.join_call_link", "join call link"));
+        callLinkRow.setTextSize(13);
+        callLinkRow.setTypeface(Fonts.openSans(activity, true));
+        callLinkRow.setTextColor(theme.secondary);
+        callLinkRow.setPadding(dp(6), dp(2), dp(6), dp(10));
+        callLinkRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (newDmHolder[0] != null) newDmHolder[0].dismiss();
+                showJoinCallLinkDialog();
+            }
+        });
+        box.addView(callLinkRow);
 
         final android.widget.EditText searchBox = new android.widget.EditText(activity);
         searchBox.setHint(HarpyI18n.t("messages.new_dm_hint", "search people by @handle or name"));
@@ -1270,9 +1343,10 @@ final class MessagesPage implements HarpyPage {
                 .view(box)
                 .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
                 .show();
+        newDmHolder[0] = dialog;
 
         final Runnable[] pendingSearch = new Runnable[1];
-        // Bumped per keystroke; callbacks from older generations are dropped.
+        // Invalidate callbacks on each keystroke.
         final int[] searchGeneration = new int[1];
         searchBox.addTextChangedListener(new android.text.TextWatcher() {
             @Override
@@ -1347,6 +1421,490 @@ final class MessagesPage implements HarpyPage {
         });
     }
 
+    interface JoinInviteCallback {
+        void onJoined(MessagesModel.Conversation conversation);
+    }
+
+    static final class InviteLinkTarget {
+        final boolean isGroup;
+        final String inviteId;
+        final String conversationId;
+        final String token;
+
+        private InviteLinkTarget(boolean isGroup, String inviteId,
+                                 String conversationId, String token) {
+            this.isGroup = isGroup;
+            this.inviteId = inviteId != null ? inviteId : "";
+            this.conversationId = conversationId != null ? conversationId : "";
+            this.token = token != null ? token : "";
+        }
+    }
+
+    /** Parses XChat 1:1 (/i/chat/invite/<id>) and group invite URLs/tokens. */
+    static InviteLinkTarget parseInviteLink(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return null;
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")
+                || trimmed.startsWith("x://") || trimmed.startsWith("twitter://")) {
+            android.net.Uri uri;
+            try {
+                uri = android.net.Uri.parse(trimmed);
+            } catch (Throwable ignored) {
+                return null;
+            }
+            java.util.List<String> segs = uri.getPathSegments();
+            String qConv = uri.getQueryParameter("conversation_id");
+            if (qConv == null || qConv.isEmpty()) qConv = uri.getQueryParameter("conv_id");
+            String qTok = uri.getQueryParameter("token");
+            if (qTok == null || qTok.isEmpty()) qTok = uri.getQueryParameter("invite_token");
+            if (qConv != null && !qConv.isEmpty() && qTok != null && !qTok.isEmpty()) {
+                return new InviteLinkTarget(true, "", qConv.trim(), qTok.trim());
+            }
+            if (segs != null) {
+                // /i/chat/group-invite/<convId>/<token>
+                if (segs.size() >= 5
+                        && "chat".equalsIgnoreCase(segs.get(1))
+                        && "group-invite".equalsIgnoreCase(segs.get(2))) {
+                    return new InviteLinkTarget(true, "", segs.get(3), segs.get(4));
+                }
+                // /i/chat/invite/<inviteId>
+                if (segs.size() >= 4
+                        && "chat".equalsIgnoreCase(segs.get(1))
+                        && "invite".equalsIgnoreCase(segs.get(2))) {
+                    return new InviteLinkTarget(false, segs.get(3), "", "");
+                }
+                // /messages/group-invite/<convId>/<token>
+                if (segs.size() >= 4
+                        && "messages".equalsIgnoreCase(segs.get(0))
+                        && "group-invite".equalsIgnoreCase(segs.get(1))) {
+                    return new InviteLinkTarget(true, "", segs.get(2), segs.get(3));
+                }
+            }
+            return null;
+        }
+        if (trimmed.contains(":")) {
+            int idx = trimmed.indexOf(':');
+            String c = trimmed.substring(0, idx).trim();
+            String t = trimmed.substring(idx + 1).trim();
+            if (!c.isEmpty() && !t.isEmpty()) {
+                return new InviteLinkTarget(true, "", c, t);
+            }
+        }
+        return new InviteLinkTarget(false, trimmed, "", "");
+    }
+
+    /** Shows a dialog to enter and join a call link (call.x.com/... or raw slug). */
+    private void showJoinCallLinkDialog() {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+
+        final android.widget.EditText input = new android.widget.EditText(activity);
+        input.setHint(HarpyI18n.t("chat.join_call_link_hint",
+                "paste call.x.com link or call code"));
+        input.setTextSize(14);
+        input.setTypeface(Fonts.openSans(activity, false));
+        input.setTextColor(theme.text);
+        input.setHintTextColor(theme.subtext);
+        input.setSingleLine(true);
+        box.addView(HarpyInputs.wrapClearable(activity, input, theme, null),
+                new LinearLayout.LayoutParams(-1, -2));
+
+        new HarpyDialog.Builder(activity, theme)
+                .tag("f4t_join_call_link_dialog")
+                .title(HarpyI18n.t("chat.join_call_link", "join call link"))
+                .view(box)
+                .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
+                .positiveButton(HarpyI18n.t("chat.join_call", "join"), false,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                String raw = input.getText() != null
+                                        ? input.getText().toString().trim() : "";
+                                String normalized = normalizeCallInput(raw);
+                                if (normalized == null) {
+                                    HarpyToast.show(activity, theme,
+                                            HarpyI18n.t("chat.join_call_invalid",
+                                                    "enter a valid call.x.com link"),
+                                            true);
+                                    return;
+                                }
+                                HarpyBackend.get().dm().joinCallLink(normalized,
+                                        new BackendTypes.Callback<Boolean>() {
+                                            @Override
+                                            public void onSuccess(Boolean ok) {
+                                                if (destroyed) return;
+                                                HarpyToast.show(activity, theme,
+                                                        HarpyI18n.t("chat.call_joining",
+                                                                "joining call..."),
+                                                        false);
+                                            }
+
+                                            @Override
+                                            public void onError(BackendTypes.Error err) {
+                                                if (destroyed) return;
+                                                String msg = err != null && err.message != null
+                                                        && "calling_navigator_unavailable".equals(err.message)
+                                                        ? HarpyI18n.t("chat.call_unavailable",
+                                                                "calling unavailable — open in X to place a call")
+                                                        : HarpyI18n.t("chat.join_call_failed",
+                                                                "unable to join call link");
+                                                HarpyToast.show(activity, theme, msg, true);
+                                            }
+                                        });
+                            }
+                        })
+                .show();
+    }
+
+    private static String normalizeCallInput(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return null;
+        if (!trimmed.contains("/") && !trimmed.contains(".")) {
+            trimmed = "https://call.x.com/" + trimmed;
+        }
+        return HarpyActivity.normalizeCallLinkUrl(trimmed);
+    }
+
+    /** Shows an in-app dialog to preview/accept a group or 1:1 XChat invite link. */
+    static void showJoinInviteDialog(final Activity activity,
+                                     final HarpyTheme theme,
+                                     final String prefillUrl,
+                                     final JoinInviteCallback cb) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+
+        final android.widget.EditText input = new android.widget.EditText(activity);
+        input.setHint(HarpyI18n.t("dm.join_invite_hint",
+                "paste invite link or code"));
+        input.setTextSize(14);
+        input.setTypeface(Fonts.openSans(activity, false));
+        input.setTextColor(theme.text);
+        input.setHintTextColor(theme.subtext);
+        input.setSingleLine(true);
+        if (prefillUrl != null && !prefillUrl.isEmpty()) {
+            input.setText(prefillUrl);
+        }
+        box.addView(HarpyInputs.wrapClearable(activity, input, theme, null),
+                new LinearLayout.LayoutParams(-1, -2));
+
+        final TextView preview = new TextView(activity);
+        preview.setTextSize(13);
+        preview.setTypeface(Fonts.openSans(activity, false));
+        preview.setTextColor(theme.subtext);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+        pp.topMargin = Math.round(8f * activity.getResources().getDisplayMetrics().density);
+        box.addView(preview, pp);
+
+        InviteLinkTarget initial = parseInviteLink(prefillUrl);
+        if (initial != null && initial.isGroup) {
+            preview.setText(HarpyI18n.t("common.loading", "loading..."));
+            HarpyBackend.get().dm().fetchGroupInviteDetails(
+                    initial.conversationId, initial.token,
+                    new BackendTypes.Callback<BackendTypes.GroupInviteDetails>() {
+                        @Override
+                        public void onSuccess(final BackendTypes.GroupInviteDetails d) {
+                            activity.runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                                    StringBuilder sb = new StringBuilder();
+                                    if (!d.groupName.isEmpty()) sb.append(d.groupName);
+                                    if (d.memberCount > 0) {
+                                        if (sb.length() > 0) sb.append(" · ");
+                                        sb.append(HarpyI18n.tf("dm.invite_member_count",
+                                                "%d members", d.memberCount));
+                                    }
+                                    if (!d.welcomeMessage.isEmpty()) {
+                                        if (sb.length() > 0) sb.append('\n');
+                                        sb.append(d.welcomeMessage);
+                                    }
+                                    preview.setText(sb.toString());
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onError(BackendTypes.Error err) {
+                            activity.runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                                    preview.setText(HarpyI18n.t("dm.invite_preview_failed",
+                                            "could not load invite preview"));
+                                }
+                            });
+                        }
+                    });
+        }
+
+        new HarpyDialog.Builder(activity, theme)
+                .tag("f4t_join_invite_dialog")
+                .title(HarpyI18n.t("dm.join_invite_link", "join via invite link"))
+                .view(box)
+                .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
+                .positiveButton(HarpyI18n.t("dm.join_invite_btn", "join"), false,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                String raw = input.getText() != null
+                                        ? input.getText().toString().trim() : "";
+                                final InviteLinkTarget target = parseInviteLink(raw);
+                                if (target == null) {
+                                    HarpyToast.show(activity, theme,
+                                            HarpyI18n.t("dm.invite_invalid",
+                                                    "invalid invite link"), true);
+                                    return;
+                                }
+                                BackendTypes.Callback<BackendTypes.RedeemInviteResult> resCb =
+                                        new BackendTypes.Callback<BackendTypes.RedeemInviteResult>() {
+                                            @Override
+                                            public void onSuccess(
+                                                    final BackendTypes.RedeemInviteResult r) {
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (activity.isFinishing()
+                                                                || activity.isDestroyed()) return;
+                                                        HarpyToast.show(activity, theme,
+                                                                HarpyI18n.t("dm.invite_joined",
+                                                                        "joined conversation"),
+                                                                false);
+                                                        HarpyBackend.get().dm().refresh(activity);
+                                                        if (cb != null && r != null
+                                                                && !r.conversationId.isEmpty()) {
+                                                            MessagesModel.Conversation conv =
+                                                                    new MessagesModel.Conversation();
+                                                            conv.conversationId = r.conversationId;
+                                                            conv.isGroup = target.isGroup;
+                                                            cb.onJoined(conv);
+                                                        }
+                                                    }
+                                                });
+                                            }
+
+                                            @Override
+                                            public void onError(BackendTypes.Error err) {
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (activity.isFinishing()
+                                                                || activity.isDestroyed()) return;
+                                                        HarpyToast.show(activity, theme,
+                                                                HarpyI18n.t("dm.invite_join_failed",
+                                                                        "failed to join via invite"),
+                                                                true);
+                                                    }
+                                                });
+                                            }
+                                        };
+                                if (target.isGroup) {
+                                    HarpyBackend.get().dm().requestToJoinGroup(
+                                            target.conversationId, target.token, resCb);
+                                } else {
+                                    HarpyBackend.get().dm().redeemInviteLink(
+                                            target.inviteId, resCb);
+                                }
+                            }
+                        })
+                .show();
+    }
+
+    private void showCreateGroupDialog() {
+        final java.util.LinkedHashMap<String, String> selected =
+                new java.util.LinkedHashMap<String, String>();
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+
+        final android.widget.EditText nameInput = new android.widget.EditText(activity);
+        nameInput.setHint(HarpyI18n.t("dm.group_name_hint", "group name (optional)"));
+        nameInput.setTextSize(14);
+        nameInput.setTypeface(Fonts.openSans(activity, false));
+        nameInput.setTextColor(theme.text);
+        nameInput.setHintTextColor(theme.subtext);
+        nameInput.setSingleLine(true);
+        nameInput.setPadding(dp(10), dp(8), dp(10), dp(8));
+        box.addView(nameInput, new LinearLayout.LayoutParams(-1, -2));
+
+        final TextView selectedLabel = new TextView(activity);
+        selectedLabel.setTextSize(12);
+        selectedLabel.setTypeface(Fonts.comfortaa(activity, true));
+        selectedLabel.setTextColor(theme.accent);
+        selectedLabel.setPadding(dp(4), dp(8), dp(4), dp(4));
+        selectedLabel.setText(String.format(java.util.Locale.US,
+                HarpyI18n.t("dm.selected_count", "%d selected"), 0));
+        box.addView(selectedLabel);
+
+        final android.widget.EditText searchBox = new android.widget.EditText(activity);
+        searchBox.setHint(HarpyI18n.t("dm.select_people_hint", "search @handle to add"));
+        searchBox.setTextSize(14);
+        searchBox.setTypeface(Fonts.openSans(activity, false));
+        searchBox.setSingleLine(true);
+        box.addView(HarpyInputs.wrapClearable(activity, searchBox, theme, null),
+                new LinearLayout.LayoutParams(-1, -2));
+
+        final LinearLayout resultsList = new LinearLayout(activity);
+        resultsList.setOrientation(LinearLayout.VERTICAL);
+        android.widget.ScrollView scroller = new android.widget.ScrollView(activity);
+        scroller.addView(resultsList, new android.widget.ScrollView.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(220));
+        sp.topMargin = dp(8);
+        box.addView(scroller, sp);
+
+        final HarpyDialog dialog = new HarpyDialog.Builder(activity, theme)
+                .tag("f4t_create_group_dialog")
+                .title(HarpyI18n.t("dm.create_group", "create group chat"))
+                .view(box)
+                .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
+                .positiveButton(HarpyI18n.t("dm.create_btn", "create"), false,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                if (selected.isEmpty()) return;
+                                final String gName = nameInput.getText() != null
+                                        ? nameInput.getText().toString().trim() : "";
+                                java.util.List<String> ids =
+                                        new java.util.ArrayList<String>(selected.keySet());
+                                HarpyBackend.get().dm().createGroup(gName, ids,
+                                        new BackendTypes.Callback<String>() {
+                                            @Override
+                                            public void onSuccess(final String convId) {
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        HarpyToast.show(activity, theme,
+                                                                HarpyI18n.t("dm.group_created",
+                                                                        "group created"), false);
+                                                        HarpyBackend.get().dm().refresh(activity);
+                                                        if (convId != null && !convId.isEmpty()) {
+                                                            MessagesModel.Conversation conv =
+                                                                    new MessagesModel.Conversation();
+                                                            conv.conversationId = convId;
+                                                            conv.title = gName;
+                                                            conv.isGroup = true;
+                                                            handleConversationOpen(conv);
+                                                        }
+                                                    }
+                                                });
+                                            }
+
+                                            @Override
+                                            public void onError(BackendTypes.Error err) {
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        HarpyToast.show(activity, theme,
+                                                                HarpyI18n.t("dm.group_create_failed",
+                                                                        "failed to create group"),
+                                                                true);
+                                                    }
+                                                });
+                                            }
+                                        });
+                            }
+                        })
+                .show();
+
+        final Runnable[] pending = new Runnable[1];
+        final int[] gen = new int[1];
+        searchBox.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                gen[0]++;
+                final int myGen = gen[0];
+                if (pending[0] != null) handler.removeCallbacks(pending[0]);
+                final String q = s != null ? s.toString().trim() : "";
+                if (q.length() < 2) {
+                    resultsList.removeAllViews();
+                    return;
+                }
+                pending[0] = new Runnable() {
+                    @Override
+                    public void run() {
+                        if (myGen != gen[0]) return;
+                        HarpyBackend.get().search().searchUsers(q, null,
+                                new BackendTypes.Callback<BackendTypes.PageResult<UserModel>>() {
+                                    @Override
+                                    public void onSuccess(final BackendTypes.PageResult<UserModel> res) {
+                                        activity.runOnUiThread(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                if (destroyed || !dialog.isShowing()
+                                                        || myGen != gen[0]) return;
+                                                resultsList.removeAllViews();
+                                                if (res == null || res.items == null) return;
+                                                for (int i = 0; i < res.items.size() && i < 12; i++) {
+                                                    final UserModel u = res.items.get(i);
+                                                    if (u == null || u.id == null
+                                                            || u.id.isEmpty()) continue;
+                                                    final TextView row = new TextView(activity);
+                                                    final boolean isSel = selected.containsKey(u.id);
+                                                    String label = (!u.name.isEmpty()
+                                                            ? u.name : u.screenName)
+                                                            + " (@" + u.screenName + ")";
+                                                    row.setText((isSel ? "[x] " : "[ ] ") + label);
+                                                    row.setTextSize(14);
+                                                    row.setTypeface(Fonts.openSans(activity, isSel));
+                                                    row.setTextColor(isSel ? theme.accent : theme.text);
+                                                    row.setPadding(dp(8), dp(10), dp(8), dp(10));
+                                                    row.setBackground(HarpyButtons.transparentRipple(
+                                                            activity, theme, 10));
+                                                    row.setOnClickListener(new View.OnClickListener() {
+                                                        @Override
+                                                        public void onClick(View v) {
+                                                            boolean nowSel;
+                                                            if (selected.containsKey(u.id)) {
+                                                                selected.remove(u.id);
+                                                                nowSel = false;
+                                                            } else {
+                                                                selected.put(u.id, u.screenName);
+                                                                nowSel = true;
+                                                            }
+                                                            String txt = (!u.name.isEmpty()
+                                                                    ? u.name : u.screenName)
+                                                                    + " (@" + u.screenName + ")";
+                                                            row.setText((nowSel ? "[x] " : "[ ] ") + txt);
+                                                            row.setTextColor(nowSel
+                                                                    ? theme.accent : theme.text);
+                                                            row.setTypeface(Fonts.openSans(
+                                                                    activity, nowSel));
+                                                            selectedLabel.setText(String.format(
+                                                                    java.util.Locale.US,
+                                                                    HarpyI18n.t("dm.selected_count",
+                                                                            "%d selected"),
+                                                                    selected.size()));
+                                                        }
+                                                    });
+                                                    resultsList.addView(row);
+                                                }
+                                            }
+                                        });
+                                    }
+
+                                    @Override
+                                    public void onError(BackendTypes.Error err) {
+                                    }
+                                });
+                    }
+                };
+                handler.postDelayed(pending[0], 300L);
+            }
+        });
+    }
+
     private View buildNewDmUserRow(final UserModel user, final HarpyDialog dialog) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1391,7 +1949,9 @@ final class MessagesPage implements HarpyPage {
                 String myId = HarpyBackend.get().dm().resolveUserId(activity);
                 String convId = HarpyBackend.get().dm().canonicalOneToOneId(myId, user.id);
                 if (convId.isEmpty()) {
-                    NavIntents.openUrl(activity, COMPOSE_DM_URL);
+                    HarpyToast.show(activity, theme,
+                            HarpyI18n.t("chat.dm_not_ready", "messages backend is not ready yet"),
+                            true);
                     return;
                 }
                 MessagesModel.Conversation seed = new MessagesModel.Conversation();

@@ -1,0 +1,11 @@
+--- a/e/e/a/ScrollingTimeline267.smali
++++ b/e/e/a/ScrollingTimeline267.smali
+@@ -786,6 +786,8 @@
+     move-result v0
+ 
+     :goto_11
++    if-eqz v0, :cond_97
++
+     move v9, v0
+ 
+     .line 204

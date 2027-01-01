@@ -36,7 +36,15 @@ In YouTube Music, *Add to queue* puts a song at the very end, after the whole pl
 
 - **Swipe a song to the right** to add it: in playlists, albums, search, artist pages, liked songs, the home page and more.
 
-TrueQueue only changes the queue. It does not remove ads and does not unlock anything: that is not its purpose.
+### Playlist search
+
+- **A search button** at the top of playlists, instead of searching for it in the menu. It takes the place of *Share* or of
+  the comments, which go in the menu.
+- **Going back closes the keyboard first**, and not the search you were typing. The keyboard also stays when you swipe a
+  result to the queue, and closes when you scroll.
+
+TrueQueue only changes the queue and the search in playlists. It does not remove ads and does not unlock anything: that is
+not its purpose.
 
 ## How to install
 
@@ -65,7 +73,7 @@ Or by hand: open **Sources**, tap **+**, paste `https://github.com/JibrilFr/true
 2. Morphe needs the original app, not patched. Tap **Use saved copy** if it is offered, or **Yes, help me find it** to
    download it.
 3. The list of patches has **one tab per source**. Leave the official patches as they are, then open the TrueQueue tab and
-   check that **Personal queue** and **Swipe to queue** are on.
+   check that its patches are on.
 
 ### 4. Patch and install
 
@@ -92,17 +100,19 @@ In YouTube Music, open **your profile picture > Settings > Morphe > TrueQueue**.
 | Personal queue | Turns the personal queue on or off | On |
 | Clear an old queue | How long without music before other music clears your queue: 30 minutes, 1, 2 or 12 hours, or never | 2 hours |
 | Swipe to queue | Turns the gesture on or off | On |
+| Search button in playlists | Turns the button on or off | On |
+| Keep the keyboard while searching | Turns this on or off | On |
 
 With a feature off, YouTube Music behaves as if its patch was not there.
 
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.0.0](https://github.com/JibrilFr/truequeue/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/JibrilFr/truequeue/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**YouTube Music**](PATCHES.md#youtube-music-comgoogleandroidappsyoutubemusic) | 2 | `9.35.54` | [`com.google.android.apps.youtube.music`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music) |
+| 1 | [**YouTube Music**](PATCHES.md#youtube-music-comgoogleandroidappsyoutubemusic) | 4 | `9.35.54` | [`com.google.android.apps.youtube.music`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music) |
 <!-- PATCHES_END -->
 
 ## Questions

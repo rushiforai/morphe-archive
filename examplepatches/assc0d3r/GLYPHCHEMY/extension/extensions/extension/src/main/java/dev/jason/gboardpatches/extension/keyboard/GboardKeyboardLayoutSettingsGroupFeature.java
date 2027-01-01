@@ -11,6 +11,8 @@ import dev.jason.gboardpatches.extension.accesspointcount.GboardAccessPointCount
 import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsSettingsFeature;
 import dev.jason.gboardpatches.extension.customtheme.GboardCustomThemeSettingsFeature;
 import dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature;
+import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettingsFeature;
+import dev.jason.gboardpatches.extension.liquidglass.GboardTranslateGlowSettingsFeature;
 import dev.jason.gboardpatches.extension.expressive.GboardExpressiveKeyboardFeature;
 import dev.jason.gboardpatches.extension.emojikitchenbrowse.GboardEmojiKitchenBrowseSettingsFeature;
 import dev.jason.gboardpatches.extension.hidelongpressaccents.GboardHideLongPressAccentsSettingsFeature;
@@ -63,6 +65,8 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                         new GboardAccessPointCountSettingsFeature(context),
                         new GboardCustomThemeSettingsFeature(context),
                         new GboardFrostedGlassSettingsFeature(context),
+                        new GboardLiquidGlassSettingsFeature(context),
+                        new GboardTranslateGlowSettingsFeature(context),
                         new GboardExpressiveKeyboardFeature(context),
                         new GboardSecondToolbarSettingsFeature(context),
                         new GboardHideLongPressAccentsSettingsFeature(context),

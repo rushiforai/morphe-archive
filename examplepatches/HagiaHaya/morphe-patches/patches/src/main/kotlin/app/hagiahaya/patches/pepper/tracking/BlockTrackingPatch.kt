@@ -7,7 +7,6 @@ import app.hagiahaya.patches.pepper.settings.settingsPatch
 import app.hagiahaya.patches.shared.Constants.COMPATIBILITY_PEPPER_SITES
 import app.hagiahaya.patches.shared.requireExtensionMethods
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefBy
@@ -132,7 +131,7 @@ val blockTrackingPatch = patch(
         // Optionally send a random device ID.
         DeviceIdFingerprint.method.let {
             val register = it.findFreeRegister(0)
-            it.addInstructionsWithLabels(
+            it.addInstructions(
                 0,
                 """
                     invoke-static { }, $EXTENSION_CLASS->getDeviceId()Ljava/lang/String;

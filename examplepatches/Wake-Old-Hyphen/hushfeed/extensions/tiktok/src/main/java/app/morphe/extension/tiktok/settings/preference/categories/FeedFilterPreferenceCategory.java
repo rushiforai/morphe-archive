@@ -20,10 +20,12 @@ import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.AdoptSeenVideoHistoryPreference;
 import app.morphe.extension.tiktok.settings.preference.ClearSeenVideoHistoryPreference;
 import app.morphe.extension.tiktok.settings.preference.ImportSeenVideoHistoryPreference;
+import app.morphe.extension.tiktok.settings.preference.HiddenPostsPreference;
 import app.morphe.extension.tiktok.settings.preference.LocalWatchHistoryPreference;
 import app.morphe.extension.tiktok.settings.preference.SeenCapacityPreference;
 import app.morphe.extension.tiktok.settings.preference.SeenHistoryFilePreference;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
+import app.morphe.extension.tiktok.settings.preference.CreatorImportPreference;
 import app.morphe.extension.tiktok.settings.preference.CreatorListPreference;
 import app.morphe.extension.tiktok.settings.preference.SearchTabChecklistPreference;
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
@@ -60,6 +62,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
         // Each patch's rows go behind its own flag. The page is reachable when any of them
         // is in the bundle, and a page reachable because of one of them must not offer the
         // others' settings, which would sit there doing nothing.
+        if (SettingsStatus.feedFilterEnabled) addPreference(new HiddenPostsPreference(context));
         if (SettingsStatus.feedFilterEnabled) addAds(context);
         if (SettingsStatus.feedFilterEnabled) addKindsOfPost(context);
         if (SettingsStatus.feedFilterEnabled) addLimits(context);
@@ -170,6 +173,12 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
         ));
         addPreference(new TogglePreference(
                 context,
+                "Hide the PineDrama button",
+                "In a mini drama's episode list, TikTok's own Add to Favorites comes back in place of the button that opens the PineDrama app.",
+                Settings.HIDE_PINEDRAMA_BUTTON
+        ));
+        addPreference(new TogglePreference(
+                context,
                 "Hide playlist videos",
                 "Hide videos posted as part of a playlist.",
                 Settings.HIDE_PLAYLIST_VIDEOS
@@ -272,6 +281,8 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
             addPreference(new CreatorListPreference(context, "Creators hidden on this phone",
                     "Creators you hid from a video. Search the list and remove one at a time.",
                     Settings.LOCAL_HIDDEN_CREATORS));
+            // Fills the list above from a file, locally: nothing is sent to TikTok (#863).
+            addPreference(new CreatorImportPreference(context));
             addPreference(new InputTextPreference(context, "Creator exceptions",
                     "Separate handles or user IDs with commas. Their videos stay when a filter "
                             + "on post type, labels, age, length or counts would hide them. "
@@ -317,7 +328,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
                 .withCheck(app.morphe.extension.tiktok.feedfilter.KeywordRules::problem)
                 .withSamplePreview(app.morphe.extension.tiktok.settings.L10n.t("Sample caption to test"),
                         app.morphe.extension.tiktok.feedfilter.KeywordRulePreview.MAX_SAMPLE_CHARS,
-                        app.morphe.extension.tiktok.feedfilter.KeywordRulePreview::result));
+                        app.morphe.extension.tiktok.feedfilter.KeywordRulePreview::blocked));
         addPreference(new InputTextPreference(context, "Only show videos with these words",
                 "For You only. Separate words or phrases with commas, like #recipe, cooking. A "
                         + "video stays only when its caption or hashtags match one, with the same "
@@ -327,7 +338,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
                 .withCheck(app.morphe.extension.tiktok.feedfilter.KeywordRules::problem)
                 .withSamplePreview(app.morphe.extension.tiktok.settings.L10n.t("Sample caption to test"),
                         app.morphe.extension.tiktok.feedfilter.KeywordRulePreview.MAX_SAMPLE_CHARS,
-                        app.morphe.extension.tiktok.feedfilter.KeywordRulePreview::result));
+                        app.morphe.extension.tiktok.feedfilter.KeywordRulePreview::kept));
         addPreference(new TogglePreference(context, "Match text stickers too",
                 "Also hide videos whose text stickers match a blocked caption word. Text stickers are the words a creator types over the video in TikTok's editor. Text that's part of the picture itself can't be read.",
                 Settings.BLOCKED_WORDS_IN_STICKERS));
@@ -391,6 +402,9 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
         addPreference(new TogglePreference(context, "Hide LIVE battles",
                 "Skip LIVEs with a battle in progress. Other co-hosted LIVEs stay in the feed.",
                 Settings.LIVE_HIDE_BATTLES));
+        addPreference(new TogglePreference(context, "Hide age-restricted LIVEs",
+                "Skip LIVEs TikTok marks as only for adults. One without the mark stays in the feed.",
+                Settings.LIVE_HIDE_AGE_RESTRICTED));
         addPreference(new TogglePreference(context, "Hide gaming LIVEs",
                 "Hide LIVEs that TikTok tags with a game or a gaming category.",
                 Settings.LIVE_HIDE_GAMING));

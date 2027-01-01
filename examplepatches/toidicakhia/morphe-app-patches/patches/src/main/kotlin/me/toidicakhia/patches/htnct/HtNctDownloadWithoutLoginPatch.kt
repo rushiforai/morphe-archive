@@ -14,19 +14,19 @@ import me.toidicakhia.patches.shared.Constants.HTNCT_COMPATIBILITY
 private const val STATUS_DOWNLOAD_TYPE = "Lht/nct/data/contants/AppConstants${'$'}StatusDownload;"
 private const val DOWNLOAD_FOR_LOGIN = "DOWNLOAD_FOR_LOGIN"
 private const val DOWNLOAD_QUALITY_CHOOSER_CALL =
-    "invoke-virtual {v0, v1, v2}, Lye4;->h(Lht/nct/data/models/song/SongObject;Lxsd;)V"
+    "invoke-virtual {v0, v1, v2, v3}, Lyf4;->h(Lht/nct/data/models/song/SongObject;Liwd;Z)V"
 private const val URL_UTIL_TYPE = "Landroid/webkit/URLUtil;"
 private const val GUESS_FILE_NAME = "guessFileName"
-private const val NBD_TITLE_METHOD = "Q0"
-private const val NBD_ARTIST_METHOD = "d0"
-private const val NBD_QUALITY_METHOD = "k0"
-private const val NBD_KEY_METHOD = "v0"
-private const val NBD_TYPE = "Lxsd;"
+private const val NBD_TITLE_METHOD = "R0"
+private const val NBD_ARTIST_METHOD = "e0"
+private const val NBD_QUALITY_METHOD = "l0"
+private const val NBD_KEY_METHOD = "w0"
+private const val NBD_TYPE = "Liwd;"
 private const val DOWNLOAD_FILE_NAMES_TYPE =
     "Lme/toidicakhia/extension/htnct/NctDownloadFileNames;"
 
 /**
- * Download entry point (ye4.e) shows the login sheet when a song is gated by
+ * Download entry point (yf4.e) shows the login sheet when a song is gated by
  * DOWNLOAD_FOR_LOGIN and no account is signed in. Falling through to the
  * quality chooser in that branch gives signed-out users the same quality list
  * signed-in users see; VIP and copyright statuses keep their existing dialogs.
@@ -66,17 +66,20 @@ val htNctDownloadWithoutLoginPatch = patch(
             ?: throw PatchException("DOWNLOAD_FOR_LOGIN branch has no body.")
         val loginCheckRef = (loginCheck as? ReferenceInstruction)?.reference as? MethodReference
         if (loginCheck.opcode != Opcode.INVOKE_STATIC ||
-            loginCheckRef?.definingClass != "Li0k;" ||
-            loginCheckRef.name != "p"
+            loginCheckRef?.definingClass != "Lhm2;" ||
+            loginCheckRef.name != "w"
         ) {
             throw PatchException("Unexpected DOWNLOAD_FOR_LOGIN branch body.")
         }
 
         // Signed-out DOWNLOAD_FOR_LOGIN now opens the quality chooser instead
         // of the login sheet; the VIP and copyright branches above stay intact.
+        // The boolean chooser parameter stays false, matching the normal
+        // signed-in entry path.
         method.addInstructions(
             loginBranchIndex + 1,
             """
+                const/4 v3, 0x0
                 $DOWNLOAD_QUALITY_CHOOSER_CALL
                 return-void
             """.trimIndent(),
@@ -99,23 +102,25 @@ val htNctDownloadWithoutLoginPatch = patch(
             throw PatchException("Unexpected guessFileName result.")
         }
 
-        // p2 is the xsd download model. Keep the guessed filename in v9 while
-        // reading Q0() (title), d0() (artist), k0() (download quality) and v0()
-        // (track key). Register v0 is overwritten right after this block.
+        // p1 is the Liwd download model; v6 holds the guessed filename. Keep
+        // the guessed filename in v9 while reading R0() (title), e0() (artist),
+        // l0() (download quality) and w0() (track key). Registers v2, v9 and
+        // v11-v14 are dead at this point and reassigned before their next use.
         filenameMethod.addInstructions(
             guessIndex + 2,
             """
-                move-object v9, p1
-                invoke-virtual {p2}, $NBD_TYPE->$NBD_TITLE_METHOD()Ljava/lang/String;
-                move-result-object p1
-                invoke-virtual {p2}, $NBD_TYPE->$NBD_ARTIST_METHOD()Ljava/lang/String;
-                move-result-object v10
-                invoke-virtual {p2}, $NBD_TYPE->$NBD_QUALITY_METHOD()Ljava/lang/String;
+                move-object v9, v6
+                move-object/from16 v2, p1
+                invoke-virtual {v2}, $NBD_TYPE->$NBD_TITLE_METHOD()Ljava/lang/String;
                 move-result-object v11
-                invoke-virtual {p2}, $NBD_TYPE->$NBD_KEY_METHOD()Ljava/lang/String;
-                move-result-object v0
-                invoke-static {v9, p1, v10, v11, v0}, $DOWNLOAD_FILE_NAMES_TYPE->forSong(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-                move-result-object p1
+                invoke-virtual {v2}, $NBD_TYPE->$NBD_ARTIST_METHOD()Ljava/lang/String;
+                move-result-object v12
+                invoke-virtual {v2}, $NBD_TYPE->$NBD_QUALITY_METHOD()Ljava/lang/String;
+                move-result-object v13
+                invoke-virtual {v2}, $NBD_TYPE->$NBD_KEY_METHOD()Ljava/lang/String;
+                move-result-object v14
+                invoke-static {v9, v11, v12, v13, v14}, $DOWNLOAD_FILE_NAMES_TYPE->forSong(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v6
             """.trimIndent(),
         )
     }

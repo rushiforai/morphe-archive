@@ -123,6 +123,8 @@ public final class ChatHeaderCollapse {
         final Handler handler = new Handler(Looper.getMainLooper());
         View more;
         boolean expanded;
+        /** "Never collapse" is chosen; read on every reset, so a change applies on return to the chat. */
+        boolean never;
         /** Set by apply() when it touched a view this pass. */
         boolean changed;
         boolean busy;
@@ -148,6 +150,7 @@ public final class ChatHeaderCollapse {
 
         void resetCollapsed() {
             expanded = false;
+            never = ChatOptions.headerAutoCollapseMs(bar.getContext()) == ChatOptions.HEADER_NEVER_COLLAPSE;
             handler.removeCallbacks(autoCollapse);
             apply();
         }
@@ -271,8 +274,8 @@ public final class ChatHeaderCollapse {
                     if (child == more) continue;
                     if (child.getVisibility() == View.VISIBLE || child.getTag(SQUASH_KEY) != null) candidates.add(child);
                 }
-                if (candidates.size() <= 1 || ModernChatHeader.floats(bar)) {
-                    // Nothing worth collapsing, or the floating header has its own menu: everything as Zalo has it.
+                if (never || candidates.size() <= 1 || ModernChatHeader.floats(bar)) {
+                    // Never collapse, nothing worth collapsing, or the floating header has its own menu: as Zalo has it.
                     for (View view : candidates) restore(view);
                     expanded = false;
                     handler.removeCallbacks(autoCollapse);

@@ -15,11 +15,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -43,11 +45,14 @@ final class AutoTranslation {
     // Google answers several requests at once.
     private static final ExecutorService ONLINE = Executors.newFixedThreadPool(4);
 
-    /** Translations by text and target language, with a hash of the text translated. */
-    private static final Map<String, Done> done = Collections.synchronizedMap(
+    /**
+     * Translations by text and target language, then by a hash of the text translated. Two views can hold
+     * different versions of a post, so each version keeps its own. A null HTML marks a text needing none.
+     */
+    private static final Map<String, Map<String, HtmlTranslator.Result>> done = Collections.synchronizedMap(
             new LinkedHashMap<>(64, 0.75f, true) {
                 @Override
-                protected boolean removeEldestEntry(Map.Entry<String, Done> eldest) {
+                protected boolean removeEldestEntry(Map.Entry<String, Map<String, HtmlTranslator.Result>> eldest) {
                     return size() > MAX_TEXTS;
                 }
             });
@@ -67,7 +72,7 @@ final class AutoTranslation {
     /** The menu choice before the one being tried, restored if the new one gives no translation. */
     private static final Map<String, Choice> previous = Collections.synchronizedMap(new HashMap<>());
     // The text parts of posts and comments.
-    private static final String[] PARTS = {"title", "body"};
+    private static final String[] PARTS = {"title", "body", "preview"};
     /** Posts and comments translated from their menu, whether or not auto-translate would. */
     private static final Set<String> requested = Collections.synchronizedSet(new HashSet<>());
     /** The posts and comments switched back to their original. */
@@ -79,24 +84,18 @@ final class AutoTranslation {
         HtmlTranslator.onModelReady(AutoTranslation::modelReady);
     }
 
-    private static final class Shown {
-        final String id;
-        final Runnable redraw;
-
-        Shown(String id, Runnable redraw) {
-            this.id = id;
-            this.redraw = redraw;
-        }
+    /** Shows a post or comment again in [view]. Must not hold the view itself, or closed screens are never freed. */
+    interface Redraw {
+        void run(View view);
     }
 
-    /** A translation, and the hash of the text it was made from. A null HTML marks a text needing none. */
-    private static final class Done {
-        final String hash;
-        final HtmlTranslator.Result result;
+    private static final class Shown {
+        final String id;
+        final Redraw redraw;
 
-        Done(String hash, HtmlTranslator.Result result) {
-            this.hash = hash;
-            this.result = result;
+        Shown(String id, Redraw redraw) {
+            this.id = id;
+            this.redraw = redraw;
         }
     }
 
@@ -120,8 +119,8 @@ final class AutoTranslation {
         requested.add(id);
         original.remove(id);
         for (String part : PARTS) {
-            Done entry = done.get(key(id, part));
-            if (entry != null && entry.result.html == null) done.remove(key(id, part));
+            Iterator<HtmlTranslator.Result> versions = versions(key(id, part)).values().iterator();
+            while (versions.hasNext()) if (versions.next().html == null) versions.remove();
         }
         redraw(id);
     }
@@ -199,7 +198,7 @@ final class AutoTranslation {
     }
 
     /** Records that [view] shows the post or comment [id], and how to show it again. Main thread only. */
-    static void bind(View view, String id, Runnable redraw) {
+    static void bind(View view, String id, Redraw redraw) {
         shown.put(view, new Shown(id, redraw));
     }
 
@@ -213,13 +212,15 @@ final class AutoTranslation {
      */
     static void redraw(String id) {
         for (Map.Entry<View, Shown> entry : new ArrayList<>(shown.entrySet())) {
-            if (entry.getValue().id.equals(id)) entry.getValue().redraw.run();
+            if (entry.getValue().id.equals(id)) entry.getValue().redraw.run(entry.getKey());
         }
     }
 
     /** Shows every post and comment again, after a translation setting changed. */
     static void redrawAll() {
-        for (Shown entry : new ArrayList<>(shown.values())) entry.redraw.run();
+        for (Map.Entry<View, Shown> entry : new ArrayList<>(shown.entrySet())) {
+            entry.getValue().redraw.run(entry.getKey());
+        }
     }
 
     /**
@@ -238,9 +239,9 @@ final class AutoTranslation {
     private static String translated(String id, String part, String text, boolean plain) {
         String key = key(id, part);
         String hash = Integer.toHexString(text.hashCode());
-        Done entry = done.get(key);
         // An edited text is translated again.
-        if (entry != null && entry.hash.equals(hash)) return original.contains(id) ? null : entry.result.html;
+        HtmlTranslator.Result result = versions(key).get(hash);
+        if (result != null) return original.contains(id) ? null : result.html;
         String stored = base(id, part) + '#' + hash;
         if (pending.add(stored)) {
             boolean online = online(id);
@@ -281,7 +282,11 @@ final class AutoTranslation {
     }
 
     private static void finish(String id, String key, String hash, String stored, HtmlTranslator.Result result) {
-        done.put(key, new Done(hash, result));
+        synchronized (done) {
+            Map<String, HtmlTranslator.Result> versions = done.get(key);
+            if (versions == null) done.put(key, versions = new ConcurrentHashMap<>());
+            versions.put(hash, result);
+        }
         if (result.html != null && result.source != null && !result.source.isEmpty()) sources.put(id, result.source);
         pending.remove(stored);
         MAIN.post(() -> {
@@ -291,6 +296,12 @@ final class AutoTranslation {
             if (result.html != null) previous.remove(id);
             else if (untranslated(id)) noTranslation(id, result.source);
         });
+    }
+
+    /** The finished translations of each version of the text stored under [key]. */
+    private static Map<String, HtmlTranslator.Result> versions(String key) {
+        Map<String, HtmlTranslator.Result> versions = done.get(key);
+        return versions != null ? versions : Collections.emptyMap();
     }
 
     private static boolean current(String id, String key) {
@@ -359,8 +370,8 @@ final class AutoTranslation {
 
     /** Whether the text [part] of [id] has a translation, shown or not. */
     static boolean hasTranslation(String id, String part) {
-        Done entry = done.get(key(id, part));
-        return entry != null && entry.result.html != null;
+        for (HtmlTranslator.Result result : versions(key(id, part)).values()) if (result.html != null) return true;
+        return false;
     }
 
     /** The language the post or comment [id] was translated from, or null. */

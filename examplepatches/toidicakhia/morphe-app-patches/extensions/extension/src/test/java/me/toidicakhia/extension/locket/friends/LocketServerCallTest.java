@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +38,44 @@ class LocketServerCallTest {
                 new JSONObject("{\"result\":{\"errors\":[\"Please sign in\"],\"status\":401}}")));
         assertFalse(LocketUsernameLookup.isAuthFailure(200, new JSONObject("{\"result\":{\"status\":200}}")));
         assertFalse(LocketUsernameLookup.isAuthFailure(500, null));
+    }
+
+    @Test
+    void nonJsonHtmlResponsesBecomeEmptyObjectsInsteadOfThrowing() throws Exception {
+        assertEquals(0, LocketUsernameLookup.parseJsonBody(404, "<html><head></head></html>").length());
+        assertEquals(0, LocketUsernameLookup.parseJsonBody(502, "<html><head>Bad gateway</head></html>").length());
+        assertEquals(0, LocketUsernameLookup.parseJsonBody(403, "<html>").length());
+        assertEquals(0, LocketUsernameLookup.parseJsonBody(200, "").length());
+        assertEquals(0, LocketUsernameLookup.parseJsonBody(200, "   ").length());
+        assertEquals(0, LocketUsernameLookup.parseJsonBody(500, "not json").length());
+
+        JSONObject parsed = LocketUsernameLookup.parseJsonBody(200, "{\"result\":{\"status\":200}}");
+        assertEquals(200, parsed.getJSONObject("result").getInt("status"));
+        JSONObject empty = LocketUsernameLookup.parseJsonBody(204, null);
+        assertEquals(0, empty.length());
+    }
+
+    @Test
+    void firebaseNotReadyIsRecognizedThroughInvocationAndCauseWrappers() {
+        IllegalStateException notReady =
+                new IllegalStateException("Default FirebaseApp is not initialized in this process com.locket.Locket");
+        assertTrue(LocketUsernameLookup.isFirebaseNotReady(notReady));
+        assertTrue(LocketUsernameLookup.isFirebaseNotReady(new InvocationTargetException(notReady, "invoke")));
+        assertTrue(LocketUsernameLookup.isFirebaseNotReady(new RuntimeException("wrapper", notReady)));
+        assertTrue(LocketUsernameLookup.isFirebaseNotReady(
+                new IllegalStateException("Make sure to call FirebaseApp.initializeApp(Context) first.")));
+        assertFalse(LocketUsernameLookup.isFirebaseNotReady(null));
+        assertFalse(LocketUsernameLookup.isFirebaseNotReady(new IOException("offline")));
+    }
+
+    @Test
+    void firebaseMissingClassesAreRecognizedThroughWrappers() {
+        assertTrue(LocketUsernameLookup.isFirebaseMissing(
+                new ClassNotFoundException("com.google.firebase.auth.FirebaseAuth")));
+        assertTrue(LocketUsernameLookup.isFirebaseMissing(
+                new RuntimeException(new NoClassDefFoundError("com/google/firebase/auth/FirebaseAuth"))));
+        assertFalse(LocketUsernameLookup.isFirebaseMissing(new IOException("offline")));
+        assertFalse(LocketUsernameLookup.isFirebaseMissing(null));
     }
 
     static final class Profile {
