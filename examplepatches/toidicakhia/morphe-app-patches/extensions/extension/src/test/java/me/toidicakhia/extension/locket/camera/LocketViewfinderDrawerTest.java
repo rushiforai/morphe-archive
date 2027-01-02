@@ -30,6 +30,8 @@ import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.Test;
 
 class LocketViewfinderDrawerTest {
@@ -51,10 +53,12 @@ class LocketViewfinderDrawerTest {
                 true,  // micApplied
                 true,  // showMic
                 true,  // draftsActive
-                true   // showDrafts
+                true,  // showDrafts
+                true   // levelLineApplied
         );
         assertArrayEquals(new int[]{
                 LocketViewfinderDrawer.BTN_GRID,
+                LocketViewfinderDrawer.BTN_LEVEL_LINE,
                 LocketViewfinderDrawer.BTN_TIMER,
                 LocketViewfinderDrawer.BTN_MIC,
                 LocketViewfinderDrawer.BTN_DRAFTS
@@ -75,7 +79,8 @@ class LocketViewfinderDrawerTest {
                 true,  // micApplied
                 false, // showMic
                 true,  // draftsActive
-                true   // showDrafts
+                true,  // showDrafts
+                false  // levelLineApplied
         );
         assertArrayEquals(new int[]{
                 LocketViewfinderDrawer.BTN_GRID,
@@ -85,7 +90,7 @@ class LocketViewfinderDrawerTest {
         // Drafts inactive hides Drafts even when toggle is true.
         int[] withoutDrafts = LocketViewfinderDrawer.resolveVisibleIcons(
                 true, false, true,
-                true, true, true, true, true, true, false, true
+                true, true, true, true, true, true, false, true, false
         );
         assertArrayEquals(new int[]{
                 LocketViewfinderDrawer.BTN_GRID,
@@ -97,19 +102,19 @@ class LocketViewfinderDrawerTest {
     @Test
     void visibleToolsEmptyWhenPausedOrMasterHiddenOrUnapplied() {
         assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons(
-                false, false, true, true, true, true, true, true, true, true, true).length);
+                false, false, true, true, true, true, true, true, true, true, true, true).length);
         assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons(
-                true, true, true, true, true, true, true, true, true, true, true).length);
+                true, true, true, true, true, true, true, true, true, true, true, true).length);
         assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons(
-                true, false, false, true, true, true, true, true, true, true, true).length);
+                true, false, false, true, true, true, true, true, true, true, true, true).length);
         assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons(
-                true, false, true, true, false, true, false, true, false, true, false).length);
+                true, false, true, true, false, true, false, true, false, true, false, false).length);
     }
 
     @Test
-    void dualCameraSwitchHidesOnlyTheDrawerTool() throws Exception {
-        java.lang.reflect.Field cached = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cached.setAccessible(true);
+    void dualCameraSwitchHidesOnlyTheDrawerTool() {
+        ReflectField cached = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
+        Object previous = cached.get(null);
         InMemorySharedPreferences prefs = new InMemorySharedPreferences();
         cached.set(null, prefs);
         LocketSettings.markApplied("viewfinderDrawer");
@@ -123,7 +128,31 @@ class LocketViewfinderDrawerTest {
         } finally {
             LocketSettings.unmarkApplied("viewfinderDrawer");
             LocketSettings.unmarkApplied("dualCamera");
-            cached.set(null, null);
+            cached.set(null, previous);
+        }
+    }
+
+    @Test
+    void levelToolStaysAvailableWhenItsOverlayIsOff() {
+        ReflectField cached = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
+        Object previous = cached.get(null);
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        cached.set(null, prefs);
+        LocketSettings.markApplied("viewfinderDrawer");
+        try {
+            assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons().length);
+            LocketSettings.markLevelLinePatchApplied();
+            int[] levelTool = {LocketViewfinderDrawer.BTN_LEVEL_LINE};
+            assertArrayEquals(levelTool, LocketViewfinderDrawer.resolveVisibleIcons());
+            prefs.edit().putBoolean(LocketSettings.LEVEL_LINE.key(), false).apply();
+            assertFalse(LocketSettings.LEVEL_LINE.isActive());
+            assertArrayEquals(levelTool, LocketViewfinderDrawer.resolveVisibleIcons());
+            prefs.edit().putBoolean(LocketSettings.VIEWFINDER_ICONS_VISIBLE.key(), false).apply();
+            assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons().length);
+        } finally {
+            LocketSettings.unmarkApplied("levelLine");
+            LocketSettings.unmarkApplied("viewfinderDrawer");
+            cached.set(null, previous);
         }
     }
 
@@ -338,36 +367,36 @@ class LocketViewfinderDrawerTest {
         assertEquals(14f, LocketViewfinderDrawer.computeExpandedHandleBottomMarginDp(390f, 4), 0.001f);
         assertEquals(36f, LocketViewfinderDrawer.computeExpandedSlotHeightDp(390f, 4), 0.001f);
 
-        // Verify slot hit boxes match computeDrawerIconRect centers and never overlap across normal, compact, tight
-        for (float hDp : new float[]{390f, 265f, 250f, 210f}) {
-            float d = 3f;
-            float wPx = hDp * d;
-            float hPx = hDp * d;
-            int iconCount = 4;
-
-            float[] capsule = LocketViewfinderDrawer.computeDrawerCapsuleRect(wPx, hPx, d, iconCount, 1f);
-            float drawnRightMarginDp = (wPx - capsule[2]) / d;
-            float drawnWidthDp = (capsule[2] - capsule[0]) / d;
-            assertEquals(drawnRightMarginDp,
-                    LocketViewfinderDrawer.computeExpandedCapsuleRightMarginDp(hDp, iconCount), 0.02f);
-            assertEquals(drawnWidthDp,
-                    LocketViewfinderDrawer.computeExpandedCapsuleWidthDp(hDp, iconCount), 0.02f);
-
-            float handleTopFromBottom = LocketViewfinderDrawer.computeExpandedHandleBottomMarginDp(hDp, iconCount)
-                    + LocketViewfinderDrawer.computeExpandedHandleHeightDp(hDp, iconCount);
-            float slotH = LocketViewfinderDrawer.computeExpandedSlotHeightDp(hDp, iconCount);
-            float prevTop = handleTopFromBottom;
-            for (int i = 0; i < iconCount; i++) {
-                float[] drawnSlot = LocketViewfinderDrawer.computeDrawerIconRect(wPx, hPx, d, i, iconCount, 1f);
-                float drawnCenterFromBottomDp = (hPx - (drawnSlot[1] + drawnSlot[3]) * 0.5f) / d;
-                float hitBottomDp = LocketViewfinderDrawer.computeExpandedSlotBottomMarginDp(hDp, i, iconCount);
-                float hitCenterFromBottomDp = hitBottomDp + slotH * 0.5f;
-                assertEquals(drawnCenterFromBottomDp, hitCenterFromBottomDp, 0.02f,
-                        "Slot " + i + " hit center must match drawn icon center at hDp=" + hDp);
-                assertTrue(hitBottomDp > prevTop,
-                        "Slot " + i + " hit box must sit strictly above previous target without overlap");
-                prevTop = hitBottomDp + slotH;
+        for (int iconCount : new int[]{4, 6}) {
+            for (float hDp : new float[]{390f, 265f, 250f, 210f}) {
+                assertExpandedHitBoxesAlign(hDp, iconCount);
             }
+        }
+    }
+
+    private static void assertExpandedHitBoxesAlign(float hDp, int iconCount) {
+        float d = 3f;
+        float wPx = hDp * d;
+        float hPx = hDp * d;
+        float[] capsule = LocketViewfinderDrawer.computeDrawerCapsuleRect(wPx, hPx, d, iconCount, 1f);
+        assertTrue(capsule[1] / d >= LocketViewfinderDrawer.DRAWER_TOP_CLEARANCE_DP - 0.02f);
+        assertEquals((wPx - capsule[2]) / d,
+                LocketViewfinderDrawer.computeExpandedCapsuleRightMarginDp(hDp, iconCount), 0.02f);
+        assertEquals((capsule[2] - capsule[0]) / d,
+                LocketViewfinderDrawer.computeExpandedCapsuleWidthDp(hDp, iconCount), 0.02f);
+
+        float prevTop = LocketViewfinderDrawer.computeExpandedHandleBottomMarginDp(hDp, iconCount)
+                + LocketViewfinderDrawer.computeExpandedHandleHeightDp(hDp, iconCount);
+        float slotH = LocketViewfinderDrawer.computeExpandedSlotHeightDp(hDp, iconCount);
+        for (int i = 0; i < iconCount; i++) {
+            float[] drawnSlot = LocketViewfinderDrawer.computeDrawerIconRect(wPx, hPx, d, i, iconCount, 1f);
+            float drawnCenterFromBottomDp = (hPx - (drawnSlot[1] + drawnSlot[3]) * 0.5f) / d;
+            float hitBottomDp = LocketViewfinderDrawer.computeExpandedSlotBottomMarginDp(hDp, i, iconCount);
+            assertEquals(drawnCenterFromBottomDp, hitBottomDp + slotH * 0.5f, 0.02f,
+                    "Slot " + i + " hit center must match drawn icon center at hDp=" + hDp);
+            assertTrue(hitBottomDp > prevTop,
+                    "Slot " + i + " hit box must sit strictly above previous target without overlap");
+            prevTop = hitBottomDp + slotH;
         }
     }
 

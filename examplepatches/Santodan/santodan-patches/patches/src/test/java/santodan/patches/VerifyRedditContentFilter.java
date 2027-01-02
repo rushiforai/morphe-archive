@@ -68,7 +68,7 @@ public final class VerifyRedditContentFilter {
         require(feedElementProcessorAfter.size() == feedElementProcessorBefore + 2
             && feedElementProcessorAfter.get(0) instanceof ReferenceInstruction
             && ((ReferenceInstruction) feedElementProcessorAfter.get(0)).getReference().toString()
-                .contains("->filterFeedElements("),
+                .endsWith("->filterFeedElements(Ljava/lang/Object;Ljava/util/List;Ljava/util/List;)Ljava/util/List;"),
             "Common feed-element list must pass through filterFeedElements");
         List<MutableMethod> classicRenderers = RedditContentFilterPatch.findClassicPostComposables(
             new MutableClass(classicPostComposableClass));

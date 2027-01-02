@@ -48,7 +48,7 @@ public final class ScheduleEnd {
     public static String with(String memo, String end, boolean polish) {
         String text = strip(memo);
         if (end == null || end.trim().isEmpty()) return text;
-        if (!valid(end)) throw new IllegalArgumentException("Use YYYY-MM-DD");
+        if (!valid(end)) throw new IllegalArgumentException(PlusLang.tr("End date: use YYYY-MM-DD.", "Data końca: wpisz RRRR-MM-DD."));
         String marker = "[" + (polish ? "koniec " : "end ") + end + "]";
         return text.isEmpty() ? marker : text + " " + marker;
     }

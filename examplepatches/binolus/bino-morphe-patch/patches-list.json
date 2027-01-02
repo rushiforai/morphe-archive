@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. Regenerate it on every release by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "patches": [
     {
       "name": "Bypass certificate checks",
@@ -44,6 +44,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.10.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "1.10.8",
               "versionCodes": null,
@@ -98,6 +105,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.10.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "1.10.8",
               "versionCodes": null,
@@ -295,6 +309,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.10.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "1.10.8",
               "versionCodes": null,
               "isExperimental": false,
@@ -481,6 +502,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.10.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "1.10.8",
               "versionCodes": null,

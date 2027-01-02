@@ -82,7 +82,7 @@ jobs:
         id: review
         # A commit on main, not a release: v1.0.298 installs Claude Code 2.1.345, and Opus 5.6 needs 2.1.354. Move to the
         # next release after v1.0.298.
-        uses: anthropics/claude-code-action@a1c1ca95b1c7d4bc259239f197fef687e3c00ebf # main, 2026-12-24
+        uses: anthropics/claude-code-action@b4703608000d30d6a111cd21abd87d051ab75da9 # main, 2026-12-24
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}

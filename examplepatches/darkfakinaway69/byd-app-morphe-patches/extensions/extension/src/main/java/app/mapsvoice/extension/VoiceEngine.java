@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -13,6 +14,8 @@ import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Navigation voice engine for Google Maps Automotive.
@@ -90,6 +93,44 @@ public final class VoiceEngine {
         return voices > ONLINE_VOICE ? "both voices" : "device voice only";
     }
 
+    // In time. Maps asks for a direction a little before it is due. Once due, it gives the voice 2 seconds and then plays Google's
+    // recorded phrases. And a direction that is due while the engine still makes it counts as failed at once, so the phrases
+    // play although the voice would have been ready a moment later.
+
+    /** How long Maps waits for a direction that is due, with another engine than Google's. */
+    private static final long WAIT_MS = 6000;
+    /** An engine that says nothing for this long has given up. */
+    private static final long LOST_MS = 30_000;
+    /** The prompts the engine is making, and since when. */
+    private static final Map<String, Long> making = new ConcurrentHashMap<>();
+
+    /** Injection point: Maps is about to look at the sound file of prompt {@code id}. True = not finished yet, it is told when it is. */
+    public static boolean stillMaking(String id) {
+        Long since = id == null ? null : making.get(id);
+        if (since == null) return false;
+        long ms = SystemClock.elapsedRealtime() - since;
+        if (ms > LOST_MS) {
+            making.remove(id);
+            return false;
+        }
+        Log.i(TAG, "a direction is due, its voice is still being made (" + ms + " ms so far): waiting");
+        return true;
+    }
+
+    /** Injection point: how long Maps waits for the voice of a direction that is due, in milliseconds. */
+    public static long waitFor(long maps) {
+        return maps > 0 && maps < WAIT_MS && redirecting() ? WAIT_MS : maps;
+    }
+
+    static void onMaking(String id) {
+        if (id != null) making.put(id, SystemClock.elapsedRealtime());
+    }
+
+    private static void onOver(String id, String how) {
+        Long since = id == null ? null : making.remove(id);
+        if (since != null) Log.i(TAG, "prompt " + how + " after " + (SystemClock.elapsedRealtime() - since) + " ms");
+    }
+
     // VoiceEngineTts, Maps' client.
 
     static String engineFor(String asked) {
@@ -136,9 +177,11 @@ public final class VoiceEngine {
         return l[2] == null ? said : t("{0}, using {1}", said, l[2]);
     }
 
-    static void onPrompt(int result) {
+    static void onPrompt(String id, int result) {
         prompts++;
-        if (result != TextToSpeech.SUCCESS) refused++;
+        if (result == TextToSpeech.SUCCESS) return;
+        refused++;
+        onOver(id, "refused");
     }
 
     /** Wraps Maps' progress listener to count the prompts the engine finished or failed. */
@@ -153,6 +196,7 @@ public final class VoiceEngine {
             @Override
             public void onDone(String id) {
                 done++;
+                onOver(id, "made");
                 listener.onDone(id);
             }
 
@@ -160,6 +204,7 @@ public final class VoiceEngine {
             @SuppressWarnings("deprecation")
             public void onError(String id) {
                 failed++;
+                onOver(id, "failed");
                 listener.onError(id);
             }
 
@@ -167,11 +212,13 @@ public final class VoiceEngine {
             public void onError(String id, int errorCode) {
                 failed++;
                 lastError = errorCode;
+                onOver(id, "failed (" + errorCode + ")");
                 listener.onError(id, errorCode);
             }
 
             @Override
             public void onStop(String id, boolean interrupted) {
+                onOver(id, "stopped");
                 listener.onStop(id, interrupted);
             }
 

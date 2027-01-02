@@ -1,3 +1,35 @@
+## [2.37.0](https://github.com/amfakh/fakh-patches/compare/v2.36.1...v2.37.0) (2027-01-02)
+
+### New Apps
+
+* **FCTV77:** support `3.0.325`, a rebrand of RBTV+ with the same five patches ([acedb73](https://github.com/amfakh/fakh-patches/commit/acedb73b17dfc824049b39fac7f5c05e8116a481))
+
+### New Features
+
+* **GitHub:** add Navigation bar bottom margin ([81596a8](https://github.com/amfakh/fakh-patches/commit/81596a85f883f1be088c695a1d1aacb04bd6af01)), closes [#69](https://github.com/amfakh/fakh-patches/issues/69)
+* **GitHub:** add Keep Stars scroll position ([81596a8](https://github.com/amfakh/fakh-patches/commit/81596a85f883f1be088c695a1d1aacb04bd6af01)), closes [#73](https://github.com/amfakh/fakh-patches/issues/73)
+
+### Bug Fixes
+
+* **GitHub:** fix Issue forms without separately selecting API token ([81596a8](https://github.com/amfakh/fakh-patches/commit/81596a85f883f1be088c695a1d1aacb04bd6af01)), closes [#72](https://github.com/amfakh/fakh-patches/issues/72)
+* **Muslim Pro:** remove Hide Alipay+ Rewards ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+
+### Updated App Support
+
+* **APKPure:** add support for `3.20.8608` ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+* **DoDo Music:** add support for `2.0.30` and `2.0.32` ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+* **FlipSide:** add support for `2.1.3` ([acedb73](https://github.com/amfakh/fakh-patches/commit/acedb73b17dfc824049b39fac7f5c05e8116a481))
+* **IDN:** add support for `6.70.2` ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+* **Jira:** add support for `2026.24.3` ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+* **KOMPAS.com:** add support for `9.9.1` ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+* **Moovit:** add support for `5.208.0.1820` ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+* **Muslim Pro:** add support for `18.0` ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+* **RBTV+:** add support for `3.0.325` ([acedb73](https://github.com/amfakh/fakh-patches/commit/acedb73b17dfc824049b39fac7f5c05e8116a481))
+* **Smart Life and Tuya Smart:** add support for `7.14.6` builds 897/887 ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+* **Todaii:** add support for `5.6.5` ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+* **Todaii: Learn German:** add support for `2.8.8` ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+* **Todaii Super:** add support for `1.1.7` ([10ebd98](https://github.com/amfakh/fakh-patches/commit/10ebd98b9047c4f9774a1770b2edaaee0e8de4a2))
+
 ## [2.36.1](https://github.com/amfakh/fakh-patches/compare/v2.36.0...v2.36.1) (2026-12-28)
 
 ### Bug Fixes

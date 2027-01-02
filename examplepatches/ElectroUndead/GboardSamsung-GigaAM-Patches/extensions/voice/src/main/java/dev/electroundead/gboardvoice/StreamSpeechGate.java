@@ -95,6 +95,10 @@ final class StreamSpeechGate {
         return speechSeen;
     }
 
+    double getNoiseFloor() {
+        return noiseFloor;
+    }
+
     float getMaxGain() {
         return maxGain;
     }

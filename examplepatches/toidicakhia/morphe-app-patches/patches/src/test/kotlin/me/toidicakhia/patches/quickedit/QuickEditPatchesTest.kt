@@ -10,12 +10,14 @@ import me.toidicakhia.patches.shared.Constants.QUICKEDIT_COMPATIBILITY
 
 class QuickEditPatchesTest {
 
-    private val allPatches: List<Patch> = listOf(
+    private val defaultOnPatches: List<Patch> = listOf(
         quickEditDisableAnalyticsPatch,
         quickEditDisableRatePromptPatch,
         quickEditRemoveAdsPatch,
         quickEditUnlockProPatch,
     )
+
+    private val allPatches: List<Patch> = defaultOnPatches + quickEditTrustUserCertificatesPatch
 
     @Test
     fun `compatibility targets QuickEdit 1_12_14`() {
@@ -27,7 +29,7 @@ class QuickEditPatchesTest {
     }
 
     @Test
-    fun `quickedit patches are default-on and target the app`() {
+    fun `quickedit patches target the app with expected defaults`() {
         val names = allPatches.mapNotNull { it.name }
         assertEquals(
             listOf(
@@ -35,6 +37,7 @@ class QuickEditPatchesTest {
                 "Disable rate prompt",
                 "Remove ads",
                 "Unlock Pro",
+                "Trust user certificates",
             ),
             names,
         )
@@ -46,8 +49,11 @@ class QuickEditPatchesTest {
                 compat.any { it.packageName == "com.rhmsoft.edit" },
                 "Expected ${patch.name} to target QuickEdit",
             )
+        }
+        defaultOnPatches.forEach { patch ->
             assertTrue(patch.default, "Expected ${patch.name} to be on by default")
         }
+        assertFalse(quickEditTrustUserCertificatesPatch.default)
     }
 
     @Test

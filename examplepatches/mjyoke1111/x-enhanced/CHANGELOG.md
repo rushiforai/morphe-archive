@@ -1,3 +1,9 @@
+## [4.4.2](https://github.com/mjyoke1111/x-enhanced/compare/v4.4.1...v4.4.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **badges:** refresh live badges instead of freezing them ([#15](https://github.com/mjyoke1111/x-enhanced/issues/15)) ([7f79998](https://github.com/mjyoke1111/x-enhanced/commit/7f79998342f9344eba22781eadf34406f036eed0))
+
 ## [4.4.1](https://github.com/mjyoke1111/x-enhanced/compare/v4.4.0...v4.4.1) (2026-12-27)
 
 ### 🐛 Bug Fixes

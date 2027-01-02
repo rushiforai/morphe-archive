@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
+import me.toidicakhia.patches.util.requireLocalRegisters
 
 private const val PATCH = "Hide upsell and referral UI"
 private const val SUBSCRIBE_TO_WARP_ID = 0x7f0a036a

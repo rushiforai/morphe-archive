@@ -17,6 +17,7 @@ class Calc991NewPatchesTest {
         calc991DisablePlayStoreUpdatesPatch,
         calc991DisableRatePromptPatch,
         calc991HideDrawerRateFeedbackRowsPatch,
+        calc991TrustUserCertificatesPatch,
     )
 
     @Test
@@ -48,6 +49,7 @@ class Calc991NewPatchesTest {
 
         listOf(
             calc991DisablePlayStoreUpdatesPatch,
+            calc991TrustUserCertificatesPatch,
         ).forEach { patch -> assertFalse(patch.default, "Expected ${patch.name} to be opt-in") }
     }
 
@@ -61,6 +63,7 @@ class Calc991NewPatchesTest {
                 "Disable Play Store auto-updates",
                 "Disable rate app prompt",
                 "Hide rate and feedback rows",
+                "Trust user certificates",
             ),
             newPatches.map { it.name }.toSet(),
         )

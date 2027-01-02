@@ -9,6 +9,7 @@ import app.morphe.patches.shared.morphe.java.lang.String
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
+@Deprecated("")
 object IsProfileCompleteFieldAccessFingerprint :
     Fingerprint(
         filters =
@@ -22,6 +23,7 @@ object IsProfileCompleteFieldAccessFingerprint :
             ),
     )
 
+@Deprecated("")
 object IsAdditionalProfileFieldSkippedFieldAccessFingerprint :
     Fingerprint(
         filters =
@@ -35,20 +37,21 @@ object IsAdditionalProfileFieldSkippedFieldAccessFingerprint :
             ),
     )
 
+@Deprecated("")
 object CallNextActivityMethodCallFingerprint :
     Fingerprint(
         definingClass = SplashActivity.toString(),
         name = "onResponse",
         accessFlags = listOf(AccessFlags.PUBLIC),
-        returnType = Type.void,
-        parameters = listOf(String.toString(), Type.int),
+        returnType = Type.VOID,
+        parameters = listOf(String.toString(), Type.INT),
         filters =
             listOf(
                 methodCall(
                     definingClass = SplashActivity.toString(),
                     name = "callNextActivity",
-                    parameters = listOf(Type.int),
-                    returnType = Type.void,
+                    parameters = listOf(Type.INT),
+                    returnType = Type.VOID,
                     opcode = Opcode.INVOKE_DIRECT,
                 ),
             ),

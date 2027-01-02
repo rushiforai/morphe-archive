@@ -33,7 +33,7 @@ public final class GboardLiveThemesSettingsFeatureTest {
         assertTrue(feature.showRootEntryToggle());
         assertEquals(Boolean.FALSE, feature.isEntryActive(app));
         assertNull(feature.getEntryBadge(app));
-        assertEquals(40, GboardLiveThemesSettingsFeature.PRESETS.length);
+        assertEquals(60, GboardLiveThemesSettingsFeature.PRESETS.length);
 
         GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
         GboardPatchesSettingsContract.Screen initial = feature.buildScreen(host);
@@ -57,6 +57,25 @@ public final class GboardLiveThemesSettingsFeatureTest {
         assertEquals("Neko", feature.getEntryBadge(app));
         assertEquals("neko_cat", GboardRamblerKeyboardPrefs.readLiveThemeBuddy(app));
 
+        // Apply Stretch Cat preset
+        GboardRamblerKeyboardPrefs.applyLiveThemePresetValues(app,
+                "stretch_cat", "none", "matte_3d_light", 96, "paw_fall", false, "stretch_cat", "rose", "bubble_pop", "plip", true);
+        assertEquals("Stretch Cat", feature.getEntryBadge(app));
+        assertEquals("stretch_cat", GboardRamblerKeyboardPrefs.readLiveThemeBuddy(app));
+        assertEquals("paw_fall", GboardRamblerKeyboardPrefs.readLiveThemeTapEffect(app));
+        assertEquals("rose", GboardRamblerKeyboardPrefs.readLiveThemeAccent(app));
+        assertEquals("bubble_pop", GboardRamblerKeyboardPrefs.readLiveThemeSoundPack(app));
+
+        // Apply Sage Cat & AMOLED Chroma presets
+        GboardRamblerKeyboardPrefs.applyLiveThemePresetValues(app,
+                "sage_cat", "sage_pastel", "pastel_pill", 98, "paw_stamp", false, "stretch_cat", "sage", "bubble_pop", "plip", true);
+        assertEquals("Sage Cat", feature.getEntryBadge(app));
+        assertEquals("pastel_pill", GboardRamblerKeyboardPrefs.readLiveThemeSurface(app));
+        GboardRamblerKeyboardPrefs.applyLiveThemePresetValues(app,
+                "amoled_chroma", "amoled_chroma", "amoled_rim", 96, "neon_lightning", true, "none", "cyan", "creamy_linear", "crisp", true);
+        assertEquals("Chroma", feature.getEntryBadge(app));
+        assertEquals("amoled_rim", GboardRamblerKeyboardPrefs.readLiveThemeSurface(app));
+
         // Individual edit transitions preset to custom
         GboardRamblerKeyboardPrefs.writeLiveThemeScene(app, "monsoon");
         assertEquals("custom", GboardRamblerKeyboardPrefs.readLiveThemePreset(app));
@@ -69,13 +88,19 @@ public final class GboardLiveThemesSettingsFeatureTest {
         assertEquals("custom", GboardRamblerKeyboardPrefs.readLiveThemePreset(app));
         String sScene = GboardRamblerKeyboardPrefs.readLiveThemeScene(app);
         String sSurface = GboardRamblerKeyboardPrefs.readLiveThemeSurface(app);
-        boolean lightSurf = "glass_light".equals(sSurface) || "matte_3d_light".equals(sSurface) || "retro_bevel".equals(sSurface);
+        boolean lightSurf = "glass_light".equals(sSurface) || "matte_3d_light".equals(sSurface) || "retro_bevel".equals(sSurface) || "pastel_pill".equals(sSurface);
         if ("win98".equals(sScene)) {
             assertEquals("retro_bevel", sSurface);
         } else {
             assertEquals("Harmony mismatch scene=" + sScene + " surface=" + sSurface,
                     GboardLiveThemesSettingsFeature.isLightScene(sScene), lightSurf);
         }
+
+        // Borderless surface and Match Keyboard Theme accent persist cleanly
+        GboardRamblerKeyboardPrefs.writeLiveThemeSurface(app, "borderless");
+        assertEquals("borderless", GboardRamblerKeyboardPrefs.readLiveThemeSurface(app));
+        GboardRamblerKeyboardPrefs.writeLiveThemeAccent(app, "theme");
+        assertEquals("theme", GboardRamblerKeyboardPrefs.readLiveThemeAccent(app));
 
         // Reset action restores default OFF state
         ((GboardPatchesSettingsContract.ActionRow) enabledScreen.getSections().get(3).getItems().get(5)).getAction().run();

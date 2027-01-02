@@ -875,7 +875,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting ASK_BEFORE_ACTIONS = new BooleanSetting("ask_before_actions", FALSE);
     public static final StringSetting BLOCKED_CAPTION_WORDS =
             new FeedRuleStringSetting("blocked_caption_words", false);
+    /** When an entry of the blocked word, creator and sound lists ends, as JSON. See RuleEnds. */
+    public static final StringSetting RULE_ENDS = new StringSetting("rule_ends", "");
     public static final BooleanSetting BLOCKED_WORDS_IN_STICKERS = new BooleanSetting("blocked_words_in_stickers", FALSE);
+    public static final BooleanSetting BLOCKED_WORDS_IN_SEARCHES = new BooleanSetting("blocked_words_in_searches", FALSE);
     /** Only show videos with these words (D#548): For You keeps a video only when its caption matches. */
     public static final StringSetting KEPT_CAPTION_WORDS =
             new FeedRuleStringSetting("kept_caption_words", false);
@@ -983,6 +986,9 @@ public class Settings extends BaseSettings {
     public static final StringSetting MIN_MAX_COMMENTS = new StringSetting("min_max_comments", "0-" + Long.MAX_VALUE, true);
     public static final StringSetting MIN_MAX_FAVOURITES = new StringSetting("min_max_favourites", "0-" + Long.MAX_VALUE, true);
     public static final StringSetting MIN_MAX_SHARES = new StringSetting("min_max_shares", "0-" + Long.MAX_VALUE, true);
+    /** Posts younger than this many hours pass the minimums of the five ranges above; 0 is off. */
+    public static final IntegerSetting NEW_POST_GRACE_HOURS =
+            new IntegerSetting("new_post_grace_hours", 0).withRange(0, 168);
     public static final BooleanSetting HIDE_OFFLINE_VIDEOS = new BooleanSetting("hide_offline_videos", FALSE);
     /** Moot while the switch above takes every offline video out. */
     public static final BooleanSetting FILTER_OFFLINE_FALLBACK_VIDEOS = new BooleanSetting(
@@ -1741,6 +1747,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting COPY_COMMENTS_WITHOUT_USERNAME = new BooleanSetting("copy_comments_without_username", TRUE);
     public static final FloatSetting REMEMBERED_SPEED = new FloatSetting("remembered_speed_v2", 1.0f);
     public static final BooleanSetting REMEMBER_SPEED = new BooleanSetting("remember_playback_speed", TRUE);
+    /** A speed picked on a creator's video comes back on their next one, in place of REMEMBER_SPEED. */
+    public static final BooleanSetting SPEED_PER_CREATOR = new BooleanSetting("speed_per_creator", FALSE);
+    /** Those speeds, "account id:speed" and so on. CreatorSpeeds reads and writes it. */
+    public static final StringSetting CREATOR_SPEEDS = new StringSetting("creator_speeds", "");
     public static final BooleanSetting DEFAULT_SPEED_ENABLED = new BooleanSetting("default_speed_enabled", FALSE);
     public static final StringSetting DEFAULT_SPEED = new StringSetting(
             "default_speed", "1.5", false, Setting.parent(DEFAULT_SPEED_ENABLED));
@@ -2034,6 +2044,9 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hide_following_story_count", FALSE);
     /** The LIVE and stories row across the top of the Following tab and its count pill (#262). */
     public static final BooleanSetting HIDE_FOLLOWING_LIVE_ROW = new BooleanSetting("hide_following_live_row", FALSE);
+    /** That row opens only for a tap or a pull, never by itself after a load or refresh (#732). */
+    public static final BooleanSetting KEEP_FOLLOWING_ROW_CLOSED =
+            new BooleanSetting("keep_following_row_closed", FALSE);
     /**
      * The Stories pill under the Following tab drawn as glass, with the video behind it blurred
      * on Android 12 and newer, in place of TikTok's flat gray (#409). Read on each layout.
@@ -2329,6 +2342,11 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting STATUS_BAR_SHADE = new BooleanSetting("status_bar_shade", FALSE, false,
             Setting.parent(SEE_THROUGH_STATUS_BAR));
     /**
+     * The video blurred behind the clock, the top tabs and the bottom bar, with the blur fading into
+     * the clear picture (#881). Android 12 and up, drawn by FadingBlur. Read on each layout.
+     */
+    public static final BooleanSetting FADING_BLUR = new BooleanSetting("fading_blur", FALSE);
+    /**
      * Burn-in guard for OLED screens (BurnInGuard): "dim" draws the controls the fade covers at a
      * quarter after a few seconds without a touch, "dim_shift" also moves the window's content a
      * couple of dp every two minutes. Over the feed and an opened video only.
@@ -2383,6 +2401,12 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SPIN_MUSIC_DISC = new BooleanSetting("spin_music_disc", FALSE, true,
             Setting.parentNot(STOP_MUSIC_DISC_SPIN));
     public static final BooleanSetting HIDE_STATUS_BAR = new BooleanSetting("hide_status_bar", FALSE);
+    /**
+     * With the status bar hidden or see-through, a tall video goes up to the top edge at its own size
+     * instead of growing until it covers the screen (#876). PicturePlace leaves the spare rows under it.
+     */
+    public static final BooleanSetting KEEP_WHOLE_PICTURE = new BooleanSetting("keep_whole_picture", FALSE, false,
+            Setting.parentsAny(SEE_THROUGH_STATUS_BAR, HIDE_STATUS_BAR));
     /** LIVE rooms are an activity of their own, which Hide the status bar never reached (#38). */
     public static final BooleanSetting HIDE_STATUS_BAR_IN_LIVE = new BooleanSetting("hide_status_bar_in_live", FALSE);
     /** Only the black strip TikTok keeps for the bar goes; the bar stays over the stream (#137). */
@@ -2394,6 +2418,9 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting FEED_BUTTON_SHIFT = new StringSetting("feed_button_shift", "0");
     public static final BooleanSetting HIDE_SENSITIVE_WARNINGS = new BooleanSetting("hide_sensitive_warnings", FALSE);
+    /** The warning for people a strobing video can hurt, which Skip content warnings leaves up without this. */
+    public static final BooleanSetting SKIP_FLASHING_LIGHTS_WARNINGS =
+            new BooleanSetting("skip_flashing_lights_warnings", FALSE, false, Setting.parent(HIDE_SENSITIVE_WARNINGS));
     /** The Check sources banner on a video TikTok flags as unverified, and the share warnings that read it. */
     public static final BooleanSetting HIDE_UNVERIFIED_NOTICES = new BooleanSetting("hide_unverified_notices", FALSE);
     /** The Check your sources banner across the top of a video (TikTok's Know the facts), and the prompt it raises when you share one. */
@@ -2615,6 +2642,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting ACTIVITY_LOG =
             new BooleanSetting("activity_log", FALSE);
+    /**
+     * #879: keeps who liked a video you posted or reposted, from the notifications TikTok loads, and
+     * shows them above the creator's name. Read on each page of notifications and each creator's row.
+     * See VideoLikes and LikedByLine.
+     */
+    public static final BooleanSetting VIDEO_LIKES =
+            new BooleanSetting("video_likes", FALSE);
     /**
      * #550: a note when somebody you follow or chat with, or anybody TikTok has shown you before, blocks
      * or unblocks you, from what TikTok loads anyway. What's noticed is kept on this phone. See BlockNotices.
@@ -2882,6 +2916,28 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_COIN_PURCHASES = new BooleanSetting("hide_coin_purchases", FALSE);
     /** The row of app icons under TikTok Minis in your profile's menu (#230). Read each time the menu is built. */
     public static final BooleanSetting HIDE_PROFILE_MENU_MINIS_ICONS = new BooleanSetting("hide_profile_menu_minis_icons", FALSE);
+    /** The other rows of that menu (#877), listed in ProfileMenuRows. Read each time the menu is built. */
+    public static final BooleanSetting HIDE_PROFILE_MENU_STUDIO = new BooleanSetting("hide_profile_menu_studio", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_ACTIVITY = new BooleanSetting("hide_profile_menu_activity", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_OFFLINE = new BooleanSetting("hide_profile_menu_offline", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_QR_CODE = new BooleanSetting("hide_profile_menu_qr_code", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_WATCH_HISTORY = new BooleanSetting("hide_profile_menu_watch_history", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_MINIS = new BooleanSetting("hide_profile_menu_minis", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_ORDERS = new BooleanSetting("hide_profile_menu_orders", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_SHOP = new BooleanSetting("hide_profile_menu_shop", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_SELLER = new BooleanSetting("hide_profile_menu_seller", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_SHOWCASE = new BooleanSetting("hide_profile_menu_showcase", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_BUSINESS = new BooleanSetting("hide_profile_menu_business", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_PROMOTE = new BooleanSetting("hide_profile_menu_promote", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_LEADS = new BooleanSetting("hide_profile_menu_leads", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_GO = new BooleanSetting("hide_profile_menu_go", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_LIVE = new BooleanSetting("hide_profile_menu_live", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_SUPPORTING = new BooleanSetting("hide_profile_menu_supporting", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_MUSIC = new BooleanSetting("hide_profile_menu_music", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_PURCHASES = new BooleanSetting("hide_profile_menu_purchases", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_BULLETIN = new BooleanSetting("hide_profile_menu_bulletin", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_CREDITS = new BooleanSetting("hide_profile_menu_credits", FALSE);
+    public static final BooleanSetting HIDE_PROFILE_MENU_TRANSPARENCY = new BooleanSetting("hide_profile_menu_transparency", FALSE);
     public static final BooleanSetting HIDE_VISUAL_SEARCH = new BooleanSetting("hide_visual_search", FALSE);
     public static final BooleanSetting HIDE_FULLSCREEN_BUTTON = new BooleanSetting("hide_fullscreen_button", FALSE, true);
     public static final BooleanSetting FULL_SCREEN_IN_HOLD_MENU = new BooleanSetting("full_screen_in_hold_menu", FALSE, true);
@@ -2975,6 +3031,8 @@ public class Settings extends BaseSettings {
     /** A Unicode style for the letters and numbers of comments you write (#832): off or a CommentFonts.Style value. */
     public static final StringSetting COMMENT_FONT = new StringSetting("comment_font", "off");
     public static final BooleanSetting COMMENT_LINKS = new BooleanSetting("comment_links", FALSE);
+    /** A time in a comment, like 0:42, moves the video there. */
+    public static final BooleanSetting COMMENT_TIMES = new BooleanSetting("comment_times", FALSE);
     /** @names in comments take the color of the comment's own text instead of TikTok's blue (#777). */
     public static final BooleanSetting COMMENT_PLAIN_MENTIONS = new BooleanSetting("comment_plain_mentions", FALSE);
     /** Shows the first few lines of a long comment and a "more" that opens the rest in place. */
@@ -3149,6 +3207,8 @@ public class Settings extends BaseSettings {
     public static final IntegerSetting PROFILE_DETAILS_TEXT_SIZE = new IntegerSetting("profile_details_text_size", 0).withRange(0, 48);
     public static final BooleanSetting HIDE_FOLLOWERS_COUNT = new BooleanSetting("hide_followers_count", FALSE);
     public static final BooleanSetting HIDE_FOLLOWING_COUNT = new BooleanSetting("hide_following_count", FALSE);
+    /** The number over Likes, yours and everyone else's (#878). The word or the heart stays. */
+    public static final BooleanSetting HIDE_LIKES_COUNT = new BooleanSetting("hide_likes_count", FALSE);
     public static final BooleanSetting HIDE_FOLLOWERS_TAB = new BooleanSetting("hide_followers_tab", FALSE);
     public static final BooleanSetting HIDE_FOLLOWING_TAB = new BooleanSetting("hide_following_tab", FALSE);
     // "Since Nov 18: +12 followers" under it, from the counts each profile showed on this phone last time.
@@ -3309,7 +3369,7 @@ public class Settings extends BaseSettings {
         // unpatched value then (Setting#get).
         Setting.keepWhenPaused(LAUNCHER_SHORTCUTS_REMOVED, FEED_NAVIGATION_OBSERVED_TABS,
                 BOTTOM_NAVIGATION_OBSERVED_TABS, DOWNLOAD_PATH, DOWNLOAD_PATHS_MIGRATED,
-                REMEMBERED_SPEED, SESSION_BUDGET_STATE, BLOCK_AUTHOR_BUTTON_POSITION,
+                REMEMBERED_SPEED, CREATOR_SPEEDS, SESSION_BUDGET_STATE, BLOCK_AUTHOR_BUTTON_POSITION,
                 LOCAL_HIDE_BUTTON_POSITION, BLOCK_SOUND_BUTTON_POSITION, NOT_INTERESTED_BUTTON_POSITION,
                 FEED_MUTE_BUTTON_POSITION, DOWNLOAD_BUTTON_POSITION, COMMENT_TRANSLATE_BUTTON_TURNED_ON,
                 SHARE_ACTION_CATALOG, PROFILE_SHORTCUT_CATALOG, POPUP_LABEL_CATALOG, SEARCH_TAB_CATALOG,

@@ -41,6 +41,7 @@ final class GroupedConflictResolution {
         try {
             return validate(db, records, key);
         } catch (Exception unsupported) {
+            BudgetFile.unlessBusy(unsupported);
             return null;
         }
     }
@@ -308,6 +309,7 @@ final class GroupedConflictResolution {
             ConflictResolution.verifyReference(db, "accountTable", row.current, row.incoming, "targAccountId", "targetAccountId");
             return true;
         } catch (Exception differs) {
+            BudgetFile.unlessBusy(differs);
             return false;
         }
     }

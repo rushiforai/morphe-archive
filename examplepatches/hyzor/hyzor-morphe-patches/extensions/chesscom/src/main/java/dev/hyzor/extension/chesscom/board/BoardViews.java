@@ -8,16 +8,18 @@ import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import dev.hyzor.extension.chesscom.arrows.Arrows;
+
 /**
  * The older board is a ChessBoardView with a PieceView child, whose own getParent() (a second one
  * next to View's) returns the board. Board views keep their real method names.
  */
 public final class BoardViews {
     public static final String CHESS_BOARD_VIEW = "com.chess.chessboard.view.ChessBoardView";
-    public static final String ANIMATED_PIECE = "com.chess.chessboard.view.viewlayers.AnimatedPiece";
-    /** The newer board some screens use, and its piece view (its child). */
+    /** The older board's piece layer. */
+    public static final String PIECE_VIEW = "com.chess.chessboard.view.viewlayers.PieceView";
+    /** The newer board some screens use. */
     public static final String V2_BOARD = "com.chess.chessboard.v2.ChessBoardView";
-    public static final String V2_PIECES = "com.chess.chessboard.v2.PiecesView";
 
     private static Method hostGetter;
     /** The newer board keeps its orientation behind an obfuscated getter: its setter reports it here. */
@@ -25,15 +27,37 @@ public final class BoardViews {
 
     private BoardViews() {}
 
-    /** v2 ChessBoardView.setBoardFlipped. */
+    /** ChessBoardView.setFlipBoard and v2 ChessBoardView.setBoardFlipped. */
     public static void onFlipped(View board, boolean flipped) {
-        synchronized (V2_FLIPPED) {
-            V2_FLIPPED.put(board, flipped);
+        if (board != null && V2_BOARD.equals(board.getClass().getName())) {
+            synchronized (V2_FLIPPED) {
+                V2_FLIPPED.put(board, flipped);
+            }
         }
+        Arrows.invalidateBoard(board);
+    }
+
+    /** The v2 piece layer is the v2 package's ViewGroup that takes setPiecesGraphics. */
+    public static boolean isV2Pieces(View view) {
+        if (view == null || !view.getClass().getName().startsWith("com.chess.chessboard.v2.")) return false;
+        for (Method method : view.getClass().getDeclaredMethods()) {
+            if ("setPiecesGraphics".equals(method.getName())) return true;
+        }
+        return false;
+    }
+
+    /** The classic board's moving piece is the viewlayer whose method takes an Animator. */
+    private static boolean isAnimatedPiece(View view) {
+        for (Method method : view.getClass().getDeclaredMethods()) {
+            Class<?>[] parameters = method.getParameterTypes();
+            if (parameters.length == 2 && parameters[1] == android.animation.Animator.class
+                && method.getReturnType() == void.class) return true;
+        }
+        return false;
     }
 
     public static Object host(ViewGroup pieceView) {
-        if (V2_PIECES.equals(pieceView.getClass().getName())) return pieceView.getParent();
+        if (isV2Pieces(pieceView)) return pieceView.getParent();
         try {
             if (hostGetter == null) {
                 for (Method method : pieceView.getClass().getMethods()) {
@@ -82,7 +106,7 @@ public final class BoardViews {
     /** Index for a layer that must sit above the resting pieces but under the moving ones. */
     public static int indexUnderMovingPieces(ViewGroup pieceView) {
         for (int i = 0; i < pieceView.getChildCount(); i++) {
-            if (ANIMATED_PIECE.equals(pieceView.getChildAt(i).getClass().getName())) return i;
+            if (isAnimatedPiece(pieceView.getChildAt(i))) return i;
         }
         return pieceView.getChildCount();
     }

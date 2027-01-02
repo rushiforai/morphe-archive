@@ -51,7 +51,7 @@ fun accessContentPatch(
                             EXTENSION_CLASS,
                             "<init>",
                             emptyList(),
-                            Type.void,
+                            Type.VOID,
                         ),
                     ),
                     BuilderInstruction35c(

@@ -46,6 +46,7 @@ import java.util.Locale;
 public final class RamblerEnhancementsTest {
     @After
     public void tearDown() {
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = false;
         RamblerWaveformRuntime.clearForTesting();
         RamblerFlagRuntime.clearForTesting();
         RamblerPreferenceLauncher.clearForTesting();
@@ -93,6 +94,7 @@ public final class RamblerEnhancementsTest {
 
     @Test
     public void dictationHapticsFollowListeningCallbacksAndTouchFeedbackSetting() {
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
         Application app = RuntimeEnvironment.getApplication();
         Shadows.shadowOf(app).grantPermissions(Manifest.permission.VIBRATE);
         ShadowVibrator vibrator = Shadow.extract(app.getSystemService(Vibrator.class));
@@ -1066,6 +1068,70 @@ public final class RamblerEnhancementsTest {
     }
 
     @Test
+    public void sendPhraseWithoutSendKeyExplainsItself() {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerEnhancementsSettings.preferencesOrNull(context).edit().clear().commit();
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
+        RamblerFlagRuntime.seedApplicationContext(context);
+        final int[] shown = {0};
+        RamblerTextPipeline.setMessageForTesting((c, message) -> {
+            assertFalse(message.trim().isEmpty());
+            shown[0]++;
+        });
+        try {
+            android.view.inputmethod.EditorInfo chat = new android.view.inputmethod.EditorInfo();
+            chat.packageName = "com.example.chat";
+            chat.inputType = android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+            FakePcn pcn = new FakePcn(chat);
+
+            // Off: nothing changes.
+            assertEquals("On my way. Send it.",
+                    RamblerTextPipeline.processCommitText(pcn, "On my way. Send it."));
+            assertEquals(0, shown[0]);
+
+            RamblerEnhancementsSettings.writeVoiceSendEnabled(context, true);
+            // Its own sentence: the phrase is removed. "send message" works by default.
+            assertEquals("On my way.",
+                    RamblerTextPipeline.processCommitText(pcn, "On my way. Send it."));
+            assertEquals("Are you free?",
+                    RamblerTextPipeline.processCommitText(pcn, "Are you free? Send message."));
+            assertEquals(2, shown[0]);
+            // Could be meant as text: explained, but no word is lost.
+            assertEquals("On my way, send it.",
+                    RamblerTextPipeline.processCommitText(pcn, "On my way, send it."));
+            assertEquals("Send it.", RamblerTextPipeline.processCommitText(pcn, "Send it."));
+            assertEquals(4, shown[0]);
+            // A normal sentence: left alone, no message.
+            assertEquals("Please check it and send it.",
+                    RamblerTextPipeline.processCommitText(pcn, "Please check it and send it."));
+            assertEquals(4, shown[0]);
+            // The user's own phrases count, not a fixed list.
+            RamblerEnhancementsSettings.writeVoiceSendTriggers(context, "off you go");
+            assertEquals("Done.", RamblerTextPipeline.processCommitText(pcn, "Done. Off you go."));
+            assertEquals("Done. Send it.",
+                    RamblerTextPipeline.processCommitText(pcn, "Done. Send it."));
+            assertEquals(5, shown[0]);
+            assertEquals(0, pcn.lastPerformedAction);
+
+            // Search bars, password boxes and boxes with a Send key never show it.
+            chat.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH;
+            RamblerTextPipeline.processCommitText(pcn, "Done. Off you go.");
+            chat.imeOptions = 0;
+            chat.inputType = android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;
+            RamblerTextPipeline.processCommitText(pcn, "Done. Off you go.");
+            chat.inputType = android.text.InputType.TYPE_CLASS_TEXT;
+            chat.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND;
+            assertEquals("Done.", RamblerTextPipeline.processCommitText(pcn, "Done. Off you go."));
+            assertEquals(5, shown[0]);
+        } finally {
+            RamblerTextPipeline.clearForTesting();
+            RamblerEnhancementsSettings.preferencesOrNull(context).edit().clear().commit();
+        }
+    }
+
+    @Test
     public void stripTrailingPeriodSupportsCjkAndMultilingualFullStops() {
         // Chinese & Japanese ideographic / fullwidth / halfwidth full stops.
         assertEquals("你好世界", RamblerTextPipeline.stripTrailingPeriod("你好世界\u3002"));
@@ -1333,7 +1399,7 @@ public final class RamblerEnhancementsTest {
         assertEquals("Dictation",
                 RamblerEnhancementsActivity.titleForSection(
                         RamblerEnhancementsActivity.SECTION_BEHAVIOR));
-        assertEquals("Voice dictionary & contacts",
+        assertEquals("Names, words and fixes",
                 RamblerEnhancementsActivity.titleForSection(
                         RamblerEnhancementsActivity.SECTION_CONTACTS));
         assertEquals("Stats and history",
@@ -1348,16 +1414,16 @@ public final class RamblerEnhancementsTest {
     }
 
     @Test
-    public void onDeviceDictationStatsTrackWordsWpmLatencyTimeSavedPrivacyAndCardRender() {
+    public void onDeviceDictationStatsTrackWordsWpmLatencyTimeSavedPrivacyAndCardRender() throws Exception {
         Context context = RuntimeEnvironment.getApplication();
         RamblerEnhancementsSettings.preferencesOrNull(context).edit().clear().commit();
         RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
         RamblerFlagRuntime.seedApplicationContext(context);
 
-        // Word counter handles contractions, hyphens, punctuation, and CJK accurately.
+        // Word counter handles contractions, hyphens, punctuation, and CJK word-equivalents.
         assertEquals(0, RamblerDictationStats.countWords("   ...   "));
         assertEquals(4, RamblerDictationStats.countWords("Don't stop well-known tests!"));
-        assertEquals(6, RamblerDictationStats.countWords("今天天氣很好"));
+        assertEquals(3, RamblerDictationStats.countWords("今天天氣很好"));
 
         final long[] elapsed = {10_000L};
         final long[] wall = {1_795_600_000_000L}; // Day 1
@@ -1433,13 +1499,13 @@ public final class RamblerEnhancementsTest {
         assertEquals(50L, RamblerDictationStats.readSnapshot(context).totalWords);
         assertEquals(2L, RamblerDictationStats.readSnapshot(context).totalSessions);
 
-        // JSON backup preserves typingBaselineWpm & statsEnabled but NEVER exports private counters!
+        // JSON backup has typingBaselineWpm, statsEnabled and the counters, but no dictated words.
         RamblerEnhancementsSettings.writeStatsEnabled(context, true);
         RamblerEnhancementsSettings.writeTypingBaselineWpm(context, 50);
         String backup = RamblerBackupManager.exportJson(context);
         assertTrue(backup.contains("\"typingBaselineWpm\": 50"));
-        assertFalse("Private stats counters must not be exported", backup.contains("totalSpeakingMs"));
-        assertFalse("Private stats counters must not be exported", backup.contains("latencySamples"));
+        assertEquals(50, new org.json.JSONObject(backup).getJSONObject("stats").getInt("totalWords"));
+        assertFalse("Dictated words must not be exported", backup.contains("ignored words"));
 
         // Compact & full stats cards inflate cleanly in Robolectric with non-empty child views.
         android.widget.LinearLayout compactCard =
@@ -1530,6 +1596,8 @@ public final class RamblerEnhancementsTest {
         RamblerSpacebarTrigger.resetForTesting();
 
         // Save and restore dynamic config fields used by RamblerSpacebarTrigger.
+        String prevUiMgrField = RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_UI_MANAGER_FIELD;
+        String prevUiGetState = RamblerDynamicConfig.SPACEBAR_LP_UI_MANAGER_GET_STATE_METHOD;
         String prevCtxField = RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD;
         String prevGetKeyData = RamblerDynamicConfig.SPACEBAR_LP_EVENT_GET_KEYDATA_METHOD;
         String prevCodeField = RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_CODE_FIELD;
@@ -1540,6 +1608,8 @@ public final class RamblerEnhancementsTest {
         String prevAgenticClass = RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_CLASS;
         try {
             RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD = "b";
+            RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_UI_MANAGER_FIELD = "c";
+            RamblerDynamicConfig.SPACEBAR_LP_UI_MANAGER_GET_STATE_METHOD = "h";
             RamblerDynamicConfig.SPACEBAR_LP_EVENT_GET_KEYDATA_METHOD = "g";
             RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_CODE_FIELD = "c";
             RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_DATA_FIELD = "e";
@@ -1569,6 +1639,30 @@ public final class RamblerEnhancementsTest {
             assertFalse(RamblerSpacebarTrigger.maybeHandleSpaceLongPress(
                     langPicker, new FakeSpacebarEvent(new FakeSpacebarKeyData(62, " "))));
             assertEquals(1, agentic.triggerCount);
+
+            // Set to dictate on the phone, a cloud dictation that is already running still gets
+            // the space bar. Otherwise it goes to the phone, even without a language yet.
+            boolean prevLocal = RamblerDynamicConfig.FEATURE_LOCAL_TINYASR;
+            try {
+                RamblerDynamicConfig.FEATURE_LOCAL_TINYASR = true;
+                RamblerEnhancementsSettings.writeVoiceEngine(
+                        context, RamblerEnhancementsSettings.VOICE_ENGINE_LOCAL);
+                assertTrue(RamblerSpacebarTrigger.maybeHandleSpaceLongPress(
+                        langPicker, new FakeSpacebarEvent(new FakeSpacebarKeyData(-10022, "space"))));
+                assertEquals(1, agentic.triggerCount);
+                assertFalse(RamblerTinyAsrRuntime.isActive());
+
+                agentic.c.state = FakeRamblerUiState.LISTENING;
+                assertTrue(RamblerSpacebarTrigger.maybeHandleSpaceLongPress(
+                        langPicker, new FakeSpacebarEvent(new FakeSpacebarKeyData(-10022, "space"))));
+                assertEquals(2, agentic.triggerCount);
+            } finally {
+                agentic.c.state = FakeRamblerUiState.IDLING;
+                agentic.triggerCount = 1;
+                RamblerDynamicConfig.FEATURE_LOCAL_TINYASR = prevLocal;
+                RamblerEnhancementsSettings.writeVoiceEngine(
+                        context, RamblerEnhancementsSettings.VOICE_ENGINE_RAMBLER);
+            }
 
             // Inactive Rambler (e.g. password field) or rejected trigger falls back cleanly to stock picker.
             agentic.active = false;
@@ -1608,6 +1702,8 @@ public final class RamblerEnhancementsTest {
         } finally {
             RamblerSpacebarTrigger.resetForTesting();
             RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD = prevCtxField;
+            RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_UI_MANAGER_FIELD = prevUiMgrField;
+            RamblerDynamicConfig.SPACEBAR_LP_UI_MANAGER_GET_STATE_METHOD = prevUiGetState;
             RamblerDynamicConfig.SPACEBAR_LP_EVENT_GET_KEYDATA_METHOD = prevGetKeyData;
             RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_CODE_FIELD = prevCodeField;
             RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_DATA_FIELD = prevDataField;
@@ -2463,8 +2559,9 @@ public final class RamblerEnhancementsTest {
         pcn.after = "";
 
         // Dictation 1: "use clod daily" -> user corrects to "use Claude daily" -> settled by voice start.
+        int readsBeforeDictation1 = pcn.surroundingReads;
         assertEquals("use clod daily", RamblerTextPipeline.processCommitText(pcn, "use clod daily"));
-        assertEquals(1, pcn.surroundingReads);
+        assertEquals(readsBeforeDictation1 + 1, pcn.surroundingReads);
         pcn.before = "Hey use clod daily";
         RamblerLearnedFixesTracker.onAppInputContextChanged(
                 new FakePdg(pcn.before, pcn.after, FakePdgReason.IME));
@@ -2477,7 +2574,7 @@ public final class RamblerEnhancementsTest {
                 new FakePdg(null, null, FakePdgReason.IME));
         RamblerDictationStats.onVoiceStart();
 
-        assertEquals(1, pcn.surroundingReads);
+        assertEquals(readsBeforeDictation1 + 1, pcn.surroundingReads);
         assertEquals(0, RamblerLearnedFixes.readActiveFixes(context).size());
         assertEquals(1, RamblerLearnedFixes.tracking(RamblerLearnedFixes.readRecords(context)).size());
         assertTrue(toasts.isEmpty());
@@ -4235,8 +4332,8 @@ public final class RamblerEnhancementsTest {
         android.view.View xRow = content.findViewWithTag("hub_x_follow_row");
         assertTrue(githubRow != null && xRow != null);
         assertTrue(findViewWithText(githubRow, "Issues & feedback on GitHub") != null);
-        assertTrue(findViewWithText(xRow, "Want to pay?") != null);
-        assertTrue(findViewWithText(xRow, "Pay me by following on X (@akhileshutup)") != null);
+        assertTrue(findViewWithText(xRow, "Follow me on X") != null);
+        assertTrue(findViewWithText(xRow, "The best way to say thanks (@akhileshutup)") != null);
 
         githubRow.performClick();
         android.content.Intent githubIntent = Shadows.shadowOf(hub).getNextStartedActivity();

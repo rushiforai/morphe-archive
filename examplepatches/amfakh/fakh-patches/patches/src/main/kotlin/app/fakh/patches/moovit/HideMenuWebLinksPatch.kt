@@ -7,18 +7,14 @@ package app.fakh.patches.moovit
 
 import app.fakh.patches.moovit.shared.Constants.COMPATIBILITY_MOOVIT
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.string
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
-/** The menu's refresh, which reads the server's WEB_PAGES list and adds one row per page. */
+/** The Compose section that displays the server's web links in the menu. */
 private val menuWebPagesFingerprint = Fingerprint(
-    definingClass = "Lcom/moovit/app/general/more/DrawerFragment;",
-    filters = listOf(string("WEB_PAGES")),
+    returnType = "V",
+    strings = listOf("web_pages_menu_section_item"),
+    custom = { method, _ -> method.parameterTypes.size == 6 && method.parameterTypes[1].toString() == "J" },
 )
 
 @Suppress("unused")
@@ -31,13 +27,6 @@ val hideMenuWebLinksPatch = bytecodePatch(
     category("Ads & promotions")
 
     execute {
-        val method = menuWebPagesFingerprint.method
-        val adds = method.instructions.withIndex().filter { (_, instruction) ->
-            instruction.opcode == Opcode.INVOKE_VIRTUAL &&
-                (instruction as ReferenceInstruction).reference.toString() == "Landroid/view/ViewGroup;->addView(Landroid/view/View;)V"
-        }.map { it.index }
-        // With no row added, the container sees no children and the app hides it itself.
-        if (adds.size != 1) throw PatchException("Moovit: expected 1 addView in the menu web pages, found ${adds.size}")
-        method.replaceInstruction(adds.single(), "nop")
+        menuWebPagesFingerprint.method.addInstructions(0, "return-void")
     }
 }

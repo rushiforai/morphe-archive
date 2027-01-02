@@ -216,7 +216,7 @@ internal object TurboAppStartActionFingerprint : Fingerprint(
 @Suppress("unused")
 val hideShareButtonPatch = bytecodePatch(
     name = "Hide Share button",
-    description = "Hides the Share button in the player overlay, VOD/clip overlay, and vertical theatre.",
+    description = "Hides the Share button on live streams, VODs/clips, and vertical theatre.",
     default = true,
 ) {
     category("Twitch")
@@ -295,7 +295,7 @@ val hideCastButtonPatch = bytecodePatch(
 @Suppress("unused")
 val hideContentLabelPatch = bytecodePatch(
     name = "Hide content classification notices",
-    description = "Hides content classification labels ('Intended for certain audiences') and mature content warnings.",
+    description = "Hides content classification labels (such as 'Intended for certain audiences') and mature content warnings.",
     default = true,
 ) {
     category("Twitch")
@@ -313,7 +313,7 @@ val hideContentLabelPatch = bytecodePatch(
 @Suppress("unused")
 val hidePromotionsPatch = bytecodePatch(
     name = "Hide gift & Turbo promotions",
-    description = "Hides Gift a Sub, Upgrade, and Turbo / Try Ad-Free upsells, Turbo signup prompts, and Turbo start dialogs on stream screens while keeping the Subscribe button visible.",
+    description = "Hides Gift, Upgrade, and Turbo upsell prompts on stream screens while keeping the Subscribe button.",
     default = true,
 ) {
     category("Twitch")
@@ -334,7 +334,7 @@ val hidePromotionsPatch = bytecodePatch(
 @Suppress("unused")
 val hideBitsPatch = bytecodePatch(
     name = "Hide Bits buttons",
-    description = "Hides Bits purchase buttons ('Get Bits' / ビッツを購入) in the chat header, input bar, and Bits picker.",
+    description = "Hides the Buy Bits buttons in chat.",
     default = true,
 ) {
     category("Twitch")
@@ -371,7 +371,7 @@ val hideLeaderboardsPatch = bytecodePatch(
 @Suppress("unused")
 val suppressPlayerTooltipsPatch = bytecodePatch(
     name = "Suppress player tooltips",
-    description = "Suppresses Twitch's recurring player tap tooltips and onboarding bubbles (such as the chat mode/display customization hint).",
+    description = "Hides recurring player tap tooltips and onboarding hints.",
     default = true,
 ) {
     category("Twitch")

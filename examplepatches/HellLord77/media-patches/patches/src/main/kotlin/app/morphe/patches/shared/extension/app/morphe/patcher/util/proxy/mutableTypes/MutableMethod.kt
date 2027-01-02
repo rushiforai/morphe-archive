@@ -33,7 +33,7 @@ fun MutableMethod.returnBoxedIntegerEarly(value: Int) {
                 ImmutableMethodReference(
                     Integer.toString(),
                     "valueOf",
-                    listOf(Type.int),
+                    listOf(Type.INT),
                     Integer.toString(),
                 ),
             ),

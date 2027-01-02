@@ -5,16 +5,16 @@ import android.webkit.CookieManager;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 import dev.hyzor.extension.chesscom.lichesspuzzle.San;
+import dev.hyzor.extension.chesscom.misc.Network;
 
 /**
  * A review by Lichess's servers: the game is imported and analysed on Lichess (with the user's
@@ -53,29 +53,19 @@ final class LichessServerReview {
     }
 
     private static JSONObject export(String id) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(LichessSession.ORIGIN + "/game/export/" + id
-            + "?evals=true&accuracy=true&clocks=false&opening=false").openConnection();
-        connection.setRequestProperty("Accept", "application/json");
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Accept", "application/json");
         // Lichess exports most older games, imported ones among them, only to a signed-in user.
-        String cookies = CookieManager.getInstance().getCookie(LichessSession.ORIGIN);
-        if (cookies != null) connection.setRequestProperty("Cookie", cookies);
-        connection.setConnectTimeout(15_000);
-        connection.setReadTimeout(30_000);
+        headers.put("Cookie", CookieManager.getInstance().getCookie(LichessSession.ORIGIN));
+        Network.Reply reply = Network.request(LichessSession.ORIGIN + "/game/export/" + id
+            + "?evals=true&accuracy=true&clocks=false&opening=false", "GET", headers, null, 15_000, 30_000);
+        if (reply.code != HttpURLConnection.HTTP_OK) {
+            throw new IOException("Lichess answered " + reply.code);
+        }
         try {
-            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
-                throw new IOException("Lichess answered " + connection.getResponseCode());
-            }
-            try (InputStream in = connection.getInputStream()) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buffer = new byte[16384];
-                int n;
-                while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
-                return new JSONObject(out.toString(StandardCharsets.UTF_8.name()));
-            } catch (org.json.JSONException e) {
-                throw new IOException("Lichess sent something unexpected", e);
-            }
-        } finally {
-            connection.disconnect();
+            return new JSONObject(new String(reply.body, StandardCharsets.UTF_8));
+        } catch (org.json.JSONException e) {
+            throw new IOException("Lichess sent something unexpected", e);
         }
     }
 

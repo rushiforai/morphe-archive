@@ -12,7 +12,7 @@ object HomeActivity {
         definingClass = HomeActivity.toString(),
         name = "onCreate",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-        returnType = Type.void,
+        returnType = Type.VOID,
         parameters = listOf(Bundle.toString()),
     )
 }

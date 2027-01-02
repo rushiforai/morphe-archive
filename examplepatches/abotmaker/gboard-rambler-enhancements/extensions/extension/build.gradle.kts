@@ -675,3 +675,8 @@ tasks.named("syncExtension") {
         }
     }
 }
+
+// The tests open many settings screens and need about 550 MB. Gradle's own limit is 512 MB.
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2g"
+}

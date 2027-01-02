@@ -154,6 +154,19 @@ class ReleaseMppIntegrityTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unreviewed v2.3.1 MPP"):
             validator.inspect(candidate, "2.3.1")
 
+    def test_unreviewed_v272_mpp_is_rejected(self):
+        self.create_bundle()
+        candidate=self.folder/'patches-2.7.2.mpp'
+        with ZipFile(self.bundle) as original, ZipFile(candidate,'w') as out:
+            for n in original.namelist():
+                data=original.read(n)
+                if n=='META-INF/MANIFEST.MF':data=data.replace(b'2.1.1',b'2.7.2')
+                out.writestr(n,data)
+            for i in range(156-len(original.namelist())):
+                out.writestr('padding/'+str(i),b'not the reviewed candidate')
+        with self.assertRaisesRegex(ValueError,'Unreviewed v2.7.2 MPP'):
+            validator.inspect(candidate,'2.7.2')
+
     def test_unreviewed_v267_mpp_is_rejected(self):
         self.create_bundle()
         candidate=self.folder/'patches-2.6.7.mpp'

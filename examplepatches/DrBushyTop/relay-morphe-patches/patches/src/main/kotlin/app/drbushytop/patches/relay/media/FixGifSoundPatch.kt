@@ -91,7 +91,8 @@ val fixGifSoundPatch = bytecodePatch(
         "silent copy. When the original can't be loaded, Reddit's copy plays as before. " +
         "Don't use it together with patcheddit 2.3.0 or later: its \"Fix Redgifs API\" patch changes the same " +
         "code, and patching stops with an error. Leave one of the two out.",
-    default = true,
+    // Patcheddit enables its conflicting Redgifs API patch by default.
+    default = false,
 ) {
     compatibleWith(*Relay.compatibility)
     extendWith(Relay.EXTENSION)

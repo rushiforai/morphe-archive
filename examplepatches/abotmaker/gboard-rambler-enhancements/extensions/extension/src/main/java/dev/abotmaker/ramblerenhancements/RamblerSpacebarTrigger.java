@@ -41,6 +41,12 @@ public final class RamblerSpacebarTrigger {
             "dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarGestureRuntime";
     public static final int KEYCODE_SHOW_SYSTEM_IME_PICKER = -10022;
     public static final int KEYCODE_SWITCH_KEYBOARD = -10004;
+    /** Gboard's name for listening through Google's separate voice keyboard. */
+    private static final String VOICE_KEYBOARD_RECOGNIZER = "VOICE_IME";
+    /** What Gboard says when a text box, not the user, starts voice typing. */
+    private static final String AUTO_START_VOICE = "auto start voice";
+    private static volatile String voiceStartData;
+    private static volatile boolean voiceKeyboardPending;
     public static final int KEYCODE_SWITCH_KEYBOARD_WITH_PAYLOAD = -10104;
     public static final String DATA_SPACE = "space";
     public static final String DATA_FREE_CURSOR = "free_cursor";
@@ -125,7 +131,11 @@ public final class RamblerSpacebarTrigger {
     }
 
     static boolean isActiveAgenticBusy() {
-        String state = activeStateNameOrNull();
+        return isAgenticBusy(activeAgenticOrNull());
+    }
+
+    private static boolean isAgenticBusy(Object agentic) {
+        String state = agentic == null ? null : readAgenticUiStateName(agentic);
         return "WAITING".equals(state)
                 || "LISTENING".equals(state)
                 || "PROCESSING".equals(state)
@@ -232,6 +242,161 @@ public final class RamblerSpacebarTrigger {
     }
 
     /**
+     * Installed where Gboard starts or stops Rambler, which is how the mic button does it too.
+     * Returns {@code true} if the dictation runs on the phone and Rambler must not start.
+     */
+    public static boolean maybeStartLocalDictation(Object agentic) {
+        if (agentic == null || !RamblerDynamicConfig.FEATURE_LOCAL_TINYASR) {
+            return false;
+        }
+        try {
+            // Anything else is a cloud dictation being stopped, retried or carried on.
+            String uiState = readAgenticUiStateName(agentic);
+            boolean leftover = isLeftoverState(uiState);
+            if (!(isIdlingState(uiState) || leftover)
+                    || RamblerPauseResumeRuntime.isSessionActive()) {
+                RamblerLog.i("Dictation", "mic button (cloud): state=" + uiState
+                        + " pause=" + RamblerPauseResumeRuntime.getState());
+                return false;
+            }
+            Context ctx = readAgenticContext(agentic);
+            if (ctx == null) {
+                ctx = resolveContext(null);
+            }
+            if (ctx == null
+                    || !(RamblerTinyAsrRuntime.isActive()
+                            || RamblerTinyAsrRuntime.shouldHandleNewDictation(ctx))) {
+                RamblerLog.i("Dictation", "mic button (cloud): engine="
+                        + (ctx == null ? null : RamblerEnhancementsSettings.readVoiceEngine(ctx))
+                        + " online=" + RamblerTinyAsrRuntime.isNetworkOnline(ctx)
+                        + " offlineLanguage="
+                        + (ctx != null && RamblerTinyAsrModels.hasAnyReadyModel(ctx)));
+                return false;
+            }
+            if (leftover) {
+                clearAgenticUi(agentic);
+            }
+            RamblerTinyAsrRuntime.toggle(ctx);
+            RamblerLog.i("Dictation", "mic button (local): state="
+                    + RamblerTinyAsrRuntime.getState());
+            return true;
+        } catch (Throwable err) {
+            logWarningSafely("Failed to start a dictation on the phone", err);
+            return false;
+        }
+    }
+
+    /** Installed where Gboard is asked to listen. What for: a mic tap, or a text box that wants it. */
+    public static void onVoiceStartRequested(Object data) {
+        voiceStartData = data instanceof String text ? text : null;
+    }
+
+    /**
+     * Installed where Gboard has picked how to listen, before it has started anything. Without a
+     * way to reach Google it picks Google's separate voice keyboard, which would take over the
+     * screen. Returns {@code true} if the phone does the dictation instead.
+     */
+    public static boolean maybeReplaceVoiceKeyboard(Context context, Object recognizerType) {
+        if (context == null || !RamblerDynamicConfig.FEATURE_LOCAL_TINYASR) {
+            return false;
+        }
+        try {
+            boolean automatic = AUTO_START_VOICE.equals(voiceStartData);
+            voiceStartData = null;
+            if (RamblerTinyAsrRuntime.isActive()) {
+                // A text box asking for voice typing must not end or carry on what is running.
+                if (!automatic) {
+                    dictateInstead(context, true);
+                }
+                return true;
+            }
+            boolean voiceKeyboard = recognizerType instanceof Enum<?> type
+                    && VOICE_KEYBOARD_RECOGNIZER.equals(type.name());
+            return voiceKeyboard && replaceVoiceKeyboard(
+                    context, RamblerTinyAsrRuntime.canReplaceVoiceKeyboard(context));
+        } catch (Throwable err) {
+            logWarningSafely("Failed to check Google's voice keyboard", err);
+            return false;
+        }
+    }
+
+    /**
+     * Installed where Gboard opens Google's voice keyboard without having tried to listen itself.
+     * Returns {@code null} if the phone does the dictation instead.
+     */
+    public static Context voiceKeyboardContext(Context context) {
+        if (context == null || !RamblerDynamicConfig.FEATURE_LOCAL_TINYASR) {
+            return context;
+        }
+        try {
+            if (RamblerTinyAsrRuntime.isActive()) {
+                dictateInstead(context, true);
+                return null;
+            }
+            // Gboard may come here with a connection too, so Automatic checks for one.
+            return replaceVoiceKeyboard(
+                    context, RamblerTinyAsrRuntime.shouldHandleNewDictation(context))
+                    ? null : context;
+        } catch (Throwable err) {
+            logWarningSafely("Failed to check Google's voice keyboard", err);
+            return context;
+        }
+    }
+
+    private static boolean replaceVoiceKeyboard(Context context, boolean wanted) {
+        Object agentic = activeAgenticOrNull();
+        boolean replace = wanted && !RamblerPauseResumeRuntime.isSessionActive()
+                && !isAgenticBusy(agentic);
+        RamblerLog.i("Dictation", "Google voice keyboard: replaced=" + replace
+                + " engine=" + RamblerEnhancementsSettings.readVoiceEngine(context)
+                + " online=" + RamblerTinyAsrRuntime.isNetworkOnline(context)
+                + " offlineLanguage=" + RamblerTinyAsrModels.hasAnyReadyModel(context)
+                + " state=" + activeStateNameOrNull()
+                + " pause=" + RamblerPauseResumeRuntime.getState());
+        if (replace) {
+            dictateInstead(context, false);
+        }
+        return replace;
+    }
+
+    /** Gboard may be in the middle of changing its own bar, so this waits its turn. */
+    private static void dictateInstead(Context context, boolean wasActive) {
+        if (voiceKeyboardPending) {
+            return;
+        }
+        voiceKeyboardPending = true;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            voiceKeyboardPending = false;
+            try {
+                Object agentic = activeAgenticOrNull();
+                if (RamblerTinyAsrRuntime.isActive() != wasActive || isAgenticBusy(agentic)) {
+                    return;
+                }
+                if (agentic != null && isLeftoverState(readAgenticUiStateName(agentic))) {
+                    clearAgenticUi(agentic);
+                }
+                RamblerTinyAsrRuntime.toggle(context);
+            } catch (Throwable err) {
+                logWarningSafely("Failed to dictate in place of Google's voice keyboard", err);
+            }
+        });
+    }
+
+    /** What a finished cloud dictation can leave on screen. Nothing is running any more. */
+    private static boolean isLeftoverState(String stateName) {
+        return "ERROR".equals(stateName) || "POST_SESSION_NOTICE".equals(stateName);
+    }
+
+    /** Takes Rambler's own bar away. Never falls back to its start method, which would loop. */
+    private static void clearAgenticUi(Object agentic) {
+        String abortName = RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_ABORT_METHOD;
+        if (abortName != null && !abortName.isEmpty()
+                && findMethod(agentic.getClass(), abortName) != null) {
+            invokeAbortOrStop(agentic);
+        }
+    }
+
+    /**
      * Handles Spacebar long-press events inside {@code LanguagePickerExtension.consumeEvent(Event)}:
      * <ul>
      *   <li>Stock IME-picker path: {@code keyCode == -10022 && "space".equals(data)}.</li>
@@ -292,6 +457,30 @@ public final class RamblerSpacebarTrigger {
                 return false;
             }
             seedAppContext(ctx);
+
+            // A cloud dictation that is running or paused keeps the space bar until it is done.
+            if (RamblerTinyAsrRuntime.isActive()
+                    || (RamblerTinyAsrRuntime.shouldHandleNewDictation(ctx)
+                            && !RamblerPauseResumeRuntime.isSessionActive()
+                            && !isAgenticBusy(resolveAgenticExtension(ctx)))) {
+                Object finished = activeAgenticOrNull();
+                if (finished != null && isLeftoverState(readAgenticUiStateName(finished))) {
+                    clearAgenticUi(finished);
+                }
+                RamblerTinyAsrRuntime.toggle(ctx);
+                RamblerLog.i("Spacebar", "long press (local): state="
+                        + RamblerTinyAsrRuntime.getState());
+                resetSamsungSpacebarRuntime(langPickerExt);
+                clearGestureState(true);
+                pendingTriggerGeneration++;
+                pendingTriggerElapsedMs = clock.elapsedRealtime();
+                pendingHoldRelease = RamblerTinyAsrRuntime.isListeningOrStarting()
+                        && !RamblerEnhancementsSettings.SPACEBAR_MODE_TOGGLE.equals(
+                                RamblerEnhancementsSettings.readSpacebarLongPressMode(ctx));
+                // Also when it couldn't start: a message says why, and Gboard's keyboard
+                // picker on top of it would only confuse.
+                return true;
+            }
 
             Object agentic = resolveAgenticExtension(ctx);
             if (agentic == null) {
@@ -363,6 +552,9 @@ public final class RamblerSpacebarTrigger {
         } else if (event != null && event.getActionMasked() == MotionEvent.ACTION_UP) {
             RamblerPostDictationByok.onKeyboardKeyTouchUp();
         }
+        if (!pendingHoldRelease && RamblerMicIcon.dispatchTouchEvent(keyboardView, event)) {
+            return true;
+        }
         if (event == null || !pendingHoldRelease) {
             if (activeOverlay != null) {
                 clearGestureState(true);
@@ -420,10 +612,14 @@ public final class RamblerSpacebarTrigger {
                                 && heldMs < HYBRID_HOLD_THRESHOLD_MS;
                 RamblerLog.i("Spacebar", "hold interrupted: stopping=" + !quickHandsFreeStart);
                 if (!quickHandsFreeStart) {
-                    Object agentic = resolveAgenticExtension(ctx);
-                    if (agentic != null) {
-                        // Posted, because a cancel can arrive while the keyboard view is rebuilt.
-                        scheduleDeferredHoldStop(agentic, generation);
+                    if (RamblerTinyAsrRuntime.isActive()) {
+                        RamblerTinyAsrRuntime.onHoldReleased();
+                    } else {
+                        Object agentic = resolveAgenticExtension(ctx);
+                        if (agentic != null) {
+                            // Posted, because a cancel can arrive while the keyboard view is rebuilt.
+                            scheduleDeferredHoldStop(agentic, generation);
+                        }
                     }
                 }
                 return false;
@@ -432,6 +628,10 @@ public final class RamblerSpacebarTrigger {
             if (gesturesEnabled && armedAtRelease == RamblerSpacebarGestureOverlay.ARMED_CANCEL) {
                 dismissOverlayConfirmed();
                 RamblerLog.i("Spacebar", "gesture: cancel");
+                if (RamblerTinyAsrRuntime.isActive()) {
+                    RamblerTinyAsrRuntime.cancelAndDiscard();
+                    return true;
+                }
                 RamblerPauseResumeRuntime.cancelAndDiscard();
                 Object agentic = resolveAgenticExtension(ctx);
                 if (agentic != null && invokeIsActive(agentic)) {
@@ -447,7 +647,7 @@ public final class RamblerSpacebarTrigger {
             if (gesturesEnabled && armedAtRelease == RamblerSpacebarGestureOverlay.ARMED_LOCK) {
                 dismissOverlayConfirmed();
                 RamblerLog.i("Spacebar", "gesture: lock");
-                // Keep Rambler listening hands-free until user taps stop/mic or long-presses Spacebar again.
+                // Keep listening hands-free until user taps stop/mic or long-presses Spacebar again.
                 RamblerDictationHaptics.playCue(ctx, RamblerDictationHaptics.Cue.START);
                 return true;
             }
@@ -455,6 +655,10 @@ public final class RamblerSpacebarTrigger {
             if (gesturesEnabled && armedAtRelease == RamblerSpacebarGestureOverlay.ARMED_PAUSE) {
                 dismissOverlayConfirmed();
                 RamblerLog.i("Spacebar", "gesture: pause");
+                if (RamblerTinyAsrRuntime.isActive()) {
+                    RamblerTinyAsrRuntime.pauseListening();
+                    return true;
+                }
                 RamblerPauseButton.triggerPauseFromGesture(ctx);
                 return true;
             }
@@ -465,6 +669,11 @@ public final class RamblerSpacebarTrigger {
             if (RamblerEnhancementsSettings.SPACEBAR_MODE_HYBRID.equals(mode)
                     && heldAfterTriggerMs < HYBRID_HOLD_THRESHOLD_MS) {
                 // Quick release in Smart Hybrid mode -> stay hands-free.
+                return consumedDrag;
+            }
+
+            if (RamblerTinyAsrRuntime.isActive()) {
+                RamblerTinyAsrRuntime.onHoldReleased();
                 return consumedDrag;
             }
 

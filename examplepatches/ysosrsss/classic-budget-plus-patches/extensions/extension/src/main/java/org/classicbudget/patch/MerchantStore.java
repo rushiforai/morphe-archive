@@ -31,13 +31,13 @@ final class MerchantStore {
             seen.transferTitleHash = MerchantNames.transferTitleHash(result.memo);
             if (!result.memo.isEmpty() && seen.transferTitleHash.isEmpty()) return Record.FAILED;
             // An update of the same notification with the same content replaces it; a new payment is a new entry.
-            String id = notificationKey + "|" + result.amount + "|" + result.payee;
-            if ("in".equals(result.direction)) id += "|inflow";
-            if (!seen.transferTitleHash.isEmpty()) id += "|" + seen.transferTitleHash;
+            String payment = notificationKey + "|" + result.amount + "|" + result.payee;
+            if ("in".equals(result.direction)) payment += "|inflow";
+            String id = seen.transferTitleHash.isEmpty() ? payment : payment + "|" + seen.transferTitleHash;
             seen.date = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date(postedAt));
             String legacyId = EnableBankingCore.sha256Hex(id).substring(0, 16);
             String datedId = EnableBankingCore.sha256Hex(id + "|" + seen.date).substring(0, 16);
-            seen.id = EnableBankingCore.sha256Hex(source + "|" + result.currency + "|" + id + "|" + seen.date).substring(0, 16);
+            seen.id = MerchantNames.id(source, result.currency, id, seen.date);
             seen.amount = result.amount;
             seen.source = source;
             seen.currency = result.currency;
@@ -46,12 +46,18 @@ final class MerchantStore {
             seen.accountMask = result.account;
             String today = BankImportStore.today(0);
             List<MerchantNames.Seen> previous = list(context);
+            MerchantNames.Seen known = null;
             for (MerchantNames.Seen entry : previous) {
-                if (!entry.date.equals(seen.date) || (!entry.id.equals(seen.id) && !(entry.source.isEmpty() && entry.currency.equals(result.currency)
-                    && (entry.id.equals(datedId) || entry.id.equals(legacyId))))) continue;
-                String account = entry.accountMask.isEmpty() ? seen.accountMask : seen.accountMask.isEmpty() || entry.accountMask.equals(seen.accountMask) ? entry.accountMask : "?";
-                if (!entry.accountMask.equals(account)) {
-                    entry.accountMask = account;
+                if (known == null && entry.date.equals(seen.date) && (entry.id.equals(seen.id) || entry.source.isEmpty() && entry.currency.equals(result.currency)
+                    && (entry.id.equals(datedId) || entry.id.equals(legacyId)))) known = entry;
+            }
+            if (known == null) known = MerchantNames.withoutNote(previous, seen, payment);
+            if (known != null) {
+                String account = known.accountMask.isEmpty() ? seen.accountMask : seen.accountMask.isEmpty() || known.accountMask.equals(seen.accountMask) ? known.accountMask : "?";
+                String title = known.transferTitleHash.isEmpty() ? seen.transferTitleHash : known.transferTitleHash;
+                if (!known.accountMask.equals(account) || !known.transferTitleHash.equals(title)) {
+                    known.accountMask = account;
+                    known.transferTitleHash = title;
                     if (!prefs(context).edit().putString("seen", MerchantNames.encode(previous)).commit()) return Record.FAILED;
                 }
                 return Record.KNOWN;
@@ -143,6 +149,15 @@ final class MerchantStore {
         return guids;
     }
 
+    /** Skips many notifications at once ("Skip older…"), or opens them again ("Undo"; one found in the budget since stays closed). */
+    static synchronized void setReviewed(Context context, java.util.Collection<String> ids, boolean reviewed) {
+        List<MerchantNames.Seen> entries = list(context);
+        for (MerchantNames.Seen entry : entries) {
+            if (ids.contains(entry.id) && (reviewed || claimOf(context, entry.id) == null)) entry.reviewed = reviewed;
+        }
+        prefs(context).edit().putString("seen", MerchantNames.encode(entries)).apply();
+    }
+
     static synchronized void markReviewed(Context context, String id) {
         List<MerchantNames.Seen> entries = list(context);
         for (MerchantNames.Seen entry : entries) {
@@ -165,6 +180,32 @@ final class MerchantStore {
             change.putLong("last_received", time).putString("last_result", status).putString("last_fields", fields);
         }
         change.apply();
+    }
+
+    private static final String CONNECTED = "listener_connected";
+
+    /** Each time Android connected the listener (after a break or a restart), newest first, with the payments read then. */
+    static synchronized void connected(Context context, int found) {
+        StringBuilder out = new StringBuilder().append(System.currentTimeMillis()).append(' ').append(found);
+        int kept = 1;
+        for (String line : prefs(context).getString(CONNECTED, "").split("\n"))
+            if (!line.isEmpty() && kept++ < 8) out.append('\n').append(line);
+        prefs(context).edit().putString(CONNECTED, out.toString()).apply();
+    }
+
+    /** {time, payments found}, newest first. */
+    static List<long[]> connections(Context context) {
+        List<long[]> out = new java.util.ArrayList<>();
+        for (String line : prefs(context).getString(CONNECTED, "").split("\n")) {
+            String[] part = line.split(" ");
+            if (part.length != 2) continue;
+            try {
+                out.add(new long[] {Long.parseLong(part[0]), Long.parseLong(part[1])});
+            } catch (NumberFormatException malformed) {
+                // a damaged line is left out
+            }
+        }
+        return out;
     }
 
     static final String SKIPS = "recent_skips";

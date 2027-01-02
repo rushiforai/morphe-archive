@@ -4,13 +4,6 @@
 
 * **Google Photos:** restore subscriber avatar ring and add classic four-color style toggle ([31f2cfc](https://github.com/mahfujarr/morphe-google-photos/commit/31f2cfc184b048c78a6670bb52ec1e526c2c5839))
 
-# Changelog
-
-## Unreleased
-
-- Repository maintenance transferred to [Mahfujar Rahman](https://github.com/mahfujarr).
-- Updated repository metadata, maintainer documentation, issue templates, and code ownership.
-- Replaced the Morphe Manager bundle icon with the Google Photos product logo.
 
 ## 1.0.1 — 2026-12-25
 

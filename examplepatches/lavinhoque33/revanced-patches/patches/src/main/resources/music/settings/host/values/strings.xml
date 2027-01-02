@@ -1128,6 +1128,13 @@ To use this feature, turn off \'Spoof video streams\'"</string>
     <string name="morphe_proxy_port_title">Proxy port</string>
     <string name="morphe_proxy_screen_summary">Route supported network requests through a proxy</string>
     <string name="morphe_proxy_screen_title">Network proxy</string>
+    <string name="morphe_spoof_installer_summary">Reports Google Play as the installer to YouTube Music only</string>
+    <string name="morphe_spoof_installer_title">Change installer package name</string>
+    <string name="morphe_spoof_wifi_summary">Treats the current connection as Wi-Fi, including mobile data</string>
+    <string name="morphe_spoof_wifi_title">Spoof Wi-Fi connection</string>
+    <string name="morphe_spoof_wifi_user_dialog_message"
+        >YouTube Music may use mobile data without warning or applying Wi-Fi-only limits.
+        Your carrier may charge you.</string>
     <string name="morphe_replace_music_with_youtube_summary">Shared links use youtube.com instead of music.youtube.com</string>
     <string name="morphe_replace_music_with_youtube_summary_off">Shared links use music.youtube.com</string>
     <string name="morphe_replace_music_with_youtube_summary_on">Shared links use youtube.com</string>
@@ -1338,6 +1345,12 @@ Use a dark color to keep player controls readable with a dark theme"</string>
     <string name="rvx_music_casting_permission_required">Allow local network access to find Wi-Fi speakers.</string>
     <string name="rvx_music_casting_permission_request">Allow local network access</string>
     <string name="rvx_music_casting_permission_settings">Open Android settings</string>
+    <string name="morphe_ignore_audio_focus_title">Ignore audio focus</string>
+    <string name="morphe_ignore_audio_focus_summary"
+        >Play alongside other apps. Warning: playback may continue during phone calls and alarms.</string>
+    <string name="morphe_ignore_audio_focus_dialog"
+        >Other apps can play or record sound without pausing Music. You may miss calls or alarms.
+        Restart Music to release any audio focus it already holds.</string>
     <string name="morphe_music_disable_audio_ducking_title">Disable audio ducking</string>
     <string name="morphe_music_disable_audio_ducking_summary">Volume is not lowered when another app plays a short sound, such as a notification</string>
     <string name="revanced_debug_export_logs_to_file_summary">Export RVX debug logs to a file</string>

@@ -41,12 +41,9 @@ final class FolderConflictReview {
         if (!BackendSelector.FOLDER.equals(BackendSelector.chosen())) throw new IOException("NOT_FOLDER");
         tree = FolderProvider.tree();
         saf = new SafTransport(context.getContentResolver(), tree);
-        String budget;
-        String directory;
-        try (SQLiteDatabase db = ConflictResolution.read(context, id)) {
-            budget = value(db, "budgetFolder");
-            directory = value(db, "dataFolder");
-        }
+        String[] names = BudgetFile.read(context.getDatabasePath(id), BudgetFile.PATIENCE,
+            db -> new String[]{value(db, "budgetFolder"), value(db, "dataFolder")});
+        String budget = names[0], directory = names[1];
         if (!WritePolicy.budgetName(budget) || !WritePolicy.dataName(directory)) throw new IOException("FOLDER_BUDGET");
         Uri root = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
         Uri budgetDir = unique(saf.children(root), budget.substring(1));

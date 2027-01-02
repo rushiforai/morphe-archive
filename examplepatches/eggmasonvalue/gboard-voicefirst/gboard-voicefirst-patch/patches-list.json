@@ -6,7 +6,7 @@
   },
   {
     "name": "Voice-First Phenotype & Flags",
-    "description": "Restores stock Gboard baseline Phenotype flags on renamed packages and enables Rambler + Voice Toolbar Action button flags, voice-corrections learning (on-device MuseStats cache), and misc voice flags (Bluetooth mic setting, deactivation delay, close-proactive-suggestions).",
+    "description": "Restores stock Gboard baseline Phenotype flags on renamed packages and enables Rambler + Voice Toolbar Action button flags, native Voice corrections dictionary & MuseStats cache (with default-ON toggleable biasing), Rambler custom instructions, and misc voice flags (Bluetooth mic setting, deactivation delay, close-proactive-suggestions).",
     "use": true
   },
   {
@@ -31,7 +31,7 @@
   },
   {
     "name": "Faithful Mode",
-    "description": "Faithful Mode (default ON) for Rambler: sends a Smart Verbatim directive in the Cloud session Bundle to preserve exact wording and full detail while cleaning only pure filler words and applying local self-corrections. Adds a toggle switch in Rambler voice typing settings.",
+    "description": "Faithful Mode (default ON) for Rambler: sends a Smart Verbatim directive in the Cloud session Bundle to preserve exact wording and full detail while cleaning only pure filler words and applying local self-corrections. Adds a toggle switch and exposes Rambler's native Custom instructions field in Rambler voice typing settings.",
     "use": true
   }
 ]

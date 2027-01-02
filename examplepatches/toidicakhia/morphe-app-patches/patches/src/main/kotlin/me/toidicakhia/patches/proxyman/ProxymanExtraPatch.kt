@@ -10,31 +10,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import me.toidicakhia.patches.shared.Constants.PROXYMAN_COMPATIBILITY
-import org.w3c.dom.Document
-import org.w3c.dom.Element
+import me.toidicakhia.patches.util.addActivity
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
-private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val EXTRA_ACTIVITY_CLASS = "me.toidicakhia.extension.proxyman.ProxymanExtraActivity"
-
-private fun addExtraActivity(document: Document) {
-    val application = document.getElementsByTagName("application").item(0) as? Element
-        ?: return
-    for (index in 0 until application.childNodes.length) {
-        val child = application.childNodes.item(index) as? Element ?: continue
-        if (child.tagName == "activity" &&
-            (child.getAttribute("android:name") == EXTRA_ACTIVITY_CLASS ||
-                child.getAttributeNS(ANDROID_NS, "name") == EXTRA_ACTIVITY_CLASS)) {
-            return
-        }
-    }
-    val activity = document.createElement("activity").apply {
-        setAttributeNS(ANDROID_NS, "android:name", EXTRA_ACTIVITY_CLASS)
-        setAttributeNS(ANDROID_NS, "android:exported", "false")
-        setAttributeNS(ANDROID_NS, "android:theme", "@android:style/Theme.Material.Light.NoActionBar")
-    }
-    application.appendChild(activity)
-}
 
 @Suppress("unused")
 val proxymanExtraPatch = patch(
@@ -48,7 +27,12 @@ val proxymanExtraPatch = patch(
 
     execute {
         // Register the full-screen Extra settings activity (App Settings styling).
-        document(ANDROID_MANIFEST).use(::addExtraActivity)
+        document(ANDROID_MANIFEST).use {
+            it.addActivity(
+                name = EXTRA_ACTIVITY_CLASS,
+                theme = "@android:style/Theme.Material.Light.NoActionBar",
+            )
+        }
 
         // Register the current Activity and initialize the Extra preferences.
         val onCreate = MainActivityOnCreateFingerprint.match().method

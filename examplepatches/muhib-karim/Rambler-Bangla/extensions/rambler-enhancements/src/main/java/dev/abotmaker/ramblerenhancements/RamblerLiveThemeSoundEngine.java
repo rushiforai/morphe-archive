@@ -28,8 +28,9 @@ final class RamblerLiveThemeSoundEngine {
     static final int SAMPLE_RATE_HZ = 22050;
     static final int VOICES_PER_PACK = 7; // 0..3 letters/chords, 4 space, 5 backspace, 6 enter
     static final String[] SYNTH_PACKS = {
-        "pebble", "thock", "click", "lofi_chords", "kalimba", "bitpop",
-        "raindrop", "woodblock", "porcelain", "typewriter", "marimba"
+        "pebble", "bubble_pop", "thock", "click", "lofi_chords", "kalimba", "bitpop",
+        "raindrop", "woodblock", "porcelain", "typewriter", "marimba",
+        "creamy_linear", "bubble_wrap", "ice_clink", "cat_meow"
     };
     private static final double TWO_PI = 2.0 * Math.PI;
 
@@ -303,6 +304,7 @@ final class RamblerLiveThemeSoundEngine {
         int seed = p.hashCode() * 31 + v * 733;
         double[] samples = switch (p) {
             case "pebble" -> synthPebble(v, seed);
+            case "bubble_pop" -> synthBubblePop(v);
             case "thock" -> synthThock(v, seed);
             case "click" -> synthClick(v, seed);
             case "lofi_chords" -> synthLofi(v);
@@ -313,6 +315,10 @@ final class RamblerLiveThemeSoundEngine {
             case "porcelain" -> synthPorcelain(v);
             case "typewriter" -> synthTypewriter(v, seed);
             case "marimba" -> synthMarimba(v);
+            case "creamy_linear" -> synthCreamyLinear(v, seed);
+            case "bubble_wrap" -> synthBubbleWrap(v, seed);
+            case "ice_clink" -> synthIceClink(v);
+            case "cat_meow" -> synthCatMeow(v);
             default -> synthPebble(v, seed);
         };
         return encodeWav16BitMono(samples, SAMPLE_RATE_HZ);
@@ -331,6 +337,30 @@ final class RamblerLiveThemeSoundEngine {
             if (v == 6 && t > 0.028) {
                 tone += 0.55 * Math.sin(TWO_PI * (f0 * 1.5) * (t - 0.028)) * Math.exp(-(t - 0.028) / 0.045);
             }
+            return tone * env;
+        });
+    }
+
+    private static double[] synthBubblePop(int v) {
+        if (v == 6) {
+            return render(0.115, 110, 0.72, t -> {
+                double p1 = Math.sin(TWO_PI * (780.0 + 130.0 * (1.0 - Math.exp(-t / 0.011))) * t)
+                        * raisedCos(t, 0.0018) * Math.exp(-t / 0.022);
+                double p2 = t > 0.026
+                        ? (Math.sin(TWO_PI * (1040.0 + 150.0 * (1.0 - Math.exp(-(t - 0.026) / 0.011))) * (t - 0.026))
+                        * raisedCos(t - 0.026, 0.0018) * Math.exp(-(t - 0.026) / 0.028))
+                        : 0.0;
+                return p1 * 0.75 + p2 * 0.85;
+            });
+        }
+        double f0 = v == 4 ? 540.0 : (v == 5 ? 960.0 : (v == 0 ? 760.0 : (v == 1 ? 815.0 : (v == 2 ? 870.0 : 930.0))));
+        double dur = v == 4 ? 0.068 : (v == 5 ? 0.036 : 0.052);
+        double decay = v == 5 ? 0.012 : (v == 4 ? 0.022 : 0.016);
+        return render(dur, 80, 0.74, t -> {
+            double sweep = f0 + 135.0 * (1.0 - Math.exp(-t / 0.011));
+            double env = raisedCos(t, 0.0018) * Math.exp(-t / decay);
+            double tone = Math.sin(TWO_PI * sweep * t)
+                    + 0.18 * Math.sin(TWO_PI * sweep * 2.0 * t) * Math.exp(-t / 0.007);
             return tone * env;
         });
     }
@@ -529,6 +559,123 @@ final class RamblerLiveThemeSoundEngine {
         return render(0.135, 150, 0.66, t ->
                 (Math.sin(TWO_PI * f * t) + 0.24 * Math.sin(TWO_PI * f * 4.0 * t) * Math.exp(-t / 0.009))
                         * raisedCos(t, 0.0014) * Math.exp(-t / 0.046));
+    }
+
+    private static double[] synthCreamyLinear(int v, int seed) {
+        Rng rng = new Rng(seed);
+        double[] lp = new double[1];
+        double bodyF = v == 4 ? 195.0 : (v == 5 ? 245.0 : (v == 6 ? 225.0 : 260.0 + v * 26.0));
+        double tickF = v == 4 ? 1680.0 : (v == 5 ? 1920.0 : 1760.0 + v * 105.0);
+        double dur = v == 6 ? 0.095 : (v == 4 ? 0.068 : 0.052);
+        return render(dur, 100, 0.78, t -> {
+            lp[0] += 0.28 * (rng.next() - lp[0]);
+            double f = bodyF + 130.0 * Math.exp(-t / 0.007);
+            double body = Math.sin(TWO_PI * f * t) * Math.exp(-t / (v == 4 ? 0.022 : 0.015));
+            double creamyTick = Math.sin(TWO_PI * tickF * t) * Math.exp(-t / 0.0042) * 0.28;
+            double lubeNoise = lp[0] * Math.exp(-t / 0.0032) * 0.30;
+            double hit = (body + creamyTick + lubeNoise) * raisedCos(t, 0.0012);
+            if (v == 6 && t > 0.032) {
+                double dt = t - 0.032;
+                hit += Math.sin(TWO_PI * (bodyF * 1.48) * dt) * Math.exp(-dt / 0.020) * 0.62 * raisedCos(dt, 0.0010);
+            }
+            return hit;
+        });
+    }
+
+    private static double[] synthBubbleWrap(int v, int seed) {
+        Rng rng = new Rng(seed);
+        if (v == 6) {
+            return render(0.110, 90, 0.76, t -> {
+                double p1 = (Math.sin(TWO_PI * (640.0 + 520.0 * (1.0 - Math.exp(-t / 0.006))) * t)
+                        * Math.exp(-t / 0.011) + rng.next() * Math.exp(-t / 0.0022) * 0.45) * raisedCos(t, 0.0007);
+                double p2 = 0.0;
+                if (t > 0.034) {
+                    double dt = t - 0.034;
+                    p2 = (Math.sin(TWO_PI * (820.0 + 580.0 * (1.0 - Math.exp(-dt / 0.006))) * dt)
+                            * Math.exp(-dt / 0.013) + rng.next() * Math.exp(-dt / 0.0022) * 0.45) * raisedCos(dt, 0.0007);
+                }
+                return p1 * 0.78 + p2 * 0.88;
+            });
+        }
+        double f0 = v == 4 ? 500.0 : (v == 5 ? 880.0 : 560.0 + v * 84.0);
+        double dur = v == 4 ? 0.056 : (v == 5 ? 0.034 : 0.044);
+        return render(dur, 70, 0.78, t -> {
+            double snap = Math.sin(TWO_PI * (f0 + 480.0 * (1.0 - Math.exp(-t / 0.0055))) * t)
+                    * Math.exp(-t / (v == 4 ? 0.013 : 0.009));
+            double burst = rng.next() * Math.exp(-t / 0.0024) * 0.50;
+            return (snap + burst) * raisedCos(t, 0.0006);
+        });
+    }
+
+    private static double[] synthIceClink(int v) {
+        double[] freqs = {1850.0, 2080.0, 2320.0, 2600.0, 1480.0, 2240.0, 1975.0};
+        if (v == 6) {
+            return render(0.210, 180, 0.62, t -> {
+                double sum = 0.0;
+                double[] arp = {1850.0, 2320.0, 2940.0};
+                for (int i = 0; i < arp.length; i++) {
+                    double dt = t - i * 0.022;
+                    if (dt > 0.0) {
+                        double f = arp[i];
+                        sum += (Math.sin(TWO_PI * f * dt) * Math.exp(-dt / 0.068)
+                                + 0.36 * Math.sin(TWO_PI * f * 2.38 * dt) * Math.exp(-dt / 0.028)
+                                + 0.16 * Math.sin(TWO_PI * f * 3.91 * dt) * Math.exp(-dt / 0.012))
+                                * raisedCos(dt, 0.0007);
+                    }
+                }
+                return sum * 0.42;
+            });
+        }
+        double f = freqs[v];
+        double dur = v == 4 ? 0.125 : (v == 5 ? 0.072 : 0.095);
+        return render(dur, 120, 0.64, t -> {
+            double env = raisedCos(t, 0.0006);
+            double clink = Math.sin(TWO_PI * f * t) * Math.exp(-t / (v == 4 ? 0.044 : 0.028))
+                    + 0.38 * Math.sin(TWO_PI * f * 2.38 * t) * Math.exp(-t / 0.014)
+                    + 0.18 * Math.sin(TWO_PI * f * 3.91 * t) * Math.exp(-t / 0.006);
+            return clink * env * 0.72;
+        });
+    }
+
+    private static double[] synthCatMeow(int v) {
+        if (v == 4) {
+            // Cozy soft purr trill on Spacebar
+            return render(0.145, 160, 0.62, t -> {
+                double purrMod = 0.58 + 0.42 * Math.sin(TWO_PI * 26.0 * t);
+                double tone = Math.sin(TWO_PI * 145.0 * t) + 0.45 * Math.sin(TWO_PI * 290.0 * t)
+                        + 0.18 * Math.sin(TWO_PI * 435.0 * t);
+                return tone * purrMod * raisedCos(t, 0.010) * Math.exp(-t / 0.068);
+            });
+        }
+        if (v == 5) {
+            // Playful quick chirp on Backspace
+            return render(0.068, 95, 0.64, t -> {
+                double f = 680.0 + 360.0 * Math.sin(Math.PI * Math.min(1.0, t / 0.062));
+                double tone = Math.sin(TWO_PI * f * t) + 0.24 * Math.sin(TWO_PI * f * 2.0 * t) * Math.exp(-t / 0.022);
+                return tone * raisedCos(t, 0.003) * Math.exp(-t / 0.032);
+            });
+        }
+        if (v == 6) {
+            // Rising gentle meow on Enter
+            return render(0.175, 180, 0.64, t -> {
+                double norm = Math.min(1.0, t / 0.175);
+                double f = 520.0 + 290.0 * Math.sin(Math.PI * norm * 0.85);
+                double vib = 1.0 + 0.018 * Math.sin(TWO_PI * 18.0 * t);
+                double tone = Math.sin(TWO_PI * f * vib * t)
+                        + 0.30 * Math.sin(TWO_PI * f * 2.0 * vib * t) * Math.exp(-t / 0.055)
+                        + 0.10 * Math.sin(TWO_PI * f * 3.0 * vib * t) * Math.exp(-t / 0.030);
+                return tone * raisedCos(t, 0.008) * Math.exp(-t / 0.088);
+            });
+        }
+        double base = 520.0 + v * 52.0;
+        return render(0.095, 110, 0.62, t -> {
+            double norm = Math.min(1.0, t / 0.095);
+            double f = base + 125.0 * Math.sin(Math.PI * norm);
+            double tone = Math.sin(TWO_PI * f * t)
+                    + 0.26 * Math.sin(TWO_PI * f * 2.0 * t) * Math.exp(-t / 0.026)
+                    + 0.08 * Math.sin(TWO_PI * f * 3.0 * t) * Math.exp(-t / 0.014);
+            return tone * raisedCos(t, 0.005) * Math.exp(-t / 0.040);
+        });
     }
 
     private static double[] render(double durSec, int fadeSamples, double peak, SampleFn fn) {

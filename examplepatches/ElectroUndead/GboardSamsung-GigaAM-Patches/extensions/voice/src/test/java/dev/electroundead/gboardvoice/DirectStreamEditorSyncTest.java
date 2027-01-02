@@ -39,11 +39,13 @@ public class DirectStreamEditorSyncTest {
     }
 
     @Test
-    public void cursorMovedElsewhereDoesNotDeleteUnrelatedText() {
+    public void cursorMovedElsewhereNeverDeletesOrAppendsHalfWord() {
         DirectStreamEditorSync sync = new DirectStreamEditorSync();
         sync.planUpdate("тест", "");
         DirectStreamEditorSync.EditPlan plan = sync.planUpdate("текст", "другое слово");
+        assertTrue("Mismatch before cursor must be a safe no-op", plan.isNoOp());
         assertEquals(0, plan.deleteChars);
+        assertEquals("", plan.appendText);
     }
 
     @Test

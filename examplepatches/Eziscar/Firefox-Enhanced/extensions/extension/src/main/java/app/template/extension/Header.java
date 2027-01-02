@@ -21,6 +21,11 @@ public final class Header {
         return own.isEmpty() ? "Firefox" : own;
     }
 
+    /** No name of one's own, or just "Firefox": Firefox's real lettering is used. */
+    private static boolean usualName(SharedPreferences prefs) {
+        return name(prefs).equalsIgnoreCase("Firefox");
+    }
+
     private static int shift() {
         try {
             return Reflect.app().getSharedPreferences("firefox_mods", 0).getInt("search_offset", 0);
@@ -41,7 +46,10 @@ public final class Header {
 
     /** A picture the theme names, such as Firefox's logo or lettering. */
     static Drawable themed(Context context, String name) {
-        int attr = context.getResources().getIdentifier(name, "attr", context.getPackageName());
+        int attr = firefox("attr", name);
+        if (attr == 0) {
+            attr = context.getResources().getIdentifier(name, "attr", context.getPackageName());
+        }
         android.util.TypedValue found = new android.util.TypedValue();
         if (attr == 0 || !context.getTheme().resolveAttribute(attr, found, true)
                 || found.resourceId == 0) {
@@ -50,13 +58,22 @@ public final class Header {
         return context.getDrawable(found.resourceId);
     }
 
+    /** A number from Firefox's own resource list, the one its code uses. */
+    private static int firefox(String kind, String name) {
+        try {
+            return Class.forName("org.mozilla.fenix.R$" + kind).getField(name).getInt(null);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     /** Called where Firefox draws its wordmark. False leaves Firefox's own in place. */
     public static boolean draw(Object color, Object modifier, Object composer) {
         try {
             Application app = Reflect.app();
             SharedPreferences prefs = app.getSharedPreferences("firefox_mods", 0);
             if (prefs.getBoolean("header_logo", true)
-                    && prefs.getString("header_name", "").trim().isEmpty()
+                    && usualName(prefs)
                     && prefs.getInt("header_size", 40) == 40
                     && prefs.getInt("header_round", 0) == 0) {
                 return false;
@@ -120,14 +137,18 @@ public final class Header {
             at.rightMargin = (int) (8 * dp);
             row.addView(icon, at);
         }
-        if (prefs.getString("header_name", "").trim().isEmpty()) {
+        if (usualName(prefs)) {
             Drawable lettering = themed(context, "fenixWordmarkText");
             if (lettering != null) {
                 ImageView picture = new ImageView(context);
                 picture.setImageDrawable(lettering);
                 picture.setColorFilter(color);
                 picture.setAdjustViewBounds(true);
-                row.addView(picture, new LinearLayout.LayoutParams(-2, (int) (28 * dp)));
+                // The height Firefox itself gives its lettering.
+                int id = firefox("dimen", "wordmark_text_height");
+                int high = id != 0 ? context.getResources().getDimensionPixelSize(id)
+                        : (int) (28 * dp);
+                row.addView(picture, new LinearLayout.LayoutParams(-2, high));
                 return;
             }
         }

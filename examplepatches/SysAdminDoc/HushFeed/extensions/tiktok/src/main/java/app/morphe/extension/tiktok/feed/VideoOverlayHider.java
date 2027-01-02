@@ -384,6 +384,7 @@ public final class VideoOverlayHider {
         reapplyFade();
         refill();
         reapplyLifts();
+        FadingBlur.frame();
         return settleCaptions();
     });
     /** The row under each rail button holding its count, without the button itself. */
@@ -873,6 +874,9 @@ public final class VideoOverlayHider {
             // opened from search, a profile or the Liked and Favorites grids keeps the same spacer
             // and band in its cell, so it goes up too (#407).
             boolean seeThroughStatusBar = Settings.SEE_THROUGH_STATUS_BAR.get() && !statusBar;
+            // A tall picture goes up there whole instead of growing (#876), unless it's given a size of its own.
+            boolean keepWhole = (statusBar || seeThroughStatusBar) && Settings.KEEP_WHOLE_PICTURE.get()
+                    && !VideoFit.fitsWhole() && !VideoFit.fillsScreen();
             // The bottom bar goes clear and the spacer under each video goes, on the main feed
             // only: the opened-post pager has no tab bar (#145).
             boolean seeThroughBar = Settings.SEE_THROUGH_BOTTOM_BAR.get() && !detailPager;
@@ -988,6 +992,8 @@ public final class VideoOverlayHider {
             // Its Stories pill can be glass (#409); a pill that has the glass keeps the pass going
             // until TikTok's own background is back. An opened video over the feed keeps it as is.
             storiesGlassNow = StoriesPillGlass.wanted();
+            // The bars it lies under are gone in Clear display, so the picture is left whole there.
+            boolean fadingBlur = overlaysOn && !clearLive && FadingBlur.wanted();
             if (caption || music || actionBar || surveys || tabStrip || carry || detailCommentBar || anchor
                     || skylight || hideStoryCount || storiesGlassNow || Settings.GLASS_FEED_TABS.get() || StoriesPillGlass.holdsAny()
                     || clearControls || hideProgress || detailSearchBox
@@ -1004,7 +1010,7 @@ public final class VideoOverlayHider {
                     || !CAPTIONS_LIFTED.isEmpty() || !DISCS_LIFTED.isEmpty() || !RAILS_LIFTED.isEmpty()
                     || touchScale != 1f || scaledLastPass || railShift != 0f || !RAILS_SHIFTED.isEmpty()
                     || roomAbove > 0 || raise > 0
-                    || CollapsibleBar.holdsAny()) {
+                    || fadingBlur || FadingBlur.holdsAny() || CollapsibleBar.holdsAny()) {
                 ViewGroup root = activity.findViewById(android.R.id.content);
                 int[] ids = TRAVERSAL.ids;
                 boolean[] hidden = TRAVERSAL.hidden;
@@ -1064,7 +1070,7 @@ public final class VideoOverlayHider {
                 // in it, so the picture stopped short of the tabs over a black band (#218).
                 // Not for a solid bar being put away: the picture grew at one tap on the arrow and
                 // lost its edges (#795). It comes down into the room instead (see PicturePlace).
-                wanted[PLAYER_VIEW_TARGET] = seeThroughStatusBar || clearBar || fillUnderBar;
+                wanted[PLAYER_VIEW_TARGET] = !keepWhole && (seeThroughStatusBar || clearBar || fillUnderBar);
                 wanted[BOTTOM_SPACER_TARGET] = stripForBar;
                 // With the strip under the pager gone the Following feed reaches under the bar,
                 // and only its own band still covered it there (#232).
@@ -1224,6 +1230,7 @@ public final class VideoOverlayHider {
                     bars.topGoes = hides(hidden, TRAVERSAL.selected, STATUS_BAR_SPACER_TARGET);
                     bars.bottomGoes = hides(hidden, TRAVERSAL.selected, BOTTOM_SPACER_TARGET);
                     bars.fills = wanted[PLAYER_VIEW_TARGET];
+                    bars.whole = keepWhole;
                     bars.clear = clearBar;
                     bars.strips = strips;
                     bars.cellId = cellId;
@@ -1265,6 +1272,17 @@ public final class VideoOverlayHider {
                     liftLiveCaptions(activity, root, seeThroughBar, barAway, cellId);
                     if (detailPager && detailCommentBar) noteColumnChildren(strips);
                     alignBarRows(found, TRAVERSAL.selected, hidden, cellId);
+                    if (fadingBlur) {
+                        View under = detailPager ? openedCommentBar(activity) : bottomTabs;
+                        boolean barUp = under != null && under.isShown() && under.getHeight() > 0 && !barAway;
+                        int barTop = !barUp ? root.getRootView().getHeight()
+                                : Math.round(detailPager ? SeeThroughBottomBar.topInWindow(under)
+                                : CollapsibleBar.edge(under) - rise);
+                        FadingBlur.apply(roomLayers, cellId, VideoFit.topTabsBottom(activity, root), barTop,
+                                barUp ? under.getHeight() : 0);
+                    } else {
+                        FadingBlur.clear();
+                    }
                     CollapsibleBar.apply(bottomTabs, bottomBarLevel);
                     fadeNotedControls();
                     int photoExit = TRAVERSAL.selected[CLEAR_PHOTO_EXIT_TARGET];
@@ -1430,7 +1448,7 @@ public final class VideoOverlayHider {
         if (touchScale != 1f || FeedButtonColors.active() || !FADED_TO.isEmpty() || !FADED_HERE.isEmpty()
                 || !CAPTION_LABELS.isEmpty() || !WIDGETS_LIFTED.isEmpty()
                 || !SEEK_BARS_LIFTED.isEmpty() || !LIVE_CAPTIONS_LIFTED.isEmpty()
-                || ClearDisplayShownControls.anyKept() || SeeThroughStatusBar.anyFilled()) {
+                || ClearDisplayShownControls.anyKept() || SeeThroughStatusBar.anyFilled() || FadingBlur.holdsAny()) {
             if (watched != root && root != null) {
                 if (watched != null && watched.getViewTreeObserver().isAlive()) {
                     watched.getViewTreeObserver().removeOnPreDrawListener(RESCALE);

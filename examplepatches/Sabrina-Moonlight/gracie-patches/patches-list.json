@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.56.0",
+  "version": "1.65.0",
   "patches": [
     {
       "name": "Clone app",
@@ -158,8 +158,47 @@
       "options": []
     },
     {
+      "name": "Hide ads and unlock ads-free",
+      "description": "Blocks IronSource, SuperAwesome and Kidoz ads; blanks MoreApps and shop button art; renames crossselling module paths in resource.car so promo UI is not created.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.taptaptales.playandlearnwithkitty",
+          "name": "Play and Learn with Kitty",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E91E63",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4",
+              "versionCodes": {
+                "ARM64_V8A": 134,
+                "ARMEABI_V7A": 134,
+                "X86_64": 134,
+                "X86": 134
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide ads and unlock remove-ads",
-      "description": "Hides ads, unlocks remove-ads, and turns off PairIP license checks.",
+      "description": "Hides interstitial ads, forces remove-ads paid flag, disables PairIP license checks, and spoofs install source and signature.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -508,6 +547,38 @@
     },
     {
       "name": "Unlock premium",
+      "description": "Unlocks Shape Widgets Pro, bypasses PairIP, turns off analytics and crash reports, and sets the privacy card body to (disabled by the patch).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shapely.widgets",
+          "name": "Shape Widgets",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 21,
+                "ARMEABI_V7A": 21,
+                "X86_64": 21,
+                "X86": 21
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
       "description": "Unlocks icons, widgets and wallpapers. Hides ads. Stops PairIP close on open.",
       "default": true,
       "category": null,
@@ -531,6 +602,38 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Bypasses Google Play install/license screen, unlocks premium content, and disables PairIP.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "capsule.wigebox.widgets",
+          "name": "Widgets Hub - Capsule",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 103,
+                "ARMEABI_V7A": 103,
+                "X86_64": 103,
+                "X86": 103
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -747,6 +850,33 @@
               },
               "isExperimental": false,
               "minSdk": 31,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium and remove ads",
+      "description": "Unlocks Widgeet premium by granting the RevenueCat unlock_all entitlement on every CustomerInfo response. Does not stub AdMob init.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "art.widgeet.android",
+          "name": "Widgeet",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6C5CE7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.1.4.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]

@@ -175,11 +175,20 @@ final class Diagnostics {
             }
         }
 
-        sb.append(full ? "\nLog (whole file):\n" : "\nLog (newest " + REPORT_LINES + " lines):\n");
-        List<String> tail = newestLines(full ? Integer.MAX_VALUE : REPORT_LINES);
+        if (!full) {
+            sb.append("\nLog (newest first, repeats counted):\n");
+            List<String> newest = app.loki.extension.ReportLines.compact(
+                    newestLines(REPORT_LINES), app.loki.extension.LokiLog.LOG_CHARS);
+            if (newest.isEmpty()) sb.append("  (empty)\n");
+            for (String line : newest) sb.append(line).append('\n');
+            app.loki.extension.LokiLog.appendSystemLog(sb);
+            return redact(sb.append("```\n").toString());
+        }
+        sb.append("\nLog (whole file):\n");
+        List<String> tail = newestLines(Integer.MAX_VALUE);
         if (tail.isEmpty()) sb.append("  (empty)\n");
         for (String line : tail) sb.append(line).append('\n');
-        List<String> warnings = app.loki.extension.LokiLog.systemLog(full ? 3000 : 120);
+        List<String> warnings = app.loki.extension.LokiLog.systemLog(3000);
         if (!warnings.isEmpty()) {
             sb.append("\nApp warnings and errors (this app's logcat, newest last):\n");
             for (String line : warnings) sb.append(line).append('\n');

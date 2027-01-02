@@ -267,6 +267,23 @@ final class NativeCameraIcons {
         paint.setStrokeWidth(width);
     }
 
+    /** The picture alone and white, for the line at the top of the phone. */
+    static Bitmap glyph(CameraPlace.Kind kind, int dp, float density) {
+        int size = Math.round(dp * density);
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(out);
+        canvas.scale(size / 24f, size / 24f);
+        canvas.scale(1.25f, 1.25f, 12, 12);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(WHITE);
+        switch (kind) {
+            case SPEED: camera(canvas, paint); break;
+            case ZONE: stretch(canvas, paint); break;
+            default: surveillance(canvas, paint);
+        }
+        return out;
+    }
+
     private static void hole(Paint paint, boolean on) {
         paint.setXfermode(on ? new PorterDuffXfermode(PorterDuff.Mode.CLEAR) : null);
     }

@@ -1,0 +1,5 @@
+--- a/e/e/a/SettingsBackup.smali
++++ b/e/e/a/SettingsBackup.smali
+@@ -931 +931 @@
+-    move-object v3, v2
++    const-string v3, "boolean"

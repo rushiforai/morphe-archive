@@ -1,6 +1,7 @@
 package app.kidsfilter.patches.allowlist
 
 import app.kidsfilter.patches.shared.Constants.COMPATIBILITY_YOUTUBE_KIDS
+import app.kidsfilter.patches.shared.extensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -101,9 +102,7 @@ val channelAllowListPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_KIDS)
 
-    dependsOn(gateActivityManifestPatch)
-
-    extendWith("extensions/extension.mpe")
+    dependsOn(gateActivityManifestPatch, extensionPatch)
 
     execute {
         // region Extension init.
@@ -366,7 +365,14 @@ val channelAllowListPatch = patch(
         }
 
         // Do not keep requesting pages when filtering leaves nothing to show.
-        SectionControllerContinuationFingerprint.method.apply {
+        val continuationMethod = SectionControllerContinuationFingerprint.methodOrNull
+            ?: SectionControllerContinuationPutFingerprint.method.also {
+                val controllerType = SectionControllerAddAllFingerprint.originalMethod.definingClass
+                if (it.definingClass != classDefBy(controllerType).superclass) {
+                    throw PatchException("Unexpected continuation request class ${it.definingClass}")
+                }
+            }
+        continuationMethod.apply {
             addInstructionsWithLabels(
                 0,
                 """
@@ -552,7 +558,9 @@ val channelAllowListPatch = patch(
 
         // region Settings entry: add an "Allowed channels" preference to the parent settings.
 
-        ParentSettingsCreateFingerprint.method.apply {
+        val settingsCreateMethod = ParentSettingsCreateFingerprint.methodOrNull
+            ?: ParentSettingsCreatePreferencesFingerprint.method
+        settingsCreateMethod.apply {
             val screenField = instructions.firstNotNullOfOrNull { instruction ->
                 instruction.fieldRef()?.takeIf {
                     instruction.opcode == Opcode.IGET_OBJECT && it.type == PREFERENCE_SCREEN_CLASS
@@ -616,7 +624,9 @@ val channelAllowListPatch = patch(
             // Do not use labels inside the injected smali here: the patcher resolved an inner
             // label to a wrong absolute index in the previous version (VerifyError at 0x1F).
             val returnIndex = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-            if (instructions.any { it.writesRegister(implementation!!.registerCount - 2) }) {
+            // The parameters (at most one Bundle) are in the last registers, after p0.
+            val fragmentRegister = implementation!!.registerCount - 1 - parameterTypes.size
+            if (instructions.any { it.writesRegister(fragmentRegister) }) {
                 throw PatchException("Parent settings create method reassigns p0")
             }
             replaceInstruction(

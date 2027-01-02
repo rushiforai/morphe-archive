@@ -61,6 +61,10 @@ public final class RamblerPostDictationByok {
     static final String AUTO_CHIP_ID = "__auto__";
     static final String CUSTOM_PROMPT_CHIP_ID = "__custom__";
     static final String RETRY_CHIP_ID = "__retry__";
+    /** Followed by the language to write an offline dictation in. */
+    static final String LANGUAGE_CHIP_PREFIX = "__lang__";
+    /** Without a toolbar to show them on, the recording is not kept any longer than this. */
+    private static final long LANGUAGES_SHOWN_CHECK_MS = 1500L;
     private static final long STICKY_EMPTY_POLL_MS = 500L;
     private static final long STICKY_KEY_UP_CHECK_DELAY_MS = 180L;
     private static final int STICKY_MAX_CONSECUTIVE_NULLS = 3;
@@ -339,6 +343,8 @@ public final class RamblerPostDictationByok {
     });
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final AtomicInteger GENERATION = new AtomicInteger(0);
+    /** The user was told that AI steps can't run without internet. Until there is some again. */
+    private static volatile boolean offlineSaid;
     private static volatile String activePkg;
     private static volatile int activeFieldId;
     private static volatile int activeInputType;
@@ -371,10 +377,19 @@ public final class RamblerPostDictationByok {
         boolean selectionMode;
         boolean selectionApplied;
         boolean promptInputActive;
+        /** Whether the view with the changes of the active action is open. */
+        boolean changesOpen;
         /** Re-runs the request that just failed; null when there is nothing worth retrying. */
         Runnable retry;
         /** Kept in memory only, so Retry does not make the user type the instruction again. */
         String lastCustomPrompt;
+        /** An offline dictation that can be written down in the user's other languages, or null. */
+        RamblerTinyAsrTake take;
+        /** There are no AI actions, only languages. */
+        boolean languagesOnly;
+        /** What is around the dictated text, once actions are for the whole text box. */
+        String boxBefore = "";
+        String boxAfter = "";
 
         DictationSession(
                 int gen,
@@ -408,6 +423,8 @@ public final class RamblerPostDictationByok {
     private static volatile ToastNotifier toastOverrideForTesting;
     private static volatile boolean runInlineForTesting;
     private static volatile DictationSession activeSession;
+    /** Waits for the AI result, which gets its own session. */
+    private static RamblerTinyAsrTake pendingTake;
     private static volatile WeakReference<InputMethodService> activeImeServiceRef;
     private static volatile Object toolbarEditorOverrideForTesting;
     private static volatile EditorInfo toolbarEditorInfoOverrideForTesting;
@@ -427,11 +444,13 @@ public final class RamblerPostDictationByok {
     }
 
     static void clearForTesting() {
+        offlineSaid = false;
         runnerOverrideForTesting = null;
         editorBridgeOverrideForTesting = null;
         toastOverrideForTesting = null;
         runInlineForTesting = false;
         activeSession = null;
+        pendingTake = null;
         activeImeServiceRef = null;
         toolbarEditorOverrideForTesting = null;
         toolbarEditorInfoOverrideForTesting = null;
@@ -468,12 +487,19 @@ public final class RamblerPostDictationByok {
         if (editorInfo != null) {
             RamblerTextPipeline.rememberActiveEditorInfo(editorInfo);
         }
-        onFieldChangedFromIme(editorInfo);
+        if (onFieldChangedFromIme(editorInfo)) {
+            // Web pages and some apps move between text boxes without closing the keyboard's view.
+            RamblerTinyAsrRuntime.onFieldLeft();
+        }
+        RamblerTinyAsrRuntime.onFieldReady();
+        RamblerMicIcon.refresh(service);
+        RamblerToolbarMicSwap.onImeStartInputView(service);
     }
 
     public static void onImeFinishInputView() {
         GENERATION.incrementAndGet();
         clearActiveSession();
+        RamblerTinyAsrRuntime.onFieldLeft();
     }
 
     static void rememberImeServiceFallback(InputMethodService service) {
@@ -551,13 +577,13 @@ public final class RamblerPostDictationByok {
 
         // Toggle OFF when the bar is already open.
         DictationSession current = activeSession;
-        if (current != null && current.gen == GENERATION.get()
+        if (current != null && current.gen == GENERATION.get() && !current.languagesOnly
                 && (runInlineForTesting || RamblerPostDictationUndoChip.isShowing())) {
             clearActiveSession();
             return true;
         }
 
-        if (!RamblerEnhancementsSettings.readPostActionChipsEnabled(appCtx)) {
+        if (!quickActionsOn(appCtx)) {
             return false;
         }
         final RamblerWritingToolsByokClient.Config config =
@@ -881,6 +907,9 @@ public final class RamblerPostDictationByok {
             return false;
         }
 
+        if (offlineSaid && RamblerTinyAsrRuntime.isNetworkOnline(context)) {
+            offlineSaid = false;
+        }
         final Task task = planTask(context, committedText, packageName);
         if (task == null) {
             if (deferredImeAction == 0
@@ -958,18 +987,23 @@ public final class RamblerPostDictationByok {
                     : DEFAULT_RUNNER;
             final RamblerWritingToolsByokClient.CallResult result = runner.run(
                     RamblerWritingToolsByokClient.forService(appCtx, config, task.service), task);
-            Runnable apply = () -> applyResultOnMain(
-                    appCtx,
-                    gen,
-                    pcn,
-                    expectedPkg,
-                    expectedFieldId,
-                    expectedInputType,
-                    committedText,
-                    task,
-                    result,
-                    deferredImeAction,
-                    false);
+            Runnable apply = () -> {
+                applyResultOnMain(
+                        appCtx,
+                        gen,
+                        pcn,
+                        expectedPkg,
+                        expectedFieldId,
+                        expectedInputType,
+                        committedText,
+                        task,
+                        result,
+                        deferredImeAction,
+                        false);
+                offerLanguagesAfterAi(
+                        appCtx, gen, pcn, expectedPkg, expectedFieldId, expectedInputType,
+                        committedText);
+            };
             if (runInlineForTesting) {
                 apply.run();
             } else {
@@ -1006,7 +1040,14 @@ public final class RamblerPostDictationByok {
         onFieldChangedFromIme(editorInfo);
     }
 
-    private static void onFieldChangedFromIme(EditorInfo editorInfo) {
+    /** Without its patch there is no page to turn them off, so a leftover choice counts as off. */
+    static boolean quickActionsOn(Context context) {
+        return RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                && RamblerEnhancementsSettings.readPostActionChipsEnabled(context);
+    }
+
+    /** @return whether this is another text box than before */
+    private static boolean onFieldChangedFromIme(EditorInfo editorInfo) {
         String pkg = editorInfo == null ? null : editorInfo.packageName;
         int fieldId = editorInfo == null ? 0 : editorInfo.fieldId;
         int inputType = editorInfo == null ? 0 : editorInfo.inputType;
@@ -1015,13 +1056,14 @@ public final class RamblerPostDictationByok {
         if (Objects.equals(pkg, activePkg)
                 && fieldId == activeFieldId
                 && inputType == activeInputType) {
-            return;
+            return false;
         }
         activePkg = pkg;
         activeFieldId = fieldId;
         activeInputType = inputType;
         GENERATION.incrementAndGet();
         clearActiveSession();
+        return true;
     }
 
     private static void clearActiveSession() {
@@ -1029,8 +1071,10 @@ public final class RamblerPostDictationByok {
         stickyConsecutiveNullReads = 0;
         if (activeSession != null) {
             activeSession.promptInputActive = false;
+            releaseTake(activeSession);
         }
         activeSession = null;
+        releasePendingTake();
         RamblerPostDictationUndoChip.detachInputConnectionProviderImmediately();
         if (!runInlineForTesting) {
             RamblerPostDictationUndoChip.dismiss();
@@ -1041,7 +1085,8 @@ public final class RamblerPostDictationByok {
         DictationSession session = activeSession;
         return session != null
                 && session.gen == GENERATION.get()
-                && (!session.chips.isEmpty() || !session.cache.isEmpty() || session.retry != null);
+                && (!session.chips.isEmpty() || !session.cache.isEmpty() || session.retry != null
+                        || session.take != null);
     }
 
     static boolean toggleLastSwap(Context context) {
@@ -1084,6 +1129,8 @@ public final class RamblerPostDictationByok {
         }
         Runnable retry = session.retry;
         session.retry = null;
+        final boolean changesWereOpen = session.changesOpen;
+        session.changesOpen = false;
         if (RETRY_CHIP_ID.equals(chipId)) {
             if (retry == null) {
                 return false;
@@ -1105,10 +1152,16 @@ public final class RamblerPostDictationByok {
                 ? toastOverrideForTesting
                 : DEFAULT_TOAST;
 
+        if (chipId != null && chipId.startsWith(LANGUAGE_CHIP_PREFIX)) {
+            return showLanguage(
+                    appCtx, session, chipId.substring(LANGUAGE_CHIP_PREFIX.length()));
+        }
+
         // 1. Revert to Original (0 ms, no API call).
         if (chipId == null) {
             if (session.activeChipId == null) {
-                return true;
+                return session.take == null
+                        || showLanguage(appCtx, session, RamblerTinyAsrTake.FIRST);
             }
             if (!swapSessionText(session, session.originalText)) {
                 toast.show(appCtx, RamblerText.get(appCtx, R.string.rambler_pd_toast_text_changed));
@@ -1131,8 +1184,10 @@ public final class RamblerPostDictationByok {
             }
         }
 
-        // 2.5. Tapping the currently active chip (with unchanged text) is a no-op.
+        // 2.5. Tapping the currently active chip (with unchanged text) opens or closes its changes.
         if (chipId.equals(session.activeChipId)) {
+            session.changesOpen = !changesWereOpen && hasChanges(session);
+            showSessionBar(appCtx, session);
             return true;
         }
 
@@ -1226,6 +1281,7 @@ public final class RamblerPostDictationByok {
             return false;
         }
         session.promptInputActive = true;
+        session.changesOpen = false;
         cancelStickyEmptyCheck();
         return true;
     }
@@ -1539,8 +1595,10 @@ public final class RamblerPostDictationByok {
         boolean notTruncated = full.before.length() < FULL_BOX_READ_CAP
                 && full.after.length() < FULL_BOX_READ_CAP;
         boolean withinCap = !combined.trim().isEmpty() && combined.length() <= FULL_BOX_MAX_CHARS;
-        boolean matchesCommit = matchTailDeleteLength(full.before, session.currentText) > 0;
-        if (notTruncated && withinCap && matchesCommit) {
+        int commitLength = matchTailDeleteLength(full.before, session.currentText);
+        if (notTruncated && withinCap && commitLength > 0) {
+            session.boxBefore = full.before.substring(0, full.before.length() - commitLength);
+            session.boxAfter = full.after;
             session.fullBoxMode = true;
             session.originalText = combined;
             session.chipBaseText = combined;
@@ -1679,10 +1737,14 @@ public final class RamblerPostDictationByok {
         return true;
     }
 
-    private static void showSessionBar(Context context, DictationSession session) {
-        if (runInlineForTesting) {
-            return;
-        }
+    private static boolean hasChanges(DictationSession session) {
+        return session.activeChipId != null
+                && RamblerChangesView.differs(session.originalText, session.currentText);
+    }
+
+    /** The session's actions, with the changes on the one that was applied. */
+    private static List<RamblerPostDictationUndoChip.ChipItem> buildChipItems(
+            Context context, DictationSession session) {
         List<RamblerPostDictationUndoChip.ChipItem> items =
                 new ArrayList<RamblerPostDictationUndoChip.ChipItem>(session.chips.size());
         if (session.retry != null || RETRY_CHIP_ID.equals(session.busyChipId)) {
@@ -1690,10 +1752,45 @@ public final class RamblerPostDictationByok {
             items.add(new RamblerPostDictationUndoChip.ChipItem(
                     RETRY_CHIP_ID, RamblerText.get(context, R.string.rambler_err_retry)));
         }
-        for (ActionChip chip : session.chips) {
-            items.add(new RamblerPostDictationUndoChip.ChipItem(chip.id, chip.label));
+        if (session.take != null) {
+            addLanguages(context, session, items);
         }
-        boolean showOriginal = session.activeChipId != null;
+        boolean hasChanges = hasChanges(session);
+        if (hasChanges && findChipById(session.chips, session.activeChipId) == null) {
+            // Automatic edits and typed instructions have no button of their own.
+            items.add(new RamblerPostDictationUndoChip.ChipItem(
+                    session.activeChipId,
+                    AUTO_CHIP_ID.equals(session.activeChipId) && session.autoLabel != null
+                            ? session.autoLabel
+                            : RamblerText.get(context, AUTO_CHIP_ID.equals(session.activeChipId)
+                                    ? R.string.rambler_pd_undo_chip_ai
+                                    : R.string.rambler_pd_chips_custom_label),
+                    session.originalText, session.currentText, session.changesOpen, true));
+        }
+        for (ActionChip chip : session.chips) {
+            boolean applied = hasChanges && chip.id != null && chip.id.equals(session.activeChipId);
+            items.add(new RamblerPostDictationUndoChip.ChipItem(
+                    chip.id, chip.label,
+                    applied ? session.originalText : null,
+                    applied ? session.currentText : null,
+                    applied && session.changesOpen, false));
+        }
+        return items;
+    }
+
+    static List<RamblerPostDictationUndoChip.ChipItem> chipItemsForTesting(Context context) {
+        DictationSession session = activeSession;
+        return session == null
+                ? Collections.<RamblerPostDictationUndoChip.ChipItem>emptyList()
+                : buildChipItems(context, session);
+    }
+
+    private static void showSessionBar(Context context, DictationSession session) {
+        if (runInlineForTesting) {
+            return;
+        }
+        List<RamblerPostDictationUndoChip.ChipItem> items = buildChipItems(context, session);
+        boolean showOriginal = showsOriginal(session);
         String autoResumeLabel = (session.activeChipId == null && session.cache.containsKey(AUTO_CHIP_ID))
                 ? session.autoLabel
                 : null;
@@ -1706,13 +1803,14 @@ public final class RamblerPostDictationByok {
                 autoResumeLabel,
                 chipId -> triggerActionChip(context, chipId),
                 () -> {
+                    releaseTake(session);
                     if (activeSession == session) {
                         cancelStickyEmptyCheck();
                         activeSession = null;
                     }
                 },
                 !session.manualSticky,
-                new RamblerPostDictationUndoChip.PromptActionCallback() {
+                session.languagesOnly ? null : new RamblerPostDictationUndoChip.PromptActionCallback() {
                     @Override
                     public boolean onOpenPrompt() {
                         return openCustomPromptInput(context);
@@ -1728,6 +1826,261 @@ public final class RamblerPostDictationByok {
                         cancelCustomPromptInput(context);
                     }
                 });
+    }
+
+    /**
+     * Offers to write an offline dictation down again in the user's other languages.
+     *
+     * @param aiRunning whether an AI step is still working on the text
+     */
+    static void offerLanguages(
+            Context context, Object editor, EditorInfo editorInfo, String packageName,
+            String text, RamblerTinyAsrTake take, boolean aiRunning) {
+        if (take == null) {
+            return;
+        }
+        if (isCustomPromptInputActive()
+                || RamblerLearnedFixesTracker.isSensitiveOrPasswordField(editorInfo)) {
+            take.release();
+            return;
+        }
+        Context appCtx = context.getApplicationContext() != null
+                ? context.getApplicationContext()
+                : context;
+        take.setText(RamblerTinyAsrTake.FIRST, text);
+        if (!aiRunning && activeSession == null) {
+            // Nothing else follows this dictation, so nothing has taken note of the text box yet.
+            GENERATION.incrementAndGet();
+            activePkg = editorInfo == null ? packageName : editorInfo.packageName;
+            activeFieldId = editorInfo == null ? 0 : editorInfo.fieldId;
+            activeInputType = editorInfo == null ? 0 : editorInfo.inputType;
+        }
+        releasePendingTake();
+        pendingTake = take;
+        if (!aiRunning || runInlineForTesting) {
+            offerPendingLanguages(
+                    appCtx, GENERATION.get(), editor, activePkg, activeFieldId, activeInputType,
+                    text);
+        }
+        RamblerTinyAsrRuntime.checkLanguage(appCtx, take, language -> {
+            if (language == null || take.isReleased()) {
+                return;
+            }
+            take.suggested = language;
+            DictationSession session = activeSession;
+            if (session != null && session.take == take && session.busyChipId == null
+                    && !session.promptInputActive && !session.changesOpen
+                    && take.text(language) == null) {
+                showSessionBar(appCtx, session);
+            }
+        });
+    }
+
+    /** Adds the languages to what the AI step left, or shows them alone if that was nothing. */
+    private static void offerPendingLanguages(
+            Context context, int gen, Object editor, String expectedPkg, int expectedFieldId,
+            int expectedInputType, String text) {
+        RamblerTinyAsrTake take = pendingTake;
+        if (take == null || gen != GENERATION.get()) {
+            return;
+        }
+        pendingTake = null;
+        DictationSession session = activeSession;
+        if (session == null) {
+            session = new DictationSession(
+                    gen, editor, expectedPkg, expectedFieldId, expectedInputType,
+                    text, false, text, null, null);
+            session.languagesOnly = true;
+            // Languages are only ever about what was dictated, not the whole text box.
+            session.scopeResolved = true;
+            activeSession = session;
+        }
+        session.take = take;
+        showSessionBar(context, session);
+        if (!runInlineForTesting) {
+            final DictationSession shown = session;
+            MAIN.postDelayed(() -> {
+                if (activeSession == shown && !RamblerPostDictationUndoChip.isShowing()) {
+                    releaseTake(shown);
+                }
+            }, LANGUAGES_SHOWN_CHECK_MS);
+        }
+    }
+
+    /** The AI step can take a while, so the words may be edited or gone by the time it ends. */
+    private static void offerLanguagesAfterAi(
+            Context context, int gen, Object editor, String expectedPkg, int expectedFieldId,
+            int expectedInputType, String text) {
+        if (pendingTake == null || gen != GENERATION.get()) {
+            return;
+        }
+        if (activeSession == null) {
+            EditorBridge bridge = editorBridgeOverrideForTesting != null
+                    ? editorBridgeOverrideForTesting
+                    : DEFAULT_EDITOR_BRIDGE;
+            String before = bridge.readTextBeforeCursor(editor, Math.min(4096, text.length() + 32));
+            if (before != null && matchTailDeleteLength(before, text) <= 0
+                    || isFieldChangedForSession(new DictationSession(
+                            gen, editor, expectedPkg, expectedFieldId, expectedInputType,
+                            text, false, text, null, null))) {
+                releasePendingTake();
+                return;
+            }
+        }
+        offerPendingLanguages(
+                context, gen, editor, expectedPkg, expectedFieldId, expectedInputType, text);
+    }
+
+    private static void releasePendingTake() {
+        if (pendingTake != null) {
+            pendingTake.release();
+            pendingTake = null;
+        }
+    }
+
+    private static void releaseTake(DictationSession session) {
+        if (session.take != null) {
+            session.take.release();
+            session.take = null;
+        }
+    }
+
+    private static boolean showsOriginal(DictationSession session) {
+        return session.activeChipId != null || (session.take != null
+                && !RamblerTinyAsrTake.FIRST.equals(session.take.shown));
+    }
+
+    static boolean showsOriginalForTesting() {
+        return activeSession != null && showsOriginal(activeSession);
+    }
+
+    private static void addLanguages(
+            Context context, DictationSession session,
+            List<RamblerPostDictationUndoChip.ChipItem> items) {
+        RamblerTinyAsrTake take = session.take;
+        for (String language : take.otherLanguages()) {
+            String name = RamblerTinyAsrModels.languageDisplayName(context, language);
+            String label = name;
+            if (take.text(language) == null) {
+                label = RamblerText.format(context, language.equals(take.suggested)
+                        ? R.string.rambler_local_asr_heard_language
+                        : R.string.rambler_local_asr_retry_in, name);
+            }
+            items.add(new RamblerPostDictationUndoChip.ChipItem(
+                    LANGUAGE_CHIP_PREFIX + language, label,
+                    session.activeChipId == null && language.equals(take.shown)));
+        }
+    }
+
+    /** Shows the dictation in {@code language}, and writes it down in that first if needed. */
+    private static boolean showLanguage(Context context, DictationSession session, String language) {
+        final RamblerTinyAsrTake take = session.take;
+        if (take == null) {
+            return false;
+        }
+        if (language.equals(take.shown)) {
+            if (session.activeChipId != null) {
+                return triggerActionChip(context, null);
+            }
+            showSessionBar(context, session);
+            return true;
+        }
+        String known = take.text(language);
+        if (known != null) {
+            return applyLanguage(context, session, language, known);
+        }
+        session.busyChipId = LANGUAGE_CHIP_PREFIX + language;
+        showSessionBar(context, session);
+        RamblerTinyAsrRuntime.readAgain(context, take, language, words -> {
+            if (activeSession != session || session.gen != GENERATION.get()) {
+                return;
+            }
+            session.busyChipId = null;
+            if (words == null || words.trim().isEmpty()) {
+                logInfo("no words in " + language + " failed=" + (words == null));
+                toast().show(context, RamblerText.get(context, words == null
+                        ? R.string.rambler_local_asr_toast_load_failed
+                        : R.string.rambler_local_asr_toast_nothing_heard));
+                showSessionBar(context, session);
+                return;
+            }
+            if (isFieldChangedForSession(session)) {
+                clearActiveSession();
+                return;
+            }
+            EditorInfo field = RamblerTextPipeline.activeEditorInfoOrNull();
+            String text = RamblerTextPipeline.fitToField(words, field);
+            if (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
+                // Never sent, even if the words ask for it: the user is still correcting them.
+                RamblerTextPipeline.ProcessedCommit result = RamblerTextPipeline.transformText(
+                        context, text, field, session.expectedPkg);
+                text = result.text;
+                take.setSpoken(language, result);
+            }
+            take.setText(language, text);
+            applyLanguage(context, session, language, text);
+        });
+        return true;
+    }
+
+    private static boolean applyLanguage(
+            Context context, DictationSession session, String language, String text) {
+        RamblerTinyAsrTake take = session.take;
+        // The new words are no correction by the user.
+        RamblerLearnedFixesTracker.finishTracking();
+        String target = session.fullBoxMode
+                ? session.boxBefore + text + session.boxAfter
+                : text;
+        if (!swapSessionText(session, target)) {
+            toast().show(context, RamblerText.get(context, R.string.rambler_pd_toast_text_changed));
+            clearActiveSession();
+            return false;
+        }
+        String previousText = take.text(take.shown);
+        RamblerTextPipeline.replaceInHistory(context, previousText, text);
+        RamblerDictationStats.adjustLastCommittedText(
+                context, take.spoken(take.shown), take.spoken(language),
+                take.snippetWords(language));
+        take.shown = language;
+        session.originalText = target;
+        session.chipBaseText = target;
+        session.exactOriginalCaptured = true;
+        session.activeChipId = null;
+        session.lastAppliedChipId = null;
+        session.autoLabel = null;
+        session.cache.clear();
+        boolean first = RamblerTinyAsrTake.FIRST.equals(language);
+        String used = first ? take.firstLanguage : language;
+        if (used != null) {
+            RamblerTinyAsrModels.useLanguage(
+                    context, used, RamblerTinyAsrRuntime.resolveActiveLocaleTag(context));
+        }
+        logInfo("language shown: " + (first ? "first" : language) + " gen=" + session.gen);
+        // What runs after every dictation has to run for the new words too.
+        // The AI result replaces the words before the cursor, which now sits after the whole box.
+        boolean wordsAtCursor = !session.fullBoxMode || session.boxAfter.trim().isEmpty();
+        if (!first && wordsAtCursor && RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                && planTask(context, text, session.expectedPkg) != null) {
+            session.take = null;
+            if (maybeRunAsync(
+                    context, resolveLiveEditorForSession(session),
+                    RamblerTextPipeline.activeEditorInfoOrNull(), session.expectedPkg, text, 0)) {
+                pendingTake = take;
+                if (runInlineForTesting) {
+                    offerPendingLanguages(
+                            context, GENERATION.get(), session.pcn, session.expectedPkg,
+                            session.expectedFieldId, session.expectedInputType, text);
+                }
+                return true;
+            }
+            session.take = take;
+        }
+        showSessionBar(context, session);
+        return true;
+    }
+
+    private static ToastNotifier toast() {
+        return toastOverrideForTesting != null ? toastOverrideForTesting : DEFAULT_TOAST;
     }
 
     private static void logInfo(String message) {
@@ -1780,7 +2133,13 @@ public final class RamblerPostDictationByok {
                 // needs fixing, so those are still shown.
                 return;
             }
-            toast.show(context, failureMessage(context, result));
+            // Every dictation without internet fails the same way, and Retry shows it each time.
+            boolean noInternet = kind == RamblerByokError.Kind.OFFLINE
+                    && !RamblerTinyAsrRuntime.isNetworkOnline(context);
+            if (!noInternet || !offlineSaid || userWaits) {
+                toast.show(context, failureMessage(context, result));
+            }
+            offlineSaid = noInternet;
             if (kind.canRetry && !textChanged) {
                 offerAutoRetry(context, gen, pcn, expectedPkg, expectedFieldId,
                         expectedInputType, committedText, task, deferredImeAction);
@@ -1929,12 +2288,19 @@ public final class RamblerPostDictationByok {
                     return;
                 }
                 Object live = resolveLiveEditorForSession(session);
+                pendingTake = session.take;
+                session.take = null;
                 activeSession = null;
                 if (live != null) {
                     applyResultOnMain(
                             context, session.gen, live, session.expectedPkg,
                             session.expectedFieldId, session.expectedInputType,
                             committedText, task, result, deferredImeAction, true);
+                    offerLanguagesAfterAi(
+                            context, session.gen, live, session.expectedPkg,
+                            session.expectedFieldId, session.expectedInputType, committedText);
+                } else {
+                    releasePendingTake();
                 }
                 // Unchanged or skipped text leaves no new session to replace the spinner.
                 if (activeSession == null && !runInlineForTesting) {

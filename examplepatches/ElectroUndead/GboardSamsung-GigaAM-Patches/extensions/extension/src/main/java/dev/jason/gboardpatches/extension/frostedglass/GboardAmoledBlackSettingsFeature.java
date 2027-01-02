@@ -41,7 +41,7 @@ public final class GboardAmoledBlackSettingsFeature
     public boolean isAvailable(Context context) {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 && GboardPatchesFeatureAvailability.hasFeature(
-                        context, GboardPatchesFeatureAvailability.FEATURE_FROSTED_GLASS);
+                        context, GboardPatchesFeatureAvailability.FEATURE_AMOLED_BLACK);
     }
 
     @Override

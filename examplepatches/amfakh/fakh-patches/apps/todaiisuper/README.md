@@ -1,6 +1,6 @@
 # Todaii Super
 
-Patches for **Todaii Super** (`com.eup.todaiisuper`), version `1.1.6`, as an APKS from APKCube.
+Patches for **Todaii Super** (`com.eup.todaiisuper`), versions `1.1.6` and `1.1.7`, as an APKS or XAPK.
 
 ## Patches
 

@@ -2,6 +2,7 @@ package io.github.bryceaspringfield.morphe.patches.reddit
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
@@ -71,13 +72,11 @@ val fixSearchMediaTapsPatch = bytecodePatch(
                     } ?: return@forEach
                     val read = list[index] as TwoRegisterInstruction
                     val pagesRegister = (list[cast] as OneRegisterInstruction).registerA
-                    method.addInstructions(
-                        index + 1,
-                        """
-                            invoke-static/range { v${read.registerB} .. v${read.registerB} }, $PAGER_START_CLASS->start(Ljava/lang/Object;)I
-                            move-result v${read.registerA}
-                        """
+                    method.replaceInstruction(
+                        index,
+                        "invoke-static/range { v${read.registerB} .. v${read.registerB} }, $PAGER_START_CLASS->start(Ljava/lang/Object;)I"
                     )
+                    method.addInstructions(index + 1, "move-result v${read.registerA}")
                     method.addInstructions(
                         cast + 1,
                         "invoke-static/range { v$pagesRegister .. v$pagesRegister }, $PAGER_START_CLASS->pages(Ljava/lang/Object;)V"

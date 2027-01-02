@@ -1,3 +1,5 @@
 [*.{kt,kts}]
 ktlint_code_style = ktlint_official
+
+[**/Fingerprints.kt]
 ktlint_standard_filename = disabled

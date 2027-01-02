@@ -6,6 +6,9 @@ package dev.hyzor.patches.shared.gms
 
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * `GooglePlayServicesUtilLight.isGooglePlayServicesAvailable(Context, int)I` — checks that
@@ -45,4 +48,27 @@ internal object CredentialProviderVersionCheckFingerprint : Fingerprint(
     definingClass = "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;",
     returnType = "Z",
     parameters = listOf("I"),
+)
+
+/**
+ * The system Credential Manager provider's `isAvailableOnDevice()Z`. Its class is minified
+ * where R8 merges the provider choice into `getCredential` (Yahoo Finance 26.25.1), so it is
+ * anchored on the `android.credentials.CredentialManager` field or the framework-provider log
+ * text instead of the class name.
+ */
+internal object FrameworkCredentialProviderAvailableFingerprint : Fingerprint(
+    name = "isAvailableOnDevice",
+    returnType = "Z",
+    parameters = emptyList(),
+    custom = { method, classDef ->
+        classDef.fields.any { it.type == "Landroid/credentials/CredentialManager;" } ||
+            method.implementation?.instructions?.any { instruction ->
+                (
+                    instruction.opcode == Opcode.CONST_STRING ||
+                        instruction.opcode == Opcode.CONST_STRING_JUMBO
+                    ) &&
+                    ((instruction as ReferenceInstruction).reference as StringReference).string
+                        .startsWith("In CredentialProviderFrameworkImpl")
+            } == true
+    },
 )

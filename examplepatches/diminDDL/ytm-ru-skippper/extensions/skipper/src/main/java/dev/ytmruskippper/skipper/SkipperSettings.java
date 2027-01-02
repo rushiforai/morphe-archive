@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Reads the skipper's settings from Morphe's settings. Without the Morphe extension in the app
@@ -25,7 +26,10 @@ public final class SkipperSettings {
 
     // Held strongly, since SharedPreferences only keeps weak references to listeners.
     private static final SharedPreferences.OnSharedPreferenceChangeListener LISTENER = (preferences, key) -> {
-        if (key != null && key.startsWith(KEY_PREFIX)) TrackSkipper.onSettingsChanged();
+        if (key != null && key.startsWith(KEY_PREFIX)) {
+            TrackSkipper.onSettingsChanged();
+            CachePrefill.start();
+        }
     };
 
     private SkipperSettings() {}
@@ -45,6 +49,7 @@ public final class SkipperSettings {
             morphe = true;
             app.getSharedPreferences(MORPHE_PREFERENCES, Context.MODE_PRIVATE)
                     .registerOnSharedPreferenceChangeListener(LISTENER);
+            CachePrefill.start();
         } catch (ClassNotFoundException | LinkageError | RuntimeException error) {
             Log.i(TAG, "Morphe settings are not available, using the default settings");
         }
@@ -64,6 +69,10 @@ public final class SkipperSettings {
 
     static boolean flagsEnabled() {
         return morphe && MorpheSettings.FLAGS.get();
+    }
+
+    static boolean statusIconsEnabled() {
+        return flagsEnabled() && MorpheSettings.STATUS_ICONS.get();
     }
 
     static boolean titleMarkersEnabled() {
@@ -98,6 +107,26 @@ public final class SkipperSettings {
 
     static long lookupWindowMs() {
         return (morphe ? clamp(MorpheSettings.LOOKUP_WINDOW_SECONDS.get(), 3, 120) : 15) * 1000L;
+    }
+
+    /** How many times to go back to a skipped track before it plays, or 0 to always skip it. */
+    static int backsToAllow() {
+        if (!morphe) return 2;
+        return MorpheSettings.ALLOW_BACK.get() ? clamp(MorpheSettings.BACKS_TO_ALLOW.get(), 1, 10) : 0;
+    }
+
+    static boolean cacheEnabled() {
+        return !morphe || MorpheSettings.CACHE.get();
+    }
+
+    static boolean prefillEnabled() {
+        return morphe && MorpheSettings.CACHE.get() && MorpheSettings.CACHE_PREFILL.get();
+    }
+
+    static CachePolicy cachePolicy() {
+        int timeToLive = morphe ? clamp(MorpheSettings.CACHE_TTL_DAYS.get(), 1, 3650) : 365;
+        int maxAge = morphe ? clamp(MorpheSettings.CACHE_MAX_AGE_DAYS.get(), 1, 3650) : 180;
+        return new CachePolicy(TimeUnit.DAYS.toMillis(timeToLive), TimeUnit.DAYS.toMillis(maxAge));
     }
 
     static String normalize(String value) {

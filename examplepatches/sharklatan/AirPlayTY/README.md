@@ -1,18 +1,18 @@
 # SharkLatan AirPlay
 
-Native AirPlay integration for **YouTube 21.30.216**, compatible with **Morphe**. Stream video and audio to an AirPlay receiver while using YouTube's native playback controls and gestures.
+Native AirPlay integration for **YouTube 21.30.216 and 21.35.448**, compatible with **Morphe**. Stream video and audio to an AirPlay receiver while using YouTube's native playback controls and gestures.
 
 <!-- ADD_SOURCE_START -->
 [Añadir a Morphe](https://morphe.software/add-source?github=sharklatan/AirPlayTY)
 <!-- ADD_SOURCE_END -->
 
-## Supported version
+## Supported versions
 
 | Component | Support |
 | --- | --- |
 | Input application | Original, unmodified YouTube APK |
 | Input package | `com.google.android.youtube` |
-| YouTube version | **21.30.216** |
+| YouTube versions | **21.30.216** and **21.35.448** |
 | Patch engine | Morphe Patcher **2.4.0** |
 | Patch bundle | `.mpp` |
 | Tested receiver | Hisense 50A6NU / VIDAA |
@@ -25,7 +25,7 @@ Support for additional YouTube versions will be added as their integrations and 
 
 1. Install Morphe and open the **Add to Morphe** link above, or open **Sources → + → Remote** and enter `https://github.com/sharklatan/AirPlayTY`.
 2. Enable **Expert mode** to select patches from multiple sources.
-3. Select the original YouTube **21.30.216** APK, then select the official Morphe YouTube patches and **SharkLatan AirPlay** for the same run. Keep **Spoof video streams** enabled.
+3. Select the original YouTube **21.30.216** or **21.35.448** APK, then select the official Morphe YouTube patches and **SharkLatan AirPlay** for the same run. Keep **Spoof video streams** enabled.
 4. Patch and install the result. Import your existing APK signing keystore in Morphe first if the result must update an existing installation. Keep the same output package name as that installation.
 
 The patch does not change the YouTube launcher icon. If you want to keep the original icon, leave the official **Custom branding** patch disabled.
@@ -58,8 +58,10 @@ Requirements: Python 3.10+, JDK 21+ for the patch compiler, JDK 17 for the Andro
 # JAVA_HOME: JDK 21 or newer
 # AIRPLAY_JAVA_HOME: JDK 17
 # ANDROID_HOME: Android SDK
-python tools/build.py --version 0.1.0
+python tools/build.py
 ```
+
+The release version is read exclusively from the `VERSION` file at the repository root. To publish a new release, bump that file and update `RELEASE_NOTES.md`; the release workflow checks whether the tag or release `v<VERSION>` already exists and skips publishing if it does, so previous releases are never overwritten.
 
 Dependencies are downloaded from public repositories and verified against pinned SHA-256 checksums. Output is written to `dist/`. The build loads the generated artifact with Morphe to verify patch registration. No YouTube APK, private signing key or Google account is needed to build the bundle.
 

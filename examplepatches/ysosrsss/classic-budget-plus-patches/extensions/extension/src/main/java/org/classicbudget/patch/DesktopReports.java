@@ -63,7 +63,7 @@ final class DesktopReports {
         final HorizontalScrollView scroller = new PinnedScroll();
         matrixScroll = scroller;
         final int rememberedScroll = a.incomeScrollX;
-        scroller.setContentDescription("income-matrix-scroll");
+        PlusUi.id(scroller, "income-matrix-scroll");
         final LinearLayout table = new LinearLayout(a);
         table.setOrientation(LinearLayout.VERTICAL);
         scroller.addView(table);
@@ -75,7 +75,7 @@ final class DesktopReports {
         headers[headers.length - 2] = tr("Average", "Średnio");
         headers[headers.length - 1] = tr("Total", "Razem");
         LinearLayout heading = matrixLine(headers, true, null, null, null, 0);
-        heading.setContentDescription("income-header");
+        PlusUi.id(heading, "income-header");
         table.addView(heading);
         a.pinHeader(scroller, heading);
         if (!summary) scroller.post(() -> scroller.scrollTo(rememberedScroll, 0));
@@ -137,9 +137,9 @@ final class DesktopReports {
             final boolean[] populated={false};
             final Runnable populate=new Runnable(){public void run(){if(populated[0])return;for(ReportTable.Row child:r.children)children.addView(matrixLine(values(child,model),false,child,model,f,indent+1));populated[0]=true;}};
             if(expanded)populate.run();
-            final TextView title=(TextView)line.getChildAt(0);title.setContentDescription("income-expand:"+r.key);
+            final TextView title=(TextView)line.getChildAt(0);PlusUi.id(title, "income-expand:"+r.key);
             children.setVisibility(expanded?View.VISIBLE:View.GONE);
-            title.setOnClickListener(new View.OnClickListener(){public void onClick(View v){boolean on=children.getVisibility()!=View.VISIBLE;if(on)populate.run();children.setVisibility(on?View.VISIBLE:View.GONE);title.setText((on?"▾ ":"▸ ")+r.name);pref.edit().putBoolean("income.expanded."+r.key,on).apply();}});
+            title.setOnClickListener(new View.OnClickListener(){public void onClick(View v){boolean on=children.getVisibility()!=View.VISIBLE;if(on)populate.run();children.setVisibility(on?View.VISIBLE:View.GONE);title.setText((on?"▾ ":"▸ ")+r.name);pref.edit().putBoolean("income.expanded."+r.key,on).apply();PlusUi.reveal(line,children);}});
             table.addView(children);
         }
     }
@@ -167,9 +167,9 @@ final class DesktopReports {
                 final String month = !summary && i > 0 && i <= lastMonth - firstMonth ? model.months.get(firstMonth + i - 1) : null;
                 final boolean average = i == cells.length - 2;
                 String key = i == 0 ? "name" : month != null ? month : average ? "average" : "total";
-                cell.setContentDescription("income-cell:" + row.key + ":" + key);
+                PlusUi.id(cell, "income-cell:" + row.key + ":" + key);
                 if (i > 0 && !average) cell.setOnClickListener(v -> details(filter, row, month));
-                if (i > 0) cell.setTextColor("income".equals(row.kind) ? ReportsActivity.INCOME
+                if (i > 0) cell.setTextColor(a.cash(0).equals(cells[i]) ? a.readable(ReportsActivity.MUTED) : "income".equals(row.kind) ? ReportsActivity.INCOME
                     : "expense".equals(row.kind) ? ReportsActivity.SPEND : ReportsActivity.TEXT);
             }
         }
@@ -178,10 +178,9 @@ final class DesktopReports {
     }
     void details(ReportData.Filter filter,ReportTable.Row row,String month){
         if(a.hide){new PlusTheme.Alert(a).setMessage(tr("Show amounts to open transaction details.","Włącz widoczność kwot, aby otworzyć szczegóły transakcji.")).setPositiveButton("OK",null).show();return;}
-        final List<ReportTable.Detail> all = ReportTable.details(a.data, filter, row, month);
         String title = row == null ? tr("Transactions", "Transakcje") : row.name;
         if (month != null) title += " · " + ReportsActivity.label(month);
-        ReportTransactions.show(a, all, title);
+        ReportTransactions.show(a, () -> ReportTable.details(a.data, filter, row, month), title, null);
     }
 
     /** Colours of the phone style (bars). The desktop ring keeps the desktop app's colours. */
@@ -199,78 +198,19 @@ final class DesktopReports {
         else phoneRanking(f, groups, categories);
     }
 
-    /** Pill switch Desktop | Phone instead of a dialog. */
+    /** Ring or list, with the switch of the other reports. */
     View styleToggle(boolean classic) {
-        LinearLayout pill = new LinearLayout(a);
-        pill.setContentDescription("donut-style");
-        pill.setPadding(a.px(3), a.px(3), a.px(3), a.px(3));
-        android.graphics.drawable.GradientDrawable track = new android.graphics.drawable.GradientDrawable();
-        track.setCornerRadius(a.px(20));
-        track.setColor(Color.rgb(236, 238, 239));
-        pill.setBackground(track);
-        pill.addView(pillButton(tr("Ring", "Koło"), "donut-style-desktop", classic, "classic"), new LinearLayout.LayoutParams(0, a.px(36), 1));
-        pill.addView(pillButton(tr("List", "Lista"), "donut-style-phone", !classic, "current"), new LinearLayout.LayoutParams(0, a.px(36), 1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, a.px(8), 0, a.px(10));
-        pill.setLayoutParams(lp);
-        return pill;
-    }
-
-    TextView pillButton(String label, String desc, boolean selected, final String value) {
-        TextView t = a.text(label, 14, selected ? ReportsActivity.TEXT : ReportsActivity.MUTED);
-        t.setGravity(Gravity.CENTER);
-        StyleIcon icon = new StyleIcon("classic".equals(value), selected ? ReportsActivity.TEXT : ReportsActivity.MUTED);
-        icon.setBounds(0, 0, a.px(18), a.px(18));
-        t.setCompoundDrawables(icon, null, null, null);
-        t.setCompoundDrawablePadding(a.px(6));
-        t.setPadding(a.px(12), 0, a.px(8), 0);
-        t.setContentDescription(desc);
-        if (selected) {
-            android.graphics.drawable.GradientDrawable knob = new android.graphics.drawable.GradientDrawable();
-            knob.setCornerRadius(a.px(18));
-            knob.setColor(Color.WHITE);
-            t.setBackground(knob);
-            t.setTypeface(null, Typeface.BOLD);
-        }
-        t.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                a.prefs.edit().putString("donut.style", value).apply();
+        LinearLayout tabs = PlusUi.segments(a, new String[]{tr("Ring", "Koło"), tr("List", "Lista")},
+            new String[]{"donut-style-desktop", "donut-style-phone"}, classic ? 0 : 1, index -> {
+                a.prefs.edit().putString("donut.style", index == 0 ? "classic" : "current").apply();
                 a.drillGroup = ReportsActivity.NO_DRILL;
                 a.render();
-            }
-        });
-        return t;
-    }
-
-    static final class StyleIcon extends android.graphics.drawable.Drawable {
-        final boolean ring;
-        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        StyleIcon(boolean ring, int color) {
-            this.ring = ring;
-            paint.setColor(color);
-        }
-        public void draw(Canvas canvas) {
-            android.graphics.Rect bounds = getBounds();
-            float width = bounds.width();
-            float height = bounds.height();
-            canvas.save();
-            canvas.translate(bounds.left, bounds.top);
-            if (ring) {
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(width / 5);
-                canvas.drawCircle(width / 2, height / 2, width * 0.34f, paint);
-            } else {
-                paint.setStyle(Paint.Style.FILL);
-                for (int i = 0; i < 3; i++) {
-                    float top = height * (0.12f + i * 0.28f);
-                    canvas.drawRect(0, top, width * (1 - i * 0.2f), top + height * 0.16f, paint);
-                }
-            }
-            canvas.restore();
-        }
-        public void setAlpha(int alpha) { paint.setAlpha(alpha); }
-        public void setColorFilter(ColorFilter filter) { paint.setColorFilter(filter); }
-        public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+            });
+        PlusUi.id(tabs, "donut-style");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, a.px(6), 0, a.px(8));
+        tabs.setLayoutParams(lp);
+        return tabs;
     }
 
     /** Groups the desktop app opens straight as a transaction list: Uncategorized and Hidden Categories. */
@@ -302,7 +242,7 @@ final class DesktopReports {
         // As in the desktop app, the path appears only inside a group (the top level keeps the height for the ring).
         if (categories && group != null) a.root.addView(breadcrumb(group), new LinearLayout.LayoutParams(-1, -2));
         List<ReportData.Group> shown = group == null ? groups : group.children;
-        String center = group == null ? tr("Total spending", "Wydatki razem") : ReportTable.localized(group.name);
+        String center = group == null ? tr("Total spending", "Razem") : ReportTable.localized(group.name);
         ClassicDonut.Listener listener = new ClassicDonut.Listener() {
             public void onSlice(ReportData.Group g) { desktopTap(f, g, group, categories); }
         };
@@ -365,7 +305,7 @@ final class DesktopReports {
 
     TextView link(String label, String desc) {
         TextView t = a.text(label, 14, ReportsActivity.LINE);
-        t.setContentDescription(desc);
+        PlusUi.id(t, desc);
         t.setPadding(0, a.px(10), a.px(8), a.px(10));
         return t;
     }
@@ -374,7 +314,7 @@ final class DesktopReports {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(a.px(44));
-        row.setContentDescription(desc);
+        PlusUi.id(row, desc);
         View swatch = new View(a);
         ReportColors.ownRendering(swatch);
         android.graphics.drawable.GradientDrawable box = new android.graphics.drawable.GradientDrawable();
@@ -410,8 +350,10 @@ final class DesktopReports {
     void refundNote(List<ReportData.Group> shown) {
         boolean refunds = false;
         for (ReportData.Group g : shown) refunds |= g.amount < 0;
-        if (refunds) a.root.addView(a.text(tr("The ring shows positive spending; refund surpluses are listed below and included in the net total.",
-                "Pierścień pokazuje dodatnie wydatki; nadwyżki zwrotów są na liście i w sumie netto."), 12, ReportsActivity.MUTED));
+        if (refunds) a.root.addView(a.text("classic".equals(a.prefs.getString("donut.style", "current")) ? tr("The ring shows positive spending; refund surpluses are listed below and included in the net total.",
+                "Koło pokazuje dodatnie wydatki; nadwyżki zwrotów są na liście i w sumie netto.")
+                : tr("The bar shows positive spending; refund surpluses are listed below and included in the total.",
+                "Pasek pokazuje dodatnie wydatki; nadwyżki zwrotów są na liście i w sumie."), 12, ReportsActivity.MUTED));
     }
 
     /** Phone style: total, one proportion strip, ranked rows with bars; a group expands in place,
@@ -431,9 +373,14 @@ final class DesktopReports {
         }
         TextView total = a.text(a.cash(net), 26, ReportsActivity.TEXT);
         total.setTypeface(null, Typeface.BOLD);
-        total.setContentDescription("report-phone-total");
-        a.root.addView(total);
-        a.root.addView(a.text(sorted.size() + (categories ? tr(" groups", " grup") : tr(" payees", " płatników")), 13, ReportsActivity.MUTED));
+        PlusUi.id(total, "report-phone-total");
+        TextView count = a.text(categories ? PlusLang.count(sorted.size(), "group", "groups", "grupa", "grupy", "grup")
+            : PlusLang.count(sorted.size(), "payee", "payees", "płatnik", "płatników", "płatników"), 13, ReportsActivity.MUTED);
+        count.setPadding(a.px(10), 0, 0, 0);
+        LinearLayout top = new LinearLayout(a);
+        top.addView(total);
+        top.addView(count, new LinearLayout.LayoutParams(0, -2, 1));
+        a.root.addView(top);
         final java.util.Map<ReportData.Group, Integer> colours = ReportColors.distinct(a, sorted);
         if (positive > 0) a.root.addView(strip(sorted, positive, colours));
         refundNote(sorted);
@@ -483,7 +430,7 @@ final class DesktopReports {
 
     View strip(List<ReportData.Group> sorted, long positive, java.util.Map<ReportData.Group, Integer> colours) {
         LinearLayout strip = new LinearLayout(a);
-        strip.setContentDescription("report-phone-strip");
+        PlusUi.id(strip, "report-phone-strip");
         android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
         shape.setCornerRadius(a.px(5));
         shape.setColor(Color.rgb(236, 238, 239));
@@ -508,7 +455,7 @@ final class DesktopReports {
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(0, a.px(9), 0, a.px(9));
-        row.setContentDescription(desc);
+        PlusUi.id(row, desc);
         row.setBackground(divider());
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -541,7 +488,7 @@ final class DesktopReports {
     }
     void months(List<ReportData.Month> months,boolean worth){
         TableLayout table=new TableLayout(a);table.setStretchAllColumns(true);
-        table.addView(a.line(new String[]{tr("Month","Miesiąc"),worth?tr("Assets","Aktywa"):tr("Income","Przychody"),worth?tr("Debts","Długi"):tr("Spending","Wydatki"),worth?tr("Net worth","Majątek netto"):tr("Net","Saldo")},true,null));
+        table.addView(a.line(new String[]{tr("Month","Miesiąc"),worth?tr("Assets","Aktywa"):tr("Income","Przychody"),worth?tr("Debts","Długi"):tr("Spending","Wydatki"),worth?tr("Net worth","Majątek netto"):tr("Net","Netto")},true,null));
         for(ReportData.Month m:months)table.addView(a.line(new String[]{ReportsActivity.label(m.month),a.cash(worth?m.assets:m.income),a.cash(worth?-m.debts:m.spending),a.cash(worth?m.net():m.income-m.spending)},false,"month:"+m.month));
         a.root.addView(table);
     }

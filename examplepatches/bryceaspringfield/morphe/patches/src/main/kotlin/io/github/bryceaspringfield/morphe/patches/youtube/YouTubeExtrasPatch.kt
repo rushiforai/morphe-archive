@@ -42,6 +42,9 @@ private const val MORPHE_ORIGINAL_TITLES =
 
 private const val MORPHE_RYD = "Lapp/morphe/extension/shared/returnyoutubedislike/ReturnYouTubeDislike;"
 
+private const val MORPHE_LAYOUT_FILTER =
+    "Lapp/morphe/extension/youtube/patches/components/LayoutComponentsFilter;"
+
 private val logger = Logger.getLogger("YouTubeExtras")
 
 internal val youtubeExtrasBasePatch = bytecodePatch {
@@ -200,6 +203,36 @@ internal val youtubeExtrasBasePatch = bytecodePatch {
                 """
             )
         } ?: logger.warning("Morphe's card layout save command is missing, so card save buttons keep saving to Watch later.")
+
+        val cardSettings = setOf("HIDE_MIX_PLAYLISTS", "HIDE_PLAYLIST_CARDS")
+        var cardReads = 0
+        mutableClassDefByOrNull(MORPHE_LAYOUT_FILTER)?.methods
+            ?.filter { it.name == "hidePlaylistCards" || it.name == "filterMixPlaylists" }
+            ?.forEach { method ->
+                val code = method.instructions.toList()
+                val reads = code.indices.filter {
+                    code[it].opcode == Opcode.SGET_OBJECT && code[it].getReference<FieldReference>()?.name in cardSettings
+                }.mapNotNull { read ->
+                    (read + 1 until code.size).firstOrNull {
+                        code[it].getReference<MethodReference>()?.name == "booleanValue" &&
+                            code.getOrNull(it + 1)?.opcode == Opcode.MOVE_RESULT
+                    }?.plus(1)
+                }
+                reads.sortedDescending().forEach { result ->
+                    val register = (code[result] as OneRegisterInstruction).registerA
+                    method.addInstructions(
+                        result + 1,
+                        """
+                            invoke-static/range { v$register .. v$register }, $EXTENSION/XHooks;->homePlaylists(Z)Z
+                            move-result v$register
+                        """
+                    )
+                }
+                cardReads += reads.size
+            }
+        if (cardReads < 3) {
+            logger.warning("Morphe's playlist card filter changed, so Hide playlists on Home misses the card layout.")
+        }
 
         val initialize = mutableClassDefByOrNull(MORPHE_SETTINGS_FRAGMENT)?.methods?.firstOrNull {
             it.name == "initialize" && it.parameterTypes.isEmpty() && it.returnType == "V"

@@ -86,3 +86,25 @@ Keep the verified 25.0.9 lockfile; decline this particular incompatible version 
 - In the separate AGP-owned `androidLintTool` JRE configuration, use ordinary non-forcing constraints for 14 ABI/CLI-tested host-tool groups. Apply the tested Jimfs 1.3.2 update to the settings classpath as well. Do not add or force application/Patcher runtime libraries; keep AGP as the lint owner.
 - The candidate lint host classpath was assembled from 65 checksum-verified official JARs; positive and negative lint fixtures passed. Audit CI now tests the actual Gradle-selected lint classpath (preserving artifact order) and requires the normal build, dependency graph, exact MPP reconstruction and CodeQL. This distinguishes the real resolved graph from the local compatibility fixture.
 - Kotlin compiler stays within CodeQL-supported versions. Keep the npm strict/root-only supply-chain policy and the verified lock; official dedupe did not change resolved package entries. No release or dev publication is enabled by these changes.
+
+## Follow-up — 2027-01-01 (v2.7.2 development dependency audit)
+
+The settings/plugin classpath now uses a non-forcing, jointly verified
+Protobuf 4.37.1 core/util pair and SLF4J API 2.0.20. This supersedes the
+previous same-major hold only in this classpath. Leave AGP-owned lint/UTP
+(and their own Protobuf selections) and historical pins unchanged; the
+Gradle 9.9.4 distribution still supplies the 2.0.17 provider environment.
+The real client JARs passed old/new resolution for 297 member references,
+non-empty generated-message wire/JSON compatibility, and provider binding.
+Keep Kotlin 2.4.21 until official CodeQL supports 2.5 and a traced build
+passes. The settings scope does not alter the packaged Android runtime.
+
+The scoped Maven audit covered 189 distinct resolved coordinates and
+1,152 configuration rows. Re-evaluate owning SDK/compiler/plugin boundaries
+rather than forcing independent configurations to a single version.
+All seven directly pinned Actions match their latest official stable
+Action release tags; retain the upstream-pinned nested attestation Action.
+CodeQL Action versions must not be confused with CodeQL bundle versions.
+The npm security fix and strict toolchain checks are documented in
+[DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md). Release approval and
+immutable-artifact gates remain unchanged.

@@ -126,6 +126,8 @@ com.google.android.gms.audiomodem.service.AudioModemService
     START
 com.google.android.gms.audit.service
     START
+com.google.android.gms.auth.aang.events.services
+    START
 com.google.android.gms.auth.account.authapi
     START
 com.google.android.gms.auth.account.authenticator.auto.service
@@ -327,6 +329,8 @@ com.google.android.gms.lockbox.service
 com.google.android.gms.matchstick.lighter.service
     START
 com.google.android.gms.mdm.services.DeviceManagerApiService
+    START
+com.google.android.gms.mdisync.service
     START
 com.google.android.gms.mdm.services
     START
@@ -659,7 +663,7 @@ internal fun appGmsCoreSupportPatch(
 }
 
 /**
- * `isGooglePlayServicesAvailable(Context, int)` in an obfuscated app: the only static (Context, int) -> int method that
+ * `isGooglePlayServicesAvailable(Context, int)` in an obfuscated app: the only (Context, int) -> int method that
  * reads both the "com.google.app.id" and "com.google.android.gms.version" manifest entries. It then checks that the
  * Play services package is signed by Google, which GmsCore is not. The answer is now SUCCESS, except for the Maps library when
  * GmsCore is missing: it would load its code from a package that is not there and crash the app.
@@ -676,10 +680,12 @@ private fun BytecodePatchContext.patchObfuscatedAvailabilityCheck() {
     classDefForEach { classDef -> if (classDef.methods.any { it.isAvailabilityCheck() }) holders += classDef }
     holders.forEach { classDef ->
         mutableClassDefBy(classDef).methods.filter { it.isAvailabilityCheck() }.forEach { method ->
+            // ChatGPT 1.2026.363 made this an instance method, where p0 is `this` and the arguments start at p1.
+            val arguments = if (AccessFlags.STATIC.isSet(method.accessFlags)) "p0 .. p1" else "p1 .. p2"
             method.addInstructions(
                 0,
                 """
-                    invoke-static/range { p0 .. p1 }, Lapp/loki/extension/MicroG;->status(Landroid/content/Context;I)I
+                    invoke-static/range { $arguments }, Lapp/loki/extension/MicroG;->status(Landroid/content/Context;I)I
                     move-result v0
                     return v0
                 """,

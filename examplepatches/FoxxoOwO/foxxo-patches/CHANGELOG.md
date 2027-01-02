@@ -1,3 +1,9 @@
+## [1.13.5](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.13.4...v1.13.5) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **vampiresurvivors:** require Android 12L+ bundle variant ([bd36b51](https://github.com/FoxxoOwO/foxxo-patches/commit/bd36b5171f21d08507218e813ae6c73c55a0ae61))
+
 ## [1.13.4](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.13.3...v1.13.4) (2026-12-23)
 
 ### 🐛 Bug Fixes

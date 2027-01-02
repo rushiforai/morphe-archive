@@ -73,6 +73,7 @@ public final class Display {
                 boolean oled = PlusTheme.isOled(a);
                 oledActivities.put(a, oled);
                 if (oled) PlusTheme.applyOledWindow(a.getWindow());
+                if (a.getClass().getName().startsWith("org.classicbudget.patch.")) PlusTheme.applyVisibleMarks(a.getWindow());
                 // Android 10-11 have no per-app night mode: "Off" excludes the window from force dark.
                 if (Build.VERSION.SDK_INT >= 29 && Build.VERSION.SDK_INT < 31 && OFF.equals(dark(a)))
                     PlusTheme.disableForceDark(a.getWindow().getDecorView());

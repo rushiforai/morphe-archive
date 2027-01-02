@@ -55,6 +55,24 @@ public final class GboardAiWritingToolsSettings {
         return new Snapshot(readEnabled(p), readAllKeyboardsEnabled(p), readBackendType(p));
     }
 
+    public static Snapshot snapshotForFlag(Context ctx, String flagName) {
+        if (!GboardAiWritingToolsServerConfig.isServerHostFlag(flagName)) return snapshot(ctx);
+        SharedPreferences p = preferences(ctx);
+        if (p == null) return null;
+        ensureDefaults(p);
+        java.util.Map<String, ?> all;
+        try {
+            all = p.getAll();
+        } catch (Throwable ignored) {
+            return null;
+        }
+        if (!GboardAiWritingToolsServerConfig.allowsHostOverride(
+                all, PREF_KEY_ENABLED, PREF_KEY_BACKEND_TYPE, DEFAULT_ENABLED)) {
+            return null;
+        }
+        return snapshot(ctx);
+    }
+
     public static final class Snapshot {
         public final boolean featureEnabled, allKeyboardsEnabled;
         public final String backendType;

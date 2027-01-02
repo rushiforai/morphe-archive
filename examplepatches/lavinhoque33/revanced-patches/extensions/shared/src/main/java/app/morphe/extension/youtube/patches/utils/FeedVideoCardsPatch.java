@@ -49,9 +49,12 @@ import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.GlassThumbnailBadgesPatch;
 import app.morphe.extension.youtube.patches.PostImageDownloadPatch;
+import app.morphe.extension.youtube.patches.components.ShortsElements;
 import app.morphe.extension.youtube.patches.feed.FeedElementViewCounts;
 import app.morphe.extension.youtube.patches.feed.FeedEngagementCountsPatch;
 import app.morphe.extension.youtube.patches.feed.FeedViewCountPatch;
+import app.morphe.extension.youtube.patches.feed.ShortsDurationPatch;
+import app.morphe.extension.youtube.patches.queue.ThumbnailQueuePatch;
 import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.settings.Settings;
@@ -76,6 +79,7 @@ public final class FeedVideoCardsPatch {
     // The Watch later button of Feed video actions is hidden on cards whose video plays in the feed.
     // Mark as watched finds the video that the menu button of a card belongs to.
     private static final boolean ENABLED = FeedViewCountPatch.ENABLED || FeedEngagementCountsPatch.ENABLED
+            || ShortsDurationPatch.ENABLED
             || Settings.FEED_WATCH_LATER_BUTTON.get() || PostImageDownloadPatch.ENABLED
             || Settings.MARK_AS_WATCHED_FLYOUT_BUTTON.get() || GlassThumbnailBadgesPatch.ENABLED;
 
@@ -109,9 +113,8 @@ public final class FeedVideoCardsPatch {
     private static final long SCROLL_CHECK_DELAY_MS = 50;
 
     /**
-     * Result of {@link #findVideoId(ComponentHost)} for a video card whose texts are not drawn yet,
-     * such as while the app returns from the background. The card keeps its last known video
-     * until its texts are drawn.
+     * Result of {@link #findVideoIdByText(ComponentHost)} for a card whose texts are not drawn yet,
+     * such as while the app returns from the background. Retry after the card mounts.
      */
     private static final String NOT_READY = "not_ready";
 
@@ -130,6 +133,7 @@ public final class FeedVideoCardsPatch {
             Pattern.compile("/vi(?:_webp)?/([A-Za-z0-9_-]{11})/");
 
     private static final byte[] THUMBNAIL_PATH = "/vi".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] SHORTS_KEY = ShortsElements.ITEM_PREFIX.getBytes(StandardCharsets.US_ASCII);
 
     /**
      * Delimiter of the parts of the accessibility description of a video card,
@@ -207,6 +211,7 @@ public final class FeedVideoCardsPatch {
         Utils.runOnMainThread(() -> {
             try {
                 GlassThumbnailBadgesPatch.releaseInlineEffects(null);
+                if (ShortsDurationPatch.ENABLED) ShortsDurationPatch.playbackChanged();
                 for (ViewGroup host : cardVideoIds.keySet()) {
                     if (host != null) {
                         host.invalidate();
@@ -283,7 +288,7 @@ public final class FeedVideoCardsPatch {
         return thread;
     });
 
-    private static void addAnalysis(Runnable analysis) {
+    static void addAnalysis(Runnable analysis) {
         synchronized (pendingAnalyses) {
             pendingAnalyses.add(analysis);
             addedAnalyses++;
@@ -330,21 +335,43 @@ public final class FeedVideoCardsPatch {
      * Called when an element is parsed. The element is not changed.
      */
     public static byte[] onElementLoaded(byte[] bytes) {
-        if (!ENABLED || bytes == null || !contains(bytes, THUMBNAIL_PATH)) {
-            return bytes;
-        }
-        // The bytes are the buffer of the element, which is never changed.
-        addAnalysis(() -> analyzeElement(bytes));
+        if (ENABLED) analyzeCard(bytes, ShortsDurationPatch.ENABLED);
         return bytes;
     }
 
-    private static void analyzeElement(byte[] bytes) {
+    /** RenderNext and Litho share the result of parsing the actual model, not a template or filename guess. */
+    static final class ShortsAnalysis {
+        @Nullable volatile List<ShortsElements.Item> items;
+    }
+
+    @Nullable
+    static ShortsAnalysis analyzeCard(@Nullable byte[] bytes, boolean includeShorts) {
+        if (bytes == null) return null;
+        boolean thumbnail = contains(bytes, THUMBNAIL_PATH);
+        if (!thumbnail && (!includeShorts || !contains(bytes, SHORTS_KEY))) return null;
+        if (!includeShorts) {
+            addAnalysis(() -> analyzeElement(bytes, null));
+            return null;
+        }
+        Object[] last = Objects.requireNonNull(lastElementText.get());
+        if (last[2] == bytes) return (ShortsAnalysis) last[3];
+        ShortsAnalysis analysis = new ShortsAnalysis();
+        last[2] = bytes;
+        last[3] = analysis;
+        addAnalysis(() -> analyzeElement(bytes, analysis));
+        return analysis;
+    }
+
+    private static void analyzeElement(byte[] bytes, @Nullable ShortsAnalysis analysis) {
         try {
             List<ProtoNode> root = ProtoNode.parse(bytes);
             if (root == null) {
                 return;
             }
             List<ProtoNode> textNodes = ProtoNode.textNodes(root);
+            if (analysis != null) {
+                analysis.items = ShortsDurationPatch.elements().register(root, textNodes);
+            }
 
             // Video id -> number of thumbnail urls, in the order they are found.
             Map<String, Integer> thumbnailCounts = new LinkedHashMap<>();
@@ -406,6 +433,8 @@ public final class FeedVideoCardsPatch {
             }
         } catch (Exception ex) {
             Logger.printException(() -> "onElementLoaded failure", ex);
+        } finally {
+            if (analysis != null && analysis.items == null) analysis.items = List.of();
         }
     }
 
@@ -633,10 +662,7 @@ public final class FeedVideoCardsPatch {
      * @return The video of a full width video card, or null if it is not known.
      */
     @Nullable
-    public static String findVideoId(ComponentHost root) {
-        if (!isVideoShaped(root) || hasHorizontalList(root)) {
-            return null;
-        }
+    private static String findVideoIdByText(ComponentHost root) {
         List<String> texts = new ArrayList<>();
         collectTexts(root, texts);
         if (texts.isEmpty()) {
@@ -665,6 +691,37 @@ public final class FeedVideoCardsPatch {
         return findBestMatch(scores);
     }
 
+    /** The label can be inset or not measured yet. The queue button's hit area does not constrain it. */
+    @Nullable
+    private static String modelBinding(ComponentHost host) {
+        String found = ThumbnailQueuePatch.boundVideoId(host.getContentDescription());
+        for (int i = 0; i < host.getChildCount(); i++) {
+            if (!(host.getChildAt(i) instanceof ComponentHost child) || child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            String id = modelBinding(child);
+            if (id == null) continue;
+            if (AMBIGUOUS.equals(id) || (found != null && !found.equals(id))) return AMBIGUOUS;
+            found = id;
+        }
+        return found;
+    }
+
+    /** Don't use stale mounted text while two card bindings coexist or a new binding awaits layout. */
+    @Nullable
+    public static String findVideoIdForAction(ComponentHost root) {
+        if (!isVideoShaped(root) || hasHorizontalList(root)) return null;
+        String previous = cardVideoIds.get(root);
+        if (FeedEngagementCountsPatch.ENABLED) {
+            String bound = modelBinding(root);
+            if (bound != null) return !bound.isEmpty() && bound.equals(previous) ? bound : null;
+        }
+        String id = findVideoIdByText(root);
+        if (PLAYLIST.equals(id)) return null;
+        if (id == null || NOT_READY.equals(id)) id = findVideoIdByDescription(root);
+        return previous == null || previous.equals(id) ? id : null;
+    }
+
     /**
      * Litho draws only the part of a card that is shown, so a card that enters from the bottom
      * of the list shows its thumbnail before its texts, and its video is not known by its texts.
@@ -674,7 +731,7 @@ public final class FeedVideoCardsPatch {
      * @return The video of the card found by the start of its description, or null if not known.
      */
     @Nullable
-    public static String findVideoIdByDescription(ComponentHost root) {
+    private static String findVideoIdByDescription(ComponentHost root) {
         CharSequence description = root.getContentDescription();
         if (description == null) {
             return null;
@@ -750,6 +807,15 @@ public final class FeedVideoCardsPatch {
             new WeakHashMap<>());
     private static volatile boolean rootsUpdateScheduled;
 
+    /** Only Litho cards whose badges were bound to a model marker, not the text fallback. */
+    private static final Map<ComponentHost, String> markedBadgeOwners = new WeakHashMap<>();
+
+    private static void clearMarkedBadges(ComponentHost root) {
+        markedBadgeOwners.remove(root);
+        FeedEngagementCountsPatch.onCardLaidOut(root, null);
+        FeedViewCountPatch.onCardLaidOut(root, null, true);
+    }
+
     /** Root host -> number of checks since its last layout. Used only on the main thread. */
     private static final Map<ViewGroup, Integer> retries = new WeakHashMap<>();
 
@@ -792,7 +858,8 @@ public final class FeedVideoCardsPatch {
      */
     public static void scheduleScrollCheck(ViewGroup root) {
         if (!root.isAttachedToWindow()
-                || (root.getLocalVisibleRect(visibleRect) && visibleRect.height() >= root.getHeight())) {
+                || (root.getLocalVisibleRect(visibleRect) && visibleRect.height() >= root.getHeight()
+                && visibleRect.width() >= root.getWidth())) {
             return;
         }
 
@@ -838,24 +905,37 @@ public final class FeedVideoCardsPatch {
                 if (!root.isAttachedToWindow() || root.getParent() instanceof ComponentHost) {
                     continue;
                 }
-                String videoId = findVideoId(root);
+                if (ShortsDurationPatch.ENABLED) ShortsDurationPatch.layout(root, true);
+                boolean candidate = isVideoShaped(root) && !hasHorizontalList(root);
+                String binding = candidate && FeedEngagementCountsPatch.ENABLED ? modelBinding(root) : null;
+                String videoId = binding;
+                if (candidate && binding == null) videoId = findVideoIdByText(root);
+                if (AMBIGUOUS.equals(videoId)) videoId = null;
                 if (NOT_READY.equals(videoId)
-                        || (videoId == null && isVideoShaped(root) && !hasHorizontalList(root))
+                        || (videoId == null && candidate)
                         // When a card enters from above, its texts can mount before its duration.
                         // Do not leave it classified as a playlist once the thumbnail becomes visible.
                         || (PLAYLIST.equals(videoId)
                         && (!root.getLocalVisibleRect(visibleRect) || visibleRect.top > 0))) {
                     scheduleRetry(root);
-                } else {
+                } else if (videoId != null && !videoId.equals(cardVideoIds.get(root))) {
+                    // A known ID may still lack views. Do not restart its retry budget every pass.
                     retries.remove(root);
                 }
                 if (NOT_READY.equals(videoId)) {
+                    // Nothing confirms the old card while the next one is mounting.
+                    if (FeedEngagementCountsPatch.ENABLED && cardVideoIds.containsKey(root)) {
+                        bindVideo(root, null);
+                        clearMarkedBadges(root);
+                    }
                     continue;
                 }
                 bindVideo(root, videoId);
                 final String cardVideoId = PLAYLIST.equals(videoId) ? null : videoId;
+                if (binding != null && cardVideoId != null) markedBadgeOwners.put(root, cardVideoId);
+                else if (FeedEngagementCountsPatch.ENABLED) markedBadgeOwners.remove(root);
                 GlassThumbnailBadgesPatch.onRootLaidOut(root);
-                FeedViewCountPatch.onCardLaidOut(root, cardVideoId);
+                FeedViewCountPatch.onCardLaidOut(root, cardVideoId, binding != null);
                 FeedEngagementCountsPatch.onCardLaidOut(root, cardVideoId);
                 FeedVideoActionsPatch.onCardLaidOut(root, cardVideoId);
                 PostImageDownloadPatch.onRootLaidOut(root);
@@ -889,11 +969,21 @@ public final class FeedVideoCardsPatch {
      * Must be called on the main thread.
      */
     public static void requestUpdate(ViewGroup root) {
+        // Litho can replace an attached card and draw in the same traversal, before the posted bind.
+        // Detach both old overlays and the vote listener now, without touching the action binding.
+        if (FeedEngagementCountsPatch.ENABLED && root instanceof ComponentHost host) {
+            String previous = markedBadgeOwners.get(host);
+            if (previous != null && !previous.equals(modelBinding(host))) clearMarkedBadges(host);
+        }
         // A new layout can show another video, which is checked again as many times.
+        if (ShortsDurationPatch.ENABLED) {
+            ShortsDurationPatch.onRebind(root);
+            if (root instanceof ComponentHost) ShortsDurationPatch.onLithoLayout(root);
+        }
         retries.remove(root);
         scheduleUpdate(root);
     }
-    private static final ThreadLocal<Object[]> lastElementText = ThreadLocal.withInitial(() -> new Object[2]);
+    private static final ThreadLocal<Object[]> lastElementText = ThreadLocal.withInitial(() -> new Object[4]);
 
     /**
      * The element hooks search every element on the main thread, while the page loads. Every byte is

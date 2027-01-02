@@ -6,7 +6,8 @@
 package app.fakh.patches.rbtv
 
 import app.fakh.patches.rbtv.shared.Constants.COMPATIBILITY_RBTV
-import app.fakh.patches.rbtv.shared.signatureCheckPatch
+import app.fakh.patches.fctv.shared.Constants.COMPATIBILITY_FCTV
+import app.fakh.patches.rbtv.shared.fixSignatureCheckPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
@@ -28,9 +29,9 @@ val hideAdsPatch = patch(
     description = "Removes the ad link that opens in the browser before a match plays.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_RBTV)
-    category("Ads")
-    dependsOn(signatureCheckPatch)
+    compatibleWith(COMPATIBILITY_RBTV, COMPATIBILITY_FCTV)
+    category("Ads & promotions")
+    dependsOn(fixSignatureCheckPatch)
 
     execute {
         // The method only returns a field, so it has no local register: p0 holds the result.

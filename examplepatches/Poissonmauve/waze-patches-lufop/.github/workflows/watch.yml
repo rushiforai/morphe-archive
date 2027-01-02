@@ -1,0 +1,41 @@
+name: Watch
+
+# Twice a day, looks for what would otherwise go unnoticed (lufop/watch.py). Nothing wrong: nothing happens. Otherwise the
+# check "watch" fails on the pull request of the branch "watch", which wakes Claude. This never touches the releases.
+
+on:
+  schedule:
+    - cron: '23 4,16 * * *'
+  workflow_dispatch:
+    inputs:
+      pretend:
+        description: 'A problem to pretend, to check that Claude wakes up'
+        default: ''
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  checks: write
+  actions: write
+
+concurrency:
+  group: watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PRETEND: ${{ inputs.pretend }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: gh workflow enable watch.yml -R "$GITHUB_REPOSITORY"
+
+      - name: Look
+        run: python3 lufop/watch.py "$PRETEND"

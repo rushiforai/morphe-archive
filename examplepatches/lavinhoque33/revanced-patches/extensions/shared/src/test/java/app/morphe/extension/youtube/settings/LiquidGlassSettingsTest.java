@@ -57,6 +57,9 @@ public class LiquidGlassSettingsTest {
         Settings.LIQUID_GLASS_BADGES.resetToDefault();
         Settings.LIQUID_GLASS_PLAYER_BUTTONS.resetToDefault();
         Settings.LIQUID_GLASS_SNACKBAR.resetToDefault();
+        Settings.LIQUID_GLASS_TOP_BAR.resetToDefault();
+        Settings.LIQUID_GLASS_REFRESH_INDICATOR.resetToDefault();
+        Settings.LIQUID_GLASS_MINIPLAYER_TAB.resetToDefault();
 
         Settings.LIQUID_GLASS.save(false);
         Settings.migrateLiquidGlass();
@@ -70,6 +73,9 @@ public class LiquidGlassSettingsTest {
         Settings.migrateLiquidGlassImport(legacy);
         assertTrue(legacy.getBoolean("liquid_glass"));
         assertFalse(legacy.getBoolean("liquid_glass_badges"));
+        assertFalse(legacy.getBoolean("liquid_glass_top_bar"));
+        assertFalse(legacy.getBoolean("liquid_glass_refresh_indicator"));
+        assertFalse(legacy.getBoolean("liquid_glass_miniplayer_tab"));
 
         var mixed = new JSONObject().put(OLD_STYLE, "LIQUID").put("liquid_glass", false);
         Settings.migrateLiquidGlassImport(mixed);

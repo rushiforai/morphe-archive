@@ -12,7 +12,7 @@ object Hilt_AddatimesTvApp {
         definingClass = Hilt_AddatimesTvApp.toString(),
         name = "onCreate",
         accessFlags = listOf(AccessFlags.PUBLIC),
-        returnType = Type.void,
+        returnType = Type.VOID,
         parameters = emptyList(),
     )
 }

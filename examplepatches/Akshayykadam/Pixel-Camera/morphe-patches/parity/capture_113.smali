@@ -379,7 +379,7 @@
 .end method
 
 .method private static shouldRefreshExifThumbnail(Lcom/google/googlex/gcam/ShotMetadata;Luhf;)Z
-    .locals 4
+    .locals 3
 
     invoke-static {p0, p1}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->resolveCaptureLookName(Lcom/google/googlex/gcam/ShotMetadata;Luhf;)Ljava/lang/String;
     move-result-object v0
@@ -398,20 +398,21 @@
     move-result v1
     if-nez v1, :refresh
 
-    array-length v1, v0
-    const/4 v3, 0x0
-    const/16 v2, 0x9
-    if-le v1, v2, :check_p3
-    aget v2, v0, v2
-    cmpl-float v2, v2, v3
-    if-gtz v2, :refresh
+    invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->hasCustomPhotoDenoise([F)Z
+    move-result v1
+    if-nez v1, :refresh
 
-    :check_p3
-    const/16 v2, 0x10
-    if-le v1, v2, :check_timestamp
-    aget v0, v0, v2
-    cmpl-float v0, v0, v3
-    if-nez v0, :refresh
+    const/16 v1, 0x8
+    aget v1, v0, v1
+    const/high16 v2, 0x3f800000    # 1.0f
+    cmpl-float v1, v1, v2
+    if-nez v1, :refresh
+
+    const/16 v2, 0x9
+    aget v2, v0, v2
+    const/4 v1, 0x0
+    cmpl-float v2, v2, v1
+    if-gtz v2, :refresh
 
     :check_timestamp
     if-eqz p0, :skip
@@ -425,9 +426,8 @@
     return v0
 .end method
 
-# Regenerate the embedded IFD1 EXIF thumbnail from the finished JPEG bytes when
-# LUTs/looks, grain, P3 mapping, or photo timestamps change the main image after
-# native HDR+ thumbnail encoding.
+# Regenerate IFD1 only when the patch changes the finished image. The stock
+# thumbnail already reflects the stock image, including its capture color space.
 .method public static refreshExifThumbnail(Lcom/google/android/libraries/camera/exif/ExifInterface;[BLcom/google/googlex/gcam/ShotMetadata;Luhf;)V
     .locals 12
 

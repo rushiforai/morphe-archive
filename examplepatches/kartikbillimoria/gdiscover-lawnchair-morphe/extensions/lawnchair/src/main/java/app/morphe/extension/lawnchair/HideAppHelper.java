@@ -1,12 +1,19 @@
 package app.morphe.extension.lawnchair;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
 import android.content.res.Resources;
 import android.os.Process;
 import android.util.Log;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
+import android.widget.EditText;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.popup.SystemShortcut;
@@ -198,10 +205,125 @@ public final class HideAppHelper {
         return null;
     }
 
+    private static final String PREF_ACTIVITY_CLASS = "app.lawnchair.ui.preferences.PreferenceActivity";
+    private static final String EXTRA_DESTINATION_ROUTE = "app.lawnchair.ui.preferences.DESTINATION_ROUTE";
+    private static final String HIDDEN_APPS_ROUTE_JSON =
+            "{\"type\":\"app.lawnchair.ui.preferences.navigation.AppDrawerHiddenApps\"}";
+
+    /**
+     * Called from AllAppsSearchInput.onFinishInflate() right after `input` is bound.
+     * Long-pressing the empty app drawer search bar opens Lawnchair's Hidden apps screen.
+     * Keeps normal text selection when text is present, and offers Paste if the input is
+     * focused with text on the clipboard.
+     */
+    public static void installSearchBarLongPress(View searchBar, final EditText input) {
+        if (searchBar == null) {
+            return;
+        }
+        try {
+            searchBar.setLongClickable(true);
+            searchBar.setOnLongClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                openHiddenApps(v.getContext());
+                return true;
+            });
+
+            if (input != null) {
+                input.setLongClickable(true);
+                input.setOnLongClickListener(v -> {
+                    CharSequence text = input.getText();
+                    if (text != null && text.length() > 0) {
+                        return false;
+                    }
+                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    if (input.hasFocus() && hasClipboardText(v.getContext())) {
+                        showSearchBarMenu(v.getContext(), input);
+                    } else {
+                        openHiddenApps(v.getContext());
+                    }
+                    return true;
+                });
+            }
+        } catch (Throwable t) {
+            Log.e(LawnchairRoomDb.TAG, "Failed to install search bar long-press", t);
+        }
+    }
+
+    private static boolean hasClipboardText(Context context) {
+        try {
+            ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) {
+                return false;
+            }
+            ClipData clip = cm.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) {
+                return false;
+            }
+            CharSequence text = clip.getItemAt(0).coerceToText(context);
+            return text != null && text.length() > 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void showSearchBarMenu(final Context context, final EditText input) {
+        Activity activity = unwrapActivity(context);
+        if (LawnchairRoomDb.isActivityDead(activity)) {
+            openHiddenApps(context);
+            return;
+        }
+        try {
+            LawnchairRoomDb.newAlertDialogBuilder(activity)
+                    .setItems(new String[]{"Hidden apps", "Paste"}, (dialog, which) -> {
+                        if (which == 0) {
+                            openHiddenApps(activity);
+                        } else {
+                            input.onTextContextMenuItem(android.R.id.paste);
+                        }
+                    })
+                    .show();
+        } catch (Throwable t) {
+            Log.e(LawnchairRoomDb.TAG, "Failed to show search bar menu", t);
+            openHiddenApps(context);
+        }
+    }
+
+    static void openHiddenApps(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            Activity activity = unwrapActivity(context);
+            Context launchCtx = activity != null ? activity : context;
+            Intent intent = new Intent();
+            intent.setClassName(launchCtx.getPackageName(), PREF_ACTIVITY_CLASS);
+            intent.putExtra(EXTRA_DESTINATION_ROUTE, HIDDEN_APPS_ROUTE_JSON);
+            if (activity == null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            launchCtx.startActivity(intent);
+        } catch (Throwable t) {
+            Log.e(LawnchairRoomDb.TAG, "Failed to open Hidden apps screen", t);
+            LawnchairRoomDb.postToast(context.getApplicationContext(), "Couldn't open Hidden apps");
+        }
+    }
+
+    private static Activity unwrapActivity(Context context) {
+        Context cur = context;
+        int depth = 0;
+        while (cur instanceof ContextWrapper && depth++ < 8) {
+            if (cur instanceof Activity) {
+                return (Activity) cur;
+            }
+            cur = ((ContextWrapper) cur).getBaseContext();
+        }
+        return cur instanceof Activity ? (Activity) cur : null;
+    }
+
     private static void postHiddenToast(Context appContext, String appLabel) {
         String msg = appLabel.isEmpty()
-                ? "App hidden (unhide in Settings → Hidden apps)"
-                : "Hid \"" + appLabel + "\" (unhide in Settings → Hidden apps)";
+                ? "App hidden (long-press search bar to unhide)"
+                : "Hid \"" + appLabel + "\" (long-press search bar to unhide)";
         LawnchairRoomDb.postToast(appContext, msg);
     }
 }

@@ -77,7 +77,7 @@ public final class PlusMenu {
             fab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             fab.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             fab.setGravity(Gravity.CENTER);
-            fab.setContentDescription("plus-fab");
+            PlusUi.id(fab, "plus-fab");
             StateListDrawable states = new StateListDrawable();
             states.addState(new int[]{android.R.attr.state_pressed}, roundedSolid(activity, 0xff065f75, 16));
             states.addState(new int[]{}, roundedSolid(activity, 0xff0782a0, 16));
@@ -228,7 +228,7 @@ public final class PlusMenu {
             if (oled) tileSurface.setStroke(dp(activity, 1), 0xff546168);
             states.addState(new int[]{}, tileSurface);
             tile.setBackground(states);
-            tile.setContentDescription("plus-sheet:" + item[0].replace("#", "-"));
+            PlusUi.id(tile, "plus-sheet:" + item[0].replace("#", "-"));
             tile.setOnClickListener(v -> { dialog.dismiss(); activity.startActivity(intent); });
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
             if (shown % 2 == 1) tp.setMarginStart(dp(activity, 8));
@@ -278,7 +278,7 @@ public final class PlusMenu {
                 tile.setMinHeight(dp(context, 44));
                 tile.setPadding(dp(context, 4), dp(context, 6), dp(context, 4), dp(context, 6));
                 tile.setBackground(tileBackground(context));
-                tile.setContentDescription("plus-drawer:" + CLASSES[i]);
+                PlusUi.id(tile, "plus-drawer:" + CLASSES[i]);
                 tile.setOnClickListener(v -> context.startActivity(intent));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
                 if (count > 0) lp.setMarginStart(gap);

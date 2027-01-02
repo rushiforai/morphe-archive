@@ -54,33 +54,47 @@ public class MotorcycleRouteTest {
     public static class Avoid extends Message { public static final Avoid a = new Avoid(); public boolean c, d; }
     public static class Token extends Message { public Object c; }
     public static class Options extends Message { public Travel f; public Avoid h; public Token x, z; }
-    public static class Directions extends Message { public Options i; }
+    public static class Directions extends Message { public Options i; public List<Object> e = new ArrayList<>(), k = messages(); }
     public static class Request extends Message { public Directions c; }
     public static class Envelope extends Message { public int c; public Object d; }
     public static class Call { public final Object a; Call(Object a) { this.a = a; } }
 
+    public static class Amount extends Message { public int c; }
     public static class Mode extends Message {
         public static final Mode a = new Mode();
-        public int c;
+        public int c; public Amount e = new Amount(), f = new Amount();
         static Mode of(int mode) { Mode m = new Mode(); m.c = mode; m.b = 1; return m; }
     }
     public static class Step extends Message { public Mode d; }
     public static class Group extends Message { public Mode d; public List<Step> e = new ArrayList<>(); }
     public static class Leg extends Message { public Mode c; public List<Group> e = new ArrayList<>(); }
     public static class Trip extends Message {
-        public Mode h; public int f = 4; public Object y = "", z = ""; public List<Leg> i = new ArrayList<>();
+        public Mode h; public int o; public int f = 4; public Object y = "", z = ""; public List<Leg> i = new ArrayList<>();
     }
     public static class Result extends Message {
-        public int d; public List<Trip> e = new ArrayList<>(); public List<Mode> z = new ArrayList<>();
+        public int d, g; public List<Object> n = new ArrayList<>(); public List<Trip> e = messages(); public List<Mode> z = new ArrayList<>();
     }
     public static class Holder extends Message { public Result c; }
     public static class Response extends Message { public Holder c; }
     public static class Parsed { public final Object a; Parsed(Object a) { this.a = a; } }
 
+    /** One of Maps' own lists. */
+    @SuppressWarnings("unchecked")
+    private static <T> List<T> messages() {
+        try {
+            Class<?> type = Class.forName("cnry");
+            List<Object> all = new ArrayList<>();
+            return (List<T>) java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (me, method, args) -> method.invoke(all, args));
+        } catch (ClassNotFoundException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     private final BooleanSupplier real = MotorcycleRoute.large;
+    private final java.util.function.Supplier<LargeRoads> known = MotorcycleRoute.roads;
 
     @Before public void rideLarge() { MotorcycleRoute.large = () -> true; }
-    @After public void restore() { MotorcycleRoute.large = real; }
+    @After public void restore() { MotorcycleRoute.large = real; MotorcycleRoute.roads = known; }
 
     private static Request request(int mode, int filtering) {
         Request r = new Request();
@@ -306,5 +320,166 @@ public class MotorcycleRouteTest {
         Response answer = response(TWO_WHEELER, trip(DRIVE, "x"));
         MotorcycleRoute.streamed(asked, new Parsed(answer));
         assertEquals(DRIVE, answer.c.c.e.get(0).h.c);
+    }
+
+    // What follows is with the barred roads: a request goes out by a sender (caud) in an order (xsi).
+
+    public static class Order {
+        public final Object a, b, c; public final boolean d, e; public final long f;
+        public Order(Object a, Object b, boolean e, long f, Object c, boolean d) { this.a = a; this.b = b; this.c = c; this.d = d; this.e = e; this.f = f; }
+    }
+
+    /** Like the hooked caud.aq, which reads the request twice. */
+    public static class Sender {
+        final List<Call> out = new ArrayList<>();
+        final List<Order> orders = new ArrayList<>();
+        public void aq(Order order) {
+            MotorcycleRoute.sending(this, order);
+            Object once = MotorcycleRoute.request(order.a);
+            assertSame(once, MotorcycleRoute.request(order.a));
+            orders.add(order);
+            out.add(new Call(once));
+        }
+        Call last() { return out.get(out.size() - 1); }
+        Request asked() { return (Request) last().a; }
+    }
+
+    /** Like the hooked xsj.qX. */
+    public static class Taker {
+        final List<Object> taken = new ArrayList<>();
+        public void qX(Object call, Object response) {
+            Object read = MotorcycleRoute.response(call, response);
+            if (read != null) taken.add(read);
+        }
+    }
+
+    private static final int[] BARRED = {2410000, 12068000, 2405000, 12068000}, FREE = {2410000, 12070000, 2405000, 12070000};
+
+    private static void known() {
+        double[][] line = {{24.10, 120.68}, {24.05, 120.68}}, past = {{24.07, 120.70}, {24.08, 120.71}};
+        LargeRoads roads = new LargeRoads(Arrays.asList(new LargeRoads.Stretch("mr-74-1", "台74", false, line, past)), new ArrayList<>());
+        MotorcycleRoute.roads = () -> roads;
+    }
+
+    private static Response ways(int[]... lines) {
+        Trip[] trips = new Trip[lines.length];
+        for (int i = 0; i < lines.length; i++) {
+            trips[i] = new Trip() { public byte[] toByteArray() { return "走台74線".getBytes(java.nio.charset.StandardCharsets.UTF_8); } };
+            trips[i].h = Mode.of(DRIVE);
+            trips[i].h.f.c = 1200 + i;
+            trips[i].h.e.c = 9000;
+            trips[i].o = i;
+        }
+        Response r = response(DRIVE, trips);
+        r.c.c.n.addAll(Arrays.asList((Object[]) lines));
+        return r;
+    }
+
+    @Test public void theFirstQuestionLeavesHighwaysIn() {
+        known();
+        Sender sender = new Sender();
+        Request mine = request(TWO_WHEELER, STRICT);
+        sender.aq(new Order(mine, "b", true, 7, new Taker(), false));
+        assertEquals(DRIVE, sender.asked().c.i.f.c);
+        assertFalse(sender.asked().c.i.h.c);
+        // What the rider avoids stays avoided.
+        mine.c.i.h = new Avoid();
+        mine.c.i.h.c = true;
+        sender.aq(new Order(mine, "b", true, 7, new Taker(), false));
+        assertTrue(sender.asked().c.i.h.c);
+    }
+
+    @Test public void onlyWhatIsAllowedReachesMaps() {
+        known();
+        Sender sender = new Sender();
+        Taker taker = new Taker();
+        Request mine = request(TWO_WHEELER, STRICT);
+        sender.aq(new Order(mine, "b", true, 7, taker, false));
+        Response answer = ways(BARRED, FREE);
+        Trip free = answer.c.c.e.get(1);
+        Call call = sender.last();
+        taker.qX(call, answer);
+        assertEquals(1, sender.out.size());
+        assertEquals(Arrays.asList(answer), taker.taken);
+        assertEquals(1, answer.c.c.e.size());
+        assertSame(free, answer.c.c.e.get(0));
+        assertEquals(1, free.o);
+        assertEquals(2, answer.c.c.n.size());
+        assertEquals(TWO_WHEELER, free.h.c);
+        assertSame(mine, call.a);
+    }
+
+    @Test public void aBarredAnswerIsHeldBackAndAskedAgain() {
+        known();
+        Sender sender = new Sender();
+        Taker taker = new Taker();
+        Request mine = request(TWO_WHEELER, STRICT);
+        sender.aq(new Order(mine, "b", true, 7, taker, false));
+        taker.qX(sender.last(), ways(BARRED));
+        assertTrue(taker.taken.isEmpty());
+        assertEquals(2, sender.out.size());
+        Order again = sender.orders.get(1);
+        assertSame(taker, again.c);
+        assertEquals("b", again.b);
+        assertTrue(again.e && !again.d && again.f == 7);
+        Object through = sender.asked().c.k.get(0);
+        assertEquals(0, MotorcycleRouteTest.<Integer>of(through, "c").intValue());
+        assertEquals(24.07, MotorcycleRouteTest.<Double>of(of(through, "d"), "c"), 1e-9);
+        assertEquals(120.70, MotorcycleRouteTest.<Double>of(of(through, "d"), "d"), 1e-9);
+        assertTrue(mine.c.k.isEmpty());
+
+        Response free = ways(FREE);
+        Call last = sender.last();
+        taker.qX(last, free);
+        assertEquals(Arrays.asList(free), taker.taken);
+        assertEquals(2, sender.out.size());
+        assertSame(mine, last.a);
+        assertEquals(TWO_WHEELER, free.c.c.e.get(0).h.c);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T of(Object message, String field) {
+        try {
+            return (T) message.getClass().getField(field).get(message);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Test public void aFailureLaterOnGivesWhatThereIs() {
+        known();
+        Sender sender = new Sender();
+        Taker taker = new Taker();
+        Request mine = request(TWO_WHEELER, STRICT);
+        sender.aq(new Order(mine, "b", true, 7, taker, false));
+        Response barred = ways(BARRED);
+        taker.qX(sender.last(), barred);
+        Call second = sender.last();
+        assertNull(MotorcycleRoute.failed(taker, second, "error"));
+        assertEquals(Arrays.asList(barred), taker.taken);
+        assertSame(mine, second.a);
+    }
+
+    @Test public void aFirstFailureIsMapsOwn() {
+        known();
+        Sender sender = new Sender();
+        Taker taker = new Taker();
+        Request mine = request(TWO_WHEELER, STRICT);
+        sender.aq(new Order(mine, "b", true, 7, taker, false));
+        Call call = sender.last();
+        assertEquals("error", MotorcycleRoute.failed(taker, call, "error"));
+        assertTrue(taker.taken.isEmpty());
+        assertSame(mine, call.a);
+    }
+
+    @Test public void routesInPartsOnlyWithoutALargeMotorcycle() {
+        known();
+        assertFalse(MotorcycleRoute.streaming(true));
+        assertFalse(MotorcycleRoute.streaming(false));
+        MotorcycleRoute.large = () -> false;
+        assertTrue(MotorcycleRoute.streaming(true));
+        assertFalse(MotorcycleRoute.streaming(false));
+        MotorcycleRoute.large = () -> { throw new IllegalStateException("no manager"); };
+        assertTrue(MotorcycleRoute.streaming(true));
     }
 }

@@ -29,6 +29,7 @@ public final class InstagramSettings {
     private static final String KEY_CURFEW_START_HOUR = "ig_curfew_start_hour";
     private static final String KEY_CURFEW_END_HOUR = "ig_curfew_end_hour";
     private static final String KEY_PROXY_SPEC = "ig_proxy_spec";
+    private static final String KEY_TARGET_REFRESH_HZ = "ig_target_refresh_hz";
 
     private static final Set<String> APPLIED_IDS = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static final ConcurrentHashMap<String, Boolean> MEM_BOOLS = new ConcurrentHashMap<>();
@@ -163,6 +164,18 @@ public final class InstagramSettings {
         setString(KEY_PROXY_SPEC, spec != null ? spec.trim() : "");
     }
 
+    /** Target refresh rate in Hz: 0 = Auto/Max, 60, 90, or 120. */
+    public static int getTargetRefreshHz() {
+        int hz = getInt(KEY_TARGET_REFRESH_HZ, 0);
+        if (hz == 60 || hz == 90 || hz == 120) return hz;
+        return 0;
+    }
+
+    public static void setTargetRefreshHz(int hz) {
+        int normalized = (hz == 60 || hz == 90 || hz == 120) ? hz : 0;
+        setInt(KEY_TARGET_REFRESH_HZ, normalized);
+    }
+
     public static boolean isVietnamese() {
         try {
             return "vi".equalsIgnoreCase(Locale.getDefault().getLanguage());
@@ -180,6 +193,7 @@ public final class InstagramSettings {
             obj.put("veilAlphaPct", getVeilAlphaPercent());
             obj.put("earCeilingPct", getEarCeilingPercent());
             obj.put("doomscrollLimitMin", getDoomscrollLimitMinutes());
+            obj.put("targetRefreshHz", getTargetRefreshHz());
             JSONObject feats = new JSONObject();
             for (InstagramPatchFeature f : InstagramPatchFeature.values()) {
                 if (f.hasRuntimeControl()) feats.put(f.id, isFeatureEnabled(f));
@@ -214,6 +228,10 @@ public final class InstagramSettings {
             }
             if (obj.has("doomscrollLimitMin")) {
                 setDoomscrollLimitMinutes(obj.optInt("doomscrollLimitMin", 30));
+                imported++;
+            }
+            if (obj.has("targetRefreshHz")) {
+                setTargetRefreshHz(obj.optInt("targetRefreshHz", 0));
                 imported++;
             }
             JSONObject feats = obj.optJSONObject("features");

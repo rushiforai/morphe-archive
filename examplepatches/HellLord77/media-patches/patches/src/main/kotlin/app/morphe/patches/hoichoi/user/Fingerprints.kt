@@ -8,7 +8,7 @@ internal object IsLoggedInFingerprint :
     Fingerprint(
         name = "isLoggedIn",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-        returnType = Type.boolean,
+        returnType = Type.BOOLEAN,
         parameters = emptyList(),
     )
 
@@ -16,6 +16,6 @@ internal object IsSubscribedFingerprint :
     Fingerprint(
         name = "isSubscribed",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-        returnType = Type.boolean,
+        returnType = Type.BOOLEAN,
         parameters = emptyList(),
     )

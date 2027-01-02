@@ -18,6 +18,7 @@ import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.classHolding
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 import dev.hyzor.patches.chesscom.shared.returnString
+import dev.hyzor.patches.chesscom.shared.toBinaryName
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -69,9 +70,6 @@ private val lichessPuzzlesResourcePatch = patch(
 private val Instruction.methodReference get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private val Instruction.fieldReference get() = (this as? ReferenceInstruction)?.reference as? FieldReference
 
-/** "Lcom/x/Y;" as Class.forName wants it. */
-private fun String.javaName() = substring(1, length - 1).replace('/', '.')
-
 @Suppress("unused")
 val lichessPuzzlesPatch = patch(
     name = "Lichess Puzzles",
@@ -94,8 +92,8 @@ val lichessPuzzlesPatch = patch(
         val ratingPointType = classHolding("PuzzleRatingPoint(ratingValue=").type
         val ratingStatsType = classHolding("TacticsStatsSummaryDbModel(user_id=").type
         // Obfuscated model names the extension has to construct (the patcher passes them along).
-        name("ratingStatsClass", ratingStatsType.javaName())
-        name("ratingPointClass", ratingPointType.javaName())
+        name("ratingStatsClass", ratingStatsType.toBinaryName())
+        name("ratingPointClass", ratingPointType.toBinaryName())
 
         // An enum constant's field, from the name its static initialiser gives it.
         fun enumField(type: String, constant: String): String {
@@ -245,7 +243,7 @@ val lichessPuzzlesPatch = patch(
                     repository.fields.any { it.type == reference.definingClass }
             }
         } ?: throw PatchException("The problem insert was not found")
-        name("converterClass", converter.definingClass.javaName())
+        name("converterClass", converter.definingClass.toBinaryName())
         name("converterMethod", converter.name)
         name("daoField", repository.fields.single { it.type == daoInsert.definingClass }.name)
         name("daoInsert", daoInsert.name)
@@ -256,7 +254,7 @@ val lichessPuzzlesPatch = patch(
         val repositoryType = mutableClassDefByOrNull(guestFlow)
             ?.fields?.firstOrNull { it.name == "this\$0" }?.type
             ?: throw PatchException("The guest puzzle repository was not found")
-        name("guestRepositoryClass", repositoryType.javaName())
+        name("guestRepositoryClass", repositoryType.toBinaryName())
         mutableClassDefBy(VIEW_MODEL).methods.filter { it.name == "<init>" }.forEach { constructor ->
             constructor.implementation!!.instructions.withIndex()
                 .filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }.sortedDescending()
@@ -389,8 +387,8 @@ val lichessPuzzlesPatch = patch(
                     reference.parameterTypes[1].toString() == "Ljava/lang/Object;"
             }
         } ?: throw PatchException("The scored result was not found")
-        name("resultClass", result.definingClass.javaName())
-        name("scoreClass", scoreType.javaName())
+        name("resultClass", result.definingClass.toBinaryName())
+        name("scoreClass", scoreType.toBinaryName())
         val logged = scoreCode.indexOfFirst {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Scoring puzzle "
         }

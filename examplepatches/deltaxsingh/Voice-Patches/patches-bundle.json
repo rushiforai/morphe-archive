@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T15:47:22",
-  "description": "fix: Watchdog v4 unstop-only heal, fix User 0 stopped= grep, exclude VoIP call UI from hooks, and capture own-PID logs",
-  "download_url": "https://github.com/deltaxsingh/Voice-Patches/releases/download/v1.0.23/patches-1.0.23.mpp",
+  "created_at": "2027-01-01T12:49:52",
+  "description": "fix: give each device a unique GSF android_id for SIP, upgrade Watchdog v5, use MicroG RECONNECT, and raise Shizuku output cap",
+  "download_url": "https://github.com/deltaxsingh/Voice-Patches/releases/download/v1.0.24/patches-1.0.24.mpp",
   "signature_download_url": "",
-  "version": "1.0.23"
+  "version": "1.0.24"
 }

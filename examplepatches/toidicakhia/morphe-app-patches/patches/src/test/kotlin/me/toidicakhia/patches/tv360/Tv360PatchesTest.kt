@@ -20,6 +20,8 @@ class Tv360PatchesTest {
         tv360DisablePlayStoreAutoUpdatesPatch,
         tv360DisableAnalyticsPatch,
         tv360SpoofFirebaseCertPatch,
+        tv360FacebookLoginPatch,
+        tv360MicroGSupportPatch,
         tv360RemoveAdIdPermissionsPatch,
         tv360RemoveUnnecessaryPermissionsPatch,
         tv360TrustUserCertificatesPatch,
@@ -28,9 +30,9 @@ class Tv360PatchesTest {
 
     @Test
     fun `all TV360 patches target TV360_COMPATIBILITY with unique names`() {
-        assertEquals(10, allPatches.size)
+        assertEquals(12, allPatches.size)
         val names = allPatches.map { assertNotNull(it.name, "Missing patch name") }
-        assertEquals(10, names.toSet().size, "Patch names must be unique: $names")
+        assertEquals(12, names.toSet().size, "Patch names must be unique: $names")
 
         for (patch in allPatches) {
             val compatibility = assertNotNull(patch.compatibility, "Missing compatibility on ${patch.name}")
@@ -48,6 +50,8 @@ class Tv360PatchesTest {
         assertTrue(tv360SpoofFirebaseCertPatch.default == true)
         assertTrue(tv360RemoveAdIdPermissionsPatch.default == true)
         assertTrue(tv360KeepScreenAwakePatch.default == true)
+        assertTrue(tv360FacebookLoginPatch.default == true)
+        assertFalse(tv360MicroGSupportPatch.default == true)
         assertFalse(tv360BypassForcedUpdatesPatch.default == true)
         assertFalse(tv360DisablePlayStoreAutoUpdatesPatch.default == true)
         assertFalse(tv360RemoveUnnecessaryPermissionsPatch.default == true)

@@ -267,4 +267,28 @@ public class MessengerRecalledVaultTest {
         // Must not be claimed a second time by an unrelated tombstone in the same thread
         assertNull(MessengerRecalledVaultStore.claimInboxFallbackForThread(threadKey, "mid.$other_msg_02"));
     }
+
+    @Test
+    public void crossThreadFallbackNeverClaimsWrongSenderOrSelfMismatch() {
+        String threadA = "ONE_TO_ONE:100:200";
+        String threadB = "ONE_TO_ONE:100:300";
+        MessengerRecalledVaultStore.recordSnapshot(new MessengerRecalledVaultStore.VaultEntry(
+                "notif:" + threadB + ":1", "", threadB, "300", "Person B", false,
+                MessengerRecalledVaultStore.TYPE_TEXT, "Tin nhan cua nguoi B",
+                "", "", "", 0L, 1000L, 0L, "notification"));
+        MessengerRecalledVaultStore.recordSnapshot(new MessengerRecalledVaultStore.VaultEntry(
+                "notif:" + threadA + ":1", "", threadA, "200", "Person A", false,
+                MessengerRecalledVaultStore.TYPE_TEXT, "Tin nhan cua nguoi A",
+                "", "", "", 0L, 1001L, 0L, "notification"));
+
+        // Even if threadKey is stale (threadB), senderHint "Person A" must reject Person B and claim Person A
+        MessengerRecalledVaultStore.VaultEntry claimedA =
+                MessengerRecalledVaultStore.claimInboxFallbackForThread(threadB, "Person A", false, "mid.$real_a");
+        assertNotNull(claimedA);
+        assertEquals("Tin nhan cua nguoi A", claimedA.text);
+        assertEquals("Person A", claimedA.senderName);
+
+        // Self-recall must not claim an incoming non-self fallback
+        assertNull(MessengerRecalledVaultStore.claimInboxFallbackForThread(threadB, "Person B", true, "mid.$real_self"));
+    }
 }

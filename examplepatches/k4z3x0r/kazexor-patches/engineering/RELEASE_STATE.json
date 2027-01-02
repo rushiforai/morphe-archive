@@ -1,16 +1,16 @@
 {
   "schema": "kazexor-release-state-v1",
-  "updated_utc": "2026-12-31T20:19:02Z",
+  "updated_utc": "2027-01-02T03:37:52Z",
   "repository": "https://github.com/k4z3x0r/kazexor-patches",
   "latest_stable_release": {
-    "version": "v1.167.1",
-    "tag": "v1.167.1",
-    "commit_sha": "5f444af4ba83d23a5bc7a2e8b17d08362f101797",
-    "published_utc": "2026-12-31T20:19:02Z",
-    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.167.1",
-    "asset_name": "patches-1.167.1.mpp",
-    "asset_size_bytes": 27858257,
-    "asset_sha256": "4915b469ba248f1ac753a367497b5aa6c6682536ecc3dc1d59a265860812a022",
+    "version": "v1.170.0",
+    "tag": "v1.170.0",
+    "commit_sha": "48d10f92d1a5b4ba96f1a1fe33ef92a500d2d8cf",
+    "published_utc": "2027-01-02T03:37:52Z",
+    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.170.0",
+    "asset_name": "patches-1.170.0.mpp",
+    "asset_size_bytes": 27877295,
+    "asset_sha256": "38e61b80295eb107c977b0991f4dadcf00d51d4ed0411d0387178fb7fe1e1e3f",
     "status": "PUBLISHED_STABLE"
   },
   "active_dev_cycle": {
@@ -27,14 +27,14 @@
     ]
   },
   "latest_dev_release": {
-    "version": "v1.167.1-dev.1",
-    "tag": "v1.167.1-dev.1",
-    "commit_sha": "3a27670dd7a29f1f83b3c20fccb6682f4d9b6f09",
-    "published_utc": "2026-12-30T20:52:41Z",
-    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.167.1-dev.1",
-    "asset_name": "patches-1.167.1-dev.1.mpp",
-    "asset_size_bytes": 27858174,
-    "asset_sha256": "d8885b06a6b5f6e0e065e73f2a9b0976269ad152f8a385d36aaa38778f09f6eb",
+    "version": "v1.168.0-dev.1",
+    "tag": "v1.168.0-dev.1",
+    "commit_sha": "6482e395a7cdd896def03c9588addf69b68660a7",
+    "published_utc": "2027-01-01T11:48:08Z",
+    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.168.0-dev.1",
+    "asset_name": "patches-1.168.0-dev.1.mpp",
+    "asset_size_bytes": 27863800,
+    "asset_sha256": "fcc71d31b397dd87525b524d1f04d462491adc76eacbca63f190f2a78cc0b17b",
     "status": "PUBLISHED_PRERELEASE"
   }
 }

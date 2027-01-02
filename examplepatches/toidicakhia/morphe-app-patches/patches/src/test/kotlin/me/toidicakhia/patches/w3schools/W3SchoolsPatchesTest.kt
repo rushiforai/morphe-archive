@@ -64,7 +64,7 @@ class W3SchoolsPatchesTest {
             disablePushPromptsPatch, microGRESupportPatch, amoledDarkThemePatch, codeThemePatch, enablePinchToZoomPatch,
             customTextSizePatch, customFontPatch, defaultStartTabPatch, cleanTopBarPatch, instantDialoguePatch,
             customizeNavigationBarPatch, muteDuelMusicPatch, reduceMotionPatch, allowScreenRotationPatch,
-            keepScreenAwakePatch, highRefreshRatePatch)
+            keepScreenAwakePatch, highRefreshRatePatch, w3SchoolsTrustUserCertificatesPatch)
     }
 
     @Test
@@ -167,7 +167,7 @@ class W3SchoolsPatchesTest {
 
     @Test
     fun `all user-facing patches declare category, description, and W3Schools compatibility`() {
-        assertEquals(31, allPatches.size)
+        assertEquals(32, allPatches.size)
         assertEquals(allPatches.size, allPatches.map { it.name }.toSet().size)
         for (p in allPatches) {
             assertNotNull(p.name, "Patch name must not be null")
@@ -371,11 +371,11 @@ class W3SchoolsPatchesTest {
 
         val expectedExpertOnlyPatches = setOf(enableDeveloperToolsPatch.name, microGRESupportPatch.name,
             disablePlayStoreUpdatesPatch.name, quizStudyHelperPatch.name, keepScreenAwakePatch.name,
-            allowScreenRotationPatch.name, highRefreshRatePatch.name)
+            allowScreenRotationPatch.name, highRefreshRatePatch.name, w3SchoolsTrustUserCertificatesPatch.name)
         val actualDefaultOff = allPatches.filterNot { it.default }.map { it.name }.toSet()
         val actualDefaultOn = allPatches.filter { it.default }.map { it.name }.toSet()
-        assertEquals(expectedExpertOnlyPatches, actualDefaultOff, "Expected exactly 7 Expert-only patches at default = false")
-        assertEquals(7, actualDefaultOff.size)
+        assertEquals(expectedExpertOnlyPatches, actualDefaultOff, "Expected exactly 8 Expert-only patches at default = false")
+        assertEquals(8, actualDefaultOff.size)
         assertEquals(24, actualDefaultOn.size)
         assertTrue(actualDefaultOn.contains(disablePushPromptsPatch.name))
         assertTrue(actualDefaultOn.contains(fastStartupPatch.name))

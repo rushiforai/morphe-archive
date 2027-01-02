@@ -35,7 +35,16 @@ public final class LocketStudioSheets {
             "Hôm nay trời đẹp quá trời 🌤️",
             "Đang nghe nhạc cực chill 🎧",
             "Lưu lại khoảnh khắc này 📸",
-            "Tết này, gom nắng đầy tay 🧧", "Trăng rằm, bánh ngọt và tụi mình 🥮", "Một mùa hè thật xanh 🌿"
+            "Tết này, gom nắng đầy tay 🧧", "Trăng rằm, bánh ngọt và tụi mình 🥮", "Một mùa hè thật xanh 🌿",
+            "Cà phê sáng tỉnh táo cả ngày ☕",
+            "Đêm nay thành phố lên đèn 🌃",
+            "Vui vẻ không quạu nha 😄",
+            "Nhỏ thôi mà thương nhiều 💛",
+            "Giáng sinh an lành ấm áp 🎄",
+            "Cuối tuần nạp lại năng lượng 🔋",
+            "Một ngày bình yên đến lạ 🍃",
+            "Ăn ngon ngủ kỹ là chân ái 🍜",
+            "Chụp vội một tấm gửi bạn nè 👋"
     };
 
     private static final String[] CAPTION_PRESETS_EN = {
@@ -79,6 +88,11 @@ public final class LocketStudioSheets {
                 vi ? "Tỷ lệ cỡ chữ (80–140%)" : "Font Scale (80–140%)",
                 String.valueOf(LocketSettings.getFontScalePct()),
                 InputType.TYPE_CLASS_NUMBER);
+        final EditText densityIn = !LocketSettings.isApplied(LocketPatchFeature.CUSTOM_FONT) ? null
+                : addField(activity, box,
+                vi ? "Mật độ giao diện / DPI (75–115%)" : "Compact UI Density / DPI (75–115%)",
+                String.valueOf(LocketSettings.getCompactDensityPct()),
+                InputType.TYPE_CLASS_NUMBER);
         final boolean display = LocketSettings.isApplied(LocketPatchFeature.REFRESH_AWAKE);
         final CheckBox rate = !display ? null : displayChoice(box, LocketSettings.DisplayOption.RATE,
                 AuroraI18n.localize("Request a refresh rate", "Yêu cầu tần số quét"));
@@ -109,6 +123,7 @@ public final class LocketStudioSheets {
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(vi ? "Tinh chỉnh Chuyên sâu Locket" : "Locket Pro Tuning Studio")
                 .setView(scroll)
+                .setNeutralButton(vi ? "Sinh nhật bạn bè" : "Birthdays", (d, w) -> showBirthdayTrackerDialog(activity))
                 .setPositiveButton(vi ? "Lưu" : "Save", null)
                 .setNegativeButton(vi ? "Hủy" : "Cancel", null)
                 .show();
@@ -147,6 +162,9 @@ public final class LocketStudioSheets {
             }
             if (fontIn != null) {
                 LocketSettings.setFontScalePct(parseIntSafe(fontIn.getText().toString(), LocketSettings.getFontScalePct()));
+            }
+            if (densityIn != null) {
+                LocketSettings.setCompactDensityPct(parseIntSafe(densityIn.getText().toString(), LocketSettings.getCompactDensityPct()));
             }
             if (display) {
                 LocketSettings.DisplayOption.RATE.select(rate.isChecked());
@@ -328,13 +346,17 @@ public final class LocketStudioSheets {
     static String[] captionItems(boolean vi, String now) {
         boolean stamp = LocketSettings.isActive(LocketPatchFeature.TIMESTAMPS_COPY);
         boolean captions = LocketSettings.isActive(LocketPatchFeature.CAPTION_PACKS);
+        String draft = LocketSettings.getSavedCaptionDraft();
+        boolean hasDraft = draft != null && !draft.isEmpty();
         String[] base = vi ? CAPTION_PRESETS_VI : CAPTION_PRESETS_EN;
         String battery = LocketHooks.timeCaption("").replace("·", "").trim();
-        int offset = (stamp ? 1 : 0) + (battery.isEmpty() ? 0 : 1);
+        int offset = (hasDraft ? 1 : 0) + (stamp ? 1 : 0) + (battery.isEmpty() ? 0 : 1);
         String[] items = new String[offset + (captions ? base.length : 0)];
-        if (stamp) items[0] = "◷ " + now;
-        if (!battery.isEmpty()) items[offset - 1] = battery;
-        if (captions) System.arraycopy(base, 0, items, offset, base.length);
+        int idx = 0;
+        if (hasDraft) items[idx++] = draft;
+        if (stamp) items[idx++] = "◷ " + now;
+        if (!battery.isEmpty()) items[idx++] = battery;
+        if (captions) System.arraycopy(base, 0, items, idx, base.length);
         return items;
     }
 
@@ -363,7 +385,43 @@ public final class LocketStudioSheets {
                     } catch (Throwable ignored) {
                     }
                 })
+                .setNeutralButton(vi ? "Lưu nháp caption" : "Save Caption Draft", (d, w) -> showCaptionDraftDialog(activity))
                 .setNegativeButton(vi ? "Đóng" : "Close", null)
+                .show();
+    }
+
+    private static void showCaptionDraftDialog(final Activity activity) {
+        final boolean vi = LocketSettings.isVietnamese();
+        final EditText input = new EditText(activity);
+        input.setText(LocketSettings.getSavedCaptionDraft());
+        input.setHint(vi ? "Nhập caption để giữ lại..." : "Type caption to keep...");
+        new AlertDialog.Builder(activity)
+                .setTitle(vi ? "Nháp Caption cục bộ" : "Local Caption Draft")
+                .setView(input)
+                .setPositiveButton(vi ? "Lưu" : "Save", (d, w) -> {
+                    LocketSettings.setSavedCaptionDraft(input.getText().toString());
+                    Toast.makeText(activity, vi ? "Đã lưu nháp!" : "Draft saved!", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    public static void showBirthdayTrackerDialog(final Activity activity) {
+        if (activity == null || activity.isFinishing()) return;
+        final boolean vi = LocketSettings.isVietnamese();
+        final EditText input = new EditText(activity);
+        input.setSingleLine(false);
+        input.setMinLines(4);
+        input.setText(LocketSettings.getBirthdayNotes());
+        input.setHint(vi ? "Tên bạn - dd/MM (mỗi người 1 dòng)" : "Friend Name - dd/MM (one per line)");
+        new AlertDialog.Builder(activity)
+                .setTitle(vi ? "Theo dõi Sinh nhật Bạn bè" : "Local Friend Birthday Tracker")
+                .setView(input)
+                .setPositiveButton(vi ? "Lưu" : "Save", (d, w) -> {
+                    LocketSettings.setBirthdayNotes(input.getText().toString());
+                    Toast.makeText(activity, vi ? "Đã lưu danh sách sinh nhật!" : "Saved birthday notes!", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 

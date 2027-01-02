@@ -82,8 +82,8 @@ public final class BudgetNotes {
         return new StringReader(content);
     }
 
-    /** Records notes and months from one .ydiff or Budget.yfull text. Returns the number of budget cells seen. */
     /**
+     * Records notes and months from one .ydiff or Budget.yfull text. Returns the number of budget cells seen.
      * budget: data folder of the file when the caller knows it (index rebuild). Diffs name their own
      * budgetDataGUID; a Budget.yfull read by the original importer does not, so its months are only
      * recorded by the rebuild.

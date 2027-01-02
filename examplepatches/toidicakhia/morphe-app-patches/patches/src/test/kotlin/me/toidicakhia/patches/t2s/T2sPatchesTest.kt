@@ -23,6 +23,7 @@ class T2sPatchesTest {
         t2sRemoveLegacyStoragePermissionsPatch,
         t2sTrustUserCertificatesPatch,
         t2sSearchRulesPatch,
+        t2sRuleNumbersPatch,
         t2sFixRuleConflictsPatch,
         t2sFixSpeechEngineInitLoopPatch,
         t2sCloneAppPatch,
@@ -57,6 +58,7 @@ class T2sPatchesTest {
         assertEquals("Remove legacy storage permissions", t2sRemoveLegacyStoragePermissionsPatch.name)
         assertEquals("Trust user certificates", t2sTrustUserCertificatesPatch.name)
         assertEquals("Search rules", t2sSearchRulesPatch.name)
+        assertEquals("Number rules", t2sRuleNumbersPatch.name)
         assertEquals("Fix text rule conflicts", t2sFixRuleConflictsPatch.name)
         assertEquals("Fix speech engine initialization loop", t2sFixSpeechEngineInitLoopPatch.name)
         assertEquals("Clone app", t2sCloneAppPatch.name)
@@ -71,6 +73,7 @@ class T2sPatchesTest {
         assertFalse(t2sRemoveLegacyStoragePermissionsPatch.default)
         assertFalse(t2sTrustUserCertificatesPatch.default)
         assertTrue(t2sSearchRulesPatch.default)
+        assertTrue(t2sRuleNumbersPatch.default)
         assertTrue(t2sFixRuleConflictsPatch.default)
         assertTrue(t2sFixSpeechEngineInitLoopPatch.default)
         assertFalse(t2sCloneAppPatch.default)

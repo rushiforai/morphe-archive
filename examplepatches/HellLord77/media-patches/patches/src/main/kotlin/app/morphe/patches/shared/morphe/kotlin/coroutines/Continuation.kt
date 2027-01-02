@@ -4,16 +4,15 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patches.shared.Type
 import app.morphe.patches.shared.morphe.java.lang.Object
 import com.android.tools.smali.dexlib2.AccessFlags
-import kotlin.coroutines.Continuation
 
 object Continuation {
-    override fun toString(): String = Continuation::class.java.descriptorString()
+    override fun toString() = "Lkotlin/coroutines/Continuation;"
 
     object ResumeWithFingerprint : Fingerprint(
-        definingClass = Continuation::class.java.descriptorString(),
+        definingClass = Continuation.toString(),
         name = "resumeWith",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.ABSTRACT),
-        returnType = Type.void,
+        returnType = Type.VOID,
         parameters = listOf(Object.toString()),
     )
 }

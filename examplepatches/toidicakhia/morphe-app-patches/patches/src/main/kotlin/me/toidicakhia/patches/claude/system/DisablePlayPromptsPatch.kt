@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 
 /**
  * Records a Play update-info result into the update state holder
@@ -19,10 +20,10 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * prompt from ever becoming eligible. Pure setter — safe to no-op.
  */
 private object RecordUpdateInfoFingerprint : Fingerprint(
-    definingClass = "Lg88/b0;",
+    definingClass = "Lg80/b0;",
     name = "K",
     parameters = listOf(
-        "Lp23/b;",
+        "Lp05/b;",
         "Z",
     ),
     returnType = "V",
@@ -35,8 +36,8 @@ private object RecordUpdateInfoFingerprint : Fingerprint(
  * failed task when Play services are unavailable, which callers handle;
  * the patch makes every request take that path.
  */
-private object PlayReviewRequestFingerprint : Fingerprint(definingClass = "Lp30/p;", name = "B",
-    parameters = emptyList(), returnType = "Lo93/m;",
+private object PlayReviewRequestFingerprint : Fingerprint(definingClass = "Lp12/p;", name = "B",
+    parameters = emptyList(), returnType = "Lo85/m;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("requestInAppReview (%s)"))
 
 private fun reviewFailureSmali(): String =
@@ -44,7 +45,7 @@ private fun reviewFailureSmali(): String =
         new-instance v0, Lcom/google/android/play/core/review/ReviewException;
         const/4 v1, -0x1
         invoke-direct {v0, v1}, Lcom/google/android/play/core/review/ReviewException;-><init>(I)V
-        invoke-static {v0}, Lo93/q;->G(Ljava/lang/Exception;)Lo93/m;
+        invoke-static {v0}, Lo85/q;->G(Ljava/lang/Exception;)Lo85/m;
         move-result-object v0
         return-object v0
     """.trimIndent()
@@ -55,7 +56,7 @@ val claudeDisablePlayPromptsPatch = patch(
     description = "Stops the flexible in-app update prompt and the Play in-app " + "review prompt from appearing.",
     default = false,
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     execute {
         RecordUpdateInfoFingerprint.match().method.returnEarly()

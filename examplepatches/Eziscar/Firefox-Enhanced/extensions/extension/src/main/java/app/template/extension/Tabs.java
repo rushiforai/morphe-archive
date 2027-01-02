@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.Intent;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -71,42 +73,85 @@ public final class Tabs {
         return "";
     }
 
-    private static String printed() {
+    private static Object current() {
         Object store = store();
         Object state = store == null ? null : Reflect.call(store, "getState");
-        if (state == null) state = ShareRow.state;
-        return state == null ? "" : state.toString();
+        return state == null ? ShareRow.state : state;
     }
 
-    private static String selected(String all) {
-        Matcher m = Pattern.compile("selectedTabId=([\\w-]+)").matcher(all);
-        return m.find() && !m.group(1).equals("null") ? m.group(1) : null;
-    }
+    // Printing the whole browser state grows with every tab, so each state is read only once.
+    private static Object parsedState;
+    private static List<Tab> parsed = new ArrayList<>();
+    private static String parsedSelected;
+    private static volatile Field selectedField;
 
-    static String selectedId() {
-        return selected(printed());
-    }
+    private static final Pattern SELECTED = Pattern.compile("selectedTabId=([\\w-]+)");
+    private static final Pattern TAB = Pattern.compile(
+            "(?<!Custom)TabSessionState\\(id=([\\w-]+), "
+            + "content=ContentState\\(url=(.*?), private=(\\w+), title=(.*?), \\w+=",
+            Pattern.DOTALL);
 
-    /** The tabs of the kind on screen (normal or private), in Firefox's order. */
-    static List<Tab> visible() {
-        String all = printed(), current = selected(all);
+    private static synchronized void parse(Object state) {
+        if (state == parsedState) return;
+        String all = state == null ? "" : state.toString();
+        Matcher m = SELECTED.matcher(all);
+        parsedSelected = m.find() && !m.group(1).equals("null") ? m.group(1) : null;
         List<Tab> tabs = new ArrayList<>();
-        boolean isPrivate = false;
-        Matcher m = Pattern.compile("(?<!Custom)TabSessionState\\(id=([\\w-]+), "
-                + "content=ContentState\\(url=(.*?), private=(\\w+), title=(.*?), \\w+=",
-                Pattern.DOTALL).matcher(all);
+        m = TAB.matcher(all);
         while (m.find()) {
             Tab tab = new Tab();
             tab.id = m.group(1);
             tab.url = m.group(2);
             tab.isPrivate = Boolean.parseBoolean(m.group(3));
             tab.title = m.group(4);
-            tab.selected = tab.id.equals(current);
-            if (tab.selected) isPrivate = tab.isPrivate;
+            tab.selected = tab.id.equals(parsedSelected);
             tabs.add(tab);
         }
+        parsed = tabs;
+        parsedState = state;
+        if (selectedField == null && parsedSelected != null) selectedField = find(state);
+    }
+
+    /** The one text field holding the selected id, so later calls can skip printing. */
+    private static Field find(Object state) {
+        Field found = null;
+        try {
+            for (Field field : state.getClass().getDeclaredFields()) {
+                if (field.getType() != String.class
+                        || Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                if (!parsedSelected.equals(field.get(state))) continue;
+                if (found != null) return null;
+                found = field;
+            }
+        } catch (IllegalAccessException e) {
+            return null;
+        }
+        return found;
+    }
+
+    static String selectedId() {
+        Object state = current();
+        if (state == null) return null;
+        Field field = selectedField;
+        if (field != null && field.getDeclaringClass() == state.getClass()) {
+            try {
+                return (String) field.get(state);
+            } catch (IllegalAccessException e) {
+                selectedField = null;
+            }
+        }
+        parse(state);
+        return parsedSelected;
+    }
+
+    /** The tabs of the kind on screen (normal or private), in Firefox's order. */
+    static synchronized List<Tab> visible() {
+        parse(current());
+        boolean isPrivate = false;
+        for (Tab tab : parsed) if (tab.selected) isPrivate = tab.isPrivate;
         List<Tab> same = new ArrayList<>();
-        for (Tab tab : tabs) if (tab.isPrivate == isPrivate) same.add(tab);
+        for (Tab tab : parsed) if (tab.isPrivate == isPrivate) same.add(tab);
         return same;
     }
 

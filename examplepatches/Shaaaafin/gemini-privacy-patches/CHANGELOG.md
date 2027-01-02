@@ -1,3 +1,10 @@
+## [1.2.1](https://github.com/[secure]/gemini-privacy-patches/compare/v1.2.0...v1.2.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* refresh stalled Gemini replies on Google 17.86.11.sa.arm64 ([cd44ba1](https://github.com/[secure]/gemini-privacy-patches/commit/cd44ba154dedaae64bab91d4c9e462090db0aac0))
+* repair Deep Research sharing and Google (Morphe) startup ([80baaee](https://github.com/[secure]/gemini-privacy-patches/commit/80baaee8aecc8ef74b68b5558280327ebe794357))
+
 ## [1.2.0](https://github.com/[secure]/gemini-privacy-patches/compare/v1.1.0...v1.2.0) (2026-12-30)
 
 ### ✨ New Features

@@ -55,7 +55,6 @@ private val recorderFingerprint = Fingerprint(
  * network were down before anything is opened, so the SDK keeps its cached state and the app keeps working.
  */
 private val revenueCatRequestFingerprint = Fingerprint(
-    returnType = "Ldsa;",
     filters = listOf(string("X-Platform-Flavor")),
     custom = { method, _ -> method.parameterTypes.size == 9 && method.parameterTypes[0] == "Ljava/net/URL;" },
 )

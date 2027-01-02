@@ -715,6 +715,7 @@ private val rvxPreferenceKey = mapOf(
 
     "morphe_debug_feature_flags_manager" to "revanced_debug",
     "revanced_debug_export_logs_to_file" to "settings_header_downloads_and_storage",
+    "morphe_ignore_audio_focus" to "morphe_music_fade_in_enabled",
     "morphe_music_disable_audio_ducking" to "morphe_music_fade_in_enabled",
 
     // Shared YouTube concepts retain their original 960-unit path data.
@@ -1858,6 +1859,16 @@ private val rvxPreferenceKey = mapOf(
         "M 160 840 v -30.77 h 640 V 840 H 160 Z m 0 -230.08 v -30.77 h 640 v 30.77 H 160 Z m 0 -229.07 v " +
         "-30.77 h 640 v 30.77 H 160 Z m 0 -230.08 V 120 h 640 v 30.77 H 160 Z",
     "revanced_ryd_estimated_like" to "revanced_replace_action_button_like",
+    "morphe_spoof_installer" to "settings_header_downloads_and_storage",
+    // Material Symbols: wifi.
+    "morphe_spoof_wifi" to
+        "M 480 813.77 q -22.92 0 -39.92 -16.62 -17 -16.61 -17 -40.3 0 -22.93 17 -39.93 t 39.92 -17 q 22.92 0 " +
+        "39.92 17 t 17 39.93 q 0 23.69 -17 40.3 -17 16.62 -39.92 16.62 Z M 262.77 608.54 l -30.69 -30.69 " +
+        "q 50 -50.39 113.73 -77.54 63.73 -27.16 134.19 -27.16 t 134.19 27.16 q 63.73 27.15 113.73 77.54 " +
+        "l -30.69 30.69 q -43.92 -43.92 -99.92 -68.11 -56 -24.2 -117.31 -24.2 t -117.31 24.2 q -56 24.19 " +
+        "-99.92 68.11 Z M 109.38 455.15 l -30.69 -30.69 q 80.16 -81.84 183.77 -126.41 103.62 -44.59 217.54 " +
+        "-44.59 t 217.54 44.59 q 103.61 44.57 183.77 126.41 l -30.69 30.69 q -73.85 -74.38 -169.08 -115.5 " +
+        "Q 586.31 318.54 480 318.54 t -201.54 41.11 q -95.23 41.12 -169.08 115.5 Z",
     // Material Symbols: wifi_off.
     "revanced_ryd_toast_on_connection_error" to 
         "M 803.46 848.69 463.31 507.77 q -64 3.77 -121.81 31.23 t -97.96 70.15 l -30.69 -30.69 q 40.84 " +

@@ -15,6 +15,6 @@ data class MutableFieldReference(
 
 internal fun registerCount(type: String) =
     when (type.take(1)) {
-        Type.long, Type.double -> 2
+        Type.LONG, Type.DOUBLE -> 2
         else -> 1
     }

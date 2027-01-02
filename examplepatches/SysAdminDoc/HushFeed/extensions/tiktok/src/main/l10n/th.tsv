@@ -137,7 +137,7 @@ A few seconds	ไม่กี่วินาที
 Couldn't read a field value. Check and try again.	ไม่สามารถอ่านค่าของฟิลด์ได้ โปรดตรวจสอบแล้วลองอีกครั้ง
 A good place to stop, if you want one.	จุดที่เหมาะสำหรับการหยุดพัก หากคุณต้องการ
 A green square in the top corner while TikTok has the camera open, and an orange diamond while it records sound. They go when the access ends.	สี่เหลี่ยมสีเขียวที่มุมบนเมื่อ TikTok เปิดกล้องอยู่ และข้าวหลามตัดสีส้มขณะบันทึกเสียง โดยจะหายไปเมื่อการเข้าถึงสิ้นสุดลง
-Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	พิมพ์ชื่อเว็บไซต์เพื่อใช้แทน tiktok.com ในลิงก์ที่คุณแชร์หรือคัดลอก เช่น vxtiktok.com ปล่อยว่างไว้เพื่อแชร์ลิงก์ของ TikTok ตามเดิม การเปลี่ยนแปลงจะมีผลเฉพาะลิงก์ของ TikTok และเปลี่ยนเฉพาะชื่อเว็บไซต์เท่านั้น
+Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. A path after the name is kept, like example.com/tiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	พิมพ์ชื่อเว็บไซต์เพื่อใช้แทน tiktok.com ในลิงก์ที่คุณแชร์หรือคัดลอก เช่น vxtiktok.com เส้นทางที่อยู่หลังชื่อจะยังคงอยู่ เช่น example.com/tiktok.com ปล่อยว่างไว้เพื่อแชร์ลิงก์ของ TikTok ตามเดิม การเปลี่ยนแปลงจะมีผลเฉพาะลิงก์ของ TikTok และเปลี่ยนเฉพาะชื่อเว็บไซต์เท่านั้น
 A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.	ป้ายข้อความขนาดเล็กบนฟีดจะแสดงนาทีหรือจำนวนวิดีโอที่เหลืออยู่ของโควตาวันนี้ โดยจะแสดงรายการที่ใกล้จะหมดก่อน
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.	การแตะที่หน้าแรกหรือแท็บสำหรับคุณขณะที่กำลังแสดงสำหรับคุณอยู่จะไม่โหลดฟีดใหม่อีกต่อไป วิดีโอที่คุณกำลังดูอยู่จะยังคงอยู่
 A video you paused stays paused when you come back to the app or close a picture from the comments instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	วิดีโอที่คุณหยุดชั่วคราวจะยังคงหยุดชั่วคราวอยู่เมื่อคุณกลับมาที่แอปหรือปิดรูปภาพจากความคิดเห็น แทนที่จะเริ่มเล่นใหม่ ส่วนวิดีโอที่คุณเปิดเล่นค้างไว้จะเริ่มเล่นตามปกติ ใช้งานได้บน Android 10 ขึ้นไป
@@ -2299,7 +2299,7 @@ Conversations	การสนทนา
 About	เกี่ยวกับ
 Your settings	การตั้งค่าของคุณ
 Report a problem	รายงานปัญหา
-Opens a GitHub report with your versions and settings filled in. Add what happened.	เปิดการรายงานบน GitHub โดยกรอกเวอร์ชันและการตั้งค่าของคุณไว้ล่วงหน้า โปรดระบุสิ่งที่เกิดขึ้นเพิ่มเติม
+Saves a diagnostic report and opens a GitHub form with your versions and settings filled in. Add what happened and attach the file.	บันทึกรายงานการวินิจฉัยและเปิดแบบฟอร์ม GitHub ที่กรอกเวอร์ชันและการตั้งค่าของคุณไว้แล้ว โปรดระบุสิ่งที่เกิดขึ้นและแนบไฟล์
 No app on this phone opens web links	ไม่มีแอปบนโทรศัพท์เครื่องนี้ที่เปิดเว็บลิงก์ได้
 # context: toast after a long press hides the Quick setups card from the settings home page; the page name is the one holding the row that brings it back
 # context: row on the Backup and restore page; shows or hides the Quick setups card on the settings home page
@@ -2390,11 +2390,9 @@ Hide profile views	ซ่อนการดูโปรไฟล์
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	ซ่อนปุ่มการดูโปรไฟล์ที่ด้านบนของโปรไฟล์คุณ การตั้งค่าประวัติการดูโปรไฟล์ของคุณจะไม่เปลี่ยนแปลง
 Hide Add friends	ซ่อน "เพิ่มเพื่อน"
 Hide the Add friends button at the top of your profile. The menu button stays where it is.	ซ่อนปุ่มเพิ่มเพื่อนที่ด้านบนของโปรไฟล์คุณ ปุ่มเมนูจะยังคงอยู่ที่เดิม
-Hide Balance in the profile menu	ซ่อนยอดคงเหลือในเมนูโปรไฟล์
 Hide coin purchases	ซ่อนการซื้อเหรียญ
 Hide coin purchases closed this page	“ซ่อนการซื้อเหรียญ” ปิดหน้านี้แล้ว
 Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are.	ปิดหน้ารับเหรียญของ TikTok และแผ่นแพ็กเกจเหรียญทันทีที่เปิดขึ้น จึงไม่มีแพ็กเกจเหรียญหรือราคาแสดง เหรียญ ของขวัญ และยอดคงเหลือของคุณจะยังคงอยู่เหมือนเดิม
-Hide Balance from the menu your profile's top right button opens. Your coins and gifts stay as they are.	ซ่อนยอดคงเหลือจากเมนูที่เปิดด้วยปุ่มมุมขวาบนของโปรไฟล์คุณ เหรียญและของขวัญของคุณจะยังคงอยู่เหมือนเดิม
 See-through status bar	แถบสถานะแบบโปร่งใส
 Let the video reach the top of the screen, with the clock and status icons over it. Works on the main feed and on videos you open from search, a profile or your Liked and Favorites. The tabs at the top stay where they are.	ให้วิดีโอขยายไปจนถึงขอบบนสุดของหน้าจอ โดยมีนาฬิกาและไอคอนสถานะแสดงทับอยู่ด้านบน ใช้ได้ในฟีดหลักและในวิดีโอที่คุณเปิดจากการค้นหา โปรไฟล์ หรือรายการที่ถูกใจและรายการโปรดของคุณ แท็บที่ด้านบนจะยังคงอยู่ที่เดิม
 Glass lens on the current tab	เลนส์กระจกบนแท็บปัจจุบัน
@@ -2455,8 +2453,6 @@ Long-press Profile for Watch history	กดค้างที่โปรไฟ�
 Press and hold the Profile tab to open your Watch history. A tap on Profile works as before. If holding Profile switches accounts for you, this takes that press, and the name at the top of your profile still switches accounts.	กดแท็บโปรไฟล์ค้างไว้เพื่อเปิดประวัติการดูของคุณ การแตะที่โปรไฟล์จะยังคงทำงานตามปกติ หากการกดโปรไฟล์ค้างไว้เป็นการสลับบัญชีสำหรับคุณ การตั้งค่านี้จะเข้ามาแทนที่การกดนั้น และชื่อที่ด้านบนสุดของโปรไฟล์จะยังคงสลับบัญชีได้เช่นเดิม
 Open the comments at full height	เปิดความคิดเห็นแบบเต็มความสูง
 Opens the comment sheet at the full height of the screen instead of part way up. Drag it down to close it, as before.	เปิดแผงความคิดเห็นแบบเต็มความสูงของหน้าจอแทนที่จะเปิดเพียงบางส่วน ลากลงเพื่อปิดตามปกติ
-Hide the TikTok Minis icons in the profile menu	ซ่อนไอคอน TikTok Minis ในเมนูโปรไฟล์
-Keep the TikTok Minis entry in the menu your profile's top right button opens, and hide the row of app icons under it so the menu is shorter.	คงรายการ TikTok Minis ไว้ในเมนูที่เปิดด้วยปุ่มมุมขวาบนของโปรไฟล์คุณ และซ่อนแถวไอคอนแอปด้านล่างเพื่อให้เมนูสั้นลง
 Turn off the swipe to the side menu	ปิดการปัดเพื่อเปิดเมนูด้านข้าง
 Swiping right on the For You feed no longer opens TikTok's side menu, with Your orders, TikTok Minis and more.	การปัดไปทางขวาบนฟีดสำหรับคุณจะไม่เปิดเมนูด้านข้างของ TikTok ที่มีคำสั่งซื้อของคุณ TikTok Minis และอื่นๆ อีกต่อไป
 Sort loaded videos on profile grids	จัดเรียงวิดีโอที่โหลดแล้วในตารางโปรไฟล์
@@ -5169,3 +5165,93 @@ Colors the icons and names in the bottom bar. The create button keeps its look.	
 Colors the played part of the progress bar and its handle, from the next video on.	เปลี่ยนสีส่วนที่เล่นไปแล้วของแถบความคืบหน้าและปุ่มเลื่อน เริ่มจากวิดีโอถัดไป
 One color for every commenter's name. Goes before Color commenter names.	สีเดียวสำหรับชื่อผู้แสดงความคิดเห็นทุกคน มีผลก่อนใส่สีชื่อผู้แสดงความคิดเห็น
 Colors the words of comments and replies. Links and @names keep their own color.	เปลี่ยนสีคำในความคิดเห็นและการตอบกลับ ลิงก์และ @ชื่อ จะยังใช้สีของตัวเอง
+Skip flashing-lights warnings too	ข้ามคำเตือนแสงกะพริบด้วย
+With the switch above on, TikTok's warning about flashing lights still shows. Turn this on to skip it as well. Flashing lights can set off seizures in people with photosensitive epilepsy.	เมื่อเปิดสวิตช์ด้านบน คำเตือนของ TikTok เกี่ยวกับแสงกะพริบจะยังแสดงอยู่ เปิดตัวเลือกนี้เพื่อข้ามคำเตือนนั้นด้วย แสงกะพริบอาจทำให้ผู้ที่เป็นโรคลมชักชนิดไวต่อแสงเกิดอาการชักได้
+Report saved to %1$s. Attach it to the GitHub form.	บันทึกรายงานไว้ที่ %1$s แล้ว แนบไฟล์นี้กับแบบฟอร์ม GitHub
+Likes count	จำนวนการถูกใจ
+Match suggested searches too	ตรวจสอบคำค้นหาแนะนำด้วย
+Also hide videos whose suggested search matches a blocked caption word. That's the search TikTok offers under a video or above its comments, and it often says part 2 when the caption doesn't.	ซ่อนวิดีโอที่คำค้นหาแนะนำตรงกับคำในคำบรรยายที่ถูกบล็อกด้วยเช่นกัน นี่คือคำค้นหาที่ TikTok เสนอใต้วิดีโอหรือเหนือความคิดเห็น และมักจะบอกว่าตอนที่ 2 แม้คำบรรยายจะไม่ได้บอก
+Suggested search words	คำในคำค้นหาแนะนำ
+Hide rows in the profile menu	ซ่อนแถวในเมนูโปรไฟล์
+Pick the rows to take out of the menu your profile's top right button opens. Settings and privacy always stays, and nothing in your account changes.	เลือกแถวที่จะเอาออกจากเมนูที่เปิดด้วยปุ่มมุมขวาบนของโปรไฟล์คุณ การตั้งค่าและความเป็นส่วนตัวจะอยู่เสมอ และไม่มีอะไรในบัญชีของคุณเปลี่ยนไป
+TikTok Studio	TikTok Studio
+TikTok Minis	TikTok Minis
+TikTok GO	TikTok GO
+Business Suite	Business Suite
+Seller Center	Seller Center
+TikTok Minis icons only	เฉพาะไอคอน TikTok Minis
+Your QR code	คิวอาร์โค้ดของคุณ
+Your orders	คำสั่งซื้อของคุณ
+Showcase	โชว์เคส
+Promote	โปรโมท
+Leads	ลูกค้าเป้าหมาย
+LIVE events and subscriptions	กิจกรรมและการสมัครสมาชิก LIVE
+Supporting	ที่คุณสนับสนุน
+Purchased content	เนื้อหาที่ซื้อ
+Creation credits	เครดิตการสร้าง
+Transparency	ความโปร่งใส
+Keep the whole picture	แสดงภาพเต็มทั้งภาพ
+Show a tall video at its own size from the top edge of the screen, with the spare strip under it, instead of growing it until the sides are cut off. Needs See-through status bar or Hide the status bar. Fill the screen with the video wins when both are on.	แสดงวิดีโอแนวตั้งในขนาดจริงตั้งแต่ขอบบนของหน้าจอ โดยให้แถบที่เหลืออยู่ด้านล่าง แทนการขยายจนด้านข้างถูกตัด ต้องเปิดแถบสถานะแบบโปร่งใสหรือซ่อนแถบสถานะ หากเปิดแสดงวิดีโอเต็มหน้าจอด้วย จะใช้ตัวเลือกนั้น
+Find the switch causing this	หาสวิตช์ที่เป็นต้นเหตุ
+Restarts TikTok a few times with some of your switches off and asks if the problem is gone, until it knows which one it is. Your settings stay saved. Ghost mode can be off while it looks.	รีสตาร์ท TikTok สองสามครั้งโดยปิดสวิตช์บางส่วนของคุณ แล้วถามว่าปัญหาหายไปหรือยัง จนกว่าจะรู้ว่าเป็นสวิตช์ไหน การตั้งค่าของคุณยังถูกบันทึกไว้ โหมดล่องหนอาจปิดอยู่ระหว่างค้นหา
+Try %1$d of about %2$d. Tap to answer or stop.	กำลังลองครั้งที่ %1$d จากประมาณ %2$d แตะเพื่อตอบหรือหยุด
+Is the problem gone?	ปัญหาหายไปแล้วหรือยัง?
+Try %1$d of about %2$d. Some of your switches are off for now. Look where the problem was, then answer.	ครั้งที่ %1$d จากประมาณ %2$d ตอนนี้สวิตช์บางส่วนของคุณปิดอยู่ ดูตรงที่เคยมีปัญหา แล้วตอบ
+TikTok closed. Your switches are back on.	TikTok ปิดไป สวิตช์ของคุณกลับมาเปิดแล้ว
+Search stopped. Your switches are back on.	หยุดค้นหาแล้ว สวิตช์ของคุณกลับมาเปิดแล้ว
+No switch is on, so there's nothing to look through	ไม่มีสวิตช์ใดเปิดอยู่ จึงไม่มีอะไรให้ค้นหา
+It isn't one of your switches	ไม่ใช่สวิตช์ของคุณ
+The problem stayed with your switches off.	ปัญหายังอยู่แม้ปิดสวิตช์ของคุณแล้ว
+Found it	เจอแล้ว
+The problem went away with this off:	ปัญหาหายไปเมื่อปิดสิ่งนี้:
+The problem only went away with all of these off:	ปัญหาหายไปก็ต่อเมื่อปิดทั้งหมดนี้:
+Turn it off	ปิดเลย
+Turn them off	ปิดทั้งหมด
+%1$s hour	%1$s ชั่วโมง
+%1$s hours	%1$s ชั่วโมง
+New posts skip the minimums	โพสต์ใหม่ไม่ต้องถึงขั้นต่ำ
+Hours. A post younger than this stays even when it has fewer views, likes, comments, favorites or shares than your ranges ask for. Too many still hides it. Zero turns this off.	ชั่วโมง โพสต์ที่ใหม่กว่านี้จะยังอยู่ แม้ยอดดู ถูกใจ ความคิดเห็น รายการโปรด หรือการแชร์จะน้อยกว่าช่วงที่คุณตั้งไว้ ถ้ามากเกินไปก็ยังถูกซ่อน ศูนย์คือปิด
+Times in comments jump there	เวลาในความคิดเห็นพาไปยังจุดนั้น
+Tap a time someone wrote in a comment, like 0:42, and the video moves to that moment with the comments still open. A time past the video's end stays plain text.	แตะเวลาที่มีคนเขียนไว้ในความคิดเห็น เช่น 0:42 แล้ววิดีโอจะไปยังช่วงนั้นโดยความคิดเห็นยังเปิดอยู่ เวลาที่เกินความยาววิดีโอจะเป็นข้อความธรรมดา
+Remember a speed for each creator	จำความเร็วของครีเอเตอร์แต่ละคน
+A speed you pick on someone's video comes back on their next one. Everyone else's start at 1x, or at your default. While this is on, Remember the last speed does nothing.	ความเร็วที่คุณเลือกในวิดีโอของใครจะกลับมาในวิดีโอถัดไปของคนนั้น วิดีโอของคนอื่นเริ่มที่ 1x หรือที่ค่าเริ่มต้นของคุณ ขณะเปิดตัวเลือกนี้ "จำความเร็วล่าสุด" จะไม่มีผล
+Clear creator speeds	ล้างความเร็วของครีเอเตอร์
+No creator has a speed of their own yet	ยังไม่มีครีเอเตอร์ที่มีความเร็วของตัวเอง
+Creators with a speed of their own: %1$d	ครีเอเตอร์ที่มีความเร็วของตัวเอง: %1$d
+Creator speeds cleared	ล้างความเร็วของครีเอเตอร์แล้ว
+Always	ตลอดไป
+1 day	1 วัน
+1 week	1 สัปดาห์
+1 month	1 เดือน
+How long it stays	อยู่นานแค่ไหน
+How long it stays: %1$s	อยู่นานแค่ไหน: %1$s
+New entries stay: %1$s	รายการใหม่อยู่นาน: %1$s
+Rules that end	กฎที่มีวันสิ้นสุด
+No rule has an end yet. Pick one when you add a blocked word, creator or sound.	ยังไม่มีกฎที่มีวันสิ้นสุด เลือกได้ตอนเพิ่มคำ ครีเอเตอร์ หรือเสียงที่บล็อก
+Still on: %1$d. Ended: %2$d.	ยังทำงานอยู่: %1$d สิ้นสุดแล้ว: %2$d
+Ended: %1$d. Turn them on again under Rules that end.	สิ้นสุดแล้ว: %1$d เปิดอีกครั้งได้ที่ "กฎที่มีวันสิ้นสุด"
+Ends %1$s	สิ้นสุด %1$s
+Ended %1$s	สิ้นสุดแล้วเมื่อ %1$s
+Turn on again	เปิดอีกครั้ง
+Turn on %1$s again	เปิด %1$s อีกครั้ง
+Change	เปลี่ยน
+Change when %1$s ends	เปลี่ยนเวลาสิ้นสุดของ %1$s
+Mark as seen	ทำเครื่องหมายว่าดูแล้ว
+Marked as seen	ทำเครื่องหมายว่าดูแล้ว
+Couldn't mark it as seen. Try again.	ทำเครื่องหมายว่าดูแล้วไม่ได้ โปรดลองอีกครั้ง
+Fading blur at the top and bottom	เบลอแบบค่อยๆ จางที่ด้านบนและด้านล่าง
+Blur the video behind the clock, the top tabs and the bottom bar, and let the blur melt into the clear picture. Turn on See-through status bar and a see-through bottom bar too, so the video runs on under them. Photos aren't blurred. Needs Android 12 or newer and uses more battery.	เบลอวิดีโอที่อยู่หลังนาฬิกา แท็บด้านบน และแถบด้านล่าง โดยให้ความเบลอค่อยๆ กลืนไปกับภาพที่ชัด เปิดแถบสถานะแบบโปร่งใสและแถบด้านล่างแบบโปร่งใสด้วย เพื่อให้วิดีโอต่อเนื่องไปข้างใต้ รูปภาพจะไม่ถูกเบลอ ต้องใช้ Android 12 ขึ้นไปและใช้แบตเตอรี่มากขึ้น
+Show who liked a video on it	แสดงบนวิดีโอว่าใครถูกใจ
+Puts a "Liked by" line with their names above the creator's name, on videos you posted or reposted. Tap it for the whole list. The names come from your notifications as the Activity page loads them, and stay on this phone after you've read them.	แสดงบรรทัด "ถูกใจโดย" พร้อมชื่อเหนือชื่อครีเอเตอร์ ในวิดีโอที่คุณโพสต์หรือรีโพสต์ แตะเพื่อดูรายชื่อทั้งหมด ชื่อมาจากการแจ้งเตือนของคุณเมื่อหน้ากิจกรรมโหลด และยังอยู่บนโทรศัพท์เครื่องนี้หลังจากคุณอ่านแล้ว
+Clear the kept likes	ล้างการถูกใจที่เก็บไว้
+Forgets everyone kept so far, on every video.	ลืมทุกคนที่เก็บไว้จนถึงตอนนี้ ในทุกวิดีโอ
+No likes are kept	ไม่มีการถูกใจที่เก็บไว้
+Kept likes cleared	ล้างการถูกใจที่เก็บไว้แล้ว
+Liked by %1$s	ถูกใจโดย %1$s
+Liked by %1$s and %2$d more	ถูกใจโดย %1$s และอีก %2$d คน
+Liked by %1$s and %2$s	ถูกใจโดย %1$s และ %2$s
+Liked by %1$s, %2$s and %3$d more	ถูกใจโดย %1$s, %2$s และอีก %3$d คน
+Liked by	ถูกใจโดย
+People TikTok didn't name: %1$d	คนที่ TikTok ไม่ได้บอกชื่อ: %1$d
+Keep the story row closed on Following	ปิดแถวสตอรี่ไว้ในแท็บกำลังติดตาม
+The row of LIVE and story circles across the top of the Following feed no longer opens by itself. Tap the Stories button there to open it.	แถววงกลม LIVE และสตอรี่จะไม่เปิดเองอีก แตะปุ่มสตอรี่ด้านบนของแท็บกำลังติดตามเพื่อเปิด

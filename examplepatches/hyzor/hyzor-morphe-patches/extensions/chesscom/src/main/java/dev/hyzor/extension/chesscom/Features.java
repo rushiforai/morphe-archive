@@ -15,7 +15,11 @@ public final class Features {
     public static final String CUSTOM_TABS = "custom_tabs";
     public static final String ARCADE = "arcade";
     public static final String ARROWS = "arrows";
+    public static final String ARROWS_REVIEWS = "arrows_reviews";
     public static final String BOARD_COLORS = "board_colors";
+    public static final String COORDINATES = "coordinates";
+    public static final String DISABLE_FLAG_SECURE = "disable_flag_secure";
+    public static final String PREFER_IPV4 = "prefer_ipv4";
     public static final String THEME_UNLOCK = "theme_unlock";
     public static final String AMOLED = "amoled";
     public static final String ACCENT = "accent";
@@ -82,9 +86,18 @@ public final class Features {
                 + "boards chess.com offers in More → Theme → Board.",
             PAGE_BOARD_COLORS, Features::boardColorsPatched),
         new Feature(ARROWS, "Board", "glyph_arrow_line_diagonal_top_right", "Arrows in games",
-            "An Arrows button in games: while it is on, dragging on the board draws an arrow and "
-                + "tapping marks a square, instead of moving pieces. Clear removes them.",
+            "Arrows and Clear buttons in the game and puzzle bars, and in bot and coach games. While "
+                + "Arrows is on, dragging on the board draws an arrow and tapping marks a square "
+                + "instead of moving pieces.",
             null, Features::arrowsPatched),
+        new Feature(ARROWS_REVIEWS, "Board", "glyph_board_analysis", "Arrows in reviews",
+            "Arrows and Clear in Game Review's bottom bar. While Arrows is on, dragging on the board "
+                + "draws an arrow and tapping marks a square instead of moving pieces. Clear joins the "
+                + "bar while drawing.",
+            null, Features::arrowsReviewsPatched),
+        new Feature(COORDINATES, "Board", "glyph_dots_grid_3x3", "All-square coordinates",
+            "Subtle a1–h8 notation in the bottom-left corner of every square, under the pieces.",
+            null, Features::coordinatesPatched),
         new Feature(THEME_UNLOCK, "Look", "glyph_membership_tier_diamond", "Unlock all themes",
             "Every board theme, piece set and sound set in More → Theme can be selected, including "
                 + "the ones chess.com locks behind awards and memberships. Restart the app after switching it.",
@@ -92,6 +105,10 @@ public final class Features {
         new Feature(AMOLED, "Look", "glyph_circle_fill_contrast", "AMOLED black",
             "Pure black backgrounds instead of chess.com's dark grey. Restart the app after switching it.",
             null, Features::amoledPatched),
+        new Feature(DISABLE_FLAG_SECURE, "Look", "glyph_circle_fill_contrast", "Disable FLAG_SECURE",
+            "Allows screenshots, screen recording and screen sharing, including while a live game is open. "
+                + "Restart the app after switching it.",
+            null, Features::flagSecurePatched),
         new Feature(ACCENT, "Look", "glyph_element_droplet", "Accent color",
             "Your own colour in place of chess.com's green: buttons, highlights, icons and text. "
                 + "Restart the app after changing it.",
@@ -106,6 +123,11 @@ public final class Features {
             "The custom time slider goes below one minute: 10, 15, 20, 30 and 45 seconds, with or "
                 + "without increment.",
             null, Features::shortTimeControlsPatched),
+        new Feature(PREFER_IPV4, "Games", "glyph_device_chip", "Prefer IPv4",
+            "Tries IPv4 before IPv6 (keeping IPv6 as fallback) in the app's OkHttp DNS lookups and "
+                + "Lichess requests, fixing 10–50 s loading stalls on networks with broken IPv6 routes. "
+                + "Off by default; changes network behavior.",
+            null, Features::preferIpv4Patched),
         new Feature(STOCKFISH, "Games", "glyph_device_chip", "Stockfish analysis",
             "Stockfish 19 on your phone, offline: best-move arrows on finished games, the analysis boards, "
                 + "the game explorer and Game Review (in a Lichess review, on the moves Lichess didn't mark), "
@@ -160,7 +182,11 @@ public final class Features {
     public static boolean customTabsPatched() { return false; }
     public static boolean arcadePatched() { return false; }
     public static boolean arrowsPatched() { return false; }
+    public static boolean arrowsReviewsPatched() { return false; }
     public static boolean boardColorsPatched() { return false; }
+    public static boolean coordinatesPatched() { return false; }
+    public static boolean flagSecurePatched() { return false; }
+    public static boolean preferIpv4Patched() { return false; }
     public static boolean themeUnlockPatched() { return false; }
     public static boolean amoledPatched() { return false; }
     public static boolean accentPatched() { return false; }
@@ -180,8 +206,9 @@ public final class Features {
     }
 
     public static boolean isEnabled(String id) {
+        boolean fallback = !COORDINATES.equals(id) && !PREFER_IPV4.equals(id);
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(id, true);
+        return preferences == null ? fallback : preferences.getBoolean(id, fallback);
     }
 
     public static void setEnabled(String id, boolean enabled) {

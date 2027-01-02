@@ -26,6 +26,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -61,9 +62,11 @@ private const val APP_AUTOCORRECT = "$EXT/AppAutocorrect;"
 private const val VOLUME_CURSOR = "$EXT/VolumeCursor;"
 private const val SERVER_VALUES = "$EXT/ServerValues;"
 private const val KEYBOARD_EXTRAS = "$EXT/KeyboardExtras;"
+private const val SIDEWAYS_HEIGHT = "$EXT/SidewaysHeight;"
 private const val KEYBOARD_NOTE = "$EXT/KeyboardNote;"
 private const val CALCULATOR = "$EXT/Calculator;"
 private const val PINNED_CLIPBOARD = "$EXT/PinnedClipboard;"
+private const val CURRENCIES = "$EXT/Currencies;"
 private const val GIF_EXTENSION_INTERFACE =
     "Lcom/google/android/apps/inputmethod/libs/expression/extension/IGifKeyboardExtension;"
 private const val GIF_SEARCH_KEYBOARD = "Lcom/google/android/apps/inputmethod/libs/search/gif/GifSearchKeyboard;"
@@ -330,7 +333,7 @@ val offlineVoicePatch = bytecodePatch(
         "are several times faster. Models are downloaded in No-Google settings (through the " +
         "network helper app) or copied into the app's models folder. No-Google settings can instead " +
         "hand the mic to Google voice typing (Speech Services by Google, offline), as stock Gboard does " +
-        "when the phone is offline, or to the FUTO Voice Input app (installed separately).",
+        "when the phone is offline, or to another voice keyboard you installed, like FUTO Voice Input.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -1222,6 +1225,28 @@ val dictionaryDownloadsPatch = bytecodePatch(
         } ?: throw PatchException("stylus writing start: unexpected log call")
         start.addInstructions(failed + 1,
             "invoke-static/range {v$status .. v$status}, $DICTIONARIES->stylusFailed(Ljava/lang/Object;)V")
+
+        // The Smart Compose, Grammar check and emoji search downloads (superpacks) start in JobScheduler jobs that need
+        // a network. GrapheneOS never runs such a job for an app without INTERNET, so the helper was never asked.
+        val scheduler = single("download scheduler") { _, m ->
+            "This scheduler does not support running in foreground" in m.strings()
+        }
+        var jobs = 0
+        for (method in mutableClassDefBy(scheduler.definingClass).methods) {
+            val code = method.implementation?.instructions?.toList() ?: continue
+            for (index in code.indices.reversed()) {
+                val call = (code[index] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (call.definingClass != "Landroid/app/job/JobInfo\$Builder;" || call.name != "setRequiredNetworkType") continue
+                val type = (code[index] as? FiveRegisterInstruction)?.registerD
+                    ?: throw PatchException("download scheduler: unexpected call")
+                method.addInstructionsAtLabel(index, """
+                    invoke-static/range {v$type .. v$type}, $DICTIONARIES->jobNetwork(I)I
+                    move-result v$type
+                """)
+                jobs++
+            }
+        }
+        if (jobs != 2) throw PatchException("download scheduler: expected 2 jobs, found $jobs")
     }
 }
 
@@ -1858,7 +1883,8 @@ val keyboardExtrasPatch = bytecodePatch(
         "brackets that go around the selected text, volume keys that move the cursor, more buttons for the toolbar (copy, " +
         "cut, paste, select all, incognito, and no autocorrect in one app), a swipe down that closes the keyboard, endings " +
         "for email addresses, a black background in dark mode, rounded top corners, a row of emojis in every app, keys " +
-        "without the small numbers and symbols and less space under the keyboard.",
+        "without the small numbers and symbols and less space under the keyboard. Resize can also make the keyboard higher " +
+        "than Gboard allows when the phone is sideways.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -1874,6 +1900,7 @@ val keyboardExtrasPatch = bytecodePatch(
         swipeEvents()
         toolbarButtons()
         keyTexts()
+        sidewaysHeight()
         single("autocorrect in a text field") { cd, m ->
             cd.type == "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;" && m.returnType == "Z" &&
                 m.params().size == 2 && m.params()[0] == "Landroid/view/inputmethod/EditorInfo;"
@@ -1946,6 +1973,49 @@ val keyboardExtrasPatch = bytecodePatch(
         """)
         mutableClassDefBy(KEYBOARD_EXTRAS).methods.single { it.name == "patched" }.replaceInstruction(0, "const/4 v0, 0x1")
     }
+}
+
+/** More room for Gboard's own Resize when the phone is sideways, see SidewaysHeight. */
+private fun BytecodePatchContext.sidewaysHeight() {
+    val greatest = single("greatest height of the keyboard") { _, m -> "calculateMaxKeyboardBodyHeight" in m.strings() }
+    val minus = greatest.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.SUB_INT }
+    val left = greatest.getInstruction<ThreeRegisterInstruction>(minus).registerC // taken off the screen's height for the app
+    greatest.addInstructions(minus, """
+        invoke-static { v$left, p1 }, $SIDEWAYS_HEIGHT->leave(IZ)I
+        move-result v$left
+    """)
+    // Each keyboard and panel asks for it when it comes up
+    val told = single("greatest height told to a keyboard") { _, m -> "Set max keyboard height:%d." in m.strings() }
+    val ask = told.implementation!!.instructions.withIndex().single { (_, it) ->
+        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { m ->
+            m.returnType == "I" && m.parameterTypes.map { t -> t.toString() } == listOf("Z")
+        } == true
+    }.index
+    val answer = told.getInstruction<OneRegisterInstruction>(ask + 1).registerA
+    told.addInstructions(ask + 2, """
+        invoke-static { v$answer }, $SIDEWAYS_HEIGHT->own(I)I
+        move-result v$answer
+    """)
+    // Its height: what it comes with, times what it was resized to, and at most the greatest one
+    val height = single("height of a keyboard") { cd, m ->
+        cd.type == "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyboardView;" && m.returnType == "I" &&
+            m.params().isEmpty() && m.calls().map { it.name }.containsAll(listOf("min", "ceil"))
+    }
+    val most = height.implementation!!.instructions.indexOfLast {
+        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "min"
+    }
+    val limit = height.getInstruction<FiveRegisterInstruction>(most).registerD
+    height.addInstructions(most, """
+        invoke-static { v$limit }, $SIDEWAYS_HEIGHT->raised(F)F
+        move-result v$limit
+    """)
+    val changed = single("height after a new greatest one") { _, m -> "maybeAdjustHeightOnMaxHeightChange" in m.strings() }
+    val round = changed.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.FLOAT_TO_INT }
+    val whole = changed.getInstruction<TwoRegisterInstruction>(round).registerA
+    changed.addInstructions(round + 1, """
+        invoke-static { v$whole }, $SIDEWAYS_HEIGHT->raised(I)I
+        move-result v$whole
+    """)
 }
 
 /** ToolbarButton's buttons, made with the calls that make the toolbar's Undo and added before Gboard adds its first one. */
@@ -2206,6 +2276,32 @@ internal val smartComposeEnginePatch = bytecodePatch {
         lookup.addInstructions(0, """
             invoke-static/range {p1 .. p1}, $PORTED->modelLanguage(Ljava/util/Locale;)Ljava/util/Locale;
             move-result-object p1
+        """)
+    }
+}
+
+@Suppress("unused")
+val otherCurrenciesPatch = bytecodePatch(
+    name = "Currencies of your other keyboards",
+    description = "Touch & hold the currency key to also get the currencies of your other installed keyboards, like the " +
+        "shekel while you type English with Hebrew installed. Each one shows once. Turned on in No-Google settings → Keyboard.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(extensionPatch)
+
+    execute {
+        mutableClassDefBy(CURRENCIES).methods.single { it.name == "patched" }.replaceInstruction(0, "const/4 v0, 0x1")
+
+        val key = "Lcom/google/android/libraries/inputmethod/metadata/SoftKeyDef;"
+        val set = single("key of a key view") { cd, m ->
+            cd.type == "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;" &&
+                m.params() == listOf(key, "J") && "SoftKeyView.setSoftKeyDef" in m.strings()
+        }
+        set.addInstructions(0, """
+            invoke-static/range {p1 .. p1}, $CURRENCIES->key(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object p1
+            check-cast p1, $key
         """)
     }
 }

@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0** (`main`) · **2 patches** across **1 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0** (`main`) · **2 patches** across **1 apps** · back to [README](README.md)
 
 ---
 
 ## YouTube Music (com.google.android.apps.youtube.music)
 
-**Supported versions:** `9.30.53`
+**Supported versions:** `9.40.51`
 
 | Patch | Details |
 |---|---|

@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T02:20:43",
-  "description": "## [2.3.1](https://github.com/AJcubes/morphe-patches/compare/v2.3.0...v2.3.1) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* split patches (MacroDroid) ([9181d5a](https://github.com/AJcubes/morphe-patches/commit/9181d5adf8dfea3e63955bb63921e6575791c160))",
-  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v2.3.1/patches-2.3.1.mpp",
+  "created_at": "2027-01-01T07:11:39",
+  "description": "## [2.4.0](https://github.com/AJcubes/morphe-patches/compare/v2.3.1...v2.4.0) (2027-01-01)\n\n### ✨ New Features\n\n* android debuggable patch (Universal) ([65c2e11](https://github.com/AJcubes/morphe-patches/commit/65c2e11274dc8e640d3fc72e522bd21ec8fff3df))\n\n### 🐛 Bug Fixes\n\n* default = false in android debuggable patch (Universal) ([ca5b55a](https://github.com/AJcubes/morphe-patches/commit/ca5b55a663e39f70caf52016373f30e95156b069))",
+  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v2.4.0/patches-2.4.0.mpp",
   "signature_download_url": "",
-  "version": "2.3.1"
+  "version": "2.4.0"
 }

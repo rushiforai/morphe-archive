@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 /**
@@ -31,8 +32,8 @@ private object PremiumTypeFingerprint : Fingerprint(
     custom = { method, _ -> method.returnType.startsWith("L") && method.returnType != "Ljava/lang/String;" },
 )
 
-/** `Boolean getMuslimpro()`, `getMuslimproNoAds()`, `getNoInterstitial()` and `getQalbox()`: what the account's plan includes. */
-private val entitlementFingerprints = listOf("getMuslimpro", "getMuslimproNoAds", "getNoInterstitial", "getQalbox").map {
+/** The current account tier entitlements. */
+private val entitlementFingerprints = listOf("getLite", "getPlus", "getPrime").map {
     Fingerprint(
         definingClass = "Lcom/bitsmedia/android/core/premium/data/EntitledFeatures;",
         name = it,
@@ -78,7 +79,7 @@ private object NavBarStoredConfigFingerprint : Fingerprint(
 private object FeaturePremiumCardFingerprint : Fingerprint(
     returnType = "V",
     strings = listOf(
-        "com.bitsmedia.android.today.presentation.ui.featureds.premium.FeaturePremiumCard (FeaturePremiumCard.kt:72)",
+        "com.bitsmedia.android.today.presentation.ui.featureds.premium.FeaturePremiumCard (FeaturePremiumCard.kt:67)",
     ),
 )
 
@@ -101,11 +102,11 @@ private object AdsAllowedFingerprint : Fingerprint(
     },
 )
 
-/** The profile chip's label ("Upgrade" or "Go Premium") is picked from the tier by the one method (R8-renamed class) that reads all three strings. */
+/** The profile badge maps its tier to the Go Premium or My Premium string. */
 private object ProfileChipFingerprint : Fingerprint(
     custom = { method, _ ->
         val literals = method.implementation?.instructions?.mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }.orEmpty()
-        listOf(STRING_UPGRADE, STRING_GO_PREMIUM, STRING_MY_PREMIUM).all { it in literals }
+        listOf(STRING_GO_PREMIUM, STRING_MY_PREMIUM).all { it in literals }
     },
 )
 
@@ -129,13 +130,13 @@ private object AdSlotFingerprint : Fingerprint(
  */
 private object AdStripSetupFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("Landroid/app/Activity;", "Ljava/lang/String;", "Ljava/lang/String;"),
+    parameters = listOf("Landroid/app/Activity;", "Ljava/lang/String;"),
     custom = { method, _ ->
         method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == ID_AD_STRIP } == true
     },
 )
 
-private const val ID_AD_STRIP = 0x7f0b00b5
+private const val ID_AD_STRIP = 0x7f0b00b0
 
 private const val DIMEN_PROFILE_STRIP_PADDING = 0x7f07016c
 
@@ -164,9 +165,8 @@ private object MonthlyTimetableFingerprint : Fingerprint(
     strings = listOf("MONTH_PT_PDF"),
 )
 
-private const val STRING_UPGRADE = 0x7f150e1b
-private const val STRING_GO_PREMIUM = 0x7f1504ca
-private const val STRING_MY_PREMIUM = 0x7f150782
+private const val STRING_GO_PREMIUM = 0x7f150597
+private const val STRING_MY_PREMIUM = 0x7f150848
 
 @Suppress("unused")
 val premiumUnlockPatch = patch(
@@ -276,19 +276,22 @@ val premiumUnlockPatch = patch(
             )
         }
 
-        // The timetable is computed on the device, so both answers are forced to "enabled" and the screen opens.
+        // The timetable gate compares the reflected result with two allowed states.
+        // Make the first comparison succeed so the local timetable opens.
         val timetable = MonthlyTimetableFingerprint.method
         val timetableCode = timetable.implementation!!.instructions.toList()
         val paywall = timetableCode.indexOfFirst {
             (it as? ReferenceInstruction)?.reference.toString() == "MONTH_PT_PDF"
         }
-        val answers = (0 until paywall).filter {
-            ((timetableCode[it] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "booleanValue"
-        }.takeLast(2)
-        if (paywall < 0 || answers.size != 2) throw PatchException("Monthly timetable premium checks not found")
-        answers.reversed().forEach {
-            timetable.addInstructions(it + 2, "const/4 v${(timetableCode[it + 1] as OneRegisterInstruction).registerA}, 0x1")
-        }
+        val reflected = (0 until paywall).lastOrNull {
+            ((timetableCode[it] as? ReferenceInstruction)?.reference as? MethodReference).let { call ->
+                call?.definingClass == "Ljava/lang/reflect/Method;" && call.name == "invoke"
+            }
+        } ?: throw PatchException("Monthly timetable premium check not found")
+        val branch = (reflected + 1 until paywall).firstOrNull { timetableCode[it].opcode == Opcode.IF_EQ }
+            ?: throw PatchException("Monthly timetable access branch not found")
+        val comparison = timetableCode[branch] as TwoRegisterInstruction
+        timetable.addInstructions(branch, "move-object v${comparison.registerA}, v${comparison.registerB}")
 
         AdStripSetupFingerprint.method.addInstructions(
             0,
@@ -306,9 +309,9 @@ val premiumUnlockPatch = patch(
 
         val chip = ProfileChipFingerprint.method
         val labels = chip.implementation!!.instructions.withIndex().filter { (_, instruction) ->
-            (instruction as? NarrowLiteralInstruction)?.narrowLiteral.let { it == STRING_UPGRADE || it == STRING_GO_PREMIUM }
+            (instruction as? NarrowLiteralInstruction)?.narrowLiteral == STRING_GO_PREMIUM
         }.toList()
-        if (labels.size != 2) throw PatchException("Expected 2 profile chip labels, found ${labels.size}")
+        if (labels.size != 1) throw PatchException("Expected 1 profile chip label, found ${labels.size}")
         labels.forEach { (index, instruction) ->
             chip.replaceInstruction(index, "const v${(instruction as OneRegisterInstruction).registerA}, $STRING_MY_PREMIUM")
         }

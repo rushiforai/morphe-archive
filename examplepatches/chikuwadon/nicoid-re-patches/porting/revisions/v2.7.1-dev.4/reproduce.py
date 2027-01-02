@@ -103,7 +103,7 @@ def normalize_synthetics(decoded,base):
     for a,b in aliases.items():
         src=decoded/(a[1:-1]+'.smali');dst=decoded/(b[1:-1]+'.smali');src.rename(dst)
         need(sha(dst)==base['helper'][b],'synthetic body drift')
-def raw(parent,cache,work,out):
+def raw(parent,cache,work,out,*,source_ownership=None):
     cp=prior.ensure(cache);roots=inputs(parent,work,cp)
     base={k:census(v[0]) for k,v in roots.items()}
     trees={k:work/('donor-'+k) for k in roots}
@@ -111,8 +111,14 @@ def raw(parent,cache,work,out):
     tool=work/'tool';tool.mkdir()
     run('java','-jar',cache/'deps/ecj.jar','-17','-nowarn','-proc:none','-cp',cp,'-d',tool,REV/'v2.6.3-dev.9/OverlayDex9.java')
     p,native_plan=plan();view=prepare_sources(work);base2.HERE=view
-    sw=work/'comment-owner';sw.mkdir();compiled,abi=base2.compile_search(cache,sw)
+    sw=work/'comment-owner';sw.mkdir()
+    if source_ownership is None:
+        compiled,abi=base2.compile_search(cache,sw)
+    else:
+        compiled,abi=source_ownership.compile_search(base2,cache,sw,source_view=view)
     decoded=base2.decode(cache,sw,cp,compiled,abi)
+    if source_ownership is not None:
+        source_ownership.verify_generated(decoded,roots)
     need(set(census(decoded))=={prev.OWNER,prev.NESTED},'approved search owner family')
     base2.add_source_tree(decoded,trees,base,set(),{})
     need(sha(decoded/(prev.NESTED[1:-1]+'.smali'))==base['helper'][prev.NESTED],'approved nested ABI')
@@ -137,6 +143,8 @@ def raw(parent,cache,work,out):
     base2.add_source_tree(decoded,trees,base,added,{a:'helper' for a in expected_add})
     need(added==expected_add,'extension owner mismatch')
     native_added=base3.native_donor(trees['native'],work,native_plan)
+    if source_ownership is not None:
+        source_ownership.verify_donors(trees)
     changes={};pins={};oldlock=json.loads((DEV3/'candidate.json').read_text())
     allowed=shortcuts|set(p['java_replaced'])|{prev.VER}
     for k,t in trees.items():
@@ -150,6 +158,8 @@ def raw(parent,cache,work,out):
         result=census(area/'after');pins[k]={o:{'before':base[k].get(o),'after':result[o]} for o in sorted(a)}
         for o,item in oldlock['owners'].get(k,{}).items():
             if o not in allowed:need(pins[k].get(o)==item,'inherited effective owner drift '+o)
+    if source_ownership is not None:
+        source_ownership.verify_final(work)
     with ZipFile(parent) as src:
         reg=module('mandatory274',DEV3/'registry_current.py');changes.update(reg.edit_registry(src,added,cache,work,cp,tool,run))
         base2.material_pins().pin_material(src,changes,cache,work,cp,tool,run,DEV2/'material-lock.json')

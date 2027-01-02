@@ -42,6 +42,7 @@ import java.util.logging.Logger
 // - The manifest gets, for Android 11+, the query that lets Maps see other TTS engines.
 // - Maps' voice choice (online, device or both, from its server settings) becomes "device voice only" while another
 //   engine is chosen, so the chosen engine speaks every prompt (VoiceChoice.kt).
+// - Maps waits for that engine before it plays Google's recorded phrases (VoiceInTime.kt).
 
 private const val EXTENSION = "Lapp/mapsvoice/extension/"
 private const val VOICE_ENGINE_CLASS = "${EXTENSION}VoiceEngine;"
@@ -135,6 +136,7 @@ val navigationVoiceEnginePatch = patch(
 
         val (clients, names) = redirectMapsVoice()
         addToBydSettings(SETTINGS_CLASS)
+        logger.info("Time for the voice in ${giveVoiceTime("$VOICE_ENGINE_CLASS->stillMaking($STRING)Z", "$VOICE_ENGINE_CLASS->waitFor(J)J")}")
         logger.info("Voice setting found in ${chooseVoice("$VOICE_ENGINE_CLASS->voiceSetting(I)I")}")
         logger.info("Navigation voice engine: option $engine; $clients TextToSpeech clients, $names Google TTS names")
     }

@@ -4,8 +4,8 @@ Patches for the [Me](https://play.google.com/store/apps/details?id=com.nfo.me.an
 caller-ID app (`com.nfo.me.android`), for use with
 [Morphe](https://morphe.software) Manager / Desktop.
 
-Developed and verified against **Me 7.22.5**. Other versions are marked
-experimental (best-effort).
+Developed and verified against **Me 7.22.6** (also verified on 7.22.5).
+Other versions are marked experimental (best-effort).
 
 ## Add the source
 
@@ -21,7 +21,7 @@ https://github.com/HTTPS1121/morphe-me-patches
 Then:
 
 1. Enable **Expert mode** (Settings → Patching) so you can pick patches.
-2. Select **Me**, version **7.22.5**, and provide the original APK/XAPK.
+2. Select **Me**, version **7.22.6**, and provide the original APK/XAPK.
 3. On the patch selection screen, open the **Me Patches** tab and enable
    the patches you want.
 4. Tap **Patch** and install the result. The patched app is re-signed, so
@@ -59,7 +59,7 @@ Releases are built by GitHub Actions on push to `main`
 ## Credits
 
 Fork of [ReemX/morphe-me-patches](https://github.com/ReemX/morphe-me-patches)
-(ad/pop-up/permission patches), updated to Me 7.22.5 with additional
+(ad/pop-up/permission patches), updated to Me 7.22.6 with additional
 toggle/feature patches. Built on the
 [Morphe patches template](https://github.com/MorpheApp/morphe-patches-template).
 

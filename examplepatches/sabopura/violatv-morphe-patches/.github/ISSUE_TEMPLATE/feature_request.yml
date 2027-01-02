@@ -1,35 +1,42 @@
 name: Feature request
-description: Something ViolaTV could do for you.
-title: "[Feature] "
+description: Suggest one addition or change to ViolaTV.
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Please look through [open and closed requests](https://github.com/sabopura/violatv-morphe-patches/issues?q=is%3Aissue+label%3Aenhancement) first. If someone already asked, a 👍 on theirs counts more than a new one.
-  - type: textarea
-    id: problem
-    attributes:
-      label: What gets in your way
-      description: What you're trying to do in Twitch, and what makes it hard today.
-    validations:
-      required: true
+        ### Before you submit
+
+        - Search [existing requests](https://github.com/sabopura/violatv-morphe-patches/issues?q=is%3Aissue+label%3Aenhancement), including closed issues.
+        - If your request already exists, leave a 👍 or add a comment there.
+        - Submit **one feature per issue**. Separate unrelated requests.
+        - Use a short, descriptive title, such as **Choose a custom font for chat**.
+
+        Duplicate requests may be closed without further discussion.
   - type: textarea
     id: idea
     attributes:
-      label: What you'd like
-      description: How you picture it working. Screenshots or examples from other apps help.
+      label: What would you like to add or change?
+      description: Describe the feature and how you'd like it to work.
+      placeholder: I'd like to choose my own TTF file to change the font used in chat.
     validations:
       required: true
   - type: textarea
-    id: now
+    id: why
     attributes:
-      label: What you do now instead
-      description: Optional. A workaround, another app, or nothing.
+      label: Why would this be useful?
+      description: Optional. Tell us how this would improve your experience.
+  - type: textarea
+    id: examples
+    attributes:
+      label: Screenshots or examples
+      description: Optional. Attach screenshots, mockups or examples from other apps if they help explain your idea.
   - type: checkboxes
     id: searched
     attributes:
-      label: Before sending
+      label: Checklist
       options:
-        - label: I looked through the existing requests and this isn't one of them.
+        - label: I searched existing issues and couldn't find this request.
+          required: true
+        - label: This issue contains only one feature request.
           required: true

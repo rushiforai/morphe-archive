@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import tw.maps.SpeedCameraData.Camera;
 
@@ -36,7 +37,12 @@ final class SpeedCameraAlerter {
     private static final long IN_A_ROW_MS = 3500;
     private static final double SAME_PLACE_M = 50;
     /** Technology enforcement this close to what sounded is the same place: the other approaches of a junction. */
-    static final double TECH_SAME_PLACE_M = 100;
+    private static final double TECH_SAME_PLACE_M = 100;
+    /** As far from a speed camera as enforcement that measures no speed is still at the same junction. */
+    private static final double OTHER_JUNCTION_M = 70;
+
+    /** Which cameras are on the road above or beneath the one driven on: nothing is said of them. */
+    volatile Predicate<String> elsewhere = id -> false;
 
     private static final class Seen {
         long last;
@@ -77,12 +83,12 @@ final class SpeedCameraAlerter {
         for (String id : candidates) if (seen.containsKey(id)) seen.get(id).last = now;
         // One place, one alert: the speed camera's.
         for (Camera c : ahead) {
-            for (Camera t : techAhead) if (apart(c, t) <= TECH_SAME_PLACE_M) see(t, now);
+            for (Camera t : techAhead) if (onePlace(c, t, apart(c, t))) see(t, now);
         }
         if (now - sounded < BETWEEN_MS) return Sound.NONE;
 
         for (Camera c : ahead) {
-            if (natively.contains(c.id)) continue;
+            if (natively.contains(c.id) || elsewhere.test(c.id)) continue;
             Seen s = seen.get(c.id);
             if (s == null && before.contains(c.id)) {
                 for (Camera other : cameras.near(c.lat, c.lng)) {
@@ -102,13 +108,23 @@ final class SpeedCameraAlerter {
             }
         }
         for (Camera c : techAhead) {
-            if (natively.contains(c.id) || seen.containsKey(c.id) || !before.contains(c.id)) continue;
-            for (Camera other : tech.near(c.lat, c.lng)) if (apart(c, other) <= TECH_SAME_PLACE_M) see(other, now);
+            if (natively.contains(c.id) || seen.containsKey(c.id) || !before.contains(c.id) || elsewhere.test(c.id)) continue;
+            for (Camera other : tech.near(c.lat, c.lng)) if (onePlace(c, other, apart(c, other))) see(other, now);
             sounded = now;
             last = c.id;
             return Sound.ENFORCEMENT;
         }
         return Sound.NONE;
+    }
+
+    /**
+     * Whether two cameras so many metres apart are one place with one alert. The other list often has a speed camera
+     * once more, up to 100 m off; where it has one without speed, that is the same only at the same junction, and never
+     * when one is on the elevated road and the other beneath.
+     */
+    static boolean onePlace(Camera a, Camera b, double metres) {
+        if (a.local == b.local || CameraPlace.measures(a.local ? a : b)) return metres <= TECH_SAME_PLACE_M;
+        return metres <= OTHER_JUNCTION_M && !RoadLevels.apart(a, b);
     }
 
     /** Whether this camera, or one at its place, has sounded here a short while ago. */
@@ -123,7 +139,7 @@ final class SpeedCameraAlerter {
     }
 
     /** Those on the line being driven that watch this direction, the nearest first. */
-    private static List<Camera> ahead(SpeedCameraData data, double lat, double lng, double heading, double reach) {
+    static List<Camera> ahead(SpeedCameraData data, double lat, double lng, double heading, double reach) {
         List<Camera> out = new ArrayList<>();
         if (data == null) return out;
         double sin = Math.sin(Math.toRadians(heading)), cos = Math.cos(Math.toRadians(heading));
@@ -139,9 +155,14 @@ final class SpeedCameraAlerter {
         return out;
     }
 
-    private static double apart(Camera a, Camera b) {
-        return Math.hypot(north(a.lat, b.lat), east(a.lat, a.lng, b.lng));
+    /** The metres to [c] along the line being driven. */
+    static double ahead(Camera c, double lat, double lng, double heading) {
+        return east(lat, lng, c.lng) * Math.sin(Math.toRadians(heading)) + north(lat, c.lat) * Math.cos(Math.toRadians(heading));
     }
+
+    static double metres(double lat, double lng, double toLat, double toLng) { return Math.hypot(north(lat, toLat), east(lat, lng, toLng)); }
+
+    private static double apart(Camera a, Camera b) { return metres(a.lat, a.lng, b.lat, b.lng); }
 
     private static double north(double from, double to) { return (to - from) * 110_750; }
 

@@ -26,6 +26,9 @@ output-metadata.json
 
 # VS Code
 /.vscode/
+# Output from the VS Code Java language server
+/patches/bin/
+/patches/stub/bin/
 
 # IntelliJ
 *.iml

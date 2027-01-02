@@ -16,7 +16,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.util.UUID;
 
-public final class PayeePlaceEditorActivity extends Activity {
+public final class PayeePlaceEditorActivity extends PlusScreen {
     static final String SHARE = "shared-map-point";
     private static final String DRAFT = "gps-place-draft";
     private String token;

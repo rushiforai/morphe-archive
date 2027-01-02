@@ -71,6 +71,25 @@ public final class Shortcuts {
         return wants("shortcut_back") ? color : 0L;
     }
 
+    /** Firefox clips each icon to this box (36dp), so it has to be the chosen size itself. */
+    public static float favicon(float usual) {
+        try {
+            return number(Reflect.app(), "shortcut_size", Math.round(usual));
+        } catch (Exception e) {
+            return usual;
+        }
+    }
+
+    /** The circle around the icon (60dp) grows when a large icon needs the room. */
+    public static float frame(float usual) {
+        try {
+            int chosen = number(Reflect.app(), "shortcut_size", 36);
+            return Math.max(usual, chosen + (wants("shortcut_back") ? 16 : 0));
+        } catch (Exception e) {
+            return usual;
+        }
+    }
+
     /** The shadow under a shortcut; without a circle there is nothing to cast one. */
     public static float elevation(float usual) {
         return wants("shortcut_back") ? usual : 0f;
@@ -140,11 +159,6 @@ public final class Shortcuts {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            // An icon bigger than Firefox's box must be allowed to reach outside it.
-            android.view.ViewParent p = getParent();
-            for (int i = 0; i < 4 && p instanceof android.view.ViewGroup; i++, p = p.getParent()) {
-                ((android.view.ViewGroup) p).setClipChildren(false);
-            }
             // The size and corners may have changed in settings meanwhile.
             requestLayout();
             invalidate();

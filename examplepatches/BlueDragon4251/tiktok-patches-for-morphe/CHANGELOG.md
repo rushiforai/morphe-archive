@@ -1,3 +1,16 @@
+## [1.5.1](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/compare/v1.5.0...v1.5.1) (2027-01-01)
+
+BlueIT 1.5.1 fixes dark theme rendering on TikTok 48.4.2 and keeps all 43 patches available for both 48.4.2 and 46.7.3.
+
+- Watch history preserves the original thumbnail colors, including cached covers. The header, date filter and loading placeholders follow the dark theme.
+- Repost bubbles and the repost list have readable text, including reply labels and newly loaded rows.
+- The bottom navigation keeps its glass styling across feed changes. The status bar covers the previous video after a swipe.
+- Feed menus, share controls and Shop order cards pick up theme colors earlier. The account guard label stays clear of recipients in the Friends share sheet.
+
+Refresh the BlueIT source in Morphe Manager or import `patches-1.5.1.mpp` locally. Repatch the original global TikTok APK to apply the fixes.
+
+[Compatibility and device tests](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/blob/v1.5.1/docs/tiktok-48.4.2.md)
+
 ## [1.5.0](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/compare/v1.4.1...v1.5.0) (2026-12-29)
 
 BlueIT 1.5.0 adds six optional tools to the 43-patch catalog for TikTok 48.4.2 and 46.7.3.

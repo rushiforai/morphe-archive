@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3684
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * https://github.com/MorpheApp/morphe-patches/pull/7249
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-10-24: renamed from VideoDetailsRequest, as the RVX extension
  * has an unrelated class of that name, and adapted to the RVX extension classes.
  */
@@ -15,12 +17,15 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -32,7 +37,7 @@ import app.morphe.extension.shared.utils.Utils;
 
 /**
  * The exact publish date, view count, length, description and tags of videos, one request per video.
- * Only used for search results that the uploads of the channel do not tell about.
+ * Shared by channel search and visible Shorts that do not include their duration in the feed.
  */
 public final class ChannelSearchVideoDetailsRequest {
 
@@ -79,10 +84,19 @@ public final class ChannelSearchVideoDetailsRequest {
     private static final Map<String, VideoDetails> cache = Collections.synchronizedMap(
             Utils.createSizeRestrictedMap(1000));
 
-    /**
-     * Videos whose details are being fetched, so a video is never requested twice at once.
-     */
-    private static final Set<String> pending = ConcurrentHashMap.newKeySet();
+    // A duration can be returned without a publish date. Such a response cannot satisfy channel search.
+    private static final Map<String, Long> lengths = Collections.synchronizedMap(
+            Utils.createSizeRestrictedMap(1000));
+
+    public static long getLengthSeconds(String videoId) {
+        VideoDetails details = get(videoId);
+        return details == null ? lengths.getOrDefault(videoId, 0L) : details.lengthSeconds;
+    }
+
+    private record Caller(BooleanSupplier cancelled, Runnable finished) {}
+
+    /** A search and several visible badges can wait for the same video. Guarded by itself. */
+    private static final Map<String, List<Caller>> pending = new HashMap<>();
 
     public interface Callback {
         /**
@@ -104,35 +118,59 @@ public final class ChannelSearchVideoDetailsRequest {
     }
 
     /**
-     * Fetches the details of the videos that are not cached or already being fetched.
+     * Shares in-flight requests. Every caller completes only after all its videos are ready or cancelled.
      */
     public static void fetch(Collection<String> videoIds, BooleanSupplier isCancelled, Callback callback) {
+        fetch(videoIds, isCancelled, callback, executor);
+    }
+
+    static void fetch(Collection<String> videoIds, BooleanSupplier isCancelled, Callback callback, Executor worker) {
         AtomicInteger remaining = new AtomicInteger(1);
         AtomicInteger done = new AtomicInteger();
 
+        Caller caller = new Caller(isCancelled, () -> finishOne(remaining, done, callback));
         for (String videoId : videoIds) {
-            if (cache.containsKey(videoId) || !pending.add(videoId)) {
-                continue;
+            synchronized (pending) {
+                if (cache.containsKey(videoId)) continue;
+                remaining.incrementAndGet();
+                List<Caller> callers = pending.computeIfAbsent(videoId, key -> new ArrayList<>(1));
+                callers.add(caller);
+                if (callers.size() > 1) continue;
             }
-
-            remaining.incrementAndGet();
-            executor.execute(() -> {
-                try {
-                    if (!isCancelled.getAsBoolean()) {
-                        VideoDetails details = fetchDetails(videoId);
-                        if (details != null) {
-                            cache.put(videoId, details);
-                        }
-                    }
-                } finally {
-                    pending.remove(videoId);
-                    finishOne(remaining, done, callback);
-                }
-            });
+            worker.execute(() -> fetchPending(videoId));
         }
 
         // The initial count keeps the callback from completing while tasks are still added.
-        finishOne(remaining, done, callback);
+        if (remaining.decrementAndGet() == 0) callback.onProgress(true);
+    }
+
+    private static void fetchPending(String videoId) {
+        List<Caller> callers = null;
+        try {
+            synchronized (pending) {
+                boolean wanted = false;
+                for (Caller caller : pending.get(videoId)) {
+                    if (!caller.cancelled.getAsBoolean()) {
+                        wanted = true;
+                        break;
+                    }
+                }
+                // A new caller after cancellation must start its own request.
+                if (!wanted) {
+                    callers = pending.remove(videoId);
+                    return;
+                }
+            }
+            VideoDetails details = fetchDetails(videoId);
+            if (details != null) cache.put(videoId, details);
+        } finally {
+            if (callers == null) {
+                synchronized (pending) {
+                    callers = pending.remove(videoId);
+                }
+            }
+            for (Caller caller : callers) caller.finished.run();
+        }
     }
 
     private static void finishOne(AtomicInteger remaining, AtomicInteger done, Callback callback) {
@@ -154,41 +192,43 @@ public final class ChannelSearchVideoDetailsRequest {
                 return null;
             }
 
-            JSONObject microformat = json.optJSONObject("microformat");
-            JSONObject renderer = microformat == null ? null
-                    : microformat.optJSONObject("playerMicroformatRenderer");
-            String publishDate = renderer == null ? "" : renderer.optString("publishDate");
-            if (publishDate.isEmpty()) {
-                // Videos that need a sign in, such as age restricted ones, have no details.
-                Logger.printDebug(() -> "Video has no details: " + videoId);
-                return null;
-            }
-
-            JSONObject videoDetails = json.optJSONObject("videoDetails");
-            if (videoDetails == null) {
-                videoDetails = new JSONObject();
-            }
-
-            StringBuilder text = new StringBuilder(videoDetails.optString("shortDescription"));
-            JSONArray keywords = videoDetails.optJSONArray("keywords");
-            if (keywords != null) {
-                for (int i = 0, length = keywords.length(); i < length; i++) {
-                    text.append(' ').append(keywords.optString(i));
-                }
-            }
-            if (text.length() > MAX_TEXT_LENGTH) {
-                text.setLength(MAX_TEXT_LENGTH);
-            }
-
-            return new VideoDetails(
-                    OffsetDateTime.parse(publishDate).toEpochSecond(),
-                    videoDetails.optLong("viewCount"),
-                    videoDetails.optLong("lengthSeconds"),
-                    text.toString()
-            );
+            return parseDetails(videoId, json);
         } catch (Exception ex) {
             Logger.printException(() -> "Video details failed: " + videoId, ex);
         }
         return null;
+    }
+
+    @Nullable
+    static VideoDetails parseDetails(String videoId, JSONObject json) {
+        JSONObject videoDetails = json.optJSONObject("videoDetails");
+        if (videoDetails == null) videoDetails = new JSONObject();
+        long length = videoDetails.optLong("lengthSeconds");
+        JSONObject microformat = json.optJSONObject("microformat");
+        JSONObject renderer = microformat == null ? null : microformat.optJSONObject("playerMicroformatRenderer");
+        String publishDate = renderer == null ? "" : renderer.optString("publishDate");
+        if (publishDate.isEmpty()) {
+            if (length > 0) lengths.put(videoId, length);
+            return null;
+        }
+        final long publishTime;
+        try {
+            publishTime = OffsetDateTime.parse(publishDate).toEpochSecond();
+        } catch (DateTimeParseException ignored) {
+            // A date without an offset cannot sort uploads precisely, but the duration is independent.
+            if (length > 0) lengths.put(videoId, length);
+            return null;
+        }
+
+        StringBuilder text = new StringBuilder(videoDetails.optString("shortDescription"));
+        JSONArray keywords = videoDetails.optJSONArray("keywords");
+        if (keywords != null) {
+            for (int i = 0; i < keywords.length(); i++) {
+                text.append(' ').append(keywords.optString(i));
+            }
+        }
+        if (text.length() > MAX_TEXT_LENGTH) text.setLength(MAX_TEXT_LENGTH);
+
+        return new VideoDetails(publishTime, videoDetails.optLong("viewCount"), length, text.toString());
     }
 }

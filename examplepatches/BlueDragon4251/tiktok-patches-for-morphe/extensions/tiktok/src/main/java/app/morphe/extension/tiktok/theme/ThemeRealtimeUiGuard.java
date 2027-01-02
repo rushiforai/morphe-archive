@@ -1,6 +1,8 @@
 package app.morphe.extension.tiktok.theme;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Color;
 import android.os.SystemClock;
 import android.view.View;
@@ -10,7 +12,6 @@ import android.view.ViewTreeObserver;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Locale;
@@ -34,19 +35,19 @@ import app.morphe.extension.shared.Logger;
  * We leave the host and sidebar animation untouched and compensate only the large profile sibling by
  * +scrollX, which keeps the underlay visually stationary while the drawer moves above it.
  */
-@SuppressWarnings({"unused", "deprecation", "JavaReflectionMemberAccess"})
+@SuppressWarnings({"unused", "deprecation"})
 public final class ThemeRealtimeUiGuard {
     private static final int MAX_HINT_NODES = 700;
     private static final int MAX_SIDEBAR_NODES = 1500;
     private static final long SCREEN_HINT_REFRESH_MS = 120L;
     private static final long ACTIVE_IDLE_RESTYLE_MS = 180L;
 
-    private static final WeakHashMap<View, Guard> GUARDS = new WeakHashMap<>();
+    private static final WeakHashMap<View, WeakReference<Guard>> GUARDS = new WeakHashMap<>();
+    private static final WeakHashMap<View, WeakReference<DialogGuard>> DIALOGS = new WeakHashMap<>();
+    private static final WeakHashMap<Context, Boolean> SURFACE_CONTEXTS = new WeakHashMap<>();
     private static final WeakHashMap<View, Float> SIDEBAR_COMPENSATED = new WeakHashMap<>();
     private static final AtomicBoolean INSTALLED_LOGGED = new AtomicBoolean(false);
     private static final AtomicInteger SIDEBAR_LOG_BUDGET = new AtomicInteger(16);
-
-    private static volatile Method applyActivityMethod;
 
     private ThemeRealtimeUiGuard() {}
 
@@ -59,7 +60,7 @@ public final class ThemeRealtimeUiGuard {
             if (name.endsWith(".SplashActivity") || name.endsWith(".DetailActivity")) CommentSurface.watch(root);
 
             synchronized (GUARDS) {
-                Guard existing = GUARDS.get(root);
+                Guard existing = guardFor(root);
                 if (existing != null) {
                     existing.activityRef = new WeakReference<>(activity);
                     existing.dirty = true;
@@ -67,8 +68,8 @@ public final class ThemeRealtimeUiGuard {
                 }
 
                 Guard guard = new Guard(activity, root);
-                GUARDS.put(root, guard);
                 guard.attach();
+                GUARDS.put(root, new WeakReference<>(guard));
             }
 
             if (INSTALLED_LOGGED.compareAndSet(false, true)) {
@@ -88,22 +89,139 @@ public final class ThemeRealtimeUiGuard {
         }
     }
 
-    private static void applyThemeImmediately(Activity activity) {
-        try {
-            Method method = applyActivityMethod;
-            if (method == null) {
-                synchronized (ThemeRealtimeUiGuard.class) {
-                    method = applyActivityMethod;
-                    if (method == null) {
-                        method = ThemeEngine.class.getDeclaredMethod("applyActivity", Activity.class);
-                        method.setAccessible(true);
-                        applyActivityMethod = method;
-                    }
-                }
+    private static Guard guardFor(View root) {
+        WeakReference<Guard> ref = GUARDS.get(root);
+        return ref == null ? null : ref.get();
+    }
+
+    static boolean requestApply(View root) {
+        synchronized (GUARDS) {
+            Guard guard = guardFor(root);
+            if (guard == null) return false;
+            if (!guard.firstDrawPending) {
+                guard.firstDrawPending = true;
+                root.removeCallbacks(guard.settled);
+                if (root.isAttachedToWindow()) root.postInvalidateOnAnimation();
             }
-            method.invoke(null, activity);
-        } catch (Throwable ignored) {
-            // The normal scheduled ThemeEngine passes remain the fail-open fallback.
+            return true;
+        }
+    }
+
+    private static Activity ownerOf(Context context) {
+        for (int i = 0; i < 10 && context instanceof ContextWrapper; i++) {
+            if (context instanceof Activity) return (Activity) context;
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    // Dialog inflation resolves TUX surfaces with a new theme wrapper. Queue one
+    // animation-phase window check before traversal, even if focus is still on the
+    // feed. Repeated colors in the same context never schedule work.
+    static void onSurfaceContext(Context context) {
+        if (android.os.Build.VERSION.SDK_INT < 29 || context instanceof Activity
+                || !(context instanceof android.view.ContextThemeWrapper)
+                || android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return;
+        try {
+            if (SURFACE_CONTEXTS.containsKey(context)) return;
+            SURFACE_CONTEXTS.put(context, true);
+            Activity owner = ownerOf(context);
+            if (owner == null || owner.isFinishing() || owner.getWindow() == null) return;
+            View root = owner.getWindow().peekDecorView();
+            if (root == null || !root.isAttachedToWindow()) return;
+            synchronized (GUARDS) {
+                Guard guard = guardFor(root);
+                if (guard == null || guard.checkPending || !guard.supportsDialogs()) return;
+                guard.checkPending = true;
+                root.postOnAnimation(guard.dialogs);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /** Focus often transfers while the new decor is still unmeasured. Observe its
+     * own traversal now, without waiting for isShown() or hasWindowFocus(). */
+    static void watchDialog(View owner, View window) {
+        try {
+            if (owner == window || window == null || !owner.isAttachedToWindow()
+                    || !themeActive(owner) || ThemeNativeTargets.hasChat(owner)) return;
+            // DecorContext may wrap the application. Resolve the real host from
+            // the activity that registered this exact decor before unwrapping it.
+            Activity activity;
+            synchronized (GUARDS) {
+                if (guardFor(window) != null) return;
+                Guard host = guardFor(owner);
+                activity = host == null ? null : host.activityRef.get();
+            }
+            WeakReference<DialogGuard> ref = DIALOGS.get(window);
+            if (ref != null && ref.get() != null) return;
+            if (activity == null) activity = ownerOf(owner.getContext());
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                    || activity.getWindow().peekDecorView() == window) return;
+            if (ownerOf(window.getContext()) != activity) {
+                android.os.IBinder token = owner.getApplicationWindowToken();
+                if (token == null || (!token.equals(window.getApplicationWindowToken())
+                        && (!(window.getLayoutParams() instanceof android.view.WindowManager.LayoutParams)
+                        || !token.equals(((android.view.WindowManager.LayoutParams) window.getLayoutParams()).token)))) return;
+            }
+            DialogGuard guard = new DialogGuard(owner, window);
+            DIALOGS.put(window, new WeakReference<>(guard));
+            guard.attach();
+        } catch (Throwable ignored) { }
+    }
+
+    private static final class DialogGuard implements ViewTreeObserver.OnPreDrawListener,
+            ViewTreeObserver.OnGlobalLayoutListener, View.OnAttachStateChangeListener, Runnable {
+        final WeakReference<View> owner;
+        final View window;
+        boolean dirty = true;
+        int layouts = 4;
+
+        DialogGuard(View host, View window) {
+            owner = new WeakReference<>(host);
+            this.window = window;
+        }
+
+        void attach() {
+            CommentSurface.watch(window);
+            window.addOnAttachStateChangeListener(this);
+            if (window.isAttachedToWindow()) onViewAttachedToWindow(window);
+        }
+
+        @Override public void onViewAttachedToWindow(View view) {
+            ViewTreeObserver observer = view.getViewTreeObserver();
+            observer.addOnPreDrawListener(this);
+            observer.addOnGlobalLayoutListener(this);
+            view.postDelayed(this, 1500L);
+            view.postInvalidateOnAnimation();
+        }
+
+        @Override public void onGlobalLayout() { dirty = true; }
+
+        @Override public boolean onPreDraw() {
+            try {
+                View host = owner.get();
+                if (host == null || !host.isAttachedToWindow() || !themeActive(host)) {
+                    run();
+                } else if (dirty && window.isShown() && window.getWidth() > 0 && window.getHeight() > 0) {
+                    dirty = false;
+                    ThemePanelContrast.dialogLayout(host, window);
+                    if (--layouts == 0) run();
+                }
+            } catch (Throwable ignored) { }
+            return true;
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) { run(); }
+
+        @Override public void run() {
+            window.removeCallbacks(this);
+            window.removeOnAttachStateChangeListener(this);
+            ViewTreeObserver observer = window.getViewTreeObserver();
+            if (observer.isAlive()) {
+                observer.removeOnPreDrawListener(this);
+                observer.removeOnGlobalLayoutListener(this);
+            }
+            DIALOGS.remove(window);
         }
     }
 
@@ -519,6 +637,11 @@ public final class ThemeRealtimeUiGuard {
         WeakReference<Activity> activityRef;
         final View root;
         boolean dirty = true;
+        boolean layoutChanged = true;
+        boolean firstDrawPending;
+        boolean checkPending;
+        final Runnable settled = this::applySettled;
+        final Runnable dialogs = this::styleDialogs;
         int screenKind;
         long lastHintCheckMs;
         long lastStyleMs;
@@ -542,18 +665,19 @@ public final class ThemeRealtimeUiGuard {
             this.root = root;
         }
 
+        private void applySettled() {
+            Activity owner = activityRef.get();
+            if (owner != null && !owner.isFinishing() && !owner.isDestroyed()
+                    && root.isAttachedToWindow() && root.isShown()) ThemeEngine.safeApplyActivity(owner);
+        }
+
         void attach() {
-            try {
-                ViewTreeObserver observer = root.getViewTreeObserver();
-                if (observer.isAlive()) {
-                    observer.addOnPreDrawListener(this);
-                    observer.addOnScrollChangedListener(this);
-                    observer.addOnGlobalLayoutListener(this);
-                    observer.addOnWindowFocusChangeListener(this);
-                }
-                root.addOnAttachStateChangeListener(this);
-            } catch (Throwable ignored) {
-            }
+            ViewTreeObserver observer = root.getViewTreeObserver();
+            observer.addOnPreDrawListener(this);
+            observer.addOnScrollChangedListener(this);
+            observer.addOnGlobalLayoutListener(this);
+            observer.addOnWindowFocusChangeListener(this);
+            root.addOnAttachStateChangeListener(this);
         }
 
         void detach() {
@@ -566,6 +690,8 @@ public final class ThemeRealtimeUiGuard {
                     observer.removeOnWindowFocusChangeListener(this);
                 }
                 root.removeCallbacks(deferredPanels);
+                root.removeCallbacks(settled);
+                root.removeCallbacks(dialogs);
                 root.removeOnAttachStateChangeListener(this);
             } catch (Throwable ignored) {
             }
@@ -576,18 +702,37 @@ public final class ThemeRealtimeUiGuard {
         public boolean onPreDraw() {
             try {
                 Activity activity = activityRef.get();
-                if (activity == null || activity.isFinishing() || !root.isAttachedToWindow()) {
+                if (activity == null || activity.isFinishing() || activity.isDestroyed() || !root.isAttachedToWindow()) {
                     detachAndForget();
                     return true;
                 }
 
                 long now = SystemClock.uptimeMillis();
                 String name = activity.getClass().getName();
-                if (name.endsWith(".SparkActivity")) {
-                    if (now >= nextPanelScan) {
-                        nextPanelScan = now + 280;
-                        SparkPanel.apply(activity);
+                boolean layout = layoutChanged;
+                layoutChanged = false;
+                boolean spark = name.endsWith(".SparkActivity");
+                boolean first = firstDrawPending && root.isShown() && root.getWidth() > 0 && root.getHeight() > 0;
+                if (first) {
+                    firstDrawPending = false;
+                    ThemeEngine.applyOpeningFrame(activity);
+                    // Non-Spark pages can bind adapters without another layout. These
+                    // fallbacks are scheduled once per visible lifecycle, not per event.
+                    if (!spark && themeActive(root)) {
+                        if (name.endsWith(".SplashActivity") || name.endsWith(".MainActivity")) root.post(settled);
+                        root.postDelayed(settled, 300L);
+                        root.postDelayed(settled, 900L);
+                        root.postDelayed(settled, 1800L);
                     }
+                }
+                if (spark) {
+                    // A late Lynx response can mount a new order card at any time,
+                    // including after the last timed pass. Never scan it on scroll.
+                    if (!first && layout) ShopSurface.apply(activity);
+                    if (first || layout || now >= nextPanelScan) {
+                        nextPanelScan = now + 280;
+                        if (!first) SparkPanel.apply(activity);
+                    } else SparkPanel.webDraw(activity);
                     dirty = false;
                     return true;
                 }
@@ -597,6 +742,11 @@ public final class ThemeRealtimeUiGuard {
                     return true;
                 }
                 boolean chat = ThemeNativeTargets.hasChat(root);
+                if (layout && !first && !chat) {
+                    if (name.endsWith(".MessageCenterActivity")) ShopSurface.apply(activity);
+                    else if (name.endsWith(".TikTokHostActivity")) ThemePanelContrast.settingsInsets(root);
+                    else if (name.endsWith(".EnlargeAvatarActivity")) ThemePanelContrast.avatarPreview(root);
+                }
                 if (name.endsWith(".SplashActivity") || name.endsWith(".DetailActivity")) {
                     if (now >= nextPanelScan && (dirty || now >= nextPanelScan + 720)) {
                         nextPanelScan = now + 280;
@@ -624,7 +774,7 @@ public final class ThemeRealtimeUiGuard {
                         && (dirty || now - lastStyleMs >= ACTIVE_IDLE_RESTYLE_MS)) {
                     // This is intentionally synchronous: OnPreDraw is the last safe point after a
                     // recycler bind/layout and before the stock-colored child reaches the display.
-                    applyThemeImmediately(activity);
+                    if (!first) ThemeEngine.safeApplyActivity(activity);
                     styleSuggestedAccountsHeader(root);
                     lastStyleMs = now;
                 }
@@ -638,9 +788,20 @@ public final class ThemeRealtimeUiGuard {
             return true;
         }
 
+        private boolean supportsDialogs() {
+            Activity activity = activityRef.get();
+            if (activity == null) return false;
+            String name = activity.getClass().getName();
+            return name.endsWith(".SplashActivity") || name.endsWith(".MainActivity")
+                    || name.endsWith(".DetailActivity") || name.endsWith(".TikTokHostActivity")
+                    || name.endsWith(".ProfileEditActivity") || name.endsWith(".UserProfileHostActivity");
+        }
+
         @Override
         public void onWindowFocusChanged(boolean focused) {
             try {
+                root.removeCallbacks(dialogs);
+                checkPending = false;
                 Activity owner = activityRef.get();
                 if (owner == null || !themeActive(root)) return;
                 if (focused) {
@@ -648,37 +809,24 @@ public final class ThemeRealtimeUiGuard {
                     nextPanelScan = 0;
                     return;
                 }
-                // A Dialog is outside the activity hierarchy. Inspect it only when the
-                // host loses focus, with one follow-up for asynchronous sheet inflation.
+                // The window can be registered before its decor has attached.
                 if (android.os.Build.VERSION.SDK_INT < 29 || ThemeNativeTargets.hasChat(root)) return;
-                String name = owner.getClass().getName();
-                if (!name.endsWith(".SplashActivity") && !name.endsWith(".MainActivity")
-                        && !name.endsWith(".DetailActivity")) return;
-                root.post(this::styleDialogs);
-                root.postDelayed(this::styleDialogs, 360L);
-                root.postDelayed(this::styleDialogs, 900L);
+                if (!supportsDialogs()) return;
+                styleDialogs();
+                checkPending = true;
+                root.postOnAnimation(dialogs);
+                root.postDelayed(dialogs, 360L);
             } catch (Throwable ignored) { }
         }
 
         private void styleDialogs() {
             try {
+                checkPending = false;
                 Activity owner = activityRef.get();
                 if (owner == null || owner.isFinishing() || !root.isAttachedToWindow()
-                        || root.hasWindowFocus() || !themeActive(root)
+                        || !themeActive(root)
                         || android.os.Build.VERSION.SDK_INT < 29) return;
-                for (View window : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
-                    if (window == root || !window.isShown() || !window.hasWindowFocus()) continue;
-                    android.content.Context context = window.getContext();
-                    for (int i = 0; i < 10 && context instanceof android.content.ContextWrapper
-                            && context != owner; i++) {
-                        context = ((android.content.ContextWrapper) context).getBaseContext();
-                    }
-                    if (context == owner || (root.getApplicationWindowToken() != null
-                            && root.getApplicationWindowToken().equals(window.getApplicationWindowToken()))) {
-                        CommentSurface.watch(window);
-                        if (!ThemePanelContrast.searchSheet(root, window)) ThemePanelContrast.recognizeDialog(window);
-                    }
-                }
+                for (View window : android.view.inspector.WindowInspector.getGlobalWindowViews()) watchDialog(root, window);
             } catch (Throwable ignored) { }
         }
 
@@ -689,6 +837,7 @@ public final class ThemeRealtimeUiGuard {
 
         @Override
         public void onGlobalLayout() {
+            layoutChanged = true;
             dirty = true;
         }
 
@@ -705,7 +854,7 @@ public final class ThemeRealtimeUiGuard {
         private void detachAndForget() {
             detach();
             synchronized (GUARDS) {
-                Guard current = GUARDS.get(root);
+                Guard current = guardFor(root);
                 if (current == this) GUARDS.remove(root);
             }
         }

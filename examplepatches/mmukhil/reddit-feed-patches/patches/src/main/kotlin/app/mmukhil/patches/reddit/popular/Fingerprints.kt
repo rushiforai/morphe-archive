@@ -31,6 +31,65 @@ internal object SaveFeedPageFingerprint : Fingerprint(
 )
 
 /**
+ * Loads a page of a feed, then saves it if it has posts. The class name is not obfuscated.
+ */
+internal object SaveLoadedPageFingerprint : Fingerprint(
+    definingClass = "Lcom/reddit/feeds/impl/domain/paging/RedditFeedPager\$load\$1\$2;",
+    name = "invokeSuspend",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        // The other checks in this method are for lists.
+        methodCall(
+            opcode = Opcode.INVOKE_INTERFACE,
+            definingClass = "Ljava/util/Collection;",
+            name = "isEmpty"
+        ),
+        opcode(Opcode.MOVE_RESULT, MatchAfterImmediately()),
+        opcode(Opcode.IF_NEZ, MatchAfterImmediately())
+    )
+)
+
+/**
+ * Same as [SaveLoadedPageFingerprint], for feeds that have a cache.
+ */
+internal object SaveLoadedCachedPageFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_DIRECT,
+            definingClass = "Lcom/reddit/feeds/impl/domain/paging/RedditCachedFeedPager\$handleSuccessfulLoad\$1;",
+            name = "<init>"
+        ),
+        // The other checks in this method are for lists.
+        methodCall(
+            opcode = Opcode.INVOKE_INTERFACE,
+            definingClass = "Ljava/util/Collection;",
+            name = "isEmpty"
+        ),
+        opcode(Opcode.MOVE_RESULT, MatchAfterImmediately()),
+        opcode(Opcode.IF_NEZ, MatchAfterImmediately())
+    )
+)
+
+/**
+ * Creates the listing of a loaded page to save, if the page has posts.
+ */
+internal object CreateSavedPageFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_DIRECT,
+            definingClass = "Lcom/reddit/feeds/impl/data/RedditFeedLinkRepository\$persistLocalFeedLinks\$1;",
+            name = "<init>"
+        ),
+        methodCall(definingClass = "Ljava/util/ArrayList;", name = "isEmpty"),
+        opcode(Opcode.MOVE_RESULT, MatchAfterImmediately()),
+        opcode(Opcode.IF_EQZ, MatchAfterImmediately())
+    )
+)
+
+/**
  * Loads a saved page of a feed from the `listing` table for the screen that swipes between posts.
  */
 internal object LoadFeedPageFingerprint : Fingerprint(

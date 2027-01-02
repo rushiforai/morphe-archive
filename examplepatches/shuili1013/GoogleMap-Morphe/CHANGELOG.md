@@ -1,5 +1,39 @@
 # 變更紀錄 / Changelog
 
+## 2.1.0（2027-01-02）
+
+更新後請在 Pamogug 按「重新修補」，再安裝一次地圖，才會有新功能。
+
+**新增**
+
+- 語音提醒：講出距離、速限和目前車速。提示方式可以選提示音、語音或兩者。
+- 巡航：沒有設定目的地也會提醒前方的執法點。手機和 Android Auto 分開設定，預設關閉。
+- 大型重型機車會避開國道和已收錄的快速公路禁行路段，並用通知告訴你差多少時間和距離（實驗功能）。
+- App 裡的執法點地圖，以及回報缺少、已移除或有誤的執法點。也可以開啟「行車中回報」，從 Google 地圖的選單回報。
+- 更新 Pamogug 後，如果地圖還是用舊版修補的，會用通知和首頁卡片提醒重新修補。
+- 可以改用官方的 MicroG-RE 8，不必先移除舊的 MicroG。
+
+**變更**
+
+- 導航路線走高架時，不再提醒下方平面道路的執法點。
+- 測速照相和附近路口的科技執法分開提醒，不再合成一個。
+
+**Added**
+
+- Voice alerts with the distance, the speed limit and your speed. Choose tones, voice or both.
+- Cruise mode: alerts for what is ahead without a destination. Set separately for the phone and Android Auto, off by default.
+- Large motorcycles are led round freeways and the closed sections of expressways on record, and a notification says how much time and distance that changes (experimental).
+- A map of the enforcement points in the app, and reports of points that are missing, removed or wrong. With "Reports while driving" on, also from the menu of Google Maps.
+- After an update of Pamogug, a notification and a card on the home page remind you to patch Maps again if it still has the patches of the old version.
+- The official MicroG-RE 8 can be used, without removing an older MicroG first.
+
+**Changed**
+
+- While the route runs on an elevated road, there are no more alerts for the enforcement points on the street below.
+- A speed camera and the technology enforcement at a junction nearby give alerts of their own, no longer joined into one.
+
+After updating, tap "Patch again" in Pamogug and install Maps once more to get the new features.
+
 ## 2.0.3（2026-12-30）
 
 **變更**

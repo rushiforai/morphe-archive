@@ -16,46 +16,56 @@ data class Release(
     val megabytes get() = megabytes(size)
 }
 
+/** The official MicroG-RE, for the only processor this app runs on. */
 val MICROG = Release(
-    url = "https://github.com/shuili1013/MicroG-RE/releases/download/v7.3.0-maps-fix/microg-re-maps-fix-7.3.0.apk",
-    size = 127352171,
-    sha256 = "1f6827782220649f27e66977334ed09b5e5f59a243bc9c2a6c67635d8aeacc8b",
-    packageName = "app.revanced.android.gms",
-    versionCode = 255070304,
-    versionName = "7.3.0",
-    signer = "38cb1aadfec6a3957cdc217c888985be60d6931148a04421779a56b6365400fc",
+    url = "https://github.com/MorpheApp/MicroG-RE/releases/download/8.0.1/microg-8.0.1-icon-arm64-v8a.apk",
+    size = 47358705,
+    sha256 = "6135a5cafbe2d28c75cb5de07e42a507d71b944635d8929ab5d540ed5ad73e82",
+    packageName = "app.morphe.android.gms",
+    versionCode = 255070354,
+    versionName = "8.0.1",
+    signer = "0b6c9515afb195fac59601696ba0a7907a0b217ccf720b43148427ccf64343e7",
 )
 
-/** The package MicroG-RE uses since version 8. */
-const val MICROG_8 = "app.morphe.android.gms"
+/** The package of MicroG-RE before version 8, and of the modified 7.3.0 that Pamogug installed until 2.0.3. */
+const val MICROG_7 = "app.revanced.android.gms"
 
 fun megabytes(bytes: Long): Int = ((bytes + 500_000) / 1_000_000).toInt()
 
-/** The MicroG the patched Maps finds: under the older name if that one is installed and enabled, else the newer. */
+/** The MicroG on this phone. The patched Maps takes the one under the older name as long as that is there and enabled. */
 sealed interface Microg {
-    /** [Release.packageName] or [MICROG_8] is there but disabled, and nothing else is. */
-    data class Disabled(val app: AppRecord) : Microg
     data object Missing : Microg
-    /** Ours, but older than the pinned release. */
+    /** Only one of the older package, which works; the new one can be put beside it. */
+    data class Older(val app: AppRecord) : Microg
+    /** The new one is there, but Maps stays with [older] until that is gone. */
+    data class Both(val app: AppRecord, val older: AppRecord) : Microg
+    /** The official one, but older than the pinned release. */
     data class Outdated(val app: AppRecord) : Microg
-    /** Ours, the pinned release or newer. */
+    /** The official one, the pinned release or newer. */
     data class Current(val app: AppRecord) : Microg
-    /** The same package signed by somebody else: Android will not put ours over it. */
+    /** The same package signed by somebody else: Android will not put the official one over it. */
     data class Foreign(val app: AppRecord) : Microg
-    data class Version8(val app: AppRecord) : Microg
+    data class Disabled(val app: AppRecord) : Microg
 }
 
-fun microgOf(older: AppRecord?, newer: AppRecord?, release: Release = MICROG): Microg = when {
-    older != null && older.enabled -> when {
-        older.signers != setOf(release.signer) -> Microg.Foreign(older)
-        older.versionCode < release.versionCode -> Microg.Outdated(older)
-        else -> Microg.Current(older)
+fun microgOf(older: AppRecord?, newer: AppRecord?, release: Release = MICROG): Microg {
+    val used = older?.takeIf { it.enabled }
+    return when {
+        newer != null && newer.enabled -> when {
+            newer.signers != setOf(release.signer) -> Microg.Foreign(newer)
+            used != null -> Microg.Both(newer, used)
+            newer.versionCode < release.versionCode -> Microg.Outdated(newer)
+            else -> Microg.Current(newer)
+        }
+        used != null -> Microg.Older(used)
+        newer != null -> Microg.Disabled(newer)
+        older != null -> Microg.Disabled(older)
+        else -> Microg.Missing
     }
-    newer != null && newer.enabled -> Microg.Version8(newer)
-    older != null -> Microg.Disabled(older)
-    newer != null -> Microg.Disabled(newer)
-    else -> Microg.Missing
 }
 
 /** Whether the pinned release can be installed as things are. */
-val Microg.installable get() = this is Microg.Missing || this is Microg.Outdated
+val Microg.installable get() = needed || this is Microg.Older
+
+/** Whether there is a reason to install it that everybody should be told. */
+val Microg.needed get() = this is Microg.Missing || this is Microg.Outdated

@@ -95,6 +95,7 @@ public final class ThemeEngine {
 
                 @Override
                 public void onActivityPaused(Activity activity) {
+                    ShopSurface.departing(activity);
                     SparkPanel.departing(activity);
                 }
 
@@ -138,13 +139,7 @@ public final class ThemeEngine {
         }
     }
 
-    /**
-     * Bounded reapplication for asynchronously inflated TikTok screens.
-     *
-     * dev.4 used a permanent layout listener; TikTok's feed constantly rebuilds layout nodes, so
-     * that could create an endless style/layout feedback loop. Fixed passes provide enough time for
-     * most screens to inflate without keeping a hot listener attached forever.
-     */
+    /** Coalesce create/start/resume on the same decor before its first measured draw. */
     private static void scheduleApply(Activity activity) {
         try {
             if (activity == null || activity.isFinishing()) return;
@@ -155,14 +150,7 @@ public final class ThemeEngine {
 
             ThemeRealtimeUiGuard.install(activity);
             ProfileContrast.watch(activity, decor);
-            decor.post(() -> safeApplyActivity(activity));
-            decor.postDelayed(() -> safeApplyActivity(activity), 300L);
-            decor.postDelayed(() -> safeApplyActivity(activity), 900L);
-            decor.postDelayed(() -> safeApplyActivity(activity), 1800L);
-            if (activity.getClass().getName().endsWith(".SparkActivity")) {
-                decor.postDelayed(() -> safeApplyActivity(activity), 3400L);
-                decor.postDelayed(() -> safeApplyActivity(activity), 5200L);
-            }
+            if (!ThemeRealtimeUiGuard.requestApply(decor)) decor.post(() -> safeApplyActivity(activity));
         } catch (Throwable throwable) {
             safeDebug("BlueIT Theme Engine scheduling failed", throwable);
         }
@@ -197,10 +185,12 @@ public final class ThemeEngine {
     }
 
     public static int surfaceColor(Context context) {
+        if (installed) ThemeRealtimeUiGuard.onSurfaceContext(context);
         return safePalette(context).surface;
     }
 
     public static int backgroundColor(Context context) {
+        if (installed) ThemeRealtimeUiGuard.onSurfaceContext(context);
         return safePalette(context).background;
     }
 
@@ -224,7 +214,7 @@ public final class ThemeEngine {
         }
     }
 
-    private static void safeApplyActivity(Activity activity) {
+    static void safeApplyActivity(Activity activity) {
         try {
             applyActivity(activity);
         } catch (Throwable throwable) {
@@ -233,10 +223,19 @@ public final class ThemeEngine {
     }
 
     private static void applyActivity(Activity activity) {
-        if (applying || activity == null || activity.isFinishing()) return;
+        applyActivity(activity, false);
+    }
+
+    static void applyOpeningFrame(Activity activity) {
+        applyActivity(activity, true);
+    }
+
+    private static void applyActivity(Activity activity, boolean opening) {
+        if (applying || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         applying = true;
 
         try {
+            ShopSurface.apply(activity);
             if (activity.getClass().getName().endsWith(".SparkActivity")) {
                 SparkPanel.apply(activity);
                 return;
@@ -272,6 +271,10 @@ public final class ThemeEngine {
                 updateSystemBarIconContrast(decor, opaqueBackground, opaqueSurface);
             }
 
+            // The feed has native pre-draw bindings. Keep the broad compatibility
+            // walk out of its startup frame and run it after the first traversal.
+            if (opening && (activity.getClass().getName().endsWith(".SplashActivity")
+                    || activity.getClass().getName().endsWith(".MainActivity"))) return;
             ThemeSurfaceStyler.apply(
                     activity,
                     preset,

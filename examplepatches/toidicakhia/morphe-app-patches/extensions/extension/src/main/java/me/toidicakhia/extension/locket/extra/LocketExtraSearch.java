@@ -33,7 +33,6 @@ import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents.OptionGroupViews;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents.ToggleMode;
 import me.toidicakhia.extension.locket.ui.LocketTheme;
-import me.toidicakhia.extension.locket.ui.LocketToggleView;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /** Search box and category-filter engine for the Locket Extra sheet. */
@@ -86,17 +85,6 @@ final class LocketExtraSearch {
     }
 
     /** Turns the other of two exclusive options off, in the settings and on screen. */
-    static void turnOff(Activity host, FeatureBoolSetting setting, View row) {
-        if (!setting.get()) {
-            return;
-        }
-        setting.set(host, false);
-        View toggle = row instanceof ViewGroup ? ((ViewGroup) row).getChildAt(((ViewGroup) row).getChildCount() - 1) : null;
-        if (toggle instanceof LocketToggleView) {
-            ((LocketToggleView) toggle).setChecked(false, false);
-        }
-    }
-
     void registerSection(LinearLayout parent, String headerTitle, LinearLayout card) {
         if (card.getChildCount() == 0) {
             return;

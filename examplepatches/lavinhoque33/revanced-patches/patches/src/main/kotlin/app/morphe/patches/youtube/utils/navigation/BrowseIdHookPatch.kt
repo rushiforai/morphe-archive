@@ -7,6 +7,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-11-14, 2026-11-24, 2026-12-08, 2026-12-10.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.utils.navigation
@@ -20,6 +21,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
+import app.morphe.patcher.newInstance
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -54,6 +56,13 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.lang.ref.WeakReference
 
+private const val BROWSE_BACKGROUND_BEHAVIOR_CLASS =
+    "Lcom/google/android/apps/youtube/app/common/ui/navigation/BrowseBackgroundBehavior;"
+
+/** The method of the browse fragment that takes the endpoint of the page it shows. */
+private lateinit var endpointSetterRef: WeakReference<MutableMethod>
+
+/** Added helper that reads the browse id of that endpoint, which the hooks of the id are added to. */
 private lateinit var browseIdMethodRef: WeakReference<MutableMethod>
 private lateinit var browseEndpointField: FieldReference
 private lateinit var browseIdExtractor: MethodReference
@@ -70,23 +79,20 @@ private lateinit var searchResultsMethodRef: WeakReference<MutableMethod>
  * @param descriptor Static extension method with a single String parameter, which can be null.
  */
 fun addBrowseIdHook(descriptor: String) {
-    browseIdMethodRef.get()!!.apply {
-        // The position is read from the code each time, since other hooks insert before the id is read,
-        // and a hook must never be placed between the call that reads the id and its move-result.
-        val resultIndex = indexOfFirstInstructionOrThrow {
-            opcode == Opcode.INVOKE_STATIC && getReference<MethodReference>().isBrowseIdExtractor()
-        } + 1
-        val browseIdRegister = getInstruction<OneRegisterInstruction>(resultIndex).registerA
-
-        addInstruction(resultIndex + 1, "invoke-static { v$browseIdRegister }, $descriptor")
-    }
+    browseIdMethodRef.get()!!.addBrowseIdCallback(descriptor)
 }
 
-private fun MethodReference?.isBrowseIdExtractor() = this != null &&
-        definingClass == browseIdExtractor.definingClass &&
-        name == browseIdExtractor.name &&
-        returnType == browseIdExtractor.returnType &&
-        parameterTypes.map { it.toString() } == browseIdExtractor.parameterTypes.map { it.toString() }
+/** Helper that takes the endpoint of a page and reads its browse id into v0. */
+internal fun browseIdHelperSmali(extractor: String) = """
+    invoke-static { p0 }, $extractor
+    move-result-object v0
+    return-void
+"""
+
+/** Adds a callback after the id is read by [browseIdHelperSmali], ahead of the callbacks added before. */
+internal fun MutableMethod.addBrowseIdCallback(descriptor: String) {
+    addInstruction(2, "invoke-static { v0 }, $descriptor")
+}
 
 /**
  * Calls the extension method with the rail of the parent pane and the browse id of the page that owns it. This
@@ -306,13 +312,70 @@ fun addBrowsePageHook(descriptor: String) {
         """,
     )
 
-    browseIdMethodRef.get()!!.apply {
-        // The shared ID hook may reuse p0, so pass the receiver before that hook.
+    endpointSetterRef.get()!!.apply {
+        // Inserted right after the write, so the page is published before the hooks of its id run.
         val endpointWrite = indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_OBJECT && getReference<FieldReference>() == browseEndpointField
         }
         addInstruction(endpointWrite + 1, "invoke-static/range { p0 .. p0 }, $publishPage")
     }
+}
+
+/**
+ * Lets the extension method leave out the page background that the browse fragment draws from the response of
+ * its page. The method is asked with the browse id of the fragment that draws, so a page that draws again while
+ * another page is shown is still told apart. Backgrounds inside the content of a page are not changed.
+ *
+ * @param descriptor Static extension method `(Ljava/lang/String;)Z`, true to leave the background out.
+ *                   The id can be null.
+ * @return false if the browse fragment draws no page background, which is not changed.
+ */
+context(context: BytecodePatchContext)
+fun addBrowsePageBackgroundHook(descriptor: String): Boolean {
+    val browseClass = browseClassRef.get()!!
+    val drawBackground = Fingerprint(
+        definingClass = browseClass.type,
+        returnType = "V",
+        parameters = listOf("L"),
+        filters = listOf(newInstance(BROWSE_BACKGROUND_BEHAVIOR_CLASS)),
+    ).matchAllOrNull()?.singleOrNull()?.method ?: return false
+
+    val isPlainPage = browseClass.addPaneCallback(
+        "patch_isPlainPageBackground",
+        listOf(browseClass.type),
+        "Z",
+        2,
+        """
+            iget-object v0, p0, $browseEndpointField
+            invoke-static { v0 }, $browseIdExtractor
+            move-result-object v0
+            invoke-static { v0 }, $descriptor
+            move-result v0
+            return v0
+        """,
+    )
+    drawBackground.withholdResponseIf(isPlainPage.toString())
+
+    return true
+}
+
+/**
+ * Passes null as the response to the method that draws the page background, if the fragment says so.
+ * The method takes that as a page without a background, and removes the one it drew before.
+ *
+ * @param isPlainPage Static method that takes the fragment and returns a boolean.
+ */
+internal fun MutableMethod.withholdResponseIf(isPlainPage: String) {
+    addInstructionsWithLabels(
+        0,
+        """
+            invoke-static/range { p0 .. p0 }, $isPlainPage
+            move-result v0
+            if-eqz v0, :keep_response
+            const/16 p1, 0x0
+        """,
+        ExternalLabel("keep_response", getInstruction(0)),
+    )
 }
 
 /**
@@ -469,14 +532,27 @@ internal fun addBrowsePaneHooks(activePaneCallback: String, endpointCallback: St
         """,
         ExternalLabel("native_create_view", createView.getInstruction(0)),
     )
-    browseIdMethodRef.get()!!.apply {
-        // The shared ID hook may reuse p0, so pass the receiver before that hook.
+    endpointSetterRef.get()!!.apply {
+        // Inserted right after the write, so the pane is updated before the hooks of its id run.
         val endpointWrite = indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_OBJECT && getReference<FieldReference>() == browseEndpointField
         }
         addInstruction(endpointWrite + 1, "invoke-static/range { p0 .. p0 }, $update")
     }
     return true
+}
+
+/**
+ * Passes the endpoint of every page to the helper, right after the fragment writes it. This needs no register
+ * of its own: other hooks that read the receiver or the endpoint there can leave the method without a free one.
+ *
+ * @param publish Static method that takes the endpoint.
+ */
+internal fun MutableMethod.publishEndpointAfterWrite(endpointField: FieldReference, publish: String) {
+    val endpointWrite = indexOfFirstInstructionOrThrow {
+        opcode == Opcode.IPUT_OBJECT && getReference<FieldReference>() == endpointField
+    }
+    addInstruction(endpointWrite + 1, "invoke-static/range { p1 .. p1 }, $publish")
 }
 
 private fun MutableClass.addPaneCallback(
@@ -539,29 +615,25 @@ internal val browseIdHookPatch = bytecodePatch(description = "Hooks the browse i
 
                 // The fragment is handed the endpoint of every page it shows, including a page that
                 // is returned to and served from cache, which makes no browse request to read.
-                Fingerprint(
+                val setEndpoint = Fingerprint(
                     definingClass = definingClass,
                     returnType = "V",
                     parameters = listOf(endpointField.type),
                     filters = listOf(
                         fieldAccess(opcode = Opcode.IPUT_OBJECT, reference = endpointField)
                     )
-                ).method.apply {
-                    val insertIndex = indexOfFirstInstructionOrThrow {
-                        opcode == Opcode.IPUT_OBJECT && getReference<FieldReference>() == endpointField
-                    } + 1
-                    val freeRegister = findFreeRegister(insertIndex)
+                ).method
+                val publishBrowseId = it.classDef.addPaneCallback(
+                    "patch_publishBrowseId",
+                    listOf(endpointField.type),
+                    "V",
+                    2,
+                    browseIdHelperSmali(browseIdMethod.toString()),
+                )
+                setEndpoint.publishEndpointAfterWrite(endpointField, publishBrowseId.toString())
 
-                    addInstructions(
-                        insertIndex,
-                        """
-                            invoke-static { p1 }, $browseIdMethod
-                            move-result-object v$freeRegister
-                        """
-                    )
-
-                    browseIdMethodRef = WeakReference(this)
-                }
+                endpointSetterRef = WeakReference(setEndpoint)
+                browseIdMethodRef = WeakReference(publishBrowseId)
             }
         }
 

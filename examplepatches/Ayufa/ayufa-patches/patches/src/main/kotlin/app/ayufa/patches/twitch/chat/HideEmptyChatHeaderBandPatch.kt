@@ -10,7 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 @Suppress("unused")
 val hideEmptyChatHeaderBandPatch = bytecodePatch(
     name = "Hide empty chat header band",
-    description = "Hides the empty gray band above chat that remains when the leaderboards header has no visible content (for example with pinned/paid comments, Drops, or hidden leaderboards).",
+    description = "Hides the empty gray band above chat when the leaderboards header has no visible content.",
     default = true,
 ) {
     category("Twitch")

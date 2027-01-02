@@ -12,12 +12,19 @@ import java.io.IOException;
 /**
  * Runs in its own process (":cbreset", manifest) after the main process ended, so no
  * in-memory state of the old profile can be written back. Removes everything the app
- * keeps locally except Plus settings (cb-plus-*), releases granted folder permissions
- * and starts the app again. Equivalent to "Clear data" minus Plus settings.
+ * keeps locally except Plus settings (KEEP_PREFS) and the original settings screen
+ * (KEEP_ORIGINAL), releases granted folder permissions and starts the app again.
+ * Equivalent to "Clear data" minus these settings.
  */
-public final class SyncResetActivity extends Activity {
+public final class SyncResetActivity extends PlusScreen {
     static final String[] KEEP_PREFS = {"cb-plus-accounts.xml", "cb-plus-reports.xml", "cb-plus-ui.xml",
-        "cb-plus-budget-goals.xml", "cb-plus-transaction-filters.xml"};
+        "cb-plus-budget-goals.xml", "cb-plus-transaction-filters.xml",
+        // Settings with older names: payee and transfer rules with the bank connection, what was already reviewed,
+        // notification profiles, their accounts and the notifications still to review, choices of the Budgeting screen.
+        "cb-enable-banking.xml", "cb-bank-review.xml", "cb-alert-profiles-v1.xml", "cb-merchant-names.xml", "cb-budget-choices.xml"};
+    /** What the person set on the original settings screen: the passcode with its switch, and the three switches below it. */
+    static final String[] KEEP_ORIGINAL = {"com.youneedabuget.ynab.intent.extra.PASSCODE_VALUE", "usePasscode",
+        "autoPopMemo", "useDeviceLocale", "useGps"};
     static final String PROCESS_SUFFIX = ":cbreset";
 
     /**
@@ -90,7 +97,37 @@ public final class SyncResetActivity extends Activity {
         return false;
     }
 
+    /** A recovered letter belongs to this phone and budget, not to the connection: without it the phone would ask for a letter again. */
+    private void keepRecoveredLetters() throws IOException {
+        android.content.SharedPreferences saved = getSharedPreferences(WritePolicy.DEVICE_TAKEOVER_PREFS, 0);
+        android.content.SharedPreferences.Editor kept = saved.edit().clear();
+        for (java.util.Map.Entry<String, ?> entry : saved.getAll().entrySet()) {
+            if (entry.getKey().startsWith("guid:") || entry.getKey().startsWith("history:")) kept.putString(entry.getKey(), String.valueOf(entry.getValue()));
+        }
+        if (!kept.commit()) throw new IOException("CANNOT_KEEP_DEVICE_LETTER");
+    }
+
+    /**
+     * The passcode protects the app, not a connection: without this it would be gone after a change of the folder. The
+     * same file also holds the last budget and its sync state, which must go.
+     */
+    private String keepOriginalSettings() throws IOException {
+        String file = getPackageName() + "_preferences";
+        android.content.SharedPreferences saved = getSharedPreferences(file, 0);
+        java.util.Map<String, ?> before = saved.getAll();
+        android.content.SharedPreferences.Editor kept = saved.edit().clear();
+        for (String key : KEEP_ORIGINAL) {
+            Object value = before.get(key);
+            if (value instanceof Boolean) kept.putBoolean(key, (Boolean) value);
+            else if (value instanceof String) kept.putString(key, (String) value);
+        }
+        if (!kept.commit()) throw new IOException("CANNOT_KEEP_APP_SETTINGS");
+        return file + ".xml";
+    }
+
     void reset(boolean keepDropbox) throws IOException {
+        keepRecoveredLetters();
+        String original = keepOriginalSettings();
         try { for (UriPermission p : getContentResolver().getPersistedUriPermissions())
             getContentResolver().releasePersistableUriPermission(p.getUri(), (p.isReadPermission() ? Intent.FLAG_GRANT_READ_URI_PERMISSION : 0) | (p.isWritePermission() ? Intent.FLAG_GRANT_WRITE_URI_PERMISSION : 0));
         } catch (RuntimeException ignored) { }
@@ -106,7 +143,8 @@ public final class SyncResetActivity extends Activity {
                 for (File p : prefs) {
                     String name = p.getName();
                     if (name.endsWith(".bak")) name = name.substring(0, name.length() - 4);
-                    if (java.util.Arrays.asList(KEEP_PREFS).contains(name)) continue;
+                    if (java.util.Arrays.asList(KEEP_PREFS).contains(name) || name.equals(WritePolicy.DEVICE_TAKEOVER_PREFS + ".xml")
+                        || name.equals(original)) continue;
                     if (keepDropbox && ("dropboxSettings.xml".equals(name) || (BackendSelector.PREFS + ".xml").equals(name))) continue;
                     delete(p);
                 }

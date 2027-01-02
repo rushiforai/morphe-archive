@@ -2,21 +2,21 @@
 <resources>
     <!-- Native Gboard Voice Typing preference entries & Patches Host Bridge -->
     <string name="rambler_enhancements_entry_title">Rambler Enhancements (abotmaker patches)</string>
-    <string name="rambler_enhancements_entry_summary">Waveforms, instructions, dictation behavior, voice actions, dictionary, stats, history, and backup</string>
+    <string name="rambler_enhancements_entry_summary">Waveforms, instructions, dictation behavior, voice commands, saved words, stats, history, and backup</string>
     <string name="rambler_enh_pref_hub_title">Open Rambler Enhancements</string>
     <string name="rambler_enh_pref_github_title">Issues &amp; feedback on GitHub</string>
     <string name="rambler_enh_pref_github_summary">Report bugs, request features, or browse releases</string>
-    <string name="rambler_enh_pref_x_title">Want to pay?</string>
-    <string name="rambler_enh_pref_x_summary">Pay me by following on X (@akhileshutup)</string>
+    <string name="rambler_enh_pref_x_title">Follow me on X</string>
+    <string name="rambler_enh_pref_x_summary">The best way to say thanks (@akhileshutup)</string>
     <string name="rambler_host_card_title">Rambler Enhancements</string>
     <string name="rambler_host_card_summary">Space bar dictation, writing style, voice actions, AI tools, history and backup</string>
 
     <!-- UI language selector -->
-    <string name="rambler_ui_language_title">UI language</string>
-    <string name="rambler_ui_language_summary">Language of these settings</string>
-    <string name="rambler_ui_language_dialog_title">Choose UI language</string>
+    <string name="rambler_ui_language_title">Language of these settings</string>
+    <string name="rambler_ui_language_summary">Choose which language these screens use</string>
+    <string name="rambler_ui_language_dialog_title">Choose a language</string>
     <string name="rambler_ui_language_system_value">System default (%1$s)</string>
-    <string name="rambler_ui_language_search_keywords">language locale translation ui english russian ukrainian chinese</string>
+    <string name="rambler_ui_language_search_keywords">language locale translation ui language english russian ukrainian chinese</string>
     <!-- Common actions & labels -->
     <string name="rambler_common_cancel">Cancel</string>
     <string name="rambler_common_save">Save</string>
@@ -64,14 +64,14 @@
     <string name="rambler_backup_invalid_json">This is not a Rambler backup file.</string>
     <string name="rambler_backup_restored_summary">Restored %1$s.</string>
     <string name="rambler_backup_restored_with_dict">Restored %1$s + %2$s.</string>
-    <string name="rambler_backup_restored_dict_pending">Restored %1$s (dictate once to restore dictionary words).</string>
+    <string name="rambler_backup_restored_dict_pending">Restored %1$s (dictate once to restore saved words).</string>
     <plurals name="rambler_backup_section_count">
         <item quantity="one">%1$d setting section</item>
         <item quantity="other">%1$d setting sections</item>
     </plurals>
     <plurals name="rambler_backup_word_count">
-        <item quantity="one">%1$d dictionary word</item>
-        <item quantity="other">%1$d dictionary words</item>
+        <item quantity="one">%1$d saved word</item>
+        <item quantity="other">%1$d saved words</item>
     </plurals>
 
     <!-- Dictation Stats card -->
@@ -95,7 +95,7 @@
         <item quantity="one">%1$s dictation</item>
         <item quantity="other">%1$s dictations</item>
     </plurals>
-    <string name="rambler_stats_footer_private">Kept on this phone, not in backups</string>
+    <string name="rambler_stats_footer_private">Kept on this phone and in your backups</string>
     <string name="rambler_stats_footer_peak"> · Peak %1$d WPM</string>
     <string name="rambler_stats_footer_last"> · Last %1$s</string>
     <string name="rambler_stats_footer_tap_details"> · Tap for details</string>
@@ -110,6 +110,16 @@
     <string name="rambler_stats_baseline_45">45 WPM</string>
     <string name="rambler_stats_baseline_50">50 WPM (fast thumb typer)</string>
     <string name="rambler_stats_baseline_60">60 WPM (very fast)</string>
+    <string name="rambler_stats_value_wpm">%1$s WPM</string>
+    <string name="rambler_stats_latency_ms">%1$s ms</string>
+    <string name="rambler_stats_latency_s">%1$.2fs</string>
+    <string name="rambler_stats_time_under_1s">&lt; 1s</string>
+    <string name="rambler_stats_time_s">%1$ds</string>
+    <string name="rambler_stats_time_m">%1$dm</string>
+    <string name="rambler_stats_time_m_s">%1$dm %2$ds</string>
+    <string name="rambler_stats_time_h">%1$dh</string>
+    <string name="rambler_stats_time_h_m">%1$dh %2$dm</string>
+    <string name="rambler_stats_short_k">%1$.1fk</string>
 
     <!-- Fix & Learn dialog -->
     <string name="rambler_fix_dialog_title">Fix &amp; learn</string>
@@ -125,14 +135,14 @@
     <string name="rambler_fix_err_enter_misheard">Tap or enter the misheard word to replace.</string>
     <string name="rambler_fix_err_tap_word">Tap a word or type one to add.</string>
     <string name="rambler_fix_err_enter_find">Tap or enter the misheard text to find.</string>
-    <string name="rambler_fix_toast_both_saved">Added \"%1$s\" to dictionary &amp; saved \"%2$s\" → \"%3$s\".</string>
-    <string name="rambler_fix_toast_rule_dict_pending">Saved \"%1$s\" → \"%2$s\". Dictate once to set up the dictionary.</string>
-    <string name="rambler_fix_toast_dict_added">Added \"%1$s\" to Rambler voice dictionary.</string>
-    <string name="rambler_fix_toast_dict_not_ready">Rambler dictionary isn\'t ready yet. Dictate once and try again.</string>
+    <string name="rambler_fix_toast_both_saved">Added \"%1$s\" to your saved words and saved \"%2$s\" → \"%3$s\".</string>
+    <string name="rambler_fix_toast_rule_dict_pending">Saved \"%1$s\" → \"%2$s\". Dictate once to set up saved words.</string>
+    <string name="rambler_fix_toast_dict_added">Added \"%1$s\" to your saved words.</string>
+    <string name="rambler_fix_toast_dict_not_ready">Saved words aren\'t ready yet. Dictate once and try again.</string>
     <string name="rambler_fix_label_delete">(delete)</string>
     <string name="rambler_fix_toast_replace_saved">Saved Find &amp; Replace: \"%1$s\" → %2$s</string>
-    <string name="rambler_fix_btn_both">Fix everywhere (dictionary + replace)</string>
-    <string name="rambler_fix_btn_dict_only">Dictionary only</string>
+    <string name="rambler_fix_btn_both">Fix everywhere (save word + replace)</string>
+    <string name="rambler_fix_btn_dict_only">Only save the word</string>
     <string name="rambler_fix_btn_replace_only">Replace only</string>
     <string name="rambler_fix_btn_save_replace">Save replacement</string>
 
@@ -341,11 +351,11 @@
     <string name="rambler_prod_duration_err_range">Enter between 30 and 3600 seconds.</string>
     <string name="rambler_prod_duration_err_invalid">Enter a valid number of seconds.</string>
 
-    <string name="rambler_prod_words_title">Stored words (%1$d)</string>
-    <string name="rambler_prod_words_search_hint">Search %1$d stored words…</string>
+    <string name="rambler_prod_words_title">Saved words (%1$d)</string>
+    <string name="rambler_prod_words_search_hint">Search %1$d saved words…</string>
     <string name="rambler_prod_words_hint">Tap Remove next to any word to delete it.</string>
     <string name="rambler_prod_words_remove">Remove</string>
-    <string name="rambler_prod_words_empty">No words stored.</string>
+    <string name="rambler_prod_words_empty">No saved words.</string>
     <string name="rambler_prod_words_no_matches">No matching words.</string>
 
     <string name="rambler_prod_learned_title">Learned fixes</string>
@@ -389,7 +399,7 @@
     <string name="rambler_app_rule_tmpl_clean_concise">Clean &amp; concise</string>
     <string name="rambler_app_rule_combine_checkbox">Also use the instruction for all apps</string>
     <string name="rambler_app_rule_overrides_header">Different settings in these apps</string>
-    <string name="rambler_app_rule_override_append_only">Add new words only, never rewrite</string>
+    <string name="rambler_app_rule_override_append_only">Don\'t change earlier text</string>
     <string name="rambler_app_rule_override_app_context">Let AI see the app</string>
     <string name="rambler_app_rule_override_strip_period">Remove final period</string>
     <string name="rambler_app_rule_err_empty">Enter an instruction or change a setting.</string>
@@ -477,13 +487,12 @@
     <!-- Section titles -->
     <string name="rambler_section_hub">Rambler Enhancements</string>
     <string name="rambler_section_hub_short">Main</string>
-    <string name="rambler_section_waveform">Waveform animation (Hex)</string>
-    <string name="rambler_section_waveform_short">Waveform animation</string>
+    <string name="rambler_section_waveform">Voice animation</string>
     <string name="rambler_section_custom_instructions">Writing style by app</string>
     <string name="rambler_section_writing_tools">AI Rewrite</string>
     <string name="rambler_section_behavior">Dictation</string>
-    <string name="rambler_section_productivity">Voice actions and replacements</string>
-    <string name="rambler_section_dictionary">Voice dictionary &amp; contacts</string>
+    <string name="rambler_section_productivity">Voice commands and shortcuts</string>
+    <string name="rambler_section_dictionary">Names, words and fixes</string>
     <string name="rambler_section_history">Stats and history</string>
     <string name="rambler_section_history_list">Dictation history</string>
     <string name="rambler_section_backup">Backup &amp; restore</string>
@@ -515,6 +524,7 @@
     <string name="rambler_hub_group_behavior">Writing style and words</string>
     <string name="rambler_hub_group_data">Your data</string>
     <string name="rambler_hub_group_community">Help</string>
+    <string name="rambler_hub_group_app">App settings</string>
     <string name="rambler_start_off_title">Rambler is off</string>
     <string name="rambler_start_off_message">Turn it on to talk instead of type. The keyboard restarts for a second.</string>
     <string name="rambler_start_off_action">Turn on</string>
@@ -560,11 +570,11 @@
     <string name="rambler_hub_github_title">Issues &amp; feedback on GitHub</string>
     <string name="rambler_hub_github_summary">Report bugs, request features, or browse releases.</string>
     <string name="rambler_hub_github_badge">GitHub</string>
-    <string name="rambler_hub_x_title">Want to pay?</string>
-    <string name="rambler_hub_x_summary">Pay me by following on X (@akhileshutup)</string>
+    <string name="rambler_hub_x_title">Follow me on X</string>
+    <string name="rambler_hub_x_summary">The best way to say thanks (@akhileshutup)</string>
     <string name="rambler_hub_credits">Waveforms &amp; auto-learn ported from Hex by Anomaly (github.com/anomalyco/hex, MIT). Rambler enhancements adapted with credit to nl-morphe-patches (GPLv3) and designed to work alongside GboardWu.</string>
     <string name="rambler_ui_language_badge_auto">Auto</string>
-    <string name="rambler_ui_language_toast_changed">UI language: %1$s</string>
+    <string name="rambler_ui_language_toast_changed">Language: %1$s</string>
 
     <!-- AI Rewrite / Writing Tools section -->
     <string name="rambler_wt_sec_header">AI Rewrite &amp; Describe your edit</string>
@@ -615,7 +625,7 @@
         <item quantity="one">Applied custom instruction to %1$d app.</item>
         <item quantity="other">Applied custom instruction to %1$d apps.</item>
     </plurals>
-    <string name="rambler_ci_badge_experimental">EXPERIMENTAL</string>
+    <string name="rambler_ci_badge_experimental">Experimental</string>
     <string name="rambler_ci_sec_app_rules">For each app</string>
     <string name="rambler_ci_overrides_only">(Settings only)</string>
     <string name="rambler_ci_mode_plus_default"> · + all apps</string>
@@ -650,10 +660,10 @@
 
     <!-- Dictation behavior & reliability section -->
     <string name="rambler_beh_sec_behavior">How your text comes out</string>
-    <string name="rambler_beh_append_title">Add new words only, never rewrite</string>
+    <string name="rambler_beh_append_title">Don\'t change earlier text</string>
     <string name="rambler_beh_append_summary">New speech is added at the cursor. Earlier words stay as they are.</string>
-    <string name="rambler_beh_cursor_title">Cursor-aware editing</string>
-    <string name="rambler_beh_cursor_summary">Lets you edit only the selected text by voice.</string>
+    <string name="rambler_beh_cursor_title">Edit selected text by voice</string>
+    <string name="rambler_beh_cursor_summary">Only the text you selected changes.</string>
     <string name="rambler_beh_smart_cursor_title">Smart cursor after edit</string>
     <string name="rambler_beh_smart_cursor_summary">Leaves the cursor right after the words you changed.</string>
     <string name="rambler_beh_reselect_title">Re-select after edit</string>
@@ -666,10 +676,10 @@
     <string name="rambler_beh_strip_period_summary">Drops the last period in casual messages.</string>
     <string name="rambler_beh_minimize_btn_title">Minimize keyboard button</string>
     <string name="rambler_beh_minimize_btn_summary">Adds an arrow to shrink the keyboard while you talk.</string>
-    <string name="rambler_beh_rotation_title">Survive screen rotation</string>
-    <string name="rambler_beh_rotation_summary">Keeps dictating when you rotate the phone.</string>
+    <string name="rambler_beh_rotation_title">Keep dictating when you rotate</string>
+    <string name="rambler_beh_rotation_summary">Turning the phone doesn\'t stop your dictation.</string>
     <string name="rambler_beh_rescue_title">Copy lost text</string>
-    <string name="rambler_beh_rescue_summary">If the text box disappears, your words go to the clipboard. Needs screen rotation on.</string>
+    <string name="rambler_beh_rescue_summary">If the text box disappears, your words go to the clipboard. Works only with the option above on.</string>
     <string name="rambler_beh_sec_feedback">Sound and vibration</string>
     <string name="rambler_beh_haptics_title">Vibration</string>
     <string name="rambler_beh_haptics_summary">A short buzz when dictation starts and stops.</string>
@@ -694,8 +704,8 @@
     <string name="rambler_lp_badge_experimental">Experimental</string>
     <string name="rambler_lp_badge_pill">Pill</string>
     <string name="rambler_lp_badge_docked">Bar</string>
-    <string name="rambler_lp_badge_fast">Fast</string>
-    <string name="rambler_lp_badge_auto">Multi</string>
+    <string name="rambler_lp_badge_fast">One language</string>
+    <string name="rambler_lp_badge_auto">Several languages</string>
     <string name="rambler_beh_live_preview_title">Live transcription preview</string>
     <string name="rambler_beh_live_preview_summary">Stream live words above the keyboard while speaking. Rambler’s final polished output stays untouched.</string>
     <string name="rambler_lp_sec_appearance">Appearance</string>
@@ -711,13 +721,15 @@
     <string name="rambler_lp_lines_two_desc">Shows up to two lines. Automatically collapses to 1 line in landscape.</string>
     <string name="rambler_lp_lines_one_desc">Single-line ticker to keep more of the app visible.</string>
     <string name="rambler_lp_lang_title">Preview language</string>
-    <string name="rambler_lp_lang_fast">Fast (keyboard)</string>
-    <string name="rambler_lp_lang_auto">Multilingual (slower)</string>
+    <string name="rambler_lp_lang_fast">Keyboard language (fast)</string>
+    <string name="rambler_lp_lang_auto">Several languages (slower)</string>
     <string name="rambler_lp_lang_fast_desc">Recommended. Works best when you speak in your active keyboard language. Rambler’s final text still stays multilingual.</string>
-    <string name="rambler_lp_lang_auto_desc">Auto-detects linked keyboard languages, but multi-recognizer can be noticeably slower to show the first words. Matching your keyboard language to what you speak gives the fastest preview.</string>
+    <string name="rambler_lp_lang_auto_desc">Recognizes all languages linked to your keyboard, but the first words can take noticeably longer to show. For the fastest preview, choose the keyboard language.</string>
     <string name="rambler_lp_waiting_title">Show indicator while waiting</string>
     <string name="rambler_lp_waiting_summary">Display a compact voice-reactive wave right when the mic opens, before the first words arrive.</string>
-    <string name="rambler_lp_note">Experimental. For the fastest and most accurate preview, match your keyboard language to what you speak. Never edits the text box directly and hides automatically if offline.</string>
+    <string name="rambler_lp_note">Experimental. For the fastest and most accurate preview, match your keyboard language to what you speak. It never changes your text box.</string>
+    <string name="rambler_lp_note_offline_phone">Without internet, it shows only when your phone does the dictation.</string>
+    <string name="rambler_lp_note_offline_hidden">It hides when you\'re offline.</string>
     <string name="rambler_beh_duration_title">Maximum length</string>
     <string name="rambler_beh_duration_summary">How long one dictation can run: %1$s.</string>
     <string name="rambler_beh_duration_toast">Maximum length: %1$s</string>
@@ -742,6 +754,7 @@
     <string name="rambler_prod_send_triggers_dialog">Send phrases</string>
     <string name="rambler_prod_send_triggers_hint">Separate with commas (e.g. hit send, send it)</string>
     <string name="rambler_prod_toast_send_triggers_saved">Send phrases saved.</string>
+    <string name="rambler_prod_toast_send_unavailable">Not sent: this text box has no Send key. Some apps have an “Enter sends” setting.</string>
     <string name="rambler_prod_voice_search_title">Search by voice</string>
     <string name="rambler_prod_voice_search_summary">Say your search phrase at the end to search. If nothing happens, try Search automatically below.</string>
     <string name="rambler_prod_search_triggers_title">Search phrases</string>
@@ -772,7 +785,7 @@
     <string name="rambler_prod_toast_snippet_added">Shortcut added.</string>
     <string name="rambler_prod_sec_autolearn">Learn from your fixes (Beta)</string>
     <string name="rambler_prod_autolearn_title">Auto-learn from my fixes</string>
-    <string name="rambler_prod_badge_beta">BETA</string>
+    <string name="rambler_prod_badge_beta">Beta</string>
     <string name="rambler_prod_autolearn_summary">Watches for your corrections for 60 seconds. Fix a word twice and it is remembered. Never in password fields.</string>
     <string name="rambler_prod_autolearn_toast_title">Tell me when a fix is learned</string>
     <string name="rambler_prod_autolearn_toast_summary">Shows a short message each time.</string>
@@ -796,15 +809,15 @@
     <string name="rambler_prod_toast_replace_added">Replacement added.</string>
 
     <!-- Voice dictionary & contacts section -->
-    <string name="rambler_dict_sec_header">Voice dictionary</string>
-    <string name="rambler_dict_use_title">Use dictionary words</string>
-    <string name="rambler_dict_use_summary">Use your saved words to help Rambler spell them correctly.</string>
-    <string name="rambler_dict_stored_title">Stored words</string>
+    <string name="rambler_dict_sec_header">Your words</string>
+    <string name="rambler_dict_use_title">Use saved words</string>
+    <string name="rambler_dict_use_summary">Helps Rambler spell them correctly.</string>
+    <string name="rambler_dict_stored_title">Saved words</string>
     <string name="rambler_dict_stored_tap_hint">Tap to search or remove words.</string>
     <string name="rambler_dict_badge_wait">Wait</string>
     <string name="rambler_dict_add_title">+ Add words</string>
     <string name="rambler_dict_add_summary">Separate them with commas or new lines.</string>
-    <string name="rambler_dict_add_dialog_title">Add voice dictionary words</string>
+    <string name="rambler_dict_add_dialog_title">Add words</string>
     <string name="rambler_dict_add_dialog_hint">One word/phrase per line or comma-separated.</string>
     <string name="rambler_dict_toast_no_valid_words">No valid words entered.</string>
     <plurals name="rambler_dict_toast_added_words">
@@ -812,25 +825,25 @@
         <item quantity="other">Added %1$d words.</item>
     </plurals>
     <plurals name="rambler_dict_toast_imported_words">
-        <item quantity="one">Added %1$d word to Rambler voice dictionary.</item>
-        <item quantity="other">Added %1$d words to Rambler voice dictionary.</item>
+        <item quantity="one">Added %1$d word to your saved words.</item>
+        <item quantity="other">Added %1$d words to your saved words.</item>
     </plurals>
     <string name="rambler_dict_toast_no_import_words">No valid words found to import.</string>
-    <string name="rambler_dict_toast_not_ready_short">Dictionary not ready yet. Dictate once first.</string>
-    <string name="rambler_dict_toast_not_ready">Rambler dictionary isn\'t ready yet. Dictate once and try again.</string>
-    <string name="rambler_dict_toast_not_ready_simple">Dictionary not ready yet.</string>
-    <string name="rambler_dict_toast_exported">Exported Rambler voice dictionary.</string>
+    <string name="rambler_dict_toast_not_ready_short">Saved words aren\'t ready yet. Dictate once first.</string>
+    <string name="rambler_dict_toast_not_ready">Saved words aren\'t ready yet. Dictate once and try again.</string>
+    <string name="rambler_dict_toast_not_ready_simple">Saved words aren\'t ready yet.</string>
+    <string name="rambler_dict_toast_exported">Exported your saved words.</string>
     <string name="rambler_dict_toast_export_failed">Failed to write export file.</string>
-    <string name="rambler_dict_toast_empty">Voice dictionary is empty.</string>
-    <string name="rambler_dict_toast_cleared">Cleared Rambler voice dictionary.</string>
+    <string name="rambler_dict_toast_empty">You have no saved words yet.</string>
+    <string name="rambler_dict_toast_cleared">Removed all saved words.</string>
     <string name="rambler_dict_toast_removed_word">Removed \"%1$s\".</string>
     <string name="rambler_dict_toast_remove_failed">Could not remove word.</string>
     <string name="rambler_dict_action_import">Import (.txt)</string>
     <string name="rambler_dict_action_export">Export (.txt)</string>
-    <string name="rambler_dict_clear_dialog_title">Clear all voice dictionary words?</string>
-    <string name="rambler_dict_clear_dialog_msg">This removes all words from your voice dictionary.</string>
-    <string name="rambler_dict_status_not_ready">Not ready yet. Dictate once with Rambler to set up the dictionary.</string>
-    <string name="rambler_dict_status_empty">0 words stored.</string>
+    <string name="rambler_dict_clear_dialog_title">Clear all saved words?</string>
+    <string name="rambler_dict_clear_dialog_msg">This removes every word you saved.</string>
+    <string name="rambler_dict_status_not_ready">Not ready yet. Dictate once with Rambler to set this up.</string>
+    <string name="rambler_dict_status_empty">No saved words yet.</string>
     <string name="rambler_dict_status_more">(+%1$d more)</string>
     <plurals name="rambler_dict_status_preview">
         <item quantity="one">%1$d word: %2$s</item>
@@ -852,7 +865,7 @@
     <string name="rambler_dict_reset_sync_title">Forget added contacts</string>
     <string name="rambler_dict_reset_sync_summary">Forgets which contacts were added and stops auto-add. Your words stay.</string>
     <string name="rambler_dict_reset_sync_dialog_title">Forget added contacts?</string>
-    <string name="rambler_dict_reset_sync_dialog_msg">Your dictionary words stay. Contacts will not be added automatically any more.</string>
+    <string name="rambler_dict_reset_sync_dialog_msg">Your saved words stay. Contacts will not be added automatically any more.</string>
     <string name="rambler_dict_toast_reset_sync">Done. Contacts are no longer added automatically.</string>
     <plurals name="rambler_dict_toast_contacts_synced">
         <item quantity="one">Synced %1$d contact name.</item>
@@ -883,7 +896,7 @@
     <string name="rambler_hist_toast_restored">Restored dictation.</string>
     <string name="rambler_backup_sec_header">Backup file</string>
     <string name="rambler_backup_export_title">Save settings to a file</string>
-    <string name="rambler_backup_export_summary">Saves settings, rules and words to a file. Keys and history are left out.</string>
+    <string name="rambler_backup_export_summary">Saves settings, rules, words and stats to a file. Keys and history are left out.</string>
     <string name="rambler_backup_export_badge">Save</string>
     <string name="rambler_backup_import_title">Restore from a file</string>
     <string name="rambler_backup_import_summary">Restores from a backup file.</string>
@@ -920,14 +933,14 @@
     <string name="rambler_cat_wt_saved_summary">Add, edit, reorder or delete them.</string>
     <string name="rambler_cat_wt_byok_summary">Use Groq, Gemini, OpenRouter, OpenAI, or Ollama for AI Rewrite.</string>
     <string name="rambler_cat_append_summary">New speech is added at the cursor. Earlier words stay as they are.</string>
-    <string name="rambler_cat_cursor_summary">Lets you edit only the selected text by voice.</string>
+    <string name="rambler_cat_cursor_summary">Only the text you selected changes.</string>
     <string name="rambler_cat_smart_cursor_summary">Leaves the cursor right after the words you changed.</string>
     <string name="rambler_cat_reselect_summary">Keeps edited text selected so you can change it again.</string>
     <string name="rambler_cat_keep_undo_summary">Undo switches between the full and the cleaned-up text.</string>
     <string name="rambler_cat_app_ctx_summary">Shares the app name and text box type so the tone fits.</string>
     <string name="rambler_cat_strip_period_summary">Drops the last period in casual messages.</string>
     <string name="rambler_cat_minimize_summary">Adds an arrow to shrink the keyboard while you talk.</string>
-    <string name="rambler_cat_rotation_summary">Keeps dictating when you rotate the phone.</string>
+    <string name="rambler_cat_rotation_summary">Turning the phone doesn\'t stop your dictation.</string>
     <string name="rambler_cat_rescue_summary">If the text box disappears, your words go to the clipboard.</string>
     <string name="rambler_cat_haptics_summary">A short buzz when dictation starts and stops.</string>
     <string name="rambler_cat_sounds_summary">Plays a sound when dictation starts and finishes.</string>
@@ -1116,7 +1129,7 @@
     <string name="rambler_report_title">Something not working?</string>
     <string name="rambler_report_summary">Send a report to get help. It never includes your text.</string>
     <string name="rambler_report_badge">Report</string>
-    <string name="rambler_report_notice">Nothing is sent until you choose. This report includes your phone model, settings, counts of your saved items, and the names of apps where the keyboard was used. It does not include what you typed or dictated, your prompts, rules or API key.</string>
+    <string name="rambler_report_notice">Nothing is sent until you choose. This report includes your phone model, settings, whether you\'re online or using a VPN, counts of your saved items, and the names of apps where the keyboard was used. It does not include what you typed or dictated, your prompts, rules or API key.</string>
     <string name="rambler_report_share">Share</string>
     <string name="rambler_report_github">GitHub issue</string>
     <string name="rambler_report_copied">Report copied. Paste it into your message or issue.</string>
@@ -1177,8 +1190,8 @@
     <string name="rambler_adv_dictionary_summary">Extra options for names and contacts.</string>
     <string name="rambler_adv_byok">Advanced (custom server or model)</string>
     <string name="rambler_note_custom_instructions">These apply while Rambler is turning your speech into text.</string>
-    <string name="rambler_note_custom_prompts">These run after your words are inserted.</string>
-    <string name="rambler_note_quick_actions">These run only when you tap one.</string>
+    <string name="rambler_note_custom_prompts">These run by themselves after you speak.</string>
+    <string name="rambler_note_quick_actions">These buttons appear after you speak and run only when you tap one.</string>
     <string name="rambler_note_saved_prompts">These run when you pick one in AI Rewrite.</string>
     <plurals name="rambler_count_saved_prompts">
         <item quantity="one">%1$d saved prompt</item>
@@ -1199,10 +1212,13 @@
     <string name="rambler_adv_regex">Advanced</string>
     <string name="rambler_hub_group_ai">AI</string>
     <string name="rambler_hub_dictation_summary">Space bar, buttons, sounds and how your text looks.</string>
+    <string name="rambler_hub_dictation_summary_start">Start with the space bar or a toolbar button.</string>
     <string name="rambler_hub_waveform_summary">How the keyboard looks while you talk.</string>
     <string name="rambler_hub_style_summary">Change how text is written in each app or language.</string>
-    <string name="rambler_hub_words_summary">Names and words Rambler should spell correctly.</string>
-    <string name="rambler_hub_actions_summary">Send or search by voice, shortcuts and replacements.</string>
+    <string name="rambler_hub_words_summary">Get names right, learn from your fixes and replace words.</string>
+    <string name="rambler_hub_words_summary_names">Names and words Rambler should spell correctly.</string>
+    <string name="rambler_hub_words_summary_fixes">Learn from your fixes and replace words.</string>
+    <string name="rambler_hub_actions_summary">Send or search by voice, and turn short phrases into longer text.</string>
     <string name="rambler_hub_ai_service_summary">Used for AI Rewrite, translation and AI actions.</string>
     <string name="rambler_hub_history_summary">Your past dictations, time saved and speed.</string>
 
@@ -1262,4 +1278,95 @@
     <string name="rambler_pause_peek_summary">Show the last words you said (or word count when live preview is on) inside the paused bar.</string>
     <string name="rambler_pause_peek_sample_status">Paused · 00:24</string>
     <string name="rambler_pause_peek_sample_tail">…roll out the backup option before Friday</string>
+
+    <!-- UI accent color selector -->
+    <string name="rambler_ui_accent_title">Accent color</string>
+    <string name="rambler_ui_accent_summary">Accent color for Rambler settings</string>
+    <string name="rambler_ui_accent_dialog_title">Choose accent color</string>
+    <string name="rambler_ui_accent_system">System (Material You)</string>
+    <string name="rambler_ui_accent_blue">Blue</string>
+    <string name="rambler_ui_accent_teal">Teal</string>
+    <string name="rambler_ui_accent_emerald">Emerald</string>
+    <string name="rambler_ui_accent_violet">Violet</string>
+    <string name="rambler_ui_accent_rose">Rose</string>
+    <string name="rambler_ui_accent_amber">Amber</string>
+    <string name="rambler_ui_accent_monochrome">Monochrome</string>
+    <string name="rambler_ui_accent_custom_label">Custom hex color</string>
+    <string name="rambler_ui_accent_custom_hint">e.g. #4DB6AC</string>
+    <string name="rambler_ui_accent_err_hex">Enter a 6-digit hex color (e.g. #4DB6AC)</string>
+    <string name="rambler_ui_accent_err_save">Couldn\'t save the accent color. Please try again.</string>
+    <string name="rambler_ui_accent_toast_changed">Accent color: %1$s</string>
+    <string name="rambler_pd_changes_show_cd">%1$s, show changes</string>
+    <string name="rambler_pd_changes_hide_cd">%1$s, hide changes</string>
+    <string name="rambler_section_local_asr">Online or offline</string>
+    <string name="rambler_hub_local_asr_summary">Choose Google, your phone, or automatic</string>
+    <string name="rambler_local_asr_engine_header">Where should your voice be processed?</string>
+    <string name="rambler_local_asr_engine_rambler">Google Rambler</string>
+    <string name="rambler_local_asr_engine_rambler_desc">Google\'s classic Rambler. Best cleanup, with writing styles. Needs internet.</string>
+    <string name="rambler_local_asr_engine_rambler_desc_plain">Google\'s classic Rambler. Best cleanup. Needs internet.</string>
+    <string name="rambler_local_asr_engine_auto">Automatic</string>
+    <string name="rambler_local_asr_engine_auto_desc">Google Rambler when you\'re online, Telegram\'s models on your phone when you\'re not.</string>
+    <string name="rambler_local_asr_engine_local">On this phone</string>
+    <string name="rambler_local_asr_engine_local_desc">Telegram\'s small but powerful models. Fast, private and offline. Your language needs to be downloaded once. No writing styles.</string>
+    <string name="rambler_local_asr_engine_local_desc_plain">Telegram\'s small but powerful models. Fast, private and offline. Your language needs to be downloaded once.</string>
+    <string name="rambler_local_asr_icon_note">The mic on your keyboard shows which one is on.</string>
+    <string name="rambler_local_asr_mic_swipe_title">Swipe mic to switch</string>
+    <string name="rambler_local_asr_mic_swipe_summary">Swipe up or down on the keyboard\'s mic to switch between Google Rambler, Automatic, and On this phone.</string>
+    <string name="rambler_beh_swap_mic_menu_title">Swap mic and menu</string>
+    <string name="rambler_beh_swap_mic_menu_summary">Move the mic to the left side of the toolbar and the four-dots menu to the right.</string>
+    <string name="rambler_local_asr_limits_plain">When your phone does the work, Rambler\'s cleanup doesn\'t apply.</string>
+    <string name="rambler_local_asr_limits_styles">When your phone does the work, Rambler\'s cleanup, writing styles and app rules don\'t apply.</string>
+    <string name="rambler_local_asr_limits_tools">Shortcuts and replacements still work. Translation, prompts and Quick actions use your AI service, so they need internet.</string>
+    <string name="rambler_local_asr_limits_words">Up to 200 of your saved words help with spelling.</string>
+    <string name="rambler_cloud_only_phone">Not used while dictation runs on your phone.</string>
+    <string name="rambler_cloud_only_offline">Not used when you\'re offline.</string>
+    <string name="rambler_cloud_only_styles">Writing styles need Google Rambler.</string>
+    <string name="rambler_local_asr_mic_note">If the mic button opens Gboard\'s own voice typing, Rambler isn\'t available for that keyboard language. Hold the space bar instead.</string>
+    <string name="rambler_local_asr_mic_cloud_note">On this Gboard version the mic button always uses Google Rambler. Hold the space bar to dictate on your phone.</string>
+    <string name="rambler_local_asr_packs_header">Your languages</string>
+    <string name="rambler_local_asr_pack_get">Download</string>
+    <string name="rambler_local_asr_pack_size">%1$d MB</string>
+    <string name="rambler_local_asr_pack_ready">Ready · %1$d MB</string>
+    <string name="rambler_local_asr_pack_also">Also understands %1$s</string>
+    <string name="rambler_local_asr_pack_downloading">Downloading… %1$d%%</string>
+    <string name="rambler_local_asr_pack_waiting">Waiting to download</string>
+    <string name="rambler_local_asr_pack_add">Add another language</string>
+    <string name="rambler_local_asr_pack_add_summary">For languages that aren\'t on your keyboard</string>
+    <string name="rambler_local_asr_err_connection">No connection. Check your internet and try again.</string>
+    <string name="rambler_local_asr_err_space">Not enough free space on your phone.</string>
+    <string name="rambler_local_asr_err_other">Download failed. Try again later.</string>
+    <string name="rambler_local_asr_need_title">Download %1$s?</string>
+    <string name="rambler_local_asr_need_msg">Your phone needs this language to dictate offline. It takes about %1$d MB to download.</string>
+    <string name="rambler_local_asr_metered_msg">Your phone needs this language to dictate offline. The download may use about %1$d MB of your data plan.</string>
+    <string name="rambler_local_asr_pack_delete_title">Delete %1$s?</string>
+    <string name="rambler_local_asr_pack_delete_msg">This removes %1$s from offline dictation. You can download it again later.</string>
+    <string name="rambler_local_asr_pack_delete_cd">Delete %1$s</string>
+    <string name="rambler_local_asr_lang_title">Languages you speak</string>
+    <string name="rambler_local_asr_lang_auto">Same as keyboard</string>
+    <string name="rambler_local_asr_lang_summary">Pick up to 4 to switch between them with a button while you dictate offline. With one, that is always used.</string>
+    <string name="rambler_new_label">New</string>
+    <string name="rambler_local_asr_suggest_title">Suggest the right language</string>
+    <string name="rambler_local_asr_suggest_summary">Tells you after an offline dictation if it sounded like another of your languages. It never switches by itself. Downloads %1$d MB.</string>
+    <string name="rambler_local_asr_paragraphs_title">Paragraphs in long dictations</string>
+    <string name="rambler_local_asr_paragraphs_summary">Splits longer offline dictations into paragraphs, usually where you change the topic. Short ones stay as they are. Downloads %1$d MB.</string>
+    <string name="rambler_local_asr_retry_in">Retry in %1$s</string>
+    <string name="rambler_local_asr_heard_language">Heard %1$s, switch?</string>
+    <string name="rambler_local_asr_credit">Offline speech recognition by Telegram TinyASR.</string>
+    <string name="rambler_local_asr_toast_no_pack">%1$s isn\'t downloaded yet. Get it in Rambler Enhancements, under Online or offline.</string>
+    <string name="rambler_local_asr_toast_mic_swipe_need_pack">Download a language first under Online or offline.</string>
+    <string name="rambler_local_asr_toast_downloading">%1$s is still downloading.</string>
+    <string name="rambler_local_asr_toast_unsupported">Offline dictation doesn\'t support %1$s yet.</string>
+    <string name="rambler_local_asr_toast_no_mic_perm">Allow Gboard to use the microphone first.</string>
+    <string name="rambler_local_asr_toast_mic_busy">The microphone can\'t be used right now. Another app may be using it.</string>
+    <string name="rambler_local_asr_toast_load_failed">Offline dictation stopped working. If it happens again, delete the language and download it again.</string>
+    <string name="rambler_local_asr_toast_no_bar">Open the full keyboard to dictate offline.</string>
+    <string name="rambler_local_asr_toast_nothing_heard">Didn\'t catch that. Try again.</string>
+    <string name="rambler_local_asr_toast_kept">Your words are kept. Tap ✓ to insert them.</string>
+    <string name="rambler_local_asr_toast_max_length">Maximum length reached.</string>
+    <string name="rambler_local_asr_toast_lang_max">You can pick up to %1$d languages.</string>
+    <string name="rambler_local_asr_toast_lang_failed">Couldn\'t save your languages. Try again.</string>
+    <string name="rambler_local_asr_bar_minimize_cd">Minimize keyboard</string>
+    <string name="rambler_local_asr_bar_expand_cd">Show full keyboard</string>
+    <string name="rambler_local_asr_bar_cancel_cd">Cancel dictation</string>
+    <string name="rambler_local_asr_bar_language_cd">Language: %1$s. Tap to switch.</string>
 </resources>

@@ -248,4 +248,26 @@ class LocketMotionPhotoTest {
         int expectedLen = 2 + 2 + 2 + app1Payload.length + 2;
         assertEquals(expectedLen, header.length);
     }
+
+    @Test
+    void copyAllSpoolsUnknownLengthStreamAndFallbackExtractsVideo() throws Exception {
+        byte[] prefix = new byte[]{(byte) 0xFF, (byte) 0xD8, 0x01, 0x02, (byte) 0xFF, (byte) 0xD9};
+        byte[] mp4 = mp4Segment();
+        byte[] all = new byte[prefix.length + mp4.length];
+        System.arraycopy(prefix, 0, all, 0, prefix.length);
+        System.arraycopy(mp4, 0, all, prefix.length, mp4.length);
+
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("motion-spool");
+        java.io.File spool = dir.resolve("source.bin").toFile();
+        LocketMotionPhoto.copyAll(new java.io.ByteArrayInputStream(all), spool);
+        assertEquals(all.length, spool.length());
+        org.junit.jupiter.api.Assertions.assertArrayEquals(
+                all, java.nio.file.Files.readAllBytes(spool.toPath()));
+
+        java.io.File out = dir.resolve("motion.mp4").toFile();
+        assertTrue(LocketMotionPhoto.extractWithFallback(
+                () -> new java.io.FileInputStream(spool), spool.length(), -1L, out));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(
+                mp4, java.nio.file.Files.readAllBytes(out.toPath()));
+    }
 }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. It is generated with ./gradlew generatePatchesList for every release. Manually editing this file can break third party tools that use this file.",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "patches": [
     {
       "name": "AMOLED black",
@@ -635,6 +635,49 @@
               "version": "11.2.5",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Currencies of your other keyboards",
+      "description": "Touch & hold the currency key to also get the currencies of your other installed keyboards, like the shekel while you type English with Hebrew installed. Each one shows once. Turned on in No-Google settings → Keyboard.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "18.5.4.993608717-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -1528,7 +1571,7 @@
     },
     {
       "name": "Google sign-in",
-      "description": "Makes signing in with Google work in the patched app, through MicroG-RE (a free app that holds your Google account): Google itself refuses apps that were changed. Without MicroG-RE the Google button says what is missing.",
+      "description": "Makes signing in with Google work in the patched app, through Morphe's MicroG (a free app that holds your Google account): Google itself refuses apps that were changed. Without MicroG the Google button says what is missing.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -1976,7 +2019,7 @@
     },
     {
       "name": "Keyboard extras",
-      "description": "Adds switches to No-Google settings → Keyboard for a language key that works right after typing, a swipe on the space bar that changes the language, a language remembered for each app, a floating keyboard in landscape, no space after a suggestion you pick, a calculator that answers a sum when you type =, quotes or brackets that go around the selected text, volume keys that move the cursor, more buttons for the toolbar (copy, cut, paste, select all, incognito, and no autocorrect in one app), a swipe down that closes the keyboard, endings for email addresses, a black background in dark mode, rounded top corners, a row of emojis in every app, keys without the small numbers and symbols and less space under the keyboard.",
+      "description": "Adds switches to No-Google settings → Keyboard for a language key that works right after typing, a swipe on the space bar that changes the language, a language remembered for each app, a floating keyboard in landscape, no space after a suggestion you pick, a calculator that answers a sum when you type =, quotes or brackets that go around the selected text, volume keys that move the cursor, more buttons for the toolbar (copy, cut, paste, select all, incognito, and no autocorrect in one app), a swipe down that closes the keyboard, endings for email addresses, a black background in dark mode, rounded top corners, a row of emojis in every app, keys without the small numbers and symbols and less space under the keyboard. Resize can also make the keyboard higher than Gboard allows when the phone is sideways.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -2698,7 +2741,7 @@
     },
     {
       "name": "Offline voice typing",
-      "description": "Replaces Gboard's voice typing (Google servers / Google app) with on-device Whisper (whisper.cpp) in the keyboard's current language. Phrases are transcribed while you talk and typed when you tap Done; ACFT models only encode the recorded audio, so they are several times faster. Models are downloaded in No-Google settings (through the network helper app) or copied into the app's models folder. No-Google settings can instead hand the mic to Google voice typing (Speech Services by Google, offline), as stock Gboard does when the phone is offline, or to the FUTO Voice Input app (installed separately).",
+      "description": "Replaces Gboard's voice typing (Google servers / Google app) with on-device Whisper (whisper.cpp) in the keyboard's current language. Phrases are transcribed while you talk and typed when you tap Done; ACFT models only encode the recorded audio, so they are several times faster. Models are downloaded in No-Google settings (through the network helper app) or copied into the app's models folder. No-Google settings can instead hand the mic to Google voice typing (Speech Services by Google, offline), as stock Gboard does when the phone is offline, or to another voice keyboard you installed, like FUTO Voice Input.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -3264,6 +3307,47 @@
       "dependencies": [
         "BytecodePatch"
       ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "18.5.4.993608717-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spell check in all languages",
+      "description": "Spell check in every language Gboard has a keyboard and a dictionary for, instead of about 90 of them. Also fixes the languages whose code changed in Android 15 (Hebrew and Indonesian). Needs Gboard as the spell checker.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
       "compatiblePackages": [
         {
           "packageName": "com.google.android.inputmethod.latin",

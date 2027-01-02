@@ -316,10 +316,10 @@ public final class LocketCaptionPresets {
         return cards;
     }
 
-    /** Updates the review screen's captions if any of them shows the battery level. */
+    /** Updates the review screen's captions if any of them uses a dynamic placeholder. */
     static void refreshBattery() {
         for (CustomCard card : shownCards()) {
-            if (card.text.contains(LocketBatteryTag.PLACEHOLDER)) {
+            if (LocketCaptionTags.hasPlaceholder(card.text)) {
                 pushLiveCustomCaptions();
                 return;
             }
@@ -365,12 +365,12 @@ public final class LocketCaptionPresets {
                 && cachedCaptionItemCtor != null
                 && cachedStyleCtor != null
                 && cachedDecorativeKind != null) {
-            Object style = cachedStyleCtor.newInstance(LocketBatteryTag.fill(card.text), card.textColorHex, 1.0d, colors, null, null, null);
+            Object style = cachedStyleCtor.newInstance(LocketCaptionTags.fill(card.text), card.textColorHex, 1.0d, colors, null, null, null);
             return cachedCaptionItemCtor.newInstance("caption:" + idSuffix, cachedDecorativeKind, style, null);
         }
         // Lmn9.Z(String idSuffix, String text, String emoji, List<String> gradientColors,
         //        String textColorHex) prefixes "caption:" onto idSuffix.
-        return captionFactory.invoke(null, idSuffix, LocketBatteryTag.fill(card.text), card.emoji, colors, card.textColorHex);
+        return captionFactory.invoke(null, idSuffix, LocketCaptionTags.fill(card.text), card.emoji, colors, card.textColorHex);
     }
 
     private static String resolveSelectedCaptionId(List<?> sections, String currentSelected) {
@@ -775,7 +775,7 @@ public final class LocketCaptionPresets {
                     caption.put("icon", icon);
                 }
                 caption.put("max_lines", 1);
-                caption.put("text", LocketBatteryTag.fill(c.text));
+                caption.put("text", LocketCaptionTags.fill(c.text));
                 caption.put("text_color", c.textColorHex);
                 caption.put("type", "static_content");
 

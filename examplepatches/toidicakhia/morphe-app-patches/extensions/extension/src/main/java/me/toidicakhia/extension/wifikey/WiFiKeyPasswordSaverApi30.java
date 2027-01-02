@@ -28,6 +28,9 @@ import java.util.ArrayList;
 /**
  * API 30+ implementation kept in its own class so older runtimes never
  * resolve Settings.ACTION_WIFI_ADD_NETWORKS or WifiNetworkSuggestion.
+ *
+ * <p>Call with a resumed Activity: Android 14+ drops background activity
+ * starts silently, so an application context would lose the prompt.
  */
 public final class WiFiKeyPasswordSaverApi30 {
 

@@ -29,7 +29,7 @@ internal object UpdateRequiredFingerprint : Fingerprint(
 @Suppress("unused")
 val blockUpdatePromptsPatch = bytecodePatch(
     name = "Block update prompts",
-    description = "Hides optional and forced in-app update dialogs.",
+    description = "Hides optional and forced app update dialogs.",
     default = true,
 ) {
     category("Twitch")

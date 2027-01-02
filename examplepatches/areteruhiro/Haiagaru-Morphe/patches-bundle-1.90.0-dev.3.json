@@ -1,0 +1,7 @@
+{
+  "created_at": "2027-01-01T14:37:06",
+  "description": "# Haiagaru 1.90.0-dev.3\n\nChMate 0.8.10.191 dev／0.8.10.226 dev／0.8.10.242 dev向けのプレリリースです。\n\n## VOICEVOXとスレの読み上げ\n\n- パッチ適用後、Haiagaru設定の「読み上げ機能」または基本設定の「追加ライブラリ」から、VOICEVOX本体と音声モデルを個別にダウンロードできます。27種類のモデルから選べます。\n- VOICEVOXは端末内で音声を合成します。64ビットのAndroid 8.0以降に対応し、読み上げ速度とピッチを調整できます。\n- スレのツールバーに「読み上げ」を追加しました。レスの長押しメニューから「ここから読み上げ」も選べます。「更新で取得した新着レスを続けて読み上げる」をオンにすると、自動リロードなどで追加されたレスも読み上げます。\n\n## スレ一覧・アンカー・文字列置換\n\n- 「並び順を変更しても優先ワードを維持」を追加しました。優先ワードが設定されているときに、勢いなどへ並び替えても優先表示を維持できます。初期値はオンです。\n- 青い被レス数からNGになったレスのアンカーを除外します。\n- 文字列置換ルールをアプリ内に保存し、Haiagaruのバックアップ／復元に含めます。UTF-8のタブ区切りTXTをAndroidのファイル選択画面から読み込み・書き出しできます。従来の参照先からの移行にも対応します。\n\n## 検証範囲\n\n64ビットのAndroid 11実機で、3版へのパッチ適用、VOICEVOX本体・辞書・音声モデル1件の取得、日本語音声の再生開始を確認しました。再生終了後のモデル解放は191／242で確認しました。226でのモデル解放とx86_64実機での動作は未確認です。\n\n[VOICEVOXの導入手順](https://github.com/areteruhiro/Haiagaru-Morphe/blob/1.90.0-dev.3/docs/voicevox-reading.md) ／ [1.90.0-dev.2の変更内容](https://github.com/areteruhiro/Haiagaru-Morphe/releases/tag/1.90.0-dev.2) ／ [Ko-fi（開発支援）](https://ko-fi.com/areteruhiro)",
+  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.90.0-dev.3/patches-1.90.0-dev.3.mpp",
+  "signature_download_url": "",
+  "version": "1.90.0-dev.3"
+}

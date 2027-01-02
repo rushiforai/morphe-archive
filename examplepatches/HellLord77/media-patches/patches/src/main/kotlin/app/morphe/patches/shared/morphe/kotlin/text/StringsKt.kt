@@ -24,9 +24,9 @@ object Strings {
             listOf(
                 CharSequence.toString(),
                 "[$String",
-                Type.boolean,
-                Type.int,
-                Type.int,
+                Type.BOOLEAN,
+                Type.INT,
+                Type.INT,
                 Object.toString(),
             ),
     )

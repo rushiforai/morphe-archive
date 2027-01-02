@@ -64,10 +64,10 @@ import app.nogoogle.gboard.gif.GifBridge;
 import app.nogoogle.gboard.gif.HelperApk;
 import app.nogoogle.gboard.gif.MyPictures;
 import app.nogoogle.gboard.translate.LocalTranslate;
-import app.nogoogle.gboard.voice.FutoVoice;
-import app.nogoogle.gboard.voice.GoogleVoiceTyping;
 import app.nogoogle.gboard.voice.Models;
 import app.nogoogle.gboard.voice.VoiceController;
+import app.nogoogle.gboard.voice.VoiceKeyboards;
+import app.nogoogle.gboard.voice.VoiceLanguages;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -110,10 +110,11 @@ public class ModMenuActivity extends Activity {
     private static final String SECTION_BLOCKED = "blocked";
     private static final String SECTION_KEYBOARD = "keyboard";
     private static final String SECTION_CLIPBOARD = "clipboard";
+    private static final String SECTION_VOICE_LANGUAGES = "voice_languages";
     private static final String SECTION_BACKUP = "backup";
     /** The pages with settings, the first one too. */
     private static final String[] SEARCHED = {"", SECTION_PRIVACY, SECTION_DOWNLOADS, SECTION_GIF, SECTION_KEYBOARD,
-            SECTION_CLIPBOARD, SECTION_VOICE, SECTION_TRANSLATION, SECTION_BACKUP, SECTION_PATCHES};
+            SECTION_CLIPBOARD, SECTION_VOICE, SECTION_VOICE_LANGUAGES, SECTION_TRANSLATION, SECTION_BACKUP, SECTION_PATCHES};
     private static final int REQ_MIC = 1;
     private static final int REQ_IMPORT = 2;
     private static final int REQ_PICTURES = 3;
@@ -124,9 +125,6 @@ public class ModMenuActivity extends Activity {
     private static final String[] PROTECTIONS = {NoGoogleSettings.BLOCK_SERVICES, NoGoogleSettings.BLOCK_BROADCASTS,
             NoGoogleSettings.BLOCK_ACTIVITIES, NoGoogleSettings.BLOCK_PROVIDERS, NoGoogleSettings.BLOCK_SYSTEM_AI,
             NoGoogleSettings.REPORT_GMS_MISSING, NoGoogleSettings.DISABLE_ONLINE_FEATURES};
-    private static final String[] VOICE_ENGINES = {"whisper", "google", "futo", "stock"};
-    private static final String[] VOICE_NAMES = {"Offline Whisper", "Google voice typing (its own app, offline)",
-            "FUTO Voice Input (its own app)", "Gboard's own (needs Google)"};
     private static final String[] TRANSLATE_ENGINES = {"llm", "firefox", "stock"};
     private static final String[] TRANSLATE_NAMES = {"Best: Hy-MT", "Fast: Firefox Translations",
             "Gboard's own (needs Google)"};
@@ -251,6 +249,7 @@ public class ModMenuActivity extends Activity {
             case SECTION_KEYBOARD: buildKeyboard(); break;
             case SECTION_CLIPBOARD: buildClipboard(); break;
             case SECTION_VOICE: buildVoice(); break;
+            case SECTION_VOICE_LANGUAGES: buildVoiceLanguages(); break;
             case SECTION_TRANSLATION: buildTranslation(); break;
             case SECTION_BACKUP: buildBackup(); break;
             case SECTION_PATCHES: buildPatches(); break;
@@ -272,12 +271,7 @@ public class ModMenuActivity extends Activity {
             return true;
         });
         bar.addView(search, new Toolbar.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        Path cross = new Path();
-        cross.moveTo(6, 6);
-        cross.lineTo(18, 18);
-        cross.moveTo(18, 6);
-        cross.lineTo(6, 18);
-        MenuItem clear = bar.getMenu().add("Clear").setIcon(Look.lines(this, cross)).setVisible(false)
+        MenuItem clear = bar.getMenu().add("Clear").setIcon(Look.cross(this)).setVisible(false)
                 .setIconTintList(ColorStateList.valueOf(color(android.R.attr.textColorSecondary)))
                 .setOnMenuItemClickListener(i -> {
                     search.setText(null);
@@ -390,7 +384,7 @@ public class ModMenuActivity extends Activity {
         page(SECTION_KEYBOARD, "Keyboard", "Languages, typing, look");
         if (ClipboardHistory.patched() || PinnedClipboard.patched()) page(SECTION_CLIPBOARD, "Clipboard", "History length, clear button");
         page(SECTION_VOICE, "Voice typing", voiceNeedsModel() ? "Needs a model"
-                : label(NoGoogleSettings.VOICE_ENGINE, VOICE_ENGINES, VOICE_NAMES));
+                : label(NoGoogleSettings.VOICE_ENGINE, voiceEngines()));
         page(SECTION_TRANSLATION, "Translation", translationNeedsModel() ? "Needs a model"
                 : label(NoGoogleSettings.TRANSLATE_ENGINE, TRANSLATE_ENGINES, TRANSLATE_NAMES));
         page(SECTION_BACKUP, "Backup", "Settings, words and stickers in one file");
@@ -483,6 +477,10 @@ public class ModMenuActivity extends Activity {
                     NoGoogleSettings.EMAIL_ENDINGS);
             toggle("Volume keys move the cursor", "While the keyboard is open. In an empty field they change the volume",
                     NoGoogleSettings.VOLUME_CURSOR);
+            if (Currencies.patched()) {
+                toggleAtStart("Currencies of your other keyboards", "Touch & hold the currency key, like for ₪ while you type "
+                        + "English with Hebrew installed", NoGoogleSettings.OTHER_CURRENCIES);
+            }
             toggleAtStart("More toolbar buttons", "Copy, cut, paste, select all, incognito, and autocorrect off for one app, in "
                     + "the toolbar's menu. Its pencil moves them onto the toolbar", NoGoogleSettings.EDIT_BUTTONS);
             toggle("Swipe down to close the keyboard", "From the toolbar", NoGoogleSettings.SWIPE_CLOSES);
@@ -545,33 +543,74 @@ public class ModMenuActivity extends Activity {
 
     private void buildVoice() {
         title("Voice typing");
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        String engine = NoGoogleSettings.str(NoGoogleSettings.VOICE_ENGINE);
+        if (!VoiceKeyboards.available(this, engine)
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             list.addView(card("Voice typing needs the microphone", "Allow", this::requestMic));
         }
         if (voiceNeedsModel()) helperCard();
-        choice("Engine", NoGoogleSettings.VOICE_ENGINE, VOICE_ENGINES, VOICE_NAMES);
-        String engine = NoGoogleSettings.str(NoGoogleSettings.VOICE_ENGINE);
-        if (engine.equals("google")) otherApp("Google voice typing", true, GoogleVoiceTyping.available(this));
-        if (engine.equals("futo")) otherApp("FUTO Voice Input", FutoVoice.installed(this), FutoVoice.available(this));
+        Map<String, String> engines = voiceEngines();
+        choice("Engine", NoGoogleSettings.VOICE_ENGINE, engines);
+        if (!engine.equals("whisper") && !engine.equals("stock") && engines.containsKey(engine)) {
+            otherApp(engines.get(engine).split(" \\(")[0], engine);
+        }
+        Map<String, Locale> languages = VoiceLanguages.installed();
+        if (languages.size() > 1) {
+            List<String> own = new ArrayList<>();
+            languages.forEach((code, language) -> {
+                if (!NoGoogleSettings.str(VoiceLanguages.setting(code)).isEmpty()) own.add(language.getDisplayLanguage());
+            });
+            page(SECTION_VOICE_LANGUAGES, "Engine per language", own.isEmpty() ? "The same for all"
+                    : "Different for " + String.join(", ", own));
+        }
         header("Whisper");
         if (voiceNeedsModel()) note("Voice typing needs this model.");
         for (ModelDownloads.Item item : ModelDownloads.ITEMS) if (!item.id.equals("hymt")) modelRow(item);
+        for (File model : Models.importedModels()) importedRow(model);
+        toggle("Slim window", "One line in the toolbar's place", NoGoogleSettings.VOICE_SLIM);
         toggle("Stop automatically on silence", "After 4 seconds, instead of waiting for Done",
                 NoGoogleSettings.VOICE_AUTO_STOP);
+        toggle("Pause music while recording", "It goes on as soon as you're done talking", NoGoogleSettings.VOICE_PAUSE_MUSIC);
         header("Advanced");
-        List<String> names = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        names.add("auto");
-        labels.add("Automatic (most accurate installed)");
-        for (File f : Models.whisperModels()) {
-            names.add(f.getName());
-            labels.add(f.getName() + "  (" + ModelDownloads.mb(f.length())
-                    + (Models.isAcft(f) ? ", fast short-audio mode" : "") + ")");
-        }
-        choice("Model", NoGoogleSettings.VOICE_MODEL, names.toArray(new String[0]), labels.toArray(new String[0]));
+        choice("Model", NoGoogleSettings.VOICE_MODEL, whisperModels());
         choice("CPU threads", NoGoogleSettings.VOICE_THREADS,
                 new String[]{"2", "4", "6", "8"}, new String[]{"2", "4 (big cores)", "6", "8"});
         modelFiles();
+    }
+
+    /** An engine or a Whisper model of its own for each keyboard language. */
+    private void buildVoiceLanguages() {
+        title("Engine per language");
+        Map<String, Locale> languages = VoiceLanguages.installed();
+        if (languages.size() < 2) return;
+        Map<String, String> options = new LinkedHashMap<>();
+        options.put("", "Same as the main setting");
+        whisperModels().forEach((file, name) -> options.put(VoiceLanguages.WHISPER + file, "Whisper: " + name));
+        voiceEngines().forEach((engine, name) -> {
+            if (!engine.equals("whisper") && !engine.equals("stock")) options.put(engine, name);
+        });
+        languages.forEach((code, language) -> choice(language.getDisplayLanguage(), VoiceLanguages.setting(code), options));
+    }
+
+    /** What the mic key can use: names by the values of VOICE_ENGINE. */
+    private Map<String, String> voiceEngines() {
+        Map<String, String> engines = new LinkedHashMap<>();
+        engines.put("whisper", "Offline Whisper");
+        engines.put(VoiceKeyboards.GOOGLE, "Google voice typing (its own app, offline)");
+        engines.put(VoiceKeyboards.FUTO, "FUTO Voice Input (its own app)");
+        VoiceKeyboards.others(this).forEach((engine, name) -> engines.put(engine, name + " (its own app)"));
+        engines.put("stock", "Gboard's own (needs Google)");
+        return engines;
+    }
+
+    private static Map<String, String> whisperModels() {
+        Map<String, String> models = new LinkedHashMap<>();
+        models.put("auto", "Automatic (most accurate installed)");
+        for (File f : Models.whisperModels()) {
+            models.put(f.getName(), f.getName() + "  (" + ModelDownloads.mb(f.length())
+                    + (Models.isAcft(f) ? ", fast short-audio mode" : "") + ")");
+        }
+        return models;
     }
 
     private static boolean voiceNeedsModel() {
@@ -579,10 +618,10 @@ public class ModMenuActivity extends Activity {
     }
 
     /** An engine that is another app: what it still needs, or what using it means. */
-    private void otherApp(String name, boolean installed, boolean on) {
-        if (on) {
-            note(name + " has its own internet access. Gboard itself stays offline.");
-        } else if (installed) {
+    private void otherApp(String name, String engine) {
+        if (VoiceKeyboards.available(this, engine)) {
+            if (VoiceKeyboards.online(this, engine)) note(name + " has its own internet access. Gboard itself stays offline.");
+        } else if (VoiceKeyboards.installed(this, engine)) {
             list.addView(card(name + " is off in Android's keyboard list, so the mic uses Whisper", "Open",
                     () -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))));
         } else {
@@ -888,6 +927,10 @@ public class ModMenuActivity extends Activity {
         android.os.Process.killProcess(android.os.Process.myPid());
     }
 
+    private static String label(String key, Map<String, String> options) {
+        return options.getOrDefault(NoGoogleSettings.str(key), options.values().iterator().next());
+    }
+
     private static String label(String key, String[] values, String[] labels) {
         return labels[Math.max(0, Arrays.asList(values).indexOf(NoGoogleSettings.str(key)))];
     }
@@ -912,6 +955,10 @@ public class ModMenuActivity extends Activity {
         Look.pill(dialog.getButton(AlertDialog.BUTTON_POSITIVE), true);
         Fonts.apply(dialog.getWindow().getDecorView());
         return dialog;
+    }
+
+    private void choice(String title, String key, Map<String, String> options) {
+        choice(title, key, options.keySet().toArray(new String[0]), options.values().toArray(new String[0]));
     }
 
     private void choice(String title, String key, String[] values, String[] labels) {
@@ -1036,6 +1083,23 @@ public class ModMenuActivity extends Activity {
                     ModelDownloads.delete(item);
                     build();
                 }));
+    }
+
+    private void importedRow(File model) {
+        View[] row = {null};
+        row[0] = action(model.getName(), "Imported, " + ModelDownloads.mb(model.length()) + ". Tap to delete",
+                () -> dialog("Delete this model?", 24, d -> d.setMessage(model.getName()
+                                + "\n\nTo use it again, you have to import it again.")
+                        .setNeutralButton("Cancel", null)
+                        .setPositiveButton("Delete", (all, w) -> {
+                            VoiceController.releaseModels();
+                            if (!model.delete()) {
+                                Toast.makeText(this, "Couldn't delete it", Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                            show(row[0], false);
+                            list.postDelayed(this::build, 250); // other rows can name it too
+                        })));
     }
 
     /** Firefox Translations languages (to and from English): pick which ones to keep. */

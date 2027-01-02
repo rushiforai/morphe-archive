@@ -89,6 +89,7 @@ public final class RamblerWidgetThemeHelper {
             }
             // Gboard can still show this bar when our minimize button is off.
             applyCollapsedWidgetTheme(widgetView);
+            RamblerTinyAsrBar.onSmallBarLayout(widgetView);
             if (RamblerFlagRuntime.isMinimizeKeyboardButtonEnabled()) {
                 RamblerPauseButton.onCollapsedWidgetLayout(widgetView);
             }

@@ -12,8 +12,12 @@ Community Morphe patches integrating İTÜ web services directly into İTÜ Mobi
   - Persistent cookies and system Autofill support across WebViews so you don't have to sign in every time.
   - Optional **"Remember Me"** with **Android Keystore (AES-256-GCM)** encrypted storage for `girisv3.itu.edu.tr` and `webmail.itu.edu.tr` (automatically cleared on logout).
   - Auto-submit when filled via a password manager.
-- **Kepler Auto Select Latest Semester:**
-  - Automatically selects the latest semester in Kepler grade and course screens.
+- **Kepler Auto Select Latest Semester & Final Exam Schedule:**
+  - Automatically selects the latest semester in Kepler grade, course, **Final Exams Schedule**, and **Attendance** screens.
+  - **Batch Add Final Exams to Calendar:** Tap **`+ Add All Dates to Calendar`** right below the semester picker to add all exams in one dialog.
+    - Drag-to-reorder **Course Code**, **Course Name** (two-way synced with Ninova custom course names), and an editable **`Final Exam`** label.
+    - Groups classrooms in the same building (`Building - 5102, 5103`) with clickable building exclude tag chips (plus `+` for custom tags).
+    - Apply one color to all exams at once or pick per-course colors, and edit any course name via the bottom-right pencil (`✎`) icon.
 - **Kampüs Kart Integration:**
   - Tapping the Card Balance bar on Home or balance tile on Profile opens Kampüs Kart directly inside the app.
   - **Quick Top-Up (`+` / `=`):** One-tap buttons to add fixed amounts or top up to a target balance.
@@ -25,6 +29,11 @@ Community Morphe patches integrating İTÜ web services directly into İTÜ Mobi
   - Replaces `İTÜ 250th Anniversary` with **İTÜ Portal** in the Drawer and Home `Add Shortcut` screen.
   - Long-press any card/link inside Portal to add custom sub-shortcuts (listed under **İTÜ Portal** or pinned to Home).
   - Opens **Sanal POS İşlemleri** directly inside the app instead of an external browser.
+- **Ninova Calendar (Due Date Only & Customizer):**
+  - When adding a Ninova assignment to the calendar, adds only the **due date and time** instead of spanning the entire start-to-end date range.
+  - Opens a theme-aware dialog with drag-to-reorder checkboxes (**Course Name** with editable custom text, **Homework**, **Course Code**), a live editable title preview, and a dynamic event color picker loaded from your calendar.
+  - **Clickable tag chips** below the title preview let you strike through and strip repeating words (`Homework`, `Assignment`, `Lab`, etc., auto-detected from past assignments or added via `+`).
+  - Saves your layout, custom course name, excluded tags, and color as a **per-course preset**.
 
 ### How to use these patches
 

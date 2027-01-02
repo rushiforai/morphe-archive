@@ -62,8 +62,8 @@ import me.toidicakhia.extension.shared.reflect.ReflectField;
  *
  * <p>Expanded ({@code 200ms} cubic ease-out via Compose {@code animateFloatAsState}, respecting
  * {@link ValueAnimator#areAnimatorsEnabled()}), grows upward into a {@code 40dp} frosted capsule
- * listing up to 4 ordered tools bottom-to-top above the morphing {@code v} handle: Grid, Timer,
- * Mic, and Drafts. Zero polling timers and zero legacy Android overlay views are used.
+ * listing Grid, Level line, Timer, Mic, Drafts, and Dual camera bottom-to-top above the morphing
+ * {@code v} handle. Zero polling timers and zero legacy Android overlay views are used.
  */
 @SuppressWarnings("unused")
 public final class LocketViewfinderDrawer {
@@ -95,6 +95,7 @@ public final class LocketViewfinderDrawer {
     public static final int BTN_DRAFTS = 5;
     public static final int BTN_DRAWER = 6;
     public static final int BTN_DUAL = 7;
+    public static final int BTN_LEVEL_LINE = 8;
 
     public static final String STYLE_THIRDS = "thirds";
     public static final String STYLE_GRID4 = "grid4";
@@ -281,6 +282,7 @@ public final class LocketViewfinderDrawer {
         final boolean expanded = showDrawer && drawerExpanded;
         final boolean gridEnabled =
                 LocketSettings.CAMERA_GRID_OVERLAY.isApplied() && LocketSettings.CAMERA_GRID_OVERLAY.get();
+        final boolean levelLineEnabled = showDrawer && LocketSettings.LEVEL_LINE.isActive();
         final String style = normalizeGridStyle(currentGridStyle);
         final boolean filmButtonVisible =
                 !paused && LocketSettings.CAMERA_FILM_STYLE.isApplied() && LocketSettings.FILM_BUTTON_ENABLED.get();
@@ -373,7 +375,7 @@ public final class LocketViewfinderDrawer {
                         recordViewportHeightDp(h, d);
                         renderer()
                                 .drawCollapsibleDrawer(canvas, w, h, d, activity, visibleIcons, gridEnabled,
-                                        style, progress);
+                                        levelLineEnabled, style, progress);
                     });
                     LocketComposeBridge.emitBox(mod, composer);
                 });
@@ -428,6 +430,11 @@ public final class LocketViewfinderDrawer {
                                     if (iconId == BTN_GRID) {
                                         mod = LocketComposeBridge.combinedClickable(mod, LocketStrings.t("locket.grid_overlay"), true,
                                                 () -> handleLongPress(BTN_GRID), () -> handleTap(BTN_GRID));
+                                    } else if (iconId == BTN_LEVEL_LINE) {
+                                        mod = LocketComposeBridge.clickable(mod, LocketStrings.t(levelLineEnabled
+                                                        ? "locket.turn_off_camera_level_line"
+                                                        : "locket.turn_on_camera_level_line"),
+                                                true, () -> handleTap(BTN_LEVEL_LINE));
                                     } else if (iconId == BTN_TIMER) {
                                         mod = LocketComposeBridge.combinedClickable(mod, LocketStrings.t("locket.camera_timer"), true,
                                                 () -> handleLongPress(BTN_TIMER), () -> handleTap(BTN_TIMER));
@@ -654,7 +661,7 @@ public final class LocketViewfinderDrawer {
 
     /**
      * Returns the ordered bottom-to-top list of visible tool IDs enabled right now:
-     * {@code [Grid, Timer, Mic, Drafts, Dual camera]}.
+     * {@code [Grid, Level line, Timer, Mic, Drafts, Dual camera]}.
      */
     public static int[] resolveVisibleIcons() {
         int[] icons = resolveVisibleIcons(LocketSettings.isViewfinderDrawerPatchApplied(), LocketSettings.isPaused(),
@@ -662,7 +669,8 @@ public final class LocketViewfinderDrawer {
                 LocketSettings.DRAWER_SHOW_GRID.get(), LocketSettings.CAMERA_TIMER_ENABLED.isApplied(),
                 LocketSettings.DRAWER_SHOW_TIMER.get(), LocketSettings.RECORD_VIDEO.isApplied(),
                 LocketSettings.DRAWER_SHOW_MIC.get(),
-                LocketSettings.MOMENT_DRAFTS.isActive(), LocketSettings.DRAWER_SHOW_DRAFTS.get());
+                LocketSettings.MOMENT_DRAFTS.isActive(), LocketSettings.DRAWER_SHOW_DRAFTS.get(),
+                LocketSettings.LEVEL_LINE.isApplied());
         if (!LocketSettings.isViewfinderDrawerPatchApplied() || !LocketSettings.VIEWFINDER_ICONS_VISIBLE.get()
                 || !LocketSettings.DUAL_CAMERA.isActive() || !LocketSettings.DRAWER_SHOW_DUAL.get()) {
             return icons;
@@ -674,11 +682,11 @@ public final class LocketViewfinderDrawer {
 
     /**
      * Pure deterministic visible tool resolver for unit testing and live evaluation.
-     * Order (bottom-to-top above {@code v}): Grid, Timer, Mic, Drafts.
+     * Order (bottom-to-top above {@code v}): Grid, Level line, Timer, Mic, Drafts.
      */
     public static int[] resolveVisibleIcons(boolean drawerApplied, boolean paused, boolean iconsVisible,
             boolean gridApplied, boolean showGrid, boolean timerApplied, boolean showTimer, boolean micApplied,
-            boolean showMic, boolean draftsActive, boolean showDrafts) {
+            boolean showMic, boolean draftsActive, boolean showDrafts, boolean levelLineApplied) {
         if (!drawerApplied || paused || !iconsVisible) {
             return new int[0];
         }
@@ -687,7 +695,8 @@ public final class LocketViewfinderDrawer {
         boolean micOn = micApplied && showMic;
         boolean draftsOn = draftsActive && showDrafts;
 
-        int count = (gridOn ? 1 : 0) + (timerOn ? 1 : 0) + (micOn ? 1 : 0) + (draftsOn ? 1 : 0);
+        int count = (gridOn ? 1 : 0) + (levelLineApplied ? 1 : 0) + (timerOn ? 1 : 0)
+                + (micOn ? 1 : 0) + (draftsOn ? 1 : 0);
         if (count == 0) {
             return new int[0];
         }
@@ -695,6 +704,9 @@ public final class LocketViewfinderDrawer {
         int idx = 0;
         if (gridOn) {
             icons[idx++] = BTN_GRID;
+        }
+        if (levelLineApplied) {
+            icons[idx++] = BTN_LEVEL_LINE;
         }
         if (timerOn) {
             icons[idx++] = BTN_TIMER;
@@ -1249,6 +1261,11 @@ public final class LocketViewfinderDrawer {
             LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, next);
             performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
             refresh();
+        } else if (btn == BTN_LEVEL_LINE) {
+            LocketSettings.LEVEL_LINE.set(ctx, !LocketSettings.LEVEL_LINE.get());
+            LocketLevelLine.apply(activity);
+            performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
+            refresh();
         } else if (btn == BTN_TIMER) {
             int current = currentTimerSecondsLive();
             int next = cycleNextTimerSec(current);
@@ -1575,7 +1592,7 @@ public final class LocketViewfinderDrawer {
         }
 
         void drawCollapsibleDrawer(Canvas canvas, float width, float height, float density, Context context,
-                int[] visibleIcons, boolean gridEnabled, String style, float rawProgress) {
+                int[] visibleIcons, boolean gridEnabled, boolean levelLineEnabled, String style, float rawProgress) {
             if (width <= 0f || height <= 0f || visibleIcons == null || visibleIcons.length == 0) {
                 return;
             }
@@ -1639,6 +1656,8 @@ public final class LocketViewfinderDrawer {
                         int iconId = visibleIcons[i];
                         if (iconId == BTN_GRID) {
                             drawDrawerGridItem(canvas, slot, d, gridEnabled, style, iconAlpha);
+                        } else if (iconId == BTN_LEVEL_LINE) {
+                            drawDrawerLevelLineItem(canvas, slot, d, levelLineEnabled, iconAlpha);
                         } else if (iconId == BTN_TIMER) {
                             drawDrawerTimerItem(canvas, slot, d, context, timerSec, iconAlpha);
                         } else if (iconId == BTN_MIC) {
@@ -1783,23 +1802,41 @@ public final class LocketViewfinderDrawer {
             canvas.restore();
         }
 
+        private void drawDrawerLevelLineItem(Canvas canvas, float[] rect, float d, boolean enabled,
+                float alphaFactor) {
+            float cx = (rect[0] + rect[2]) * 0.5f;
+            float cy = (rect[1] + rect[3]) * 0.5f;
+            canvas.save();
+            drawDrawerToggleChrome(canvas, rect, d, cx, cy, enabled, alphaFactor);
+            int color = withAlpha(enabled ? COLOR_BTN_ICON_ON : COLOR_BTN_ICON_OFF, alphaFactor);
+            btnIconPaint.setColor(color);
+            btnIconPaint.setStrokeWidth(1.2f * d);
+            canvas.drawLine(cx - 7f * d, cy, cx - 3.5f * d, cy, btnIconPaint);
+            canvas.drawLine(cx + 3.5f * d, cy, cx + 7f * d, cy, btnIconPaint);
+            btnFillPaint.setColor(color);
+            canvas.drawCircle(cx, cy, 1.7f * d, enabled ? btnFillPaint : btnIconPaint);
+            canvas.restore();
+        }
+
+        private void drawDrawerToggleChrome(Canvas canvas, float[] rect, float d, float cx, float cy,
+                boolean enabled, float alphaFactor) {
+            float radius = (rect[2] - rect[0]) * 0.5f;
+            float scale = 0.86f + 0.14f * alphaFactor;
+            canvas.scale(scale, scale, cx, cy);
+            btnFillPaint.setColor(withAlpha(enabled ? COLOR_BTN_BG_ON : COLOR_BTN_BG_OFF, alphaFactor));
+            canvas.drawCircle(cx, cy, radius, btnFillPaint);
+            btnStrokePaint.setColor(withAlpha(enabled ? COLOR_BTN_STROKE_ON : COLOR_BTN_STROKE_OFF, alphaFactor));
+            btnStrokePaint.setStrokeWidth((enabled ? 1.15f : 0.9f) * d);
+            canvas.drawCircle(cx, cy, radius - btnStrokePaint.getStrokeWidth() * 0.5f, btnStrokePaint);
+            scaleDrawerGlyphToSlot(canvas, rect, d, cx, cy);
+        }
+
         private void drawDrawerGridItem(Canvas canvas, float[] rect, float d, boolean gridEnabled,
                 String style, float alphaFactor) {
             float cx = (rect[0] + rect[2]) * 0.5f;
             float cy = (rect[1] + rect[3]) * 0.5f;
-            float radius = (rect[2] - rect[0]) * 0.5f;
-
             canvas.save();
-            float scale = 0.86f + 0.14f * alphaFactor;
-            canvas.scale(scale, scale, cx, cy);
-
-            btnFillPaint.setColor(withAlpha(gridEnabled ? COLOR_BTN_BG_ON : COLOR_BTN_BG_OFF, alphaFactor));
-            canvas.drawCircle(cx, cy, radius, btnFillPaint);
-
-            btnStrokePaint.setColor(withAlpha(gridEnabled ? COLOR_BTN_STROKE_ON : COLOR_BTN_STROKE_OFF, alphaFactor));
-            btnStrokePaint.setStrokeWidth((gridEnabled ? 1.15f : 0.9f) * d);
-            canvas.drawCircle(cx, cy, radius - btnStrokePaint.getStrokeWidth() * 0.5f, btnStrokePaint);
-            scaleDrawerGlyphToSlot(canvas, rect, d, cx, cy);
+            drawDrawerToggleChrome(canvas, rect, d, cx, cy, gridEnabled, alphaFactor);
 
             float halfIcon = 6.6f * d;
             float left = cx - halfIcon;

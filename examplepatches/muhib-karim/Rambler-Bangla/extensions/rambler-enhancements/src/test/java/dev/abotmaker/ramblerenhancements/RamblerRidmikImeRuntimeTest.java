@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33, manifest = Config.NONE)
 public final class RamblerRidmikImeRuntimeTest {
-    public enum FakeAction { PRESS, LONG_PRESS, UP }
+    public enum FakeAction { PRESS, LONG_PRESS, UP, SLIDE_UP, SLIDE_DOWN }
     public enum FakeReasonKind { UNKNOWN, IME, DELETE, OTHER_SELECTION_CHANGE, OTHER_TEXT_CHANGE, RELOAD, IGNORE, EXTENSION }
 
     public static final class FakeSelectionReason {
@@ -738,5 +738,42 @@ public final class RamblerRidmikImeRuntimeTest {
             assertFalse(label, RamblerRidmikImeRuntime.afterStockHandleEvent(ime, dariPress, false));
             assertEquals(label, "", ime.D.text.toString());
         }
+    }
+
+    @Test
+    public void avroUpFlickUppercaseComposesWithoutDroppingAscii() {
+        FakeLatinIme ime = new FakeLatinIme(ctx, "bengali_avro");
+        RamblerRidmikImeRuntime.onActivate(ime, textField(InputType.TYPE_CLASS_TEXT), false, new FakeKbdType("prime"));
+        assertTrue(RamblerRidmikImeRuntime.handleEvent(ime, new FakeEvent(FakeAction.SLIDE_UP, 0, "T")));
+        typeText(ime, "aka");
+        assertTrue(RamblerRidmikImeRuntime.isActivelyComposing());
+        assertEquals("টাকা", ime.D.composing);
+    }
+
+    @Test
+    public void avroLongPressAndSlideBackspaceClearComposingCleanly() {
+        FakeLatinIme ime = new FakeLatinIme(ctx, "bengali_avro");
+        RamblerRidmikImeRuntime.onActivate(ime, textField(InputType.TYPE_CLASS_TEXT), false, new FakeKbdType("prime"));
+        typeText(ime, "bangla");
+        assertTrue(RamblerRidmikImeRuntime.isActivelyComposing());
+        assertTrue(RamblerRidmikImeRuntime.handleEvent(ime, new FakeEvent(FakeAction.LONG_PRESS, KeyEvent.KEYCODE_DEL, null)));
+        assertFalse(RamblerRidmikImeRuntime.isActivelyComposing());
+        assertEquals("", ime.D.visible());
+
+        typeText(ime, "desh");
+        assertEquals("দেশ", ime.D.composing);
+        assertTrue(RamblerRidmikImeRuntime.handleEvent(ime, new FakeEvent(FakeAction.SLIDE_DOWN, KeyEvent.KEYCODE_DEL, null)));
+        assertFalse(RamblerRidmikImeRuntime.isActivelyComposing());
+        assertEquals("", ime.D.visible());
+    }
+
+    @Test
+    public void avroNonComposableSlideCommitsActiveWordBeforePassThrough() {
+        FakeLatinIme ime = new FakeLatinIme(ctx, "bengali_avro");
+        RamblerRidmikImeRuntime.onActivate(ime, textField(InputType.TYPE_CLASS_TEXT), false, new FakeKbdType("prime"));
+        typeText(ime, "ami");
+        assertFalse(RamblerRidmikImeRuntime.handleEvent(ime, new FakeEvent(FakeAction.SLIDE_UP, 0, "@")));
+        assertFalse(RamblerRidmikImeRuntime.isActivelyComposing());
+        assertEquals("আমি", ime.D.text.toString());
     }
 }

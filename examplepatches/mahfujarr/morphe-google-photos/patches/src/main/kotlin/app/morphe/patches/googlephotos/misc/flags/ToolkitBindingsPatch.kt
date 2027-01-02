@@ -44,6 +44,20 @@ private fun Method.fieldRefs(): Sequence<FieldReference> =
         ?: emptySequence()
 
 /**
+ * Finds the features request Photos' own move-to-trash provider loads its media with, as
+ * (class, static field). The provider throws on media loaded without those features.
+ */
+internal fun resolveTrashFeaturesField(provider: ClassDef?, featuresRequest: String): Pair<String, String>? {
+    if (provider == null || featuresRequest.isEmpty()) return null
+    return provider.staticFields
+        .firstOrNull { Modifier.isPublic(it.accessFlags) && it.type == featuresRequest }
+        ?.let { provider.type to it.name }
+}
+
+/** Photos 8.4.0 also has a CachedDedupKeyFeature, which its loaders do not fill in. */
+internal fun isDedupKeyFeatureLabel(label: String) = label.startsWith("DedupKeyFeature")
+
+/**
  * Dynamically resolves obfuscated Google Photos internal symbols at patch time
  * against the exact APK being patched and binds them into [ToolkitBindings].
  */
@@ -314,6 +328,7 @@ val toolkitBindingsPatch = bytecodePatch(
 
         // 8. CoreMediaLoader & FeaturesRequest (anchored via MoveToTrashActionWrapper / RestoreActionTask -> zgu.f)
         var coreMediaLoaderDesc = ""
+        var featuresRequestDesc = ""
         val moveToTrashWrapper = allClasses["Lcom/google/android/apps/photos/trash/MoveToTrashActionWrapper;"]
         for (taskCd in listOfNotNull(moveToTrashWrapper, restoreTask)) {
             val mA = taskCd.methods.firstOrNull { it.name == "a" && it.parameters.size == 1 }
@@ -343,6 +358,7 @@ val toolkitBindingsPatch = bytecodePatch(
                         val featReqDesc = m.parameters[2].type
                         val featReqCd = allClasses[featReqDesc]
                         if (featReqCd != null && featReqCd.interfaces.contains("Landroid/os/Parcelable;")) {
+                            featuresRequestDesc = featReqDesc
                             bind("getCoreMediaLoaderMethod", m.name)
                             bind("getFeaturesRequestClass", descriptorToClassName(featReqDesc))
                             for (bCand in allClasses.values) {
@@ -373,7 +389,7 @@ val toolkitBindingsPatch = bytecodePatch(
                 if (!cd.interfaces.contains(featureIface)) continue
                 val toStr = cd.methods.firstOrNull { it.name == "toString" } ?: continue
                 for (s in toStr.stringConstants()) {
-                    if (!foundDedup && s.contains("DedupKeyFeature")) {
+                    if (!foundDedup && isDedupKeyFeatureLabel(s)) {
                         bind("getDedupKeyFeatureClass", descriptorToClassName(cd.type))
                         foundDedup = true
                     } else if (!foundRemoteKey && s.contains("CloudKeyFeature")) {
@@ -415,6 +431,9 @@ val toolkitBindingsPatch = bytecodePatch(
             if (svcRef != null) {
                 val svcIfaceDesc = svcRef.definingClass
                 val svcImpl = allClasses.values.firstOrNull { it.interfaces.contains(svcIfaceDesc) }
+                val trashFeatures = resolveTrashFeaturesField(svcImpl, featuresRequestDesc)
+                bind("getTrashFeaturesClass", descriptorToClassName(trashFeatures?.first))
+                bind("getTrashFeaturesField", trashFeatures?.second)
                 val implMethod = svcImpl?.methods?.firstOrNull { it.name == svcRef.name }
                 val trashActionRef = implMethod?.methodRefs()?.firstOrNull { ref ->
                     ref.parameterTypes.size == 6 &&

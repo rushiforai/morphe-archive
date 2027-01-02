@@ -233,6 +233,13 @@ public final class SocialTools {
                 }
             }
             if (horizontal || vertical || !rows.isEmpty()) {
+                // The Friends long-press sheet binds recipients in arbitrary order.
+                // Anchor above the whole sheet instead of a recycled contact.
+                if (guard && !horizontal && !vertical) {
+                    View friends = find(root, "ggy");
+                    if (visible(friends) && visible(find(friends, "x02"))
+                            && visible(find(friends, "y71"))) shareTitle = friends;
+                }
                 if (guard && visible(shareTitle)) identity(shareTitle);
                 if ((horizontal || !rows.isEmpty()) && !vertical && (guard && options.share || duplicateSelected)) {
                     View panel = find(root, "yau");

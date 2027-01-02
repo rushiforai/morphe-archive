@@ -13,14 +13,14 @@ import androidx.core.net.toUri
 import tw.pamogug.core.Packages
 import tw.pamogug.manager.install.Phone
 import tw.pamogug.manager.microg.MICROG
-import tw.pamogug.manager.microg.MICROG_8
+import tw.pamogug.manager.microg.MICROG_7
 import tw.pamogug.manager.microg.microgOf
 
 class HealthProbe(private val context: Context, private val phone: Phone) {
     private val packages = context.packageManager
 
     /** Asks the phone; slow enough to keep off the main thread. */
-    fun facts(sourceIgnored: Boolean): HealthFacts {
+    fun facts(sourceIgnored: Boolean, outdated: Boolean): HealthFacts {
         val maps = phone.installed(Packages.PATCHED_MAPS)
         val shortLink = target("https://maps.app.goo.gl/pamogug")
         val mapsLink = target("https://www.google.com/maps/place/Taipei")
@@ -28,13 +28,14 @@ class HealthProbe(private val context: Context, private val phone: Phone) {
             maps = maps,
             source = maps?.let { phone.installSource(it.packageName) },
             sourceIgnored = sourceIgnored,
-            microg = microgOf(phone.installed(MICROG.packageName), phone.installed(MICROG_8)),
+            microg = microgOf(phone.installed(MICROG_7), phone.installed(MICROG.packageName)),
             location = maps?.let { location(it.packageName) },
             shortLink = shortLink,
             mapsLink = mapsLink,
             androidAuto = phone.installed(Packages.ANDROID_AUTO),
             shortLinkHolders = holders(SHORT_LINK_HOST, shortLink),
             mapsLinkHolders = holders("www.google.com", mapsLink),
+            outdated = outdated,
         )
     }
 

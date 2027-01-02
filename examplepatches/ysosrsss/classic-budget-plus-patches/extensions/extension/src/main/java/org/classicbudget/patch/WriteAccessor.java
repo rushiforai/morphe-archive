@@ -7,18 +7,14 @@ import org.json.*;
 import com.youneedabudget.ynab.core.backend.i;
 import com.youneedabudget.ynab.core.cloud.z;
 
-/** Experimental adapter: only one synthetic budget, own device and own diffs. */
+/** WebDAV sync with writing: only this phone's own registration and its own change sets. */
 public final class WriteAccessor implements z, TakeoverStorage {
     final Context context;final DavClient client;final PublishTransport writer;final WriteJournal journal;
     /** Only for a configured server/folder ("server" in config); the lab default keeps its fixed scope. */
     BudgetScope scope;
     public WriteAccessor(final Context context,JSONObject config)throws Exception {
         this.context=context;
-        DavClient.Audit audit=new DavClient.Audit(){public void record(String method,String path,int status){
-            try{JSONObject event=new JSONObject();event.put("method",method);event.put("path",path);event.put("status",status);
-                try(FileOutputStream out=context.openFileOutput("dav-audit.jsonl",Context.MODE_APPEND)){out.write((event.toString()+"\n").getBytes(WritePolicy.UTF8));}
-            }catch(Exception ignored){}
-        }};
+        DavClient.Audit audit=new DavAudit(context);
         // Configured server/folder: the root DavProvider validated becomes the write root (journal profile, transport check).
         if(config.has("server"))WritePolicy.ROOT=DavClient.ROOT;
         String username=config.getString("username"),password=config.getString("app_password");
@@ -79,16 +75,16 @@ public final class WriteAccessor implements z, TakeoverStorage {
             String id=WritePolicy.device(path,text,guid());if(!shortId().equals(id))throw new IOException("FOREIGN_SHORT_DEVICE_ID");
             byte[] old=writer.optional(path);if(old==null)throw new IOException("REGISTERED_DEVICE_DISAPPEARED");
             String oldText=new String(old,WritePolicy.UTF8);WritePolicy.device(path,oldText,guid());
-            try{if(!WritePolicy.dominates(WritePolicy.knowledge(new JSONObject(text).getString("knowledge")),WritePolicy.knowledge(new JSONObject(oldText).getString("knowledge"))))throw new IOException("DEVICE_KNOWLEDGE_REGRESSION");}
-            catch(JSONException error){throw new IOException(error);}
-            JSONObject prior=journal.entry(path);
-            if(prior!=null&&prior.optBoolean("published")&&!WritePolicy.equivalent(prior.optString("payload"),text,false))journal.forget(path);
+            WritePolicy.registrationContinues(text,oldText,id);
             mode="device";
         }else {WritePolicy.diff(path,text,guid(),shortId());writer.directory(WritePolicy.DATA+"/"+guid());mode="diff";}
         JSONObject entry=journal.begin(path,text,mode);
-        if(!publish(entry,mode.equals("device")))throw new IOException("IMMUTABLE_DIFF_COLLISION");
+        if(!publish(entry,mode.equals("device"))) {
+            if(!WritePolicy.stored(writer,path,text))throw new IOException("IMMUTABLE_DIFF_COLLISION");
+            try{writer.removeStaging(entry);}catch(IOException keep){/* changed staging stays as evidence */}
+        }
         journal.published(entry);
-        if(mode.equals("device")&&journal.singlePendingDiff()==null)journal.forget(path);
+        if(mode.equals("device")&&!journal.diffPending(path)&&WriteRecovery.agreed(context,path,text))journal.forget(path);
     }
     private byte[] read(File file)throws IOException {
         String path=path(file);byte[] data=client.read(path);

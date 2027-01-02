@@ -21,14 +21,7 @@ internal object ImgurAlbumImagesFingerprint : Fingerprint(
     ),
 )
 
-@Suppress("unused")
-val fixImgurAlbumLinksPatch = bytecodePatch(
-    name = "Fix Imgur album links",
-    description = "Opens Imgur album and gallery links that have the post's title in them " +
-        "(imgur.com/gallery/some-title-AbC12) in Relay's media viewer. Relay took the title as part of " +
-        "the album's ID, so Imgur didn't find the album and the viewer stayed empty.",
-    default = true,
-) {
+internal val fixImgurAlbumLinksPatch = bytecodePatch {
     compatibleWith(*Relay.compatibility)
     extendWith(Relay.EXTENSION)
 

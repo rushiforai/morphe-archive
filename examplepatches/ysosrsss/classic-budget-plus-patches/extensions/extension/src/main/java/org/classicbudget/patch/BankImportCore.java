@@ -88,6 +88,14 @@ public final class BankImportCore {
         return e.transfer || e.split || e.cleared == 2;
     }
 
+    /**
+     * A booked hold is entered without asking, except when the bank changes the amount of a transfer, a split or a
+     * reconciled entry: the other side, the parts or a closed reconciliation then need a person.
+     */
+    static boolean settlesQuietly(Decision d) {
+        return !d.candidates.isEmpty() && (d.candidates.get(0).amount == d.amount || !delicate(d.candidates.get(0)));
+    }
+
     /** The next due occurrence of a scheduled transaction of the mapped account (scheduledTxnTable top-level row). */
     public static final class Scheduled {
         public long id;
@@ -386,6 +394,13 @@ public final class BankImportCore {
      */
     public static List<Decision> plan(List<BankRow> rows, List<Existing> existing, String staleBefore,
                                       List<Scheduled> schedules, String currency, int scale) throws Exception {
+        return plan(rows, existing, staleBefore, null, schedules, currency, scale);
+    }
+
+    /** {@code downloaded}: the day of the list; an entry dated after it cannot have vanished from it. */
+    static List<Decision> plan(List<BankRow> downloadedRows, List<Existing> existing, String staleBefore, String downloaded,
+                               List<Scheduled> schedules, String currency, int scale) throws Exception {
+        List<BankRow> rows = withoutRepeats(downloadedRows);
         Map<String, Existing> byMarker = new HashMap<>();
         for (Existing e : existing) for (String m : markers(e.memo)) if (!byMarker.containsKey(m) || !e.deleted) byMarker.put(m, e);
         Set<String> reported = new HashSet<>();
@@ -477,7 +492,8 @@ public final class BankImportCore {
         }
         if (compatibleRows && staleBefore != null) {
             for (Existing e : orphans) {
-                if (retainedPending.contains(e.id) || e.date.compareTo(staleBefore) < 0) continue;
+                if (retainedPending.contains(e.id) || e.date.compareTo(staleBefore) < 0
+                    || downloaded != null && e.date.compareTo(downloaded) > 0) continue;
                 Decision d = new Decision();
                 BankRow row = new BankRow();
                 row.date = e.date;
@@ -497,6 +513,27 @@ public final class BankImportCore {
                 d.candidates.add(e);
                 out.add(d);
             }
+        }
+        return out;
+    }
+
+    /**
+     * A bank may give the same line twice in one download (on two pages, or a hold next to its booking under the same id):
+     * both would be new and the expense would be entered twice. The booked one stays. Lines that share an id but differ in
+     * the amount, or are booked on different days, are different transactions of a careless bank and all stay.
+     */
+    private static List<BankRow> withoutRepeats(List<BankRow> rows) {
+        List<BankRow> out = new ArrayList<>();
+        for (BankRow row : rows) {
+            int same = -1;
+            for (int i = 0; i < out.size() && same < 0; i++) {
+                BankRow other = out.get(i);
+                if (row.sourceId == null || row.sourceId.isEmpty() || !row.sourceId.equals(other.sourceId) || row.reverted || other.reverted
+                    || !row.currency.equals(other.currency) || new BigDecimal(row.amount).compareTo(new BigDecimal(other.amount)) != 0) continue;
+                if (row.pending != other.pending || row.date.equals(other.date)) same = i;
+            }
+            if (same < 0) out.add(row);
+            else if (out.get(same).pending && !row.pending) out.set(same, row);
         }
         return out;
     }
@@ -609,6 +646,44 @@ public final class BankImportCore {
         d.schedules.addAll(other);
     }
 
+    /** Words that say nothing about who was paid. */
+    private static final Set<String> COMMON_WORDS = new HashSet<>(java.util.Arrays.asList(
+        "spolka", "akcyjna", "polska", "polski", "zoo", "bank", "przelew", "sklep", "firma", "uslugi", "oddzial", "the", "ltd", "inc", "transfer", "payment"));
+
+    /**
+     * Whether a new bank line can be the payment of a nearby schedule, so that it needs the user's choice. The same
+     * amount always can. A purchase (card, BLIK) with another amount is not a standing order. Any other line can when
+     * the amount is within a quarter of the scheduled one (a bill that changes), when the payees are related, or when
+     * one of them is unknown. {@code payee} is the name the entry would get (after the user's payee rules).
+     */
+    static boolean mayBeSchedule(Decision d, Scheduled s, String payee) {
+        if (s.amount == d.amount) return true;
+        if (d.row.purchase) return false;
+        if (Math.abs(s.amount - d.amount) <= Math.abs(s.amount) / 4) return true;
+        String bank = d.row.genericPayee ? "" : d.row.payee;
+        boolean ruled = specificPayee(payee) && !samePayee(payee, d.row.payee);
+        if (!specificPayee(s.payee) || !specificPayee(bank) && !ruled) return true;
+        return relatedPayee(bank, s.payee) || ruled && relatedPayee(payee, s.payee);
+    }
+
+    /** The same name or a common word: "ORANGE POLSKA S.A." and "Orange". */
+    static boolean relatedPayee(String first, String second) {
+        if (!specificPayee(first) || !specificPayee(second)) return false;
+        if (samePayee(first, second)) return true;
+        for (String a : words(first)) for (String b : words(second)) {
+            if (a.equals(b) || Math.min(a.length(), b.length()) >= 4 && (a.startsWith(b) || b.startsWith(a))) return true;
+        }
+        return false;
+    }
+
+    private static List<String> words(String name) {
+        List<String> out = new ArrayList<>();
+        for (String word : PayeeRules.normalize(name).split("[^\\p{L}\\p{N}]+")) {
+            if (word.length() >= 3 && !COMMON_WORDS.contains(word) && !word.matches("\\d+")) out.add(word);
+        }
+        return out;
+    }
+
     /**
      * Schedules a bank notification may be: the same signed amount on the same account, due at most ALERT_EARLY_DAYS
      * after or ALERT_LATE_DAYS before the notification, and not entered yet (readSchedules already skips entered
@@ -635,7 +710,6 @@ public final class BankImportCore {
         return memo == null ? "" : MARKER.matcher(memo).replaceAll("").replaceAll("\\s+", " ").trim();
     }
 
-    /** Memo for a new or matched transaction: the user's text stays first, bank text and marker after it. */
     /**
      * YNAB 4 keeps one memo for both sides of a transfer: saving one side's bank line writes its text and marker into
      * the other side as well. Such a change, only adding a marker (and the bank text to an empty memo), is not an edit
@@ -650,6 +724,7 @@ public final class BankImportCore {
         return plainBefore.isEmpty() || plainBefore.equals(withoutMarkers(n));
     }
 
+    /** Memo for a new or matched transaction: the user's text stays first, bank text and marker after it. */
     public static String memo(String existingMemo, BankRow row, String marker) {
         String base = existingMemo == null ? "" : existingMemo.trim();
         if (base.isEmpty()) base = row.memo == null ? "" : row.memo.trim();

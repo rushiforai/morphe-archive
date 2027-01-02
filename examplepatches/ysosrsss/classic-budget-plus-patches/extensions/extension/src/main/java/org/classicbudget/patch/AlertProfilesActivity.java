@@ -22,7 +22,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import static org.classicbudget.patch.PlusLang.tr;
 
-public final class AlertProfilesActivity extends Activity {
+public final class AlertProfilesActivity extends PlusScreen {
     private static final int OPEN = 31, CREATE = 32;
     private static final String[] LABEL_EN = {"Exact notification title","Android text field","Direction","Currency","Amount template","Amount sign","Payee template","Remove from start of payee","Masked account template","Reference template","Date template","Skip if any phrase occurs (use |)","Additional currency symbol (optional)","Fraction digits","Decimal separator"};
     private static final String[] LABEL_PL = {"Dokładny tytuł powiadomienia","Pole tekstowe Androida","Kierunek","Waluta","Wzór kwoty","Znak kwoty","Wzór płatnika","Usuń z początku nazwy płatnika","Wzór maski konta","Wzór tytułu operacji","Wzór daty","Pomiń, jeśli występuje fraza (oddziel |)","Dodatkowy symbol waluty (opcjonalnie)","Miejsca dziesiętne","Separator dziesiętny"};
@@ -76,6 +76,11 @@ public final class AlertProfilesActivity extends Activity {
         state.putBoolean("mapping",mapping);
         state.putBoolean("direct",direct);
     }
+    @Override protected void onDestroy() {
+        // The wait for an example notification belongs to this window: its dialog is gone with it.
+        waiting.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
     @Override public void onBackPressed() {
         if (mapping) AlertMappings.forgetUndo();
         if (mapping && direct) finish();
@@ -100,7 +105,7 @@ public final class AlertProfilesActivity extends Activity {
                     AlertProfile profile = profile(pkg);
                     boolean on = enabled(pkg);
                     String status = statusText(profile).replaceFirst("^Status: ", "");
-                    PlusUi.row(mine, profile.name, profile.rules.length() + tr(" rules · ", " reguł · ") + status,
+                    PlusUi.row(mine, profile.name, PlusLang.count(profile.rules.length(), "rule", "rules", "reguła", "reguły", "reguł") + " · " + status,
                         on ? tr("On","Włączony") : tr("Off","Wyłączony"), on ? PlusUi.PILL_OK : PlusUi.PILL_OFF,
                         profile.name + " · " + (on ? tr("On","Włączony") : tr("Off","Wyłączony")), () -> details(pkg));
                 } catch (JSONException e) { problem(e); }
@@ -109,7 +114,7 @@ public final class AlertProfilesActivity extends Activity {
         }
         list.addView(PlusUi.groupLabel(this, tr("Add a profile","Dodaj profil")));
         LinearLayout add = PlusUi.card(this);
-        PlusUi.row(add, tr("Browse the profile catalog…","Przeglądaj katalog profili…"), tr("Ready profiles of banks","Gotowe profile banków"), null, 0, null, this::catalog);
+        PlusUi.row(add, tr("Browse the profile catalog","Przeglądaj katalog profili"), tr("Ready profiles of banks","Gotowe profile banków"), null, 0, null, this::catalog);
         PlusUi.row(add, tr("Learn from a notification…","Naucz z powiadomienia…"), tr("From an example notification","Na podstawie przykładu"), null, 0, null, () -> learnApp(null));
         PlusUi.row(add, tr("Import profile from file","Importuj profil z pliku"), null, null, 0, null, () -> file(OPEN));
         PlusUi.row(add, tr("Paste a shared profile","Wklej udostępniony profil"), null, null, 0, null, this::paste);
@@ -136,7 +141,7 @@ public final class AlertProfilesActivity extends Activity {
         boolean connected = AlertProfileListener.connected;
         PlusUi.row(card, tr("Android notification access","Dostęp do powiadomień w Androidzie"),
             !access ? tr("Plus does not receive notifications","Plus nie dostaje powiadomień")
-                : connected ? tr("Receiver connected","Odbiornik połączony") : tr("Receiver disconnected","Odbiornik niepołączony"),
+                : connected ? tr("Listener connected","Odbiornik połączony") : tr("Listener not connected","Odbiornik niepołączony"),
             access ? tr("On","Włączony") : tr("Off","Wyłączony"), access && connected ? PlusUi.PILL_OK : PlusUi.PILL_WARN, "android-access-notifications", () -> {
                 List<String> labels = new ArrayList<>();
                 List<Runnable> actions = new ArrayList<>();
@@ -177,7 +182,7 @@ public final class AlertProfilesActivity extends Activity {
         LinearLayout.LayoutParams inset = new LinearLayout.LayoutParams(-1, -2);
         inset.leftMargin = inset.rightMargin = PlusUi.dp(this, 16);
         box.addView(rows, inset);
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this).setTitle(title).setView(box)
+        android.app.AlertDialog dialog = new PlusTheme.Plain(this).setTitle(title).setView(box)
             .setNegativeButton(tr("Cancel","Anuluj"), null).create();
         for (int i = 0; i < labels.size(); i++) {
             Runnable action = actions.get(i);
@@ -226,7 +231,7 @@ public final class AlertProfilesActivity extends Activity {
             LinearLayout about = PlusUi.card(this);
             about.addView(PlusUi.heading(this, p.name, pkg));
             about.addView(PlusUi.small(this, statusText(p).replaceFirst("^Status: ", "")));
-            if (store.getBoolean(CONFIRM + pkg,false)) about.addView(PlusUi.small(this, tr("Waiting for confirmation: the first recognized transaction in the inbox asks whether the amount and payee are right.",
+            if (store.getBoolean(CONFIRM + pkg,false)) about.addView(PlusUi.small(this, tr("Waiting for confirmation: the first recognized transaction in “To review” asks whether the amount and payee are right.",
                 "Czeka na potwierdzenie: pierwsza rozpoznana operacja w „Do przejrzenia” zapyta, czy kwota i płatnik się zgadzają.")));
             CheckBox on = new CheckBox(this);
             on.setText(tr("Read new notifications from this app","Odczytuj nowe powiadomienia tej aplikacji"));
@@ -240,7 +245,7 @@ public final class AlertProfilesActivity extends Activity {
                 details(pkg);
             });
             CheckBox remember = new CheckBox(this);
-            remember.setText(tr("Keep recognized transactions in the inbox for 45 days","Zachowuj rozpoznane operacje w szufladzie przez 45 dni"));
+            remember.setText(tr("Keep recognized transactions in “To review” for 45 days","Zachowuj rozpoznane operacje na liście „Do przejrzenia” przez 45 dni"));
             remember.setChecked(store.getBoolean("inbox/" + pkg,false));
             remember.setOnCheckedChangeListener((b,v) -> store.edit().putBoolean("inbox/" + pkg,v).apply());
             for (CheckBox box : new CheckBox[]{on, remember}) {
@@ -358,10 +363,12 @@ public final class AlertProfilesActivity extends Activity {
     }
 
     private void importText(String text) throws JSONException {
-        AlertProfile p = new AlertProfile(text);
+        AlertProfile p;
+        try { p = new AlertProfile(text); }
+        catch (JSONException wrong) { throw new JSONException(tr("This is not a valid notification profile: ", "To nie jest poprawny profil powiadomień: ") + wrong.getMessage()); }
         confirm(store.contains("profile/" + p.source) ? tr("Replace this profile?","Zastąpić ten profil?") : tr("Import profile?","Zaimportować profil?"),
             p.name + "\n" + p.source + "\n" + tr("Rules","Reguły") + " · " + p.rules.length()
-            + "\n" + statusText(p) + "\n\n"
+            + "\n" + statusText(p) + lost(p) + "\n\n"
             + (enabled(p.source) && store.getBoolean("inbox/" + p.source,false)
                 ? tr("The profile stays on. The first recognized transaction will ask you to confirm it.",
                     "Profil pozostanie włączony. Przy pierwszej rozpoznanej operacji zapytamy, czy odczyt się zgadza.")
@@ -369,6 +376,28 @@ public final class AlertProfilesActivity extends Activity {
                     "Po sprawdzeniu reguł włącz profil. Przy pierwszej rozpoznanej operacji zapytamy, czy odczyt się zgadza.")),() -> {
                 try { save(p.data,true); } catch (Exception e) { problem(e); }
             });
+    }
+
+    /** An import replaces the whole profile: says when rules of the present one, usually learnt on this phone, are not in the new one. */
+    private String lost(AlertProfile p) {
+        int own = 0;
+        try {
+            java.util.Set<String> coming = new java.util.HashSet<>();
+            for (int i = 0; i < p.rules.length(); i++) coming.add(reads(p.rules.getJSONObject(i)));
+            AlertProfile now = new AlertProfile(store.getString("profile/" + p.source,""));
+            for (int i = 0; i < now.rules.length(); i++) if (!coming.contains(reads(now.rules.getJSONObject(i)))) own++;
+        } catch (JSONException | RuntimeException none) { return ""; }
+        return own == 0 ? "" : "\n\n" + tr("⚠ The import removes rules that the new profile does not have (for example learned from a notification): ",
+            "⚠ Import usunie reguły, których nowy profil nie ma (np. nauczone z powiadomienia): ") + own
+            + tr(". If you need them, first save the present profile to a file (“Share or save the profile…”).",
+                ". Jeśli są potrzebne, najpierw zapisz obecny profil do pliku („Udostępnij lub zapisz profil…”).");
+    }
+
+    /** What a rule reads, without the example it was made from. */
+    private static String reads(JSONObject rule) {
+        StringBuilder out = new StringBuilder();
+        for (String field : AlertProfile.FIELDS) out.append(rule.optString(field)).append('\n');
+        return out.toString();
     }
 
     /**
@@ -398,10 +427,10 @@ public final class AlertProfilesActivity extends Activity {
             view.setPadding(pad, pad / 2, pad, pad / 2);
             ScrollView scroll = dialogScroll();
             scroll.addView(view);
-            new AlertDialog.Builder(this)
+            new PlusTheme.Plain(this)
                 .setTitle(tr("This is what you will share","Tak wygląda to, co udostępnisz"))
                 .setMessage(tr("Examples keep only the layout: amounts, shops, accounts and other text are replaced. "
-                    + "Someone with the same app can paste or import it; you can also send it to the project catalog.",
+                    + "Someone with the same app can paste or import it; you can also send it to the project catalog (by e-mail or a form).",
                     "Przykłady zachowują tylko układ: kwoty, sklepy, konta i inny tekst są podmienione. "
                     + "Osoba z tą samą aplikacją może go wkleić lub zaimportować; możesz go też wysłać do katalogu projektu (e-mailem albo formularzem)."))
                 .setView(scroll)
@@ -422,7 +451,7 @@ public final class AlertProfilesActivity extends Activity {
      */
     private void catalog() {
         String base = ProfileCatalog.base(store.getString(ProfileCatalog.TEST_BASE,null));
-        ProgressDialog wait = ProgressDialog.show(this,null,tr("Reading the catalog…","Pobieranie katalogu…"),true,true);
+        ProgressDialog wait = PlusTheme.progress(this,tr("Reading the catalog…","Pobieranie katalogu…"));
         java.util.Set<String> installed = new java.util.HashSet<>();
         for (android.content.pm.ApplicationInfo app : getPackageManager().getInstalledApplications(0)) installed.add(app.packageName);
         new Thread(() -> {
@@ -433,7 +462,7 @@ public final class AlertProfilesActivity extends Activity {
             final List<ProfileCatalog.Entry> found = list;
             final Exception failed = error;
             runOnUiThread(() -> {
-                if (isFinishing()) return;
+                if (isFinishing() || isDestroyed()) return;
                 wait.dismiss();
                 if (failed != null) catalogProblem(failed);
                 else showCatalog(base,found);
@@ -445,7 +474,9 @@ public final class AlertProfilesActivity extends Activity {
         message(tr("The catalog could not be read","Nie udało się pobrać katalogu"),
             tr("Check the internet connection and try again. You can also download a profile file from the catalog page and import it.",
                 "Sprawdź połączenie z internetem i spróbuj ponownie. Możesz też pobrać plik profilu ze strony katalogu i go zaimportować.")
-            + "\n\n" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+            // No connection is said above in plain words; "Unable to resolve host" adds nothing to it.
+            + (e instanceof java.net.UnknownHostException || e instanceof java.net.SocketException || e instanceof java.net.SocketTimeoutException ? ""
+                : "\n\n" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage())));
     }
 
     private void showCatalog(String base, List<ProfileCatalog.Entry> list) {
@@ -461,7 +492,7 @@ public final class AlertProfilesActivity extends Activity {
             items[i] = (e.installed ? "✓ " : "") + e.name + "\n" + e.country.toUpperCase(java.util.Locale.ROOT) + " · " + status
                 + (e.installed ? " · " + tr("app installed","aplikacja zainstalowana") : "") + own;
         }
-        new AlertDialog.Builder(this)
+        new PlusTheme.Plain(this)
             .setTitle(tr("Profile catalog","Katalog profili"))
             .setItems(items,(d,which) -> catalogImport(base,list.get(which)))
             .setNegativeButton(tr("Cancel","Anuluj"),null)
@@ -469,7 +500,7 @@ public final class AlertProfilesActivity extends Activity {
     }
 
     private void catalogImport(String base, ProfileCatalog.Entry entry) {
-        ProgressDialog wait = ProgressDialog.show(this,null,tr("Reading the catalog…","Pobieranie katalogu…"),true,true);
+        ProgressDialog wait = PlusTheme.progress(this,tr("Reading the catalog…","Pobieranie katalogu…"));
         new Thread(() -> {
             String text = null;
             Exception error = null;
@@ -480,7 +511,7 @@ public final class AlertProfilesActivity extends Activity {
             final String got = text;
             final Exception failed = error;
             runOnUiThread(() -> {
-                if (isFinishing()) return;
+                if (isFinishing() || isDestroyed()) return;
                 wait.dismiss();
                 if (failed != null) { catalogProblem(failed); return; }
                 try { importText(got); } catch (Exception e) { problem(e); }
@@ -498,7 +529,7 @@ public final class AlertProfilesActivity extends Activity {
             tr("E-mail to the catalog (" + CATALOG_MAIL + ")", "E-mail do katalogu (" + CATALOG_MAIL + ")"),
             tr("GitHub form (the text is copied, paste it there)", "Formularz na GitHubie (tekst skopiowany, wklej go tam)"),
             tr("Share with someone…", "Udostępnij komuś…") };
-        new AlertDialog.Builder(this)
+        new PlusTheme.Plain(this)
             .setTitle(tr("Send the profile","Wyślij profil"))
             .setItems(items, (d, which) -> {
                 try {
@@ -592,7 +623,7 @@ public final class AlertProfilesActivity extends Activity {
         EditText filter = new EditText(this);
         filter.setHint(tr("Search apps","Szukaj aplikacji"));
         filter.setSingleLine(true);
-        filter.setContentDescription("learn-app-search");
+        PlusUi.id(filter, "learn-app-search");
         box.addView(filter);
         final List<Integer> shown = new ArrayList<>();
         for (int i = 0; i < labels.size(); i++) shown.add(i);
@@ -600,9 +631,8 @@ public final class AlertProfilesActivity extends Activity {
         final android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,android.R.layout.simple_list_item_1,visible);
         android.widget.ListView list = new android.widget.ListView(this);
         list.setAdapter(adapter);
-        box.addView(list,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-            (int) (360 * getResources().getDisplayMetrics().density)));
-        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(tr("Which app sends the notifications?",
+        box.addView(list, PlusUi.shrinking(PlusUi.dp(this, 360)));
+        final AlertDialog dialog = new PlusTheme.Plain(this).setTitle(tr("Which app sends the notifications?",
                 "Która aplikacja wysyła powiadomienia?")).setView(box)
             .setNegativeButton(tr("Cancel", "Anuluj"),null).create();
         filter.addTextChangedListener(new android.text.TextWatcher() {
@@ -651,20 +681,19 @@ public final class AlertProfilesActivity extends Activity {
         run.add(() -> learnPaste(pkg,label));
         String note = AlertProfileListener.connected ? "" : "\n\n" + tr("Notification access is off: only pasting works. Turn it on in “Android notification access”.",
             "Dostęp do powiadomień jest wyłączony: działa tylko wklejenie. Włącz go w „Dostęp do powiadomień w Androidzie”.");
-        new AlertDialog.Builder(this).setTitle(label + note)
+        new PlusTheme.Plain(this).setTitle(label + note)
             .setItems(options.toArray(new String[0]),(d,n) -> run.get(n).run()).setNegativeButton(tr("Cancel", "Anuluj"),null).show();
     }
 
     private void learnRecent(String pkg, String label, List<UnknownAlerts.Entry> kept) {
-        java.text.DateFormat when = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT,PlusLang.textLocale());
         String[] items = new String[kept.size()];
         for (int i = 0; i < kept.size(); i++) {
             UnknownAlerts.Entry e = kept.get(i);
             String first = e.body.split("\n",2)[0];
             if (first.length() > 60) first = first.substring(0,60) + "…";
-            items[i] = when.format(new java.util.Date(e.at)) + " · " + e.title + "\n" + first;
+            items[i] = PlusUi.time(e.at) + " · " + e.title + "\n" + first;
         }
-        new AlertDialog.Builder(this).setTitle(label)
+        new PlusTheme.Plain(this).setTitle(label)
             .setItems(items,(d,n) -> learnMark(pkg,label,kept.get(n).title,kept.get(n).body,kept.get(n).kind))
             .setNegativeButton(tr("Cancel","Anuluj"),null).show();
     }
@@ -673,7 +702,7 @@ public final class AlertProfilesActivity extends Activity {
         final long since = android.os.SystemClock.elapsedRealtime();
         AlertProfileListener.clear(pkg);
         AlertProfileListener.request(pkg);
-        final AlertDialog box = new AlertDialog.Builder(this).setTitle(label)
+        final AlertDialog box = new PlusTheme.Plain(this).setTitle(label)
             .setMessage(tr("Waiting up to 5 minutes for one notification from this app. Make a payment or a transfer now. "
                 + "The text stays only in memory.","Czekam do 5 minut na jedno powiadomienie z tej aplikacji. Zrób teraz płatność lub przelew. "
                 + "Tekst zostaje tylko w pamięci."))
@@ -717,82 +746,125 @@ public final class AlertProfilesActivity extends Activity {
         });
     }
 
-    /** Step 3: mark amount, payee and (optionally) account in the text; step 4: check and save. */
+    /**
+     * Step 3: amount, payee and (optionally) account in the text; step 4: check and save. What AlertLearn.guess is sure of
+     * is already marked, so for a usual layout OK is enough. The whole window should fit without scrolling.
+     */
     private void learnMark(String pkg, String label, String title, String body, String kind) {
-        final AlertLearn.Pick[] picks = new AlertLearn.Pick[3];
+        final AlertLearn.Guess guess = AlertLearn.guess(title,body,kind);
+        final AlertLearn.Pick[] picks = {guess.amount,guess.payee,guess.account};
         final Object[] marks = new Object[3];
         final boolean[] payeeFromTitle = {false};
+        final String[] names = {tr("Amount","Kwota"),tr("Payee","Płatnik"),tr("Account","Konto")};
         LinearLayout form = column();
         TextView head = new TextView(this);
-        head.setText(tr("Title: ","Tytuł: ") + title + "\n\n" + tr("Select a part of the text with your finger, then press what it is.",
-            "Zaznacz palcem fragment treści, potem naciśnij, czym jest."));
+        head.setText((title.isEmpty() ? "" : tr("Title: ","Tytuł: ") + title + "\n") + (guess.amount == null
+            ? tr("Select a part of the text with your finger, then press what it is.","Zaznacz palcem fragment treści, potem naciśnij, czym jest.")
+            : tr("Check the colours. To change one, select a part of the text with your finger, then press what it is.",
+                "Sprawdź kolory. Aby coś zmienić, zaznacz palcem fragment treści, potem naciśnij, czym jest.")));
         form.addView(head);
-        CheckBox sameTitle = new CheckBox(this);
-        sameTitle.setText(tr("The title is always the same","Tytuł jest zawsze taki sam"));
-        sameTitle.setChecked(!title.isEmpty());
-        form.addView(sameTitle);
         EditText text = new EditText(this);
         text.setText(body);
+        text.setTextSize(15);
         text.setKeyListener(null);
         text.setTextIsSelectable(true);
+        PlusUi.id(text,"learn-text");
+        // Blank lines stay in the text (the marks are offsets into it) but take little room.
+        for (int i = 1; i < body.length(); i++) if (body.charAt(i) == '\n' && body.charAt(i - 1) == '\n') {
+            text.getText().setSpan(new android.text.style.RelativeSizeSpan(0.3f),i,i + 1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         form.addView(text);
         TextView state = new TextView(this);
+        PlusUi.id(state,"learn-state");
         form.addView(state);
-        Runnable show = () -> state.setText(tr("Amount: ","Kwota: ") + part(body,picks[0]) + "\n" + tr("Payee: ","Płatnik: ")
-            + (payeeFromTitle[0] ? tr("notification title","tytuł powiadomienia") : part(body,picks[1])) + "\n"
-            + tr("Account (optional): ","Konto (opcjonalnie): ") + part(body,picks[2]));
+        Runnable show = () -> {
+            android.text.SpannableStringBuilder lines = new android.text.SpannableStringBuilder();
+            for (int i = 0; i < 3; i++) {
+                if (i > 0) lines.append("\n");
+                int from = lines.length();
+                lines.append(names[i]);
+                if (picks[i] != null) lines.setSpan(new android.text.style.BackgroundColorSpan(MARK_COLORS[i]),from,lines.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                if (i == 2) lines.append(tr(" (optional)"," (opcjonalnie)"));
+                lines.append(": ").append(i == 1 && payeeFromTitle[0] ? tr("notification title","tytuł powiadomienia") : part(body,picks[i]));
+            }
+            state.setText(lines);
+            android.text.Editable shown = text.getText();
+            for (int i = 0; i < 3; i++) {
+                if (marks[i] != null) shown.removeSpan(marks[i]);
+                marks[i] = null;
+                if (picks[i] == null) continue;
+                marks[i] = new android.text.style.BackgroundColorSpan(MARK_COLORS[i]);
+                shown.setSpan(marks[i],picks[i].start,picks[i].end,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        };
         show.run();
-        String[] names = {tr("Selected = amount","Zaznaczone = kwota"),tr("Selected = payee","Zaznaczone = płatnik"),
-            tr("Selected = account","Zaznaczone = konto")};
+        CheckBox sameTitle = new CheckBox(this);
+        RadioGroup direction = new RadioGroup(this);
+        RadioButton out = new RadioButton(this), in = new RadioButton(this);
+        TextView ask = new TextView(this);
+        ask.setText(tr("The selected text is:","Zaznaczony fragment to:"));
+        ask.setPadding(0,PlusUi.dp(this,8),0,0);
+        form.addView(ask);
+        LinearLayout row = new LinearLayout(this);
+        String[] ids = {"learn-amount","learn-payee","learn-account"};
         for (int i = 0; i < 3; i++) {
             final int which = i;
             Button b = PlusUi.style(new Button(this), false);
-            b.setAllCaps(false);
             b.setText(names[i]);
+            b.setPadding(PlusUi.dp(this,4),PlusUi.dp(this,8),PlusUi.dp(this,4),PlusUi.dp(this,8));
+            PlusUi.id(b,ids[i]);
             b.setOnClickListener(v -> {
                 int a = text.getSelectionStart(), z = text.getSelectionEnd();
                 if (a < 0 || a == z) { info(tr("Select a part of the text first.","Najpierw zaznacz fragment treści.")); return; }
                 picks[which] = new AlertLearn.Pick(a,z);
                 if (which == 1) payeeFromTitle[0] = false;
-                // Colour what is marked and drop the selection, so the next long press selects a new word.
-                android.text.Editable shown = text.getText();
-                if (marks[which] != null) shown.removeSpan(marks[which]);
-                marks[which] = new android.text.style.BackgroundColorSpan(MARK_COLORS[which]);
-                shown.setSpan(marks[which],a,z,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                android.text.Selection.setSelection(shown,z);
+                if (which == 0) {
+                    // "+10,00" is money in and "-10,00" money out, also when only the number was selected.
+                    int first = picks[0].start;
+                    String sign = body.substring(Math.max(0,first - 1),first + 1);
+                    if (sign.contains("+")) direction.check(in.getId());
+                    else if (sign.contains("-") || sign.contains("−")) direction.check(out.getId());
+                }
+                // Drop the selection, so the next long press selects a new word.
+                android.text.Selection.setSelection(text.getText(),z);
                 show.run();
             });
-            form.addView(b);
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(0,-2,1f);
+            if (i > 0) place.setMarginStart(PlusUi.dp(this,6));
+            row.addView(b,place);
         }
-        Button byTitle = PlusUi.style(new Button(this), false);
-        byTitle.setAllCaps(false);
-        byTitle.setText(tr("Payee = notification title","Płatnik = tytuł powiadomienia"));
-        byTitle.setOnClickListener(v -> {
-            payeeFromTitle[0] = true;
-            picks[1] = null;
-            sameTitle.setChecked(false);
-            show.run();
-        });
-        form.addView(byTitle);
-        RadioGroup direction = new RadioGroup(this);
-        RadioButton out = new RadioButton(this);
+        form.addView(row);
+        direction.setOrientation(LinearLayout.HORIZONTAL);
         out.setText(tr("Expense","Wydatek"));
         out.setId(android.view.View.generateViewId());
-        RadioButton in = new RadioButton(this);
         in.setText(tr("Income","Wpływ"));
         in.setId(android.view.View.generateViewId());
-        direction.addView(out);
-        direction.addView(in);
-        direction.check(out.getId());
+        direction.addView(out,new RadioGroup.LayoutParams(0,-2,1f));
+        direction.addView(in,new RadioGroup.LayoutParams(0,-2,1f));
+        direction.check(guess.income ? in.getId() : out.getId());
         form.addView(direction);
-        ScrollView scroll = dialogScroll();
+        sameTitle.setText(tr("The title is always the same","Tytuł jest zawsze taki sam"));
+        sameTitle.setChecked(!title.isEmpty());
+        form.addView(sameTitle);
+        if (!title.isEmpty()) {
+            Button byTitle = PlusUi.style(new Button(this), false);
+            byTitle.setText(tr("Payee = notification title","Płatnik = tytuł powiadomienia"));
+            byTitle.setOnClickListener(v -> {
+                payeeFromTitle[0] = true;
+                picks[1] = null;
+                sameTitle.setChecked(false);
+                show.run();
+            });
+            form.addView(byTitle);
+        }
+        ScrollView scroll = dialogScroll(0.68f);
         scroll.addView(form);
         editor(tr("Learn from a notification","Naucz z powiadomienia"),scroll,() -> {
             if (picks[1] == null && !payeeFromTitle[0]) throw new JSONException(tr("Mark the payee or choose the title.","Zaznacz płatnika albo wybierz tytuł."));
             AlertLearn.Learned learned = AlertLearn.learn(title,!sameTitle.isChecked(),body,kind,picks[0],picks[1],picks[2],
                 direction.getCheckedRadioButtonId() == in.getId());
             AlertProfile.Hit h = learned.hit;
-            new AlertDialog.Builder(this).setTitle(tr("The rule reads","Reguła odczytuje"))
+            new PlusTheme.Plain(this).setTitle(tr("The rule reads","Reguła odczytuje"))
                 .setMessage(("in".equals(h.direction) ? "+" : "−") + h.amount + " " + h.currency + "\n" + h.payee
                     + (h.account.isEmpty() ? "" : "\n" + tr("Account","Konto") + " · " + h.account)
                     + "\n\n" + tr("Save it? Later notifications of the same layout will be recognized.",
@@ -855,7 +927,7 @@ public final class AlertProfilesActivity extends Activity {
                 + "First you will see the exact text: amounts, shops and accounts are masked.",
                 "Inne osoby z tą aplikacją banku mogą skorzystać z tego układu. Wysłać profil do katalogu projektu? "
                 + "Najpierw zobaczysz dokładny tekst: kwoty, sklepy i konta są zamaskowane.");
-        new AlertDialog.Builder(this)
+        new PlusTheme.Plain(this)
             .setTitle(tr("Rule saved","Reguła zapisana"))
             .setMessage(text)
             .setPositiveButton(tr("Show and send…","Pokaż i wyślij…"),(d,w) -> {
@@ -884,7 +956,7 @@ public final class AlertProfilesActivity extends Activity {
             java.util.Collections.sort(apps, new ResolveInfo.DisplayNameComparator(getPackageManager())); // API 23: no List.sort
             List<String> labels = new ArrayList<>();
             for (ResolveInfo app : apps) labels.add(app.loadLabel(getPackageManager()) + "\n" + app.activityInfo.packageName);
-            new AlertDialog.Builder(this).setItems(labels.toArray(new String[0]),(d,n) -> {
+            new PlusTheme.Plain(this).setItems(labels.toArray(new String[0]),(d,n) -> {
                 pkg.setText(apps.get(n).activityInfo.packageName);
                 if (name.length() == 0) name.setText(apps.get(n).loadLabel(getPackageManager()));
             }).show();
@@ -927,7 +999,7 @@ public final class AlertProfilesActivity extends Activity {
                     form.addView(browse);
                     browse.setOnClickListener(v -> {
                         String[] codes = AlertMoney.codes().toArray(new String[0]);
-                        new AlertDialog.Builder(this).setTitle(title).setItems(codes,(d,n) -> input.setText(codes[n])).show();
+                        new PlusTheme.Plain(this).setTitle(title).setItems(codes,(d,n) -> input.setText(codes[n])).show();
                     });
                     inputs[i] = input;
                     continue;
@@ -1010,7 +1082,7 @@ public final class AlertProfilesActivity extends Activity {
         if (h == null) return tr("No unambiguous match. Check the title, currency, templates and sign.","Brak jednoznacznego wyniku. Sprawdź tytuł, walutę, wzory i znak.");
         return ("in".equals(h.direction) ? "+":"−") + h.amount + " " + h.currency + "\n" + h.payee
             + (h.account.isEmpty() ? "" : "\n" + tr("Account","Konto") + " · " + h.account)
-            + (h.memo.isEmpty() ? "" : "\n" + h.memo) + (h.date.isEmpty() ? "" : "\n" + h.date)
+            + (h.memo.isEmpty() ? "" : "\n" + h.memo) + (h.date.isEmpty() ? "" : "\n" + PlusUi.day(h.date))
             + AlertMappings.preview(this,selected,h);
     }
 
@@ -1025,23 +1097,25 @@ public final class AlertProfilesActivity extends Activity {
             }
             text.append(results(s.hits));
         } else text.append(tr("No recent sample.","Brak ostatniej próbki."));
-        text.append("\n\n").append(tr("Capture the next alert from this app to see its Android fields for five minutes.",
-            "Przechwyć kolejny alert tej aplikacji, aby przez pięć minut zobaczyć jego pola Androida."));
-        AlertDialog.Builder box = new AlertDialog.Builder(this).setTitle(tr("Received fields","Odebrane pola")).setMessage(text)
+        text.append("\n\n").append(tr("Capture the next notification from this app to see its Android fields for five minutes.",
+            "Przechwyć kolejne powiadomienie tej aplikacji, aby przez pięć minut zobaczyć jego pola Androida."));
+        AlertDialog.Builder box = new PlusTheme.Plain(this).setTitle(tr("Received fields","Odebrane pola")).setMessage(text)
             .setNegativeButton(tr("Cancel", "Anuluj"),null);
-        if (enabled(p.source) && AlertProfileListener.connected) box.setPositiveButton(tr("Capture next","Przechwyć kolejny"),(d,n) -> {
+        if (enabled(p.source) && AlertProfileListener.connected) box.setPositiveButton(tr("Capture next","Przechwyć kolejne"),(d,n) -> {
             AlertProfileListener.request(p.source);
-            info(tr("Waiting for one alert","Oczekiwanie na jeden alert"));
+            info(tr("Waiting for one notification","Oczekiwanie na jedno powiadomienie"));
         });
         box.show();
     }
 
     /**
-     * A scrolling dialog body at most 55% of the screen high. On the Material theme a long custom view (the shared
+     * A scrolling dialog body at most [part] (55%) of the screen high. On the Material theme a long custom view (the shared
      * profile's JSON) otherwise grows past the screen and pushes the dialog's buttons out of reach.
      */
-    ScrollView dialogScroll() {
-        final int max = (int) (getResources().getDisplayMetrics().heightPixels * 0.55f);
+    ScrollView dialogScroll() { return dialogScroll(0.55f); }
+
+    ScrollView dialogScroll(float part) {
+        final int max = (int) (getResources().getDisplayMetrics().heightPixels * part);
         return new ScrollView(this) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
                 int mode = MeasureSpec.getMode(heightSpec);
@@ -1091,7 +1165,13 @@ public final class AlertProfilesActivity extends Activity {
     }
     interface Change { void run() throws Exception; }
     private AlertDialog editor(String title, android.view.View form, Change change) {
-        AlertDialog box = new AlertDialog.Builder(this).setTitle(title).setView(form)
+        // A long form (seven fields of the bank rules) must not push OK off the screen or under the keyboard.
+        if (!(form instanceof ScrollView)) {
+            ScrollView scroll = dialogScroll();
+            scroll.addView(form);
+            form = scroll;
+        }
+        AlertDialog box = new PlusTheme.Plain(this).setTitle(title).setView(form)
             .setNegativeButton(tr("Cancel", "Anuluj"),null).setPositiveButton("OK",null).create();
         box.show();
         box.getButton(-1).setOnClickListener(v -> {
@@ -1100,10 +1180,10 @@ public final class AlertProfilesActivity extends Activity {
         return box;
     }
     private void confirm(String title, String detail, Runnable run) {
-        new AlertDialog.Builder(this).setTitle(title).setMessage(detail).setPositiveButton("OK",(d,i) -> run.run())
+        new PlusTheme.Plain(this).setTitle(title).setMessage(detail).setPositiveButton("OK",(d,i) -> run.run())
             .setNegativeButton(tr("Cancel", "Anuluj"),null).show();
     }
-    private void message(String title, String text) { new AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("OK",null).show(); }
+    private void message(String title, String text) { new PlusTheme.Plain(this).setTitle(title).setMessage(text).setPositiveButton("OK",null).show(); }
     void problem(Exception error) { message(tr("Check settings or file","Sprawdź ustawienia lub plik"),error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()); }
     void info(String text) { Toast.makeText(this,text,Toast.LENGTH_LONG).show(); }
 }

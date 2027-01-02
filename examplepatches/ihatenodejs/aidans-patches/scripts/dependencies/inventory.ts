@@ -58,10 +58,6 @@ export const JAVASCRIPT_MANIFESTS: readonly JavaScriptManifest[] = [
   },
   { manifest: 'worker/package.json', lock: 'worker/bun.lock' },
   { manifest: 'site/package.json', lock: 'site/bun.lock' },
-  {
-    manifest: 'tools/insights-review/package.json',
-    lock: 'tools/insights-review/bun.lock',
-  },
 ] as const;
 
 const BUN_PACKAGE_MANAGER_PATTERN = /^bun@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;

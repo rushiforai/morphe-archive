@@ -2,6 +2,7 @@ package app.morphe.extension.shared.patches.toolkit;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Pure-Java batch-slicing and Safe Local Clean verification rules shared between
@@ -13,6 +14,27 @@ public final class ToolkitBatchPlanner {
     public static final long MIN_RESERVE_BYTES = 2L * 1024L * 1024L * 1024L;
 
     private ToolkitBatchPlanner() {}
+
+    /** Photos' own value of {@code remote_media.upload_status} for a complete, full-quality upload. */
+    public static final int UPLOAD_STATUS_FULL_QUALITY = 100;
+
+    /**
+     * Query that finds a re-uploaded copy good enough to trash its original: present, not in trash,
+     * free of quota and uploaded completely (placeholder and preview rows do not count).
+     */
+    public static String confirmedCopyQuery(Predicate<String> hasRemoteMediaColumn) {
+        StringBuilder sql = new StringBuilder("SELECT 1 FROM remote_media WHERE dedup_key = ? AND state = 0");
+        if (hasRemoteMediaColumn.test("upload_status")) {
+            sql.append(" AND upload_status = ").append(UPLOAD_STATUS_FULL_QUALITY);
+        }
+        if (hasRemoteMediaColumn.test("trash_timestamp")) {
+            sql.append(" AND (trash_timestamp IS NULL OR trash_timestamp = 0)");
+        }
+        if (hasRemoteMediaColumn.test("quota_charged_bytes")) {
+            sql.append(" AND (quota_charged_bytes IS NULL OR quota_charged_bytes = 0)");
+        }
+        return sql.append(" LIMIT 1").toString();
+    }
 
     public static final class BatchSelection {
         public final List<Integer> selectedIndices;

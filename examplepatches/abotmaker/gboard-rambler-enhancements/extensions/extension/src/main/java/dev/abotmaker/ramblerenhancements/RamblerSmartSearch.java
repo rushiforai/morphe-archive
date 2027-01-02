@@ -312,6 +312,15 @@ final class RamblerSmartSearch {
                     "介面語言", "切換語言", "繁體中文", "中文", "英文", "俄文", "烏克蘭文"),
 
             new Intent(
+                    new String[]{RamblerSettingsCatalog.KEY_UI_ACCENT_COLOR},
+                    "accent color", "accent colour", "theme color", "theme colour",
+                    "change accent", "change theme color", "ui color", "settings color",
+                    "monochrome theme", "material you color",
+                    "цвет акцента", "цвет темы", "сменить цвет", "акцентный цвет",
+                    "колір акценту", "колір теми", "змінити колір",
+                    "強調色", "主題顏色", "介面顏色", "更改顏色", "換顏色"),
+
+            new Intent(
                     new String[]{RamblerSettingsCatalog.KEY_REPORT_PROBLEM,
                             RamblerSettingsCatalog.KEY_TRY_SANDBOX, "toolbar_button"},
                     "report", "bug", "debug", "log", "logs", "crash", "broken", "not working",

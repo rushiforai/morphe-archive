@@ -6,13 +6,18 @@
 
 package app.loki.extension;
 
+import android.content.Context;
+
 import java.util.function.BooleanSupplier;
 
 /** Answers for Photos' own feature switches that a patch pins. */
 public final class PhotosAiFlags {
     private PhotosAiFlags() {}
 
-    /** Photos' own "Magic Editor off" switch: on while Hide AI is, else whatever Photos would have said. */
+    /**
+     * Photos' own "Magic Editor off" switch: on while Hide AI is, else whatever Photos would have said. Photos 8.4
+     * takes Magic Eraser and Move away with it, so it is left alone when "Editor tools" is in this install.
+     */
     public static BooleanSupplier editorOff(BooleanSupplier photos) {
         return new EditorOff(photos);
     }
@@ -26,7 +31,12 @@ public final class PhotosAiFlags {
 
         @Override
         public boolean getAsBoolean() {
-            return LokiSwitches.hideAi() || photos.getAsBoolean();
+            return LokiSwitches.hideAi() && !editorTools() || photos.getAsBoolean();
+        }
+
+        private static boolean editorTools() {
+            Context context = LokiLog.application();
+            return context != null && MenuInfo.on(context, "app.loki.menu.photoseditor");
         }
     }
 }

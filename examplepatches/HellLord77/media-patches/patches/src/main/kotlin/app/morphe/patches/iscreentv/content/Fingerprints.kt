@@ -9,7 +9,7 @@ object GetPremiumFingerprint :
         definingClass = "Lcom/playoffstudio/modelmodule/",
         name = "getPremium",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-        returnType = Type.boolean,
+        returnType = Type.BOOLEAN,
         parameters = emptyList(),
     )
 
@@ -18,6 +18,6 @@ object GetTvodFingerprint :
         definingClass = "Lcom/playoffstudio/modelmodule/",
         name = "getTvod",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-        returnType = Type.boolean,
+        returnType = Type.BOOLEAN,
         parameters = emptyList(),
     )

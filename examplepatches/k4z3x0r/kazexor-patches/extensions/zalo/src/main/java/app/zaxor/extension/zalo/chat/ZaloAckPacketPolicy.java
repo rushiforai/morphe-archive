@@ -8,6 +8,9 @@
 package app.zaxor.extension.zalo.chat;
 
 import android.content.Context;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
+import java.util.ArrayList;
+import java.util.List;
 import org.json.JSONObject;
 
 /**
@@ -41,6 +44,16 @@ public final class ZaloAckPacketPolicy {
     public static final int SUBCMD_DIRECT_DELIVERY = 3;
     public static final int SUBCMD_GROUP_DELIVERY = 0;
 
+    public static final int MSG_TYPE_LIST_ACTION = 42;
+    public static final int MSG_TYPE_UNDO = 45;
+    public static final int MSG_TYPE_DELETE = 47;
+    public static final int MSG_TYPE_SYNC_THEME = 54;
+
+    /** Baked by {@code HideDeliveryReceiptsPatch}: integer {@code mt} field on Zalo's ACK item. */
+    private static String bakedMsgTypeField() {
+        return "";
+    }
+
     private ZaloAckPacketPolicy() {
     }
 
@@ -72,6 +85,64 @@ public final class ZaloAckPacketPolicy {
             return ACTION_COMPLETE_SEEN;
         }
         return ACTION_DOWNGRADE_TO_DELIVERY;
+    }
+
+    /**
+     * Returns true for system/group/control ACK items (e.g. {@code group.delete}, {@code group.leave},
+     * {@code group.force.leave.v2}, {@code chat.undo}, {@code chat.delete}) that must still be
+     * acknowledged to Zalo's sync queue so the server does not replay them on every app launch.
+     */
+    public static boolean isNonChatControlMsgType(int msgType) {
+        return msgType < 0
+                || msgType == MSG_TYPE_LIST_ACTION
+                || msgType == MSG_TYPE_UNDO
+                || msgType == MSG_TYPE_DELETE
+                || msgType == MSG_TYPE_SYNC_THEME;
+    }
+
+    /**
+     * Filters outgoing delivery ACK items when "Hide delivery receipts" is enabled: drops regular
+     * chat message receipts while preserving system/group/control ACKs so disbanded/left group
+     * notices and recall/delete events are not replayed on every launch.
+     */
+    public static List<?> filterDeliveryAckList(Context context, List<?> list, int cmdId, int subCmd) {
+        return filterDeliveryAckList(
+                list,
+                cmdId,
+                subCmd,
+                ChatOptions.isDeliveryReceiptsHidden(context),
+                bakedMsgTypeField()
+        );
+    }
+
+    static List<?> filterDeliveryAckList(
+            List<?> list,
+            int cmdId,
+            int subCmd,
+            boolean hideDeliveryEnabled,
+            String msgTypeField
+    ) {
+        if (classifyDeliveryPacket(cmdId, subCmd, hideDeliveryEnabled) != ACTION_DROP_DELIVERY) {
+            return list;
+        }
+        if (list == null || list.isEmpty() || msgTypeField == null || msgTypeField.isEmpty()) {
+            return null;
+        }
+        ArrayList<Object> kept = null;
+        for (int i = 0; i < list.size(); i++) {
+            Object item = list.get(i);
+            if (item == null) {
+                continue;
+            }
+            Object val = ZaloReflectCache.readField(item, msgTypeField);
+            if (val instanceof Integer && isNonChatControlMsgType((Integer) val)) {
+                if (kept == null) {
+                    kept = new ArrayList<>();
+                }
+                kept.add(item);
+            }
+        }
+        return (kept == null || kept.isEmpty()) ? null : kept;
     }
 
     /** Runtime entrypoint invoked by `HideDeliveryReceiptsPatch`. */

@@ -8,6 +8,7 @@ package app.gphotos.patches.spoof
 import app.gphotos.patches.menu.photosAccountRowPatch
 import app.morphe.patcher.patch.PatchException
 import app.gphotos.patches.shared.Constants.COMPATIBILITY_GPHOTOS
+import app.gphotos.patches.shared.serverStorageCardPatch
 import app.loki.patches.universal.addMenuFlag
 import app.loki.patches.universal.menuPatch
 import app.morphe.patcher.Fingerprint
@@ -95,7 +96,7 @@ val spoofFeaturesPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)
     category("Backup")
-    dependsOn(menuPatch, spoofFlag, photosAccountRowPatch)
+    dependsOn(menuPatch, spoofFlag, photosAccountRowPatch, serverStorageCardPatch)
 
     execute {
         val method = featurePredicate.method

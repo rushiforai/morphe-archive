@@ -55,6 +55,7 @@ read the one for your task before starting.
 | Sparkle TV | `se.hedekonsult.sparkle` | `sparkle/` | `sparkle_tv/` |
 | Symfonium | `app.symfonik.music.player` | `symfonium/` | `symfonium/` |
 | Trakt | `tv.trakt.trakt` | `trakt/` | `trakt/` |
+| Yahoo Finance | `com.yahoo.mobile.client.android.finance` | `yahoofinance/` + `extensions/yahoofinance/` | `yahoofinance/` |
 
 **Never restate an app's supported version in a shared file** (this table, the summaries, credits, section
 headers in `verify_fingerprints.py`). Versions live only in the app's `shared/Constants.kt`, its handbook and
@@ -231,7 +232,8 @@ How to write a flow, and what the exit codes mean, is in
   (`feat!:`, `fix!:` or a `BREAKING CHANGE:` footer) bumps the major version. On `dev` a release is a
   pre-release (`vX.Y.Z-dev.N`), on `main` a stable one.
 - Scopes used here: `1weather`, `atvtools`, `calm`, `chesscom`, `duolingo`, `foldersync`, `imdb`, `notesnook`, `nova-launcher`,
-  `nytgames`, `nzb360`, `projectivy-launcher`, `sleep`, `snorelab`, `solidexplorer`, `sparkle`, `symfonium`, `trakt`.
+  `nytgames`, `nzb360`, `projectivy-launcher`, `sleep`, `snorelab`, `solidexplorer`, `sparkle`, `symfonium`, `trakt`,
+  `yahoofinance`.
 - **The scope decides who gets the update.** Morphe Manager offers an app's update only when a changelog entry
   names that app, by scope or in its text, so a `fix`, `feat`, `perf` or `bump` that changes patched apps needs
   their scopes. For shared patch code (`shared/`, `util/`), use the scope `shared`: the release adds a line

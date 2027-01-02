@@ -231,3 +231,23 @@ internal object VtvgoFrameworkCredentialProviderFingerprint : Fingerprint(
         } == true
     },
 )
+
+/**
+ * Firebase DataTransport's CCT HTTP upload in 13.01.01 (R8-merged into the
+ * synthetic class Lvs0;). It POSTs gzipped JSON batches to
+ * firebaselogging.googleapis.com with a "datatransport/3.3.0 android/"
+ * User-Agent for Firebase Analytics/Crashlytics and Play Billing telemetry.
+ * Pinned by the POST and User-Agent string literals.
+ */
+internal object VtvgoCctUploadFingerprint : Fingerprint(
+    definingClass = "Lvs0;",
+    name = "b",
+    parameters = listOf("Lnl;"),
+    returnType = "Lmb0;",
+    custom = { method, _ ->
+        val strings = method.implementation?.instructions?.mapNotNull { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+        }.orEmpty()
+        "POST" in strings && "datatransport/3.3.0 android/" in strings
+    },
+)

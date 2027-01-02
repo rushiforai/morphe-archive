@@ -1,82 +1,37 @@
 name: Bug report
 description: Something in ViolaTV doesn't work as it should.
-title: "[Bug] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        The quickest way to report: in ViolaTV's settings, open **About this patch → Report a problem → GitHub**. It fills in the versions, your settings and ViolaTV's log, with no account, channel or anything you typed.
+        In ViolaTV settings, open **About this patch → Report a problem → GitHub** to fill in the report automatically.
+        Give the issue a short title, such as **Chat freezes when I rotate my phone**.
 
-        Please look through [open and closed reports](https://github.com/sabopura/violatv-morphe-patches/issues?q=is%3Aissue) first. If yours is already there, add a 👍 or a comment to it instead.
-  - type: input
-    id: feature
-    attributes:
-      label: Feature
-      description: As it's named in ViolaTV's settings (e.g. Avoid ads in the stream, Hide Bits around the chat). "Not sure" is fine.
-    validations:
-      required: true
+        If [someone already reported this](https://github.com/sabopura/violatv-morphe-patches/issues?q=is%3Aissue+label%3Abug), please add a 👍 or a comment there.
   - type: textarea
     id: what
     attributes:
       label: What happened
-      description: What you saw. Screenshots or a screen recording help a lot.
-    validations:
-      required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: What you expected
-    validations:
-      required: true
-  - type: textarea
-    id: steps
-    attributes:
-      label: How to make it happen
-      placeholder: |
-        1. Open a live stream
-        2. Turn the phone sideways
-        3. ...
-    validations:
-      required: true
-  - type: dropdown
-    id: frequency
-    attributes:
-      label: How often
-      options:
-        - Every time
-        - Sometimes
-        - Only once so far
-    validations:
-      required: true
-  - type: dropdown
-    id: paused
-    attributes:
-      label: With ViolaTV paused
-      description: About this patch → Pause ViolaTV, then restart the app. If it still happens, it's likely Twitch itself.
-      options:
-        - It goes away
-        - It still happens
-        - Didn't try
+      description: One sentence in your own words is enough. Keep the report in the field below.
+      placeholder: When I turn my phone sideways during a live stream, chat stops scrolling.
     validations:
       required: true
   - type: textarea
     id: report
     attributes:
       label: ViolaTV report
-      description: About this patch → Report a problem → Copy, then paste it here.
+      description: If this starts with “ViolaTV report”, you're all set. Otherwise, paste the report from About this patch → Report a problem → Copy.
       render: text
     validations:
       required: true
+  - type: input
+    id: feature
+    attributes:
+      label: Feature
+      description: Optional. Enter the name from ViolaTV settings if you know it.
   - type: textarea
-    id: detailed
+    id: details
     attributes:
-      label: Detailed log
-      description: Optional, and a big help when nothing shows an error. About this patch → Record a detailed log, make the problem happen, then Save the detailed log and attach the file here.
-  - type: checkboxes
-    id: searched
-    attributes:
-      label: Before sending
-      options:
-        - label: I looked through the existing reports and this isn't one of them.
-          required: true
+      label: Extra details
+      description: Optional. Add steps to reproduce the problem, how often it happens, a screenshot or a detailed log if you have one.

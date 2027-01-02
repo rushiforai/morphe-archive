@@ -1,3 +1,8 @@
+## v2.7.2 (2027-01-01)
+
+### 🐛 Bug Fixes
+- **nicoid:** Fix settings import failing when the backup contains boolean settings
+
 ## v2.7.1 (2026-12-31)
 
 ### ✨ Features

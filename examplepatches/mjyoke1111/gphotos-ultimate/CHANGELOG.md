@@ -1,3 +1,9 @@
+## [1.3.3](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.3.2...v1.3.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **Google Photos - Badges:** refresh live badges instead of freezing them ([#16](https://github.com/mjyoke1111/gphotos-ultimate/issues/16)) ([cddd80b](https://github.com/mjyoke1111/gphotos-ultimate/commit/cddd80b7dfe46d6957f9e62c3c032bd071056a27))
+
 ## [1.3.2](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.3.1...v1.3.2) (2026-12-27)
 
 ### 🐛 Bug Fixes

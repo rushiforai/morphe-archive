@@ -2173,10 +2173,7 @@ public class StorageScanner {
         try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
                 dbf.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)) {
             if (!hasTable(db, "remote_media") || !hasTable(db, "local_media")) return verified;
-            boolean hasQuotaCol = hasColumn(db, "remote_media", "quota_charged_bytes");
-            boolean hasTrashCol = hasColumn(db, "remote_media", "trash_timestamp");
-            String quotaFilter = hasQuotaCol ? "AND (quota_charged_bytes IS NULL OR quota_charged_bytes = 0) " : "";
-            String trashFilter = hasTrashCol ? "AND (trash_timestamp IS NULL OR trash_timestamp = 0) " : "";
+            String confirmedCopyQuery = ToolkitBatchPlanner.confirmedCopyQuery(col -> hasColumn(db, "remote_media", col));
 
             for (java.util.Map.Entry<String, String> pair : origDedupToPublishedUri.entrySet()) {
                 String origDedup = pair.getKey();
@@ -2194,10 +2191,7 @@ public class StorageScanner {
 
                 if (copyDedup == null || copyDedup.isEmpty() || copyDedup.equals(origDedup)) continue;
 
-                try (Cursor rc = db.rawQuery(
-                        "SELECT 1 FROM remote_media WHERE dedup_key = ? AND state = 0 "
-                                + trashFilter + quotaFilter + "LIMIT 1",
-                        new String[]{copyDedup})) {
+                try (Cursor rc = db.rawQuery(confirmedCopyQuery, new String[]{copyDedup})) {
                     if (rc != null && rc.moveToFirst()) {
                         verified.add(origDedup);
                     }
@@ -2845,15 +2839,18 @@ public class StorageScanner {
 
     private static Object resolveTrashFeatures(Context context) {
         resolveCoreLoader();
-        for (String name : ToolkitMappings.TRASH_PROVIDER_CLASSES) {
-            Class<?> c = ReflectionCache.findClassOrNull(name);
-            if (c != null) {
-                try {
-                    Object fVal = c.getField("a").get(null);
-                    if (fVal != null) return fVal;
-                } catch (Throwable ignored) {}
-            }
+        // The obfuscated names below belong to other classes in other Photos versions, so a field
+        // counts only when it holds a features request.
+        Class<?> requestType = ReflectionCache.findClassOrNull(ToolkitBindings.getFeaturesRequestClass());
+        if (requestType == null && sDefaultFeaturesRequest != null) {
+            requestType = sDefaultFeaturesRequest.getClass();
         }
+        Object request = ToolkitBindings.staticFieldOfType(requestType, ToolkitBindings.pairCandidates(
+                ToolkitBindings.getTrashFeaturesClass(),
+                ToolkitBindings.getTrashFeaturesField(),
+                ToolkitMappings.TRASH_FEATURES_FIELDS));
+        if (request != null) return request;
+        SafeLog.w("morphe: StorageScanner", "Photos' trash features request not found, building one");
         return buildCoreFeaturesRequest(context);
     }
 
@@ -3197,7 +3194,9 @@ public class StorageScanner {
                     }
                     List<String> chunkDedupKeys = new ArrayList<>(uniqueChunkDedupKeys);
 
-                    if (!chunkMediaKeys.isEmpty() || !chunkDedupKeys.isEmpty()) {
+                    // The server request goes by dedup key: without one the action reports success and
+                    // sends nothing.
+                    if (!chunkDedupKeys.isEmpty()) {
                         Class<?> bjirClass = null;
                         Method rMethod = null;
                         String boundTrashMethod = ToolkitBindings.getMoveToTrashActionMethod();
@@ -3230,12 +3229,11 @@ public class StorageScanner {
                         Collection<String> keyStrings = !chunkMediaKeys.isEmpty() ? chunkMediaKeys : chunkDedupKeys;
                         Collection<?> localIds = buildLocalIdCollection(keyStrings);
 
-                        Collection<?> col1 = localIds;
-                        Collection<String> col2 = chunkMediaKeys; // Remote media keys for PhotosDeleteItemsRequest
-                        Collection<String> col3 = chunkDedupKeys; // Dedup keys for local tombstone
-                        Collection<?> col4 = localIds;
-
-                        Object bjirAction = rMethod.invoke(null, accountId, col1, col2, col3, col4, cjizSource);
+                        // Same order as Photos' own call: local ids, dedup keys for
+                        // PhotosDeleteItemsRequest, ids of the collections the items are in (not
+                        // known here), local ids.
+                        Object bjirAction = rMethod.invoke(null, accountId, localIds, chunkDedupKeys,
+                                Collections.emptyList(), localIds, cjizSource);
 
                         // 1. Try ActionWrapper execution (official ActionQueue mechanism in Google Photos)
                         try {
@@ -3488,6 +3486,12 @@ public class StorageScanner {
         }
     }
 
+    /** Loads a collection with the features its items are matched by, or without them if refused. */
+    private static List<?> loadMediaWithKeys(Context context, Object collection) {
+        List<?> loaded = loadMediaCollection(context, collection, resolveTrashFeatures(context));
+        return loaded.isEmpty() ? loadMediaCollection(context, collection) : loaded;
+    }
+
     private static List<?> loadTrashMediaItems(Context context, int accountId, List<MediaItem> items) {
         List<Object> result = new ArrayList<>();
         if (context == null || items == null || items.isEmpty()) return result;
@@ -3499,7 +3503,7 @@ public class StorageScanner {
                 return result;
             }
 
-            List<?> allTrashMedia = loadMediaCollection(context, trashCollectionRef);
+            List<?> allTrashMedia = loadMediaWithKeys(context, trashCollectionRef);
             if (allTrashMedia == null || allTrashMedia.isEmpty()) {
                 SafeLog.w("morphe: StorageScanner", "loadTrashMediaItems: Trash collection returned 0 items");
                 return result;
@@ -3568,9 +3572,8 @@ public class StorageScanner {
                 }
             }
 
-            // Fallback: If feature matching returned 0 but trash collection has items, take all items
-            if (result.isEmpty() && !allTrashMedia.isEmpty()) {
-                SafeLog.i("morphe: StorageScanner", "loadTrashMediaItems: feature matching empty, using all " + allTrashMedia.size() + " trash collection items");
+            if (result.isEmpty() && items.size() == allTrashMedia.size()) {
+                // The whole trash was picked, so there is nothing to tell apart.
                 result.addAll(allTrashMedia);
             }
         } catch (Throwable t) {
@@ -4134,7 +4137,7 @@ public class StorageScanner {
             }
 
             if (marsColl != null) {
-                List<?> allLoaded = loadMediaCollection(context, marsColl);
+                List<?> allLoaded = loadMediaWithKeys(context, marsColl);
                 if (allLoaded != null && !allLoaded.isEmpty()) {
                     Logger.printInfo(() -> "loadDirectMarsMedia: loaded " + allLoaded.size() + " items from MarsCollection");
                     if (items == null || items.isEmpty() || items.size() == allLoaded.size()) {
@@ -4157,9 +4160,6 @@ public class StorageScanner {
                             if (dKey != null && targetKeys.contains(dKey)) {
                                 matched.add(media);
                             }
-                        }
-                        if (matched.isEmpty()) {
-                            matched.addAll(allLoaded);
                         }
                     }
                 }
@@ -4743,7 +4743,7 @@ public class StorageScanner {
         try {
             Object collection = createAlbumCollection(context, accountId, albumMediaKey);
             if (collection != null) {
-                List<?> allLoaded = loadMediaCollection(context, collection);
+                List<?> allLoaded = loadMediaWithKeys(context, collection);
                 if (allLoaded != null && !allLoaded.isEmpty()) {
                     if (items.size() == allLoaded.size()) {
                         matched.addAll(allLoaded);
@@ -4765,9 +4765,6 @@ public class StorageScanner {
                             if (dKey != null && targetKeys.contains(dKey)) {
                                 matched.add(media);
                             }
-                        }
-                        if (matched.isEmpty()) {
-                            matched.addAll(allLoaded);
                         }
                     }
                 }

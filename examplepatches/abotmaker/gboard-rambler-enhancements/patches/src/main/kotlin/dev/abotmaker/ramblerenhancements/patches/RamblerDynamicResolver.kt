@@ -11,9 +11,11 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -164,6 +166,34 @@ internal data class RamblerCloseButtonTargets(
     val stateMethods: List<MutableMethod>,
 )
 
+internal data class MicIconTargets(
+    val shownMethod: MutableMethod,
+    val insertIndex: Int,
+    val viewRegister: Int,
+    val providerRegister: Int,
+    val flagsField: String,
+)
+
+internal data class VoiceKeyboardTargets(
+    val startMethod: MutableMethod,
+    val callIndex: Int,
+    val insertIndex: Int,
+    val dataRegister: Int,
+    val handlerRegister: Int,
+    val paramsRegister: Int,
+    val contextRegister: Int,
+    val typeRegister: Int,
+    val contextField: String,
+    val typeMethod: String,
+)
+
+/** One place that opens Google's voice keyboard: the call, and the register it is given. */
+internal data class VoiceKeyboardLaunch(
+    val method: MutableMethod,
+    val callIndex: Int,
+    val contextRegister: Int,
+)
+
 internal data class AccessoryModeTargets(
     val modeClassName: String,
     val minimizeMethodName: String,
@@ -193,6 +223,8 @@ internal data class CommitPipelineTargets(
     val pcnEndBatchEditMethod: String = "u",
     val pcnDeleteSurroundingMethod: String = "t",
     val pcnCommitTextMethod: String = "r",
+    /** Holds whether Gboard only inserts new words, or null if that could not be proven. */
+    val appendedRegister: Int? = null,
 )
 
 internal data class VoiceLifecycleTargets(
@@ -284,6 +316,15 @@ internal object RamblerDynamicResolver {
     private const val EDITOR_INFO_TYPE = "Landroid/view/inputmethod/EditorInfo;"
     private const val ANDROIDX_PREFERENCE_TYPE = "Landroidx/preference/Preference;"
     private const val VIEW_TYPE = "Landroid/view/View;"
+    private const val VOICE_BUTTON_LABEL = "android.speech.SpeechRecognizer.VoiceDictationButton"
+    /** Bit the voice button sets for the mic that starts Rambler. */
+    private const val RAMBLER_MIC_FLAG = 0x40
+    internal const val VOICE_START_LOG = "handling LAUNCH_VOICE_IME, data=%s [RD]"
+    private const val VOICE_KEYBOARD_LOG =
+        "[Jetson] Neither S3 nor Lite model is available. Falling back to Voice IME."
+    private const val VOICE_KEYBOARD_OPEN_FAILED =
+        "Failed to launch the auxiliary IME with packagePrefix: %s, subtypeMode: %s"
+    private const val VOICE_KEYBOARD_LISTEN_FAILED = "Failed to launch Voice IME."
     private const val CANVAS_TYPE = "Landroid/graphics/Canvas;"
     private const val CHAR_SEQUENCE_TYPE = "Ljava/lang/CharSequence;"
     private const val STRING_TYPE = "Ljava/lang/String;"
@@ -530,6 +571,291 @@ internal object RamblerDynamicResolver {
         }
         return null
     }
+
+    /**
+     * Finds where Gboard's voice button keeps the view it was just given, and the field that says
+     * which mic it shows. Null when either can't be told for certain; the icon then stays Gboard's.
+     */
+    fun resolveMicIconTargets(context: BytecodePatchContext): MicIconTargets? {
+        val labelled = mutableListOf<Pair<ClassDef, Method>>()
+        context.classDefForEach { cls ->
+            cls.methods.filterTo(mutableListOf()) { method ->
+                method.returnType == "V" &&
+                    method.parameterTypes.map { it.toString() } == listOf(VIEW_TYPE) &&
+                    method.containsString(VOICE_BUTTON_LABEL) &&
+                    findMicViewStore(method) != null
+            }.forEach { labelled.add(cls to it) }
+        }
+        // Other voice buttons carry the same label. Only this one also knows the Rambler mic.
+        val matches = labelled.mapNotNull { (owner, shown) ->
+            val storeIndex = findMicViewStore(shown) ?: return@mapNotNull null
+            val store = shown.implementation!!.instructions.elementAt(storeIndex)
+            val providerType =
+                ((store as ReferenceInstruction).reference as FieldReference).definingClass
+            context.classDefByOrNull(providerType)?.let(::findMicFlagsField)
+                ?.let { flags -> Triple(owner to shown, storeIndex, flags) }
+        }
+        val (found, storeIndex, flagsField) = matches.singleOrNull() ?: return null
+        val (owner, shown) = found
+        val registers = shown.implementation!!.instructions.elementAt(storeIndex)
+            as? TwoRegisterInstruction ?: return null
+        if (registers.registerA > 15 || registers.registerB > 15) return null
+        val mutableShown = context.mutableClassDefBy(owner.type).methods.firstOrNull {
+            it.name == shown.name && it.returnType == "V" &&
+                it.parameterTypes.map { p -> p.toString() } == listOf(VIEW_TYPE)
+        } ?: return null
+        return MicIconTargets(
+            shownMethod = mutableShown,
+            insertIndex = storeIndex + 1,
+            viewRegister = registers.registerA,
+            providerRegister = registers.registerB,
+            flagsField = flagsField,
+        )
+    }
+
+    /**
+     * Finds where Gboard starts listening, right after it knows for what and before it changes
+     * anything, and the method that says how it will listen. Null when that isn't certain.
+     */
+    fun resolveVoiceKeyboardTargets(context: BytecodePatchContext): VoiceKeyboardTargets? {
+        val starts = mutableListOf<Pair<ClassDef, Method>>()
+        val choosers = mutableListOf<Method>()
+        context.classDefForEach { cls ->
+            cls.methods.forEach { method ->
+                if (method.containsString(VOICE_START_LOG)) starts.add(cls to method)
+                if (method.returnType.startsWith("L") && method.parameterTypes.size == 2 &&
+                    (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                    method.containsString(VOICE_KEYBOARD_LOG)
+                ) {
+                    choosers.add(method)
+                }
+            }
+        }
+        val (owner, start) = starts.singleOrNull() ?: return null
+        val chooser = choosers.singleOrNull() ?: return null
+        val site = findVoiceKeyboardSite(owner, start, chooser) ?: return null
+        val mutableStart = context.mutableClassDefBy(owner.type).methods.firstOrNull {
+            it.name == start.name && it.returnType == start.returnType &&
+                it.parameterTypes.map { p -> p.toString() } ==
+                start.parameterTypes.map { p -> p.toString() }
+        } ?: return null
+        return site(mutableStart)
+    }
+
+    internal fun findVoiceKeyboardSite(
+        owner: ClassDef,
+        start: Method,
+        chooser: Method,
+    ): ((MutableMethod) -> VoiceKeyboardTargets)? {
+        val chooserParams = chooser.parameterTypes.map { it.toString() }
+        if (start.returnType != "Z" || chooserParams.firstOrNull() != CONTEXT_TYPE) return null
+        val instructions = start.implementation?.instructions?.toList() ?: return null
+        val log = instructions.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == VOICE_START_LOG
+        }
+        if (log < 0) return null
+        val call = (log + 1 until instructions.size).firstOrNull { index ->
+            ((instructions[index] as? ReferenceInstruction)?.reference as? MethodReference)
+                ?.returnType == chooserParams[1]
+        } ?: return null
+        val invoke = instructions[call] as? FiveRegisterInstruction ?: return null
+        val result = instructions.getOrNull(call + 1) as? OneRegisterInstruction ?: return null
+        if (invoke.registerCount != 3 || result.opcode != Opcode.MOVE_RESULT_OBJECT) return null
+        // The handler was just read from; its own context sits in a field next to that.
+        val handlerIndex = (call - 1 downTo log).firstOrNull {
+            val insn = instructions[it]
+            insn.opcode == Opcode.IGET_OBJECT &&
+                ((insn as ReferenceInstruction).reference as FieldReference).definingClass == owner.type
+        } ?: return null
+        val handler = instructions[handlerIndex] as TwoRegisterInstruction
+        val handlerKept = (handlerIndex..call + 1).none {
+            val insn = instructions[it]
+            insn.opcode.setsRegister() &&
+                (insn as? OneRegisterInstruction)?.registerA == handler.registerB
+        }
+        if (!handlerKept) return null
+        val contextField = owner.fields.filter {
+            it.type == CONTEXT_TYPE && (it.accessFlags and AccessFlags.STATIC.value) == 0
+        }.singleOrNull() ?: return null
+        val scratch = listOf(invoke.registerC, invoke.registerD)
+        val used = scratch + handler.registerB + result.registerA
+        if (used.distinct().size != 4 || used.any { it > 15 }) return null
+        val free = scratch.map { overwrittenAt(instructions, call + 2, it) ?: return null }.max()
+        if (!isPlainRun(start, instructions, handlerIndex, free)) return null
+        return { mutableStart ->
+            VoiceKeyboardTargets(
+                startMethod = mutableStart,
+                callIndex = call,
+                insertIndex = call + 2,
+                dataRegister = invoke.registerE,
+                handlerRegister = handler.registerB,
+                paramsRegister = result.registerA,
+                contextRegister = scratch[0],
+                typeRegister = scratch[1],
+                contextField = "${owner.type}->${contextField.name}:$CONTEXT_TYPE",
+                typeMethod = "${chooser.definingClass}->${chooser.name}(" +
+                    chooserParams.joinToString("") + ")${chooser.returnType}",
+            )
+        }
+    }
+
+    /** Whether code from one place to the other can only be run in order: no jumps in, no catches. */
+    internal fun isPlainRun(
+        method: Method,
+        instructions: List<Instruction>,
+        from: Int,
+        to: Int,
+    ): Boolean {
+        val addresses = instructions.runningFold(0) { at, insn -> at + insn.codeUnits }
+        val inside = (addresses[from] + 1)..addresses[to]
+        val payloadOwners = mutableMapOf<Int, Int>()
+        instructions.forEachIndexed { index, insn ->
+            if (insn !is OffsetInstruction) return@forEachIndexed
+            val target = addresses[index] + insn.codeOffset
+            if (insn.opcode == Opcode.PACKED_SWITCH || insn.opcode == Opcode.SPARSE_SWITCH) {
+                payloadOwners[target] = addresses[index]
+            } else if (target in inside) {
+                return false
+            }
+        }
+        instructions.forEachIndexed { index, insn ->
+            if (insn !is SwitchPayload) return@forEachIndexed
+            val owner = payloadOwners[addresses[index]] ?: return false
+            if (insn.switchElements.any { owner + it.offset in inside }) return false
+        }
+        return method.implementation!!.tryBlocks.none { block ->
+            block.startCodeAddress <= inside.last &&
+                block.startCodeAddress + block.codeUnitCount > inside.first
+        }
+    }
+
+    /**
+     * Finds the places that open Google's voice keyboard without having tried to listen first.
+     * The one that has tried is left out: it has started a session that needs its own ending.
+     */
+    fun resolveVoiceKeyboardLaunches(context: BytecodePatchContext): List<VoiceKeyboardLaunch> {
+        var launcher: Method? = null
+        context.classDefForEach { cls ->
+            if (launcher != null || !cls.collectStrings().contains(VOICE_KEYBOARD_OPEN_FAILED)) {
+                return@classDefForEach
+            }
+            val open = cls.methods.singleOrNull { it.containsString(VOICE_KEYBOARD_OPEN_FAILED) }
+                ?: return@classDefForEach
+            launcher = cls.methods.singleOrNull { method ->
+                method.returnType == "Z" && method.containsString("voice") &&
+                    method.parameterTypes.map { it.toString() } == listOf(CONTEXT_TYPE) &&
+                    method.hasInstruction { it.callsTo(open) }
+            }
+        }
+        val opens = launcher ?: return emptyList()
+        val found = mutableListOf<Triple<ClassDef, Method, Int>>()
+        context.classDefForEach { cls ->
+            cls.methods.forEach { method ->
+                val calls = method.implementation?.instructions?.withIndex()
+                    ?.filter { it.value.callsTo(opens) }.orEmpty()
+                if (calls.size == 1 && !method.containsString(VOICE_KEYBOARD_LISTEN_FAILED)) {
+                    found.add(Triple(cls, method, calls.single().index))
+                }
+            }
+        }
+        return found.mapNotNull { (owner, method, index) ->
+            val register = voiceKeyboardLaunchRegister(method, index) ?: return@mapNotNull null
+            context.mutableClassDefBy(owner.type).methods.firstOrNull {
+                it.name == method.name && it.returnType == method.returnType &&
+                    it.parameterTypes.map { p -> p.toString() } ==
+                    method.parameterTypes.map { p -> p.toString() }
+            }?.let { VoiceKeyboardLaunch(it, index, register) }
+        }
+    }
+
+    /** The register the context is in, when the answer goes back into that same register. */
+    internal fun voiceKeyboardLaunchRegister(method: Method, callIndex: Int): Int? {
+        val instructions = method.implementation?.instructions?.toList() ?: return null
+        val call = instructions.getOrNull(callIndex) as? FiveRegisterInstruction ?: return null
+        val result = instructions.getOrNull(callIndex + 1) ?: return null
+        if (call.registerCount != 1 || result.opcode != Opcode.MOVE_RESULT ||
+            (result as OneRegisterInstruction).registerA != call.registerC ||
+            callIndex + 2 >= instructions.size
+        ) return null
+        return call.registerC
+    }
+
+    private fun Instruction.callsTo(target: Method): Boolean {
+        val called = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+        return called.definingClass == target.definingClass && called.name == target.name &&
+            called.returnType == target.returnType &&
+            called.parameterTypes.map { it.toString() } == target.parameterTypes.map { it.toString() }
+    }
+
+    /** Where the register gets a new value in the plain run of code from here, before any read. */
+    private fun overwrittenAt(
+        instructions: List<Instruction>,
+        from: Int,
+        register: Int,
+    ): Int? {
+        for (index in from until instructions.size) {
+            val insn = instructions[index]
+            when (insn.opcode) {
+                Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO, Opcode.CONST_4, Opcode.CONST_16,
+                Opcode.CONST, Opcode.SGET_OBJECT, Opcode.SGET_BOOLEAN,
+                Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT ->
+                    if ((insn as OneRegisterInstruction).registerA == register) return index
+                Opcode.IGET_OBJECT, Opcode.IGET_BOOLEAN -> {
+                    insn as TwoRegisterInstruction
+                    if (insn.registerB == register) return null
+                    if (insn.registerA == register) return index
+                }
+                Opcode.CHECK_CAST ->
+                    if ((insn as OneRegisterInstruction).registerA == register) return null
+                Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_STATIC,
+                Opcode.INVOKE_DIRECT -> {
+                    insn as FiveRegisterInstruction
+                    val read = listOf(
+                        insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG,
+                    ).take(insn.registerCount)
+                    if (register in read) return null
+                }
+                else -> return null
+            }
+        }
+        return null
+    }
+
+    /** The last place a view is kept before the voice button's label is set on it. */
+    internal fun findMicViewStore(method: Method): Int? {
+        val instructions = method.implementation?.instructions?.toList() ?: return null
+        val label = instructions.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                VOICE_BUTTON_LABEL
+        }
+        if (label < 0) return null
+        return (label - 1 downTo 0).firstOrNull { index ->
+            val insn = instructions[index]
+            insn.opcode == Opcode.IPUT_OBJECT &&
+                ((insn as ReferenceInstruction).reference as FieldReference).type == VIEW_TYPE
+        }
+    }
+
+    /** The int the voice button is switched with, in the one method that asks it for the Rambler mic. */
+    internal fun findMicFlagsField(provider: ClassDef): String? =
+        provider.methods.filter { method ->
+            method.returnType == "V" &&
+                method.parameterTypes.map { it.toString() } == listOf("I") &&
+                method.hasInstruction {
+                    it.opcode == Opcode.AND_INT_LIT8 && it.literalIntValue() == RAMBLER_MIC_FLAG
+                }
+        }.mapNotNull { method ->
+            method.implementation!!.instructions
+                // Only the number the method was called with, never another field it happens to set.
+                .filter {
+                    it.opcode == Opcode.IPUT &&
+                        (it as TwoRegisterInstruction).registerA ==
+                        method.implementation!!.registerCount - 1
+                }
+                .mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
+                .firstOrNull { it.definingClass == provider.type && it.type == "I" }
+                ?.name
+        }.distinct().singleOrNull()
 
     fun resolveFlagTargets(context: BytecodePatchContext): FlagTargets {
         var flagClassDef: ClassDef? = null
@@ -1113,7 +1439,90 @@ internal object RamblerDynamicResolver {
             pcnEndBatchEditMethod = endBatchMethod ?: "u",
             pcnDeleteSurroundingMethod = deleteSurroundingMethod ?: "t",
             pcnCommitTextMethod = commitTextMethod ?: "r",
+            appendedRegister = resolveAppendedRegister(insns, beginBatchIdx + 1, branchIdx),
         )
+    }
+
+    /**
+     * The register that decides between inserting only the new words and replacing the whole text.
+     * Gboard keeps `Optional.isPresent()` in it. Only returned if it holds that answer on every way
+     * through the code, both at the hook and at the branch, as reading anything else there would
+     * keep the class from loading. Counting words works without it.
+     */
+    internal fun resolveAppendedRegister(
+        insns: List<Instruction>,
+        insertIndex: Int,
+        branchIndex: Int,
+    ): Int? {
+        if (insertIndex !in 1..branchIndex) return null
+        val register = (insns.getOrNull(branchIndex) as? OneRegisterInstruction)
+            ?.takeIf { it.opcode == Opcode.IF_EQZ }
+            ?.registerA ?: return null
+        val presentIdx = (insertIndex - 1 downTo 0).firstOrNull { idx ->
+            val ref = (insns[idx] as? ReferenceInstruction)?.reference as? MethodReference
+            ref != null && ref.name == "isPresent" && ref.returnType == "Z" &&
+                ref.parameterTypes.isEmpty() && ref.definingClass.endsWith("/util/Optional;")
+        } ?: return null
+        val answerIdx = presentIdx + 1
+        if (insns[answerIdx].opcode != Opcode.MOVE_RESULT) return null
+
+        val addresses = IntArray(insns.size)
+        for (idx in 1 until insns.size) addresses[idx] = addresses[idx - 1] + insns[idx - 1].codeUnits
+        val indexAt = addresses.withIndex().associate { (idx, address) -> address to idx }
+        fun nextOf(idx: Int): List<Int> {
+            val insn = insns[idx]
+            val next = mutableListOf<Int>()
+            if (insn.opcode.canContinue()) next.add(idx + 1)
+            if (insn is OffsetInstruction) {
+                val target = indexAt[addresses[idx] + insn.codeOffset]
+                val payload = target?.let { insns[it] } as? SwitchPayload
+                if (payload != null) {
+                    payload.switchElements.mapNotNullTo(next) { indexAt[addresses[idx] + it.offset] }
+                } else if (target != null) {
+                    next.add(target)
+                }
+            }
+            return next
+        }
+
+        // Follows every way from the answer to the branch. The value is the registers that hold the
+        // answer there whichever way was taken.
+        val region = answerIdx..branchIndex
+        val holding = arrayOfNulls<Set<Int>>(insns.size)
+        val open = ArrayDeque<Int>()
+        fun reach(idx: Int, registers: Set<Int>) {
+            if (idx !in region) return
+            val known = holding[idx]
+            val merged = known?.intersect(registers) ?: registers
+            if (merged != known) {
+                holding[idx] = merged
+                open.add(idx)
+            }
+        }
+        reach(answerIdx, emptySet())
+        for (idx in insns.indices) {
+            // Code that gets in without asking for the answer, and error handlers, don't have it.
+            if (idx !in region && idx != presentIdx) nextOf(idx).forEach { reach(it, emptySet()) }
+            if (idx in region && insns[idx].opcode == Opcode.MOVE_EXCEPTION) reach(idx, emptySet())
+        }
+        while (open.isNotEmpty()) {
+            val idx = open.removeFirst()
+            val insn = insns[idx]
+            val before = holding[idx].orEmpty()
+            var after = before
+            if (insn is OneRegisterInstruction && insn.opcode.setsRegister()) {
+                after = after - insn.registerA
+                if (insn.opcode.setsWideRegister()) after = after - (insn.registerA + 1)
+                val isCopy = insn is TwoRegisterInstruction && insn.registerB in before &&
+                    (insn.opcode == Opcode.MOVE || insn.opcode == Opcode.MOVE_FROM16 ||
+                        insn.opcode == Opcode.MOVE_16)
+                if (idx == answerIdx || isCopy) after = after + insn.registerA
+            }
+            nextOf(idx).forEach { reach(it, after) }
+        }
+        return register.takeIf {
+            holding[insertIndex]?.contains(it) == true && holding[branchIndex]?.contains(it) == true
+        }
     }
 
     fun resolveVoiceLifecycleTargets(

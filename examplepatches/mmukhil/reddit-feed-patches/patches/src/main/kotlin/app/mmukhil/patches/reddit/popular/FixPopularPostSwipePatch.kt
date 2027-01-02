@@ -1,9 +1,11 @@
 package app.mmukhil.patches.reddit.popular
 
+import app.mmukhil.patches.reddit.feed.MAX_LOADED_IN_A_ROW
 import app.mmukhil.patches.shared.Constants.COMPATIBILITY_REDDIT
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -12,9 +14,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val LISTING_CLASS = "Lcom/reddit/domain/model/listing/Listing;"
 
 /**
- * How many pages without posts are skipped in a row.
+ * How many pages without posts are skipped in a row. Feeds can load this many without showing a post.
  */
-private const val MAX_SKIPPED_PAGES = 5
+private const val MAX_SKIPPED_PAGES = MAX_LOADED_IN_A_ROW
 
 /**
  * Opened posts find their neighbours in the saved pages of the feed they came from.
@@ -28,12 +30,15 @@ private const val MAX_SKIPPED_PAGES = 5
  *
  * Pages of the feed can also have nothing but ads. Swiping stops at a page without posts,
  * so the page after it is loaded instead.
+ *
+ * Reddit does not save a page if nothing is left of it, such as when all its posts are hidden because they were viewed.
+ * Then the pages after it can not be found in any feed, so such a page is saved without posts.
  */
 @Suppress("unused")
 val fixPopularPostSwipePatch = patch(
     name = "Fix swiping between Popular posts",
     description = "Fixes swiping to the next post not working or stopping early for posts opened from Popular " +
-            "when ads are hidden.",
+            "when ads are hidden, and in any feed when viewed posts are hidden.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_REDDIT)
@@ -69,6 +74,18 @@ val fixPopularPostSwipePatch = patch(
             )
         }
 
+        // Save pages without posts. The check above still skips those that have no next page.
+        listOf(
+            SaveLoadedPageFingerprint,
+            SaveLoadedCachedPageFingerprint,
+            CreateSavedPageFingerprint
+        ).forEach {
+            val checkMatch = it.instructionMatches.last()
+            val isEmptyRegister = checkMatch.getInstruction<OneRegisterInstruction>().registerA
+
+            it.method.addInstructions(checkMatch.index, "const/16 v$isEmptyRegister, 0x0")
+        }
+
         LoadFeedPageFingerprint.let {
             val matches = it.instructionMatches
             val databaseInstruction = matches[0].getInstruction<TwoRegisterInstruction>()
@@ -93,7 +110,7 @@ val fixPopularPostSwipePatch = patch(
             it.method.addInstructions(
                 matches[5].index + 1,
                 """
-                    const/4 p3, $MAX_SKIPPED_PAGES
+                    const/16 p3, $MAX_SKIPPED_PAGES
                     :check_page
                     if-eqz p0, :use_page
                     if-eqz p3, :use_page

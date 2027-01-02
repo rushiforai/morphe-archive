@@ -1,3 +1,39 @@
+## [1.6.0](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.5.0...v1.6.0) (2027-01-01)
+
+### ✨ New Features
+
+* **DAVx5:** AMOLED black theme and accent color patches ([ef0d428](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/ef0d428a2bbd8dd462f2ce5f3daef973ef43d162))
+* **DAVx5:** skip setup screens patch and black sidebar ([ab500cf](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/ab500cf97a6d35a43663639b8c3ee86de951cc15))
+* **GPTMobile:** AMOLED black theme and accent color patches ([9fb034f](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/9fb034f8dc27982c60138fd417412f13b55f4325))
+
+### 🐛 Bug Fixes
+
+* **DAVx5:** black setup screens and sidebar header ([4e74c3b](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/4e74c3b4c8edc3144cbd80d972cfe2a3f1f28bc7))
+
+## [1.6.0-dev.4](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.6.0-dev.3...v1.6.0-dev.4) (2027-01-01)
+
+### ✨ New Features
+
+* **DAVx5:** skip setup screens patch and black sidebar ([ab500cf](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/ab500cf97a6d35a43663639b8c3ee86de951cc15))
+
+## [1.6.0-dev.3](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.6.0-dev.2...v1.6.0-dev.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **DAVx5:** black setup screens and sidebar header ([4e74c3b](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/4e74c3b4c8edc3144cbd80d972cfe2a3f1f28bc7))
+
+## [1.6.0-dev.2](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2027-01-01)
+
+### ✨ New Features
+
+* **DAVx5:** AMOLED black theme and accent color patches ([ef0d428](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/ef0d428a2bbd8dd462f2ce5f3daef973ef43d162))
+
+## [1.6.0-dev.1](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.5.0...v1.6.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* **GPTMobile:** AMOLED black theme and accent color patches ([9fb034f](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/9fb034f8dc27982c60138fd417412f13b55f4325))
+
 ## [1.5.0](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.4.0...v1.5.0) (2027-01-01)
 
 ### ✨ New Features

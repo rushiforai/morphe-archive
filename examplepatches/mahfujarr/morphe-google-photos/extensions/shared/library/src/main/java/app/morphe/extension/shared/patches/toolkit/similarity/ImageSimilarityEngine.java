@@ -154,7 +154,7 @@ public final class ImageSimilarityEngine {
             for (int i = 0; i < cluster.size(); i++) {
                 MediaItem it = cluster.get(i);
                 it.clusterId = cId;
-                it.isDuplicate = (i > 0);
+                it.isDuplicate = i > 0 && !DuplicateFinder.sharesDedupKey(it, cluster.get(0));
             }
             cId++;
         }

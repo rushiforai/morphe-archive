@@ -44,6 +44,25 @@ public final class MerchantNames {
         String accountMask = "";
     }
 
+    static String id(String source, String currency, String payment, String date) throws Exception {
+        return EnableBankingCore.sha256Hex(source + "|" + currency + "|" + payment + "|" + date).substring(0, 16);
+    }
+
+    /**
+     * A bank may show a payment first and add its note in an update, or show it again without the note: the same
+     * notification, amount, payee and day with a note on one side only are one payment. Two different notes are two.
+     * {@code payment}: what the ids are made of, without the note. Null when there is no such entry.
+     */
+    static Seen withoutNote(List<Seen> previous, Seen seen, String payment) throws Exception {
+        for (Seen entry : previous) {
+            if (!entry.date.equals(seen.date) || !entry.source.equals(seen.source) || !entry.currency.equals(seen.currency)) continue;
+            String had = entry.transferTitleHash;
+            if (seen.transferTitleHash.isEmpty() ? !had.isEmpty() && entry.id.equals(id(seen.source, seen.currency, payment + "|" + had, seen.date))
+                : (had.isEmpty() || had.equals(seen.transferTitleHash)) && entry.id.equals(id(seen.source, seen.currency, payment, seen.date))) return entry;
+        }
+        return null;
+    }
+
     /** Adds or replaces (same id) one name, drops entries older than KEEP_DAYS and keeps at most MAX newest. */
     public static List<Seen> add(List<Seen> list, Seen seen, String today) {
         List<Seen> out = new ArrayList<>();

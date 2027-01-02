@@ -40,6 +40,8 @@ public final class GboardRamblerBanglaITN {
             PERCENT_WORD_PATTERN = Pattern.compile("(?<![\\u0980-\\u09FF])(পার্সেন্ট|পারসেন্ট|শতাংশ)(?![\\u0980-\\u09FF])"),
             DATE_ORDINAL_MONTH_PATTERN = Pattern.compile("(?<![\\u0980-\\u09FF])([\\u0980-\\u09FF]+)[ \\t]+(জানুয়ারি|জানুয়ারী|ফেব্রুয়ারি|ফেব্রুয়ারী|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর|বৈশাখ|জ্যৈষ্ঠ|আষাঢ়|শ্রাবণ|ভাদ্র|আশ্বিন|কার্তিক|অগ্রহায়ণ|পৌষ|মাঘ|ফাল্গুন|চৈত্র)(?![\\u0980-\\u09FF])"),
             TAKA_WORD_PATTERN = Pattern.compile("(?<![\\u0980-\\u09FF])টাকা(?:র|ও|ই)?(?![\\u0980-\\u09FF])"),
+            SPOKEN_YEAR_2000_PATTERN = Pattern.compile("(?<![\\u0980-\\u09FF])(?:দুই|দু)[ \\t]+হাজার(?:[ \\t]+([\\u0980-\\u09FF]+))?[ \\t]+(সাল(?:েও|ের|টা|টি|কে|ে)?)(?![\\u0980-\\u09FF])"),
+            SPOKEN_YEAR_CENTURY_PATTERN = Pattern.compile("(?<![\\u0980-\\u09FF])(উনিশ|আঠারো|আঠার)[ \\t]*(?:শো|শত|শ)[ \\t]+([\\u0980-\\u09FF]+)[ \\t]+(সাল(?:েও|ের|টা|টি|কে|ে)?)(?![\\u0980-\\u09FF])"),
             DIGIT_RUN_TRIGGER = Pattern.compile("(?:জিরো|শূন্য|শুন্য|ওয়ান|টু|থ্রি|ফোর|ফাইভ|সিক্স|সেভেন|এইট|নাইন|এক|দুই|তিন|চার|পাঁচ|ছয়|সাত|আট|নয়|ডাবল|ট্রিপল)");
 
     private GboardRamblerBanglaITN() {}
@@ -52,8 +54,28 @@ public final class GboardRamblerBanglaITN {
         if (out.contains("পার্সেন্ট") || out.contains("পারসেন্ট") || out.contains("শতাংশ")) out = normalizePercentages(out, bd);
         if (out.indexOf(' ') >= 0 || out.indexOf('\t') >= 0) out = normalizeCalendarDates(out, bd);
         if (out.contains("টাকা")) out = normalizeCurrency(out, bd);
+        if (out.contains("সাল")) out = normalizeSpokenYears(out, bd);
         if (DIGIT_RUN_TRIGGER.matcher(out).find()) out = normalizeSpokenDigitRuns(out, bd);
         return out;
+    }
+
+    private static String normalizeSpokenYears(String text, boolean bd) {
+        String out = replaceMatches(text, SPOKEN_YEAR_2000_PATTERN, m -> {
+            String tail = m.group(1);
+            int year = 2000;
+            if (tail != null) {
+                Integer v = SMALL_NUMS.get(tail);
+                if (v == null || v < 1 || v > 99) return null;
+                year += v;
+            }
+            return formatNumber(year, bd) + ' ' + m.group(2);
+        });
+        return replaceMatches(out, SPOKEN_YEAR_CENTURY_PATTERN, m -> {
+            Integer v = SMALL_NUMS.get(m.group(2));
+            if (v == null || v < 1 || v > 99) return null;
+            int base = "উনিশ".equals(m.group(1)) ? 1900 : 1800;
+            return formatNumber(base + v, bd) + ' ' + m.group(3);
+        });
     }
 
     private static String replaceMatches(String text, Pattern pattern, MatchReplacer replacer) {

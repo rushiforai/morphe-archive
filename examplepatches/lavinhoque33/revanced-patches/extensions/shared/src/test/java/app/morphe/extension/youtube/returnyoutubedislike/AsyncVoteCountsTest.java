@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.returnyoutubedislike;
@@ -27,6 +28,7 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Looper;
 import android.text.Layout;
@@ -44,6 +46,8 @@ import android.widget.TextView;
 import com.facebook.litho.ComponentHost;
 import com.facebook.litho.TextContent;
 
+import com.google.protobuf.ByteString;
+
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
@@ -55,6 +59,8 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.LooperMode;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -66,27 +72,61 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 import app.morphe.extension.shared.patches.LithoRelayoutPatch;
+import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.shared.returnyoutubedislike.ReturnYouTubeDislike.Vote;
 import app.morphe.extension.shared.returnyoutubedislike.requests.RYDVoteData;
+import app.morphe.extension.shared.returnyoutubedislike.requests.ReturnYouTubeDislikeApi;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.*;
 import app.morphe.extension.youtube.patches.feed.FeedEngagementCountsPatch;
 import app.morphe.extension.youtube.patches.feed.FeedEngagementCountsPatch.FeedCountsPosition;
+import app.morphe.extension.youtube.patches.feed.FeedElementViewCounts;
 import app.morphe.extension.youtube.patches.feed.FeedViewCountPatch;
+import app.morphe.extension.youtube.patches.feed.NativeFeedMetadata;
+import app.morphe.extension.youtube.patches.queue.ThumbnailQueuePatch;
+import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
+import app.morphe.extension.youtube.patches.utils.NativeFeedCard;
+import app.morphe.extension.youtube.patches.utils.ProtoNode;
 import app.morphe.extension.youtube.patches.utils.ReturnYouTubeDislikePatch;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.shared.VideoInformation;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(manifest = Config.NONE, sdk = 34,
+@Config(manifest = Config.NONE, sdk = 34, shadows = AsyncVoteCountsTest.PatchedFeedRatings.class,
         instrumentedPackages = "app.morphe.extension.youtube.returnyoutubedislike.AsyncVoteCountsTest")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 public class AsyncVoteCountsTest {
+    @Implements(value = FeedEngagementCountsPatch.class, isInAndroidSdk = false)
+    public static class PatchedFeedRatings {
+        @Implementation
+        protected static boolean isPatchIncluded() {
+            return true;
+        }
+    }
+
+    @Implements(value = FeedViewCountPatch.class, isInAndroidSdk = false)
+    public static class PatchedViewCounts {
+        @Implementation
+        protected static boolean isPatchIncluded() {
+            return true;
+        }
+    }
+
+    @Implements(value = ReturnYouTubeDislikeApi.class, isInAndroidSdk = false)
+    public static class OfflineVotes {
+        @Implementation
+        protected static RYDVoteData fetchVotes(String videoId) {
+            return null;
+        }
+    }
+
     private static final int ACCESSIBILITY_TAG = 0x7f020011;
     private static final String WATCH_PATH = "video_action_bar.segmented_like_dislike_button.like_count";
     private static final String VIEW_COUNT_PATH = "video_description.rolling_view_count";
@@ -305,6 +345,436 @@ public class AsyncVoteCountsTest {
         assertEquals("41", unrelated.getText().toString());
         current.rollingParent.addView(current.rolling);
         assertDislikes(current, 73);
+    }
+
+    @Test
+    // The patch reads subtitle visibility once at startup. Give each mode its own app class loader.
+    @Config(shadows = {PatchedViewCounts.class, OfflineVotes.class}, instrumentedPackages = "feed.views.hidden")
+    public void watchRecommendationsWithIdenticalTitlesKeepTheirOwnRatingsWithoutSubtitleCounts() throws Exception {
+        assertRecycledRecommendation(true);
+    }
+
+    @Test
+    @Config(shadows = {PatchedViewCounts.class, OfflineVotes.class}, instrumentedPackages = "feed.views.shown")
+    public void visibleOldViewCountCannotOverrideTheNextCardsMetadata() throws Exception {
+        assertRecycledRecommendation(false);
+    }
+
+    private void assertRecycledRecommendation(boolean hideViews) throws Exception {
+        Settings.FEED_VIEW_COUNT.save(true);
+        Settings.HIDE_FEED_SUBTITLE_VIEWS.save(hideViews);
+        String first = "AbCd-_01234";
+        String second = "Zyxwv987654";
+        var slow = request(first, 11, 0);
+        var fast = request(second, 80, 20);
+        Card card = card(FULL_THUMBNAIL, FULL_DURATION);
+        Card inset = new Card(activity.get());
+        mount(card, inset, new Rect(68, 10, 292, 136));
+        mount(card, new TextHost(activity.get(), "Same title"), new Rect(8, 206, 192, 232));
+
+        inset.setContentDescription(recommendationLabel(first, false, "", "123K views"));
+        var subtitle = new SpannableString("Channel · 123K views · 2d ago");
+        var stale = FeedViewCountPatch.onFeedSubtitleCreated(subtitle);
+        assertTrue(stale != subtitle);
+        mount(card, new TextHost(activity.get(), stale), new Rect(8, 232, 320, 250));
+        FeedVideoCardsPatch.requestUpdate(card);
+        publish();
+        assertEquals(1, listenerCount(slow.data));
+
+        assertEquals(first, FeedVideoCardsPatch.findVideoIdForAction(card));
+        fast.complete();
+        inset.setContentDescription(recommendationLabel(second, true, "", "843K views"));
+        assertNull(FeedVideoCardsPatch.findVideoIdForAction(card));
+        FeedVideoCardsPatch.requestUpdate(card);
+        publish();
+        slow.complete();
+        publish();
+        assertEquals("80", badgeText(card));
+        assertEquals("80%", badgeRatioText(card));
+        assertEquals(0, listenerCount(slow.data));
+        assertTrue(FULL_THUMBNAIL.contains(badge(card).getBounds()));
+        assertEquals(second, FeedVideoCardsPatch.findVideoIdForAction(card));
+        assertEquals("843\u00a0K", viewBadgeText(card));
+        assertTrue(FULL_THUMBNAIL.contains(FeedViewCountPatch.getBadgeBounds(card)));
+
+        // A reused host can draw between the child layout and the posted root update.
+        for (boolean classic : new boolean[] { false, true }) {
+            assertFalse(renderedBounds(card).isEmpty());
+            inset.setContentDescription(recommendationLabel(first, classic, "", "123K views"));
+            FeedVideoCardsPatch.requestUpdate(card);
+            assertTrue(renderedBounds(card).isEmpty());
+            assertEquals(0, listenerCount(fast.data));
+            publish();
+            assertEquals("123\u00a0K", viewBadgeText(card));
+            assertEquals("11", badgeText(card));
+            assertFalse(renderedBounds(card).isEmpty());
+
+            inset.setContentDescription(recommendationLabel(second, !classic, "", "843K views"));
+            FeedVideoCardsPatch.requestUpdate(card);
+            assertTrue(renderedBounds(card).isEmpty());
+            assertEquals(0, listenerCount(slow.data));
+            publish();
+            assertEquals("843\u00a0K", viewBadgeText(card));
+            assertEquals("80", badgeText(card));
+            assertEquals("80%", badgeRatioText(card));
+        }
+
+        card.setContentDescription(recommendationLabel(first, false));
+        FeedVideoCardsPatch.requestUpdate(card);
+        assertTrue(renderedBounds(card).isEmpty());
+        publish();
+        assertNull(FeedVideoCardsPatch.findVideoIdForAction(card));
+        assertNull(badge(card));
+        assertNull(FeedViewCountPatch.getBadgeBounds(card));
+        card.setContentDescription(null);
+        inset.setContentDescription(null);
+        FeedVideoCardsPatch.requestUpdate(card);
+        publish();
+        assertNull(badge(card));
+    }
+
+    @Test
+    @Config(shadows = {PatchedViewCounts.class, OfflineVotes.class}, instrumentedPackages = "native.views.visible")
+    public void nativeWorkerRebindWithSubtitleViewsShown() throws Exception {
+        assertNativeRebind(false);
+    }
+
+    @Test
+    @Config(shadows = {PatchedViewCounts.class, OfflineVotes.class}, instrumentedPackages = "native.views.hidden")
+    public void nativeWorkerRebindWithSubtitleViewsHidden() throws Exception {
+        assertNativeRebind(true);
+    }
+
+    private void assertNativeRebind(boolean hide) throws Exception {
+        Settings.FEED_VIEW_COUNT.save(true);
+        Settings.HIDE_FEED_SUBTITLE_VIEWS.save(hide);
+        String first = "AbCd-_01234";
+        String second = "Zyxwv987654";
+        String pending = "Vpg9yizPP_g";
+        request(first, 37, 63).complete();
+        request(second, 80, 20).complete();
+        NativeHost host = new NativeHost(activity.get());
+        root.addView(host, new FrameLayout.LayoutParams(360, 250));
+        measureWindow();
+        NativeFeedCard.attach(host, host);
+        for (boolean classic : List.of(false, true)) {
+            host.commit(first, classic, "123K views");
+            publish();
+            assertEquals("37", badgeText(host));
+            assertEquals("123\u00a0K", viewBadgeText(host));
+            assertFalse(renderedBounds(host).isEmpty());
+
+            host.commit(second, !classic, "843K views");
+            assertTrue(renderedBounds(host).isEmpty());
+            publish();
+            assertEquals("80", badgeText(host));
+            assertEquals("80%", badgeRatioText(host));
+            assertEquals("843\u00a0K", viewBadgeText(host));
+            assertTrue(renderedBounds(host).contains(badge(host).getBounds()));
+
+            Request late = request(pending, 25, 75);
+            host.commit(pending, classic, "318K views");
+            publish();
+            assertEquals(1, listenerCount(late.data));
+            host.commit(second, !classic, "843K views");
+            late.complete();
+            assertTrue(renderedBounds(host).isEmpty());
+            publish();
+            assertEquals(0, listenerCount(late.data));
+            assertEquals("80", badgeText(host));
+            assertEquals("80%", badgeRatioText(host));
+            assertEquals("843\u00a0K", viewBadgeText(host));
+
+            // Success is queued first, but the worker replaces the model before the callback can run.
+            Request retained = request(pending, 25, 75);
+            host.commit(pending, classic, "318K views");
+            publish();
+            assertEquals("318\u00a0K", viewBadgeText(host));
+            assertNull(badgeText(host));
+            retained.complete();
+            host.commit(pending, classic, "319K views");
+            assertTrue(renderedBounds(host).isEmpty());
+            publish();
+            assertEquals("319\u00a0K", viewBadgeText(host));
+            assertEquals("25", badgeText(host));
+            assertEquals("25%", badgeRatioText(host));
+            assertEquals(1, listenerCount(retained.data));
+            assertTrue(renderedBounds(host).contains(badge(host).getBounds()));
+        }
+    }
+
+    @Test
+    @Config(shadows = OfflineVotes.class)
+    public void clippedRecommendationWaitsUntilTheThumbnailScrollsIntoView() throws Exception {
+        String id = "Vpg9yizPP_g";
+        Card card = card(FULL_THUMBNAIL, FULL_DURATION);
+        card.setContentDescription(recommendationLabel(id, false));
+        card.setTranslationY(-210);
+        FeedVideoCardsPatch.requestUpdate(card);
+        publish();
+        assertTrue(card.isShown());
+        assertNull(ReturnYouTubeDislike.getFetchForVideoIdOrNull(id));
+
+        card.setTranslationY(0);
+        ReflectionHelpers.callInstanceMethod(card.getViewTreeObserver(), "dispatchOnScrollChanged");
+        publish();
+        assertNotNull(ReturnYouTubeDislike.getFetchForVideoIdOrNull(id));
+    }
+
+    @Test
+    @Config(shadows = {PatchedViewCounts.class, OfflineVotes.class}, instrumentedPackages = "feed.views.missing")
+    public void missingViewCountStopsRetryingWithoutLosingRatingsOrBlockingRebind() throws Exception {
+        Settings.FEED_VIEW_COUNT.save(true);
+        String first = "F8z0hTAD2xQ";
+        String second = "Zyxwv987654";
+        request(first, 80, 20).complete();
+        request(second, 71, 29).complete();
+        Card card = card(FULL_THUMBNAIL, FULL_DURATION);
+        mount(card, new TextHost(activity.get(), "Same title"), new Rect(8, 206, 192, 232));
+        var subtitle = new SpannableString("Channel · 123K views · 2d ago");
+        var stale = FeedViewCountPatch.onFeedSubtitleCreated(subtitle);
+        assertTrue(stale != subtitle);
+        mount(card, new TextHost(activity.get(), stale), new Rect(8, 232, 320, 250));
+        card.setContentDescription(recommendationLabel(first, false, "", "No views"));
+        FeedVideoCardsPatch.requestUpdate(card);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        int scans = card.scans;
+        assertTrue(scans > 1);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals(scans, card.scans);
+        assertNull(FeedViewCountPatch.getBadgeBounds(card));
+        assertEquals("80%", badgeRatioText(card));
+        card.setContentDescription(recommendationLabel(second, true));
+        FeedVideoCardsPatch.requestUpdate(card);
+        publish();
+        assertNotNull(FeedViewCountPatch.getBadgeBounds(card));
+        assertEquals("71%", badgeRatioText(card));
+    }
+
+    @Test
+    @Config(shadows = {PatchedViewCounts.class, OfflineVotes.class}, qualifiers = "w480dp-h800dp",
+            instrumentedPackages = "feed.byline.shown")
+    public void oldLithoBylineSurvivesRecyclingWithSubtitleViewsShown() throws Exception {
+        assertBylineRebind(false);
+    }
+
+    @Test
+    @Config(shadows = {PatchedViewCounts.class, OfflineVotes.class}, qualifiers = "w480dp-h800dp",
+            instrumentedPackages = "feed.byline.hidden")
+    public void oldLithoBylineSurvivesRecyclingWithSubtitleViewsHidden() throws Exception {
+        assertBylineRebind(true);
+    }
+
+    private void assertBylineRebind(boolean hide) throws Exception {
+        Settings.FEED_VIEW_COUNT.save(true);
+        Settings.HIDE_FEED_SUBTITLE_VIEWS.save(hide);
+        String first = "AbCd-_01234";
+        String next = "Zyxwv987654";
+        request(first, 37, 63).complete();
+        request(next, 88, 12).complete();
+        Card card = card(FULL_THUMBNAIL, FULL_DURATION);
+        String byline = "Channel · 123K views · 2 days ago";
+        card.setContentDescription(legacyLabel(first, byline));
+        // A second appearance of this same video can omit its count before the first card binds.
+        legacyLabel(first, "Channel");
+        ContextInterface context = new ContextInterface() {
+            @Override public String patch_getIdentifier() { return null; }
+            @Override public Integer patch_getHeightConstraint() { return null; }
+            @Override public Object patch_getHorizontalCollectionSwipeProtector() { return null; }
+            @Override public StringBuilder patch_getPathBuilder() {
+                return new StringBuilder("video_lockup_with_attachment.eml-fe|8c9f32865b8d364|CellType|")
+                        .append("video_lockup.eml-fe|86c8cb72784a2b69|ContainerType|")
+                        .append("video_lockup_metadata.eml-fe|8fbea84891063607|ContainerType|")
+                        .append("lockup_metadata.eml-fe|50c579a9d8b40392|ContainerType|TextType|");
+            }
+        };
+        var span = FeedViewCountPatch.onFeedSubtitleCreated(new SpannableString(byline));
+        var mounted = FeedViewCountPatch.onLithoTextLoaded(context, span);
+        assertEquals(hide ? "Channel · 2 days ago" : byline, mounted.toString());
+        mount(card, new TextHost(activity.get(), mounted), new Rect(8, 220, 340, 244));
+        FeedVideoCardsPatch.requestUpdate(card);
+        publish();
+        assertEquals("123\u00a0K", viewBadgeText(card));
+        assertEquals("37%", badgeRatioText(card));
+
+        // A different count-less ID must not borrow the still-mounted subtitle or the previous badge.
+        card.setContentDescription(legacyLabel(next, "Channel"));
+        FeedVideoCardsPatch.requestUpdate(card);
+        publish();
+        assertNull(FeedViewCountPatch.getBadgeBounds(card));
+        assertEquals("88%", badgeRatioText(card));
+
+        // Only the model changes; the first video's subtitle remains mounted.
+        card.setContentDescription(legacyLabel(next, "Channel · 682K views · 5 days ago"));
+        FeedVideoCardsPatch.requestUpdate(card);
+        publish();
+        assertEquals("682\u00a0K", viewBadgeText(card));
+        assertEquals("88", badgeText(card));
+        assertEquals("88%", badgeRatioText(card));
+
+        // Both target families also receive combined attributed rows without an explicit byline or icon.
+        String streamed = "mP9bg5Rw3cX";
+        request(streamed, 64, 36).complete();
+        String row = "Channel · 124K views · Streamed 2 days ago";
+        card.setContentDescription(recommendationLabel(streamed, false, "", row));
+        FeedVideoCardsPatch.requestUpdate(card);
+        publish();
+        assertEquals("124\u00a0K", viewBadgeText(card));
+        assertEquals("64", badgeText(card));
+        assertEquals("64%", badgeRatioText(card));
+
+        field(FeedEngagementCountsPatch.class, "configuredPosition").set(null, FeedCountsPosition.NEXT_TO_VIEW_COUNT);
+        card.setTranslationY(root.getHeight() - FULL_THUMBNAIL.bottom);
+        Rect visible = new Rect();
+        assertTrue(card.getLocalVisibleRect(visible));
+        assertEquals(FULL_THUMBNAIL, visible);
+        for (String space : List.of("\u202f", "\u00a0")) {
+            String grouped = "Channel · 1" + space + "234 views · 2 days ago";
+            card.setContentDescription(recommendationLabel(streamed, false, "", grouped));
+            FeedVideoCardsPatch.requestUpdate(card);
+            publish();
+            assertEquals("1 234", viewBadgeText(card));
+            assertEquals("64", badgeText(card));
+            assertEquals("64%", badgeRatioText(card));
+            Rect views = FeedViewCountPatch.getBadgeBounds(card);
+            assertNotNull(views);
+            Rect drawn = renderedBounds(card);
+            assertTrue(visible.contains(drawn));
+            assertTrue(drawn.contains(views));
+            assertTrue(drawn.right > views.right);
+        }
+        String other = "Channel · 999K views · Streamed 2 days ago";
+        for (boolean icon : new boolean[] { false, true }) {
+            var rows = ContentMetadataViewModel.newBuilder();
+            var play = ByteString.copyFrom(ProtoNode.encodeString(1, "yt_outline_experimental_play_black_24"));
+            var part = MetadataPart.newBuilder().setLeadingIcon(play)
+                    .setText(AttributedText.newBuilder().setContent("171K"));
+            rows.addMetadataRows(MetadataRow.newBuilder().addMetadataParts(part));
+            card.setContentDescription(recommendationLabel(streamed, false, "", rows));
+            FeedVideoCardsPatch.requestUpdate(card);
+            publish();
+            assertEquals("171\u00a0K", viewBadgeText(card));
+
+            rows.clearMetadataRows();
+            if (!icon) part.clearLeadingIcon();
+            for (String text : icon ? List.of("124K", "999K") : List.of(row, other)) {
+                part.setText(AttributedText.newBuilder().setContent(text));
+                rows.addMetadataRows(MetadataRow.newBuilder().addMetadataParts(part));
+            }
+            card.setContentDescription(recommendationLabel(streamed, false, "", rows));
+            FeedVideoCardsPatch.requestUpdate(card);
+            publish();
+            assertNull(FeedViewCountPatch.getBadgeBounds(card));
+            assertEquals("64", badgeText(card));
+            assertEquals("64%", badgeRatioText(card));
+            Rect drawn = renderedBounds(card);
+            assertFalse(drawn.isEmpty());
+            assertTrue(visible.contains(drawn));
+            assertEquals(FULL_DURATION.bottom, drawn.bottom);
+            assertTrue(drawn.right < FULL_DURATION.left);
+        }
+
+        // The original text-only path still waits for the subtitle before choosing the row position.
+        String pending = "EntryNoMeta";
+        request(pending, 71, 29).complete();
+        Card entering = card(FULL_THUMBNAIL, FULL_DURATION);
+        entering.setTranslationY(root.getHeight() - FULL_THUMBNAIL.bottom);
+        FeedViewCountPatch.onCardLaidOut(entering, pending, false);
+        FeedEngagementCountsPatch.onCardLaidOut(entering, pending);
+        publish();
+        assertTrue(renderedBounds(entering).isEmpty());
+        entering.setTranslationY(0);
+        mount(entering, new TextHost(activity.get(), mounted), new Rect(8, 220, 340, 244));
+        FeedViewCountPatch.onCardLaidOut(entering, pending, false);
+        FeedEngagementCountsPatch.onCardLaidOut(entering, pending);
+        publish();
+        assertNotNull(FeedViewCountPatch.getBadgeBounds(entering));
+        assertTrue(renderedBounds(entering).right > FeedViewCountPatch.getBadgeBounds(entering).right);
+
+        Card live = newCard(360, 250);
+        mount(live, new ImageView(activity.get()), FULL_THUMBNAIL);
+        mount(live, new TextHost(activity.get(), "LIVE"), FULL_DURATION);
+        live.setContentDescription(legacyLabel(first, "Channel · 318K views"));
+        FeedVideoCardsPatch.requestUpdate(live);
+        publish();
+        assertEquals("318\u00a0K", viewBadgeText(live));
+        assertEquals("37%", badgeRatioText(live));
+
+        String unknown = "LiveNoCount";
+        request(unknown, 57, 43).complete();
+        live.setContentDescription(legacyLabel(unknown, "Channel"));
+        FeedVideoCardsPatch.requestUpdate(live);
+        publish();
+        assertNull(FeedViewCountPatch.getBadgeBounds(live));
+        assertEquals("57%", badgeRatioText(live));
+    }
+
+    private static String viewBadgeText(ViewGroup card) throws Exception {
+        Drawable views = AsyncVoteCountsTest.<ViewGroup, Drawable>map(FeedViewCountPatch.class, "badges").get(card);
+        return (String) field(views.getClass(), "viewCount").get(views);
+    }
+
+    private static String legacyLabel(String id, String byline) throws Exception {
+        var watch = InnertubeCommandHolder.newBuilder().setInnertubeCommand(InnertubeCommand.newBuilder()
+                .setWatchEndpoint(WatchEndpoint.newBuilder().setVideoId(id)));
+        var data = VideoWithContextData.newBuilder().setOnTap(watch.build().toByteString())
+                .setVideoData(VideoData.newBuilder().setMetadata(VideoMetadata.newBuilder().setByline(byline)));
+        var component = ComponentType.newBuilder().setTemplateConfig(TemplateConfig.newBuilder()
+                .setUriTemplateConfig(UriTemplateConfig.newBuilder().setUri("video_lockup.e-fe|200546")))
+                .setModel(ElementModel.newBuilder().setVideoWithContextModel(
+                        VideoWithContextModel.newBuilder().setData(data)));
+        byte[] bytes = Element.newBuilder().setType(ElementType.newBuilder().setComponentType(component))
+                .build().toByteArray();
+        assertSame(bytes, NativeFeedMetadata.onLithoElementLoaded(bytes));
+        return ThumbnailQueuePatch.nativeModel(ThumbnailQueuePatch.markCard(bytes)).label();
+    }
+
+    private static String recommendationLabel(String id, boolean classic) throws Exception {
+        return recommendationLabel(id, classic, "Same title - play video", "843K views");
+    }
+
+    private static String recommendationLabel(String id, boolean classic, String label, String views) throws Exception {
+        var count = AttributedText.newBuilder().setContent(views);
+        var row = MetadataRow.newBuilder().addMetadataParts(MetadataPart.newBuilder().setText(count));
+        var rows = ContentMetadataViewModel.newBuilder().addMetadataRows(row);
+        return recommendationLabel(id, classic, label, rows);
+    }
+
+    private static String recommendationLabel(String id, boolean classic, String label,
+                                              ContentMetadataViewModel.Builder rows) throws Exception {
+        return ThumbnailQueuePatch.nativeModel(recommendation(id, classic, label, rows)).label();
+    }
+
+    private static byte[] recommendation(String id, boolean classic, String label,
+                                         ContentMetadataViewModel.Builder rows) throws Exception {
+        var metadata = LockupMetadata.newBuilder().setLockupMetadataViewModel(LockupMetadataViewModel.newBuilder()
+                .setMetadata(ContentMetadata.newBuilder().setContentMetadataViewModel(rows)));
+        var model = ElementModel.newBuilder();
+        if (classic) {
+            var watch = InnertubeCommandHolder.newBuilder().setInnertubeCommand(InnertubeCommand.newBuilder()
+                    .setWatchEndpoint(WatchEndpoint.newBuilder().setVideoId(id)));
+            var image = ByteString.copyFromUtf8("https://i.ytimg.com/vi/" + id + "/a.jpg");
+            var source = LockupViewModel.newBuilder().setContentId(id).setContentType(1).build();
+            var data = VideoWithContextData.newBuilder()
+                    .setAccessibilityText(ThumbnailQueuePatch.markConvertedClassicLabel(source, label))
+                    .setOnTap(watch.build().toByteString())
+                    .setVideoData(VideoData.newBuilder().setLockupMetadata(metadata)
+                            .setThumbnail(VideoThumbnail.newBuilder().setImage(image)));
+            model.setVideoWithContextModel(VideoWithContextModel.newBuilder().setData(data));
+        } else {
+            model.setLockupModel(LockupModel.newBuilder().setViewModel(LockupViewModelHolder.newBuilder()
+                    .setLockupViewModel(LockupViewModel.newBuilder().setContentId(id).setContentType(1)
+                            .setMetadata(metadata)
+                            .setRendererContext(RendererContext.newBuilder().setAccessibilityContext(
+                                    AccessibilityContext.newBuilder().setLabel(label))))));
+        }
+        var element = Element.newBuilder().setType(ElementType.newBuilder().setComponentType(ComponentType.newBuilder()
+                .setTemplateConfig(TemplateConfig.newBuilder().setUriTemplateConfig(UriTemplateConfig.newBuilder()
+                        .setUri(classic ? "video_lockup.e-fe|214590" : "lockup.eml-fe|214590")))
+                .setModel(model))).build();
+        byte[] bytes = element.toByteArray();
+        FeedElementViewCounts.register(id, ProtoNode.textNodes(ProtoNode.parse(bytes)));
+        return ThumbnailQueuePatch.markCard(NativeFeedMetadata.onElementLoaded(bytes));
     }
 
     @Test
@@ -713,7 +1183,7 @@ public class AsyncVoteCountsTest {
     }
 
     /** The smallest rectangle that has everything that is drawn over the card by its overlay. */
-    private static Rect renderedBounds(Card card) {
+    private static Rect renderedBounds(ViewGroup card) {
         View overlay = ReflectionHelpers.getField(card.getOverlay(), "mOverlayViewGroup");
         Bitmap bitmap = Bitmap.createBitmap(card.getWidth(), card.getHeight(), Bitmap.Config.ARGB_8888);
         try {
@@ -756,16 +1226,16 @@ public class AsyncVoteCountsTest {
         return label == null ? null : (TextView) label.get();
     }
 
-    private static Drawable badge(Card card) throws Exception {
-        return AsyncVoteCountsTest.<Card, Drawable>map(FeedEngagementCountsPatch.class, "badges").get(card);
+    private static Drawable badge(ViewGroup card) throws Exception {
+        return AsyncVoteCountsTest.<ViewGroup, Drawable>map(FeedEngagementCountsPatch.class, "badges").get(card);
     }
 
-    private static String badgeText(Card card) throws Exception {
+    private static String badgeText(ViewGroup card) throws Exception {
         Drawable badge = badge(card);
         return (String) field(badge.getClass(), "countText").get(badge);
     }
 
-    private static String badgeRatioText(Card card) throws Exception {
+    private static String badgeRatioText(ViewGroup card) throws Exception {
         Drawable badge = badge(card);
         return (String) field(badge.getClass(), "ratioText").get(badge);
     }
@@ -845,12 +1315,57 @@ public class AsyncVoteCountsTest {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
+    private record Photo(NativeHost rvxOwner, ColorDrawable rvxDrawable)
+            implements NativeFeedCard.Unit, NativeFeedCard.Image {
+        @Override public Rect rvxBounds() { return FULL_THUMBNAIL; }
+        @Override public void rvxDraw(Canvas canvas) { rvxDrawable.draw(canvas); }
+    }
+
+    private static final class NativeHost extends FrameLayout implements NativeFeedCard.Owner, NativeFeedCard.Processor {
+        private List<Photo> units = List.of();
+        private byte[] mounted;
+
+        NativeHost(Context context) {
+            super(context);
+        }
+
+        void commit(String id, boolean classic, String views) throws Exception {
+            var part = MetadataPart.newBuilder().setText(AttributedText.newBuilder().setContent(views));
+            var rows = ContentMetadataViewModel.newBuilder()
+                    .addMetadataRows(MetadataRow.newBuilder().addMetadataParts(part));
+            byte[] bytes = recommendation(id, classic, "Same title", rows);
+            var worker = new FutureTask<>(() -> NativeFeedCard.setElement(this, bytes, 0, false), null);
+            new Thread(worker).start();
+            worker.get(5, TimeUnit.SECONDS);
+            assertSame(bytes, mounted);
+            units = List.of(new Photo(this, new ColorDrawable(id.hashCode() | Color.BLACK)));
+        }
+
+        @Override public List<?> rvxUnits() { return units; }
+        @Override public void rvxSetElement(byte[] bytes, long lease, boolean reset) { mounted = bytes; }
+        @Override public void rvxSetElement(byte[] bytes, long lease, boolean reset, int w, int h, boolean flag) {
+            throw new AssertionError("Unexpected measured model");
+        }
+        @Override public void rvxSetElement(long message, long arena, long lease, boolean reset) {
+            throw new AssertionError("Unexpected parsed model");
+        }
+        @Override public void rvxSetElement(long message, long arena, long lease, boolean reset,
+                                            int w, int h, boolean flag) {
+            throw new AssertionError("Unexpected measured parsed model");
+        }
+    }
+
     private static final class Card extends ComponentHost {
+        int scans;
+
         Card(Context context) {
             super(context);
         }
 
-        @Override public TextContent getTextContent() { return List::of; }
+        @Override public TextContent getTextContent() {
+            scans++;
+            return List::of;
+        }
 
         @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {}
     }

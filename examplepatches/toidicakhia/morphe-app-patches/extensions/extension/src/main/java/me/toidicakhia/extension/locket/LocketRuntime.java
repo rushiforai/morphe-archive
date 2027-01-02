@@ -208,6 +208,7 @@ public final class LocketRuntime {
         addYearOfHorseIconConfigConstant(values);
         addUploadFailureNotificationsConfigConstant(values);
         addHqThumbnailsConfigConstants(values);
+        addPhotoUploadSizeConfigConstants(values);
         me.toidicakhia.extension.locket.network.LocketDataSaver.applyConfigConstants(values);
         addHistoryCacheBoostConfigConstants(values);
         addHideTipsConfigConstants(values);
@@ -340,6 +341,26 @@ public final class LocketRuntime {
         values.put(UPLOAD_WEBP_THUMBNAIL_KEY, "false");
         values.put(UPLOAD_THUMBNAIL_SIZE_KEY, "1440");
         values.put(UPLOAD_THUMBNAIL_QUALITY_KEY, "0.92");
+    }
+
+    /** Gallery photo max edge and JPEG quality (4K/8K upload), applied before Data saver so Data saver wins. */
+    public static void addPhotoUploadSizeConfigConstants(Map<String, String> values) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.PHOTO_UPLOAD_SIZE.isApplied()) {
+            return;
+        }
+        int size = LocketSettings.PHOTO_UPLOAD_SIZE.get();
+        int qualityPercent = LocketSettings.PHOTO_UPLOAD_QUALITY.get();
+        if (!LocketSettings.HQ_THUMBNAILS.isActive()
+                && size == LocketSettings.PHOTO_UPLOAD_SIZE.defaultValue()
+                && qualityPercent == LocketSettings.PHOTO_UPLOAD_QUALITY.defaultValue()) {
+            return;
+        }
+        double quality = qualityPercent / 100.0;
+        values.put(UPLOAD_WEBP_THUMBNAIL_KEY, "false");
+        values.put(UPLOAD_THUMBNAIL_SIZE_KEY, String.valueOf(size));
+        values.put(UPLOAD_THUMBNAIL_QUALITY_KEY,
+                String.format(java.util.Locale.US, "%.2f", quality));
     }
 
     public static void addHistoryCacheBoostConfigConstants(Map<String, String> values) {

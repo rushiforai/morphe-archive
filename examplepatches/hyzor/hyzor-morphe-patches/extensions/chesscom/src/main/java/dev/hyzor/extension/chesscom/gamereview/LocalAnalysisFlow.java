@@ -174,36 +174,15 @@ final class LocalAnalysisFlow {
                 }
             }
 
-            Method moveConvertMethod = null;
-            try {
-                moveConvertMethod = Class.forName("com.chess.chessboard.compengine.MoveConverterKt")
-                    .getMethod("b", Class.forName("com.chess.chessboard.l"));
-            } catch (Throwable ignored) {
-                // 4.10.23 renamed the converter; moves are derived from the positions instead.
-            }
-
-            // Extract every FEN and played move once.
+            // Extract every FEN once, then derive the played LANs from the position change.
             String[] fens = new String[totalMoves + 1];
             String[] playedLans = new String[totalMoves];
             fens[0] = startingFen;
             for (int i = 0; i < totalMoves; i++) {
-                Object csrmm = moves.get(i);
-                fens[i + 1] = extractFen(getPositionAfter(csrmm));
-                if (moveConvertMethod == null) continue;
-                try {
-                    Method getRawMoveMethod;
-                    try {
-                        getRawMoveMethod = csrmm.getClass().getMethod("getRawMove");
-                    } catch (NoSuchMethodException e) {
-                        getRawMoveMethod = csrmm.getClass().getMethod("a");
-                    }
-                    playedLans[i] = (String) moveConvertMethod.invoke(null, getRawMoveMethod.invoke(csrmm));
-                } catch (Throwable ignored) {
-                    // Fall back to the position change below.
-                }
+                fens[i + 1] = extractFen(getPositionAfter(moves.get(i)));
             }
             for (int i = 0; i < totalMoves; i++) {
-                if (playedLans[i] == null && fens[i] != null && fens[i + 1] != null) {
+                if (fens[i] != null && fens[i + 1] != null) {
                     playedLans[i] = BoardUtil.coordinate(
                         BoardUtil.parseBoard(fens[i]),
                         BoardUtil.parseBoard(fens[i + 1])

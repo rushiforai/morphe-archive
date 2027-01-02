@@ -1,3 +1,21 @@
+## [1.5.0](https://github.com/Ch4s3r/morphe-patches/compare/v1.4.2...v1.5.0) (2027-01-02)
+
+### ✨ New Features
+
+* **my-recipe-box:** unlock all features via the premium state chokepoint ([5c3fdaf](https://github.com/Ch4s3r/morphe-patches/commit/5c3fdaf0c267289f22259639c9f5cc6b3524305a))
+
+## [1.4.2](https://github.com/Ch4s3r/morphe-patches/compare/v1.4.1...v1.4.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **recipekeeper:** read the assemblies from base.apk so root mount works ([c6dd8e5](https://github.com/Ch4s3r/morphe-patches/commit/c6dd8e58b0a75424b6c1b0a334ace242d6f0d295))
+
+## [1.4.1](https://github.com/Ch4s3r/morphe-patches/compare/v1.4.0...v1.4.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **recipekeeper:** keep the AOT images so the patched app starts ([8b91609](https://github.com/Ch4s3r/morphe-patches/commit/8b91609f3ff3892771e0151723f95047e0fc5a12))
+
 ## [1.4.0](https://github.com/Ch4s3r/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-31)
 
 ### ✨ New Features

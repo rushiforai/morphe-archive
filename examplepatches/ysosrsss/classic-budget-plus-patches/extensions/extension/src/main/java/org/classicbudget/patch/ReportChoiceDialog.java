@@ -18,7 +18,7 @@ final class ReportChoiceDialog {
         int padding = (int) (12 * density);
         rows.setPadding(padding, 0, padding, 0);
         ScrollView scroll = new ScrollView(activity);
-        scroll.setContentDescription("report-choice-list");
+        PlusUi.id(scroll, "report-choice-list");
         scroll.addView(rows);
         AlertDialog dialog = new PlusTheme.Alert(activity).setTitle(title).setView(scroll)
             .setNegativeButton(ReportsActivity.tr("Cancel", "Anuluj"), null).create();
@@ -36,7 +36,7 @@ final class ReportChoiceDialog {
                 option.setMinHeight((int) (48 * density));
                 option.setPadding(padding / 2, padding / 2, padding / 2, padding / 2);
                 option.setChecked(index == checked);
-                option.setContentDescription("report-choice:" + index);
+                PlusUi.id(option, "report-choice:" + index);
                 option.setOnClickListener(view -> {
                     dialog.dismiss();
                     selected.pick(index);

@@ -91,9 +91,15 @@ private fun fixProcessNames() {
     if (returns.isEmpty()) throw PatchException("Process name provider has no return")
     returns.reversed().forEach { index ->
         val register = (providerMethod.instructions[index] as OneRegisterInstruction).registerA
-        providerMethod.addInstructions(index, """
-            invoke-static/range {v$register .. v$register}, ${providerClass.type}->$STRIP_HELPER(Ljava/lang/String;)Ljava/lang/String;
+        // The cache-hit branch jumps straight to RETURN_OBJECT. Replace its target so
+        // that cached and uncached lookups both pass through the same normalization.
+        providerMethod.replaceInstruction(
+            index,
+            "invoke-static/range {v$register .. v$register}, ${providerClass.type}->$STRIP_HELPER(Ljava/lang/String;)Ljava/lang/String;",
+        )
+        providerMethod.addInstructions(index + 1, """
             move-result-object v$register
+            return-object v$register
         """)
     }
 

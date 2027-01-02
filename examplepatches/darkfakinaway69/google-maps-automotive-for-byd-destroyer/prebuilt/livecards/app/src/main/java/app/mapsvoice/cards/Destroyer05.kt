@@ -216,6 +216,12 @@ private val HEADLIGHTS_OFF = Color(0xFF8A93A1)
 /** Their lens beside the lit strip: dark, so that the strip shows on a white car too. */
 private val LENS = Color(0xFF2B313C)
 
+/**
+ * Are the front driving lights lit, by what the car reports (the cards' lights)? Eighth in them (Services API 20; owner, 2027-01-01: they can
+ * be switched off when parked). Not reported: lit, as they are whatever the light switch says. The parking lights and the beams light them too.
+ */
+internal fun List<Int?>?.drivingLight() = this == null || getOrNull(7) != 0 || take(3).any { it == 1 }
+
 /** What the drawing shows, each from 0 (off, shut) to 1; who draws it moves them. */
 internal class Destroyer05State {
     /** Left front, right front, left rear, right rear, hood, trunk. */
@@ -224,6 +230,8 @@ internal class Destroyer05State {
     var high = 0f
     /** The tail lights: lit with the parking lights and with the beams. */
     var tail = 0f
+    /** The front driving lights ([drivingLight]). */
+    var driving = 1f
     /** The rear one; the Destroyer 05 has no front fog lamps (owner, 2026-12-20). */
     var fog = 0f
     /** Left and right: where each turn signal is in its flash (0..1), -1 when it is off. */
@@ -235,12 +243,11 @@ internal class Destroyer05State {
 /**
  * The car from above, its nose up: the ONE drawing of it. It fills the height; its width is [DESTROYER_05_ASPECT] times that.
  * Everything that shows the car calls this: the cards through Destroyer05View.kt, which moves the doors and the lights, and
- * the Services app's home screen widget. [light]: the picture headlights.png. The front driving lights are always lit, as on
- * the Destroyer 05 (owner, 2026-12-20: on whatever the switch says).
+ * the Services app's home screen widget. [light]: the picture headlights.png.
  */
 internal fun DrawScope.destroyer05(colour: String?, sunroof: Boolean, dark: Boolean, state: Destroyer05State, light: ImageBitmap, wheelColor: Color = DESTROYER_05_WHEEL) {
     val paint = paint(colour)
-    val lamps = 1f   // the driving lights: always on on the Destroyer 05
+    val lamps = state.driving
     val scale = size.height / HEIGHT
     val body = Brush.horizontalGradient(
         0f to paint.edge, paint.sideAt to paint.side, 0.5f to paint.middle, 1 - paint.sideAt to paint.side,

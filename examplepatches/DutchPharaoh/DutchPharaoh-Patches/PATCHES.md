@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.4.0** (`main`) · **18 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.5.1** (`main`) · **19 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -24,6 +24,16 @@
 | **Waze hide sound button** | Removes Waze's sound button from the top row. Its place stays free, so the other buttons don't move and Waze's trip bar can start in the top-right corner, also in split screen. |
 | **Waze map buttons** | Keeps Waze's trip bar on the right edge clear: the report button moves next to search, the zoom button to the bottom right, and the pan button is removed. |
 | **Waze pinch to zoom** | Lets you zoom the Waze map by pinching, as in Android Auto. Gearslip sends only the zoom, not the scroll, to Waze while you pinch. |
+
+---
+
+## Google Maps (com.google.android.apps.maps)
+
+**Supported versions:** `26.47.00.1022347503`
+
+| Patch | Details |
+|---|---|
+| **Globe when zoomed out** | Shows the map as a globe you can turn when you zoom far out. Satellite view gets a globe of its own, with pictures by NASA that come along in the app. Closer by, with terrain on, and in Android Auto the map stays flat. Also turns on Google Maps' new map renderer, which the globe needs. |
 
 ---
 

@@ -1,0 +1,106 @@
+Fair Share Software License
+Version 1.0
+
+SPDX-License-Identifier: LicenseRef-FSSL-1.0
+
+You may use, copy, change, and share the Software for free. You owe a fair share only when a product that includes the Software earns money, and only on these terms. By using, copying, changing, or sharing the Software, you agree to these terms.
+
+1. Definitions
+
+Software. The work shipped with this license. Software includes source code, compiled code, and code recovered by decompiling, disassembling, or reverse engineering. It includes a translation into another language and a rewrite made by working from the Software's code. A rewrite made only from what the program does, by people who never used the Software's code, is not Software.
+
+Licensor. The person named in the NOTICE shipped with the Software. For a changed version that you publish, you are the Licensor of that version, and your NOTICE names you.
+
+You. Anyone who uses, copies, changes, or shares the Software.
+
+NOTICE. The notice file shipped with the Software. It names the project, the Licensor, any lower rates, how to pay, and how to make contact.
+
+Product. A product or service that includes the Software.
+
+Paid Revenue. Money users pay to access a Product. This includes a subscription, a one-time purchase, a paid tier, and pay-per-use.
+
+Ad Revenue. Money from advertising in a Product.
+
+Fair Share Received. Fair share payments you receive under this license because someone else earned money with the Software.
+
+Product Revenue. All money the Product brings in during the year.
+
+Attributable Revenue. The part of Paid Revenue, Ad Revenue, and Fair Share Received that comes from the part of the Product that uses the Software, worked out with the Split Plan in section 4A. If there is no Split Plan, all Product Revenue counts.
+
+Connected Person. You, someone acting for you, or a company that controls you, that you control, or that is under common control with you.
+
+Year. Your financial year. Money in another currency is converted to US dollars at a published mid-market rate on the last day of that year.
+
+Time token. A signed RFC 3161 timestamp token for the SHA-256 hash of one exact file, issued by a public timestamp service. The token proves that the file with that fingerprint existed at the time stated in the token.
+
+2. Free use
+
+You may use, copy, change, and share the Software for any purpose, at no cost. This includes personal use, teaching, use inside a company, and giving the Software away. You owe nothing unless section 3 applies.
+
+You do not have to publish your changes. If you share the Software, original or changed, include this license and the NOTICE. Anyone who receives the Software from you receives it under this license.
+
+This license does not grant any right in a name, logo, or trademark.
+
+3. Fair share
+
+If you have Attributable Revenue, you owe a fair share to the Licensor you got the Software from. Work it out in this order.
+
+(a) Allowance. The first $100,000 of Attributable Revenue in a year is free. The allowance is one amount for Paid Revenue, Ad Revenue, and Fair Share Received together. Take it off Paid Revenue first, then Ad Revenue, then Fair Share Received. One Product gets one allowance. It is not one allowance per Licensor.
+
+(b) Rates. On Attributable Revenue above the allowance:
+
+- Paid Revenue: 2%
+- Ad Revenue: 1%
+- Fair Share Received: 1%
+
+The NOTICE may set a lower rate. A rate in the NOTICE that is higher than the rate above has no effect. If the NOTICE sets no rate, the rates above apply.
+
+(c) Cap. For one Product, the total you pay under this license to every Licensor, for this Software and any other software under this license, is capped at 5% of that Product's Product Revenue for the year. Work out each share under (a) and (b). If the shares add up to more than the cap, multiply each share by the same ratio so the total equals the cap.
+
+(d) One step up. You owe the Licensor you got the Software from. You owe nothing further up the chain. Fair Share Received is Attributable Revenue of the Software it was paid for, and you owe your own Licensor for it under (a) and (b). The allowance applies once to that received money for the year.
+
+(e) No self-dealing. A copy does not count as where you got the Software if a Connected Person controls that copy, or if that copy makes no meaningful change. A meaningful change adds, removes, or alters behavior a user can observe. Renaming, reformatting, and repackaging are not meaningful changes. Pay the nearest publisher above that copy.
+
+(f) Left out. Donations are not Attributable Revenue. Payment for support, consulting, or hosting is not Attributable Revenue when the user can get the same Software at no cost.
+
+4. Reporting and payment
+
+Within 90 days of year end, send the Licensor a short statement and pay what you owe. The statement shows Attributable Revenue by type, the Split Plan you used, and the amount due. Pay by the method in the NOTICE.
+
+If the NOTICE gives no way to pay, nothing is due yet. When the Licensor adds a way to pay, you owe for the year it was added and the year before it. Every earlier year is forgiven. After that, you pay each year under this section.
+
+The Licensor can collect a fair share only for the current year and the year before it. This limit does not apply if you left revenue out of a statement on purpose, or if section 4A(g) applies.
+
+The Licensor may ask for one reasonable audit a year, at the Licensor's cost. If the audit finds an underpayment of more than 10%, you pay the cost of the audit and the shortfall.
+
+4A. Split Plan
+
+(a) Written, timestamped, and sent. Write the Split Plan as a file. It states where the Software is used and how the split is worked out. Within 30 days of the start of the year, or before the Product's first Attributable Revenue if the Product starts partway through a year, get a time token for that exact file. Keep the file and the token. Send both to the Licensor. The Split Plan counts only if the token's time is inside that window and the file still matches the hash in the token.
+
+(b) Fixed for the year. The Split Plan stays the same for the whole year.
+
+(c) Changes need both sides. The Split Plan carries over from year to year. It can change only if you and the Licensor both agree in writing. If you do not agree, the current Split Plan stays. A changed plan needs its own time token.
+
+(d) No plan. If you do not do (a) on time, or the file no longer matches its token, all Product Revenue counts for that year.
+
+(e) No contact. If the NOTICE gives no way to contact the Licensor, you cannot send the plan. Within the same 30 days, get a time token for two files: the Split Plan, and the NOTICE file shipped with the version of the Software you use. Have a packet notarized, in person or by live video. The packet holds both files and a signature page that lists both SHA-256 hashes. In person, the notary stamps every page and the stamp overlaps the text. By live video, the notary seals the packet. Ask the notary to write both hashes in the journal entry. Keep the packet, the files, and the tokens, and send them with your first statement. You may take the reasonable cost of notarizing out of your first payment to the Licensor. If that payment is smaller than the cost, take the rest out of the payments after it.
+
+(f) The real NOTICE. The NOTICE file shipped with the version of the Software you use is the NOTICE. A copy that does not match it byte for byte does not count. If you cannot show that file, section 4A(e) does not apply.
+
+(g) A false plan. A time token proves the file and the date. It does not prove the split is true. If you leave revenue out on purpose, or the statement does not follow the Split Plan, there is no Split Plan for that year. All Product Revenue counts, and the one-year limit in section 4 does not apply.
+
+5. Patents
+
+Each contributor grants you a patent license for their contribution, covering the uses this license allows. That patent license ends if you claim in a lawsuit that the Software infringes a patent.
+
+6. If you do not pay
+
+If you do not pay an amount that is due, the Licensor may send you notice. If you pay within 60 days of that notice, this license continues. If you do not, your right to include the Software in a Product that earns Attributable Revenue ends. Free use under section 2 continues. Amounts already due stay due.
+
+7. No warranty
+
+The Software is provided as is, with no warranty. There is no warranty of merchantability, fitness for a particular purpose, or non-infringement. The Licensor is not liable for any damages arising from the Software or from this license, including lost profits, even if the Licensor was told those damages were possible.
+
+8. General
+
+These terms are the whole agreement about the Software. If a court holds that one part cannot be enforced, the rest still applies. The terms that apply to a copy of the Software are the terms in the LICENSE file shipped with that copy.

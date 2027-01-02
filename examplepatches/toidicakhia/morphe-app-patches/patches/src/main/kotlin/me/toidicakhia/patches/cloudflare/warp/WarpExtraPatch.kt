@@ -4,35 +4,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.*
 import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
-import org.w3c.dom.Document
-import org.w3c.dom.Element
+import me.toidicakhia.patches.util.addActivity
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
-private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val EXTRA_ACTIVITY_CLASS = "me.toidicakhia.extension.warp.WarpExtraActivity"
 private const val APP_CLASS = "Lcom/cloudflare/app/App;"
 private const val SETTINGS_ACTIVITY = "Lcom/cloudflare/app/presentation/settings/WarpSettingsActivity;"
-
-private fun addExtraActivity(document: Document) {
-    val application = document.getElementsByTagName("application").item(0) as? Element
-        ?: throw PatchException("1.1.1.1 Extra: AndroidManifest.xml has no application element")
-    for (index in 0 until application.childNodes.length) {
-        val child = application.childNodes.item(index) as? Element ?: continue
-        if (child.tagName == "activity" &&
-            (child.getAttribute("android:name") == EXTRA_ACTIVITY_CLASS ||
-                child.getAttributeNS(ANDROID_NS, "name") == EXTRA_ACTIVITY_CLASS)) {
-            return
-        }
-    }
-    val activity = document.createElement("activity").apply {
-        setAttributeNS(ANDROID_NS, "android:name", EXTRA_ACTIVITY_CLASS)
-        setAttributeNS(ANDROID_NS, "android:exported", "false")
-        setAttributeNS(ANDROID_NS, "android:label", "1.1.1.1 Extra")
-        setAttributeNS(ANDROID_NS, "android:screenOrientation", "sensorPortrait")
-        setAttributeNS(ANDROID_NS, "android:theme", "@style/AppTheme.Settings")
-    }
-    application.appendChild(activity)
-}
 
 /**
  * Hidden always-on patch: unnamed so Morphe does not list it, and pulled in as a
@@ -49,7 +26,14 @@ val warpExtraPatch = patch(
 
     execute {
         // Register the full-screen Extra settings activity.
-        document(ANDROID_MANIFEST).use(::addExtraActivity)
+        document(ANDROID_MANIFEST).use {
+            it.addActivity(
+                name = EXTRA_ACTIVITY_CLASS,
+                label = "1.1.1.1 Extra",
+                screenOrientation = "sensorPortrait",
+                theme = "@style/AppTheme.Settings",
+            )
+        }
 
         // Bind the Extra preferences as early as possible so runtime switches
         // saved by the user apply from the next process start.

@@ -39,7 +39,7 @@ private val CREDITS = listOf(
     Triple("Morphe Patcher", R.string.about_credit_patcher, "https://github.com/MorpheApp/morphe-patcher"),
     Triple("Dutch App Patches", R.string.about_credit_dutch, "https://codeberg.org/JohninNL/nl-morphe-patches"),
     Triple("KingInstaller", R.string.about_credit_king, "https://github.com/fcaronte/KingInstaller"),
-    Triple("MicroG-RE, microG", R.string.about_credit_microg, "https://github.com/shuili1013/MicroG-RE"),
+    Triple("MicroG-RE, microG", R.string.about_credit_microg, "https://github.com/MorpheApp/MicroG-RE"),
     Triple("Aliucord Manager", R.string.about_credit_design, "https://github.com/Aliucord/Manager"),
 )
 

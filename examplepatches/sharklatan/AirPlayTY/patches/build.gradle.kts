@@ -4,7 +4,7 @@ patches {
     // TODO: Update this section with your project details.
     about {
         name = "Sharklatan AirPlay"
-        description = "AirPlay for previously patched YouTube 21.30.216; compatible with Morphe"
+        description = "AirPlay for original YouTube 21.30.216 and 21.35.448; compatible with Morphe"
         source = ""
         author = "Sharklatan"
         contact = "na"

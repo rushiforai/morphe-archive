@@ -86,6 +86,25 @@ public class PlaybackSpeedTest {
         assertEquals(1.5f, PlaybackSpeedPatch.getPlaybackSpeedForVideo(b), 0);
         assertEquals(1.5f, PlaybackSpeedPatch.getPlaybackSpeedForVideo(a), 0);
     }
+    /** #732: the landscape player's own menu is kept too, its hold isn't, and its mark follows the player. */
+    @Test public void aSpeedPickedInLandscapeIsKeptAndMarked() {
+        Aweme a = video("a");
+        Settings.DEFAULT_SPEED_ENABLED.save(false);
+        Settings.REMEMBER_SPEED.save(true);
+        try {
+            PlaybackSpeedPatch.onLandscapeReport(a, "feed", "long_press", 2f);
+            assertEquals(1f, PlaybackSpeedPatch.getPlaybackSpeedForVideo(video("b")), 0);
+            PlaybackSpeedPatch.onLandscapeReport(a, "feed", "click_landscape_screen_button", 1.25f);
+            assertEquals(1.25f, PlaybackSpeedPatch.getPlaybackSpeedForVideo(video("b")), 0);
+        } finally {
+            Settings.REMEMBER_SPEED.resetToDefault();
+            Settings.REMEMBERED_SPEED.resetToDefault();
+        }
+        List<Float> rows = java.util.Arrays.asList(2f, 1.5f, 1.25f, 1f, 0.75f);
+        assertEquals(2, PlaybackSpeedPatch.landscapeMenuRow(rows, 1.25f));
+        assertEquals("1.75x has no row", 5, PlaybackSpeedPatch.landscapeMenuRow(rows, 1.75f));
+        assertEquals(-1, PlaybackSpeedPatch.landscapeMenuRow(rows, Float.NaN));
+    }
     @Test public void temporarySpeedAndInvalidInputsDoNotBecomeManualChoices() {
         Aweme a = video("a");
         PlaybackSpeedPatch.getPlaybackSpeedForVideo(a);
@@ -115,6 +134,50 @@ public class PlaybackSpeedTest {
         assertEquals(1f, PlaybackSpeedPatch.preserveTransitionSpeed(1.5f), 0);
         assertEquals("a speed TikTok carries itself still stands",
                 2f, PlaybackSpeedPatch.preserveTransitionSpeed(2f), 0);
+    }
+    private static Aweme videoBy(String creator, String id) {
+        return new Aweme() {
+            @Override public String getAid() { return id; }
+            public String getAuthorUid() { return creator; }
+        };
+    }
+    @Test public void aSpeedPickedForACreatorComesBackOnTheirVideosAlone() {
+        Settings.DEFAULT_SPEED_ENABLED.save(false);
+        Settings.REMEMBERED_SPEED.save(2f);
+        Settings.SPEED_PER_CREATOR.save(true);
+        try {
+            Aweme first = videoBy("71", "a");
+            assertEquals(1f, PlaybackSpeedPatch.getPlaybackSpeedForVideo(first), 0);
+            PlaybackSpeedPatch.onSelection(1.75f, first, "feed", "long_press");
+            assertEquals(1.75f, PlaybackSpeedPatch.getPlaybackSpeedForVideo(first), 0);
+
+            // TikTok hands the next video the speed the last one had.
+            PlaybackSpeedPatch.beginVideo(videoBy("72", "b"));
+            assertEquals(1f, PlaybackSpeedPatch.preserveTransitionSpeed(1.75f), 0);
+            assertEquals(1f, PlaybackSpeedPatch.getPlaybackSpeedForVideo(videoBy("72", "b")), 0);
+            assertEquals(1.75f, PlaybackSpeedPatch.getPlaybackSpeedForVideo(videoBy("71", "c")), 0);
+            assertEquals("nobody else's start changes", 2f, Settings.REMEMBERED_SPEED.get(), 0);
+
+            // 1x again is what everyone starts at, so nothing is kept for them.
+            PlaybackSpeedPatch.onSelection(1f, videoBy("71", "c"), "feed", "long_press");
+            assertEquals(0, CreatorSpeeds.count());
+
+            // With a default, 1x is a choice like any other.
+            Settings.DEFAULT_SPEED_ENABLED.save(true);
+            PlaybackSpeedPatch.onSelection(1f, videoBy("71", "c"), "feed", "long_press");
+            assertEquals(1f, PlaybackSpeedPatch.getPlaybackSpeedForVideo(videoBy("71", "d")), 0);
+            assertEquals(1.5f, PlaybackSpeedPatch.getPlaybackSpeedForVideo(videoBy("72", "e")), 0);
+
+            for (int creator = 1000; creator < 1000 + CreatorSpeeds.LIMIT; creator++) {
+                PlaybackSpeedPatch.onSelection(2f, videoBy("" + creator, "v" + creator), "feed", "long_press");
+            }
+            assertEquals(CreatorSpeeds.LIMIT, CreatorSpeeds.count());
+            assertEquals("the oldest goes first", 1.5f,
+                    PlaybackSpeedPatch.getPlaybackSpeedForVideo(videoBy("71", "f")), 0);
+        } finally {
+            Settings.SPEED_PER_CREATOR.resetToDefault();
+            Settings.CREATOR_SPEEDS.resetToDefault();
+        }
     }
     @Test public void malformedDefaultUsesSafeDefaultAndMenuFailuresKeepNativeList() {
         var nativeList = List.of(0.5f, 1f, 1.5f, 2f);

@@ -42,7 +42,7 @@ internal object ViewerLandingOnCreateFingerprint : Fingerprint(
 @Suppress("unused")
 val holdFor2xSpeedPatch = bytecodePatch(
     name = "Hold for 2x speed",
-    description = "Plays archived videos (VODs) and clips at 2x speed while holding a finger on the player, restoring the original speed on release.",
+    description = "Plays VODs and clips at 2x speed while holding the player; release to return to normal speed.",
     default = true,
 ) {
     category("Twitch")

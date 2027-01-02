@@ -345,6 +345,44 @@ internal object T2sCustomRowLambdaFingerprint : Fingerprint(
 )
 
 /**
+ * Pre-made rule row lambda (Ll/ow5;->S(Object,Object,Object,Object)Object):
+ * renders each pre-made row and reads the pre-made list size twice for the
+ * last-row divider.
+ */
+internal object T2sPremadeRowLambdaFingerprint : Fingerprint(
+    definingClass = "Ll/ow5;",
+    name = "S",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Pre-made rule row content lambda (Ll/gw5;->i0(Object,Object)Object):
+ * resolves the title/summary strings and emits the toggle row.
+ */
+internal object T2sPremadeRowContentFingerprint : Fingerprint(
+    definingClass = "Ll/gw5;",
+    name = "i0",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Shared rule row composable (Ll/ta;->a(String,String,o52,o52,fn0,I)V):
+ * builds the HTML text lambda for custom rule rows (Ll/xw5) and the
+ * edit/remove icon buttons.
+ */
+internal object T2sRuleRowComposableFingerprint : Fingerprint(
+    definingClass = "Ll/ta;",
+    name = "a",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ll/o52;", "Ll/o52;", "Ll/fn0;", "I"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+)
+
+/**
  * Rule-container dispatcher (Ll/sx5;->l(Ll/ja4;)V). The base class of the
  * custom-rule container (Ll/hg6) and the two built-in containers (Ll/dn2,
  * Ll/o84); patched to route custom rules through T2sRuleEngine.

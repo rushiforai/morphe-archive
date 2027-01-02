@@ -81,6 +81,36 @@ public final class GboardWhatsNewSheet {
             "settings-previews/whatsnew/samsung_cursor_haptic_en.webp";
     private static final String ASSET_DELETE_HOLD_HAPTIC =
             "settings-previews/whatsnew/samsung_haptics_delete_cursor_en.webp";
+    private static final String ASSET_EMOJIS_PANEL_SETTINGS_V428 =
+            "settings-previews/whatsnew/emojis_panel_settings_v428_en.webp";
+    private static final String ASSET_EMOJIS_PANEL_DIALOG_V428 =
+            "settings-previews/whatsnew/emojis_panel_dialog_v428_en.webp";
+    private static final String ASSET_SPACEBAR_SEARCH_V428 =
+            "settings-previews/whatsnew/spacebar_search_v428_en.webp";
+    private static final String ASSET_RESTORE_REDESIGN_V428 =
+            "settings-previews/whatsnew/restore_redesign_v428_en.webp";
+    private static final String ASSET_CLIPBOARD_SEARCH_SETTING_V428 =
+            "settings-previews/whatsnew/clipboard_search_setting_v428_en.webp";
+    private static final String ASSET_CLIPBOARD_SEARCH_HEADER_V428 =
+            "settings-previews/whatsnew/clipboard_search_header_v428_en.webp";
+    private static final String ASSET_PER_APP_LANGUAGE_V428 =
+            "settings-previews/whatsnew/per_app_language_v428_en.webp";
+    private static final String ASSET_RESTART_BANNER_V428 =
+            "settings-previews/whatsnew/restart_banner_v428_en.webp";
+    private static final String ASSET_AUTO_BACKUP_V428 =
+            "settings-previews/whatsnew/auto_backup_v428_en.webp";
+    private static final String ASSET_RESET_SETTINGS_V428 =
+            "settings-previews/whatsnew/reset_settings_v428_en.webp";
+    private static final String ASSET_TOP_GRADIENT_V428 =
+            "settings-previews/whatsnew/top_gradient_v428_en.webp";
+    private static final String ASSET_TEXT_SHORTCUTS_SETTINGS_V428 =
+            "settings-previews/whatsnew/text_shortcuts_settings_v428_en.webp";
+    private static final String ASSET_TEXT_SHORTCUTS_OVERLAY_V428 =
+            "settings-previews/whatsnew/text_shortcuts_overlay_v428_en.webp";
+    private static final String ASSET_AMOLED_RAMBLER_V428 =
+            "settings-previews/whatsnew/amoled_rambler_v428_en.webp";
+    private static final String ASSET_FROSTED_HYPEROS_V428 =
+            "settings-previews/whatsnew/frosted_hyperos_v428_en.webp";
 
     static final class ReleaseEntry {
         final String version;
@@ -255,8 +285,8 @@ public final class GboardWhatsNewSheet {
             LinearLayout cardsColumn = new LinearLayout(activity);
             cardsColumn.setOrientation(LinearLayout.VERTICAL);
 
-            // 0. Platinum card: Thank-you note (very first card for 4.27.0)
-            if (CURRENT_PATCHES_VERSION.startsWith("4.27.0")) {
+            // 0. Platinum card: One-time thank-you note (very first card for 4.28.0)
+            if (CURRENT_PATCHES_VERSION.startsWith("4.28.0")) {
                 String[] supportThanks = resolveSupportThanks(GboardSettingsText.languageTag(activity));
                 LinearLayout platinumCard = buildPlatinumCard(
                         activity,
@@ -300,12 +330,76 @@ public final class GboardWhatsNewSheet {
                         ui.section_features,
                         nightMode ? 0xFF34D399 : 0xFF059669));
                 boolean isV4270Media = CURRENT_PATCHES_VERSION.startsWith("4.27.0");
+                boolean isV4280Media = CURRENT_PATCHES_VERSION.startsWith("4.28.0");
                 for (int i = 0; i < release.features.length; i++) {
                     TextView tv = makeBulletText(activity, release.features[i], textBody);
-                    boolean hasMedia = isV4270Media && (i >= 0 && i <= 5);
+                    boolean hasMedia = (isV4270Media && (i >= 0 && i <= 5))
+                            || (isV4280Media && (i >= 0 && i <= 8 && i != 5));
                     greenCard.addView(tv, cardMarginLp(
                             activity, hasMedia ? 8 : (i < release.features.length - 1 ? 10 : 0)));
 
+                    if (isV4280Media) {
+                        if (i == 0) {
+                            View settingsImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_EMOJIS_PANEL_SETTINGS_V428, ui.tap_to_expand, 220);
+                            if (settingsImg != null) {
+                                greenCard.addView(settingsImg, centeredMediaLp(activity, 8));
+                            }
+                            View dialogImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_EMOJIS_PANEL_DIALOG_V428, ui.tap_to_expand, 240);
+                            if (dialogImg != null) {
+                                greenCard.addView(dialogImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 1) {
+                            View spacebarImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_SPACEBAR_SEARCH_V428, ui.tap_to_expand, 240);
+                            if (spacebarImg != null) {
+                                greenCard.addView(spacebarImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 2) {
+                            View restoreImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_RESTORE_REDESIGN_V428, ui.tap_to_expand, 260);
+                            if (restoreImg != null) {
+                                greenCard.addView(restoreImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 3) {
+                            View clipSettingImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_CLIPBOARD_SEARCH_SETTING_V428, ui.tap_to_expand, 140);
+                            if (clipSettingImg != null) {
+                                greenCard.addView(clipSettingImg, centeredMediaLp(activity, 8));
+                            }
+                            View clipHeaderImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_CLIPBOARD_SEARCH_HEADER_V428, ui.tap_to_expand, 120);
+                            if (clipHeaderImg != null) {
+                                greenCard.addView(clipHeaderImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 4) {
+                            View perAppLangImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_PER_APP_LANGUAGE_V428, ui.tap_to_expand, 240);
+                            if (perAppLangImg != null) {
+                                greenCard.addView(perAppLangImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 6) {
+                            View autoBackupImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_AUTO_BACKUP_V428, ui.tap_to_expand, 220);
+                            if (autoBackupImg != null) {
+                                greenCard.addView(autoBackupImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 7) {
+                            View resetImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_RESET_SETTINGS_V428, ui.tap_to_expand, 140);
+                            if (resetImg != null) {
+                                greenCard.addView(resetImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 8) {
+                            View topGradImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_TOP_GRADIENT_V428, ui.tap_to_expand, 260);
+                            if (topGradImg != null) {
+                                greenCard.addView(topGradImg, centeredMediaLp(activity, 0));
+                            }
+                        }
+                        continue;
+                    }
                     if (!isV4270Media) {
                         continue;
                     }
@@ -379,12 +473,47 @@ public final class GboardWhatsNewSheet {
                 blueCard.addView(makeSectionTitle(
                         activity, ui.section_fixes, nightMode ? 0xFF60A5FA : 0xFF0381FE));
                 boolean isV4270FixMedia = CURRENT_PATCHES_VERSION.startsWith("4.27.0");
+                boolean isV4280FixMedia = CURRENT_PATCHES_VERSION.startsWith("4.28.0");
                 for (int i = 0; i < release.fixes.length; i++) {
                     TextView tv = makeBulletText(activity, release.fixes[i], textBody);
-                    boolean hasMedia = isV4270FixMedia && ((i == 0) || (i == 2));
+                    boolean hasMedia = (isV4270FixMedia && ((i == 0) || (i == 2)))
+                            || (isV4280FixMedia && (i == 0 || i == 2 || i == 5 || i == 6));
                     blueCard.addView(tv, cardMarginLp(
                             activity, hasMedia ? 8 : (i < release.fixes.length - 1 ? 10 : 0)));
 
+                    if (isV4280FixMedia) {
+                        if (i == 0) {
+                            View restartBarImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_RESTART_BANNER_V428, ui.tap_to_expand, 140);
+                            if (restartBarImg != null) {
+                                blueCard.addView(restartBarImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 2) {
+                            View tsSettingsImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_TEXT_SHORTCUTS_SETTINGS_V428, ui.tap_to_expand, 240);
+                            if (tsSettingsImg != null) {
+                                blueCard.addView(tsSettingsImg, centeredMediaLp(activity, 8));
+                            }
+                            View tsOverlayImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_TEXT_SHORTCUTS_OVERLAY_V428, ui.tap_to_expand, 260);
+                            if (tsOverlayImg != null) {
+                                blueCard.addView(tsOverlayImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 5) {
+                            View amoledImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_AMOLED_RAMBLER_V428, ui.tap_to_expand, 240);
+                            if (amoledImg != null) {
+                                blueCard.addView(amoledImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 6) {
+                            View frostedImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_FROSTED_HYPEROS_V428, ui.tap_to_expand, 240);
+                            if (frostedImg != null) {
+                                blueCard.addView(frostedImg, centeredMediaLp(activity, 12));
+                            }
+                        }
+                        continue;
+                    }
                     if (!isV4270FixMedia) {
                         continue;
                     }
@@ -1175,106 +1304,127 @@ public final class GboardWhatsNewSheet {
         int under = lang.indexOf('_');
         if (under > 0) lang = lang.substring(0, under);
         if ("in".equals(lang)) lang = "id";
+        final String names = "Manu Alex, Марлен Мухсинов, narauone, Алексей @sibm81, ginji, enot37, メハラン @meeuwu";
         switch (lang) {
             case "ru":
                 return new String[] {
                     "Благодарность",
-                    "Отдельное спасибо всем, кто поддерживает проект на Boosty или криптовалютой, а также всем, кто помогает идеями, отзывами и тестами. Для меня любая такая поддержка значит гораздо больше, чем просто деньги: это знак того, что время и усилия, которые я вкладываю в GboardSamsung, действительно не напрасны. Это сильно мотивирует развивать проект дальше и делать клавиатуру ещё лучше. Очень ценю каждого из вас! 🙏"
+                    "В этом выпуске выражаю особую благодарность за поддержку, помощь в тестах и идеи: "
+                            + names + ".\nСпасибо, ребята! 🙏"
                 };
             case "uk":
                 return new String[] {
                     "Подяка",
-                    "Окреме спасибі всім, хто підтримує проєкт на Boosty або криптовалютою, а також усім, хто допомагає ідеями, відгуками та тестами. Для мене будь-яка така підтримка означає набагато більше, ніж просто гроші: це знак того, що час і зусилля, які я вкладаю в GboardSamsung, справді не марні. Це сильно мотивує розвивати проєкт далі та робити клавіатуру ще кращою. Дуже ціную кожного з вас! 🙏"
+                    "У цьому випуску висловлюю особливу подяку за підтримку, допомогу в тестах та ідеї: "
+                            + names + ".\nДякую, друзі! 🙏"
                 };
             case "es":
                 return new String[] {
                     "Agradecimiento",
-                    "Un agradecimiento especial a todos los que apoyan el proyecto en Boosty o con criptomonedas, y a quienes ayudan con ideas, comentarios y pruebas. Para mí, este apoyo significa mucho más que dinero: es señal de que el tiempo y esfuerzo que dedico a GboardSamsung realmente valen la pena. Me motiva mucho a seguir mejorando el teclado. ¡Aprecio de corazón a cada uno de ustedes! 🙏"
+                    "En esta versión quiero dar un agradecimiento especial por el apoyo, las pruebas y las ideas a: "
+                            + names + ".\n¡Gracias, chicos! 🙏"
                 };
             case "pt":
                 return new String[] {
                     "Agradecimento",
-                    "Um agradecimento especial a todos que apoiam o projeto no Boosty ou com criptomoedas, e a todos que ajudam com ideias, feedback e testes. Para mim, esse apoio significa muito mais do que dinheiro: é sinal de que o tempo e o esforço que dedico ao GboardSamsung realmente valem a pena. Isso me motiva muito a continuar evoluindo o teclado. Sou muito grato a cada um de vocês! 🙏"
+                    "Nesta versão, deixo um agradecimento especial pelo apoio, ajuda nos testes e ideias a: "
+                            + names + ".\nObrigado, pessoal! 🙏"
                 };
             case "de":
                 return new String[] {
                     "Dankeschön",
-                    "Ein besonderer Dank an alle, die das Projekt über Boosty oder mit Kryptowährungen unterstützen, sowie an alle, die mit Ideen, Feedback und Tests helfen. Für mich bedeutet diese Unterstützung viel mehr als nur Geld: Sie zeigt mir, dass die Zeit und Mühe, die ich in GboardSamsung stecke, sich wirklich lohnen. Das motiviert mich enorm, die Tastatur immer weiter zu verbessern. Ich schätze jeden einzelnen von euch! 🙏"
+                    "In diesem Release gilt ein besonderer Dank für Unterstützung, Hilfe beim Testen und Ideen an: "
+                            + names + ".\nDanke euch allen! 🙏"
                 };
             case "fr":
                 return new String[] {
                     "Merci",
-                    "Un merci tout particulier à toutes les personnes qui soutiennent le projet sur Boosty ou en crypto, ainsi qu'à celles qui aident avec des idées, des retours et des tests. Pour moi, ce soutien signifie bien plus que de l'argent : c'est le signe que le temps et les efforts consacrés à GboardSamsung comptent vraiment. Cela me motive à faire évoluer le clavier encore plus loin. J'apprécie sincèrement chacun de vous ! 🙏"
+                    "Dans cette version, je remercie tout particulièrement pour leur soutien, leur aide aux tests et leurs idées : "
+                            + names + ".\nMerci les amis ! 🙏"
                 };
             case "it":
                 return new String[] {
                     "Ringraziamento",
-                    "Un ringraziamento speciale a tutti coloro che sostengono il progetto su Boosty o con criptovalute, e a chi aiuta con idee, feedback e test. Per me questo supporto significa molto più del denaro: è il segno che il tempo e l'impegno che dedico a GboardSamsung contano davvero. Mi motiva molto a continuare a migliorare la tastiera. Apprezzo sinceramente ognuno di voi! 🙏"
+                    "In questa versione un ringraziamento speciale per il supporto, l'aiuto nei test e le idee va a: "
+                            + names + ".\nGrazie ragazzi! 🙏"
                 };
             case "pl":
                 return new String[] {
                     "Podziękowania",
-                    "Szczególne podziękowania dla wszystkich, którzy wspierają projekt na Boosty lub kryptowalutami, a także dla tych, którzy pomagają pomysłami, opiniami i testami. Dla mnie takie wsparcie znaczy o wiele więcej niż pieniądze: to znak, że czas i wysiłek wkładane w GboardSamsung naprawdę mają sens. Bardzo mnie to motywuje do dalszego rozwijania klawiatury. Doceniam każdego z Was! 🙏"
+                    "W tym wydaniu kieruję szczególne podziękowania za wsparcie, pomoc w testach i pomysły dla: "
+                            + names + ".\nDzięki, ekipo! 🙏"
                 };
             case "tr":
                 return new String[] {
                     "Teşekkürler",
-                    "Projeyi Boosty veya kripto ile destekleyen herkese ve fikirleri, geri bildirimleri ve testleriyle katkıda bulunan herkese özel teşekkürler. Benim için bu destek paradan çok daha fazlasını ifade ediyor: GboardSamsung için harcadığım zaman ve emeğin gerçekten değerli olduğunun bir göstergesi. Klavyeyi daha da geliştirmek için bana büyük motivasyon veriyor. Her birinize içtenlikle teşekkür ederim! 🙏"
+                    "Bu sürümde destekleri, test yardımları ve fikirleri için özel teşekkürler: "
+                            + names + ".\nTeşekkürler arkadaşlar! 🙏"
                 };
             case "ar":
                 return new String[] {
                     "شكر وتقدير",
-                    "شكر خاص لكل من يدعم المشروع عبر Boosty أو العملات الرقمية، ولكل من يساعد بالأفكار والملاحظات والتجارب. بالنسبة لي، هذا الدعم يعني أكثر بكثير من مجرد المال: إنه دليل على أن الوقت والجهد اللذين أبذلهما في GboardSamsung يستحقان العناء حقاً، ويحفزني كثيراً على مواصلة تطوير لوحة المفاتيح. أقدّر كل واحد منكم من أعماق قلبي! 🙏"
+                    "في هذا الإصدار أتوجه بشكر خاص على الدعم والمساعدة في الاختبارات والأفكار إلى: "
+                            + names + ".\nشكراً لكم يا أصدقاء! 🙏"
                 };
             case "fa":
                 return new String[] {
                     "سپاسگزاری",
-                    "سپاس ویژه از همه کسانی که از طریق Boosty یا رمزارز از پروژه حمایت می‌کنند و همچنین از همه عزیزانی که با ایده‌ها، بازخوردها و تست‌ها کمک می‌کنند. برای من این حمایت خیلی بیشتر از پول ارزش دارد: نشانه‌ای است که زمان و تلاشی که برای GboardSamsung می‌گذارم واقعاً ارزشمند است و انگیزه زیادی برای بهتر کردن صفحه‌کلید می‌دهد. قدردان تک‌تک شما هستم! 🙏"
+                    "در این نسخه بابت حمایت، کمک در تست‌ها و ایده‌ها سپاس ویژه‌ای دارم از: "
+                            + names + ".\nممنون بچه‌ها! 🙏"
                 };
             case "hi":
                 return new String[] {
                     "धन्यवाद",
-                    "Boosty या क्रिप्टो से प्रोजेक्ट का समर्थन करने वाले सभी लोगों, और विचारों, सुझावों व टेस्टिंग से मदद करने वाले हर एक व्यक्ति का विशेष धन्यवाद। मेरे लिए यह समर्थन सिर्फ पैसों से कहीं बढ़कर है: यह इस बात का संकेत है कि GboardSamsung में लगाया गया मेरा समय और मेहनत वास्तव में सार्थक है। इससे मुझे कीबोर्ड को और बेहतर बनाने की बड़ी प्रेरणा मिलती है। मैं आप सभी की दिल से सराहना करता हूँ! 🙏"
+                    "इस रिलीज़ में समर्थन, टेस्टिंग में मदद और विचारों के लिए विशेष धन्यवाद: "
+                            + names + "।\nशुक्रिया दोस्तों! 🙏"
                 };
             case "zh":
                 return new String[] {
                     "感谢",
-                    "特别感谢所有通过 Boosty 或加密货币支持本项目的朋友，也感谢每一位提供想法、反馈和参与测试的用户。对我来说，这份支持远不止金钱本身：它证明了我投入在 GboardSamsung 上的时间与努力真的很有意义，也给了我持续打磨这款输入法的巨大动力。衷心感谢你们每一个人！🙏"
+                    "在此版本中，特别感谢以下朋友的支持、测试协助与宝贵建议："
+                            + names + "。\n谢谢大家！🙏"
                 };
             case "ja":
                 return new String[] {
                     "感謝",
-                    "Boosty や暗号資産でプロジェクトを支援してくださる皆さま、そしてアイデアやフィードバック、テストで協力してくださる皆さまに心より感謝します。私にとってこの支援は単なるお金以上の意味があり、GboardSamsung に注いでいる時間と努力が本当に価値あるものだと実感させてくれます。キーボードをさらに良くしていく大きな励みになります。皆さん一人ひとりに心から感謝します！🙏"
+                    "今回のリリースにあたり、支援・テスト協力・アイデアをくださった皆さんに特別な感謝を贈ります："
+                            + names + "。\n本当にありがとう！🙏"
                 };
             case "ko":
                 return new String[] {
                     "감사합니다",
-                    "Boosty나 암호화폐로 프로젝트를 후원해 주시는 모든 분들과 아이디어, 피드백, 테스트로 도움을 주시는 모든 분들께 진심으로 감사드립니다. 저에게 이런 응원은 단순한 금전적 지원 그 이상입니다. GboardSamsung에 들인 시간과 노력이 정말 가치 있다는 신호이며, 키보드를 계속 더 좋게 만드는 큰 원동력이 됩니다. 여러분 한 분 한 분께 진심으로 감사드립니다! 🙏"
+                    "이번 릴리스에서 후원, 테스트 도움 및 아이디어를 주신 분들께 특별한 감사를 전합니다: "
+                            + names + ".\n모두 고맙습니다! 🙏"
                 };
             case "id":
                 return new String[] {
                     "Terima kasih",
-                    "Terima kasih khusus kepada semua yang mendukung proyek ini melalui Boosty atau kripto, serta semua yang membantu dengan ide, masukan, dan pengujian. Bagi saya, dukungan seperti ini berarti jauh lebih dari sekadar uang: ini tanda bahwa waktu dan usaha yang saya curahkan untuk GboardSamsung benar-benar berarti dan sangat memotivasi saya untuk terus membuat papan ketik ini lebih baik. Saya sangat menghargai kalian semua! 🙏"
+                    "Pada rilis ini, saya mengucapkan terima kasih khusus atas dukungan, bantuan pengujian, dan idenya kepada: "
+                            + names + ".\nTerima kasih semuanya! 🙏"
                 };
             case "vi":
                 return new String[] {
                     "Lời cảm ơn",
-                    "Cảm ơn đặc biệt đến tất cả những ai đã ủng hộ dự án qua Boosty hoặc tiền mã hóa, cũng như mọi người đã đóng góp ý tưởng, phản hồi và kiểm thử. Với tôi, sự ủng hộ này còn ý nghĩa hơn nhiều so với tiền bạc: đó là dấu hiệu cho thấy thời gian và công sức tôi dành cho GboardSamsung thực sự xứng đáng, tiếp thêm động lực lớn để tôi hoàn thiện bàn phím tốt hơn nữa. Trân trọng từng người trong các bạn! 🙏"
+                    "Trong bản phát hành này, tôi xin gửi lời cảm ơn đặc biệt vì sự ủng hộ, hỗ trợ kiểm thử và các ý tưởng đến: "
+                            + names + ".\nCảm ơn mọi người! 🙏"
                 };
             case "nl":
                 return new String[] {
                     "Dankwoord",
-                    "Speciale dank aan iedereen die het project steunt via Boosty of crypto, en aan iedereen die helpt met ideeën, feedback en testen. Voor mij betekent die steun veel meer dan geld alleen: het is een teken dat de tijd en moeite die ik in GboardSamsung steek echt waardevol zijn. Het motiveert me enorm om het toetsenbord steeds beter te maken. Ik waardeer ieder van jullie enorm! 🙏"
+                    "In deze release spreek ik speciale dank uit voor de steun, testhulp en ideeën aan: "
+                            + names + ".\nBedankt jongens! 🙏"
                 };
             case "sw":
                 return new String[] {
                     "Shukrani",
-                    "Shukrani za pekee kwa kila mtu anayeunga mkono mradi huu kupitia Boosty au sarafu za kidijitali, pamoja na wote wanaosaidia kwa mawazo, maoni na majaribio. Kwangu mimi, msaada huu una maana kubwa zaidi kuliko pesa: ni ishara kwamba muda na juhudi ninazoweka kwenye GboardSamsung zina thamani kweli na hunipa motisha kubwa ya kuendelea kuiboresha kibodi hii. Nawathamini nyote kwa dhati! 🙏"
+                    "Katika toleo hili natoa shukrani za pekee kwa msaada, majaribio na mawazo kwa: "
+                            + names + ".\nAsanteni sana! 🙏"
                 };
             default:
                 return new String[] {
                     "Thank you",
-                    "A special thank you to everyone who supports the project on Boosty or with crypto, as well as everyone who helps with ideas, feedback, and testing. For me, this kind of support means much more than just money: it is a sign that the time and effort I put into GboardSamsung truly matter. It really motivates me to keep pushing the project forward and making the keyboard even better. I genuinely appreciate every single one of you! 🙏"
+                    "In this release, a special thank you for the support, testing help, and ideas goes to: "
+                            + names + ".\nThank you guys! 🙏"
                 };
         }
     }

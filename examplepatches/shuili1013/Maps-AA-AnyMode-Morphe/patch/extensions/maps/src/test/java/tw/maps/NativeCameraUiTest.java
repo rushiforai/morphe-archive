@@ -40,7 +40,7 @@ public class NativeCameraUiTest {
         long id = remembered("red");
         Object picture = NativeCameraUi.olderPicture(card(id), "Google's");
         assertEquals("pay", picture.getClass().getName());
-        CameraPlace.Kind kind = NativeCameraEvents.place(id).kind;
+        CameraPlace.Kind kind = NativeCameraEvents.placeOf(id).kind;
         for (boolean dark : new boolean[] {false, true}) {
             assertSame(NativeCameraIcons.icon(kind, NativeCameraIcons.CARD_DP, 1, false, dark),
                     get(get(picture, dark ? "dark" : "light"), "bitmap"));

@@ -22,6 +22,8 @@ dependencies {
 }
 
 tasks {
+    val patchesFile = jar.flatMap { it.archiveFile }
+
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
@@ -29,6 +31,9 @@ tasks {
 
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
+        argumentProviders.add(CommandLineArgumentProvider {
+            listOf(patchesFile.get().asFile.absolutePath)
+        })
     }
 
     // Used by gradle-semantic-release-plugin.

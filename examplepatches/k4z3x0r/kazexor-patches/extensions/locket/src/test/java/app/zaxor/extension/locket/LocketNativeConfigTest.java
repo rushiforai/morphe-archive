@@ -195,4 +195,32 @@ public class LocketNativeConfigTest {
         LocketSettings.setMasterPaused(true);
         assertEquals(raw, LocketHooks.resolveUiFlag(key, raw));
     }
+
+    @Test public void unsendWindowDensityDraftBirthdayAndVietnameseCaptionsWork() {
+        assertEquals(86_400_000L, LocketHooks.resolveUnsendWindowMs(86_400_000L));
+        LocketSettings.markApplied(LocketPatchFeature.RECALL_VAULT.id);
+        LocketSettings.setEnabled(LocketPatchFeature.RECALL_VAULT, true);
+        assertEquals(315_360_000_000L, LocketHooks.resolveUnsendWindowMs(86_400_000L));
+        LocketSettings.setEnabled(LocketPatchFeature.RECALL_VAULT, false);
+
+        LocketSettings.setCompactDensityPct(50);
+        assertEquals(75, LocketSettings.getCompactDensityPct());
+        LocketSettings.setCompactDensityPct(200);
+        assertEquals(115, LocketSettings.getCompactDensityPct());
+
+        LocketSettings.setSavedCaptionDraft("  Sài Gòn mưa nhẹ  ");
+        assertEquals("Sài Gòn mưa nhẹ", LocketSettings.getSavedCaptionDraft());
+
+        LocketSettings.setBirthdayNotes("Minh - 15/08");
+        assertEquals("Minh - 15/08", LocketSettings.getBirthdayNotes());
+
+        LocketSettings.markApplied(LocketPatchFeature.CAPTION_PACKS.id);
+        LocketSettings.setEnabled(LocketPatchFeature.CAPTION_PACKS, true);
+        String[] viItems = LocketStudioSheets.captionItems(true, "18:00:00");
+        assertTrue(viItems.length >= 18);
+        assertEquals("Sài Gòn mưa nhẹ", viItems[0]);
+        LocketSettings.setSavedCaptionDraft("");
+        LocketSettings.setBirthdayNotes("");
+        LocketSettings.setCompactDensityPct(100);
+    }
 }

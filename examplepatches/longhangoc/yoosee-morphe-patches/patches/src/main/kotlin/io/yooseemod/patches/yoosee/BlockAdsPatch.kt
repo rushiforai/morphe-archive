@@ -35,6 +35,23 @@ val blockAdsPatch = patch(
             """
         )
 
+        // 1b. Device list, points and personal center banners can also be loaded by
+        //     loadDevBannerAd(), which does not go through getPositionId().
+        GwAdLoaderManagerLoadDevBannerAdFingerprint.method.addInstructions(
+            0,
+            """
+                if-eqz p1, :skip_morphe_dev_banner
+                invoke-virtual { p1 }, Lcom/gwell/GWAdSDK/GwellAdType;->getValue()I
+                move-result v0
+                invoke-static { v0 }, $EXTENSION_CLASS->shouldBlockAdType(I)Z
+                move-result v0
+                if-eqz v0, :skip_morphe_dev_banner
+                return-void
+                :skip_morphe_dev_banner
+                nop
+            """
+        )
+
         // 2. Hide H5 / Mall tab when enabled in Mod Settings.
         GwAdManagerIsShowH5AdFingerprint.method.addInstructions(
             0,

@@ -8,11 +8,11 @@ See [test coverage](docs/tiktok-48.4.2.md) and [on-device theme checks](docs/the
 
 ## Available patches
 
-BlueIT 1.5.0 includes **43 patches**. Choose any of the six [optional BlueIT tools](docs/blueit-tools.md)
+BlueIT 1.5.1 includes **43 patches**. Choose any of the six [optional BlueIT tools](docs/blueit-tools.md)
 in Morphe, then enable them in **BlueIT Service → BlueIT tools**.
 
 The stable desktop acceptance run enables all 43 patches and the two Morphe extras **Change installer source**
-and **Disable Play Store updates**. All six new patches are opt-in. **Automatic clear display**,
+and **Disable Play Store updates**. All six tools are opt-in. **Automatic clear display**,
 **Diagnostic tools** and **Theme engine** also default to off.
 
 <!-- PATCHES_START EXPANDED -->
@@ -66,7 +66,7 @@ and **Disable Play Store updates**. All six new patches are opt-in. **Automatic 
 ## Install or update
 
 1. Add `https://github.com/BlueDragon4251/tiktok-patches-for-morphe` as a patch source in Morphe Manager or refresh the existing online source. For local imports, download the `.mpp` from the [latest release](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/releases/latest) and replace the old local source.
-2. Select the original global TikTok **48.4.2** or **46.7.3** single APK. Both are stable targets in 1.5.0. No experimental toggle is needed.
+2. Select the original global TikTok **48.4.2** or **46.7.3** single APK. Both are stable targets in 1.5.1. No experimental toggle is needed.
 3. Choose the patches you want. On the Galaxy A56, we tested all 43 BlueIT patches with Morphe's **Disable Play Store updates** patch.
 
 ## Acceptance fixtures

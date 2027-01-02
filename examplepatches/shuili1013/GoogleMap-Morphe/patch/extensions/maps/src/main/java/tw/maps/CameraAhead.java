@@ -40,6 +40,9 @@ final class CameraAhead {
     /** That of the next one, or if that measures no speed, of the one behind it once it is announced; -1 for none. */
     int limit = -1;
 
+    /** The one last passed, or 0. */
+    long behind() { return behind; }
+
     /** The one that limit is of, or 0. */
     long limitOf() { return limit < 0 ? 0 : limited; }
 

@@ -117,7 +117,7 @@ final class GboardCustomThemeGalleryView {
         grid = new GridLayout(context);
         grid.setColumnCount(2);
         grid.setUseDefaultMargins(false);
-        grid.setPadding(dp(8), dp(4), dp(8), dp(96));
+        grid.setPadding(dp(8), dp(4), dp(8), dp(8));
         root.addView(grid, new LinearLayout.LayoutParams(-1, -2));
         load();
     }
@@ -257,7 +257,7 @@ final class GboardCustomThemeGalleryView {
                     selectPack(packs.get(which));
                     dialog.dismiss();
                 }))
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(text(R.string.gboard_patches_dialog_cancel), null)
                 .show();
     }
 
@@ -285,7 +285,7 @@ final class GboardCustomThemeGalleryView {
                         (ignored, which, selected) -> invokeSafely(
                                 () -> checked[which] = selected))
                 .setNeutralButton(text(R.string.gboard_patches_custom_theme_select_all), null)
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(text(R.string.gboard_patches_dialog_cancel), null)
                 .setPositiveButton(text(R.string.gboard_patches_custom_theme_delete),
                         (ignored, which) -> invokeSafely(() -> {
                             int removed = 0;

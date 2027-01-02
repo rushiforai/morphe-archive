@@ -13,7 +13,7 @@ object ForceUpdateFieldAccessFingerprint :
                 fieldAccess(
                     definingClass = VersionCheckResponseModel.toString(),
                     name = "force_update",
-                    type = Type.boolean,
+                    type = Type.BOOLEAN,
                     opcode = Opcode.IGET_BOOLEAN,
                 ),
             ),

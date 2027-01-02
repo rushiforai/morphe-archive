@@ -159,6 +159,7 @@ final class GboardClipboardUiHookAdapter {
 
         List<Object> items = adapterItems(handles, receiver);
         if (items == null || position < 0 || position >= items.size()) {
+            support.clearBoundClip(textView);
             clearCountdownBinding(textView, null);
             return;
         }
@@ -166,11 +167,14 @@ final class GboardClipboardUiHookAdapter {
         Object clip = items.get(position);
         if (clip == null || clip == handles.recentHeader || clip == handles.pinnedHeader
                 || clip == handles.specialHeader) {
+            support.clearBoundClip(textView);
             clearCountdownBinding(textView, null);
             return;
         }
 
+        support.setActiveAdapter(receiver);
         long clipId = support.clipId(handles, clip);
+        support.recordBoundClip(textView, clipId, support.isPinned(handles, clip));
         clearCountdownBinding(textView, Long.valueOf(clipId));
         GboardClipboardRuntimeSupport.RuntimeSettings settings = support.runtimeSettings();
         sensitiveContentFeature.apply(handles, textView, clip, settings);
@@ -568,6 +572,13 @@ final class GboardClipboardUiHookAdapter {
             return;
         }
 
+        if (hasInFlightPinStateMismatch(handles, items, assembly.result)) {
+            support.logInfo(GboardClipboardRuntimeSupport.LOG_PREFIX
+                    + " restore-live-trim deferred (in-flight pin/unpin state mismatch with SQLite)");
+            scheduleDeferredLiveTrimReconcile(receiver);
+            return;
+        }
+
         items.clear();
         items.addAll(assembly.result);
         handles.adapterRecentCountField.setInt(receiver, assembly.visibleRecentCount);
@@ -579,6 +590,105 @@ final class GboardClipboardUiHookAdapter {
                 + ", pinnedVisibleCount=" + currentPinnedVisibleCount
                 + " -> " + assembly.visiblePinnedCount
                 + ", itemCount=" + items.size());
+    }
+
+    private boolean hasInFlightPinStateMismatch(
+            GboardClipboardRuntimeSupport.ReflectionHandles handles,
+            List<Object> inMemoryItems,
+            List<Object> dbItems) {
+        try {
+            java.util.Map<Long, Boolean> inMemoryPinnedById = new java.util.HashMap<Long, Boolean>();
+            boolean inPinnedSection = false;
+            for (int i = 0; i < inMemoryItems.size(); i++) {
+                Object item = inMemoryItems.get(i);
+                if (item == null || item == handles.recentHeader) {
+                    inPinnedSection = false;
+                    continue;
+                }
+                if (item == handles.pinnedHeader) {
+                    inPinnedSection = true;
+                    continue;
+                }
+                if (item == handles.specialHeader) {
+                    inPinnedSection = false;
+                    continue;
+                }
+                long id = support.clipId(handles, item);
+                boolean pinned = inPinnedSection || support.isPinned(handles, item);
+                inMemoryPinnedById.put(Long.valueOf(id), Boolean.valueOf(pinned));
+            }
+            if (inMemoryPinnedById.isEmpty()) {
+                return false;
+            }
+            boolean dbPinnedSection = false;
+            for (int i = 0; i < dbItems.size(); i++) {
+                Object item = dbItems.get(i);
+                if (item == null || item == handles.recentHeader) {
+                    dbPinnedSection = false;
+                    continue;
+                }
+                if (item == handles.pinnedHeader) {
+                    dbPinnedSection = true;
+                    continue;
+                }
+                if (item == handles.specialHeader) {
+                    dbPinnedSection = false;
+                    continue;
+                }
+                long id = support.clipId(handles, item);
+                Boolean memPinned = inMemoryPinnedById.get(Long.valueOf(id));
+                if (memPinned != null) {
+                    boolean dbPinned = dbPinnedSection || support.isPinned(handles, item);
+                    if (memPinned.booleanValue() != dbPinned) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            return false;
+        }
+        return false;
+    }
+
+    private void scheduleDeferredLiveTrimReconcile(Object receiver) {
+        android.os.Looper looper = android.os.Looper.getMainLooper();
+        if (looper == null || receiver == null) {
+            return;
+        }
+        final java.lang.ref.WeakReference<Object> adapterRef = new java.lang.ref.WeakReference<Object>(receiver);
+        new android.os.Handler(looper).postDelayed(() -> support.runSafely(
+                "deferred clipboard live-trim reconcile", () -> {
+                    Object adapter = adapterRef.get();
+                    if (adapter == null) {
+                        return;
+                    }
+                    GboardClipboardRuntimeSupport.ReflectionHandles handles =
+                            support.reflectionHandles(adapter.getClass().getClassLoader());
+                    List<Object> items = adapterItems(handles, adapter);
+                    Context context = support.adapterContext(handles, adapter);
+                    if (items == null || context == null) {
+                        return;
+                    }
+                    GboardClipboardRuntimeSupport.LoaderAssembly assembly =
+                            loaderHookAdapter.buildAssemblyForContext(handles, context);
+                    if (assembly == null || hasInFlightPinStateMismatch(handles, items, assembly.result)) {
+                        return;
+                    }
+                    int currentRecent = handles.adapterRecentCountField.getInt(adapter);
+                    int currentPinned = handles.adapterPinnedVisibleCountField.getInt(adapter);
+                    if (!shouldRestoreAfterStockTrim(
+                            assembly.visibleRecentCount, currentRecent,
+                            assembly.visiblePinnedCount, currentPinned,
+                            assembly.result.size(), items.size())) {
+                        return;
+                    }
+                    items.clear();
+                    items.addAll(assembly.result);
+                    handles.adapterRecentCountField.setInt(adapter, assembly.visibleRecentCount);
+                    handles.adapterPinnedVisibleCountField.setInt(adapter, assembly.visiblePinnedCount);
+                    handles.adapterRefreshMethod.invoke(adapter);
+                    scheduleVisibleOrderIndexRefresh(adapter);
+                }), 250L);
     }
 
     static boolean shouldRestoreAfterStockTrim(

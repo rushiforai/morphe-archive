@@ -141,10 +141,10 @@ public final class FacebookUi {
         );
         textLp.rightMargin = dp(context, 12);
 
-        TextView titleView = label(context, title, 16f, dark ? 0xE6FFFFFF : 0xE6000000, false);
+        TextView titleView = label(context, title, 15.5f, dark ? 0xF2FFFFFF : 0xED000000, false);
         textCol.addView(titleView);
         if (summary != null && !summary.isEmpty()) {
-            TextView subView = label(context, summary, 12.5f, dark ? 0x80FFFFFF : 0x80000000, false);
+            TextView subView = label(context, summary, 13f, dark ? 0xFFB8BDC7 : 0xFF565E6A, false);
             LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -155,6 +155,7 @@ public final class FacebookUi {
         row.addView(textCol, textLp);
 
         MaterialSwitch toggle = new MaterialSwitch(context, dark, accent(dark));
+        toggle.setContentDescription(title);
         toggle.setChecked(initialValue);
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (listener != null) listener.onToggle(isChecked);

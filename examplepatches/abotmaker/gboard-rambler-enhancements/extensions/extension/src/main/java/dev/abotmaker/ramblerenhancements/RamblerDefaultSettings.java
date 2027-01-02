@@ -23,6 +23,7 @@ final class RamblerDefaultSettings {
             RamblerEnhancementsSettings.PREF_KEY_PAUSE_TRANSCRIPT_PEEK,
             RamblerEnhancementsSettings.PREF_KEY_POST_ACTION_BAR_COUNTDOWN,
             RamblerEnhancementsSettings.PREF_KEY_SEARCH_TIP_DISMISSED,
+            RamblerEnhancementsSettings.PREF_KEY_UI_ACCENT_COLOR,
             RamblerEnhancementsSettings.PREF_KEY_MAX_SESSION_SECONDS,
             RamblerEnhancementsSettings.PREF_KEY_STRIP_TRAILING_PERIOD,
             RamblerEnhancementsSettings.PREF_KEY_VOICE_SEND_ENABLED,
@@ -34,6 +35,7 @@ final class RamblerDefaultSettings {
             RamblerEnhancementsSettings.PREF_KEY_AUTO_SEARCH_APPS,
             RamblerEnhancementsSettings.PREF_KEY_TYPING_BASELINE_WPM,
             RamblerEnhancementsSettings.PREF_KEY_TOOLBAR_BUTTON_ENABLED,
+            RamblerEnhancementsSettings.PREF_KEY_SWAP_TOOLBAR_MIC_MENU,
             RamblerEnhancementsSettings.PREF_KEY_SPACEBAR_LONG_PRESS_RAMBLER,
             RamblerEnhancementsSettings.PREF_KEY_SPACEBAR_LONG_PRESS_MODE,
             RamblerEnhancementsSettings.PREF_KEY_SPACEBAR_GESTURES_ENABLED,
@@ -60,7 +62,14 @@ final class RamblerDefaultSettings {
             "pref_rambler_survive_screen_rotation",
             "pref_rambler_rescue_detached_transcript",
             RamblerWritingToolsPrompts.PREF_KEY_HIDDEN_BUILTIN_STYLES,
-            RamblerWritingToolsPrompts.PREF_KEY_MAIN_PANEL_PLACEMENT
+            RamblerWritingToolsPrompts.PREF_KEY_MAIN_PANEL_PLACEMENT,
+            RamblerEnhancementsSettings.PREF_KEY_VOICE_ENGINE,
+            RamblerEnhancementsSettings.PREF_KEY_LOCAL_ASR_LANGUAGE,
+            RamblerEnhancementsSettings.PREF_KEY_LOCAL_ASR_LANGUAGES,
+            RamblerEnhancementsSettings.PREF_KEY_LOCAL_ASR_LANGUAGE_KEYBOARD,
+            RamblerEnhancementsSettings.PREF_KEY_LOCAL_ASR_SUGGEST_LANGUAGE,
+            RamblerEnhancementsSettings.PREF_KEY_LOCAL_ASR_PARAGRAPHS,
+            RamblerEnhancementsSettings.PREF_KEY_LOCAL_ASR_MIC_SWIPE
     };
 
     private RamblerDefaultSettings() {
@@ -81,6 +90,7 @@ final class RamblerDefaultSettings {
         ok &= waveform.edit().clear().commit();
         RamblerFlagRuntime.refreshLiveFlags();
         RamblerToolbarAccessPoint.refreshRegisteredControllers(context);
+        RamblerToolbarMicSwap.refresh(context);
         return ok;
     }
 

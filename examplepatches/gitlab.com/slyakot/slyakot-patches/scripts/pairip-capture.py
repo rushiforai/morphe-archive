@@ -18,7 +18,7 @@ static strings you also want in the dump.
 
 Examples:
   scripts/pairip-capture.py --discover --apktool-dir dist/tunein/decompiled/43.0.1/apktool
-  scripts/pairip-capture.py --package tunein.player --activity tunein.player/.HomeActivity \\
+  scripts/pairip-capture.py --install dist/tunein/43.0.1-capture/x86_64_bundle \\
       --apktool-dir dist/tunein/decompiled/43.0.1/apktool \\
       --output dist/tunein/43.0.1-capture/fields_tunein43.json
 """
@@ -30,9 +30,13 @@ import hashlib
 import json
 import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -44,7 +48,11 @@ PYTOOLS = TOOLS / "pytools"
 if PYTOOLS.is_dir():
     sys.path.insert(0, str(PYTOOLS))
 
-SCRIPT_VERSION = "1"
+SCRIPT_VERSION = "2"
+_ABI_SPLIT_RE = re.compile(
+    r"(?:^|[._-])(x86_64|arm64[-_]v8a|armeabi[-_]v7a|armeabi|x86|mips64|mips)(?:[._-]|$)",
+    re.IGNORECASE,
+)
 
 
 def adb(serial: str | None, *args: str, timeout: int = 45, binary: bool = False):
@@ -62,64 +70,146 @@ def adb(serial: str | None, *args: str, timeout: int = 45, binary: bool = False)
         raise RuntimeError(f"adb command timed out: {' '.join(cmd)}") from exc
 
 
-def adb_text(serial: str, *args: str, timeout: int = 45) -> str:
+def adb_text(serial: str | None, *args: str, timeout: int = 45) -> str:
     result = adb(serial, *args, timeout=timeout)
     return (result.stdout or "").strip()
+
+
+def _device_states() -> dict[str, str]:
+    states: dict[str, str] = {}
+    for line in adb_text(None, "devices").splitlines()[1:]:
+        parts = line.split()
+        if len(parts) >= 2:
+            states[parts[0]] = parts[1]
+    return states
 
 
 def resolve_serial(explicit: str | None) -> str:
     cfg = Path.home() / ".config/strawdroid-adb"
     cfg_addr = cfg.read_text(encoding="utf-8").strip() if cfg.is_file() else ""
-    devices_out = adb_text(None, "devices").splitlines()[1:]
-    connected = {
-        line.split()[0]
-        for line in devices_out
-        if len(line.split()) >= 2 and line.split()[1] == "device"
-    }
-    if explicit:
-        if explicit not in connected and ":" in explicit:
-            adb(None, "connect", explicit, timeout=15)
-        return explicit
-    if cfg_addr:
-        if cfg_addr not in connected:
-            adb(None, "connect", cfg_addr, timeout=15)
-        if cfg_addr in connected or cfg_addr in adb_text(None, "devices"):
-            return cfg_addr
-    if len(connected) == 1:
-        return next(iter(connected))
-    if not connected:
-        raise RuntimeError(
-            "No adb device connected. Start StrawDroid (ssh strawdroid-ctl start) or pass --serial."
-        )
-    raise RuntimeError("Multiple adb devices connected; pass --serial. Devices: " + ", ".join(sorted(connected)))
+    states = _device_states()
 
-
-def ensure_frida_server(serial: str, port: int, server_path: str) -> None:
-    pid = adb_text(serial, "shell", "pidof", "frida-server")
-    if not pid:
-        uid = adb_text(serial, "shell", "id", "-u")
-        addr = serial
-        if uid != "0":
-            root = adb(serial, "root")
-            time.sleep(1.0)
-            if ":" in addr:
-                adb(None, "connect", addr, timeout=15)
-                time.sleep(0.5)
-        exists = adb_text(serial, "shell", "ls", server_path)
-        if "No such file" in exists or not exists:
+    def ensure_ready(target: str) -> str:
+        if states.get(target) != "device" and ":" in target:
+            adb(None, "connect", target, timeout=15)
+            states.update(_device_states())
+        state = states.get(target)
+        if state == "device":
+            return target
+        if state:
             raise RuntimeError(
-                f"frida-server not running and {server_path} missing on device. "
-                "Install frida-server matching the host frida version in /data/local/tmp/."
+                f"adb device {target} is '{state}' (expected 'device'). "
+                "Check StrawDroid (`ssh strawdroid-ctl status`) or reconnect ADB."
             )
-        # Try the normal root/shell background start; fall back to su if it is available.
-        start_cmd = f"nohup {server_path} >/data/local/tmp/frida-server.log 2>&1 &"
-        adb(serial, "shell", start_cmd)
+        raise RuntimeError(
+            f"adb device {target} is not connected. Start StrawDroid (`ssh strawdroid-ctl start`) or pass --serial."
+        )
+
+    if explicit:
+        return ensure_ready(explicit)
+    if cfg_addr:
+        return ensure_ready(cfg_addr)
+    ready = sorted(dev for dev, st in states.items() if st == "device")
+    if len(ready) == 1:
+        return ready[0]
+    if not ready:
+        raise RuntimeError(
+            "No adb device in 'device' state. Start StrawDroid (ssh strawdroid-ctl start) or pass --serial."
+        )
+    raise RuntimeError(
+        "Multiple adb devices connected; pass --serial. Devices: " + ", ".join(ready)
+    )
+
+
+def _cached_frida_server(version: str, abi: str) -> Path | None:
+    candidates = [
+        TOOLS / "frida" / f"frida-server-{version}-android-{abi}",
+        TOOLS / "frida" / f"frida-server-android-{abi}",
+    ]
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
+def _ensure_adb_root(serial: str) -> bool:
+    if adb_text(serial, "shell", "id", "-u") == "0":
+        return True
+    adb(serial, "root", timeout=15)
+    time.sleep(1.0)
+    if ":" in serial:
+        adb(None, "connect", serial, timeout=15)
+        time.sleep(0.5)
+    return adb_text(serial, "shell", "id", "-u") == "0"
+
+
+def ensure_frida_server(
+    serial: str,
+    port: int,
+    server_path: str,
+    host_version: str,
+    explicit_binary: str | None = None,
+) -> None:
+    quoted_path = shlex.quote(server_path)
+    device_abi = adb_text(serial, "shell", "getprop", "ro.product.cpu.abi") or "x86_64"
+    device_ver = adb_text(serial, "shell", f"{quoted_path} --version 2>/dev/null").splitlines()
+    device_version = device_ver[0].strip() if device_ver else ""
+    version_matches = bool(device_version and device_version == host_version)
+
+    if not version_matches:
+        local_bin = Path(explicit_binary).expanduser() if explicit_binary else _cached_frida_server(host_version, device_abi)
+        if local_bin and local_bin.is_file():
+            print(
+                f"==> pushing {local_bin.name} to {server_path} "
+                f"(device had {device_version or 'missing'}, host frida={host_version})",
+                flush=True,
+            )
+            _ensure_adb_root(serial)
+            adb(serial, "shell", "pkill -f frida-server >/dev/null 2>&1 || true")
+            push = adb(serial, "push", str(local_bin), server_path, timeout=60)
+            if push.returncode != 0:
+                raise RuntimeError(
+                    f"Failed to push {local_bin} to {server_path}: {(push.stdout + push.stderr).strip()}"
+                )
+            adb(serial, "shell", f"chmod 755 {quoted_path}")
+            device_ver = adb_text(serial, "shell", f"{quoted_path} --version 2>/dev/null").splitlines()
+            device_version = device_ver[0].strip() if device_ver else ""
+            if device_version != host_version:
+                raise RuntimeError(
+                    f"Pushed {local_bin} but {server_path} --version reported '{device_version}' (expected {host_version})"
+                )
+        elif not device_version:
+            raise RuntimeError(
+                f"{server_path} is missing on device ({device_abi}) and no cached binary was found under {TOOLS / 'frida'}. "
+                "Run scripts/setup-dev-env.sh (for x86_64) or pass --frida-binary."
+            )
+        else:
+            raise RuntimeError(
+                f"frida version mismatch: device {server_path} is {device_version}, host Python frida is {host_version}. "
+                "Run scripts/setup-dev-env.sh (for x86_64) or pass --frida-binary matching the host version."
+            )
+
+    # Check if frida-server is already running on the requested port.
+    pid = adb_text(serial, "shell", "pidof", "frida-server")
+    if pid and port != 27042:
+        cmdline = adb_text(serial, "shell", f"tr '\\0' ' ' </proc/{pid.split()[0]}/cmdline 2>/dev/null")
+        if f":{port}" not in cmdline:
+            _ensure_adb_root(serial)
+            adb(serial, "shell", "pkill -f frida-server >/dev/null 2>&1 || true")
+            time.sleep(0.3)
+            pid = ""
+
+    if not pid:
+        _ensure_adb_root(serial)
+        listen_args = f"-l 127.0.0.1:{port}"
+        start_cmd = f"nohup {quoted_path} {listen_args} </dev/null >/data/local/tmp/frida-server.log 2>&1 &"
+        adb(serial, "shell", start_cmd, timeout=15)
         for _ in range(20):
             time.sleep(0.25)
             if adb_text(serial, "shell", "pidof", "frida-server"):
                 break
         else:
-            adb(serial, "shell", f"su 0 sh -c '{start_cmd}'")
+            adb(serial, "shell", f"su 0 sh -c {shlex.quote(start_cmd)}", timeout=15)
             for _ in range(20):
                 time.sleep(0.25)
                 if adb_text(serial, "shell", "pidof", "frida-server"):
@@ -127,9 +217,172 @@ def ensure_frida_server(serial: str, port: int, server_path: str) -> None:
         if not adb_text(serial, "shell", "pidof", "frida-server"):
             raise RuntimeError(
                 "Could not start frida-server on the device. Check "
-                "/data/local/tmp/frida-server and `adb shell id`."
+                "/data/local/tmp/frida-server.log and `adb shell id`."
             )
-    adb(serial, "forward", f"tcp:{port}", f"tcp:{port}")
+
+    fwd = adb(serial, "forward", f"tcp:{port}", f"tcp:{port}")
+    if fwd.returncode != 0:
+        raise RuntimeError(
+            f"adb forward tcp:{port} tcp:{port} failed: {(fwd.stdout + fwd.stderr).strip()}"
+        )
+
+
+def _select_bundle_apks(apk_paths: list[Path]) -> list[Path]:
+    """Select one ABI slice (preferring x86_64, else arm64-v8a) plus non-ABI splits."""
+    abis_found: dict[Path, str] = {}
+    for p in apk_paths:
+        stem = p.stem
+        m = _ABI_SPLIT_RE.search(stem)
+        if m:
+            abi = m.group(1).lower().replace("-", "_")
+            abis_found[p] = abi
+
+    pref_abi = None
+    if "x86_64" in abis_found.values():
+        pref_abi = "x86_64"
+    elif "arm64_v8a" in abis_found.values():
+        pref_abi = "arm64_v8a"
+
+    selected: list[Path] = []
+    for p in sorted(apk_paths):
+        abi = abis_found.get(p)
+        if abi and pref_abi and abi != pref_abi:
+            continue
+        selected.append(p)
+    return selected
+
+
+def _detect_package_from_apks(apks: list[Path]) -> tuple[str | None, Path | None]:
+    aapt2 = shutil.which("aapt2")
+    base_apk: Path | None = None
+    pkg: str | None = None
+    if aapt2:
+        for p in apks:
+            proc = subprocess.run(
+                [aapt2, "dump", "badging", str(p)],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            if proc.returncode != 0:
+                continue
+            m = re.search(r"^package: name='([^']*)'", proc.stdout, re.M)
+            if m and "split='" not in proc.stdout.splitlines()[0]:
+                return m.group(1), p
+            if m and pkg is None:
+                pkg = m.group(1)
+                base_apk = p
+    return pkg, base_apk or (apks[0] if apks else None)
+
+
+def install_original_bundle(
+    serial: str,
+    bundle_path: Path,
+    package_hint: str | None,
+    uninstall_first: bool,
+    allow_patched: bool,
+) -> str | None:
+    """Install an APK, split bundle (.xapk/.apkm/.apks), or split directory."""
+    tmp_dir: tempfile.TemporaryDirectory[str] | None = None
+    try:
+        if bundle_path.is_dir():
+            raw_apks = sorted(
+                p for p in bundle_path.iterdir() if p.is_file() and p.suffix.lower() == ".apk"
+            )
+            if not raw_apks:
+                raise RuntimeError(f"No .apk files found in {bundle_path}")
+            apks = _select_bundle_apks(raw_apks)
+        elif bundle_path.suffix.lower() in (".xapk", ".apkm", ".apks"):
+            tmp_dir = tempfile.TemporaryDirectory(prefix="pairip-install-")
+            with zipfile.ZipFile(bundle_path) as zf:
+                inner = [
+                    n for n in zf.namelist() if not n.endswith("/") and n.lower().endswith(".apk")
+                ]
+                if not inner:
+                    raise RuntimeError(f"No .apk files found inside {bundle_path}")
+                extracted: list[Path] = []
+                for idx, name in enumerate(sorted(inner)):
+                    dest = Path(tmp_dir.name) / f"{idx:03d}_{Path(name).name}"
+                    dest.write_bytes(zf.read(name))
+                    extracted.append(dest)
+            apks = _select_bundle_apks(extracted)
+        else:
+            apks = [bundle_path]
+
+        detected_pkg, base_apk = _detect_package_from_apks(apks)
+        pkg = package_hint or detected_pkg
+        if not allow_patched and base_apk and pairip_common.is_morphe_signed_apk(base_apk):
+            raise RuntimeError(
+                f"{bundle_path} appears to be Morphe-patched (signed by CN=Morphe). "
+                "PairIP capture requires the ORIGINAL Play-signed APK/bundle (or pass --allow-patched)."
+            )
+
+        if uninstall_first and pkg:
+            adb(serial, "uninstall", pkg, timeout=30)
+
+        print(f"==> installing {len(apks)} APK(s) from {bundle_path.name}", flush=True)
+        if len(apks) == 1:
+            res = adb(serial, "install", "-r", str(apks[0]), timeout=120)
+        else:
+            res = adb(serial, "install-multiple", "-r", *[str(p) for p in apks], timeout=180)
+        if res.returncode != 0:
+            out = (res.stdout + "\n" + res.stderr).strip()
+            hint = " (signature mismatch? try --uninstall-first)" if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in out else ""
+            raise RuntimeError(f"Install failed{hint}: {out}")
+        return pkg
+    finally:
+        if tmp_dir is not None:
+            tmp_dir.cleanup()
+
+
+def check_installed_package(serial: str, package: str, allow_patched: bool) -> None:
+    """Verify the package is installed and not signed by CN=Morphe."""
+    pm_paths = adb_text(serial, "shell", "pm", "path", package)
+    base_remote = None
+    for line in pm_paths.splitlines():
+        if line.startswith("package:"):
+            p = line[len("package:") :].strip()
+            if p.endswith("base.apk") or base_remote is None:
+                base_remote = p
+    if not base_remote:
+        raise RuntimeError(
+            f"Package {package} is not installed on {serial}. "
+            "Install the original signed bundle first or pass --install <bundle>."
+        )
+    if allow_patched:
+        return
+
+    unverified = RuntimeError(
+        f"Could not read the signature of installed {package} ({base_remote}), so it may be a "
+        "patched build. Pass --install <original-bundle> --uninstall-first "
+        "(or --allow-patched to skip this check)."
+    )
+    quoted = shlex.quote(base_remote)
+    # adb joins its arguments with spaces, so the command has to be one string:
+    # `exec-out sh -c "tail -c 4096 X"` would run a bare `tail` on the device.
+    tail = adb(serial, "exec-out", f"tail -c 4096 {quoted}", timeout=20, binary=True)
+    cd_off = pairip_common.find_eocd_cd_offset(tail.stdout)
+    if not cd_off:
+        raise unverified
+    skip_blocks = max(0, cd_off - 65536) // 4096
+    read_blocks = (cd_off + 4095) // 4096 - skip_blocks
+    sig = adb(
+        serial,
+        "exec-out",
+        f"dd if={quoted} bs=4096 skip={skip_blocks} count={read_blocks} 2>/dev/null",
+        timeout=20,
+        binary=True,
+    )
+    if b"APK Sig Block 42" not in sig.stdout:
+        raise unverified
+    if pairip_common.has_morphe_signer_block(sig.stdout):
+        raise RuntimeError(
+            f"Installed {package} ({base_remote}) is signed by CN=Morphe (a patched build). "
+            "PairIP capture requires the ORIGINAL Play-signed APK. "
+            "Pass --install <original-bundle> --uninstall-first (or --allow-patched to override)."
+        )
+    print("==> installed APK signature checked: not a Morphe build", flush=True)
 
 
 def load_frida_bridge() -> str:
@@ -209,7 +462,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Dump PairIP-hidden static Strings from the original running app via Frida attach."
     )
-    parser.add_argument("--package", help="Android package name (e.g. tunein.player)")
+    parser.add_argument("--package", help="Android package name (auto-detected if --install is given)")
     parser.add_argument("--output", help="Output JSON path (fields map compatible with existing restorers)")
     parser.add_argument("--apktool-dir", help="apktool output dir for auto-discovering strict holder classes")
     parser.add_argument("--classes-json", help="JSON list/dict of holder class descriptors or dotted names")
@@ -220,12 +473,16 @@ def main() -> int:
         help="extra class (descriptor or dotted name) to dump; repeatable",
     )
     parser.add_argument("--discover", action="store_true", help="only list auto-discovered holders and exit")
+    parser.add_argument("--install", help="original APK, XAPK/APKM/APKS, or split dir to install before capture")
+    parser.add_argument("--uninstall-first", action="store_true", help="uninstall existing package before --install")
+    parser.add_argument("--allow-patched", action="store_true", help="skip the CN=Morphe original-APK check")
     parser.add_argument("--serial", help="adb serial (default: ~/.config/strawdroid-adb or only device)")
     parser.add_argument("--activity", help="launch component for `am start -n` (default: launcher via monkey)")
     parser.add_argument("--wait", type=float, default=4.0, help="seconds after launch before Frida attach (default 4)")
     parser.add_argument("--frida-port", type=int, default=27042)
     parser.add_argument("--frida-server", default="/data/local/tmp/frida-server")
-    parser.add_argument("--timeout", type=float, default=30.0, help="seconds to wait for the dump")
+    parser.add_argument("--frida-binary", help="local frida-server binary to push if missing/mismatched")
+    parser.add_argument("--timeout", type=float, default=30.0, help="seconds to keep retrying for a complete dump (default 30)")
     parser.add_argument("--force", action="store_true", help="overwrite an existing output file")
     parser.add_argument("--allow-nulls", action="store_true", help="accept null fields instead of failing")
     parser.add_argument("--expect-min-classes", type=int, default=1)
@@ -265,8 +522,10 @@ def main() -> int:
     descriptors = sorted(set(descriptors))
     if not descriptors:
         parser.error("provide --apktool-dir or --classes-json (or --discover --apktool-dir)")
-    if not args.package or not args.output:
-        parser.error("--package and --output are required unless using --discover")
+    if not args.output:
+        parser.error("--output is required unless using --discover")
+    if not args.package and not args.install:
+        parser.error("--package is required unless --install is provided")
     output = Path(args.output).expanduser()
     if output.exists() and not args.force:
         print(f"ERROR: output exists: {output} (use --force to overwrite)", file=sys.stderr)
@@ -276,50 +535,102 @@ def main() -> int:
     bridge = load_frida_bridge()
     try:
         import frida  # type: ignore
-    except ImportError as exc:
+    except ImportError:
         print(
             "ERROR: frida Python module missing. Run scripts/setup-dev-env.sh.",
             file=sys.stderr,
         )
         return 2
+    host_frida_version = str(getattr(frida, "__version__", ""))
 
     try:
         serial = resolve_serial(args.serial)
-        print(f"==> device {serial}; package {args.package}; {len(classes_dotted)} classes", flush=True)
-        version_out = adb_text(serial, "shell", "dumpsys", "package", args.package)
+        package = args.package
+        if args.install:
+            install_path = Path(args.install).expanduser()
+            if not install_path.exists():
+                raise RuntimeError(f"--install path not found: {install_path}")
+            package = install_original_bundle(
+                serial,
+                install_path,
+                package,
+                args.uninstall_first,
+                args.allow_patched,
+            )
+            if not package:
+                raise RuntimeError("Could not auto-detect package name from --install; pass --package.")
+
+        assert package is not None
+        print(f"==> device {serial}; package {package}; {len(classes_dotted)} classes", flush=True)
+        check_installed_package(serial, package, args.allow_patched)
+        version_out = adb_text(serial, "shell", "dumpsys", "package", package)
         version_match = re.search(r"versionName=(\S+)", version_out)
         installed_version = version_match.group(1) if version_match else "?"
-        print(f"==> installed versionName={installed_version}", flush=True)
-        ensure_frida_server(serial, args.frida_port, args.frida_server)
+        code_match = re.search(r"versionCode=(\d+)", version_out)
+        installed = (installed_version, code_match.group(1) if code_match else "?")
+        print(f"==> installed version {installed[0]} ({installed[1]})", flush=True)
+        expected = pairip_common.apktool_version(args.apktool_dir) if args.apktool_dir else None
+        if expected and expected != installed:
+            raise RuntimeError(
+                f"Installed {package} is {installed[0]} ({installed[1]}) but {args.apktool_dir} is "
+                f"{expected[0]} ({expected[1]}). Holder names change between versions; install or "
+                "decompile the matching build."
+            )
+        ensure_frida_server(
+            serial,
+            args.frida_port,
+            args.frida_server,
+            host_frida_version,
+            args.frida_binary,
+        )
 
-        adb(serial, "shell", "am", "force-stop", args.package)
+        adb(serial, "shell", "am", "force-stop", package)
         time.sleep(0.4)
         adb(serial, "logcat", "-c")
         if args.activity:
             launch = adb(serial, "shell", "am", "start", "-W", "-n", args.activity)
+            launch_out = (launch.stdout + "\n" + launch.stderr).strip()
+            if launch.returncode != 0 or "Error:" in launch_out:
+                print("ERROR: launch failed:", launch_out, file=sys.stderr)
+                return 3
         else:
             launch = adb(
-                serial, "shell", "monkey", "-p", args.package, "-c",
-                "android.intent.category.LAUNCHER", "1",
+                serial,
+                "shell",
+                "monkey",
+                "-p",
+                package,
+                "-c",
+                "android.intent.category.LAUNCHER",
+                "1",
             )
-        if launch.returncode != 0:
-            print("ERROR: launch failed:", (launch.stdout + launch.stderr).strip(), file=sys.stderr)
-            return 3
-        pid = wait_for_pid(serial, args.package, 20.0)
+            launch_out = (launch.stdout + "\n" + launch.stderr).strip()
+            if launch.returncode != 0 or any(
+                err in launch_out
+                for err in ("No activities found to run", "monkey aborted", "Error:")
+            ):
+                print("ERROR: launch failed:", launch_out, file=sys.stderr)
+                return 3
+        pid = wait_for_pid(serial, package, 20.0)
         if not pid:
             print("ERROR: app process did not start; recent logcat:", file=sys.stderr)
             print(adb_text(serial, "logcat", "-d", "-t", "80"), file=sys.stderr)
             return 3
         print(f"==> launched pid={pid}; waiting {args.wait:g}s for PairIP startup", flush=True)
         time.sleep(args.wait)
-        alive = wait_for_pid(serial, args.package, 0.5)
+        alive = wait_for_pid(serial, package, 0.5)
         if not alive:
             print("ERROR: app died before capture; recent crash log:", file=sys.stderr)
             logcat = adb_text(serial, "logcat", "-d", "-t", "400")
+            pkg_tokens = [package]
+            first_seg = package.split(".")[0]
+            if len(first_seg) > 3 and first_seg not in ("com", "org", "net", "app"):
+                pkg_tokens.append(first_seg)
+            keywords = ("FATAL EXCEPTION", "Fatal signal", "pairip", "PairIP", "Sending non-protected", *pkg_tokens)
             interesting = [
                 line
                 for line in logcat.splitlines()
-                if any(k in line for k in ("FATAL EXCEPTION", "Fatal signal", "pairip", "PairIP", "Sending non-protected", "tunein"))
+                if any(k in line for k in keywords)
             ]
             print("\n".join(interesting[-40:]) or logcat[-2000:], file=sys.stderr)
             return 3
@@ -357,18 +668,33 @@ def main() -> int:
                         flush=True,
                     )
 
-        script = session.create_script(build_js(classes_dotted, bridge))
-        script.on("message", on_message)
-        script.load()
+        # PairIP may still be filling the fields, so read again until nothing is missing.
+        source = build_js(classes_dotted, bridge)
         deadline = time.time() + args.timeout
-        while "dump" not in result and not script_errors and time.time() < deadline:
-            time.sleep(0.1)
+        attempts = 0
+        while True:
+            attempts += 1
+            result.clear()
+            errors.clear()
+            script = session.create_script(source)
+            script.on("message", on_message)
+            script.load()
+            while "dump" not in result and not script_errors and time.time() < deadline:
+                time.sleep(0.1)
+            if script_errors or "dump" not in result:
+                break
+            incomplete = bool(errors) or (result["dump"].get("nulls") and not args.allow_nulls)
+            if not incomplete or time.time() + 2 >= deadline:
+                break
+            print(f"==> attempt {attempts} incomplete; reading again in 2s", flush=True)
+            script.unload()
+            time.sleep(2)
         try:
             session.detach()
         except Exception:
             pass
         if not args.keep_running:
-            adb(serial, "shell", "am", "force-stop", args.package)
+            adb(serial, "shell", "am", "force-stop", package)
 
         if script_errors:
             print("ERROR: Frida script failed:\n" + "\n".join(script_errors), file=sys.stderr)
@@ -416,8 +742,9 @@ def main() -> int:
         meta = {
             "script_version": SCRIPT_VERSION,
             "captured_at": datetime.now(timezone.utc).isoformat(),
-            "package": args.package,
+            "package": package,
             "installed_version": installed_version,
+            "installed_version_code": installed[1],
             "device_serial": serial,
             "output": str(output),
             "sha256": digest,
@@ -426,6 +753,7 @@ def main() -> int:
             "null_fields": n_nulls,
             "class_list": classes_dotted,
             "wait_seconds": args.wait,
+            "attempts": attempts,
         }
         meta_path = output.parent / (output.stem + ".meta.json")
         meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")

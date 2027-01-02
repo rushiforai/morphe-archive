@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.claude.system.CLAUDE_ORIGINAL_CERT_SHA1
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.option.certSha1Option
 
@@ -28,7 +29,7 @@ import me.toidicakhia.patches.shared.option.certSha1Option
  * the result of the hex-encoder call patched below.
  */
 private object FirebaseInstallationsTransportFingerprint : Fingerprint(
-    definingClass = "Lp77/f;",
+    definingClass = "Lp59/f;",
     name = "D",
     parameters = listOf(
         "Ljava/net/URL;",
@@ -49,7 +50,7 @@ private object FirebaseInstallationsTransportFingerprint : Fingerprint(
  * the header builder that also sets `X-Android-Cert`.
  */
 private object MlKitCertFingerprintFingerprint : Fingerprint(
-    definingClass = "Lp07/ch9;",
+    definingClass = "Lo99/ch9;",
     name = "B",
     parameters = listOf(
         "Landroid/content/pm/PackageManager;",
@@ -73,7 +74,7 @@ val claudeSpoofFirebaseCertPatch = patch(
         "after repackaging, so push registration and Google Sign-In keep working.",
     default = true,
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     val originalCert by certSha1Option(
         key = "originalCertSha1",

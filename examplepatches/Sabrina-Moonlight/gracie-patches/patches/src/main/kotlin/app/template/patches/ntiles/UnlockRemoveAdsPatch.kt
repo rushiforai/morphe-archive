@@ -23,7 +23,7 @@ private val QUICK_SETTINGS = Compatibility(
 
 /**
  * MainActivity.Q() — loads interstitial when paid flag is off.
- * Strings unique to this method in 12.2.1.
+ * Strings unique to 12.2.1-21623222.
  */
 private object NTilesLoadInterstitialFingerprint : Fingerprint(
     definingClass = "Lit/simonesestito/ntiles/ui/activity/MainActivity;",
@@ -38,7 +38,7 @@ private object NTilesLoadInterstitialFingerprint : Fingerprint(
 )
 
 /**
- * MainActivity.onCreate — set local paid flag N = true at start.
+ * MainActivity.onCreate — force paid flag N = true right after super.onCreate.
  */
 private object NTilesMainActivityOnCreateFingerprint : Fingerprint(
     definingClass = "Lit/simonesestito/ntiles/ui/activity/MainActivity;",
@@ -49,8 +49,7 @@ private object NTilesMainActivityOnCreateFingerprint : Fingerprint(
 )
 
 /**
- * UMP consent gate used for "Can request ads".
- * Returning false keeps the ad request path quiet.
+ * UMP consent gate (Can request ads). Returning false quiets ad requests.
  */
 private object NTilesCanRequestAdsFingerprint : Fingerprint(
     definingClass = "Ljk3;",
@@ -64,7 +63,7 @@ private object NTilesCanRequestAdsFingerprint : Fingerprint(
 @Suppress("unused")
 val unlockRemoveAdsPatch = bytecodePatch(
     name = "Hide ads and unlock remove-ads",
-    description = "Hides ads, unlocks remove-ads, and turns off PairIP license checks.",
+    description = "Hides interstitial ads, forces remove-ads paid flag, disables PairIP license checks, and spoofs install source and signature.",
     default = true,
 ) {
     compatibleWith(QUICK_SETTINGS)
@@ -78,7 +77,7 @@ val unlockRemoveAdsPatch = bytecodePatch(
     )
 
     execute {
-        // Never load the interstitial ad.
+        // Never load the interstitial.
         NTilesLoadInterstitialFingerprint.method.returnEarly()
 
         // Consent / can-request-ads → false.
@@ -86,7 +85,7 @@ val unlockRemoveAdsPatch = bytecodePatch(
             NTilesCanRequestAdsFingerprint.method.returnEarly(false)
         }
 
-        // After super.onCreate, force paid flag N = true.
+        // After super.onCreate, force paid flag N = true (insn index 1).
         val onCreate = NTilesMainActivityOnCreateFingerprint.method
         onCreate.addInstructions(
             1,

@@ -1,3 +1,15 @@
+## [1.0.4](https://github.com/zax4r0/zax-morphe-patches/compare/v1.0.3...v1.0.4) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **YouTube Music:** rewrite GoogleApiActivity intent package at launch ([28f68e6](https://github.com/zax4r0/zax-morphe-patches/commit/28f68e67e7884daf78eb6ce84f8c31cc85a6eaf6))
+
+## [1.0.3](https://github.com/zax4r0/zax-morphe-patches/compare/v1.0.2...v1.0.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **YouTube Music:** update Morphe settings targetPackage when renaming package ([3f0d384](https://github.com/zax4r0/zax-morphe-patches/commit/3f0d3847af208e926af34f1a56cf4fa93952ca09))
+
 ## [1.0.2](https://github.com/zax4r0/zax-morphe-patches/compare/v1.0.1...v1.0.2) (2026-12-10)
 
 ### 🐛 Bug Fixes

@@ -1,0 +1,57 @@
+/* The colours are those of pamogug.shuili.dev. */
+:root { --ground: #fff; --raised: #eef2ef; --text: #17201f; --quiet: #51605d; --rule: #cfd8d4; --link: #3a0fd0; --chosen: #17201f; --chosen-text: #fff; --bad: #c5221f; --good: #1d6b3a; --marked: #ffe9a8; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --ground: #0a1315; --raised: #142124; --text: #e8eaed; --quiet: #a3b1b0; --rule: #2b3c3f; --link: #6fe9f7; --chosen: #e8eaed; --chosen-text: #0a1315; --bad: #ff6b61; --good: #5fe88a; --marked: #4d3d00; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 400 1.0625rem/1.65 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei UI", system-ui, sans-serif; overflow-wrap: break-word; }
+h1, h2, h3, p, fieldset, legend, dl, dd { margin: 0; padding: 0; border: 0; }
+h1 { font-size: 1.6rem; line-height: 1.3; } h2 { font-size: 1.2rem; } h3, legend { font-size: 1.0625rem; font-weight: 700; }
+a { color: var(--link); } .quiet { color: var(--quiet); font-size: .95rem; } .bad { color: var(--bad); } .good { color: var(--good); }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+[hidden] { display: none !important; }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--rule); }
+header img { width: 32px; height: 32px; } header b { margin-right: auto; font-size: 1.15rem; }
+main.form { max-width: 620px; margin: 0 auto; padding: 24px 16px 60px; display: grid; gap: 24px; }
+.card { background: var(--raised); border-radius: 16px; padding: 16px 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chips label { position: relative; }
+.chips input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.chips span { display: block; min-height: 44px; padding: 8px 16px; border: 1px solid var(--rule); border-radius: 22px; }
+.chips input:checked + span { background: var(--chosen); border-color: var(--chosen); color: var(--chosen-text); }
+.chips input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; } .row label { flex: 1 1 140px; }
+input[type=number], input[type=text], input[type=email], textarea, select { display: block; width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--ground); }
+textarea { min-height: 84px; resize: vertical; }
+.tick { display: flex; gap: 10px; align-items: center; min-height: 44px; } .tick input { width: 20px; height: 20px; flex: none; }
+/* Quieter, so that what is drawn on it stands out. */
+.leaflet-tile-pane { filter: saturate(.4) brightness(1.03); }
+@media (prefers-color-scheme: dark) { .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.35) brightness(1.05) contrast(.85); } }
+.map { height: 320px; border-radius: 16px; margin-top: 10px; background: var(--raised); z-index: 0; }
+.board { position: relative; margin-top: 10px; } #language { white-space: nowrap; } .board .map { margin: 0; height: 360px; }
+.over { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 16px; pointer-events: none; } .over.drawing { pointer-events: auto; touch-action: none; cursor: crosshair; background: rgb(0 0 0 / .08); }
+.cross { stroke: #c5221f; stroke-width: 3; fill: none; } .cross.edge { stroke: #fff; stroke-width: 6; }
+fieldset p { margin-top: 6px; } fieldset h3 { margin-top: 16px; } .wide { width: 100%; }
+.main, .plain { min-height: 48px; padding: 10px 22px; border-radius: 24px; border: 1px solid var(--rule); background: transparent; cursor: pointer; }
+.main { background: var(--chosen); border-color: var(--chosen); color: var(--chosen-text); font-weight: 700; } .main:disabled { opacity: .5; cursor: default; }
+.link { min-height: 44px; padding: 6px 2px; border: 0; background: none; color: var(--link); cursor: pointer; text-align: left; } .link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.add::before { content: "+"; margin-right: 8px; font-weight: 700; } .here::before { content: ""; display: inline-block; width: 11px; height: 11px; margin: 0 10px -1px 2px; border: 3px solid; border-radius: 50%; }
+.does { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; } .does .here { flex: 1; text-align: center; }
+.speeds { display: grid; grid-template-columns: repeat(5, 1fr); } .speeds span { text-align: center; padding-inline: 4px; font-variant-numeric: tabular-nums; }
+.thanks { text-align: center; padding: 48px 0; display: grid; gap: 10px; justify-items: center; } .thanks svg { width: 84px; border-radius: 50%; background: var(--good); } .thanks path { fill: none; stroke: var(--ground); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; } .thanks .link { margin-top: 12px; }
+
+.words section { display: grid; gap: 10px; } .words h2 { margin-top: 14px; } .words ul { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; } .words section + section { border-top: 1px solid var(--rule); padding-top: 28px; }
+
+.extras { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.photos { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; } .photos li { position: relative; } .photos img { display: block; width: 104px; height: 104px; object-fit: cover; border-radius: 12px; background: var(--raised); }
+.photos button { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: rgb(0 0 0 / .65); color: #fff; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+
+/* Only there when Turnstile wants something pressed. */
+.human { position: fixed; z-index: 1000; left: 50%; bottom: 20px; transform: translateX(-50%); min-height: 0; } .human.on { padding: 12px; border-radius: 16px; background: var(--ground); box-shadow: 0 4px 24px rgb(0 0 0 / .35); }
+.check { display: grid; place-items: center; min-height: 80px; background: transparent; }
+
+/* ---- what is new fades in ---- */
+@media (prefers-reduced-motion: no-preference) {
+  button, .chips span, input { transition: background-color .15s, border-color .15s, color .15s, opacity .15s; }
+  .grows { animation: appear .2s ease-out; }
+}
+@keyframes appear { from { opacity: 0; } }

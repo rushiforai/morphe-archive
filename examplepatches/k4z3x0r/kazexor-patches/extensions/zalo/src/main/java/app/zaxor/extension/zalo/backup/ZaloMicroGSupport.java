@@ -61,8 +61,7 @@ public final class ZaloMicroGSupport {
     }
 
     static MicroGProvider provider(Context context) {
-        boolean modern = enabled(context, MicroGProvider.MORPHE);
-        return MicroGProvider.select(modern, !modern && enabled(context, MicroGProvider.REVANCED));
+        return enabled(context, MicroGProvider.MORPHE) ? MicroGProvider.MORPHE : null;
     }
 
     // The original constant sites have no Context register. Availability is enforced before binding.
@@ -94,7 +93,6 @@ public final class ZaloMicroGSupport {
 
     private static final Set<String> TRUSTED_CONSENT_PROVIDERS = Collections.unmodifiableSet(
         new HashSet<>(Arrays.asList(
-            "app.revanced.android.gms",
             "app.morphe.android.gms",
             "com.mgoogle.android.gms",
             "com.google.android.gms"
@@ -212,18 +210,30 @@ public final class ZaloMicroGSupport {
         if (activity.isFinishing() || activity.isDestroyed()) return;
         try {
             boolean vi = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, activity);
+            boolean legacyInstalled = enabled(activity, MicroGProvider.REVANCED);
+            String title = legacyInstalled
+                ? (vi ? "Cần cập nhật Morphe MicroG" : "Update to Morphe MicroG")
+                : (vi ? "Cần cài đặt Morphe MicroG" : "Morphe MicroG required");
+            String message = legacyInstalled
+                ? (vi
+                    ? "Bản MicroG cũ không còn được hỗ trợ. Vui lòng cập nhật lên Morphe MicroG bản mới nhất tại https://morphe.software/microg để dùng sao lưu Google Drive."
+                    : "Legacy MicroG is no longer supported. Please update to the latest Morphe MicroG at https://morphe.software/microg for Google Drive backup.")
+                : (vi
+                    ? "Sao lưu và khôi phục Google Drive trên bản không root yêu cầu cài Morphe MicroG bản mới nhất tại https://morphe.software/microg."
+                    : "Non-root Google Drive backup and restore requires the latest Morphe MicroG from https://morphe.software/microg.");
+            String positiveBtn = legacyInstalled
+                ? (vi ? "Cập nhật Morphe MicroG" : "Update Morphe MicroG")
+                : (vi ? "Tải Morphe MicroG" : "Install");
             new AlertDialog.Builder(activity, app.zaxor.extension.zalo.ui.ZaloUi.dialogTheme(
                     app.zaxor.extension.zalo.ui.ZaloUi.isDarkMode(activity)))
-                .setTitle(vi ? "Cần cài đặt MicroG-RE" : "MicroG-RE required")
-                .setMessage(vi
-                    ? "Sao lưu và khôi phục Google Drive trên bản không root yêu cầu cài MicroG-RE."
-                    : "Non-root Google Drive backup and restore requires MicroG-RE.")
+                .setTitle(title)
+                .setMessage(message)
                 .setNegativeButton(vi ? "Đóng" : "Cancel", null)
-                .setPositiveButton(vi ? "Tải MicroG-RE" : "Install", (d, w) ->
+                .setPositiveButton(positiveBtn, (d, w) ->
                     Browser.open(activity, MICROG_INSTALL_URL, Patch.DRIVE_BACKUP_VIA_MICROG))
                 .show();
         } catch (RuntimeException err) {
-            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Failed to display MicroG-RE dialog", err);
+            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Failed to display Morphe MicroG dialog", err);
         }
     }
 

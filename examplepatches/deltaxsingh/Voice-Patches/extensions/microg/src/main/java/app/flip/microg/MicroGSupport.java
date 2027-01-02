@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Application;
 import android.content.ContentProvider;
+import android.content.ContentProviderClient;
+import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -11,12 +13,23 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.RemoteException;
+import android.provider.Settings;
 import android.util.Log;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Runtime companion for Morphe MicroG 8 (app.morphe.android.gms):
@@ -24,6 +37,9 @@ import android.util.Log;
  *     the installed Morphe MicroG 8 firstInstallTime before FirebaseInitProvider runs.
  *  2. Prompts once per 24h on startup if Morphe MicroG 8 is not installed (and notes if legacy
  *     MicroG 7 app.revanced.android.gms is still installed), linking to morphe.software/microg.
+ *  3. Intercepts GServices "android_id" queries so Patched Voice receives a persistent,
+ *     device-unique GSF android_id when MicroG 8 returns null or 0 (preventing multi-device
+ *     SIP registration collisions on E8CFE056...).
  */
 public class MicroGSupport extends ContentProvider {
     private static final String TAG = "MorpheMicroGSupport";
@@ -31,13 +47,20 @@ public class MicroGSupport extends ContentProvider {
     public static final String LEGACY_GMS_PACKAGE = "app.revanced.android.gms";
     public static final String DOWNLOAD_URL = "https://morphe.software/microg";
     private static final String PUSH_TOKEN_VERSION_SEPARATOR = "|";
+    private static final String PUSH_TOKEN_GSF_EPOCH = "gsf2";
+    private static final String GSERVICES_AUTHORITY = "app.morphe.android.gsf.gservices";
+    private static final String KEY_DEVICE_GSF_ANDROID_ID = "device_gsf_android_id";
 
     private static final String PREFS = "morphe_microg_support";
     private static final String KEY_LAST_PROMPT_MS = "last_missing_microg_prompt_ms";
     private static final long PROMPT_COOLDOWN_MS = 24L * 60L * 60L * 1000L;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Object GSF_ID_LOCK = new Object();
     private static volatile Context appContext;
+    private static volatile String cachedDeviceGsfId;
+    private static volatile String lastAndroidIdSource = "pending";
+    private static final AtomicBoolean loggedAndroidIdOnce = new AtomicBoolean(false);
 
     @Override
     public boolean onCreate() {
@@ -45,6 +68,10 @@ public class MicroGSupport extends ContentProvider {
         if (ctx != null) {
             Context app = ctx.getApplicationContext();
             appContext = app != null ? app : ctx;
+            try {
+                getOrCreateDeviceGsfId(appContext);
+            } catch (Throwable ignored) {
+            }
             Application application = ctx instanceof Application
                     ? (Application) ctx
                     : (app instanceof Application ? (Application) app : null);
@@ -57,9 +84,9 @@ public class MicroGSupport extends ContentProvider {
 
     /**
      * Injection point (Morphe PR #7036).
-     * Ties Firebase's cached push-token version to Morphe MicroG's firstInstallTime so upgrading
-     * from MicroG 7 or reinstalling MicroG 8 invalidates the stale cached token immediately
-     * instead of waiting up to 7 days.
+     * Ties Firebase's cached push-token version to Morphe MicroG's firstInstallTime and the GSF
+     * ID epoch so upgrading from MicroG 7, reinstalling MicroG 8, or upgrading to the GSF fix
+     * invalidates the stale cached token immediately instead of waiting up to 7 days.
      */
     public static String getPushTokenVersion(String appVersion) {
         if (appVersion == null) return null;
@@ -67,19 +94,21 @@ public class MicroGSupport extends ContentProvider {
         if (ctx == null) return appVersion;
         PackageInfo info = getPackageInfoQuietly(ctx, GMS_PACKAGE);
         if (info == null) return appVersion;
-        return appVersion + PUSH_TOKEN_VERSION_SEPARATOR + info.firstInstallTime;
+        return appVersion + PUSH_TOKEN_VERSION_SEPARATOR + info.firstInstallTime
+                + PUSH_TOKEN_VERSION_SEPARATOR + PUSH_TOKEN_GSF_EPOCH;
     }
 
     /**
      * Injection point (Morphe PR #7036).
-     * Returns true only when the cached Firebase push token matches this app version and the
-     * currently installed Morphe MicroG 8 instance.
+     * Returns true only when the cached Firebase push token matches this app version, the
+     * currently installed Morphe MicroG 8 instance, and the current GSF ID epoch.
      */
     public static boolean isPushTokenVersionCurrent(String appVersion, String cachedVersion) {
         if (cachedVersion == null || appVersion == null) return false;
         if (appContext == null) {
             return cachedVersion.equals(appVersion)
-                    || cachedVersion.startsWith(appVersion + PUSH_TOKEN_VERSION_SEPARATOR);
+                    || (cachedVersion.startsWith(appVersion + PUSH_TOKEN_VERSION_SEPARATOR)
+                    && cachedVersion.endsWith(PUSH_TOKEN_VERSION_SEPARATOR + PUSH_TOKEN_GSF_EPOCH));
         }
         String expected = getPushTokenVersion(appVersion);
         boolean current = cachedVersion.equals(expected);
@@ -88,6 +117,274 @@ public class MicroGSupport extends ContentProvider {
         }
         return current;
     }
+
+    // region GServices android_id fallback (fixes multi-device SIP endpoint collisions).
+
+    public static Cursor queryContentResolver(
+            ContentResolver cr,
+            Uri uri,
+            String[] projection,
+            String selection,
+            String[] selectionArgs,
+            String sortOrder) {
+        Cursor original = cr.query(uri, projection, selection, selectionArgs, sortOrder);
+        if (!isGservicesAndroidIdQuery(uri, selectionArgs)) {
+            return original;
+        }
+        return ensureGservicesAndroidId(original);
+    }
+
+    public static Cursor queryContentResolver(
+            ContentResolver cr,
+            Uri uri,
+            String[] projection,
+            String selection,
+            String[] selectionArgs,
+            String sortOrder,
+            CancellationSignal cancellationSignal) {
+        Cursor original = cr.query(uri, projection, selection, selectionArgs, sortOrder, cancellationSignal);
+        if (!isGservicesAndroidIdQuery(uri, selectionArgs)) {
+            return original;
+        }
+        return ensureGservicesAndroidId(original);
+    }
+
+    public static Cursor queryContentResolver(
+            ContentResolver cr,
+            Uri uri,
+            String[] projection,
+            Bundle queryArgs,
+            CancellationSignal cancellationSignal) {
+        if (Build.VERSION.SDK_INT < 26) {
+            return null;
+        }
+        Cursor original = cr.query(uri, projection, queryArgs, cancellationSignal);
+        String[] selectionArgs = queryArgs != null
+                ? queryArgs.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS)
+                : null;
+        if (!isGservicesAndroidIdQuery(uri, selectionArgs)) {
+            return original;
+        }
+        return ensureGservicesAndroidId(original);
+    }
+
+    public static Cursor queryProviderClient(
+            ContentProviderClient client,
+            Uri uri,
+            String[] projection,
+            String selection,
+            String[] selectionArgs,
+            String sortOrder) throws RemoteException {
+        Cursor original = client.query(uri, projection, selection, selectionArgs, sortOrder);
+        if (!isGservicesAndroidIdQuery(uri, selectionArgs)) {
+            return original;
+        }
+        return ensureGservicesAndroidId(original);
+    }
+
+    public static Cursor queryProviderClient(
+            ContentProviderClient client,
+            Uri uri,
+            String[] projection,
+            String selection,
+            String[] selectionArgs,
+            String sortOrder,
+            CancellationSignal cancellationSignal) throws RemoteException {
+        Cursor original = client.query(uri, projection, selection, selectionArgs, sortOrder, cancellationSignal);
+        if (!isGservicesAndroidIdQuery(uri, selectionArgs)) {
+            return original;
+        }
+        return ensureGservicesAndroidId(original);
+    }
+
+    public static Cursor queryProviderClient(
+            ContentProviderClient client,
+            Uri uri,
+            String[] projection,
+            Bundle queryArgs,
+            CancellationSignal cancellationSignal) throws RemoteException {
+        if (Build.VERSION.SDK_INT < 26) {
+            return null;
+        }
+        Cursor original = client.query(uri, projection, queryArgs, cancellationSignal);
+        String[] selectionArgs = queryArgs != null
+                ? queryArgs.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS)
+                : null;
+        if (!isGservicesAndroidIdQuery(uri, selectionArgs)) {
+            return original;
+        }
+        return ensureGservicesAndroidId(original);
+    }
+
+    public static String getGsfAndroidIdStatus() {
+        String src = lastAndroidIdSource;
+        if ("pending".equals(src)) {
+            String id = getOrCreateDeviceGsfId(appContext);
+            return "pending(fallback_suffix=" + suffix4(id) + ")";
+        }
+        return src;
+    }
+
+    private static boolean isGservicesAndroidIdQuery(Uri uri, String[] selectionArgs) {
+        if (uri == null || selectionArgs == null || selectionArgs.length == 0) {
+            return false;
+        }
+        if (!GSERVICES_AUTHORITY.equals(uri.getAuthority())) {
+            return false;
+        }
+        String path = uri.getPath();
+        if (path != null && path.startsWith("/prefix")) {
+            return false;
+        }
+        for (String arg : selectionArgs) {
+            if ("android_id".equals(arg)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Cursor ensureGservicesAndroidId(Cursor original) {
+        List<String[]> preservedRows = new ArrayList<>();
+        if (original != null) {
+            try {
+                if (original.getColumnCount() >= 2) {
+                    original.moveToPosition(-1);
+                    while (original.moveToNext()) {
+                        String k = original.getString(0);
+                        String v = original.getString(1);
+                        if ("android_id".equals(k)) {
+                            if (isValidNonZeroGsfId(v)) {
+                                String trimmed = v.trim();
+                                original.moveToPosition(-1);
+                                String suf = suffix4(trimmed);
+                                lastAndroidIdSource = "native(suffix=" + suf + ")";
+                                if (loggedAndroidIdOnce.compareAndSet(false, true)) {
+                                    Log.w(TAG, "MicroG GServicesProvider supplied native android_id (suffix=" + suf + ")");
+                                }
+                                return original;
+                            }
+                        } else {
+                            preservedRows.add(new String[]{k, v});
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Failed inspecting GServices cursor; falling back to device-unique GSF ID", t);
+            }
+            closeQuietly(original);
+        }
+
+        MatrixCursor mc = new MatrixCursor(new String[]{"name", "value"});
+        for (String[] row : preservedRows) {
+            mc.addRow(new Object[]{row[0], row[1]});
+        }
+        String fallbackId = getOrCreateDeviceGsfId(appContext);
+        mc.addRow(new Object[]{"android_id", fallbackId});
+        String suf = suffix4(fallbackId);
+        lastAndroidIdSource = "fallback(suffix=" + suf + ")";
+        if (loggedAndroidIdOnce.compareAndSet(false, true)) {
+            Log.w(TAG, "MicroG GServicesProvider returned null/0 for android_id; supplying device-unique GSF ID (suffix=" + suf + ")");
+        }
+        return mc;
+    }
+
+    private static String getOrCreateDeviceGsfId(Context ctx) {
+        String existing = cachedDeviceGsfId;
+        if (existing != null) {
+            return existing;
+        }
+        synchronized (GSF_ID_LOCK) {
+            if (cachedDeviceGsfId != null) {
+                return cachedDeviceGsfId;
+            }
+            SharedPreferences prefs = null;
+            if (ctx != null) {
+                try {
+                    prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                    String saved = prefs.getString(KEY_DEVICE_GSF_ANDROID_ID, null);
+                    if (isValidNonZeroGsfId(saved)) {
+                        cachedDeviceGsfId = saved.trim();
+                        return cachedDeviceGsfId;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+
+            long raw = computeRawGsfSeed(ctx);
+            long positive = (raw & 0x3FFFFFFFFFFFFFFFL) | 0x1000000000000000L;
+            String id = Long.toString(positive);
+
+            if (prefs != null) {
+                try {
+                    prefs.edit().putString(KEY_DEVICE_GSF_ANDROID_ID, id).apply();
+                } catch (Throwable ignored) {
+                }
+            }
+            cachedDeviceGsfId = id;
+            return id;
+        }
+    }
+
+    private static long computeRawGsfSeed(Context ctx) {
+        if (ctx != null) {
+            try {
+                String androidId = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.ANDROID_ID);
+                if (isUsableSecureAndroidId(androidId)) {
+                    String input = androidId.trim() + "|" + ctx.getPackageName() + "|morphe-gsf-v1";
+                    byte[] digest = MessageDigest.getInstance("SHA-256")
+                            .digest(input.getBytes(StandardCharsets.UTF_8));
+                    long val = 0L;
+                    for (int i = 0; i < 8; i++) {
+                        val = (val << 8) | (digest[i] & 0xFFL);
+                    }
+                    return val;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return new SecureRandom().nextLong();
+    }
+
+    private static boolean isUsableSecureAndroidId(String androidId) {
+        if (androidId == null) return false;
+        String t = androidId.trim();
+        if (t.isEmpty() || "9774d56d682e549c".equalsIgnoreCase(t)) {
+            return false;
+        }
+        for (int i = 0; i < t.length(); i++) {
+            if (t.charAt(i) != '0') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isValidNonZeroGsfId(String value) {
+        if (value == null) return false;
+        String t = value.trim();
+        if (t.isEmpty()) return false;
+        try {
+            return Long.parseLong(t) > 0L;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
+    }
+
+    private static String suffix4(String value) {
+        if (value == null || value.isEmpty()) return "none";
+        return value.length() <= 4 ? value : value.substring(value.length() - 4);
+    }
+
+    private static void closeQuietly(Cursor cursor) {
+        if (cursor == null) return;
+        try {
+            cursor.close();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // endregion
 
     private static void registerMissingMicroGPrompt(Application app) {
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {

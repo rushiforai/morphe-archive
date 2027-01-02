@@ -1,5 +1,144 @@
 # Changelog
 
+## [4.3.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.2.0...v4.3.0) (2027-01-01)
+
+**Dictate without internet, in more than 70 languages.** Some settings have new names and places, but your choices stay the same when you update. It's still a good idea to save a backup first under **Backup & restore**.
+
+### ✨ New Features
+
+* **Offline dictation:** Dictate without internet, using Telegram's small, highly efficient TinyASR models. Your phone turns your voice into text, so your voice isn't sent anywhere. Each language is a download of about 30 to 40 MB
+* **Google, your phone, or automatic:** **Automatic** uses Google Rambler when you're online and your phone when you're not. The mic on your keyboard shows which one is on, and you can swipe it up or down to switch
+* **Several offline languages:** Pick up to 4 languages you speak and switch between them with a button while you dictate. In the wrong one? Tap **Retry in Hindi**, or another of your languages, and the same recording is written down again
+* **Paragraphs in long dictations:** Longer offline dictations are split into paragraphs, usually where you change the topic
+* **See what an AI edit changed:** After a quick action like **Polish**, tap the small arrow on its button. Removed words are crossed out and new ones are underlined
+* **Swap mic and menu:** Move the mic to the left side of the toolbar and the four-dots menu to the right
+* **Accent color:** Pick one of seven colors for the settings, enter your own, or let it follow your phone like before
+* **"New" labels:** After an update, new settings have a small **New** label until you open them
+* **How to enable:** Keep the new **Rambler Offline Dictation** patch on when you patch. Then open **Rambler Enhancements**, tap **Online or offline**, choose **Automatic** or **On this phone**, and download your language. Google Rambler stays on until you change it. **Swap mic and menu** is off at first, under **Dictation**
+
+### ✨ Improvements
+
+* **Less sharing with Google:** **Share usage statistics** and **Improve for everyone** in Gboard's **Privacy** settings are now off unless you turned them on yourself. You can turn them back on at any time
+* **Clearer, calmer settings:** Simpler names, fewer outlines and no red delete buttons. For example, **Voice dictionary & contacts** is now **Names, words and fixes**. You only see settings for the patches you chose
+* **Stats in your backup:** Backups now include your dictation stats. They still never include what you dictated
+* **Better problem reports:** Reports also show your keyboard language, free space, microphone permission and connection. They still never include what you typed or dictated
+* **Spell checker name:** Android's list of spell checkers now shows your keyboard's own name instead of a second "Gboard spell checker"
+
+### 🐛 Bug Fixes
+
+* **Send by voice:** If a text box has no Send key, you now see a message that explains it. "Send message" now works as a send phrase too, unless you chose your own phrases ([#36](https://github.com/abotmaker/gboard-rambler-enhancements/issues/36))
+* **Stats:** Changing a word by voice no longer counts your whole text again, and Hindi, Thai, Japanese and many other languages are counted properly. Paused time no longer counts, so "× faster" may be a bit lower than before. Your earlier totals stay the same
+* **Streak:** It can now go past 14 days, and changing time zones no longer breaks it
+* **Quick actions bar:** With the timer line on, touching the bar now pauses the timer, and swiping down also works when you start on a button
+* **AI Rewrite:** Answers from your own AI service now show on Gboard 18.8.4 too
+* **History:** On January 1, dictations from December 31 now show under "Yesterday"
+* **Settings search:** Searching for something like "please kubernetes" now finds your saved word
+
+## [4.3.0-dev.6](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.3.0-dev.5...v4.3.0-dev.6) (2027-01-01)
+
+**This test version lets you swipe the mic to switch between online and offline dictation, and swap the mic with the four-dots menu.** Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ New Features
+
+* **Swipe mic to switch:** Swipe up or down on the keyboard's mic to cycle between **Google Rambler**, **Automatic**, and **On this phone** in either direction, with a quick bounce on the icon. Normal taps, holding the mic to talk, and swiping down elsewhere on the toolbar still work as usual
+* **Swap mic and menu:** Move the mic to the left side of the toolbar and the four-dots menu to the right, while keeping the buttons and suggestions in the middle in their normal order
+* **How to enable:** **Swipe mic to switch** is on by default once you have offline dictation, and can be turned off under **Rambler Enhancements → Online or offline**. **Swap mic and menu** is off at first. Turn it on under **Rambler Enhancements → Dictation**
+
+## [4.3.0-dev.5](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.3.0-dev.4...v4.3.0-dev.5) (2027-01-01)
+
+**This test version splits long offline dictations into paragraphs and shares less with Google by default.** Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ New Features
+
+* **Paragraphs in long dictations:** Longer offline dictations are now split into paragraphs, usually where you change the topic. Short ones stay as they are. It needs a small extra download (under 1 MB), which comes with your language. If you already have one, open **Online or offline** once to get it. You can turn it off on the same page
+
+### ✨ Improvements
+
+* **Less sharing with Google:** **Share usage statistics** and **Improve for everyone** in Gboard's **Privacy** settings are now off unless you turned them on yourself. You can turn them back on at any time
+* **Spell checker name:** Android's list of spell checkers now shows your keyboard's own name instead of a second "Gboard spell checker"
+* **Safer language downloads:** Every offline language file is now checked, and a damaged or changed file is refused. Languages you already have keep working
+
+### 🐛 Bug Fixes
+
+* **Offline dictation:** An error in the offline engine no longer closes the whole keyboard. You keep what you said so far
+* **Quick actions bar:** With the timer line on, touching the bar now pauses the timer, and it continues with the time that was left. Swiping down also works when you start on a button
+* **History:** On January 1, dictations from December 31 now show under "Yesterday"
+* **Settings search:** Searching for something like "please kubernetes" now finds your saved word
+
+## [4.3.0-dev.4](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.3.0-dev.3...v4.3.0-dev.4) (2026-12-31)
+
+**This test version lets you switch languages while you dictate offline, and makes your stats more accurate.** Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ New Features
+
+* **Several offline languages:** Pick up to 4 languages you speak and switch between them with a button while you dictate. What you said before stays in the first language
+* **Wrong language? Try again:** After an offline dictation, tap **Retry in Hindi**, or another of your languages, to have the same recording written down again. You don't have to repeat yourself, and one tap brings the first text back
+* **Language suggestions:** If it sounded like another of your languages, you can get a hint such as "Heard Hindi, switch?". It works on your phone and never switches by itself
+* **"New" labels:** After an update, new settings have a small **New** label until you open them
+* **How to enable:** Open **Rambler Enhancements**, tap **Online or offline** and choose your languages under **Languages you speak**. Each one needs to be downloaded once. Suggestions are off at first. Turn on **Suggest the right language** on the same page
+
+### ✨ Improvements
+
+* **Stats in your backup:** Backups now include your dictation stats, so you can bring them back after a reinstall. They still never include what you dictated
+* **Stats for offline dictation:** Speed and waiting time are now measured offline too
+
+### 🐛 Bug Fixes
+
+* **Word count:** Changing a word by voice no longer counts your whole text again. Hindi, Thai, Japanese and many other languages are now counted properly. Your earlier totals stay the same
+* **Speed and time saved:** Time spent paused no longer counts. "× faster" now includes the wait for your text, just like time saved, so it may be a bit lower than before
+* **Shortcuts:** They count as the words you say, and you get credit for all the typing they save
+* **Streak:** It can now go past 14 days, and changing time zones no longer breaks it
+* **Mic icon:** The mic could go back to Google's icon when you switched apps, even with **Automatic** or **On this phone** on. It now stays right
+
+## [4.3.0-dev.3](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.3.0-dev.2...v4.3.0-dev.3) (2026-12-30)
+
+**This test version adds dictation that works without internet.** Some settings also have new names and places, but your choices stay the same. It was tried on a real phone with Gboard 18.8.3 and GboardWu. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ New Features
+
+* **Offline dictation:** Dictate without internet, using Telegram's small TinyASR models. Your phone turns your voice into text, so your voice isn't sent anywhere. It supports more than 70 languages, and each download is about 30 to 40 MB
+* **Google, your phone, or automatic:** Choose who does the work. **Automatic** uses Google Rambler when you're online and your phone when you're not. The mic on your keyboard shows which one is on
+* **Works with your other features:** Pause, live preview, shortcuts, replacements, history and saved words work offline too. Translation, prompts and quick actions use your own AI service, so they still need internet. Writing styles and Rambler's cleanup need Google Rambler
+* **How to enable:** Keep the new **Rambler Offline Dictation** patch on when you patch. Then open **Rambler Enhancements**, tap **Online or offline**, choose **Automatic** or **On this phone**, and download your language. Google Rambler stays on until you change it
+
+### ✨ Improvements
+
+* **Clearer settings:** Many settings have simpler names and are easier to find. For example, **Voice dictionary & contacts** is now **Names, words and fixes**
+* **Settings that fit your patches:** You only see settings for the patches you chose
+* **Better problem reports:** Reports now also show your keyboard language, free space, microphone permission, and whether you're online or using a VPN. They still never include what you typed or dictated, and nothing is sent until you choose
+* **Calmer delete buttons:** They are no longer red
+
+### 🐛 Bug Fixes
+
+* **Send by voice:** If a text box has no Send key, you now see a message that explains it. Before, nothing happened. Some apps have an "Enter sends" setting that adds the key. "Send message" now works as a send phrase too, unless you chose your own phrases ([#36](https://github.com/abotmaker/gboard-rambler-enhancements/issues/36))
+
+## [4.3.0-dev.2](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.3.0-dev.1...v4.3.0-dev.2) (2026-12-30)
+
+**This test version shows what an AI edit changed in your text.** Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ New Features
+
+* **See what changed:** After a quick action like **Polish**, tap the small arrow on its button. Removed words are crossed out and new ones are underlined. After a translation or a big rewrite, you see your original text instead
+* **How to enable:** The arrow appears by itself when you use **Quick actions**. They need your own AI service and are off at first. Turn them on with **Show quick actions**
+
+### ✨ Improvements
+
+* **Your last action stays in view:** With many quick actions, the row no longer jumps back to the start after an edit
+
+## [4.3.0-dev.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.2.0...v4.3.0-dev.1) (2026-12-30)
+
+**This is a test version with a calmer look for the settings.** Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ New Features
+
+* **Accent color:** Pick the color of the settings screens. Choose one of seven colors, enter your own, or let it follow your phone like before. A few small details on the keyboard, such as the translation label in the live preview, use it too
+* **How to enable:** Open **Rambler Enhancements** and tap **Accent color** in the **Help** section
+
+### ✨ Improvements
+
+* **Calmer settings:** Cards have no outlines, titles are less bold and icons are simpler. Buttons and labels that only repeated the title are gone
+* **Tidier AI service window:** Showing your key, backup services and advanced options take up less space, and the **Save** button in every window has a normal shape again
+
 ## [4.2.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.1.0...v4.2.0) (2026-12-29)
 
 **Describe the setting you want, see more while you dictate, and enjoy cleaner settings.** Your settings stay the same when you update. It's still a good idea to save a backup first under **Backup & restore**.

@@ -76,13 +76,13 @@ object Constants {
         ),
     )
 
-    // HTTP Sniffer 3.1.2-ad_mob (version code 187), distributed as an APKCube
-    // APKS bundle with a base APK plus arm64-v8a/armeabi-v7a and density splits
+    // HTTP Sniffer 3.1.3-ad_mob (version code 188), distributed as an APKCube
+    // APKS bundle with a base APK plus arm64-v8a and density splits
     // (Android 10+). Since 3.1.x the real dex files are AES-GCM encrypted in
     // assets/aiaso_hardening/payload.bin; the httpmock patches decrypt,
     // patch and re-encrypt them (see httpmock/HardenedPayloadWorkspace.kt). All
     // fingerprints were verified against this exact build (base APK SHA-256
-    // 2ae4ec5612cd1463607007968bd154efe930b3ad760d3fc0e8269982bf679669).
+    // 53f3a1b54d9cd140688399c9755bfb1c38a9af38240479ea21f542447b1ecacd).
     val HTTPMOCK_COMPATIBILITY = Compatibility(
         name = "HTTP Sniffer",
         packageName = "com.anetcapture.mock",
@@ -90,8 +90,8 @@ object Constants {
         appIconColor = 0x673AB7,
         targets = listOf(
             AppTarget(
-                version = "3.1.2-ad_mob",
-                versionCode = 187,
+                version = "3.1.3-ad_mob",
+                versionCode = 188,
                 minSdk = 29,
             ),
         ),
@@ -333,24 +333,49 @@ object Constants {
         ),
     )
 
-    // WiFi Master 5.6.9 (version code 2612191), distributed as an APKM
-    // bundle with a base APK plus arm64-v8a/armeabi-v7a, density and locale
-    // splits (Android 6.0+). All fingerprints were verified against this
-    // exact build (base APK SHA-256
-    // 8d5b31f8c4ec3eb47c92ebfae97af3f1c13cb2f050e40697967c108639cca921).
+    // WiFi Master 5.6.11 (version code 2612311), distributed as an XAPK from
+    // APKPure with a base APK plus arm64-v8a, density and locale splits
+    // (Android 6.0+). All fingerprints were verified against this exact build
+    // (base APK SHA-256
+    // c8a678586fb09e00992fed4679c3e1a70db8f331878e41d27d3ae41efe61b183; XAPK
+    // SHA-256 16ac33906ebe51069226166256086c94b7f094fd97427dd3ceced57b75b54664).
     val WIFIMASTER_COMPATIBILITY = Compatibility(
         name = "WiFi Master",
         packageName = "com.halo.wifikey.wifilocating",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x30A0FC,
         signatures = setOf(
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af",
         ),
         targets = listOf(
             AppTarget(
-                version = "5.6.9",
-                versionCode = 2612191,
+                version = "5.6.11",
+                versionCode = 2612311,
                 minSdk = 23,
+            ),
+        ),
+    )
+
+    // WiFi Map 8.6.83 (version code 9510), distributed as an XAPK with a base
+    // APK plus config.arm64_v8a and config.xxhdpi splits (Android 9.0+, API 28).
+    // Protected by DexProtector: the app code lives in assets/assets.dat and the
+    // runtime binds its master key to the APK signing block, classes*.dex prefixes
+    // and libdp image, so repacked builds need the native bypass patch. All
+    // fingerprints were verified against this exact build (base APK SHA-256
+    // bed30404b87ca000ff856b70f627e56e96f038ab4b9b34a975d8db3802dc739f).
+    val WIFIMAP_COMPATIBILITY = Compatibility(
+        name = "WiFi Map",
+        packageName = "io.wifimap.wifimap",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x477EFC,
+        signatures = setOf(
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "8.6.83",
+                versionCode = 9510,
+                minSdk = 28,
             ),
         ),
     )
@@ -392,13 +417,36 @@ object Constants {
         ),
     )
 
-    // Claude 1.261229.19 (version code 26122919), distributed as an XAPK
-    // split bundle with a base APK plus arm64-v8a and locale/density splits
-    // (Android 8.0+). All fingerprints were verified against this exact build
-    // (base APK SHA-256
-    // 2126f2b3dd8d35b65fdea3ce601fa968037826607934c00311bb9033e591c555).
+    // Claude 1.261231.19 (version code 26123119), distributed as an APKS
+    // split bundle (APKCube) and as an XAPK (APKPure), each with a base APK
+    // plus arm64-v8a and density splits (Android 8.0+). The APKPure XAPK and
+    // Play split base APKs carry byte-identical DEX files; all fingerprints
+    // were verified against them (APKPure XAPK base APK SHA-256
+    // 9c84fe2cc5fd123e11c3dc4ca334e49521b1c56119ca12b8af7fce4b9a9c0f11,
+    // Play base APK SHA-256
+    // 589d3e449f478164d5c0470e08d97df4e6260974fdc4d0c3962e5cc83fabed1b).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
+        name = "Claude",
+        packageName = "com.anthropic.claude",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xD97757,
+        signatures = setOf(
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "1.261231.19",
+                versionCode = 26123119,
+                minSdk = 26,
+            ),
+        ),
+    )
+
+    // Same 1.261231.19 build distributed as an APKPure XAPK. The DEX files
+    // are byte-identical to the APKS/Play builds above, so it shares every
+    // fingerprint and the signature hash.
+    val CLAUDE_XAPK_COMPATIBILITY = Compatibility(
         name = "Claude",
         packageName = "com.anthropic.claude",
         apkFileType = ApkFileType.XAPK,
@@ -408,8 +456,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261229.19",
-                versionCode = 26122919,
+                version = "1.261231.19",
+                versionCode = 26123119,
                 minSdk = 26,
             ),
         ),
@@ -650,5 +698,102 @@ object Constants {
                 minSdk = 23
             )
         )
+    )
+
+    // Zalo 26.12.02.r1 (version code 261202911), distributed as an XAPK
+    // (APKPure) and APKS split bundle (APKMirror) with a base APK plus ABI
+    // and density splits (Android 7.0+). The native anti-tamper lives in
+    // libnative_utils.so inside the ABI split; the base APKs are byte-identical
+    // across the Play arm64/armv7/x86_64 bundles except for the manifest minSdk
+    // (24 armv7, 29 x86_64, 32 arm64) and split selection, with all seven DEX
+    // files byte-identical. minSdk is pinned to the 24 floor so every API
+    // level that has an installable variant is offered the version, like
+    // VTV Go for Smart TV. Fingerprints were verified against the Google Play
+    // builds: arm64 base APK SHA-256
+    // 7c22679288595be38bd229d94db8d84194d751ccdd80f19f044d2d140c9a79c9,
+    // armv7 base APK SHA-256
+    // 930fafa43b10ca743919fdfb74fa6108062beb6b8dffa1cab6c5250f83a6a0cf.
+    // Signing certificate SHA-256
+    // d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df.
+    val ZALO_COMPATIBILITY = Compatibility(
+        name = "Zalo",
+        packageName = "com.zing.zalo",
+        description = "Vietnamese messaging and calling app.",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x0068FF,
+        signatures = setOf(
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "26.12.02.r1",
+                versionCode = 261202911,
+                minSdk = 24,
+            ),
+        ),
+    )
+
+    val ZALO_APKS_COMPATIBILITY = Compatibility(
+        name = "Zalo",
+        packageName = "com.zing.zalo",
+        description = "Vietnamese messaging and calling app.",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x0068FF,
+        signatures = setOf(
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "26.12.02.r1",
+                versionCode = 261202911,
+                minSdk = 24,
+            ),
+        ),
+    )
+
+    // Chess DNA 1.0.21 (version code 22), distributed as a Google Play split
+    // bundle (base APK plus config.arm64_v8a/x86_64, config.en/vi and
+    // config.xxhdpi splits; Android 7.0+). The base APK is byte-identical
+    // across the Play arm64 and x86_64 bundles (base APK SHA-256
+    // 4e9d26aee1490e8d1519daf35cbb94f48f2a40dcb29a7b9ff7fe4a05939568d2).
+    // The app is a Flutter WebView shell whose business logic lives in the
+    // remote chessdna.app web bundle, so the core patches cover PairIP 1.x,
+    // Firebase Analytics, AD_ID permissions and TLS inspection support.
+    // Signing certificate SHA-256
+    // edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f.
+    val CHESSDNA_COMPATIBILITY = Compatibility(
+        name = "Chess DNA",
+        packageName = "com.base69a04516fd2be6e9fdd5fbde.app",
+        description = "AI chess coach and game analysis app.",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x4ADE80,
+        signatures = setOf(
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "1.0.21",
+                versionCode = 22,
+                minSdk = 24,
+            ),
+        ),
+    )
+
+    val CHESSDNA_APKS_COMPATIBILITY = Compatibility(
+        name = "Chess DNA",
+        packageName = "com.base69a04516fd2be6e9fdd5fbde.app",
+        description = "AI chess coach and game analysis app.",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x4ADE80,
+        signatures = setOf(
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "1.0.21",
+                versionCode = 22,
+                minSdk = 24,
+            ),
+        ),
     )
 }

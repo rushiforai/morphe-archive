@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.6",
+  "version": "1.16.7",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -305,6 +305,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -313,12 +338,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -500,6 +525,40 @@
       "options": []
     },
     {
+      "name": "Block DexProtector telemetry",
+      "description": "Points the DexProtector crash-report and AMDB endpoints in libalice.so at an unresolvable host.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block Wi-Fi password upload",
       "description": "Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint.",
       "default": true,
@@ -509,7 +568,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -517,12 +576,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -622,7 +681,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -630,12 +689,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -715,6 +774,40 @@
       "options": []
     },
     {
+      "name": "Bypass DexProtector native integrity checks",
+      "description": "Rewrites libdexprotector.so (arm64-v8a, armeabi-v7a, x86_64) so the DexProtector runtime engine accepts a re-signed/repacked APK.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass PairIP",
       "description": "Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks.",
       "default": true,
@@ -775,6 +868,65 @@
     },
     {
       "name": "Bypass PairIP",
+      "description": "Bypasses the PairIP license check and the Play licensing error dialog so re-signed builds start without Google Play signature or installer checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP",
       "description": "Disables PairIP license verification and the \"Get this app from Play\" dialog so re-signed builds start without Google Play checks.",
       "default": true,
       "category": null,
@@ -823,12 +975,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.2-ad_mob",
+              "version": "3.1.3-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 187,
-                "ARMEABI_V7A": 187,
-                "X86_64": 187,
-                "X86": 187
+                "ARM64_V8A": 188,
+                "ARMEABI_V7A": 188,
+                "X86_64": 188,
+                "X86": 188
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -1330,7 +1482,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -1338,15 +1490,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass SSL pinning",
+      "description": "Bypasses certificate pinning and trusts user certificates for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -1364,6 +1550,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -1372,12 +1583,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -1432,6 +1643,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -1440,12 +1676,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -1781,7 +2017,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -1789,15 +2025,108 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Skips the Java signing-certificate check in the DexProtector application stub.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Bypasses Zalo's native APK signature check in libnative_utils.so (arm64-v8a, armeabi-v7a) so re-signed/repacked builds start without reporting apk_tampered or exiting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -2770,6 +3099,40 @@
       "options": []
     },
     {
+      "name": "Custom app icon shortcut",
+      "description": "Choose an image in Locket Extra to create a home-screen shortcut with a custom icon.",
+      "default": false,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Custom captions studio",
       "description": "Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.",
       "default": true,
@@ -3579,6 +3942,40 @@
       "options": []
     },
     {
+      "name": "Detailed History timestamp",
+      "description": "Shows the local date and time beneath each History post.",
+      "default": false,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable AppLovin crash reporter",
       "description": "Prevents the AppLovin native crash reporter library and its signal handlers from being installed.",
       "default": true,
@@ -3774,6 +4171,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -3782,12 +4204,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -4080,6 +4502,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -4088,12 +4535,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -4239,7 +4686,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -4247,12 +4694,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -4279,12 +4726,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.2-ad_mob",
+              "version": "3.1.3-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 187,
-                "ARMEABI_V7A": 187,
-                "X86_64": 187,
-                "X86": 187
+                "ARM64_V8A": 188,
+                "ARMEABI_V7A": 188,
+                "X86_64": 188,
+                "X86": 188
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -4381,6 +4828,65 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics and Google Analytics collection, removes the AppMeasurement upload services and drops queued Firebase Analytics tasks while keeping Firebase Messaging (FCM) and OneSignal push notifications.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -4793,7 +5299,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -4801,15 +5307,74 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics, Performance and Sessions collection and removes the measurement/session services while keeping Firebase Messaging (FCM) for push.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5031,7 +5596,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -5039,12 +5604,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5114,6 +5679,65 @@
               },
               "isExperimental": false,
               "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable force update",
+      "description": "Prevents the server force_ver check from showing the blocking update dialog by making MainTabView.m5(5) return no dialog.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5199,7 +5823,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -5207,12 +5831,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5301,7 +5925,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -5309,12 +5933,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5478,6 +6102,65 @@
       "options": []
     },
     {
+      "name": "Disable root detection",
+      "description": "Reports the device as not rooted so rooted devices skip the rooted prompt and the ROOTED/jailbroken analytics flags.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable signature & license verification",
       "description": "Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists, and pairs GT/FIT Huawei watches through the HarmonyOS Next watch app.",
       "default": true,
@@ -5565,6 +6248,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -5573,12 +6281,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -5933,6 +6641,40 @@
       "options": []
     },
     {
+      "name": "Dynamic caption tags",
+      "description": "Adds {time}, {date} and {streak} placeholders for custom caption cards, fixed at capture time.",
+      "default": true,
+      "category": "Captions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable developer tools",
       "description": "Unlocks the hidden Billing Debug and Developer Console screens in Settings, adds an opt-in Phaser map debug overlay, and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> W3Schools patches.",
       "default": false,
@@ -5986,6 +6728,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -5994,12 +6761,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -6237,12 +7004,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.2-ad_mob",
+              "version": "3.1.3-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 187,
-                "ARMEABI_V7A": 187,
-                "X86_64": 187,
-                "X86": 187
+                "ARM64_V8A": 188,
+                "ARMEABI_V7A": 188,
+                "X86_64": 188,
+                "X86": 188
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -6263,6 +7030,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -6271,12 +7063,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -6669,6 +7461,40 @@
       "options": []
     },
     {
+      "name": "Fix Facebook login",
+      "description": "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix Firebase API key",
       "description": "Restores Google Sign-In on Azota Student 9.7.3, whose published APK ships the redacted placeholder \"***REMOVED***\" instead of the Firebase API key: replaces that placeholder with the real project key when Firebase Auth builds its ?key= request URL.",
       "default": true,
@@ -7008,7 +7834,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -7016,12 +7842,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -7088,6 +7914,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -7096,12 +7947,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -7351,6 +8202,40 @@
       "options": []
     },
     {
+      "name": "GIF to video",
+      "description": "Converts an animated GIF picked from the gallery into a video Moment through Locket's video pipeline.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Ghost mode for Lockets",
       "description": "Stops Locket from reporting that you viewed a friend's Locket, with a live manual Mark-as-Viewed eye button in the History pill. Off by default; enable it in Locket Extra. Takes effect immediately.",
       "default": true,
@@ -7496,7 +8381,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -7504,12 +8389,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -7847,6 +8732,40 @@
       "options": []
     },
     {
+      "name": "Hide corner zoom button",
+      "description": "Hides the native corner zoom button.",
+      "default": false,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide email & phone in settings",
       "description": "Masks your display name, email address, and phone number on the stock settings screen with placeholder bullets. Controlled by a Locket Extra switch (off by default).",
       "default": true,
@@ -8094,7 +9013,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -8102,12 +9021,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -8879,6 +9798,40 @@
       "options": []
     },
     {
+      "name": "Large photo uploads (4K/8K)",
+      "description": "Adds an upload size choice up to 7680 px (4K/8K) and a JPEG quality setting for gallery photos in Locket Extra, and raises Locket's upload config limit so the larger sizes are accepted. Applies after restart.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Larger History cache & pages",
       "description": "Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart.",
       "default": true,
@@ -9291,6 +10244,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -9299,12 +10277,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -9545,6 +10523,64 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of TV360's original signing certificate, presented by MicroG for Google Sign-In. Keep in sync with the Spoof Firebase signing certificate patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "c7e1e476cbc1ab070eae801654d3a064853f4ad3",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "vn.vtv.vtvgo",
           "name": "VTVGo",
           "description": null,
@@ -9655,7 +10691,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -9663,12 +10699,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -9996,6 +11032,74 @@
               },
               "isExperimental": false,
               "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Now Playing from any app",
+      "description": "Reads the active media session (YouTube Music, NCT, Zing MP3, Spotify…) for the Now Playing music caption and {song}/{artist}/{album} caption tags. Requires notification access.",
+      "default": true,
+      "category": "Captions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Number rules",
+      "description": "Shows a 1-based numeric order (1., 2., ...) before every rule in the Speaking text process list: pre-made rules use their position in the pre-made rule list and custom rules use their position in the full custom rule list (matching the rule numbers in the conflict preview), even while the search filter is showing a subset.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -10911,6 +12015,65 @@
     },
     {
       "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and Play install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
       "description": "Removes advertising ID, ad-services and install-referrer permissions.",
       "default": true,
       "category": null,
@@ -11072,6 +12235,99 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and Play install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -11397,7 +12653,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -11405,12 +12661,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -11570,12 +12826,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.2-ad_mob",
+              "version": "3.1.3-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 187,
-                "ARMEABI_V7A": 187,
-                "X86_64": 187,
-                "X86": 187
+                "ARM64_V8A": 188,
+                "ARMEABI_V7A": 188,
+                "X86_64": 188,
+                "X86": 188
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -11905,7 +13161,7 @@
     },
     {
       "name": "Save Wi-Fi passwords to system settings",
-      "description": "After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only.",
+      "description": "After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. If the connection completes while the app is in the background, the offer waits and opens the next time the app is in the foreground. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -11913,7 +13169,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -11921,12 +13177,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -12312,7 +13568,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -12320,12 +13576,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -12422,7 +13678,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -12430,12 +13686,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -12473,40 +13729,6 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Skip region check",
-      "description": "Reports a non-CN region immediately instead of probing the region endpoint and showing the China restriction dialog.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.halo.wifikey.wifilocating",
-          "name": "WiFi Master",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#30A0FC",
-          "signatures": [
-            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "5.6.9",
-              "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
-              },
-              "isExperimental": false,
-              "minSdk": 23,
               "description": null
             }
           ]
@@ -12614,6 +13836,31 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
@@ -12622,12 +13869,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -12922,7 +14169,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -12930,12 +14177,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -12998,7 +14245,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -13006,12 +14253,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -13066,7 +14313,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -13074,12 +14321,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -13399,6 +14646,40 @@
       "options": []
     },
     {
+      "name": "Three-stop zoom pill",
+      "description": "Adds a bottom-center camera zoom pill with exactly three ratios editable in Locket Extra.",
+      "default": false,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Thumbnail and cache cleaner",
       "description": "Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra.",
       "default": false,
@@ -13434,10 +14715,153 @@
     },
     {
       "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for WebView and Java HTTPS traffic so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
       "description": "Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well.",
       "default": false,
       "category": null,
       "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
         {
           "packageName": "com.anthropic.claude",
           "name": "Claude",
@@ -13450,16 +14874,116 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261229.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26122919,
-                "ARMEABI_V7A": 26122919,
-                "X86_64": 26122919,
-                "X86": 26122919
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and HttpURLConnection) so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.3",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS traffic can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.06",
+              "versionCodes": {
+                "ARM64_V8A": 299,
+                "ARMEABI_V7A": 299,
+                "X86_64": 299,
+                "X86": 299
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and map SDK) so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "cz.mroczis.netmonster",
+          "name": "NetMonster",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0A995B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 289,
+                "ARMEABI_V7A": 289,
+                "X86_64": 289,
+                "X86": 289
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "Requires Android 12L+."
             }
           ]
         }
@@ -13491,6 +15015,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rhmsoft.edit",
+          "name": "QuickEdit Text Editor",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5D75FE",
+          "signatures": [
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 288,
+                "ARMEABI_V7A": 288,
+                "X86_64": 288,
+                "X86": 288
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -13662,6 +15220,74 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for WebView and OkHttp traffic so HTTPS can be inspected.",
+      "default": false,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.12",
+              "versionCodes": {
+                "ARM64_V8A": 900,
+                "ARMEABI_V7A": 900,
+                "X86_64": 900,
+                "X86": 900
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (HttpURLConnection and WebView) so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pioneerdj.WeDJ",
+          "name": "WeDJ",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#007CFC",
+          "signatures": [
+            "f17221c501b8a3b13a6903419fe9afd62653c5898f6c80be698f9e10ade998c1"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.1.4.5",
+              "versionCodes": {
+                "ARM64_V8A": 1145,
+                "ARMEABI_V7A": 1145,
+                "X86_64": 1145,
+                "X86": 1145
+              },
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "Requires Android 13+."
             }
           ]
         }
@@ -13932,12 +15558,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.2-ad_mob",
+              "version": "3.1.3-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 187,
-                "ARMEABI_V7A": 187,
-                "X86_64": 187,
-                "X86": 187
+                "ARM64_V8A": 188,
+                "ARMEABI_V7A": 188,
+                "X86_64": 188,
+                "X86": 188
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -14496,12 +16122,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.2-ad_mob",
+              "version": "3.1.3-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 187,
-                "ARMEABI_V7A": 187,
-                "X86_64": 187,
-                "X86": 187
+                "ARM64_V8A": 188,
+                "ARMEABI_V7A": 188,
+                "X86_64": 188,
+                "X86": 188
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -14696,12 +16322,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1.2-ad_mob",
+              "version": "3.1.3-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 187,
-                "ARMEABI_V7A": 187,
-                "X86_64": 187,
-                "X86": 187
+                "ARM64_V8A": 188,
+                "ARMEABI_V7A": 188,
+                "X86_64": 188,
+                "X86": 188
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -14884,7 +16510,7 @@
     },
     {
       "name": "Upload motion photos as videos",
-      "description": "Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated.",
+      "description": "Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Providers that strip the embedded video, or report a streaming length, are handled by spooling the photo first; files with no embedded MP4 still upload as a still photo.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -15054,7 +16680,7 @@
     },
     {
       "name": "Viewfinder tool drawer",
-      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
+      "description": "Adds a collapsible camera viewfinder drawer for camera tools. Available tools depend on the applied patches.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -15174,6 +16800,65 @@
       ]
     },
     {
+      "name": "Web sign-in",
+      "description": "Signs in through the claude.ai website in an in-app WebView: the login screen's Google, email and SSO controls are removed and replaced with a single Sign in button that opens the web login, whose page header is hidden. The resulting session cookie is saved as the app's account session. Works on re-signed builds where the native sign-in endpoints reject Play Integrity.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Widget friends",
       "description": "Lets you choose which friends can appear on the home-screen widget. A Locket from anyone else leaves the current photo in place. Choose friends in Locket Extra.",
       "default": true,
@@ -15246,6 +16931,40 @@
       "description": "Enables the seasonal Year of the Horse app icon. Applies after restart.",
       "default": true,
       "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Zoom while recording video",
+      "description": "Keeps the native camera zoom button active while recording a video instead of letting Locket disable it.",
+      "default": true,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",

@@ -16,7 +16,7 @@ private const val GATE = "Lapp/classicbudget/extension/SyncGate;"
 
 internal val scheduleEndPatch = bytecodePatch {
     // Schedules changed on two devices at once are kept by the importer hook and merged in beforeScheduled.
-    dependsOn(captureSyncConflicts)
+    dependsOn(captureSyncConflicts, markSentPatch, quickBalancesPatch)
 
     execute {
         val scheduler = mutableClassDefBy("$CORE/backend/q;").methods.single {

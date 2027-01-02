@@ -39,9 +39,9 @@ final class ShizukuGrant {
         Intent open = new Intent(context, NotificationReviewActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent content = PendingIntent.getActivity(context, NOTIFICATION, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String text = tr("Android hid the content from Plus (it took it for a one-time code). Tap to let Plus read such notifications.",
-            "Android ukrył treść przed Plusem (wziął ją za kod jednorazowy). Stuknij, żeby Plus mógł czytać takie powiadomienia.");
+            "Android ukrył treść przed Plusem (wziął ją za kod jednorazowy). Dotknij, żeby Plus mógł czytać takie powiadomienia.");
         Notification notification = new Notification.Builder(context)
-            .setSmallIcon(context.getApplicationInfo().icon)
+            .setSmallIcon(PlusUi.statusIcon(context))
             .setContentTitle(tr("Payment from ", "Płatność z ") + app + tr(" not read", " nieodczytana"))
             .setContentText(text)
             .setStyle(new Notification.BigTextStyle().bigText(text))
@@ -99,7 +99,7 @@ final class ShizukuGrant {
         return new Action(withRebind(context, new String[] {"cmd", "appops", "set", "--user", user(), context.getPackageName(), "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow"}),
             () -> Boolean.TRUE.equals(NotificationFields.sensitiveAllowed(context)),
             tr("Plus now reads notifications Android hides as codes. This stays after updates and restarts.",
-                "Plus czyta teraz powiadomienia, które Android ukrywa jako kody. Zostaje po aktualizacjach i restartach."),
+                "Plus czyta teraz powiadomienia, które Android ukrywa jako kody. To ustawienie zostaje po aktualizacjach i restartach."),
             NotificationFields.allowCommand(context));
     }
 
@@ -121,7 +121,7 @@ final class ShizukuGrant {
         String pkg = context.getPackageName();
         return new Action(new String[][] {{"cmd", "deviceidle", "whitelist", "+" + pkg}, {"cmd", "appops", "set", pkg, "RUN_ANY_IN_BACKGROUND", "allow"}},
             () -> batteryUnrestricted(context),
-            tr("Android no longer optimizes the battery for Plus, so it does not put the notification receiver to sleep.",
+            tr("Android no longer optimizes the battery for Plus, so it does not put the notification listener to sleep.",
                 "Android nie oszczędza już baterii kosztem Plusa, więc nie usypia odbiornika powiadomień."),
             "adb shell cmd deviceidle whitelist +" + pkg);
     }
@@ -160,11 +160,11 @@ final class ShizukuGrant {
         new Thread(() -> {
             boolean running = android.os.Build.VERSION.SDK_INT >= 24 && waitForBinder();
             activity.runOnUiThread(() -> {
-                if (activity.isFinishing()) return;
+                if (activity.isFinishing() || activity.isDestroyed()) return;
                 if (!running) {
                     message(activity, tr("Shizuku is not running", "Shizuku nie działa"),
                         tr("Start Shizuku (Wireless debugging) and tap again. Without Shizuku, run once from a computer or Termux:\n\n",
-                            "Uruchom Shizuku (Debugowanie bezprzewodowe) i stuknij jeszcze raz. Bez Shizuku wpisz raz z komputera albo Termuxa:\n\n")
+                            "Uruchom Shizuku (Debugowanie bezprzewodowe) i dotknij jeszcze raz. Bez Shizuku wpisz raz z komputera albo Termuxa:\n\n")
                             + action.fallback);
                     return;
                 }
@@ -178,7 +178,7 @@ final class ShizukuGrant {
                 }
                 if (Shizuku.shouldShowRequestPermissionRationale()) {
                     message(activity, "Shizuku", tr("Plus was refused in Shizuku. Allow it in the Shizuku app (Authorized applications) and tap again.",
-                        "Shizuku odmówiło Plusowi. Zezwól mu w aplikacji Shizuku (Autoryzowane aplikacje) i stuknij jeszcze raz."));
+                        "Shizuku odmówiło Plusowi. Zezwól mu w aplikacji Shizuku (Autoryzowane aplikacje) i dotknij jeszcze raz."));
                     return;
                 }
                 Shizuku.OnRequestPermissionResultListener listener = new Shizuku.OnRequestPermissionResultListener() {
@@ -187,7 +187,7 @@ final class ShizukuGrant {
                         if (code != REQUEST) return;
                         Shizuku.removeRequestPermissionResultListener(this);
                         activity.runOnUiThread(() -> {
-                            if (activity.isFinishing()) return;
+                            if (activity.isFinishing() || activity.isDestroyed()) return;
                             if (result == PackageManager.PERMISSION_GRANTED) perform(activity, action, after);
                             else message(activity, "Shizuku", tr("Shizuku access was not granted. Nothing changed.", "Shizuku nie dało dostępu. Nic się nie zmieniło."));
                         });
@@ -236,7 +236,7 @@ final class ShizukuGrant {
             String result = error;
             boolean ok = worked;
             activity.runOnUiThread(() -> {
-                if (activity.isFinishing()) return;
+                if (activity.isFinishing() || activity.isDestroyed()) return;
                 if (result == null && ok) {
                     if (!Boolean.FALSE.equals(NotificationFields.sensitiveAllowed(activity))) {
                         MerchantStore.prefs(activity).edit().putLong("hidden_time", 0).apply();
@@ -279,6 +279,6 @@ final class ShizukuGrant {
     }
 
     private static void message(Activity activity, String title, String text) {
-        new AlertDialog.Builder(activity).setTitle(title).setMessage(text).setPositiveButton("OK", null).show();
+        new PlusTheme.Plain(activity).setTitle(title).setMessage(text).setPositiveButton("OK", null).show();
     }
 }

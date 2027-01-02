@@ -5,7 +5,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -13,12 +12,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import me.toidicakhia.patches.shared.Constants.T2S_COMPATIBILITY
+import me.toidicakhia.patches.util.addPublicInstanceField
 
 private const val T2S_RULE_SEARCH_HELPER =
     "Lme/toidicakhia/extension/t2s/T2sRuleSearch;"
@@ -29,25 +28,6 @@ private const val RULE_UI_HELPERS = "Ll/ta;"
 private const val QUERY_STATE_FIELD = "t2sQueryState"
 
 private const val SEARCH_HINT_RES = 0x7f110013 // R.string.abc_search_hint
-
-private fun MutableClass.addPublicInstanceField(name: String, type: String) {
-    if (fields.any { it.name == name }) return
-    val field = MutableField(
-        ImmutableField(
-            this.type,
-            name,
-            type,
-            AccessFlags.PUBLIC.value,
-            null,
-            emptySet(),
-            emptySet(),
-        ),
-    )
-    fields.add(field)
-    if (instanceFields.none { it.name == name }) {
-        instanceFields.add(field)
-    }
-}
 
 private fun MutableClass.addSyntheticStaticMethod(
     name: String,

@@ -48,6 +48,10 @@ val anixartAdsPatch = bytecodePatch(
                 "const/4 v0, 0x1\n" +
                     "return v0"
             )
+
+            // Prevent DisplayCompat from rebuilding the 50dp fallback strip
+            // containing the centered "Реклама" label when no banner is loaded.
+            BannerPlaceholderFingerprint.method.addInstructions(0, "return-void")
         }
 
         // 2) Kodik pre-roll: finish the ad activity the same way a completed ad does.

@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/mmukhil/reddit-feed-patches/compare/v1.1.0...v1.1.1) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* **reddit:** keep feeds loading and swiping when posts are hidden ([f34b324](https://github.com/mmukhil/reddit-feed-patches/commit/f34b3242a1864bf0d2abafb57a6b0a9b07c93312))
+
 ## [1.1.0](https://github.com/mmukhil/reddit-feed-patches/compare/v1.0.0...v1.1.0) (2026-12-31)
 
 ### ✨ New Features

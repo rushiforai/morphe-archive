@@ -7,7 +7,10 @@
 
 package app.zaxor.patches.photos.privacy
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.zaxor.patches.photos.feed.wirePhotosOptionalBooleanSupplier
@@ -19,10 +22,14 @@ import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_FILE
 import app.zaxor.patches.photos.shared.PhotosConstants.HOOKS_CLASS
 import app.zaxor.patches.photos.shared.PhotosConstants.PACKAGE_NAME
 import app.zaxor.patches.photos.shared.PhotosFeatureId
+import app.zaxor.patches.photos.shared.PhotosMethodHit
 import app.zaxor.patches.photos.shared.PhotosPatchKernel
 import app.zaxor.patches.photos.shared.ensurePhotosShareSanitizerHooked
 import app.zaxor.patches.photos.shared.markPhotosFeatureApplied
 import app.zaxor.patches.photos.shared.photosEl
+import app.zaxor.patches.photos.shared.photosMutable
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 // ---------------------------------------------------------------------------
@@ -128,7 +135,7 @@ val photosRecentsPrivacyShieldPatch = patch(
 // 5. Safe Delete & Cloud-Sync 2-Tap Warning Guard
 // ---------------------------------------------------------------------------
 @Suppress("unused")
-val photosSafeDeleteCloudGuardPatch = patch(
+val photosSafeDeleteCloudGuardPatch = bytecodePatch(
     name = "Safe Delete & Cloud-Sync 2-tap warning guard",
     description = "Requires tapping Trash/Delete twice within 4s while warning clearly that main Delete removes both Cloud and local device copies.",
     default = true,
@@ -140,5 +147,36 @@ val photosSafeDeleteCloudGuardPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.SAFE_DELETE_CLOUD_GUARD)
+        hookSkipTrashConfirmation()
     }
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.hookSkipTrashConfirmation() {
+    classDefForEach { cls ->
+        for (m in cls.methods) {
+            if (m.returnType != "V" || m.parameters.size != 6) continue
+            if (m.parameters[2].type != "Z" || m.parameters[3].type != "Z" ||
+                m.parameters[4].type != "Z" || m.parameters[5].type != "Z"
+            ) continue
+            val insns = m.implementation?.instructions ?: continue
+            var hasAllTrash = false
+            var hasInterstitial = false
+            for (insn in insns) {
+                val str = ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ?: continue
+                if (str.endsWith("AllMoveToTrashConfirmation")) hasAllTrash = true
+                if (str == "trash_interstitial") hasInterstitial = true
+            }
+            if (hasAllTrash && hasInterstitial) {
+                val mut = photosMutable(PhotosMethodHit(cls, m))
+                mut.addInstructions(
+                    0,
+                    """
+                        invoke-static {p3}, $HOOKS_CLASS->shouldSkipTrashConfirmation(Z)Z
+                        move-result p3
+                    """.trimIndent(),
+                )
+            }
+        }
+    }
+    markPhotosFeatureApplied(PhotosFeatureId.SKIP_TRASH_CONFIRMATION)
 }

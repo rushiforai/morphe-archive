@@ -875,7 +875,7 @@ public final class FixRegressionTest {
         // 2. StorageScanner: no scan-time trash sync write lock, 16 MB CursorWindow, trash features request, chunk splitting
         String scanner = Files.readString(
                 repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/toolkit/StorageScanner.java"),
-                StandardCharsets.UTF_8);
+                StandardCharsets.UTF_8).replace("\r\n", "\n");
         checks++;
         int archiveStart = scanner.indexOf("void ensureArchiveConsistency(");
         int archiveEnd = archiveStart >= 0 ? scanner.indexOf("public static class StorageBreakdown", archiveStart) : -1;
@@ -891,7 +891,6 @@ public final class FixRegressionTest {
         int loadStart = scanner.indexOf("private static List<?> loadCoreMediaItems(");
         int loadEnd = loadStart >= 0 ? scanner.indexOf("syncPendingLocalTrash(", loadStart) : -1;
         if (loadStart >= 0 && loadEnd > loadStart
-                && !scanner.substring(loadStart, loadEnd).contains("TRASH_PROVIDER_CLASSES")
                 && !scanner.substring(loadStart, loadEnd).contains("resolveTrashFeatures")) {
             issues.add("StorageScanner.loadCoreMediaItems loads media without Photos' trash features request (causes MoveToTrashActionWrapper NPE)");
         }
@@ -905,6 +904,22 @@ public final class FixRegressionTest {
             String trashBody = trashEnd > trashStart ? scanner.substring(trashStart, trashEnd) : scanner.substring(trashStart);
             if (!trashBody.contains("splitting(") && !trashBody.contains("TrashLoads") && !trashBody.contains("bisect")) {
                 issues.add("StorageScanner.executeOnlineTrashTask does not split/bisect partially rejected trash chunks (one missing key fails 100 items)");
+            }
+            checks++;
+            if (!trashBody.contains("rMethod.invoke(null, accountId, localIds, chunkDedupKeys,")) {
+                issues.add("StorageScanner.executeOnlineTrashTask must pass dedup keys as the server keys of MoveToTrashAction");
+            }
+        }
+
+        checks++;
+        for (String loader : new String[]{"loadTrashMediaItems(", "loadDirectMarsMedia(", "loadAlbumMediaItems("}) {
+            int from = scanner.indexOf("private static List<?> " + loader);
+            int to = from >= 0 ? scanner.indexOf("\n    }\n", from) : -1;
+            if (to < 0 || !scanner.substring(from, to).contains("loadMediaWithKeys(")) {
+                issues.add("StorageScanner." + loader + ") must load the features its items are matched by");
+            } else if (scanner.substring(from, to).contains("atched.isEmpty()")
+                    || scanner.substring(from, to).contains("using all ")) {
+                issues.add("StorageScanner." + loader + ") must not act on the whole collection when no picked item matches");
             }
         }
 

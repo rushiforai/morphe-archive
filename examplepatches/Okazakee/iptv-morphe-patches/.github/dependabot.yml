@@ -1,4 +1,9 @@
 version: 2
+# No gradle ecosystem entry: this fork has no root build.gradle(.kts) (the
+# patches/extensions modules are configured by the Morphe settings plugin), so
+# Dependabot's gradle updater always fails with "Repo must contain a
+# build.gradle / build.gradle.kts file". Gradle versions in
+# gradle/libs.versions.toml are checked by the monthly maintenance job.
 updates:
   - package-ecosystem: npm
     directory: "/"
@@ -8,23 +13,14 @@ updates:
       time: "06:00"
       timezone: Europe/Rome
     open-pull-requests-limit: 5
+    # semantic-release 26 needs @semantic-release/npm 14 (Node >=26.13) while
+    # gradle-semantic-release-plugin 1.10.3 peers semantic-release ^24 || ^25.
+    # Drop this ignore once the plugin declares support for 26.
+    ignore:
+      - dependency-name: "semantic-release"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-patch:
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-  - package-ecosystem: gradle
-    directory: "/"
-    schedule:
-      interval: weekly
-      day: monday
-      time: "06:00"
-      timezone: Europe/Rome
-    open-pull-requests-limit: 5
-    groups:
-      gradle-minor-patch:
         patterns:
           - "*"
         update-types:

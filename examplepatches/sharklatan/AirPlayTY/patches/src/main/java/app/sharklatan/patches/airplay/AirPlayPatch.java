@@ -54,11 +54,12 @@ public final class AirPlayPatch {
     });
 
     public static final Patch AIRPLAY = PatchKt.bytecodePatch(
-            "SharkLatan AirPlay", "Native AirPlay integration for YouTube 21.30.216. " +
+            "SharkLatan AirPlay", "Native AirPlay integration for YouTube 21.30.216 and 21.35.448. " +
             "Apply to the original YouTube APK together with Morphe YouTube patches, including Spoof video streams. " +
             "Supports native playback controls, receiver volume, thumbnail display, autoplay and local recovery. " +
             "Support for additional YouTube versions will be added after their integrations are completed and tested.", false, builder -> {
-                builder.compatibleWith(Compatibility.Companion.fromLegacy(new Pair<>("com.google.android.youtube", Collections.singleton("21.30.216"))));
+                builder.compatibleWith(Compatibility.Companion.fromLegacy(new Pair<>("com.google.android.youtube",
+                        new LinkedHashSet<>(Arrays.asList("21.30.216", "21.35.448")))));
                 
                 builder.dependsOn(resources); builder.extendWith(()->resource("extensions/extension.mpe"));
                 // Run after every selected patch has executed and extensions have been merged.

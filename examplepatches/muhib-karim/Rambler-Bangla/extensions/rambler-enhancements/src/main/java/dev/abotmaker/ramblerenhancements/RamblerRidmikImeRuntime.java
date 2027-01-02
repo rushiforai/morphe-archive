@@ -299,9 +299,58 @@ public final class RamblerRidmikImeRuntime {
                 return false;
             }
 
-            if (!isPress && !isLongPress) return false;
             Context ctx = (Context) h.ctxField.get(ime);
             RamblerRidmikSettings.Config cfg = RamblerRidmikSettings.read(ctx);
+
+            if (isSlide) {
+                if (RamblerFixedBanglaEngine.VARIANT_AVRO.equals(activeVariant)) {
+                    if (("SLIDE_UP".equals(action) || "SLIDE_DOWN".equals(action))
+                            && text != null && text.length() == 1) {
+                        char sc = text.charAt(0);
+                        if (isComposableAvroChar(sc, cfg)
+                                || sc == '.' || sc == '\u0964' || sc == ','
+                                || sc == '?' || sc == '!' || sc == ';') {
+                            return handleAvroEvent(ime, h, delegate, ctx, cfg, code, text, false);
+                        }
+                    }
+                    if (code == KEYCODE_DEL) {
+                        if (romanBuf.length() > 0) {
+                            clearComposingUi(h, delegate);
+                            clearBuffers();
+                            return true;
+                        }
+                        if (showingNextWords) clearNextWordsUi(h, delegate);
+                        return false;
+                    }
+                    if (romanBuf.length() > 0) {
+                        String top = topCandidateOr(RamblerAvroPhoneticParser.parse(romanBuf.toString(), cfg.avroBengaliDigits, cfg.avroAutoDari));
+                        commitAndReset(h, delegate, top, true);
+                        advanceLastBanglaWord(top);
+                    } else if (showingNextWords) {
+                        clearNextWordsUi(h, delegate);
+                    }
+                    return false;
+                }
+                if (RamblerFixedBanglaEngine.needsEngine(activeVariant, cfg)) {
+                    if (code == KEYCODE_DEL) {
+                        if (fixedEngine.isComposing()) {
+                            clearComposingUi(h, delegate);
+                            clearBuffers();
+                            return true;
+                        }
+                        if (showingNextWords) clearNextWordsUi(h, delegate);
+                        return false;
+                    }
+                    if (fixedEngine.isComposing()) {
+                        String word = fixedEngine.flushAndReset(cfg);
+                        commitAndReset(h, delegate, word, true);
+                        advanceLastBanglaWord(word);
+                    } else if (showingNextWords) {
+                        clearNextWordsUi(h, delegate);
+                    }
+                }
+                return false;
+            }
 
             if (RamblerFixedBanglaEngine.VARIANT_AVRO.equals(activeVariant)) {
                 return handleAvroEvent(ime, h, delegate, ctx, cfg, code, text, isLongPress);
@@ -438,12 +487,21 @@ public final class RamblerRidmikImeRuntime {
             int code,
             String text,
             boolean isLongPress) throws Exception {
-        // Backspace pops 1 underlying Roman character while composing.
-        if (code == KEYCODE_DEL && !isLongPress) {
+        // Backspace pops 1 underlying Roman character while composing; long-press clears active composing word.
+        if (code == KEYCODE_DEL) {
             justInsertedDari = false;
             justInsertedComma = false;
             justCommittedAutoSpace = false;
             justCommittedPunctAutoSpace = false;
+            if (isLongPress) {
+                if (romanBuf.length() > 0) {
+                    clearComposingUi(h, delegate);
+                    clearBuffers();
+                    return true;
+                }
+                if (showingNextWords) clearNextWordsUi(h, delegate);
+                return false;
+            }
             if (romanBuf.length() == 0) {
                 if (showingNextWords) clearNextWordsUi(h, delegate);
                 return false;
@@ -779,10 +837,7 @@ public final class RamblerRidmikImeRuntime {
         justCommittedPunctAutoSpace = false;
 
         // Composable Avro characters: ASCII letters, `, ^, :, and digits (when composing or Bengali digits ON).
-        boolean isAvroChar = text.length() == 1 && (
-                (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
-                        || ch == '`' || ch == '^' || ch == ':'
-                        || (ch >= '0' && ch <= '9' && (romanBuf.length() > 0 || cfg.avroBengaliDigits)));
+        boolean isAvroChar = text.length() == 1 && isComposableAvroChar(ch, cfg);
         if (isAvroChar && romanBuf.length() < MAX_COMPOSING_LEN) {
             romanBuf.append(ch);
             refreshAvroComposing(h, delegate, ctx, cfg);
@@ -800,6 +855,12 @@ public final class RamblerRidmikImeRuntime {
         return false;
     }
 
+    private static boolean isComposableAvroChar(char ch, RamblerRidmikSettings.Config cfg) {
+        return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
+                || ch == '`' || ch == '^' || ch == ':'
+                || (ch >= '0' && ch <= '9' && (romanBuf.length() > 0 || cfg.avroBengaliDigits));
+    }
+
     private static boolean handleFixedEvent(
             Object ime,
             Handles h,
@@ -810,9 +871,18 @@ public final class RamblerRidmikImeRuntime {
             String text,
             boolean isLongPress) throws Exception {
         if (!RamblerFixedBanglaEngine.needsEngine(activeVariant, cfg)) return false;
-        if (code == KEYCODE_DEL && !isLongPress) {
+        if (code == KEYCODE_DEL) {
             justCommittedAutoSpace = false;
             justCommittedPunctAutoSpace = false;
+            if (isLongPress) {
+                if (fixedEngine.isComposing()) {
+                    clearComposingUi(h, delegate);
+                    clearBuffers();
+                    return true;
+                }
+                if (showingNextWords) clearNextWordsUi(h, delegate);
+                return false;
+            }
             if (!fixedEngine.isComposing()) {
                 if (showingNextWords) clearNextWordsUi(h, delegate);
                 return false;

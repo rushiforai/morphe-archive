@@ -42,10 +42,10 @@ private object FirebaseLogEventFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/String;", "Landroid/os/Bundle;"),
 )
 
-/** FirebaseAnalytics.b(String, String): sets a user property. */
+/** FirebaseAnalytics.c(String, String): sets a user property. */
 private object FirebaseSetUserPropertyFingerprint : Fingerprint(
     definingClass = "Lcom/google/firebase/analytics/FirebaseAnalytics;",
-    name = "b",
+    name = "c",
     returnType = "V",
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
 )

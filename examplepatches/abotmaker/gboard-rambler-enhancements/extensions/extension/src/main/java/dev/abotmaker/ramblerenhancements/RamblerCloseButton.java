@@ -166,7 +166,8 @@ public final class RamblerCloseButton extends View implements ViewTreeObserver.O
     }
 
     public static boolean dispatchTouchEvent(ViewGroup root, MotionEvent event) {
-        if (RamblerPauseButton.dispatchActiveBarTouchEvent(root, event)) {
+        if (RamblerTinyAsrBar.dispatchTouchEvent(root, event)
+                || RamblerPauseButton.dispatchActiveBarTouchEvent(root, event)) {
             return true;
         }
         RamblerCloseButton button = find(root);

@@ -1132,7 +1132,7 @@ public class LocketWindowPreferencesTest {
         LocketSettings.init(activity);
         assertEquals(0, LocketStudioSheets.captionItems(true, "12:00").length);
         enable(LocketPatchFeature.CAPTION_PACKS);
-        assertEquals(9, LocketStudioSheets.captionItems(true, "12:00").length);
+        assertEquals(18, LocketStudioSheets.captionItems(true, "12:00").length);
         assertEquals(9, LocketStudioSheets.captionItems(false, "12:00").length);
         LocketSettings.setMasterPaused(true);
         assertEquals(0, LocketStudioSheets.captionItems(true, "12:00").length);

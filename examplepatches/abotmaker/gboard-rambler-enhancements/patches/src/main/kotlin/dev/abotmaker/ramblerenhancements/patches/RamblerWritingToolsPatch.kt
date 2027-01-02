@@ -374,96 +374,18 @@ private fun resolveByokBindingsFromPromptMethod(
     }
 
     // 3. Fingerprint ovv.r() -> ovt, ovt.c(ovw), ovt.a() -> ovv, wyx.q(Object) -> wyx
-    //    from the empty-input early-return guard near the top of oso.c().
-    var responseType: String? = null
-    var responseEmptyBuilderMethod = defaults.responseEmptyBuilderMethod
-    var builderType: String? = null
-    var builderErrorMethod = defaults.builderErrorMethod
-    var builderBuildMethod = defaults.builderBuildMethod
-    var listType: String? = method.parameterTypes.getOrNull(1)?.toString()
-    var listOfMethod = defaults.listOfMethod
+    val listType = method.parameterTypes.getOrNull(1)?.toString()
+    val answer = findAnswerBuilder(insns, listType, lookup::classDefOrNull)
 
-    val guardEnd = minOf(promptIputIdx, 45)
-    for (idx in 0 until guardEnd) {
-        val insn = insns[idx]
-        if (insn.opcode != Opcode.INVOKE_STATIC && insn.opcode != Opcode.INVOKE_STATIC_RANGE) continue
-        val ref = insn.ref<MethodReference>() ?: continue
-        if (ref.parameterTypes.isEmpty() &&
-            !ref.definingClass.startsWith("Ljava/") &&
-            ref.returnType.startsWith("L") &&
-            ref.returnType != ref.definingClass
-        ) {
-            val candidateBuilder = lookup.classDefOrNull(ref.returnType)
-            val buildMethod = candidateBuilder?.methods?.firstOrNull { m ->
-                m.parameterTypes.isEmpty() && m.returnType == ref.definingClass
+    // 4. Fingerprint ovt.i(String) -> V, the text setter. In 18.8.4 a subclass has the code.
+    var builderTextMethod: String? = null
+    if (answer != null) {
+        lookup.forEachClass { cls ->
+            if (builderTextMethod == null &&
+                (cls.type == answer.builderType || cls.superclass == answer.builderType)
+            ) {
+                builderTextMethod = findTextSetter(cls, answer.buildMethod)
             }
-            if (buildMethod != null) {
-                responseType = ref.definingClass
-                responseEmptyBuilderMethod = ref.name
-                builderType = ref.returnType
-                builderBuildMethod = buildMethod.name
-                for (j in idx + 1 until minOf(idx + 12, insns.size)) {
-                    val follow = insns[j]
-                    val followRef = follow.ref<MethodReference>() ?: continue
-                    if (followRef.definingClass == builderType &&
-                        followRef.returnType == "V" &&
-                        followRef.parameterTypes.size == 1 &&
-                        followRef.parameterTypes[0].toString().startsWith("L")
-                    ) {
-                        builderErrorMethod = followRef.name
-                    } else if ((follow.opcode == Opcode.INVOKE_STATIC ||
-                            follow.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                        followRef.parameterTypes.size == 1 &&
-                        followRef.parameterTypes[0].toString() == "Ljava/lang/Object;" &&
-                        followRef.returnType == listType
-                    ) {
-                        listOfMethod = followRef.name
-                    }
-                }
-                break
-            }
-        }
-    }
-
-    // 4. Fingerprint ovt.i(String) -> V (the text setter on the response builder) by locating the
-    //    String field checked before the " text" missing-property message in ovt.a().
-    var builderTextMethod = defaults.builderTextMethod
-    if (builderType != null) {
-        val builderClass = lookup.classDefOrNull(builderType)
-        val buildMethodDef = builderClass?.methods?.firstOrNull { it.name == builderBuildMethod && it.parameterTypes.isEmpty() }
-        val buildInsns = buildMethodDef?.implementation?.instructions?.toList()
-        var textFieldName: String? = null
-        if (buildInsns != null) {
-            val textLiteralIdx = buildInsns.indices.firstOrNull { idx ->
-                buildInsns[idx].ref<StringReference>()?.string == " text"
-            }
-            if (textLiteralIdx != null) {
-                textFieldName = (textLiteralIdx - 1 downTo maxOf(0, textLiteralIdx - 8))
-                    .firstNotNullOfOrNull { idx ->
-                        val insn = buildInsns[idx]
-                        if (insn.opcode == Opcode.IGET_OBJECT) {
-                            val f = insn.ref<FieldReference>()
-                            if (f != null && f.definingClass == builderType && f.type == "Ljava/lang/String;") {
-                                f.name
-                            } else {
-                                null
-                            }
-                        } else {
-                            null
-                        }
-                    }
-            }
-        }
-        if (textFieldName != null && builderClass != null) {
-            builderTextMethod = builderClass.methods.firstOrNull { m ->
-                m.returnType == "V" &&
-                    m.parameterTypes.size == 1 &&
-                    m.parameterTypes[0].toString() == "Ljava/lang/String;" &&
-                    m.implementation?.instructions?.any { insn ->
-                        insn.opcode == Opcode.IPUT_OBJECT &&
-                            insn.ref<FieldReference>()?.name == textFieldName
-                    } == true
-            }?.name ?: defaults.builderTextMethod
         }
     }
 
@@ -471,14 +393,92 @@ private fun resolveByokBindingsFromPromptMethod(
         executorField = executorField,
         executorScheduleMethod = executorScheduleMethod,
         messageTextMethod = messageTextMethod,
-        responseClass = descriptorToClassName(responseType) ?: defaults.responseClass,
-        responseEmptyBuilderMethod = responseEmptyBuilderMethod,
-        builderTextMethod = builderTextMethod,
-        builderErrorMethod = builderErrorMethod,
-        builderBuildMethod = builderBuildMethod,
+        // Empty instead of a guess: another version can have an unrelated class with the old name.
+        responseClass = descriptorToClassName(answer?.answerType.takeIf { builderTextMethod != null }).orEmpty(),
+        responseEmptyBuilderMethod = answer?.newBuilderMethod ?: defaults.responseEmptyBuilderMethod,
+        builderTextMethod = builderTextMethod ?: defaults.builderTextMethod,
+        builderErrorMethod = answer?.errorMethod ?: defaults.builderErrorMethod,
+        builderBuildMethod = answer?.buildMethod ?: defaults.builderBuildMethod,
         listClass = descriptorToClassName(listType) ?: defaults.listClass,
-        listOfMethod = listOfMethod,
+        listOfMethod = answer?.listOfMethod ?: defaults.listOfMethod,
     )
+}
+
+/** The setter of the field that the builder checks before it reports a missing " text". */
+internal fun findTextSetter(builder: ClassDef, buildMethod: String): String? {
+    val insns = builder.methods.firstOrNull { it.name == buildMethod && it.parameterTypes.isEmpty() }
+        ?.implementation?.instructions?.toList() ?: return null
+    val textIdx = insns.indexOfFirst { it.ref<StringReference>()?.string == " text" }
+    val textField = insns.take(maxOf(textIdx, 0)).takeLast(8).asReversed().firstNotNullOfOrNull { insn ->
+        insn.ref<FieldReference>()?.takeIf {
+            insn.opcode == Opcode.IGET_OBJECT &&
+                it.definingClass == builder.type && it.type == "Ljava/lang/String;"
+        }
+    } ?: return null
+    return builder.methods.firstOrNull { m ->
+        m.returnType == "V" && m.parameterTypes.singleOrNull()?.toString() == "Ljava/lang/String;" &&
+            m.implementation?.instructions?.any {
+                it.opcode == Opcode.IPUT_OBJECT && it.ref<FieldReference>()?.name == textField.name
+            } == true
+    }?.name
+}
+
+internal data class AnswerBuilder(
+    val answerType: String,
+    val newBuilderMethod: String,
+    val builderType: String,
+    val errorMethod: String,
+    val buildMethod: String,
+    val listOfMethod: String,
+)
+
+/**
+ * How Gboard itself puts together the answer for empty input: `List.of(Answer.builder().error(e)
+ * .build())`. Gboard keeps that part after the request, so the whole method is searched.
+ */
+internal fun findAnswerBuilder(
+    insns: List<Instruction>,
+    listType: String?,
+    classDefOrNull: (String) -> ClassDef?,
+): AnswerBuilder? {
+    fun Instruction.isStaticCall() =
+        opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE
+
+    for ((idx, insn) in insns.withIndex()) {
+        if (!insn.isStaticCall()) continue
+        val create = insn.ref<MethodReference>() ?: continue
+        if (create.parameterTypes.isNotEmpty() ||
+            !create.returnType.startsWith("L") ||
+            create.returnType == create.definingClass
+        ) {
+            continue
+        }
+        val buildMethod = classDefOrNull(create.returnType)?.methods?.firstOrNull { m ->
+            m.parameterTypes.isEmpty() && m.returnType == create.definingClass
+        } ?: continue
+
+        val next = insns.subList(idx + 1, minOf(idx + 12, insns.size))
+        val errorMethod = next.firstNotNullOfOrNull { call ->
+            call.ref<MethodReference>()?.takeIf {
+                it.definingClass == create.returnType && it.returnType == "V" &&
+                    it.parameterTypes.singleOrNull()?.startsWith("L") == true
+            }
+        } ?: continue
+        val listOfMethod = next.filter { it.isStaticCall() }.firstNotNullOfOrNull { call ->
+            call.ref<MethodReference>()?.takeIf {
+                it.returnType == listType && it.parameterTypes.singleOrNull() == "Ljava/lang/Object;"
+            }
+        } ?: continue
+        return AnswerBuilder(
+            answerType = create.definingClass,
+            newBuilderMethod = create.name,
+            builderType = create.returnType,
+            errorMethod = errorMethod.name,
+            buildMethod = buildMethod.name,
+            listOfMethod = listOfMethod.name,
+        )
+    }
+    return null
 }
 
 private fun descriptorToClassName(descriptor: String?): String? {

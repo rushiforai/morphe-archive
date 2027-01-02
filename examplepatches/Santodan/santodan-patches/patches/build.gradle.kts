@@ -1004,6 +1004,15 @@ tasks {
         args("2026.37.0=" + file("$evidence/.inspect-reddit").absolutePath)
     }
 
+    register<JavaExec>("verifyRedditFilterScope") {
+        dependsOn("testClasses", ":extensions:reddit-filter:compileReleaseJavaWithJavac")
+        // android.jar precedes the Kotlin test stubs, whose SharedPreferences is not an interface.
+        classpath = sourceSets["test"].java.classesDirectory.let { files(it) } + files(androidTestJar,
+            project(":extensions:reddit-filter").layout.buildDirectory.dir(
+                "intermediates/javac/release/compileReleaseJavaWithJavac/classes")) + sourceSets["test"].runtimeClasspath
+        mainClass.set("santodan.patches.VerifyRedditFilterScope")
+    }
+
     register<JavaExec>("verifyRedditPostBatch") {
         dependsOn("testClasses", ":extensions:reddit-filter:compileReleaseJavaWithJavac")
         classpath = sourceSets["test"].runtimeClasspath + files(androidTestJar,

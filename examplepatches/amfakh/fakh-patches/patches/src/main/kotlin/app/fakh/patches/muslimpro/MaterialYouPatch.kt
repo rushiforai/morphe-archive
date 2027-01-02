@@ -21,9 +21,9 @@ private val accentFingerprints = mapOf("getNewDefaultThemeColor" to "0xff00db81"
 
 /** The brand colors (RGB) of the app's greens, page backgrounds, cards and raised cards; resource ids shift every release, values do not. */
 private val accentRgb = setOf("00a360", "00db81", "0b9a44")
-private val pageRgb = setOf("003232")
+private val pageRgb = setOf("003232", "121212")
 private val lowestRgb = setOf("062424", "041e1e", "0f1613")
-private val cardRgb = setOf("194746", "1a4747", "194646", "0d3c3c")
+private val cardRgb = setOf("194746", "1a4747", "194646", "0d3c3c", "212121")
 private val highRgb = setOf("315959", "335b5b", "254f4f")
 private val variantRgb = setOf("668484")
 

@@ -213,12 +213,16 @@ internal object MediaLoader {
 
     private fun resolveTrashFeatures(): Any? {
         val type = core?.featuresType ?: return null
-        return ToolkitMappings.TRASH_PROVIDER_CLASSES.firstNotNullOfOrNull { name ->
-            ReflectionCache.findClassOrNull(name)
-                ?.let { runCatching { it.getField("a").get(null) }.getOrNull() }
-                ?.takeIf(type::isInstance)
-                ?.also { Logger.printInfo { "Resolved trash features request via: $name" } }
-        }
+        return ToolkitBindings.candidates(
+                ToolkitBindings.getTrashProviderClass(),
+                ToolkitMappings.TRASH_PROVIDER_CLASSES,
+            )
+            .firstNotNullOfOrNull { name ->
+                ReflectionCache.findClassOrNull(name)
+                    ?.let { runCatching { it.getField("a").get(null) }.getOrNull() }
+                    ?.takeIf(type::isInstance)
+                    ?.also { Logger.printInfo { "Resolved trash features request via: $name" } }
+            }
     }
 
     private fun loaderMethods(loader: Class<*>, minParameters: Int): Sequence<Method> =

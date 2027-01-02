@@ -4,20 +4,42 @@ import app.drbushytop.patches.relay.Relay
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import org.w3c.dom.Element
 
 internal const val REDDIT_MEDIA_CLASS = "Lapp/drbushytop/extension/relay/RedditMedia;"
 
-@Suppress("unused")
-val openRedditImagesInViewerPatch = bytecodePatch(
-    name = "Open Reddit images in the image viewer",
-    description = "Opens i.redd.it and preview.redd.it images (.jpeg, .webp, ...) in Relay's " +
-        "image viewer. Relay only recognised .jpg and .png, so these went to the browser, " +
-        "which Reddit now redirects to the comment thread. Also plays Reddit's MP4 copies of " +
-        "GIFs in Relay's video player.",
-    default = true,
-) {
+// Keep path restrictions separate from Relay's existing filter for Reddit posts.
+internal val imageLinkFilterPatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { manifest ->
+            val activities = manifest.getElementsByTagName("activity")
+            val router = (0 until activities.length).map { activities.item(it) as Element }
+                .single { it.getAttribute("android:name") == "reddit.news.IntentFilterActivity" }
+            val filter = manifest.createElement("intent-filter")
+            fun add(tag: String, attribute: String, value: String) {
+                filter.appendChild(manifest.createElement(tag).apply {
+                    setAttribute("android:$attribute", value)
+                })
+            }
+            add("action", "name", "android.intent.action.VIEW")
+            add("category", "name", "android.intent.category.DEFAULT")
+            add("category", "name", "android.intent.category.BROWSABLE")
+            add("data", "scheme", "https")
+            add("data", "scheme", "http")
+            add("data", "host", "preview.redd.it")
+            add("data", "host", "i.redd.it")
+            for (extension in listOf("jpg", "jpeg", "png", "webp", "gif")) {
+                add("data", "pathPattern", "/.*\\.$extension")
+            }
+            router.appendChild(filter)
+        }
+    }
+}
+
+internal val openRedditImagesInViewerPatch = bytecodePatch {
     compatibleWith(*Relay.compatibility)
     extendWith(Relay.EXTENSION)
 

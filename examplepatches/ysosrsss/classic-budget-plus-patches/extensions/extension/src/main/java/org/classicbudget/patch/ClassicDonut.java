@@ -119,18 +119,18 @@ final class ClassicDonut extends ViewGroup {
         slice.label.setOrientation(LinearLayout.VERTICAL);
         TextView title = new TextView(activity);
         title.setText(name);
-        title.setTextSize(11);
+        title.setTextSize(12);
         title.setTextColor(ReportColors.text(activity));
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
         slice.title = title;
         slice.value = new TextView(activity);
-        slice.value.setTextSize(10);
+        slice.value.setTextSize(12);
         slice.value.setTextColor(ReportColors.text(activity));
         slice.label.addView(title);
         slice.label.addView(slice.value);
         if (group != null && listener != null) {
-            slice.label.setContentDescription("report-slice:" + name);
+            PlusUi.id(slice.label, "report-slice:" + name);
             slice.label.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     listener.onSlice(group);

@@ -10,6 +10,10 @@ iput = "iput"
 lke = "lke"
 ot = "ot"
 unparseable = "unparseable"
+# Google Ad Manager (GAM) and the NYT host als-svc.nytimes.com.
+GAM = "GAM"
+Gam = "Gam"
+als = "als"
 
 [default.extend-identifiers]
 lighTheme = "lighTheme"

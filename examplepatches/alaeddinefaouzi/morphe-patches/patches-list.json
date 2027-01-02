@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.7",
+  "version": "1.2.9",
   "patches": [
     {
       "name": "BroBuddy Free Store & Unlimited Currency",
@@ -166,7 +166,7 @@
     },
     {
       "name": "Murderhill Native IAP Verification Bypass",
-      "description": "Bypasses client-side receipt verification and confirmation failures in Murderhill's native engine, allowing free store purchases to validate and confirm immediately. Supports both ARM32 and ARM64.",
+      "description": "Bypasses client-side receipt verification and confirmation failures in Murderhill's native engine, allowing free store purchases to validate and confirm immediately. Supports both ARM32 and ARM64 with verified v1.1.0 patterns.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -301,7 +301,7 @@
     },
     {
       "name": "On Raft Native IAP Verification Bypass",
-      "description": "Bypasses client-side receipt and signature verification in On Raft's native engine, allowing free store purchases to validate and confirm immediately.",
+      "description": "Bypasses client-side receipt and signature verification in On Raft's native engine, allowing free store purchases to validate and confirm immediately. Uses pattern matching for ARM64 (v1.0.2 patterns - update needed for v1.0.3).",
       "default": true,
       "category": null,
       "compatiblePackages": [

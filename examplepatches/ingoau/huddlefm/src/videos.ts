@@ -126,12 +126,12 @@ export function isVideoLink(value: string) {
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return false;
   const host = url.hostname.toLowerCase().replace(/^(www|m)\./, "");
-  if (host === "youtu.be") return /^\/[\w-]{11}/.test(url.pathname);
+  if (host === "youtu.be") return /^\/[\w-]{11}\/?$/.test(url.pathname);
   if (host !== "youtube.com") return false;
   return (
     (url.pathname === "/watch" &&
       /^[\w-]{11}$/.test(url.searchParams.get("v") ?? "")) ||
-    /^\/(shorts|live|embed)\/[\w-]{11}/.test(url.pathname)
+    /^\/(shorts|live|embed)\/[\w-]{11}\/?$/.test(url.pathname)
   );
 }
 

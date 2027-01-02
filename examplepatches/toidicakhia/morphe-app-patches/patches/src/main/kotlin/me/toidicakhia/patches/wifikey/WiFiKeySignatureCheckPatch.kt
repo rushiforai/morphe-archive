@@ -32,7 +32,7 @@ private val WIFIKEY_NATIVE_CRYPTO_METHODS = setOf(
     "s103",
 )
 
-// Classes that call WkSecretKeyNativeNew with a Context argument in 5.6.9.
+// Classes that call WkSecretKeyNativeNew with a Context argument in 5.6.11.
 private val WIFIKEY_NATIVE_CRYPTO_CALLERS = listOf(
     "Lcom/lantern/core/protobuf/PBUtils;",
     "Lcom/lantern/core/WkServer;",

@@ -140,12 +140,21 @@ public final class SparkPanel {
             int bg = ThemeEngine.backgroundColor(activity) | Color.BLACK;
             int fg = ThemeEngine.textColor(activity) | Color.BLACK;
             binding.update(window, frame, bg, fg);
+            View host = "0BED".equals(frame.getClass().getSimpleName()) ? frame : child(frame, "0BED");
+            binding.history(host == null ? null : child(host, "WebKitView"));
         } catch (RuntimeException | LinkageError ignored) {
             Binding binding = ACTIVE.remove(activity);
             if (binding != null) {
                 try { binding.restore(activity.getWindow()); } catch (RuntimeException | LinkageError ignoredAgain) { }
             }
         }
+    }
+
+    // A WebKit route change can finish between two of the normal panel
+    // scans, without a new Android layout or another frame afterwards.
+    static void webDraw(Activity activity) {
+        Binding binding = ACTIVE.get(activity);
+        if (binding != null && binding.browserRef != null) binding.queueCheck();
     }
 
     private static View frame(View root, Activity activity) {
@@ -205,10 +214,90 @@ public final class SparkPanel {
                 MATCHED.put(browser, true);
                 apply(activity);
             };
-            Class<?> type = browser instanceof WebView ? WebView.class : browser.getClass();
-            type.getMethod("evaluateJavascript", String.class, android.webkit.ValueCallback.class)
-                    .invoke(browser, CENTER_MENU, result);
+            evaluate(browser, CENTER_MENU, result);
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
+    }
+
+    private static void evaluate(View browser, String script, android.webkit.ValueCallback<String> result)
+            throws ReflectiveOperationException {
+        Class<?> type = browser instanceof WebView ? WebView.class : browser.getClass();
+        type.getMethod("evaluateJavascript", String.class, android.webkit.ValueCallback.class)
+                .invoke(browser, script, result);
+    }
+
+    // In 48.4.2, #video-list is drawn inside the same WebKit plane as the
+    // toolbar. A colour matrix applied to that plane cannot preserve cover
+    // pixels. Style only the surrounding chrome in this one activity-center
+    // view, including the sticky banner. Only the presence of the grid is
+    // returned, never an entry, image source or text.
+    private static final String STYLE_ID = "blueit-watch-chrome";
+    private static final String HISTORY_SCOPE =
+            "const h=location.hostname,p=location.protocol;"
+            + "if(p!=='file:'&&p!=='about:'&&(p!=='https:'||"
+            + "!/(^|[.])(tiktok[.]com|tiktokcdn[.]com|tiktokv[.]com|ttwstatic[.]com)$/.test(h)))return false;";
+    private static final String CLEAR_HISTORY_STYLE =
+            "(()=>{" + HISTORY_SCOPE + "document.querySelector('style#" + STYLE_ID + "')?.remove()})()";
+    private static final String GRID_PRESENT =
+            "document.head&&document.querySelector('#root #video-list')&&document.querySelector('#root #top-banner')";
+    // Warm covers can be ready on the very first web frame, before Android
+    // sees the route change. Arm this rule on the menu, not in the callback.
+    // The real grid stylesheet replaces it immediately. With no callback
+    // the one-shot animation expires by itself, leaving no hidden content.
+    private static final String ARM_GRID =
+            "if(document.head&&document.getElementById('root')&&!document.querySelector('style#" + STYLE_ID + "')){"
+            + "const guard=document.createElement('style');guard.id='" + STYLE_ID + "';"
+            + "guard.textContent='@keyframes blueitWatchReady{from{opacity:0}to{opacity:1}}"
+            + "#root:has(#top-banner) #video-list{animation:blueitWatchReady 450ms steps(1,end)}';"
+            + "document.head.appendChild(guard)}";
+    private static final String CHECK_GRID = "(()=>{" + HISTORY_SCOPE + ARM_GRID
+            + "return !!(" + GRID_PRESENT + ")})()";
+
+    static String historyStyle(int background, int foreground) {
+        String bg = cssColor(background), fg = cssColor(foreground);
+        // The fixed title has nested white backing views above #top-banner.
+        // Limit the backing overrides to chrome, leaving action states
+        // alone. A blank cover should show the grid's paper,
+        // without replacing its background-image, gradients or media pixels.
+        String scope = "#root:has(#video-list) ";
+        // The date sheet is mounted outside #root. Its generated IDs
+        // change every time, so use the dialog role and radio group.
+        String dates = "html:has(#root #video-list) :is([role=dialog],[role=alertdialog],[aria-modal=true])"
+                + ":has(:is([role=radio],input[type=radio]))";
+        String css = "html:has(#root #video-list),html:has(#root #video-list) body,"
+                + "#root:has(#video-list),#root :has(#video-list),#root #video-list,"
+                + scope + "#top-banner," + scope + ":is(header,nav,[role=banner])"
+                + "{background-color:" + bg + "!important;color:" + fg + "!important}"
+                + scope + ":is(div,main,section):not(:has(#video-list),#video-list,#video-list *,"
+                + "#top-banner,#top-banner *,[role=dialog],[role=dialog] *)"
+                + "{background-color:transparent!important}"
+                + scope + ":not(#video-list,#video-list *,[role=dialog],[role=dialog] *)"
+                + "{color:" + fg + "!important}"
+                + "#root #video-list :is(div,li,span,img,picture):not([role=button],[role=checkbox])"
+                + "{background-color:transparent!important}"
+                + scope + "svg:not(#video-list *,[fill=none]),"
+                + scope + "svg [fill]:not(#video-list *,[fill=none],[fill=transparent])"
+                + "{fill:currentColor!important}"
+                + dates + "{background-color:" + bg + "!important;color:" + fg + "!important}"
+                + dates + " :is(div,section,header,span,label,p,h1,h2,h3)"
+                + ":not(button *,[role=button],[role=button] *,[role=radio],[role=radio] *)"
+                + "{background-color:transparent!important;color:" + fg + "!important}"
+                + dates + " button:not(:has(svg,img)):not([aria-label])"
+                + "{background-color:#fe2c55!important;color:white!important;border-radius:999px!important}"
+                + dates + " svg:not([role=radio] *,[aria-checked] *){color:" + fg + "!important}"
+                + dates + " svg :is([fill=black],[fill=\"#161823\" i],[fill=\"#000\"],[fill=\"#000000\"])"
+                + "{fill:currentColor!important}";
+        return "(()=>{" + HISTORY_SCOPE + "const d=document,s=d.querySelector('style#" + STYLE_ID + "');"
+                + "if(!(" + GRID_PRESENT + "))"
+                + "{if(s)s.remove();" + ARM_GRID + "return false}"
+                + "if(!CSS.supports('selector(:has(*))'))return true;"
+                + "const el=s||d.createElement('style'),css='" + css + "';"
+                + "if(!s){el.id='" + STYLE_ID + "';d.head.appendChild(el)}"
+                + "if(el.textContent!==css)el.textContent=css;"
+                + "return true})()";
+    }
+
+    private static String cssColor(int color) {
+        return "#" + Integer.toHexString(color | Color.BLACK).substring(2);
     }
 
     private static boolean activityCenter(Activity activity, View browser) {
@@ -375,11 +464,23 @@ public final class SparkPanel {
         return paint;
     }
 
-    private static final class Binding {
+    static final class Binding {
         final WeakReference<View> target;
         final int nativeStatus, nativeNav, nativeIcons;
         ColorDrawable backing;
         int bg, fg;
+        private WeakReference<View> browserRef;
+        private String style;
+        private boolean media;
+        private long nextCheck;
+        private int request;
+        private boolean queued;
+        private Runnable reveal;
+        private final Runnable check = () -> {
+            queued = false;
+            View browser = browserRef == null ? null : browserRef.get();
+            if (browser != null && browser.isAttachedToWindow() && browser.isShown()) history(browser);
+        };
 
         Binding(View frame, Window window) {
             target = new WeakReference<>(frame);
@@ -389,11 +490,16 @@ public final class SparkPanel {
         }
 
         void update(Window window, View frame, int background, int foreground) {
-            if (bg != background || fg != foreground || frame.getLayerType() != View.LAYER_TYPE_HARDWARE) {
-                if (frame.getBackground() == null) frame.setBackground(backing = new ColorDrawable(Color.WHITE));
-                frame.setLayerType(View.LAYER_TYPE_HARDWARE, palette(background, foreground));
+            if (bg != background || fg != foreground) {
+                cancelReveal(frame);
                 bg = background;
                 fg = foreground;
+                style = null;
+                nextCheck = 0;
+                request++;
+                paint(frame);
+            } else if (!media && frame.getLayerType() == View.LAYER_TYPE_NONE) {
+                paint(frame);
             }
             // The navigation/status protection is a sibling of the web content.
             ThemePanelContrast.sparkInsets(window.getDecorView(), frame);
@@ -402,10 +508,130 @@ public final class SparkPanel {
             icons(window, 0);
         }
 
+        private void paint(View frame) {
+            if (frame.getBackground() == null) frame.setBackground(backing = new ColorDrawable(Color.WHITE));
+            if (backing != null) backing.setColor(media ? bg : Color.WHITE);
+            if (media) frame.setLayerType(View.LAYER_TYPE_NONE, null);
+            else frame.setLayerType(View.LAYER_TYPE_HARDWARE, palette(bg, fg));
+        }
+
+        // The menu and the grid can share a WebView, including on Back.
+        // Re-use Spark's draw-triggered checks. No timers in the web document,
+        // JavaScript bridge, or access to the user's watch history.
+        void history(View browser) {
+            View frame = target.get();
+            if (frame == null) return;
+            if (browserRef != null && browserRef.get() != browser) {
+                clearHistory();
+                if (media || reveal != null) {
+                    cancelReveal(frame);
+                    media = false;
+                    paint(frame);
+                }
+            }
+            if (browser == null || reveal != null) return;
+            long now = SystemClock.uptimeMillis();
+            if (nextCheck > now) {
+                queueCheck();
+                return;
+            }
+            nextCheck = now + (media ? 200 : 80);
+            if (browserRef == null) browserRef = new WeakReference<>(browser);
+            if (queued) {
+                browser.removeCallbacks(check);
+                queued = false;
+            }
+            if (style == null) style = historyStyle(bg, fg);
+            int token = ++request;
+            try {
+                boolean opening = !media && browser instanceof WebView && Build.VERSION.SDK_INT >= 23;
+                evaluate(browser, opening ? CHECK_GRID : style, value -> {
+                    if (token != request || !browser.isAttachedToWindow()
+                            || browser.getRootView() != frame.getRootView()) return;
+                    boolean grid = "true".equals(value);
+                    if (grid == media) return;
+                    if (grid && opening) {
+                        openGrid(frame, (WebView) browser, token);
+                        return;
+                    }
+                    media = grid;
+                    paint(frame);
+                });
+            } catch (ReflectiveOperationException | RuntimeException ignored) { }
+        }
+
+        // The menu filter turns the new dark CSS into a light negative if
+        // Chromium submits the grid before the visual-state callback. Replace
+        // the filter with the theme's blank surface *before* installing CSS.
+        // Keep drawing: setting visibility would stall WebKit's compositor.
+        private void openGrid(View frame, WebView browser, int token) {
+            Paint loading = new Paint();
+            loading.setColorFilter(new android.graphics.PorterDuffColorFilter(bg, android.graphics.PorterDuff.Mode.SRC));
+            frame.setLayerPaint(loading);
+            Runnable finish = () -> {
+                if (request != token || reveal == null) return;
+                cancelReveal(frame);
+                media = true;
+                paint(frame);
+                nextCheck = 0;
+                queueCheck();
+            };
+            reveal = finish;
+            // A renderer that was paused mid-navigation must not leave the
+            // activity covered. Revalidate the route after either completion.
+            frame.postDelayed(finish, 450);
+            try {
+                evaluate(browser, style, value -> {
+                    if (request != token || reveal != finish) return;
+                    if (!"true".equals(value)) {
+                        cancelReveal(frame);
+                        paint(frame);
+                        return;
+                    }
+                    try {
+                        browser.postVisualStateCallback(token, new WebView.VisualStateCallback() {
+                            @Override public void onComplete(long id) { finish.run(); }
+                        });
+                    } catch (RuntimeException ignored) { finish.run(); }
+                });
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                cancelReveal(frame);
+                paint(frame);
+            }
+        }
+
+        private void cancelReveal(View frame) {
+            if (reveal != null) frame.removeCallbacks(reveal);
+            reveal = null;
+        }
+
+        private void queueCheck() {
+            if (queued || browserRef == null) return;
+            View browser = browserRef.get();
+            if (browser != null && browser.isAttachedToWindow()) {
+                queued = browser.postDelayed(check, Math.max(0, nextCheck - SystemClock.uptimeMillis()));
+            }
+        }
+
+        private void clearHistory() {
+            request++;
+            nextCheck = 0;
+            View browser = browserRef == null ? null : browserRef.get();
+            browserRef = null;
+            queued = false;
+            if (browser != null) {
+                browser.removeCallbacks(check);
+                try { evaluate(browser, CLEAR_HISTORY_STYLE, null); }
+                catch (ReflectiveOperationException | RuntimeException ignored) { }
+            }
+        }
+
         void restore(Window window) {
+            clearHistory();
             ThemePanelContrast.restore(window.getDecorView());
             View frame = target.get();
             if (frame != null) {
+                cancelReveal(frame);
                 if (frame.getLayerType() == View.LAYER_TYPE_HARDWARE) frame.setLayerType(View.LAYER_TYPE_NONE, null);
                 if (backing != null && frame.getBackground() == backing) frame.setBackground(null);
             }

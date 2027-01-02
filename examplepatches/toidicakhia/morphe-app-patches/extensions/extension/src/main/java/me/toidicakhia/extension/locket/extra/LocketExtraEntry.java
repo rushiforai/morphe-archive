@@ -70,6 +70,8 @@ public final class LocketExtraEntry {
         LocketPreferences.init(activity);
         LocketStrings.setLanguage(LocketSettings.resolveEffectiveLanguage());
         removeLegacyShortcut(activity);
+        me.toidicakhia.extension.locket.camera.LocketStreakReminder.schedule(activity);
+        me.toidicakhia.extension.locket.camera.LocketZoomPill.install(activity);
         try {
             LocketStorageCleaner.maybeRunScheduledCleanupAsync(activity);
         } catch (Throwable ignored) {

@@ -51,13 +51,18 @@ object Constants {
     /**
      * The DLC patch rewrites absolute offsets in the native `libil2cpp.so`, so it is pinned to
      * VAMPIRESURVIVORS_VERSION. The game ships as an app bundle, hence APKM.
+     *
+     * `minSdk = 32` (Android 12L) selects the Android 12L+ APKMirror variant: the same release is
+     * also published as an Android 7.1+ (API 25) bundle with the same version code, and only the
+     * 12L+ build was verified against. Declaring the API level also means Morphe Manager offers
+     * the patch only on devices that can install that variant.
      */
     val COMPATIBILITY_VAMPIRESURVIVORS = Compatibility(
         name = "Vampire Survivors",
         packageName = "com.poncle.vampiresurvivors",
         apkFileType = ApkFileType.APKM,
         targets = listOf(
-            AppTarget(version = VAMPIRESURVIVORS_VERSION),
+            AppTarget(version = VAMPIRESURVIVORS_VERSION, minSdk = 32),
         ),
     )
 

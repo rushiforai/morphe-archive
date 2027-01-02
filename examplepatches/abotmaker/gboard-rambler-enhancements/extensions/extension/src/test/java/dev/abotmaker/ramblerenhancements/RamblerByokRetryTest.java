@@ -9,6 +9,9 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.text.InputType;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
 import android.view.inputmethod.EditorInfo;
 
 import org.junit.After;
@@ -17,6 +20,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowNetworkCapabilities;
+import org.robolectric.shadows.ShadowConnectivityManager;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.ConscryptMode;
 
@@ -42,6 +48,7 @@ public final class RamblerByokRetryTest {
 
     @Before
     public void setUp() {
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
         context = RuntimeEnvironment.getApplication();
         RamblerPostDictationByok.clearForTesting();
         RamblerTextPipeline.clearForTesting();
@@ -113,6 +120,7 @@ public final class RamblerByokRetryTest {
 
     @After
     public void tearDown() {
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = false;
         RamblerEnhancementsSettings.writeVoiceTranslateEnabled(context, false);
         RamblerPostDictationByok.clearForTesting();
         RamblerTextPipeline.clearForTesting();
@@ -620,6 +628,46 @@ public final class RamblerByokRetryTest {
         dictateThenEdit(null, 0);
         assertEquals("Unreadable text is the app's doing", Collections.singletonList(
                 "This app didn't let the text be replaced."), toasts);
+    }
+
+    /** Without internet every dictation fails the same way, so it is said once and Retry stays. */
+    @Test
+    public void missingInternetIsSaidOnceUntilItIsBack() {
+        ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
+        ShadowConnectivityManager networks = Shadows.shadowOf(cm);
+        NetworkInfo wifi = cm.getActiveNetworkInfo();
+        networks.setActiveNetworkInfo(null);
+        failure = fail("UnknownHostException: Unable to resolve host", 0);
+        dictateThenEdit("Hello team", 0);
+        assertEquals(1, toasts.size());
+        dictateThenEdit("Hello team", 0);
+        assertTrue(toasts.toString(), toasts.isEmpty());
+        assertTrue(RamblerPostDictationByok.hasActiveActionBar());
+        assertTrue(retry(context));
+        assertEquals("A tap gets an answer", 1, toasts.size());
+        dictateThenEdit("Hello team", EditorInfo.IME_ACTION_SEND);
+        assertEquals("The message was not sent", 1, toasts.size());
+
+        // Online again, even with nothing for the AI to do: the next time is news again.
+        networks.setActiveNetworkInfo(wifi);
+        NetworkCapabilities caps = ShadowNetworkCapabilities.newInstance();
+        Shadows.shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        Shadows.shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        networks.setNetworkCapabilities(cm.getActiveNetwork(), caps);
+        assertTrue(RamblerTinyAsrRuntime.isNetworkOnline(context));
+        RamblerEnhancementsSettings.writeVoiceTranslateEnabled(context, false);
+        RamblerPostDictationByok.maybeRunAsync(
+                context, pcn, editor, "com.whatsapp", "Hello team", 0);
+        networks.setActiveNetworkInfo(null);
+        dictateThenEdit("Hello team", 0);
+        assertEquals(1, toasts.size());
+
+        // With a connection it is the service that can't be reached, which is worth saying.
+        networks.setActiveNetworkInfo(wifi);
+        dictateThenEdit("Hello team", 0);
+        assertEquals(1, toasts.size());
+        dictateThenEdit("Hello team", 0);
+        assertEquals(1, toasts.size());
     }
 
     @Test

@@ -78,12 +78,12 @@ val disableAnalyticsPatch = patch(
     dependsOn(firebaseManifestPatch(), analyticsManifestPatch)
 
     execute {
-        // TrackEventHelper.a(Context) initializes FirebaseAnalytics and b(String, HashMap) logs events.
+        // TrackEventHelper logs events; AnalyticsApp now initializes FirebaseAnalytics directly.
         val trackMethods = classesFrom("TrackEventHelper.kt").flatMap { it.methods }
             .filter { it.name != "<clinit>" && it.name != "<init>" && it.returnType == "V" && it.parameterTypes.size <= 2 }
-            .filter { it.implementation?.instructions.orEmpty().any { i -> i.calls() in setOf("getInstance", "logEvent") } }
-        if (trackMethods.size != 2) {
-            throw PatchException("Todaii: expected 2 TrackEventHelper methods, found ${trackMethods.size}")
+            .filter { it.implementation?.instructions.orEmpty().any { i -> i.calls() == "logEvent" } }
+        if (trackMethods.size != 1) {
+            throw PatchException("Todaii: expected 1 TrackEventHelper logEvent method, found ${trackMethods.size}")
         }
         trackMethods.forEach { it.addInstructions(0, "return-void") }
 
@@ -94,66 +94,45 @@ val disableAnalyticsPatch = patch(
         } ?: throw PatchException("Todaii: BaseActivity.logEvent not found.")
         logEvent.addInstructions(0, "return-void")
 
-        // AdjustHelper starts Adjust (Context), logs push tokens (String, Context), ad revenue (AdValue and three
-        // Strings) and purchases (Purchase, ProductDetails); the other methods are private or return a value.
-        val adjustMethods = classesFrom("AdjustHelper.kt").flatMap { it.methods }.filter {
-            it.returnType == "V" && AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.SYNTHETIC.isSet(it.accessFlags) &&
-                it.name != "<init>" && it.name != "<clinit>"
+        // Adjust initialization and event calls now live in several app classes.
+        val adjustEntries = mutableClassDefBy("Lcom/adjust/sdk/Adjust;").methods.filter {
+            it.name in setOf("initSdk", "trackEvent", "trackAdRevenue", "trackPlayStoreSubscription", "setPushToken") &&
+                it.returnType == "V" && AccessFlags.STATIC.isSet(it.accessFlags)
         }
-        if (adjustMethods.size != 4) {
-            throw PatchException("Todaii: expected 4 AdjustHelper methods, found ${adjustMethods.size}")
-        }
-        adjustMethods.forEach { it.addInstructions(0, "return-void") }
+        if (adjustEntries.size != 5) throw PatchException("Todaii: expected 5 Adjust entry points, found ${adjustEntries.size}")
+        adjustEntries.forEach { it.addInstructions(0, "return-void") }
 
-        // AppEventsLogger: the companion's activateApp overloads and the logger's own logEvent.
-        val facebook = classesFrom("AppEventsLogger.kt")
-        val fbActivate = facebook.filter { '$' in it.type }.flatMap { it.methods }
-            .filter { it.returnType == "V" && it.name != "<init>" && it.parameterTypes.firstOrNull() == "Landroid/app/Application;" }
-        if (fbActivate.size != 2) {
-            throw PatchException("Todaii: expected 2 Facebook activateApp methods, found ${fbActivate.size}")
-        }
-        fbActivate.forEach { it.addInstructions(0, "return-void") }
-
-        val fbLogEvent = facebook.single { '$' !in it.type }.methods.singleOrNull {
-            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Landroid/os/Bundle;")
-        } ?: throw PatchException("Todaii: Facebook AppEventsLogger.logEvent not found.")
+        // The Facebook SDK now routes events through AppEventsLoggerImpl.
+        val fbLogEvent = classesFrom("AppEventsLoggerImpl.kt").flatMap { it.methods }.singleOrNull {
+            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) ==
+                listOf("Ljava/lang/String;", "Ljava/lang/Double;", "Landroid/os/Bundle;", "Z", "Ljava/util/UUID;")
+        } ?: throw PatchException("Todaii: Facebook event transport not found.")
         fbLogEvent.addInstructions(0, "return-void")
 
-        // The Facebook SDK asks the installed Facebook app for its attribution ID (AttributionIdentifiers), which
-        // returns null when it finds nothing, as the SDK already handles.
         val attribution = classesFrom("AttributionIdentifiers.kt")
-        val attributionType = attribution.single { '$' !in it.type }.type
-        val lookups = attribution.flatMap { it.methods }.filter {
-            AccessFlags.PUBLIC.isSet(it.accessFlags) && it.returnType == attributionType &&
-                it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
+        val lookups = attribution.flatMap { cls ->
+            cls.methods.filter {
+                AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    attribution.any { type -> type.type == it.returnType } &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
+            }
         }
-        if (lookups.size != 1) {
-            throw PatchException("Todaii: expected 1 Facebook attribution lookup, found ${lookups.size}")
-        }
-        lookups.single().addInstructions(
-            0,
-            """
-                const/4 v0, 0x0
-                return-object v0
-            """,
-        )
-        // Every Graph request (app settings, gatekeepers, feature models) opens its connection in one method: it fails
-        // with the IOException the SDK already turns into an error response. The app only uses the SDK to log out.
+        if (lookups.size != 1) throw PatchException("Todaii: expected 1 Facebook attribution lookup, found ${lookups.size}")
+        lookups.single().addInstructions(0, """
+            const/4 v0, 0x0
+            return-object v0
+        """)
+
         val graphConnection = classesFrom("GraphRequest.kt").flatMap { it.methods }.filter {
             it.returnType == "Ljava/net/HttpURLConnection;" &&
                 it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/net/URL;")
         }
-        if (graphConnection.size != 1) {
-            throw PatchException("Todaii: expected 1 Facebook Graph connection method, found ${graphConnection.size}")
-        }
-        graphConnection.single().addInstructions(
-            0,
-            """
-                new-instance v0, Ljava/io/IOException;
-                invoke-direct { v0 }, Ljava/io/IOException;-><init>()V
-                throw v0
-            """,
-        )
+        if (graphConnection.size != 1) throw PatchException("Todaii: expected 1 Facebook Graph connection method, found ${graphConnection.size}")
+        graphConnection.single().addInstructions(0, """
+            new-instance v0, Ljava/io/IOException;
+            invoke-direct { v0 }, Ljava/io/IOException;-><init>()V
+            throw v0
+        """)
 
         // The app's own reading log (UserTrackingRepository: the anonymous token, the reading events and the
         // impressions), the news view counter (NewsViewModel) and the country lookup by IP (CountryCodeResolver, in

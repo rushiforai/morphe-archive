@@ -130,7 +130,7 @@ A few seconds	Unos segundos
 Couldn't read a field value. Check and try again.	Valor de campo ilegible. Revisa e inténtalo de nuevo.
 A good place to stop, if you want one.	Un buen momento para parar, si quieres uno.
 A green square in the top corner while TikTok has the camera open, and an orange diamond while it records sound. They go when the access ends.	Un cuadrado verde en la esquina superior mientras TikTok tiene la cámara abierta, y un rombo naranja mientras graba sonido. Desaparecen cuando termina el acceso.
-Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	Escribe un nombre de sitio web para usar en lugar de tiktok.com en los enlaces que compartes o copias, como vxtiktok.com. Déjalo vacío para compartir los enlaces propios de TikTok. Solo cambian los enlaces de TikTok, y solo el nombre del sitio.
+Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. A path after the name is kept, like example.com/tiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	Escribe un nombre de sitio web para usar en lugar de tiktok.com en los enlaces que compartes o copias, como vxtiktok.com. Si pones una ruta después del nombre, se conserva, como example.com/tiktok.com. Déjalo vacío para compartir los enlaces propios de TikTok. Solo cambian los enlaces de TikTok, y solo el nombre del sitio.
 A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.	Una pequeña etiqueta en el feed muestra los minutos o videos restantes del presupuesto de hoy.
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.	Tocar Inicio o la pestaña Para ti mientras se muestra Para ti ya no lo recarga. El vídeo que estás viendo se queda.
 A video you paused stays paused when you come back to the app or close a picture from the comments instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	Un vídeo que pausaste sigue en pausa cuando vuelves a la app o cierras una imagen de los comentarios en lugar de empezar de nuevo. Uno que dejaste reproduciéndose empieza como siempre. Funciona a partir de Android 10.
@@ -2296,7 +2296,7 @@ Conversations	Conversaciones
 About	Acerca de
 Your settings	Tus ajustes
 Report a problem	Informar de un problema
-Opens a GitHub report with your versions and settings filled in. Add what happened.	Abre un informe en GitHub con tus versiones y ajustes ya rellenados. Añade lo que pasó.
+Saves a diagnostic report and opens a GitHub form with your versions and settings filled in. Add what happened and attach the file.	Guarda un informe de diagnóstico y abre un formulario de GitHub con tus versiones y ajustes ya rellenados. Añade lo que pasó y adjunta el archivo.
 No app on this phone opens web links	Ninguna app de este teléfono abre enlaces web
 # context: toast after a long press hides the Quick setups card from the settings home page; the page name is the one holding the row that brings it back
 # context: row on the Backup and restore page; shows or hides the Quick setups card on the settings home page
@@ -2387,11 +2387,9 @@ Hide profile views	Ocultar las visualizaciones del perfil
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	Oculta el botón de visualizaciones del perfil de la parte superior de tu perfil. Tu ajuste del historial de visualizaciones del perfil no cambia.
 Hide Add friends	Ocultar Añadir amigos
 Hide the Add friends button at the top of your profile. The menu button stays where it is.	Oculta el botón Añadir amigos de la parte superior de tu perfil. El botón de menú se queda donde está.
-Hide Balance in the profile menu	Ocultar Saldo en el menú del perfil
 Hide coin purchases	Ocultar compras de monedas
 Hide coin purchases closed this page	«Ocultar compras de monedas» cerró esta página
 Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are.	Cierra la página Obtener monedas de TikTok y sus hojas de paquetes de monedas en cuanto se abren, para que no se vean paquetes ni precios. Tus monedas, regalos y Saldo se quedan como están.
-Hide Balance from the menu your profile's top right button opens. Your coins and gifts stay as they are.	Oculta Saldo del menú que abre el botón de arriba a la derecha de tu perfil. Tus monedas y regalos se quedan como están.
 See-through status bar	Barra de estado transparente
 Let the video reach the top of the screen, with the clock and status icons over it. Works on the main feed and on videos you open from search, a profile or your Liked and Favorites. The tabs at the top stay where they are.	Deja que el vídeo llegue hasta el borde superior de la pantalla, con el reloj y los iconos de estado encima. Funciona en el feed principal y en los vídeos que abres desde la búsqueda, un perfil o tus Me gusta y Favoritos. Las pestañas de arriba se quedan donde están.
 Glass lens on the current tab	Lente de cristal en la pestaña actual
@@ -2452,8 +2450,6 @@ Long-press Profile for Watch history	Mantener pulsado Perfil para abrir el histo
 Press and hold the Profile tab to open your Watch history. A tap on Profile works as before. If holding Profile switches accounts for you, this takes that press, and the name at the top of your profile still switches accounts.	Mantén pulsada la pestaña Perfil para abrir tu historial de visualización. Tocar Perfil funciona como antes. Si al mantener pulsado Perfil cambias de cuenta, esta opción ocupa ese gesto, y el nombre en la parte superior de tu perfil sigue cambiando de cuenta.
 Open the comments at full height	Abrir los comentarios a toda la altura
 Opens the comment sheet at the full height of the screen instead of part way up. Drag it down to close it, as before.	Abre los comentarios a toda la altura de la pantalla en lugar de solo una parte. Para cerrarlos, deslízalos hacia abajo como siempre.
-Hide the TikTok Minis icons in the profile menu	Ocultar los iconos de TikTok Minis en el menú del perfil
-Keep the TikTok Minis entry in the menu your profile's top right button opens, and hide the row of app icons under it so the menu is shorter.	Mantén la entrada de TikTok Minis en el menú que abre el botón de arriba a la derecha de tu perfil y oculta la fila de iconos de apps que tiene debajo para que el menú sea más corto.
 Turn off the swipe to the side menu	Desactivar el deslizamiento al menú lateral
 Swiping right on the For You feed no longer opens TikTok's side menu, with Your orders, TikTok Minis and more.	Deslizar a la derecha en el feed Para ti ya no abre el menú lateral de TikTok, con Tus pedidos, TikTok Minis y más.
 Sort loaded videos on profile grids	Ordenar los vídeos cargados en las cuadrículas de perfil
@@ -5166,3 +5162,93 @@ Colors the icons and names in the bottom bar. The create button keeps its look.	
 Colors the played part of the progress bar and its handle, from the next video on.	Cambia el color de la parte reproducida de la barra de progreso y de su control, a partir del siguiente video.
 One color for every commenter's name. Goes before Color commenter names.	Un solo color para el nombre de todos los que comentan. Tiene prioridad sobre Colorear los nombres de quienes comentan.
 Colors the words of comments and replies. Links and @names keep their own color.	Cambia el color del texto de los comentarios y las respuestas. Los enlaces y los @nombres conservan el suyo.
+Skip flashing-lights warnings too	Saltar también los avisos de luces intermitentes
+With the switch above on, TikTok's warning about flashing lights still shows. Turn this on to skip it as well. Flashing lights can set off seizures in people with photosensitive epilepsy.	Con el interruptor de arriba activado, el aviso de TikTok sobre luces intermitentes se sigue mostrando. Activa esto para saltarlo también. Las luces intermitentes pueden provocar convulsiones en personas con epilepsia fotosensible.
+Report saved to %1$s. Attach it to the GitHub form.	Informe guardado en %1$s. Adjúntalo en GitHub.
+Likes count	Número de Me gusta
+Match suggested searches too	Revisar también las búsquedas sugeridas
+Also hide videos whose suggested search matches a blocked caption word. That's the search TikTok offers under a video or above its comments, and it often says part 2 when the caption doesn't.	Oculta también los videos cuya búsqueda sugerida coincide con una palabra bloqueada en las descripciones. Es la búsqueda que TikTok ofrece debajo de un video o encima de sus comentarios, y a menudo dice parte 2 cuando la descripción no lo dice.
+Suggested search words	Palabras en la búsqueda sugerida
+Hide rows in the profile menu	Ocultar filas del menú del perfil
+Pick the rows to take out of the menu your profile's top right button opens. Settings and privacy always stays, and nothing in your account changes.	Elige las filas que quieres quitar del menú que abre el botón superior derecho de tu perfil. Ajustes y privacidad siempre se queda, y nada cambia en tu cuenta.
+TikTok Studio	TikTok Studio
+TikTok Minis	TikTok Minis
+TikTok GO	TikTok GO
+Business Suite	Business Suite
+Seller Center	Centro del vendedor
+TikTok Minis icons only	Solo los iconos de TikTok Minis
+Your QR code	Tu código QR
+Your orders	Tus pedidos
+Showcase	Escaparate
+Promote	Promocionar
+Leads	Clientes potenciales
+LIVE events and subscriptions	Eventos y suscripciones de LIVE
+Supporting	A quién apoyas
+Purchased content	Contenido comprado
+Creation credits	Créditos de creación
+Transparency	Transparencia
+Keep the whole picture	Mantener la imagen completa
+Show a tall video at its own size from the top edge of the screen, with the spare strip under it, instead of growing it until the sides are cut off. Needs See-through status bar or Hide the status bar. Fill the screen with the video wins when both are on.	Muestra un video vertical en su tamaño desde el borde superior de la pantalla, con la franja sobrante debajo, en vez de agrandarlo hasta cortar los lados. Necesita Barra de estado transparente u Ocultar la barra de estado. Si también está activado Llenar la pantalla con el video, se aplica ese.
+Find the switch causing this	Encontrar el interruptor que causa esto
+Restarts TikTok a few times with some of your switches off and asks if the problem is gone, until it knows which one it is. Your settings stay saved. Ghost mode can be off while it looks.	Reinicia TikTok varias veces con algunos de tus interruptores apagados y pregunta si el problema desapareció, hasta saber cuál es. Tus ajustes siguen guardados. El modo fantasma puede estar apagado mientras busca.
+Try %1$d of about %2$d. Tap to answer or stop.	Intento %1$d de unos %2$d en curso. Toca para responder o parar.
+Is the problem gone?	¿Desapareció el problema?
+Try %1$d of about %2$d. Some of your switches are off for now. Look where the problem was, then answer.	Intento %1$d de unos %2$d. Algunos de tus interruptores están apagados por ahora. Mira donde estaba el problema y luego responde.
+TikTok closed. Your switches are back on.	TikTok se cerró. Interruptores activos de nuevo.
+Search stopped. Your switches are back on.	Búsqueda detenida. Interruptores activos de nuevo.
+No switch is on, so there's nothing to look through	No hay ningún interruptor activado, así que no hay nada que revisar
+It isn't one of your switches	No es ninguno de tus interruptores
+The problem stayed with your switches off.	El problema siguió con tus interruptores apagados.
+Found it	Encontrado
+The problem went away with this off:	El problema desapareció con esto apagado:
+The problem only went away with all of these off:	El problema solo desapareció con todo esto apagado:
+Turn it off	Apagarlo
+Turn them off	Apagarlos
+%1$s hour	%1$s hora
+%1$s hours	%1$s horas
+New posts skip the minimums	Las publicaciones nuevas se saltan los mínimos
+Hours. A post younger than this stays even when it has fewer views, likes, comments, favorites or shares than your ranges ask for. Too many still hides it. Zero turns this off.	Horas. Una publicación más reciente se queda aunque tenga menos visualizaciones, me gusta, comentarios, favoritos o compartidos de los que piden tus rangos. Si tiene demasiados, se oculta igual. Cero lo desactiva.
+Times in comments jump there	Los tiempos en los comentarios llevan ahí
+Tap a time someone wrote in a comment, like 0:42, and the video moves to that moment with the comments still open. A time past the video's end stays plain text.	Toca un tiempo que alguien escribió en un comentario, como 0:42, y el video va a ese momento con los comentarios abiertos. Un tiempo que pasa del final del video queda como texto normal.
+Remember a speed for each creator	Recordar una velocidad para cada creador
+A speed you pick on someone's video comes back on their next one. Everyone else's start at 1x, or at your default. While this is on, Remember the last speed does nothing.	La velocidad que eliges en el video de alguien vuelve en su siguiente video. Los de los demás empiezan a 1x o a tu velocidad predeterminada. Mientras esto está activado, «Recordar la última velocidad» no hace nada.
+Clear creator speeds	Borrar las velocidades de los creadores
+No creator has a speed of their own yet	Ningún creador tiene aún su propia velocidad
+Creators with a speed of their own: %1$d	Creadores con velocidad propia: %1$d
+Creator speeds cleared	Velocidades de los creadores borradas
+Always	Siempre
+1 day	1 día
+1 week	1 semana
+1 month	1 mes
+How long it stays	Cuánto tiempo se queda
+How long it stays: %1$s	Cuánto tiempo se queda: %1$s
+New entries stay: %1$s	Las entradas nuevas se quedan: %1$s
+Rules that end	Reglas que terminan
+No rule has an end yet. Pick one when you add a blocked word, creator or sound.	Ninguna regla tiene fin todavía. Elígelo al añadir una palabra, un creador o un sonido bloqueado.
+Still on: %1$d. Ended: %2$d.	Siguen activas: %1$d. Terminadas: %2$d.
+Ended: %1$d. Turn them on again under Rules that end.	Terminadas: %1$d. Vuelve a activarlas en «Reglas que terminan».
+Ends %1$s	Termina: %1$s
+Ended %1$s	Terminó: %1$s
+Turn on again	Activar de nuevo
+Turn on %1$s again	Activar %1$s de nuevo
+Change	Cambiar
+Change when %1$s ends	Cambiar cuándo termina %1$s
+Mark as seen	Marcar como vista
+Marked as seen	Marcada como vista
+Couldn't mark it as seen. Try again.	No se pudo marcar como vista. Inténtalo de nuevo.
+Fading blur at the top and bottom	Desenfoque gradual arriba y abajo
+Blur the video behind the clock, the top tabs and the bottom bar, and let the blur melt into the clear picture. Turn on See-through status bar and a see-through bottom bar too, so the video runs on under them. Photos aren't blurred. Needs Android 12 or newer and uses more battery.	Difumina el vídeo detrás del reloj, las pestañas de arriba y la barra inferior, y el desenfoque se funde con la imagen nítida. Activa también Barra de estado transparente y una barra inferior transparente para que el vídeo siga por debajo. Las fotos no se difuminan. Necesita Android 12 o posterior y gasta más batería.
+Show who liked a video on it	Mostrar en el vídeo a quién le gusta
+Puts a "Liked by" line with their names above the creator's name, on videos you posted or reposted. Tap it for the whole list. The names come from your notifications as the Activity page loads them, and stay on this phone after you've read them.	Pone una línea "Les gusta a" con los nombres encima del nombre del creador, en los vídeos que publicaste o republicaste. Tócala para ver la lista completa. Los nombres salen de tus notificaciones cuando la página Actividad las carga, y se quedan en este teléfono después de leerlas.
+Clear the kept likes	Borrar los me gusta guardados
+Forgets everyone kept so far, on every video.	Olvida a todas las personas guardadas hasta ahora, en todos los vídeos.
+No likes are kept	No hay me gusta guardados
+Kept likes cleared	Me gusta guardados borrados
+Liked by %1$s	Le gusta a %1$s
+Liked by %1$s and %2$d more	Les gusta a %1$s y %2$d más
+Liked by %1$s and %2$s	Les gusta a %1$s y %2$s
+Liked by %1$s, %2$s and %3$d more	Les gusta a %1$s, %2$s y %3$d más
+Liked by	Les gusta a
+People TikTok didn't name: %1$d	Personas que TikTok no nombró: %1$d
+Keep the story row closed on Following	Mantener cerrada la fila de historias en Siguiendo
+The row of LIVE and story circles across the top of the Following feed no longer opens by itself. Tap the Stories button there to open it.	La fila de círculos de LIVE e historias ya no se abre sola. Toca el botón de historias en la parte superior de Siguiendo para abrirla.

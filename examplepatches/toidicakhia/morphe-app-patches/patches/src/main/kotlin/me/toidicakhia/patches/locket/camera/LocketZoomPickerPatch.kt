@@ -170,6 +170,10 @@ val locketZoomPickerPatch = patch(
                     invoke-static {v2}, $ZOOM_PICKER->resolveNativeIconMode(Z)Z
                     move-result v2
                     move/16 p1, v2
+                    move/from16 v2, p2
+                    invoke-static {v2}, $ZOOM_PICKER->resolveNativeEnabled(Z)Z
+                    move-result v2
+                    move/16 p2, v2
                     invoke-static {v1, v0}, $ZOOM_PICKER->wrapNativeZoomClick(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v1
                     check-cast v1, Lkotlin/jvm/functions/Function0;

@@ -24,7 +24,7 @@ private fun constructorFingerprints(
  * Every ad placement view class in the app. The views' load/render
  * methods are R8-obfuscated and differ per screen, but the view
  * classes kept their names and the standard Android view
- * constructor signatures. Verified against Yahoo! Transit 8.5.8.
+ * constructor signatures. Verified against Yahoo! Transit 8.6.2.
  */
 internal val AD_VIEW_CLASSES = listOf(
     // Each screen's banner / native ad views (transit/ad).

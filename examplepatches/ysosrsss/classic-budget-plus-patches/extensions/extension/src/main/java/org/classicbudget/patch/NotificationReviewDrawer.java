@@ -27,7 +27,7 @@ public final class NotificationReviewDrawer {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
         row.setMinHeight(dp(context, 46));
-        row.setContentDescription("notification-review-drawer");
+        PlusUi.id(row, "notification-review-drawer");
         GradientDrawable fill = new GradientDrawable();
         fill.setColor(0x2AFFFFFF);
         fill.setCornerRadius(dp(context, 8));
@@ -40,11 +40,14 @@ public final class NotificationReviewDrawer {
         // The count also drops for notifications a bank import already covers: checked when the menu is attached,
         // when the app comes back to the front (window focus) and when a new notification arrives.
         ViewTreeObserver.OnWindowFocusChangeListener focus = hasFocus -> {
-            if (hasFocus) closeImported(context);
+            if (!hasFocus) return;
+            update(row);
+            closeImported(context);
         };
         row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             private final SharedPreferences.OnSharedPreferenceChangeListener change = (prefs, key) -> {
-                if (key == null || "seen".equals(key)) {
+                // The count has two parts: recognized payments and the "Not recognized" ones, kept under their own key.
+                if (key == null || "seen".equals(key) || UnknownAlerts.KEY.equals(key)) {
                     update(row);
                     closeImported(context);
                 }
@@ -81,7 +84,7 @@ public final class NotificationReviewDrawer {
         bank.setGravity(Gravity.CENTER_VERTICAL);
         bank.setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
         bank.setMinHeight(dp(context, 46));
-        bank.setContentDescription("bank-review-drawer");
+        PlusUi.id(bank, "bank-review-drawer");
         GradientDrawable fill = new GradientDrawable();
         fill.setColor(0x2AFFFFFF);
         fill.setCornerRadius(dp(context, 8));
@@ -92,6 +95,10 @@ public final class NotificationReviewDrawer {
         params.setMargins(dp(context, 10), 0, dp(context, 10), dp(context, 8));
         box.addView(bank, params);
         SharedPreferences state = EnableBankingStore.prefs(context);
+        // Payments entered in "To review" or by hand leave the count when the menu is back in front.
+        ViewTreeObserver.OnWindowFocusChangeListener focus = hasFocus -> {
+            if (hasFocus) BankSync.recount(context);
+        };
         bank.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             private final SharedPreferences.OnSharedPreferenceChangeListener change = (prefs, key) -> {
                 if (key == null || "drawer_summary".equals(key)) bank.post(() -> updateBank(bank));
@@ -99,11 +106,13 @@ public final class NotificationReviewDrawer {
 
             @Override public void onViewAttachedToWindow(View view) {
                 state.registerOnSharedPreferenceChangeListener(change);
+                view.getViewTreeObserver().addOnWindowFocusChangeListener(focus);
                 updateBank(bank);
             }
 
             @Override public void onViewDetachedFromWindow(View view) {
                 state.unregisterOnSharedPreferenceChangeListener(change);
+                view.getViewTreeObserver().removeOnWindowFocusChangeListener(focus);
             }
         });
         updateBank(bank);

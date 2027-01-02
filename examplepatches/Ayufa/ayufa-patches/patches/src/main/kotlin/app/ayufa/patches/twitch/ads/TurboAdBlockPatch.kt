@@ -22,7 +22,7 @@ private const val DEFAULT_SERVER = ""
 @Suppress("unused")
 val turboAdBlockPatch = bytecodePatch(
     name = "Turbo playlist proxy",
-    description = "Blocks live HLS ads on-device by default via the built-in relay. Uses a VideoAdBlockForTwitch v6.1-style multi-session ad swap at full quality and falls back to a 360p relay when needed. Optional /health-monitored Turbo proxy server support. Video segments stream directly from Twitch CDN.",
+    description = "Blocks live ads on-device without an external server. Hides ads at full quality when possible and falls back to a 360p relay. An optional self-hosted proxy server can be used instead.",
     default = true,
 ) {
     category("Turbo")
@@ -33,7 +33,7 @@ val turboAdBlockPatch = bytecodePatch(
         key = "serverUrl",
         default = DEFAULT_SERVER,
         title = "Turbo Proxy Server URL",
-        description = "Optional base URL of your own VideoAdBlockForTwitch v6.1+ / Turbo sharing server. Leave empty (default) to block ads on-device without any external proxy. " +
+        description = "Optional URL of your own Turbo proxy server. Leave empty (default) to block ads on-device. " +
             "Can also be changed anytime in Ayufa Settings.",
     ) { it.isNullOrBlank() || validateServerUrl(it.trim()) == null }
 

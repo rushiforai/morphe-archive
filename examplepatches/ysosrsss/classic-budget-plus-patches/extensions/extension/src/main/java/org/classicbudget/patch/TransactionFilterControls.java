@@ -1,22 +1,17 @@
 package org.classicbudget.patch;
 
 import android.app.AlertDialog;
-import android.app.DatePickerDialog;
 import android.content.SharedPreferences;
-import android.text.InputType;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.Toast;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
@@ -46,12 +41,15 @@ final class TransactionFilterControls {
 
     View controls() {
         LinearLayout row = new LinearLayout(activity);
+        // Labels of one and two lines side by side: aligned by their text, the higher button would be cut at the bottom.
+        row.setBaselineAligned(false);
+        row.setPadding(0, 0, 0, activity.px(4));
         criteria = activity.chip("", "transaction-filter-criteria", view -> editCriteria());
         row.addView(criteria, new LinearLayout.LayoutParams(0, -2, 1));
         Button saved = activity.chip(tr("Saved filters", "Zapisane filtry"), "transaction-saved-filters", view -> saved());
-        row.addView(saved, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(saved, activity.apart(row, 0, 1));
         Button select = activity.chip(tr("Select", "Zaznacz"), "transaction-select", view -> list.toggleSelection());
-        row.addView(select, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(select, activity.apart(row, 0, 1));
         return row;
     }
 
@@ -69,40 +67,40 @@ final class TransactionFilterControls {
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(activity.px(20), activity.px(8), activity.px(20), activity.px(12));
-        body.addView(activity.text(tr("Search field", "Pole wyszukiwania"), 14, ReportsActivity.TEXT));
-        Spinner field = spinner(TransactionFilter.fields(), draft.field, "transaction-search-field");
-        body.addView(field);
-        body.addView(activity.text(tr("Clearance status", "Status rozliczenia"), 14, ReportsActivity.TEXT));
-        Spinner status = spinner(TransactionFilter.statuses(), draft.status, "transaction-clearance");
-        body.addView(status);
+        LinearLayout.LayoutParams apart = new LinearLayout.LayoutParams(-1, -2);
+        apart.topMargin = activity.px(6);
+        Choice field = choice(tr("Search in", "Szukaj w"), TransactionFilter.fields(), draft.field, "transaction-search-field");
+        body.addView(field.button, new LinearLayout.LayoutParams(apart));
+        Choice status = choice(tr("Clearance status", "Status rozliczenia"), TransactionFilter.statuses(), draft.status, "transaction-clearance");
+        body.addView(status.button, new LinearLayout.LayoutParams(apart));
         Button first = dateButton(true, draft);
         Button last = dateButton(false, draft);
-        body.addView(first);
-        body.addView(last);
+        body.addView(first, apart);
+        body.addView(last, new LinearLayout.LayoutParams(apart));
         Button clear = activity.chip(tr("Clear dates", "Wyczyść daty"), "transaction-clear-dates", v -> {
             draft.first = "";
             draft.last = "";
             dateLabel(first, true, draft.first);
             dateLabel(last, false, draft.last);
         });
-        body.addView(clear);
+        body.addView(clear, new LinearLayout.LayoutParams(apart));
         CheckBox uncategorized = new CheckBox(activity);
         uncategorized.setText(tr("Needs a category", "Bez kategorii"));
-        uncategorized.setContentDescription("transaction-needs-category");
+        PlusUi.id(uncategorized, "transaction-needs-category");
         uncategorized.setChecked(draft.needsCategory);
         body.addView(uncategorized);
-        Spinner approval = spinner(TransactionFilter.approvals(), draft.approval, "transaction-approval");
-        body.addView(approval);
-        Spinner flag = spinner(TransactionFilter.flags(), draft.flag, "transaction-flag");
-        body.addView(flag);
-        Spinner comparison = spinner(TransactionFilter.comparisons(), draft.comparison, "transaction-amount-comparison");
-        body.addView(comparison);
+        Choice approval = choice(tr("Approval", "Zatwierdzenie"), TransactionFilter.approvals(), draft.approval, "transaction-approval");
+        body.addView(approval.button, new LinearLayout.LayoutParams(apart));
+        Choice flag = choice(tr("Flag", "Flaga"), TransactionFilter.flags(), draft.flag, "transaction-flag");
+        body.addView(flag.button, new LinearLayout.LayoutParams(apart));
+        Choice comparison = choice(tr("Amount", "Kwota"), TransactionFilter.comparisons(), draft.comparison, "transaction-amount-comparison");
+        body.addView(comparison.button, new LinearLayout.LayoutParams(apart));
         EditText amount = new EditText(activity);
         amount.setSingleLine(true);
-        amount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        amount.setContentDescription("transaction-amount-threshold");
+        PlusUi.amount(amount);
+        PlusUi.id(amount, "transaction-amount-threshold");
         amount.setHint(tr("Amount without sign", "Kwota bez znaku"));
-        if (draft.comparison != 0) amount.setText(BigDecimal.valueOf(draft.threshold, 2).toPlainString());
+        if (draft.comparison != 0) amount.setText(ScheduledActivity.plain(draft.threshold));
         body.addView(amount);
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(body);
@@ -112,21 +110,21 @@ final class TransactionFilterControls {
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             if (!draft.first.isEmpty() && !draft.last.isEmpty() && draft.first.compareTo(draft.last) > 0) {
-                Toast.makeText(activity, tr("The start date must be before or on the end date.",
+                Toast.makeText(activity, tr("The start date must be on or before the end date.",
                     "Data początkowa musi przypadać przed datą końcową lub tego samego dnia."), Toast.LENGTH_LONG).show();
                 return;
             }
-            draft.field = field.getSelectedItemPosition();
-            draft.status = status.getSelectedItemPosition();
+            draft.field = field.at;
+            draft.status = status.at;
             draft.needsCategory = uncategorized.isChecked();
-            draft.approval = approval.getSelectedItemPosition();
-            draft.flag = flag.getSelectedItemPosition();
-            draft.comparison = comparison.getSelectedItemPosition();
+            draft.approval = approval.at;
+            draft.flag = flag.at;
+            draft.comparison = comparison.at;
             if (draft.comparison != 0) {
                 try {
-                    String value = amount.getText().toString().trim().replace(',', '.');
-                    if (!value.matches("[0-9]+(\\.[0-9]{1,2})?")) throw new NumberFormatException();
-                    draft.threshold = new BigDecimal(value).movePointRight(2).longValueExact();
+                    BigDecimal value = TypedAmount.parse(amount.getText().toString(), PlusLang.textLocale());
+                    if (value.signum() < 0) throw new NumberFormatException();
+                    draft.threshold = value.movePointRight(2).longValueExact();
                 } catch (ArithmeticException | NumberFormatException error) {
                     amount.setError(tr("Enter an amount with up to two decimal places", "Podaj kwotę z maksymalnie dwoma miejscami po przecinku"));
                     amount.requestFocus();
@@ -138,44 +136,46 @@ final class TransactionFilterControls {
         });
     }
 
-    private Spinner spinner(String[] labels, int selected, String description) {
-        Spinner spinner = new Spinner(activity, Spinner.MODE_DIALOG);
-        spinner.setContentDescription(description);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-        spinner.setSelection(selected);
-        spinner.setMinimumHeight(activity.px(44));
-        return spinner;
+    /** One of a few values: a button like the dates, which opens the usual window with a list. */
+    private static final class Choice {
+        int at;
+        Button button;
+    }
+
+    /** "Any flag" says what it is about, "Red" needs the title. */
+    private String shown(String title, String label) {
+        return (label.startsWith(tr("Any ", "Dowoln")) ? label : title + " · " + label) + "  ▾";
+    }
+
+    private Choice choice(String title, String[] labels, int selected, String description) {
+        Choice choice = new Choice();
+        choice.at = Math.max(0, Math.min(selected, labels.length - 1));
+        choice.button = activity.chip(shown(title, labels[choice.at]), description, v -> new PlusTheme.Alert(activity).setTitle(title)
+            .setSingleChoiceItems(labels, choice.at, (dialog, index) -> {
+                choice.at = index;
+                choice.button.setText(shown(title, labels[index]));
+                dialog.dismiss();
+            })
+            .setNegativeButton(tr("Cancel", "Anuluj"), null).show());
+        return choice;
     }
 
     private Button dateButton(boolean start, TransactionFilter draft) {
         Button button = activity.chip("", start ? "transaction-date-from" : "transaction-date-to", null);
         dateLabel(button, start, start ? draft.first : draft.last);
         button.setOnClickListener(view -> {
-            Calendar today = Calendar.getInstance();
-            int year = today.get(Calendar.YEAR);
-            int month = today.get(Calendar.MONTH);
-            int day = today.get(Calendar.DAY_OF_MONTH);
-            String value = start ? draft.first : draft.last;
-            if (!value.isEmpty()) {
-                year = Integer.parseInt(value.substring(0, 4));
-                month = Integer.parseInt(value.substring(5, 7)) - 1;
-                day = Integer.parseInt(value.substring(8, 10));
-            }
-            new DatePickerDialog(activity, (picker, y, m, d) -> {
-                String selected = String.format(Locale.ROOT, "%04d-%02d-%02d", y, m + 1, d);
+            PlusUi.pickDate(activity, start ? draft.first : draft.last, null, selected -> {
                 if (start) draft.first = selected;
                 else draft.last = selected;
                 dateLabel(button, start, selected);
-            }, year, month, day).show();
+            });
         });
         return button;
     }
 
     private void dateLabel(Button button, boolean start, String value) {
         String label = start ? tr("Date from", "Data od") : tr("Date through", "Data do");
-        button.setText(label + " · " + (value.isEmpty() ? tr("Any", "Dowolna") : value));
+        button.setText(label + " · " + (value.isEmpty() ? tr("Any", "Dowolna") : PlusUi.day(value)));
     }
 
     private TransactionFilter snapshot() {
@@ -232,14 +232,10 @@ final class TransactionFilterControls {
     private void save() {
         TransactionFilter filter = snapshot();
         EditText name = new EditText(activity);
-        name.setSingleLine(true);
         name.setHint(tr("Filter name", "Nazwa filtra"));
-        name.setContentDescription("transaction-filter-name");
-        AlertDialog dialog = new PlusTheme.Alert(activity).setTitle(tr("Save filter", "Zapisz filtr"))
-            .setView(name).setNegativeButton(tr("Cancel", "Anuluj"), null)
-            .setPositiveButton(tr("Save", "Zapisz"), null).create();
-        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-        dialog.show();
+        PlusUi.id(name, "transaction-filter-name");
+        AlertDialog dialog = PlusUi.typing(new PlusTheme.Alert(activity).setTitle(tr("Save filter", "Zapisz filtr"))
+            .setNegativeButton(tr("Cancel", "Anuluj"), null).setPositiveButton(tr("Save", "Zapisz"), null), name);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             String key = name.getText().toString().trim();
             if (key.isEmpty()) {

@@ -14,7 +14,7 @@ import app.morphe.patcher.patch.patch
 /** The "Swipe up to Ummah" hint at the bottom of the Today feed (`PullUpIndicator`); Compose's trace string names it, the class around it is R8-renamed. */
 private object PullUpIndicatorFingerprint : Fingerprint(
     returnType = "V",
-    strings = listOf("com.bitsmedia.android.today.presentation.ui.today.PullUpIndicator (TodayScreen.kt:577)"),
+    strings = listOf("com.bitsmedia.android.today.presentation.ui.today.PullUpIndicator (TodayScreen.kt:606)"),
 )
 
 /** The nested scroll connection of the Today feed that turns an overscroll at the bottom into the jump to the Ummah tab (R8-renamed class, found by its constructor). */

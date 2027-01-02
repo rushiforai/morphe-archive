@@ -638,6 +638,20 @@ public final class MessengerRecalledVaultStore {
      * so recalls captured while the chat was closed or backgrounded render inside ThreadView (#253, #262).
      */
     public static VaultEntry claimInboxFallbackForThread(String threadKey, String senderHint, String realMessageId) {
+        return claimInboxFallbackForThread(threadKey, senderHint, null, realMessageId);
+    }
+
+    /**
+     * Variant of {@link #claimInboxFallbackForThread(String, String, String)} that also enforces
+     * {@code isSelf} matching when known from the ThreadView tombstone.
+     */
+    public static VaultEntry claimInboxFallbackForThread(
+            String threadKey, String senderHint, boolean isSelf, String realMessageId) {
+        return claimInboxFallbackForThread(threadKey, senderHint, Boolean.valueOf(isSelf), realMessageId);
+    }
+
+    private static VaultEntry claimInboxFallbackForThread(
+            String threadKey, String senderHint, Boolean expectedSelf, String realMessageId) {
         if (realMessageId == null || realMessageId.trim().isEmpty()) return null;
         String tk = checkedThreadKey(threadKey);
         String normSender = senderHint != null ? senderHint.trim().toLowerCase(Locale.ROOT) : "";
@@ -648,10 +662,10 @@ public final class MessengerRecalledVaultStore {
         synchronized (LOCK) {
             VaultEntry already = VAULT_BY_ID.get(cleanId);
             if (already != null) return already;
-            VaultEntry best = findBestUnclaimedFallbackLocked(VAULT_BY_ID, tk, normSender);
+            VaultEntry best = findBestUnclaimedFallbackLocked(VAULT_BY_ID, tk, normSender, expectedSelf);
             boolean fromSnapshot = false;
             if (best == null) {
-                best = findBestUnclaimedFallbackLocked(SNAPSHOT_BY_ID, tk, normSender);
+                best = findBestUnclaimedFallbackLocked(SNAPSHOT_BY_ID, tk, normSender, expectedSelf);
                 fromSnapshot = (best != null);
             }
             if (best == null) return null;
@@ -687,12 +701,14 @@ public final class MessengerRecalledVaultStore {
     private static VaultEntry findBestUnclaimedFallbackLocked(
             LinkedHashMap<String, VaultEntry> map,
             String tk,
-            String normSender
+            String normSender,
+            Boolean expectedSelf
     ) {
         VaultEntry exactThreadBest = null;
         VaultEntry senderBest = null;
         for (VaultEntry e : map.values()) {
             if (e == null || e.messageId == null) continue;
+            if (expectedSelf != null && e.isSelf != expectedSelf.booleanValue()) continue;
             boolean isSynthetic = e.messageId.startsWith("inbox:")
                     || e.messageId.startsWith("notif:")
                     || "inbox_snippet".equals(e.sourceLayer)
@@ -702,15 +718,21 @@ public final class MessengerRecalledVaultStore {
                     && MessengerRecalledVaultStore.TYPE_TEXT.equals(e.contentType)) {
                 continue;
             }
+            String eSender = e.senderName != null ? e.senderName.trim().toLowerCase(Locale.ROOT) : "";
+            // Reject any candidate whose known sender name conflicts with the tombstone's sender
+            if (!normSender.isEmpty() && !eSender.isEmpty()
+                    && !normSender.equals(eSender)
+                    && !eSender.contains(normSender)
+                    && !normSender.contains(eSender)) {
+                continue;
+            }
             long ts = e.recalledTimestampMs > 0L ? e.recalledTimestampMs : e.sentTimestampMs;
             if (!tk.isEmpty() && tk.equals(e.threadId)) {
                 if (exactThreadBest == null || ts >= (exactThreadBest.recalledTimestampMs > 0L ? exactThreadBest.recalledTimestampMs : exactThreadBest.sentTimestampMs)) {
                     exactThreadBest = e;
                 }
-            } else if (!normSender.isEmpty()) {
-                String eSender = e.senderName != null ? e.senderName.trim().toLowerCase(Locale.ROOT) : "";
-                String eThread = e.threadId != null ? e.threadId.trim().toLowerCase(Locale.ROOT) : "";
-                if (normSender.equals(eSender) || normSender.equals(eThread)) {
+            } else if (!normSender.isEmpty() && !eSender.isEmpty()) {
+                if (normSender.equals(eSender) || eSender.contains(normSender) || normSender.contains(eSender)) {
                     if (senderBest == null || ts >= (senderBest.recalledTimestampMs > 0L ? senderBest.recalledTimestampMs : senderBest.sentTimestampMs)) {
                         senderBest = e;
                     }
@@ -1578,6 +1600,9 @@ public final class MessengerRecalledVaultStore {
             conn.setReadTimeout(10_000);
             conn.setInstanceFollowRedirects(true);
             conn.setRequestMethod("GET");
+            conn.setRequestProperty("User-Agent",
+                    "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
+            conn.setRequestProperty("Accept", "*/*");
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) return null;
             long contentLen = conn.getContentLengthLong();

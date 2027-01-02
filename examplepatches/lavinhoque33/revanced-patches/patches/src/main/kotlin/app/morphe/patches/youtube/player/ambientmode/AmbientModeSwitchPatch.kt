@@ -9,6 +9,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-17, 2026-12-10.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.player.ambientmode
@@ -44,6 +45,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.util.MethodUtil
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.Constants.PLAYER_CLASS_DESCRIPTOR
@@ -55,6 +57,7 @@ import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.findMethodOrThrow
+import app.morphe.patches.youtube.utils.navigation.addBrowsePageBackgroundHook
 import app.morphe.patches.youtube.utils.navigation.addBrowsePageHook
 import app.morphe.patches.youtube.utils.navigation.addBrowseViewHook
 import app.morphe.patches.youtube.utils.navigation.addSearchResultsHook
@@ -103,6 +106,23 @@ private const val DEFAULT_CINEMATIC_CONTAINER_RENDERER =
 private const val EXTENSION_PAGE_AMBIENT_COLORS_CLASS =
     "Lapp/morphe/extension/youtube/ambientlight/PageAmbientColors;"
 
+private const val EXTENSION_PAGE_AMBIENT_BACKGROUND_CLASS =
+    "Lapp/morphe/extension/youtube/ambientlight/PageAmbientBackground;"
+
+/** Lets the You tab and channel pages keep the plain theme background instead of the stock glow. */
+context(_: BytecodePatchContext)
+private fun addPageAmbientBackgroundHook() {
+    val isPlainPage = "$EXTENSION_PAGE_AMBIENT_BACKGROUND_CLASS->isPlainPage(Ljava/lang/String;)Z"
+    if (addBrowsePageBackgroundHook(isPlainPage)) return
+
+    printWarn(
+        "The \"Plain background\" switches for the You tab and channel pages are not available, " +
+                "this YouTube version draws no page glow there."
+    )
+    removePreference("morphe_disable_you_tab_ambient")
+    removePreference("morphe_disable_channel_page_ambient")
+}
+
 /**
  * Hooks the browse pages, which the glow of the Home, Subscriptions and channel pages follows.
  * The Litho color hook that colors the feed is installed by [ambientModeSwitchPatch].
@@ -117,11 +137,11 @@ private fun addPageAmbientColorsHooks() {
 }
 
 /** Without the hooks the setting has no effect, so it is not shown. */
-private fun removePageAmbientColorsPreference() {
+private fun removePreference(key: String) {
     getContext().document(RVX_PREFERENCE_PATH).use { document ->
         val preference = document.childNodes.findElementByAttributeValue(
             "android:key",
-            "morphe_interface_ambient_colors"
+            key
         )
         preference?.parentNode?.removeChild(preference)
     }
@@ -531,8 +551,10 @@ val ambientModeSwitchPatch = bytecodePatch(
                 "\"Interface ambient colors\" is not available before YouTube 21.30, " +
                         "the feed of older versions is not covered by the glow."
             )
-            removePageAmbientColorsPreference()
+            removePreference("morphe_interface_ambient_colors")
         }
+
+        addPageAmbientBackgroundHook()
 
         // endregion
 

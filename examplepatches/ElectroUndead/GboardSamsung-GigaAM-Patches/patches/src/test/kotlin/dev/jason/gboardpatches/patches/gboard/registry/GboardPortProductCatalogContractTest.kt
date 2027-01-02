@@ -583,6 +583,7 @@ class GboardPortProductCatalogContractTest {
             "advanced_voice_typing" to "version-sensitive",
             "ai_writing_tools" to "version-sensitive",
             "backup_restore" to "version-neutral-extension",
+            "amoled_black" to "version-sensitive",
             "clipboard_custom_character_limit" to "version-sensitive",
             "clipboard_enhancements" to "version-sensitive",
             "close_proactive_suggestions" to "version-sensitive",
@@ -590,7 +591,6 @@ class GboardPortProductCatalogContractTest {
             "custom_theme" to "version-sensitive",
             "custom_symbols" to "version-sensitive",
             "developer_options" to "version-sensitive",
-            "disable_gifs_stickers" to "version-sensitive",
             "disable_play_store_updates" to "generic",
             "editing_access_points" to "version-sensitive",
             "emoji_kitchen_browse" to "version-sensitive",
@@ -698,14 +698,14 @@ class GboardPortProductCatalogContractTest {
                 FEATURE_ROOT + "emojikitchenbrowse/GboardEmojiKitchenBrowseFeatureMarkerPatch.kt",
             ),
             FlagFeatureContract(
-                "disable_gifs_stickers",
+                "emojis_stickers_gifs_tab_order",
                 GboardFlagFamilyFeature.DISABLE_GIFS_STICKERS,
                 gboardDisableGifsStickersFlagValuePatch,
                 "gboardDisableGifsStickersFlagValuePatch",
                 FEATURE_ROOT + "disablegifsstickers/" +
                     "GboardDisableGifsStickersFlagValuePatch.kt",
-                FEATURE_ROOT + "disablegifsstickers/" +
-                    "GboardDisableGifsStickersFeatureMarkerPatch.kt",
+                FEATURE_ROOT + "symbolfooter/" +
+                    "GboardSymbolFooterOrderFeatureMarkerPatch.kt",
             ),
             FlagFeatureContract(
                 "enable_inline_autofill_suggestions",

@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "family": "CommentSearch268",
+  "baseline": {
+    "version": "2.7.1",
+    "mpp_sha256": "df5e2433dc3e728d468d175ea678f2e1c9dfb9b92b659f62b4be15f6f70b6b10",
+    "parent_sha256": "50c7e03741af8ee0f913411c3b568aa4e8e040c969a681be8ca60a278a9410e7"
+  },
+  "source": {
+    "path": "porting/source-ownership/java/e/e/a/CommentSearch268.java",
+    "sha256": "612a53d581b1d9097a7f8c43916bd0c8b9b74ba6188ac59c1ca3410efd8380bf"
+  },
+  "historical_source": {
+    "path": "porting/revisions/v2.7.1-dev.2/java/e/e/a/CommentSearch268.java",
+    "sha256": "612a53d581b1d9097a7f8c43916bd0c8b9b74ba6188ac59c1ca3410efd8380bf"
+  },
+  "compile_only": {
+    "path": "porting/revisions/v2.7.1-dev.1/compile-only/e/e/a/FeedLocalSearch259.java",
+    "sha256": "c8a3dd2ab3d242a1bafe5456f4c6b3125426a7e1af711f1b905d325b1e6a8040"
+  },
+  "types": {
+    "Le/e/a/CommentSearch268;": {
+      "dex": "helper",
+      "mode": "replace",
+      "parent_sha256": "55ed2b9e40b4b232a10188121f9f86d6f75ccdbd354edde5ddeffc7200b80ed4",
+      "final_sha256": "1186985edd56946563719dc02c77c8c420f850936292983e544ce7f5d02a5836",
+      "declarations": [
+        ".class final Le/e/a/CommentSearch268;",
+        ".super Ljava/lang/Object;",
+        ".field private static final HALF:Ljava/lang/String; = \"\\u3002\\u300c\\u300d\\u3001\\u30fb\\u3092\\u3041\\u3043\\u3045\\u3047\\u3049\\u3083\\u3085\\u3087\\u3063\\u30fc\\u3042\\u3044\\u3046\\u3048\\u304a\\u304b\\u304d\\u304f\\u3051\\u3053\\u3055\\u3057\\u3059\\u305b\\u305d\\u305f\\u3061\\u3064\\u3066\\u3068\\u306a\\u306b\\u306c\\u306d\\u306e\\u306f\\u3072\\u3075\\u3078\\u307b\\u307e\\u307f\\u3080\\u3081\\u3082\\u3084\\u3086\\u3088\\u3089\\u308a\\u308b\\u308c\\u308d\\u308f\\u3093\"",
+        ".method constructor <init>()V",
+        ".method private static append(Ljava/util/ArrayList;II)V",
+        ".method private static boundary(Ljava/lang/String;I)Z",
+        ".method private static boundaryBefore(I)Z",
+        ".method static commentRanges(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;",
+        ".method static filter(Ljava/util/List;Ljava/lang/String;Le/e/a/CommentSearch268$TextOf;)Ljava/util/ArrayList;",
+        ".method private static foldedNext(Ljava/lang/String;Ljava/lang/String;I)I",
+        ".method private static islandLength(Ljava/lang/String;II)I",
+        ".method private static next(Ljava/lang/String;Ljava/lang/String;I)I",
+        ".method static ranges(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;",
+        ".method private static simple(C)Z",
+        ".method private static simple(Ljava/lang/String;)Z",
+        ".method private static simpleNext(Ljava/lang/String;Ljava/lang/String;I)I",
+        ".method private static unit(C)C"
+      ],
+      "registration": {
+        "jvm": "inherited",
+        "manager": "inherited"
+      },
+      "overlays": []
+    },
+    "Le/e/a/CommentSearch268$TextOf;": {
+      "dex": "helper",
+      "mode": "inherited-unchanged",
+      "parent_sha256": "50c429b4e16d883d206ea18850be9eff2be96d2f9e7361037a3425d94e2d0f29",
+      "final_sha256": "50c429b4e16d883d206ea18850be9eff2be96d2f9e7361037a3425d94e2d0f29",
+      "declarations": [
+        ".class interface abstract Le/e/a/CommentSearch268$TextOf;",
+        ".super Ljava/lang/Object;",
+        ".method public abstract text(Ljava/lang/Object;)Ljava/lang/String;"
+      ],
+      "registration": {
+        "jvm": "inherited",
+        "manager": "inherited"
+      },
+      "overlays": []
+    }
+  },
+  "overlay_plans": [
+    "porting/revisions/v2.7.1-dev.2/changes.json",
+    "porting/revisions/v2.7.1-dev.3/native-plan.json",
+    "porting/revisions/v2.7.1-dev.4/shorts-plan.json",
+    "porting/revisions/v2.7.1-dev.5/motion-plan.json",
+    "porting/revisions/v2.7.1-dev.6/revision-plan.json",
+    "porting/revisions/v2.7.1-dev.7/revision-plan.json",
+    "porting/revisions/v2.7.1-dev.8/revision-plan.json",
+    "porting/revisions/v2.7.1-dev.9/revision-plan.json",
+    "porting/revisions/v2.7.1-dev.10/revision-plan.json"
+  ],
+  "smali_hooks": [
+    "Le/e/a/CommentSearchUi268; -> CommentSearch268.filter/commentRanges (unchanged caller)"
+  ],
+  "tests": [
+    "canonical/2.7.1/verify.py (actual generated DEX)",
+    "revisions/v2.7.1-dev.2/verify_previous_comments.py (existing normalization/punctuation parity)",
+    "source-ownership/test_owner.py (manifest failure cases)"
+  ]
+}

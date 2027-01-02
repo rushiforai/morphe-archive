@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T04:39:25",
-  "description": "## [1.1.0](https://github.com/titaniumgui/yt-kids-morphe-patches/compare/v1.0.0...v1.1.0) (2026-11-29)\n\n### ✨ New Features\n\n* Channel recommendations, autoplay, backup and playback checks ([01292b9](https://github.com/titaniumgui/yt-kids-morphe-patches/commit/01292b940e456a1568394a23431257e9cb1d153c))",
-  "download_url": "https://github.com/titaniumgui/yt-kids-morphe-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2027-01-02T01:17:02",
+  "description": "## [1.2.0](https://github.com/titaniumgui/yt-kids-morphe-patches/compare/v1.1.0...v1.2.0) (2027-01-02)\n\n### ✨ New Features\n\n* Add Android Auto parked app mode ([14bd0b1](https://github.com/titaniumgui/yt-kids-morphe-patches/commit/14bd0b1221d2e20bbd173a6ae4de5dcc6d1d6572))\n* Support YouTube Kids 11.50.541 ([84306a7](https://github.com/titaniumgui/yt-kids-morphe-patches/commit/84306a7a6f063efb82a896663c28a6facbcc7645))",
+  "download_url": "https://github.com/titaniumgui/yt-kids-morphe-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

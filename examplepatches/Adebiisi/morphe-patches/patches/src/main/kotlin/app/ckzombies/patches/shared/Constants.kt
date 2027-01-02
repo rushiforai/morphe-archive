@@ -10,7 +10,7 @@ object Constants {
 
     /**
      * Glu's own build of v3.1.0 (versionCode 310), signed `CN=Glu Mobile`. A re-sign is refused
-     * by the cert check; a repack whose native libraries differ from Glu's is refused by the
+     * by the cert check; a repack whose native library differs from Glu's is refused by the
      * hash check, whatever its version name says.
      */
     val COMPATIBILITY_CK_ZOMBIES = Compatibility(

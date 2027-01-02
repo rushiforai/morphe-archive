@@ -15,6 +15,15 @@ internal val TINYASR_NATIVE_LIBRARIES = listOf(
     "libgboard_tinyasr.so",
 )
 
+internal val BUILTIN_TTS_NATIVE_LIBRARIES = listOf(
+    "libonnxruntime.so",
+    "libsherpa-onnx-c-api.so",
+    "libsherpa-onnx-cxx-api.so",
+    "libsherpa-onnx-jni.so",
+    "libsilero_ort_jni.so",
+    "libespeak_jni.so",
+)
+
 internal enum class OfflineEngineSelection(
     val id: String,
     val libraries: List<String>,
@@ -23,19 +32,19 @@ internal enum class OfflineEngineSelection(
 ) {
     ALL(
         id = "all",
-        libraries = GIGAAM_NATIVE_LIBRARIES + TINYASR_NATIVE_LIBRARIES,
+        libraries = GIGAAM_NATIVE_LIBRARIES + TINYASR_NATIVE_LIBRARIES + BUILTIN_TTS_NATIVE_LIBRARIES,
         hasGigaAm = true,
         hasTinyAsr = true,
     ),
     GIGAAM(
         id = "gigaam",
-        libraries = GIGAAM_NATIVE_LIBRARIES,
+        libraries = GIGAAM_NATIVE_LIBRARIES + BUILTIN_TTS_NATIVE_LIBRARIES,
         hasGigaAm = true,
         hasTinyAsr = false,
     ),
     TINYASR(
         id = "tinyasr",
-        libraries = TINYASR_NATIVE_LIBRARIES,
+        libraries = TINYASR_NATIVE_LIBRARIES + BUILTIN_TTS_NATIVE_LIBRARIES,
         hasGigaAm = false,
         hasTinyAsr = true,
     ),

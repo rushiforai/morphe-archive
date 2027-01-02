@@ -20,7 +20,7 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
         String title = GboardSettingsText.get(context, R.string.gboard_patches_group_more_title);
         String summary = GboardSettingsText.get(context, R.string.gboard_patches_group_more_summary);
         delegate = new GboardFeatureGroup(title, summary,
-                GboardSettingsText.get(context, R.string.gboard_patches_header_badge), summary,
+                GboardSettingsText.get(context, R.string.gboard_patches_header_badge), null,
                 GboardSettingsText.get(context, R.string.gboard_patches_group_more_empty_title),
                 GboardSettingsText.get(context, R.string.gboard_patches_group_more_empty_summary),
                 List.of(new GboardSettingsHomepageSettingsFeature(),
@@ -43,16 +43,9 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
         GboardPatchesSettingsContract.Screen base = delegate.buildScreen(host);
         Context context = host == null ? null : host.getContext();
         List<GboardPatchesSettingsContract.Row> baseRows = base.getRows();
-        List<GboardPatchesSettingsContract.Row> rows = new ArrayList<GboardPatchesSettingsContract.Row>();
+        List<GboardPatchesSettingsContract.Row> rows = new ArrayList<GboardPatchesSettingsContract.Row>(baseRows);
 
-        // 1. Settings homepage (first row from delegate, when present)
-        int startRest = 0;
-        if (!baseRows.isEmpty()) {
-            rows.add(baseRows.get(0));
-            startRest = 1;
-        }
-
-        // 2. Highlight new settings (0..10 days, default 7)
+        // Highlight new settings (0..10 days, default 7)
         int currentDays = GboardPatchesSettings.getHighlightNewSettingsDays(context);
         String offLabel = GboardSettingsText.get(context, R.string.gboard_patches_highlight_new_settings_off);
         String daysValueLabel = currentDays <= 0
@@ -94,7 +87,7 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
         }
         rows.add(highlightRow);
 
-        // 3. Mark all settings as viewed (dot shown while any new setting remains unread)
+        // Mark all settings as viewed (dot shown while any new setting remains unread)
         String markAllTitle = GboardSettingsText.get(
                 context, R.string.gboard_patches_mark_all_settings_viewed_title);
         String markAllSummary = GboardSettingsText.get(
@@ -117,10 +110,7 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
         }
         rows.add(markAllRow);
 
-        // 4. Backup & restore, Developer options (remaining rows from delegate)
-        for (int i = startRest; i < baseRows.size(); i++) {
-            rows.add(baseRows.get(i));
-        }
+        GboardFeatureGroup.sortRowsAlphabetically(context, rows);
 
         // 5. Global reset of all patch settings to defaults (native Gboard settings untouched)
         boolean ru = isRussian(context);

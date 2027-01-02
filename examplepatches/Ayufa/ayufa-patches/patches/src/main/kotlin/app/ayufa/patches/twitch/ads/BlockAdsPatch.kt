@@ -20,7 +20,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 @Suppress("unused")
 val blockDisplayAdsPatch = bytecodePatch(
     name = "Block display & tracker ads",
-    description = "Blocks display, feed, audio, and tracker ad requests by wrapping native ad API services and filtering React Native ad/tracker hosts.",
+    description = "Blocks display, feed, audio, and tracker ads.",
     default = true,
 ) {
     category("Twitch")
@@ -75,7 +75,7 @@ val blockDisplayAdsPatch = bytecodePatch(
 @Suppress("unused")
 val blockClientAdsPatch = bytecodePatch(
     name = "Decline client-side ads",
-    description = "Declines native client-side ad eligibility requests so Twitch does not request or insert client-side video ads.",
+    description = "Declines client-side video ad requests so Twitch does not insert ads.",
     default = true,
 ) {
     category("Twitch")

@@ -324,8 +324,7 @@ public final class GboardLongPressQuickActionsSettingsFeature
                                                 selectAllSummary,
                                                 enabled,
                                                 selectAllWhenUnselected,
-                                                selectAllToggleAction),
-                                        disableEnterOneHandedRow)),
+                                                selectAllToggleAction))),
                         new GboardPatchesSettingsContract.Section(
                                 mappingsSectionTitle,
                                 Arrays.asList(

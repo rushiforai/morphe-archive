@@ -67,5 +67,26 @@ val voiceFirstFlagsPatch = bytecodePatch(
             move-result-object v$returnReg
             """.trimIndent(),
         )
+
+        val priorityMethod = flagClass.findMethod("Flag.getPriority()I") { m ->
+            m.returnType == "I" &&
+                m.parameterTypes.isEmpty() &&
+                m.containsString("Invalid flag: ")
+        }
+        val runtimeClass = mutableClassDefBy(Constants.RUNTIME_CLASS)
+        val readPriorityHost = runtimeClass.findMethod("readFlagPriorityHost") {
+            it.name == "readFlagPriorityHost" && it.parameterTypes.size == 1
+        }
+        replaceMethodBody(
+            runtimeClass,
+            readPriorityHost,
+            registerCount = 2,
+            smali = """
+                check-cast p0, ${flagClass.type}
+                invoke-virtual {p0}, ${flagClass.type}->${priorityMethod.name}()I
+                move-result v0
+                return v0
+            """.trimIndent(),
+        )
     }
 }

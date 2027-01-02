@@ -88,6 +88,10 @@ public class CameraAheadView extends View {
     }
 
     private static final Set<CameraAheadView> attached = Collections.newSetFromMap(new WeakHashMap<>());
+    /** What the card at the upper left of the car's screen says, or null. */
+    private static volatile CruiseAlert.Text told;
+    /** That card, on the car's screen. */
+    private CruiseCard card;
     /** Which badge is which, the lower one first. */
     static final int ZONE = 0, CAMERA = 1;
     private static final Badge[] wanted = new Badge[2];
@@ -560,6 +564,7 @@ public class CameraAheadView extends View {
         removeCallbacks(settled);
         super.onDetachedFromWindow();
         stands = false;
+        if (card != null) card.gone();
         synchronized (attached) { attached.remove(this); }
         try {
             follow(null);
@@ -593,6 +598,30 @@ public class CameraAheadView extends View {
             views = new ArrayList<>(attached);
         }
         for (CameraAheadView view : views) view.post(view::update);
+    }
+
+    /** The [text] for a card on the car's screen, or null for none. */
+    static void tell(CruiseAlert.Text text) {
+        if (text == null ? told == null : text.same(told)) return;
+        told = text;
+        List<CameraAheadView> views;
+        synchronized (attached) { views = new ArrayList<>(attached); }
+        for (CameraAheadView view : views) if (view.car) view.post(view::update);
+    }
+
+    /** Only where there is the speed: then the map is what one sees. */
+    private void card() {
+        CruiseAlert.Text text = stands ? told : null;
+        try {
+            if (text == null) {
+                if (card != null) card.leave();
+                return;
+            }
+            if (card == null) card = new CruiseCard(getContext());
+            card.show(text, round, night, plate, face());
+        } catch (Throwable t) {
+            Log.w(NativeCameraEvents.TAG, "no card", t);
+        }
     }
 
     private void follow(View now) {
@@ -702,7 +731,10 @@ public class CameraAheadView extends View {
                 sign = 0;
             }
             this.night = night;
-            if (car) plate = plate();
+            if (car) {
+                plate = plate();
+                card();
+            }
             lay(getResources().getConfiguration());
             if (stands) {
                 if (arrange(sign > 0, part != null, next[ZONE] != null) < 2) part = null;

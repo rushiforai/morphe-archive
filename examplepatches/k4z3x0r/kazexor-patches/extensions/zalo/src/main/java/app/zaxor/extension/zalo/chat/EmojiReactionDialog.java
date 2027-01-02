@@ -329,6 +329,7 @@ public final class EmojiReactionDialog {
                 preWin.setAttributes(attrs);
             } else if (hostActivity == null && Build.VERSION.SDK_INT >= 26 && Settings.canDrawOverlays(uiContext)) {
                 preWin.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
+                preWin.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
             }
         }
         closeBtn.setOnClickListener(v -> dialog.dismiss());

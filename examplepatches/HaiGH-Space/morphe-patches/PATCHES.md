@@ -1,6 +1,6 @@
 # 🧩 Patches Reference
 
-> Automatically generated for **v1.23.1** from `patches-list.json`. Do not edit by hand.
+> Automatically generated for **v1.24.0** from `patches-list.json`. Do not edit by hand.
 
 ## Universal Patches <img src=".github/assets/universal-icon.svg" width="28" height="28" alt="universal" style="vertical-align: middle;">
 
@@ -157,6 +157,17 @@ Patches that apply to any package.
 
 #### Unlock Premium
 *Unlocks Premium (Pro) features, workouts, puzzles, and all games/exercises in Elevate - Brain Training.*
+
+- **Default**: `True`
+
+## Endel (`com.endel.endel`) <img src="https://play-lh.googleusercontent.com/75g-tfFZB38Iv-arPOXgst76_hxzgiuPrjHg4jyRkLiG55CjQYwX4jjmtNhq89zJsAtUz7UAiIFjXb8Prvt3=s96-rw" width="28" height="28" alt="com.endel.endel" style="vertical-align: middle;">
+
+**Supported Versions**: `3.140.313`
+
+### Patches
+
+#### Unlock Premium
+*Unlocks Premium features in Endel.*
 
 - **Default**: `True`
 

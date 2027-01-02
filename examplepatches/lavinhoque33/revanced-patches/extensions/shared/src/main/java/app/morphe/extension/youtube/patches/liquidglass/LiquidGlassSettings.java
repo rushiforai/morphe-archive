@@ -36,6 +36,9 @@ public final class LiquidGlassSettings {
     public static final boolean BADGES = ENABLED && Settings.LIQUID_GLASS_BADGES.get();
     public static final boolean CONTROLS = ENABLED && Settings.LIQUID_GLASS_PLAYER_BUTTONS.get();
     public static final boolean SNACKBAR = ENABLED && Settings.LIQUID_GLASS_SNACKBAR.get();
+    public static final boolean TOP_BAR = ENABLED && LiquidGlassEngine.SUPPORTED && Settings.LIQUID_GLASS_TOP_BAR.get();
+    public static final boolean REFRESH_INDICATOR = ENABLED && Settings.LIQUID_GLASS_REFRESH_INDICATOR.get();
+    public static final boolean MINIPLAYER_TAB = ENABLED && Settings.LIQUID_GLASS_MINIPLAYER_TAB.get();
 
     public static final boolean DETACHED_SEARCH = ACTIVE && LiquidGlassNavBar.isTouchSupported()
             && Settings.NAVIGATION_BAR_LIQUID_GLASS_SEARCH.get();

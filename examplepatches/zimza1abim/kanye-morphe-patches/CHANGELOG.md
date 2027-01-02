@@ -1,3 +1,10 @@
+## [0.9.4](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.9.3...v0.9.4) (2027-01-02)
+
+### 🚀 Updated App Support
+
+* support Brave 1.102.74, Joplin 3.7.16
+
+
 ## [0.9.3](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.9.2...v0.9.3) (2026-12-31)
 
 ### 🐛 Bug Fixes

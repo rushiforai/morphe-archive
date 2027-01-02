@@ -101,7 +101,7 @@ public final class CallReliabilityManager {
     private static final String BROADCAST_CTRL_PREFIX = "broadcastctrl:";
     private static final String LEGACY_RELAY_LISTENER_CLASS = "app.flip.emergency.StockVoiceRelayService";
 
-    private static final String WATCHDOG_SCRIPT_VERSION = "4";
+    private static final String WATCHDOG_SCRIPT_VERSION = "5";
     private static final String WATCHDOG_VERSION_MARKER = "MORPHE_NWD_VER=" + WATCHDOG_SCRIPT_VERSION;
     private static final long CMD_TIMEOUT_MS = 10_000L;
     private static final long DRIFT_CHECK_COOLDOWN_MS = 5L * 60L * 1000L;
@@ -450,6 +450,10 @@ public final class CallReliabilityManager {
 
     static String fcmReceiveAction(String gmsPkg) {
         return gmsVendorPrefix(gmsPkg) + ".android.c2dm.intent.RECEIVE";
+    }
+
+    static String gmsReconnectAction(String gmsPkg) {
+        return gmsVendorPrefix(gmsPkg) + ".gms.gcm.RECONNECT";
     }
 
     private static String cleanSettingRaw(String raw) {
@@ -1079,10 +1083,10 @@ public final class CallReliabilityManager {
             }
         }
 
-        // One-shot exported TriggerReceiver reconnect poke to Morphe MicroG 8.
+        // One-shot exported TriggerReceiver reconnect/heartbeat poke to Morphe MicroG 8.
         if (gmsInstalled) {
-            sb.append("am broadcast -a org.microg.gms.gcm.FORCE_TRY_RECONNECT -n ")
-                    .append(gmsPkg).append("/org.microg.gms.gcm.TriggerReceiver >/dev/null 2>&1; ");
+            sb.append("am broadcast --user 0 -f 0x00000020 -a ").append(gmsReconnectAction(gmsPkg))
+                    .append(" -n ").append(gmsPkg).append("/org.microg.gms.gcm.TriggerReceiver >/dev/null 2>&1; ");
         }
         sb.append("true");
 
@@ -1427,6 +1431,7 @@ public final class CallReliabilityManager {
         synchronized (WATCHDOG_LOCK) {
             String selfPkg = sanitizePackage(ctx.getPackageName());
             String gmsPkg = sanitizePackage(PatchSettings.getGmsPackage(ctx));
+            String gmsReconnectAct = gmsPkg.isEmpty() ? "" : gmsReconnectAction(gmsPkg);
             String matchRegex = gmsPkg.isEmpty()
                     ? escapeRegexLiteral(selfPkg)
                     : (escapeRegexLiteral(selfPkg) + "|" + escapeRegexLiteral(gmsPkg));
@@ -1454,6 +1459,7 @@ public final class CallReliabilityManager {
             sb.append("# ").append(WATCHDOG_VERSION_MARKER).append('\n');
             sb.append("SELF_PKG='").append(selfPkg).append("'\n");
             sb.append("GMS_PKG='").append(gmsPkg).append("'\n");
+            sb.append("GMS_RECONNECT_ACT='").append(gmsReconnectAct).append("'\n");
             sb.append("MATCH_REGEX='").append(matchRegex).append("'\n");
             sb.append("IS_XIAOMI='").append(isXiaomiFlag).append("'\n");
             sb.append("PIDFILE='").append(pidPath).append("'\n");
@@ -1504,13 +1510,20 @@ public final class CallReliabilityManager {
             sb.append("}\n\n");
             sb.append("wake_self_once() {\n");
             sb.append("  pass_lbl=\"$1\"\n");
+            sb.append("  is_fs=\"${2:-0}\"\n");
             sb.append("  uout=$(unstop_pkg \"$SELF_PKG\")\n");
             sb.append("  cmd deviceidle tempwhitelist -d 20000 \"$SELF_PKG\" >/dev/null 2>&1\n");
             sb.append("  st_after=$(pkg_user0_line \"$SELF_PKG\")\n");
             sb.append("  if has_stopped_true \"$st_after\"; then still='true'; else still='false'; fi\n");
             sb.append("  pout='skipped(unstopped)'\n");
             sb.append("  bout=''\n");
+            sb.append("  need_wake=0\n");
             sb.append("  if [ \"$still\" = \"true\" ] || [ -z \"$st_after\" ]; then\n");
+            sb.append("    need_wake=1\n");
+            sb.append("  elif [ \"$IS_XIAOMI\" = \"1\" ] && [ \"$is_fs\" = \"1\" ]; then\n");
+            sb.append("    need_wake=1\n");
+            sb.append("  fi\n");
+            sb.append("  if [ \"$need_wake\" = \"1\" ]; then\n");
             sb.append("    pout=$(content call --user 0 --uri \"content://${SELF_PKG}.shizuku\" --method ping 2>&1 | tr '\\n' ' ')\n");
             sb.append("    sleep 0.4\n");
             sb.append("    if [ -z \"$(pidof \"$SELF_PKG\" 2>/dev/null)\" ]; then\n");
@@ -1519,6 +1532,10 @@ public final class CallReliabilityManager {
             sb.append("    fi\n");
             sb.append("    st_after=$(pkg_user0_line \"$SELF_PKG\")\n");
             sb.append("    if has_stopped_true \"$st_after\"; then still='true'; else still='false'; fi\n");
+            sb.append("  fi\n");
+            sb.append("  if [ \"$IS_XIAOMI\" = \"1\" ] && [ \"$is_fs\" = \"1\" ] && [ -n \"$GMS_PKG\" ]; then\n");
+            sb.append("    cmd deviceidle tempwhitelist -d 20000 \"$GMS_PKG\" >/dev/null 2>&1\n");
+            sb.append("    am broadcast --user 0 -f 0x00000020 -a \"$GMS_RECONNECT_ACT\" -n \"${GMS_PKG}/org.microg.gms.gcm.TriggerReceiver\" >/dev/null 2>&1\n");
             sb.append("  fi\n");
             sb.append("  pid_after=$(pidof \"$SELF_PKG\" 2>/dev/null | tr '\\n' ' ')\n");
             sb.append("  wlog \"Heal $pass_lbl $SELF_PKG: unstop=[$uout] ping=[$pout] bcast=[$bout] pid=[$pid_after] still_stopped=$still\"\n");
@@ -1535,11 +1552,11 @@ public final class CallReliabilityManager {
             sb.append("  st_before=$(pkg_user0_line \"$SELF_PKG\")\n");
             sb.append("  pid_now=$(pidof \"$SELF_PKG\" 2>/dev/null | tr '\\n' ' ')\n");
             sb.append("  if has_stopped_true \"$st_before\"; then\n");
-            sb.append("    wake_self_once 'pass1(stopped)'\n");
+            sb.append("    wake_self_once 'pass1(stopped)' \"$is_fs\"\n");
             sb.append("  elif [ \"$is_fs\" = \"1\" ]; then\n");
             sb.append("    st_raw=$(printf '%s' \"$st_before\" | cut -c 1-220)\n");
             sb.append("    wlog \"Force-stop raw state before heal (pid=[$pid_now]): [$st_raw]\"\n");
-            sb.append("    wake_self_once 'pass1(force_stop)'\n");
+            sb.append("    wake_self_once 'pass1(force_stop)' 1\n");
             sb.append("  else\n");
             sb.append("    wlog \"Skip self heal (fs=$is_fs, stopped=false, pid=[$pid_now])\"\n");
             sb.append("    trim_log\n");
@@ -1548,7 +1565,7 @@ public final class CallReliabilityManager {
             sb.append("  sleep 2\n");
             sb.append("  st_recheck=$(pkg_user0_line \"$SELF_PKG\")\n");
             sb.append("  if has_stopped_true \"$st_recheck\"; then\n");
-            sb.append("    wake_self_once 'pass2(re-stopped)'\n");
+            sb.append("    wake_self_once 'pass2(re-stopped)' \"$is_fs\"\n");
             sb.append("  fi\n");
             sb.append("  trim_log\n");
             sb.append("}\n\n");
@@ -1556,7 +1573,6 @@ public final class CallReliabilityManager {
                 sb.append("heal_gms() {\n");
                 sb.append("  is_fs=\"$1\"\n");
                 sb.append("  ev=\"$2\"\n");
-                sb.append("  wlog \"Matched gms (fs=$is_fs): $ev\"\n");
                 sb.append("  sleep 1\n");
                 sb.append("  if pm path \"$GMS_PKG\" >/dev/null 2>&1; then\n");
                 sb.append("    gms_st=$(pkg_user0_line \"$GMS_PKG\")\n");
@@ -1564,14 +1580,22 @@ public final class CallReliabilityManager {
                 sb.append("    has_stopped_true \"$gms_st\" && gms_stopped=1\n");
                 sb.append("    gms_dead=0\n");
                 sb.append("    [ -z \"$(pidof \"${GMS_PKG}:persistent\" 2>/dev/null)\" ] && gms_dead=1\n");
-                sb.append("    if [ \"$gms_stopped\" = \"1\" ] || [ \"$gms_dead\" = \"1\" ] || [ \"$is_fs\" = \"1\" ]; then\n");
-                sb.append("      uout=$(unstop_pkg \"$GMS_PKG\")\n");
-                sb.append("      cmd deviceidle tempwhitelist -d 30000 \"$GMS_PKG\" >/dev/null 2>&1\n");
-                sb.append("      bout=$(am broadcast --user 0 -f 0x00000020 -a org.microg.gms.gcm.FORCE_TRY_RECONNECT -n \"${GMS_PKG}/org.microg.gms.gcm.TriggerReceiver\" 2>&1 | tr '\\n' ' ')\n");
+                sb.append("    if [ \"$is_fs\" = \"0\" ] && [ \"$gms_stopped\" = \"0\" ] && [ \"$gms_dead\" = \"0\" ]; then\n");
+                sb.append("      return 0\n");
+                sb.append("    fi\n");
+                sb.append("    wlog \"Matched gms (fs=$is_fs): $ev\"\n");
+                sb.append("    uout=$(unstop_pkg \"$GMS_PKG\")\n");
+                sb.append("    cmd deviceidle tempwhitelist -d 30000 \"$GMS_PKG\" >/dev/null 2>&1\n");
+                sb.append("    bout=$(am broadcast --user 0 -f 0x00000020 -a \"$GMS_RECONNECT_ACT\" -n \"${GMS_PKG}/org.microg.gms.gcm.TriggerReceiver\" 2>&1 | tr '\\n' ' ')\n");
+                sb.append("    sleep 0.4\n");
+                sb.append("    gms_pid=$(pidof \"${GMS_PKG}:persistent\" 2>/dev/null | tr '\\n' ' ')\n");
+                sb.append("    if [ -z \"$gms_pid\" ]; then\n");
+                sb.append("      bout2=$(am broadcast --user 0 -f 0x00000020 -a org.microg.gms.gcm.FORCE_TRY_RECONNECT -n \"${GMS_PKG}/org.microg.gms.gcm.TriggerReceiver\" 2>&1 | tr '\\n' ' ')\n");
+                sb.append("      bout=\"${bout} | fallback:${bout2}\"\n");
                 sb.append("      sleep 0.4\n");
                 sb.append("      gms_pid=$(pidof \"${GMS_PKG}:persistent\" 2>/dev/null | tr '\\n' ' ')\n");
-                sb.append("      wlog \"Heal $GMS_PKG (fs=$is_fs stopped=$gms_stopped persistent_dead=$gms_dead): unstop=[$uout] bcast=[$bout] persistent_pid=[$gms_pid]\"\n");
                 sb.append("    fi\n");
+                sb.append("    wlog \"Heal $GMS_PKG (fs=$is_fs stopped=$gms_stopped persistent_dead=$gms_dead): unstop=[$uout] bcast=[$bout] persistent_pid=[$gms_pid]\"\n");
                 sb.append("  fi\n");
                 sb.append("  trim_log\n");
                 sb.append("}\n\n");
@@ -1585,7 +1609,7 @@ public final class CallReliabilityManager {
                     .append(" started (pid $$, self=$SELF_PKG, gms=$GMS_PKG, regex=$USE_REGEX, xiaomi=$IS_XIAOMI)\"\n\n");
             sb.append("st_init=$(pkg_user0_line \"$SELF_PKG\")\n");
             sb.append("if has_stopped_true \"$st_init\"; then\n");
-            sb.append("  wake_self_once 'startup'\n");
+            sb.append("  wake_self_once 'startup' 0\n");
             sb.append("  trim_log\n");
             sb.append("fi\n\n");
             sb.append("run_logcat() {\n");
@@ -1767,8 +1791,8 @@ public final class CallReliabilityManager {
         sb.append("logs=$(ls -1t /sdcard/Download/morphe-voice-logcat-* '/sdcard/Android/data/")
                 .append(selfPkg).append("/files/Download/'morphe-voice-logcat-* 2>/dev/null | head -n 10)\n");
         sb.append("if [ -n \"$logs\" ]; then printf '%s\\n' \"$logs\"; else echo '(none found)'; fi\n");
-        sb.append("echo '=== Watchdog Log (last 80 lines) ==='\n");
-        sb.append("if [ -f \"$LOGFILE\" ]; then tail -n 80 \"$LOGFILE\" 2>/dev/null; else echo '(no watchdog log yet)'; fi\n");
+        sb.append("echo '=== Watchdog Log (last 40 lines) ==='\n");
+        sb.append("if [ -f \"$LOGFILE\" ]; then tail -n 40 \"$LOGFILE\" 2>/dev/null; else echo '(no watchdog log yet)'; fi\n");
 
         ShizukuBridge.ExecResult res = ShizukuBridge.exec(ctx, new String[]{"sh", "-c", sb.toString()}, 5_000L);
         String out = res.output == null ? "" : res.output.trim();

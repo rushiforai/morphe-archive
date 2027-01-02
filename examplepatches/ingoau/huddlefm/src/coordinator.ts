@@ -260,6 +260,8 @@ const keptHistory = 5;
 const videoRequestPauseMs = 15 * 60_000;
 // Slack allows this many screen shares at once in a huddle.
 const screenShareSlots = 2;
+const sharesFull =
+  "Two people are already sharing their screens. Try again when one stops.";
 // A stream playing this long after it was picked up again has recovered.
 const streamRecoveredMs = 2 * 60_000;
 // The most options a Slack select menu takes.
@@ -910,6 +912,23 @@ export class Coordinator {
   // Whether the bot joined by itself, as the channel has auto join on, which
   // the player says until the first song is added.
   autoJoined = false;
+  private oneOff?: {
+    url: string;
+    requester: string;
+    controller: AbortController;
+    shared: ReturnType<typeof Promise.withResolvers<void>>;
+    started: ReturnType<typeof Promise.withResolvers<boolean>>;
+    timer?: ReturnType<typeof setTimeout>;
+  };
+
+  // Settle the mention on playback or failure without holding up the join.
+  get videoStarted() {
+    return this.oneOff?.started.promise;
+  }
+
+  get singleVideo() {
+    return !!this.oneOff;
+  }
   // Rejoins the huddle when the media drops out of it unasked; index.ts sets
   // it, and without it a dropped connection ends the session.
   rejoinHuddle?: HuddleRejoiner;
@@ -1140,6 +1159,7 @@ export class Coordinator {
     private sessionEnded = (
       _sessionId: string,
       _participantIds: string[],
+      _singleVideo: boolean,
     ) => {},
     private messagePosted = (
       _sessionId: string,
@@ -1153,7 +1173,16 @@ export class Coordinator {
     private videoSessions: () => number = () => 0,
     jellyfin?: Jellyfin,
     private wrapped?: { forget(userId: string): Promise<void> },
+    videoUrl?: string,
   ) {
+    if (videoUrl)
+      this.oneOff = {
+        url: videoUrl,
+        requester: hostId,
+        controller: new AbortController(),
+        shared: Promise.withResolvers<void>(),
+        started: Promise.withResolvers<boolean>(),
+      };
     this.audit = {
       record: (event, actorId, details = {}) =>
         auditLog.record(
@@ -1347,6 +1376,7 @@ export class Coordinator {
     const earlyPosted = Boolean(this.initialPlayer);
     this.log.info({ event: "start_started" }, "Starting session");
     this.store.createSession({
+      singleVideo: this.singleVideo,
       id: this.id,
       huddleId: this.room.huddleId,
       callId: this.room.huddleCallId,
@@ -1383,12 +1413,10 @@ export class Coordinator {
     // Record it now that the row exists.
     if (earlyPosted)
       this.messagePosted(this.id, this.room.uiChannelId, this.uiTs);
-    if (this.config.aprilFools) void this.queueOpener();
-    // As for someone joining later, sending a listener's optional prompt
-    // must not hold up everyone else's controls.
-    for (const userId of this.participants) void this.promptScrobbling(userId);
-    this.prefetchRecommendations();
-    void this.announceOpenControls();
+    if (!this.singleVideo) {
+      if (this.config.aprilFools) void this.queueOpener();
+      this.startSessionExtras();
+    } else void this.startSingleVideo();
     this.audit.record("session.started", this.hostId, {
       sessionId: this.id,
       huddleId: this.room.huddleId,
@@ -1401,6 +1429,95 @@ export class Coordinator {
       { event: "started", durationMs: Date.now() - startedAt },
       "Session started",
     );
+  }
+
+  private startSessionExtras() {
+    for (const userId of this.participants) void this.promptScrobbling(userId);
+    this.prefetchRecommendations();
+    void this.announceOpenControls();
+  }
+
+  // Resolve and prepare while Chime connects. Never wait for the share
+  // inside the action queue: failures and leave events must still run.
+  private async startSingleVideo() {
+    const request = this.oneOff;
+    if (!request || this.inactive()) return;
+    const blocked = this.videoModeBlocked();
+    if (blocked) {
+      await this.enqueue(() => this.failSingleVideo(blocked));
+      return;
+    }
+    this.mediaMode = "video";
+    this.store.setSession(this.id, { mediaMode: "video" });
+    request.timer = setTimeout(() => {
+      void this.enqueue(() => {
+        if (request.timer)
+          return this.failSingleVideo("Screen sharing didn’t start in time.");
+      });
+    }, 30_000);
+    this.sendMediaSettings();
+    try {
+      const metadata = await this.tracks.resolveUrl(
+        request.url,
+        true,
+        request.controller.signal,
+      );
+      const pending = await this.enqueue(() => {
+        if (this.inactive()) return;
+        // Even a Topic upload classified as a song must play this exact
+        // link, without looking up a different official music video.
+        const [pending] = this.stageEntries(request.requester, [
+          { ...metadata, kind: "video" },
+        ]);
+        this.render();
+        this.queueChanged();
+        return pending;
+      });
+      if (pending) await this.prepareManual(pending.entry, pending.controller);
+    } catch (error) {
+      if (request.controller.signal.aborted) return;
+      this.logTrackFailure(
+        { event: "single_video_failed" },
+        error,
+        "Could not play the linked video",
+      );
+      await this.enqueue(() =>
+        this.failSingleVideo("I couldn’t play that YouTube video."),
+      );
+    }
+  }
+
+  private async failSingleVideo(text: string) {
+    if (!this.oneOff || this.inactive()) return;
+    // The requester may have opted out of the companion channel. Reply
+    // where they mentioned the bot, and leave without waiting on Slack.
+    const user = this.oneOff.requester;
+    const notice = this.slack
+      .ephemeral(
+        this.room.sourceChannelId ?? this.room.uiChannelId,
+        user,
+        text,
+        this.room.huddleThreadTs ?? this.room.uiThreadTs,
+      )
+      .catch(() => this.slack.dm(user, text))
+      .catch((error) =>
+        this.log.warn(
+          { event: "single_video_notice_failed", user, err: error },
+          "Could not report the video failure",
+        ),
+      );
+    await Promise.all([notice, this.end(undefined, "video failed")]);
+  }
+
+  private continueSession() {
+    if (!this.oneOff || !this.current || this.inactive()) return;
+    this.store.setSession(this.id, { singleVideo: false });
+    this.oneOff = undefined;
+    this.plugins.refreshYou();
+    this.startSessionExtras();
+    this.scheduleAutoplay();
+    this.render();
+    this.sessionChanged();
   }
 
   private async queueOpener() {
@@ -1822,6 +1939,22 @@ export class Coordinator {
 
   async action(interaction: Interaction) {
     this.scrobbling?.syncAnalyticsUser(interaction.userId);
+    if (
+      this.singleVideo &&
+      ![
+        "toggle_playback",
+        "seek_back",
+        "seek_forward",
+        "open_jump_to",
+        "jump_to_time",
+        "continue_session",
+        "end_session",
+      ].includes(interaction.actionId)
+    )
+      return this.notice(
+        interaction.userId,
+        "Choose Continue as session to use the full player.",
+      );
     const doom = doomAction(interaction.actionId);
     if (doom) return this.doomAction(interaction, doom);
     const ending = this.endingAction(interaction);
@@ -1917,6 +2050,7 @@ export class Coordinator {
         remove_queue_track: () => this.remove(interaction),
         previous_track: () => this.previous(interaction),
         toggle_playback: () => this.toggle(interaction),
+        continue_session: () => this.continueSession(),
         play_something: () => this.playSomething(interaction),
         next_track: () => this.next(interaction, currentId),
         seek_back: () => this.seek(interaction, -10),
@@ -2102,7 +2236,13 @@ export class Coordinator {
       // A report away from where clients count to, after a seek it clamped
       // say, is sent on to them.
       const expected = this.playbackPosition();
+      const updateProgress =
+        this.singleVideo &&
+        !this.current?.live &&
+        Math.floor(this.playbackSeconds / 10) !==
+          Math.floor(details.seconds / 10);
       this.playbackSeconds = details.seconds;
+      if (updateProgress) this.render();
       this.positionReport = { seconds: details.seconds, at: Date.now() };
       if (Math.abs(expected - details.seconds) > 1.5) this.plugins.changed();
       this.playbackScrobbling?.position(details.seconds);
@@ -2139,6 +2279,14 @@ export class Coordinator {
     if (type === "content_shares") {
       // Other people's screen shares, which video mode needs a slot beside.
       this.contentShares = Math.max(0, Number(details?.count) || 0);
+      if (this.oneOff?.timer && this.contentShares >= screenShareSlots)
+        return this.enqueue(() => this.failSingleVideo(sharesFull));
+      return;
+    }
+    if (type === "share_started" && this.oneOff) {
+      clearTimeout(this.oneOff.timer);
+      this.oneOff.timer = undefined;
+      this.oneOff.shared.resolve();
       return;
     }
     if (type === "audio_presence") {
@@ -2200,6 +2348,8 @@ export class Coordinator {
    */
   private async mediaEnded(close: MediaClose) {
     if (this.inactive()) return;
+    if (this.singleVideo)
+      return this.failSingleVideo("I lost the connection to the huddle.");
     const rejoiner = this.rejoinHuddle;
     const listeners = this.listenerCount();
     const skipped = !rejoiner
@@ -2608,6 +2758,11 @@ export class Coordinator {
     options: { awaitPreparation?: boolean; withVideoMode?: boolean } = {},
   ) {
     throwIfAborted(signal);
+    if (this.singleVideo)
+      return {
+        ok: false as const,
+        error: "Choose Continue as session to add to the queue.",
+      };
     const awaitPreparation = options.awaitPreparation !== false;
     // A result added twice would be the same song twice, so once is enough.
     const list = [
@@ -3168,7 +3323,7 @@ export class Coordinator {
       const previous = this.playbackSeconds;
       this.playbackSeconds = seconds;
       this.sendMedia({ type: "seek", seconds });
-      this.plugins.changed();
+      this.seekChanged();
       this.audit.record("playback.seeked", userId, {
         sessionId: this.id,
         trackId: current.id,
@@ -3282,6 +3437,11 @@ export class Coordinator {
       // it may have ended while this waited its turn
       if (this.inactive())
         return { ok: false as const, error: "This session is not active." };
+      if (this.singleVideo)
+        return {
+          ok: false as const,
+          error: "Choose Continue as session to change settings.",
+        };
       if (!this.canUsePlayer(userId) && !this.settingsAdmin(userId))
         return {
           ok: false as const,
@@ -3613,7 +3773,7 @@ export class Coordinator {
     await this.primeManager(userId);
     return {
       capabilities: capabilities.filter((value) => this.can(userId, value)),
-      admin: this.settingsAdmin(userId),
+      admin: !this.singleVideo && this.settingsAdmin(userId),
       ...(this.jellyfinUi
         ? { jellyfin: this.jellyfinUi.hasServers(userId) }
         : {}),
@@ -3754,6 +3914,14 @@ export class Coordinator {
   ): Promise<AgentResult> {
     if (this.inactive())
       return { ok: false, error: "This session is not active." };
+    if (
+      this.singleVideo &&
+      !["pause", "resume", "toggle", "seek", "end"].includes(command.type)
+    )
+      return {
+        ok: false,
+        error: "Choose Continue as session to use the full player.",
+      };
     const trackId = typeof command.trackId === "string" ? command.trackId : "";
     const press = async (actionId: string, value?: string) =>
       this.answer(await this.viaPlayer(userId, actionId, { value }));
@@ -3836,6 +4004,19 @@ export class Coordinator {
           return { ok: false, error: "That song isn't an autoplay pick." };
         return press("queue_keep_autoplay", trackId);
       case "end":
+        if (this.singleVideo) {
+          if (
+            command.block ||
+            command.save === "user" ||
+            command.save === "channel"
+          )
+            return {
+              ok: false,
+              error:
+                "Choose Continue as session before saving or blocking the huddle.",
+            };
+          return press("end_session");
+        }
         return this.pluginEnd(userId, command);
     }
     return { ok: false, error: "That command is not available here." };
@@ -4183,6 +4364,11 @@ export class Coordinator {
     setting: string,
     change: PluginSettingChange,
   ): Promise<AgentResult> {
+    if (this.singleVideo)
+      return {
+        ok: false,
+        error: "Choose Continue as session to change settings.",
+      };
     if (this.inactive())
       return { ok: false, error: "This session is not active." };
     await this.primeManager(userId);
@@ -4373,7 +4559,7 @@ export class Coordinator {
     this.plugins.refreshYouFor(userId);
     this.playbackScrobbling?.memberJoined(userId);
     if (isNew) {
-      void this.promptScrobbling(userId);
+      if (!this.singleVideo) void this.promptScrobbling(userId);
       this.prefetchRecommendations(userId);
       this.prefetchAdmin(userId);
       // More people need more votes to skip.
@@ -4478,13 +4664,23 @@ export class Coordinator {
   }
 
   /**
-   * Saves the session for the app's restart. With `detach`, its media plays
-   * on, on a media host, and the caller detaches from it: the player says the
-   * controls are back shortly instead of a notice saying the music stops.
+   * A hosted session can play through an app restart. Hold its events for
+   * the next app only once we know the session will actually be resumed.
    */
-  suspendForRestart(resumeUntil: number, detach = false) {
+  suspendForRestart(
+    resumeUntil: number,
+    options: { hold?: () => void; hostLost?: boolean } = {},
+  ) {
     return this.enqueue(async () => {
       if (this.inactive()) return false;
+      if (this.singleVideo) {
+        if (options.hostLost)
+          await this.failSingleVideo("I lost the connection to the huddle.");
+        else await this.end(undefined, "restart");
+        return false;
+      }
+      options.hold?.();
+      const detach = !!options.hold;
       await this.suspend(resumeUntil, {
         detach,
         reason: "restart",
@@ -4591,6 +4787,11 @@ export class Coordinator {
 
   private can(userId: string, capability: string) {
     if (this.isExcluded(userId)) return false;
+    if (
+      this.singleVideo &&
+      !["pause", "skip", "end-session"].includes(capability)
+    )
+      return false;
     if (this.integrations.get(userId)?.permissions.has(capability)) return true;
     if (capability === "end-session" && this.canEndFromOutside(userId))
       return true;
@@ -4897,6 +5098,14 @@ export class Coordinator {
         error: "session_inactive",
       });
     }
+    if (this.singleVideo) {
+      this.auditIntegrationRejected(options, "single_video");
+      return this.replyIntegration(options, {
+        ok: false,
+        error: "single_video",
+        message: "Choose Continue as session before requesting control.",
+      });
+    }
     if (!this.hostId && !this.communism) {
       this.auditIntegrationRejected(options, "no_host");
       return this.replyIntegration(options, {
@@ -5063,7 +5272,8 @@ export class Coordinator {
       permissions: string[];
       id?: string;
     },
-    reason: "session_inactive" | "no_host" | "host_unreachable",
+    reason:
+      "session_inactive" | "no_host" | "host_unreachable" | "single_video",
   ) {
     const requestId = options.id;
     if (
@@ -5190,6 +5400,16 @@ export class Coordinator {
     userId: string,
     command: IntegrationCommand,
   ) {
+    if (
+      this.singleVideo &&
+      !["status", "pause", "resume", "toggle", "seek", "end"].includes(
+        command.type,
+      )
+    )
+      return {
+        ok: false as const,
+        error: "Choose Continue as session to use the full player.",
+      };
     switch (command.type) {
       case "status":
         return this.integrationStatus(userId);
@@ -5532,6 +5752,7 @@ export class Coordinator {
   // A live stream never ends, so autoplay waits for it to.
   private autoplayOn() {
     return (
+      !this.singleVideo &&
       (this.videoMode ? this.videoAutoplay : this.autoplayMode !== "off") &&
       !this.current?.live
     );
@@ -5544,6 +5765,7 @@ export class Coordinator {
   }
 
   private prefetchRecommendations(userId?: string) {
+    if (this.singleVideo) return;
     this.recommendations?.prefetchUsers(userId ? [userId] : this.listenerIds());
   }
 
@@ -6058,6 +6280,8 @@ export class Coordinator {
     const prepared = this.download(entry, controller);
     try {
       const media = await prepared;
+      if (this.oneOff && media.form !== "audio" && !media.fellBack)
+        await this.oneOff.shared.promise;
       await this.enqueue(async () => {
         if (!(await this.acceptPrepared(entry, media))) return;
         if (!this.current) await this.startNext();
@@ -6092,6 +6316,10 @@ export class Coordinator {
         "Queued track preparation failed",
       );
       await this.enqueue(async () => {
+        if (this.singleVideo)
+          return this.failSingleVideo(
+            "I couldn’t prepare that video for playback.",
+          );
         if (!this.dropFailed(entry, error)) return;
         this.notifyTrack("queue.removed", entry, { reason: "failed" });
         await this.notice(
@@ -6177,6 +6405,10 @@ export class Coordinator {
       return false;
     }
     this.prepared(entry, media);
+    if (this.singleVideo && (media.fellBack || media.form === "audio")) {
+      await this.failSingleVideo("I couldn’t get the video for that link.");
+      return false;
+    }
     if (media.fellBack) await this.videoFellBack(entry);
     return true;
   }
@@ -6571,7 +6803,13 @@ export class Coordinator {
   // queued behind the current track, or, while nothing plays, what Play
   // something would start. Video mode's picks are not held.
   private standbyTarget(): StandbyTarget | undefined {
-    if (this.inactive() || this.videoMode || this.autoplayPending) return;
+    if (
+      this.singleVideo ||
+      this.inactive() ||
+      this.videoMode ||
+      this.autoplayPending
+    )
+      return;
     const listeners = this.listenerIds();
     if (!this.current && !this.queue.length)
       return this.recommendations
@@ -7067,6 +7305,7 @@ export class Coordinator {
     // Send the play command to media before the deferred bookkeeping, so
     // audio starts while the rest runs.
     this.sendMedia(await playMsg);
+    this.oneOff?.started.resolve(true);
     if (this.playbackSeconds)
       this.sendMedia({ type: "seek", seconds: this.playbackSeconds });
     if (paused) this.sendMedia({ type: "pause" });
@@ -7551,7 +7790,7 @@ export class Coordinator {
         this.playbackScrobbling?.position(end);
         this.countTime(end - this.playbackSeconds);
       }
-      if (natural && this.loopMode === "track") {
+      if (natural && !this.singleVideo && this.loopMode === "track") {
         this.playbackScrobbling?.finish();
         this.audit.record("track.finished", undefined, {
           sessionId: this.id,
@@ -7617,6 +7856,7 @@ export class Coordinator {
       // without one could never become playable.
       if (
         natural &&
+        !this.singleVideo &&
         this.loopMode === "queue" &&
         played &&
         // A Jellyfin item streams again; a live stream that ended is gone.
@@ -7682,6 +7922,12 @@ export class Coordinator {
       watchedSeconds: this.watchedSeconds,
     });
     this.current = undefined;
+    if (this.singleVideo) {
+      if (reason === "track_error" || reason === "stalled")
+        return this.failSingleVideo("The video stopped playing.");
+      await this.end(undefined, "video finished");
+      return;
+    }
     await this.startNext();
   }
 
@@ -7694,7 +7940,7 @@ export class Coordinator {
   private async streamFailed(reason: string, entryId?: string) {
     if (this.inactive()) return;
     const entry = this.current;
-    if (!entry?.stream || entry.id !== entryId)
+    if (this.singleVideo || !entry?.stream || entry.id !== entryId)
       return this.advance(reason, entryId);
     // Runs in the session's queue of actions, which this already is in.
     const skip = async (error?: unknown) => {
@@ -7925,6 +8171,12 @@ export class Coordinator {
     this.seekBy(interaction.userId, offset);
   }
 
+  private seekChanged() {
+    // The compact Slack player shows the clock even while paused.
+    if (this.singleVideo) this.render();
+    else this.plugins.changed();
+  }
+
   private seekBy(userId: string, offset: number) {
     const previous = this.playbackSeconds;
     this.playbackSeconds = Math.min(
@@ -7932,7 +8184,7 @@ export class Coordinator {
       Math.max(0, previous + offset),
     );
     this.sendMedia({ type: "seek", offset });
-    this.plugins.changed();
+    this.seekChanged();
     this.jellyfinUi?.playing(
       this.current!,
       this.playbackSeconds,
@@ -10518,6 +10770,56 @@ export class Coordinator {
   private liveBlocks() {
     const id = `${this.id}_${this.revision}`;
     const current = this.current;
+    if (this.singleVideo) {
+      const entry = current ?? this.queue[0];
+      const value = this.id;
+      return [
+        {
+          type: "container",
+          block_id: `player_${id}`,
+          title: plain(entry ? displayTitle(entry) : "Preparing video…"),
+          subtitle: plain(entry?.artist || "YouTube"),
+          ...artworkIcon(entry),
+          child_blocks: current
+            ? [
+                context(
+                  `current_status_${id}`,
+                  `${current.live ? liveStatus(current) : this.videoProgress(current.duration)}<${escape(current.canonicalUrl).replaceAll("|", "%7C")}|Open video>`,
+                ),
+                actions(`playback_${id}`, [
+                  ...when(
+                    !current.live,
+                    button("seek_back", plain("−10s"), { value }),
+                  ),
+                  button(
+                    "toggle_playback",
+                    icon(this.state === "paused" ? ":ms-play:" : ":ms-pause:"),
+                    { style: "primary", value },
+                  ),
+                  ...when(
+                    !current.live,
+                    button("seek_forward", plain("+10s"), { value }),
+                  ),
+                  ...when(
+                    !current.live,
+                    button("open_jump_to", plain("Seek"), { value }),
+                  ),
+                ]),
+                actions(`continue_${id}`, [
+                  button("continue_session", plain("Continue as session"), {
+                    value,
+                  }),
+                ]),
+              ]
+            : [
+                context(
+                  `loading_${id}`,
+                  "Starting screen sharing and loading the video…",
+                ),
+              ],
+        },
+      ];
+    }
     const skipVotes = this.currentSkipVotes().length;
     const next = this.queue[0];
     const findingAutoplay = !next && this.autoplayPending;
@@ -10736,6 +11038,16 @@ export class Coordinator {
     else this.listenedSeconds += seconds;
   }
 
+  private videoProgress(duration?: number) {
+    const elapsed = formatClock(this.playbackSeconds);
+    if (!duration) return `${elapsed} · `;
+    const tick = Math.max(
+      0,
+      Math.min(15, Math.floor((16 * this.playbackSeconds) / duration)),
+    );
+    return `${"━".repeat(tick)}●${"─".repeat(15 - tick)}  ${elapsed} / ${formatClock(duration)} · `;
+  }
+
   // Scrobbling follows the music, so video mode leaves it be.
   private startScrobbling(
     entry: Entry,
@@ -10784,6 +11096,12 @@ export class Coordinator {
   // card and playing the sound instead.
   private async videoFailed(type: string, entryId?: string) {
     if (!this.videoMode || this.inactive()) return;
+    if (this.singleVideo)
+      return this.failSingleVideo(
+        type === "share_failed"
+          ? "I couldn’t share my screen."
+          : "I couldn’t show the video.",
+      );
     const entry =
       [this.current, ...this.queue].find((item) => item?.id === entryId) ??
       this.current;
@@ -10808,8 +11126,7 @@ export class Coordinator {
     const others = this.videoSessions() - (this.videoMode ? 1 : 0);
     if (others >= limit)
       return `Video mode is at the server limit (${others} huddle${others === 1 ? "" : "s"}).`;
-    if (this.contentShares >= screenShareSlots)
-      return "Two people are already sharing their screens. Try again when one stops.";
+    if (this.contentShares >= screenShareSlots) return sharesFull;
   }
 
   /**
@@ -11036,6 +11353,11 @@ export class Coordinator {
         interaction.userId,
         "That track ended. Reopen Jump to.",
       );
+    if (current.live)
+      return this.notice(
+        interaction.userId,
+        "You can’t seek in a live stream.",
+      );
     const raw = interaction.state.time?.value?.value?.trim() ?? "";
     const chapter = Number(
       interaction.state.chapter?.start?.selected_option?.value,
@@ -11060,7 +11382,7 @@ export class Coordinator {
     const previous = this.playbackSeconds;
     this.playbackSeconds = seconds;
     this.sendMedia({ type: "seek", seconds });
-    this.plugins.changed();
+    this.seekChanged();
     this.audit.record("playback.seeked", interaction.userId, {
       sessionId: this.id,
       trackId: current.id,
@@ -11486,6 +11808,12 @@ export class Coordinator {
 
   // Stops everything in flight: autoplay, downloads and timers.
   private stopWork() {
+    if (this.oneOff) {
+      clearTimeout(this.oneOff.timer);
+      this.oneOff.controller.abort();
+      this.oneOff.shared.resolve();
+      this.oneOff.started.resolve(false);
+    }
     // Clients see the session end or pause for a restart, then hear no more.
     this.plugins.finish();
     this.doom.end("session stopped");
@@ -11569,7 +11897,7 @@ export class Coordinator {
         anchorEnabled: this.anchorEnabled,
         queue: this.queue.map((entry) => entry.id),
       },
-      Date.now() + endRestoreMs,
+      this.singleVideo ? null : Date.now() + endRestoreMs,
     );
     const diagnostics = {
       ...options.media,
@@ -11608,6 +11936,7 @@ export class Coordinator {
               "Could not delete ended player message",
             ),
           );
+        if (this.singleVideo) return saved;
         // Whoever ends a communism mode session, there is no host to have.
         const text = this.communism
           ? `Our session ended: ${reason === "ended by host" ? "ended by the people" : reason}`
@@ -11630,7 +11959,7 @@ export class Coordinator {
         "Could not post the session recap",
       );
     } finally {
-      this.sessionEnded(this.id, [...this.participants]);
+      this.sessionEnded(this.id, [...this.participants], this.singleVideo);
       this.log.info(
         {
           event: "ended",

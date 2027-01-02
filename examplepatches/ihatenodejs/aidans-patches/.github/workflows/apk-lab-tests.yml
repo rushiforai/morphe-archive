@@ -1,16 +1,10 @@
 name: Test & Audit Verification Gate
 
 on:
-  # `dev` is a push target because the promotion resolver requires this
-  # workflow's `Test & Build Gate` check on the exact `dev` head revision. A
-  # PR run covers the synthetic merge commit, which a squash or rebase merge
-  # replaces with a new head commit that would otherwise stay unverified.
   push:
     branches: ['main', 'dev']
   pull_request:
     branches: ['main', 'dev', 'next']
-  merge_group:
-    types: [checks_requested]
   workflow_dispatch:
 
 concurrency:
@@ -33,12 +27,10 @@ jobs:
       worker: ${{ steps.filter.outputs.worker }}
       site: ${{ steps.filter.outputs.site }}
       scripts: ${{ steps.filter.outputs.scripts }}
-      insights_review: ${{ steps.filter.outputs.insights_review }}
       ci: ${{ steps.filter.outputs.ci }}
       icons: ${{ steps.filter.outputs.icons }}
       metadata: ${{ steps.filter.outputs.metadata }}
       android: ${{ steps.filter.outputs.android }}
-      insights_inventory: ${{ steps.filter.outputs.insights_inventory }}
       rust_apk_lab: ${{ steps.filter.outputs.rust_apk_lab }}
       rust_asset_prep: ${{ steps.filter.outputs.rust_asset_prep }}
       rust_play_metadata: ${{ steps.filter.outputs.rust_play_metadata }}
@@ -46,115 +38,24 @@ jobs:
       rust: ${{ steps.filter.outputs.rust }}
       native: ${{ steps.filter.outputs.native }}
       is_full_run: ${{ steps.run-type.outputs.is_full_run }}
-      base_sha: ${{ steps.base.outputs.sha }}
-      has_base: ${{ steps.base.outputs.has_base }}
-      channel: ${{ steps.base.outputs.channel }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Determine Base Revision
-        id: base
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          PUSH_REF: ${{ github.ref }}
-          GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
-          GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
-          GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
-          GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
-        run: |
-          set -euo pipefail
-          # The candidate is GITHUB_SHA, including the synthetic PR or merge
-          # group commit. Manual dispatch and a new-branch push remain
-          # warning-only; PRs and merge groups require an exact event base.
-          base=""
-          branch=""
-          channel=""
-          valid=false
-          case "$EVENT_NAME" in
-            pull_request)
-              base="$PR_BASE_SHA"
-              branch="${PR_BASE_REF##refs/heads/}"
-              ;;
-            push)
-              base="$PUSH_BEFORE"
-              branch="${PUSH_REF##refs/heads/}"
-              ;;
-            merge_group)
-              base="$GROUP_BASE_SHA"
-              branch="${GROUP_BASE_REF##refs/heads/}"
-              if [ "$GROUP_BASE_REF" != "refs/heads/main" ] ||
-                [[ ! "$GROUP_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] ||
-                [ "$GROUP_HEAD_SHA" = "0000000000000000000000000000000000000000" ] ||
-                [ "$GROUP_HEAD_SHA" != "$GITHUB_SHA" ] ||
-                [[ "$GROUP_HEAD_REF" != refs/heads/gh-readonly-queue/main/?* ]] ||
-                [ "$GROUP_HEAD_REF" != "$GITHUB_REF" ] ||
-                ! git check-ref-format "$GROUP_HEAD_REF"; then
-                echo "Merge group candidate or main target identity is missing or inconsistent; failing closed." >&2
-                exit 1
-              fi
-              ;;
-          esac
-          if [[ "$base" =~ ^[0-9a-f]{40}$ ]] &&
-            [ "$base" != "0000000000000000000000000000000000000000" ]; then
-            valid=true
-          fi
-          if { [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "merge_group" ]; } &&
-            [ "$valid" != true ]; then
-            echo "Event '$EVENT_NAME' requires a usable nonzero base revision; failing closed." >&2
-            exit 1
-          fi
-          if [ "$EVENT_NAME" = "merge_group" ]; then
-            # The checkout's fetched main ref is only a snapshot, not a live
-            # queue membership or merge-time authorization check.
-            if [ "$base" = "$GROUP_HEAD_SHA" ] ||
-              [ "$(git rev-parse HEAD)" != "$GROUP_HEAD_SHA" ] ||
-              [ "$(git rev-parse --verify "${base}^{commit}")" != "$base" ] ||
-              [ "$(git rev-parse --verify 'refs/remotes/origin/main^{commit}')" != "$base" ] ||
-              ! git merge-base --is-ancestor "$base" "$GROUP_HEAD_SHA"; then
-              echo "Merge group checkout, fetched main, or base ancestry does not match the event; failing closed." >&2
-              exit 1
-            fi
-          fi
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] ||
-            { [ "$EVENT_NAME" = "push" ] && [ "$valid" != true ]; }; then
-            echo "No usable base revision for '$EVENT_NAME'; Insights changed-target enforcement and base metadata compilation are disabled (warning-only)."
-            base=""
-          else
-            case "$branch" in
-              main) channel="stable" ;;
-              dev | next) channel="dev" ;;
-              *)
-                echo "Cannot derive the release channel for '$EVENT_NAME' at '$branch'; changed-target enforcement fails closed." >&2
-                exit 1
-                ;;
-            esac
-          fi
-          {
-            echo "sha=$base"
-            if [ -n "$base" ]; then echo "has_base=true"; else echo "has_base=false"; fi
-            echo "channel=$channel"
-          } >> "$GITHUB_OUTPUT"
-
-      # Groups overlap when a check genuinely consumes the same file.
-      # Anything unmatched fails the gate instead of silently passing.
+      # A path belongs in exactly one narrow group. Groups only widen when a
+      # check genuinely consumes the file (see worker/site/icon imports of
+      # patches-list.json). Anything unmatched fails the gate instead of
+      # silently passing.
       - name: Filter Changed Paths
         uses: dorny/paths-filter@v4.0.3
         id: filter
         with:
-          # Compare a merge group's exact validated base and head commits.
-          # Preserve the action's PR and branch-push comparison semantics.
-          base: ${{ github.event_name == 'merge_group' && steps.base.outputs.sha || (github.event_name == 'push' && github.ref || '') }}
-          ref: ${{ github.event_name == 'merge_group' && github.sha || '' }}
+          base: ${{ github.event_name == 'push' && github.ref || '' }}
           filters: |
             docs:
               - 'docs/**'
-              - 'insights/**/*.md'
               - 'scripts/docs/**'
               - '*.md'
               - '.markdownlint-cli2.jsonc'
@@ -164,16 +65,11 @@ jobs:
               - 'site/**'
             scripts:
               - 'scripts/**'
-              - 'insights/**'
               - 'package.json'
               - 'bun.lock'
               - 'dependency-policy.json'
               - '.prettierrc.json'
               - '.oxlintrc.json'
-            insights_review:
-              - 'tools/insights-review/**'
-              - 'scripts/audit.ts'
-              - 'scripts/dependencies/**'
             ci:
               - '.github/**'
               - '.agents/**'
@@ -185,10 +81,6 @@ jobs:
               - 'site/public/icons/**'
               - 'tools/asset-prep/**'
             metadata:
-              - 'patches-list.json'
-            insights_inventory:
-              - 'insights/**'
-              - 'scripts/insights/**'
               - 'patches-list.json'
             android:
               - 'patches/**'
@@ -233,29 +125,6 @@ jobs:
             echo "is_full_run=false" >> "$GITHUB_OUTPUT"
           fi
 
-  verify-insights:
-    name: Insights Verification
-    needs: detect-changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-        with:
-          # Insights tests inspect repository ancestry and revision history.
-          fetch-depth: 0
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2.2.0
-
-      - name: Install root dependencies
-        run: bun install --frozen-lockfile
-
-      # Always-on contract tests: cheap enough to run on every change so the
-      # required gate cannot pass on an unverified Insights contract.
-      - name: Run Insights contract tests
-        run: bun test scripts/insights
-
   test-web:
     name: Web Verification
     needs: detect-changes
@@ -263,15 +132,12 @@ jobs:
       needs.detect-changes.outputs.is_full_run == 'true' ||
       needs.detect-changes.outputs.worker == 'true' ||
       needs.detect-changes.outputs.site == 'true' ||
-      needs.detect-changes.outputs.scripts == 'true' ||
-      needs.detect-changes.outputs.insights_review == 'true'
+      needs.detect-changes.outputs.scripts == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
@@ -283,17 +149,15 @@ jobs:
           WORKER: ${{ needs.detect-changes.outputs.worker }}
           SITE: ${{ needs.detect-changes.outputs.site }}
           SCRIPTS: ${{ needs.detect-changes.outputs.scripts }}
-          INSIGHTS_REVIEW: ${{ needs.detect-changes.outputs.insights_review }}
         run: |
           set -euo pipefail
           scopes=()
           if [ "$FULL_RUN" = "true" ]; then
-            scopes=(worker site scripts insights-review)
+            scopes=(worker site scripts)
           else
             if [ "$WORKER" = "true" ]; then scopes+=("worker"); fi
             if [ "$SITE" = "true" ]; then scopes+=("site"); fi
             if [ "$SCRIPTS" = "true" ]; then scopes+=("scripts"); fi
-            if [ "$INSIGHTS_REVIEW" = "true" ]; then scopes+=("insights-review"); fi
           fi
           printf 'value=%s\n' "$(IFS=,; echo "${scopes[*]}")" >> "$GITHUB_OUTPUT"
 
@@ -308,11 +172,6 @@ jobs:
       - name: Install site dependencies
         if: needs.detect-changes.outputs.site == 'true' || needs.detect-changes.outputs.is_full_run == 'true'
         working-directory: site
-        run: bun install --frozen-lockfile
-
-      - name: Install insights-review dependencies
-        if: needs.detect-changes.outputs.insights_review == 'true' || needs.detect-changes.outputs.is_full_run == 'true'
-        working-directory: tools/insights-review
         run: bun install --frozen-lockfile
 
       - name: Audit selected web scopes
@@ -383,156 +242,10 @@ jobs:
       - name: Audit docs, config, metadata, and icons
         run: bun scripts/audit.ts all --scope "${{ steps.scopes.outputs.value }}"
 
-  compile-base-metadata:
-    name: Compile Base Metadata
-    needs: detect-changes
-    if: >-
-      needs.detect-changes.outputs.is_full_run == 'true' ||
-      needs.detect-changes.outputs.android == 'true' ||
-      needs.detect-changes.outputs.insights_inventory == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    outputs:
-      # The successful producer's artifact ID survives partial reruns, so the
-      # consumer pins the exact attempt that produced the base metadata instead
-      # of recomputing a current-attempt name.
-      artifact_id: ${{ steps.upload_base_metadata.outputs['artifact-id'] }}
-    env:
-      BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GITHUB_ACTOR: ${{ github.actor }}
-      # Fresh, job-local Gradle state: never shares a daemon or cache with the
-      # candidate Android job.
-    steps:
-      # This job checks out and executes only the base revision. The candidate
-      # tree is never used here, so candidate code cannot run on this runner.
-      - name: Explain warning-only run
-        if: needs.detect-changes.outputs.has_base != 'true'
-        run: |
-          echo "No usable base revision for this event; skipping base metadata compilation. The Android Insights inventory remains warning-only."
-          echo "base_metadata=false" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Validate base selection
-        if: needs.detect-changes.outputs.has_base == 'true'
-        run: |
-          set -euo pipefail
-          if ! [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "has_base is true but '$BASE_SHA' is not a full commit; refusing to check out." >&2
-            exit 1
-          fi
-
-      - name: Checkout base revision
-        if: needs.detect-changes.outputs.has_base == 'true'
-        uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ needs.detect-changes.outputs.base_sha }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Verify base checkout
-        if: needs.detect-changes.outputs.has_base == 'true'
-        run: |
-          set -euo pipefail
-          actual="$(git rev-parse HEAD)"
-          if [ "$actual" != "$BASE_SHA" ]; then
-            echo "Base checkout HEAD $actual does not match event base $BASE_SHA." >&2
-            exit 1
-          fi
-          test -x ./gradlew || {
-            echo "Base revision at $BASE_SHA has no executable Gradle wrapper." >&2
-            exit 1
-          }
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "Base checkout is not clean at $BASE_SHA." >&2
-            git status --short >&2
-            exit 1
-          fi
-
-      - name: Setup Java
-        if: needs.detect-changes.outputs.has_base == 'true'
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-
-      - name: Setup Bun
-        if: needs.detect-changes.outputs.has_base == 'true'
-        uses: oven-sh/setup-bun@v2.2.0
-
-      - name: Setup Android NDK
-        if: needs.detect-changes.outputs.has_base == 'true'
-        id: setup-base-ndk
-        uses: nttld/setup-ndk@v1.6.0
-        with:
-          ndk-version: r28c
-          add-to-path: false
-          link-to-sdk: true
-
-      - name: Configure Android NDK environment
-        if: needs.detect-changes.outputs.has_base == 'true'
-        run: |
-          echo "ANDROID_NDK_HOME=${{ steps.setup-base-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=${{ steps.setup-base-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK=${{ steps.setup-base-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
-
-      - name: Setup Rust toolchain
-        if: needs.detect-changes.outputs.has_base == 'true'
-        uses: dtolnay/rust-toolchain@1.97.1
-        with:
-          targets: aarch64-linux-android
-
-      - name: Install root dependencies
-        if: needs.detect-changes.outputs.has_base == 'true'
-        run: bun install --frozen-lockfile
-
-      - name: Generate base patch metadata
-        if: needs.detect-changes.outputs.has_base == 'true'
-        env:
-          GRADLE_USER_HOME: ${{ runner.temp }}/insights-base-gradle
-        run: |
-          set -euo pipefail
-          rm -rf -- "$GRADLE_USER_HOME"
-          mkdir -p -- "$GRADLE_USER_HOME"
-          rm -f -- patches-list.json
-          ./gradlew generatePatchesList --no-daemon
-          if [ ! -s patches-list.json ]; then
-            echo "Base revision at $BASE_SHA did not produce patches-list.json." >&2
-            exit 1
-          fi
-
-      - name: Stage base metadata
-        if: needs.detect-changes.outputs.has_base == 'true'
-        run: |
-          set -euo pipefail
-          stage="$RUNNER_TEMP/insights-base-metadata"
-          rm -rf -- "$stage"
-          mkdir -p -- "$stage"
-          cp -- patches-list.json "$stage/patches-list.json"
-          printf '%s\n' "$BASE_SHA" > "$stage/base-sha.txt"
-
-      # Unique per attempt, but the consumer downloads by the producer's
-      # exported artifact ID rather than assuming the current attempt uploaded
-      # one. A partial rerun reuses the prior successful producer artifact.
-      - name: Upload base metadata
-        id: upload_base_metadata
-        if: needs.detect-changes.outputs.has_base == 'true'
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: insights-base-metadata-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/insights-base-metadata/patches-list.json
-            ${{ runner.temp }}/insights-base-metadata/base-sha.txt
-          retention-days: 7
-          overwrite: false
-          if-no-files-found: error
-
   test-android:
     name: Android Verification
-    needs: [detect-changes, compile-base-metadata]
-    if: >-
-      needs.detect-changes.outputs.is_full_run == 'true' ||
-      needs.detect-changes.outputs.android == 'true' ||
-      needs.detect-changes.outputs.insights_inventory == 'true'
+    needs: detect-changes
+    if: needs.detect-changes.outputs.is_full_run == 'true' || needs.detect-changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -541,19 +254,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
-        with:
-          # Changed-target enforcement reads the manifest at the event base;
-          # the candidate remains the exact merge, merge-group, or push commit.
-          fetch-depth: 0
-
-      - name: Verify candidate checkout
-        run: |
-          set -euo pipefail
-          actual="$(git rev-parse HEAD)"
-          if [ "$actual" != "$GITHUB_SHA" ]; then
-            echo "Candidate checkout HEAD $actual does not match run SHA $GITHUB_SHA." >&2
-            exit 1
-          fi
 
       - name: Setup Java
         uses: actions/setup-java@v6.3.0
@@ -609,127 +309,6 @@ jobs:
 
       - name: Audit android domain
         run: bun scripts/audit.ts all --domain android
-
-      - name: Generate compiled patch metadata
-        run: |
-          rm -- patches-list.json
-          ./gradlew generatePatchesList
-
-      - name: Verify base artifact reference
-        if: needs.detect-changes.outputs.has_base == 'true'
-        env:
-          BASE_ARTIFACT_ID: ${{ needs.compile-base-metadata.outputs.artifact_id }}
-        run: |
-          set -euo pipefail
-          # A successful producer job keeps its outputs on partial reruns. An
-          # empty or malformed ID must fail closed rather than downloading an
-          # arbitrary artifact from the run.
-          if ! [[ "$BASE_ARTIFACT_ID" =~ ^[0-9]+$ ]]; then
-            echo "Base metadata producer did not export a valid artifact ID ('$BASE_ARTIFACT_ID'); failing closed." >&2
-            exit 1
-          fi
-
-      - name: Download base compiled metadata
-        if: needs.detect-changes.outputs.has_base == 'true'
-        uses: actions/download-artifact@v8.0.2
-        with:
-          artifact-ids: ${{ needs.compile-base-metadata.outputs.artifact_id }}
-          path: ${{ runner.temp }}/insights-base-metadata
-          run-id: ${{ github.run_id }}
-          digest-mismatch: error
-
-      - name: Verify base compiled metadata
-        if: needs.detect-changes.outputs.has_base == 'true'
-        env:
-          BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
-          CHANNEL: ${{ needs.detect-changes.outputs.channel }}
-        run: |
-          set -euo pipefail
-          # The base job ran on a separate runner. The consumer pins its
-          # exported artifact ID, which survives partial reruns, and checks the
-          # recorded revision. The payload is still caller-supplied data for
-          # the inventory CLI; this check only rejects a missing, corrupt, or
-          # wrong-revision artifact, not an independent provenance claim.
-          metadata="$RUNNER_TEMP/insights-base-metadata/patches-list.json"
-          revision_file="$RUNNER_TEMP/insights-base-metadata/base-sha.txt"
-          if [ ! -s "$metadata" ]; then
-            echo "Base compiled metadata is missing or empty: $metadata" >&2
-            exit 1
-          fi
-          if [ ! -f "$revision_file" ]; then
-            echo "Base compiled metadata has no recorded base revision." >&2
-            exit 1
-          fi
-          artifact_base="$(tr -d '[:space:]' < "$revision_file")"
-          if [ "$artifact_base" != "$BASE_SHA" ]; then
-            echo "Base metadata revision '$artifact_base' does not match event base '$BASE_SHA'." >&2
-            exit 1
-          fi
-          case "$CHANNEL" in
-            stable | dev) ;;
-            *)
-              echo "Changed-target enforcement requires a stable or dev channel, got '$CHANNEL'." >&2
-              exit 1
-              ;;
-          esac
-          bun -e '
-            const fs = require("node:fs");
-            const path = process.argv[process.argv.length - 1];
-            let value;
-            try {
-              value = JSON.parse(fs.readFileSync(path, "utf8"));
-            } catch (error) {
-              console.error(`Base metadata is not valid JSON: ${error.message}`);
-              process.exit(1);
-            }
-            if (value === null || typeof value !== "object" || !Array.isArray(value.apps)) {
-              console.error("Base metadata is not a patches-list object with an apps array.");
-              process.exit(1);
-            }
-          ' "$metadata"
-
-      - name: Inventory research (changed-target enforcement)
-        env:
-          BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
-          CHANNEL: ${{ needs.detect-changes.outputs.channel }}
-          BASE_METADATA: ${{ runner.temp }}/insights-base-metadata/patches-list.json
-        run: |
-          set -euo pipefail
-          # Optional, tracked snapshots are named by their exact SHA-256.
-          # Missing referenced snapshots remain inventory errors; no network
-          # lookup or release-provenance assertion is made here.
-          args=(--metadata patches-list.json --dataset insights)
-          # Newly introduced or changed backfill targets need accepted
-          # research; the pre-existing backlog stays a warning. The event base
-          # identifies what changed, and its metadata comes from the separate
-          # base runner, never from candidate-generated patches-list.json. A
-          # manual dispatch and a new branch without a before commit keep the
-          # warning-only stage.
-          if [ -n "$BASE_SHA" ]; then
-            if [ ! -f "$BASE_METADATA" ]; then
-              echo "Base metadata is unavailable for base $BASE_SHA." >&2
-              exit 1
-            fi
-            args+=(
-              --enforce-changed
-              --base "$BASE_SHA"
-              --channel "$CHANNEL"
-              --base-metadata "$BASE_METADATA"
-              --base-metadata-revision "$BASE_SHA"
-            )
-          fi
-          git ls-files -z -- 'insights/metadata-snapshots/*' > "$RUNNER_TEMP/insights-snapshots"
-          LC_ALL=C sort -z -o "$RUNNER_TEMP/insights-snapshots" "$RUNNER_TEMP/insights-snapshots"
-          mapfile -d '' -t snapshots < "$RUNNER_TEMP/insights-snapshots"
-          for path in "${snapshots[@]}"; do
-            name=${path#insights/metadata-snapshots/}
-            if [[ ! "$name" =~ ^[0-9a-f]{64}\.json$ ]]; then
-              echo "Invalid historical metadata snapshot path: $path" >&2
-              exit 1
-            fi
-            args+=(--historical-metadata "${name%.json}=$path")
-          done
-          bun scripts/insights/ci-inventory.ts "${args[@]}"
 
   test-rust:
     name: Rust Verification
@@ -820,10 +399,8 @@ jobs:
     needs:
       [
         detect-changes,
-        verify-insights,
         test-web,
         test-light,
-        compile-base-metadata,
         test-android,
         test-rust,
         test-native,
@@ -842,16 +419,12 @@ jobs:
           WORKER_CHANGED: ${{ needs.detect-changes.outputs.worker }}
           SITE_CHANGED: ${{ needs.detect-changes.outputs.site }}
           SCRIPTS_CHANGED: ${{ needs.detect-changes.outputs.scripts }}
-          INSIGHTS_REVIEW_CHANGED: ${{ needs.detect-changes.outputs.insights_review }}
           ANDROID_CHANGED: ${{ needs.detect-changes.outputs.android }}
-          INSIGHTS_INVENTORY_CHANGED: ${{ needs.detect-changes.outputs.insights_inventory }}
           RUST_CHANGED: ${{ needs.detect-changes.outputs.rust }}
           NATIVE_CHANGED: ${{ needs.detect-changes.outputs.native }}
           DETECT_RESULT: ${{ needs.detect-changes.result }}
-          INSIGHTS_RESULT: ${{ needs.verify-insights.result }}
           WEB_RESULT: ${{ needs.test-web.result }}
           LIGHT_RESULT: ${{ needs.test-light.result }}
-          BASE_METADATA_RESULT: ${{ needs.compile-base-metadata.result }}
           ANDROID_RESULT: ${{ needs.test-android.result }}
           RUST_RESULT: ${{ needs.test-rust.result }}
           NATIVE_RESULT: ${{ needs.test-native.result }}
@@ -930,23 +503,15 @@ jobs:
           }
 
           check_job "Detect Changes" "$DETECT_RESULT" "change detection did not complete" true
-          # Always-on verification: its success is expected on every run and
-          # is deliberately not counted as a domain job, so the fail-closed
-          # "no domain job ran" rule still rejects unmatched paths.
-          check_job "Insights Verification" "$INSIGHTS_RESULT" \
-            "always-on insights contract tests" true
-          check_job "Web (Worker / Site / Scripts / Insights Review)" "$WEB_RESULT" \
-            "is_full_run=$FULL_RUN worker=$WORKER_CHANGED site=$SITE_CHANGED scripts=$SCRIPTS_CHANGED insights_review=$INSIGHTS_REVIEW_CHANGED" \
-            "$(selected "$FULL_RUN" "$WORKER_CHANGED" "$SITE_CHANGED" "$SCRIPTS_CHANGED" "$INSIGHTS_REVIEW_CHANGED")"
+          check_job "Web (Worker / Site / Scripts)" "$WEB_RESULT" \
+            "is_full_run=$FULL_RUN worker=$WORKER_CHANGED site=$SITE_CHANGED scripts=$SCRIPTS_CHANGED" \
+            "$(selected "$FULL_RUN" "$WORKER_CHANGED" "$SITE_CHANGED" "$SCRIPTS_CHANGED")"
           check_job "Docs & Config (Docs / Workflows / Metadata / Icons)" "$LIGHT_RESULT" \
             "is_full_run=$FULL_RUN docs=$DOCS_CHANGED ci=$CI_CHANGED icons=$ICONS_CHANGED metadata=$METADATA_CHANGED" \
             "$(selected "$FULL_RUN" "$DOCS_CHANGED" "$CI_CHANGED" "$ICONS_CHANGED" "$METADATA_CHANGED")"
-          check_job "Android Base Metadata (Isolated Base Compilation)" "$BASE_METADATA_RESULT" \
-            "is_full_run=$FULL_RUN android=$ANDROID_CHANGED insights_inventory=$INSIGHTS_INVENTORY_CHANGED" \
-            "$(selected "$FULL_RUN" "$ANDROID_CHANGED" "$INSIGHTS_INVENTORY_CHANGED")"
-          check_job "Android (Patches / Extension / Insights Inventory)" "$ANDROID_RESULT" \
-            "is_full_run=$FULL_RUN android=$ANDROID_CHANGED insights_inventory=$INSIGHTS_INVENTORY_CHANGED" \
-            "$(selected "$FULL_RUN" "$ANDROID_CHANGED" "$INSIGHTS_INVENTORY_CHANGED")"
+          check_job "Android (Patches / Extension)" "$ANDROID_RESULT" \
+            "is_full_run=$FULL_RUN android=$ANDROID_CHANGED" \
+            "$(selected "$FULL_RUN" "$ANDROID_CHANGED")"
           check_job "Rust (Changed Crates)" "$RUST_RESULT" \
             "is_full_run=$FULL_RUN rust=$RUST_CHANGED" \
             "$(selected "$FULL_RUN" "$RUST_CHANGED")"
@@ -975,14 +540,8 @@ jobs:
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "Add the changed paths to a domain filter so this change cannot merge unverified." >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "Detected changes: docs=$DOCS_CHANGED ci=$CI_CHANGED worker=$WORKER_CHANGED site=$SITE_CHANGED scripts=$SCRIPTS_CHANGED insights_review=$INSIGHTS_REVIEW_CHANGED icons=$ICONS_CHANGED metadata=$METADATA_CHANGED insights_inventory=$INSIGHTS_INVENTORY_CHANGED android=$ANDROID_CHANGED rust=$RUST_CHANGED native=$NATIVE_CHANGED is_full_run=$FULL_RUN." >> "$GITHUB_STEP_SUMMARY"
+            echo "Detected changes: docs=$DOCS_CHANGED ci=$CI_CHANGED worker=$WORKER_CHANGED site=$SITE_CHANGED scripts=$SCRIPTS_CHANGED icons=$ICONS_CHANGED metadata=$METADATA_CHANGED android=$ANDROID_CHANGED rust=$RUST_CHANGED native=$NATIVE_CHANGED is_full_run=$FULL_RUN." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 
           echo "✅ **Selected verification jobs passed; unselected jobs were skipped.**" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$ANDROID_RESULT" = "success" ]; then
-            echo "The Insights inventory enforces accepted research for newly introduced or changed backfill targets; the pre-existing backlog remains a warning and INS014 remains blocking for normal commands." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "The Android Insights inventory did not run; its changed-target enforcement and warning-stage backlog are not research or publication approval." >> "$GITHUB_STEP_SUMMARY"
-          fi

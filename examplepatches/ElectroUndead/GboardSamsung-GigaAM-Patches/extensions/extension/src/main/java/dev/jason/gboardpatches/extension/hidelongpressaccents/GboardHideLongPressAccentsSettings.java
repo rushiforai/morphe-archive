@@ -9,13 +9,17 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 /** Preferences for hiding diacritic/accent long-press popup variants on letter keys. */
 public final class GboardHideLongPressAccentsSettings {
     public static final String PREF_KEY_ENABLED = "pref_hide_long_press_accents_enabled";
-    public static final boolean DEFAULT_ENABLED = true;
+    public static final boolean DEFAULT_ENABLED = false;
 
     private static final long CACHE_TTL_MS = 1000L;
     private static volatile boolean cachedEnabled = DEFAULT_ENABLED;
     private static volatile long cachedAtMs = -1L;
 
     private GboardHideLongPressAccentsSettings() {
+    }
+
+    public static void invalidateCache() {
+        cachedAtMs = -1L;
     }
 
     public static boolean isEnabled(Context context) {

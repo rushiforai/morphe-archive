@@ -23,9 +23,11 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 import dev.jason.gboardpatches.extension.clipboard.GboardClipboardSettings;
 import dev.jason.gboardpatches.extension.clipboardcontentlimit.GboardClipboardContentLimitSettings;
 import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoSettings;
+import dev.jason.gboardpatches.extension.ocr.GboardOcrSettings;
 import dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepageSettings;
 import dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettings;
 import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettings;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesResetManager;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsSettings;
 
@@ -66,6 +68,8 @@ public final class GboardPatchesBackupManager {
             new BackupModuleDescriptor("gboard-patches.clipboard-content-limit",
                     "Clipboard content limit", GboardClipboardContentLimitSettings.PREF_FILE,
                     null),
+            new BackupModuleDescriptor("gboard-patches.ocr", "OCR engine",
+                    GboardOcrSettings.PREF_FILE, null),
             new BackupModuleDescriptor("gboard-patches.custom-symbol-recents",
                     "Custom symbol recents", "gboardpatches_gboard_symbol_recents", null),
             new BackupModuleDescriptor("gboard-patches.text-shortcuts",
@@ -88,7 +92,9 @@ public final class GboardPatchesBackupManager {
                     GboardKeyEffectsBackupBridge::restoreFromMirror),
             new BackupModuleDescriptor("gboard-patches.custom-sounds",
                     "Custom key sounds", GboardKeySoundsBackupBridge.MIRROR_PREF_FILE,
-                    GboardKeySoundsBackupBridge::restoreFromMirror)));
+                    GboardKeySoundsBackupBridge::restoreFromMirror),
+            new BackupModuleDescriptor("gboard-asr.voice",
+                    "Gboard ASR Voice & Panel", "gboard_voice_prefs", null)));
 
     private GboardPatchesBackupManager() {
     }
@@ -105,6 +111,7 @@ public final class GboardPatchesBackupManager {
             case "gboard-patches.symbol-footer" -> R.string.gboard_patches_backup_module_symbol_footer;
             case "gboard-patches.ai-writing-tools" -> R.string.gboard_patches_backup_module_ai_writing_tools;
             case "gboard-patches.clipboard-content-limit" -> R.string.gboard_patches_backup_module_clipboard_content_limit;
+            case "gboard-patches.ocr" -> R.string.gboard_patches_backup_module_ocr;
             case "gboard-patches.custom-symbol-recents" -> R.string.gboard_patches_backup_module_custom_symbol_recents;
             case "gboard-patches.text-shortcuts" -> R.string.gboard_patches_backup_module_text_shortcuts;
             case "gboard-stock.personal-dictionary" -> R.string.gboard_patches_backup_module_personal_dictionary;
@@ -164,8 +171,44 @@ public final class GboardPatchesBackupManager {
             Set<String> selectedModuleIds, RestoreMode mode) {
         RestoreMode effectiveMode = mode == null ? RestoreMode.REPLACE : mode;
         RestoreResult result = restoreBackup(openStores(context), jsonText, selectedModuleIds, effectiveMode);
-        return result.withMirrorsSynchronized(
-                synchronizeRemoteMirrors(context, selectedModuleIds, effectiveMode));
+        if (context != null && selectedModuleIds != null) {
+            for (BackupModuleDescriptor descriptor : MODULE_CATALOG) {
+                if (selectedModuleIds.contains(descriptor.logicalId)) {
+                    GboardPatchesSettings.clearDeStoreIfNonEmpty(context, descriptor.physicalName);
+                }
+            }
+        }
+        boolean mirrorsOk = synchronizeRemoteMirrors(context, selectedModuleIds, effectiveMode);
+        GboardPatchesResetManager.invalidateAllCaches();
+        return result.withMirrorsSynchronized(mirrorsOk);
+    }
+
+    /**
+     * Advanced per-key restore: for each module present in {@code selectedKeysByModule} with a
+     * non-empty key set, preserves all current keys in that module and applies only the explicitly
+     * selected keys from the backup (never deleting unselected keys).
+     */
+    public static RestoreResult restoreBackup(Context context, String jsonText,
+            Map<String, Set<String>> selectedKeysByModule) {
+        LinkedHashSet<String> targetModules = new LinkedHashSet<>();
+        if (selectedKeysByModule != null) {
+            for (Map.Entry<String, Set<String>> entry : selectedKeysByModule.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty()) {
+                    targetModules.add(entry.getKey());
+                }
+            }
+        }
+        RestoreResult result = restoreBackup(openStores(context), jsonText, selectedKeysByModule);
+        if (context != null) {
+            for (BackupModuleDescriptor descriptor : MODULE_CATALOG) {
+                if (targetModules.contains(descriptor.logicalId)) {
+                    GboardPatchesSettings.clearDeStoreIfNonEmpty(context, descriptor.physicalName);
+                }
+            }
+        }
+        boolean mirrorsOk = synchronizeRemoteMirrors(context, targetModules, RestoreMode.MERGE);
+        GboardPatchesResetManager.invalidateAllCaches();
+        return result.withMirrorsSynchronized(mirrorsOk);
     }
 
     static String exportBackup(Map<String, SharedPreferences> stores) {
@@ -260,6 +303,29 @@ public final class GboardPatchesBackupManager {
 
     static RestoreResult restoreBackup(Map<String, SharedPreferences> stores, String jsonText,
             Set<String> selectedModuleIds, RestoreMode mode) {
+        return restoreBackupInternal(stores, jsonText, selectedModuleIds, mode, null);
+    }
+
+    static RestoreResult restoreBackup(Map<String, SharedPreferences> stores, String jsonText,
+            Map<String, Set<String>> selectedKeysByModule) {
+        LinkedHashSet<String> targetModules = new LinkedHashSet<>();
+        if (selectedKeysByModule != null) {
+            for (Map.Entry<String, Set<String>> entry : selectedKeysByModule.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty()) {
+                    targetModules.add(entry.getKey());
+                }
+            }
+        }
+        return restoreBackupInternal(
+                stores, jsonText, targetModules, RestoreMode.MERGE, selectedKeysByModule);
+    }
+
+    private static RestoreResult restoreBackupInternal(
+            Map<String, SharedPreferences> stores,
+            String jsonText,
+            Set<String> selectedModuleIds,
+            RestoreMode mode,
+            Map<String, Set<String>> selectedKeysByModule) {
         RestoreMode effectiveMode = mode == null ? RestoreMode.REPLACE : mode;
         ParsedBackup parsed = parseBackup(jsonText);
         List<BackupModuleDescriptor> selected = validateSelection(parsed, selectedModuleIds);
@@ -271,9 +337,24 @@ public final class GboardPatchesBackupManager {
         for (BackupModuleDescriptor descriptor : selected) {
             SharedPreferences preferences = requiredStore(stores, descriptor.physicalName);
             Map<String, PreferenceValue> rawValues = parsed.modules.get(descriptor.logicalId);
-            Map<String, PreferenceValue> values = effectiveMode == RestoreMode.MERGE
-                    ? mergeModuleValues(descriptor, captureModuleValues(descriptor, preferences), rawValues)
-                    : rawValues;
+            Map<String, PreferenceValue> values;
+            if (selectedKeysByModule != null) {
+                Map<String, PreferenceValue> current = captureModuleValues(descriptor, preferences);
+                Map<String, PreferenceValue> merged = new LinkedHashMap<>(current);
+                Set<String> allowedKeys = selectedKeysByModule.get(descriptor.logicalId);
+                if (allowedKeys != null && rawValues != null) {
+                    for (String key : allowedKeys) {
+                        if (rawValues.containsKey(key)) {
+                            merged.put(key, rawValues.get(key));
+                        }
+                    }
+                }
+                values = merged;
+            } else {
+                values = effectiveMode == RestoreMode.MERGE
+                        ? mergeModuleValues(descriptor, captureModuleValues(descriptor, preferences), rawValues)
+                        : rawValues;
+            }
             synchronized (preferences) {
                 Map<String, PreferenceValue> previousStore = capturePhysicalStore(preferences);
                 Set<String> previousKeys = new LinkedHashSet<>(preferences.getAll().keySet());

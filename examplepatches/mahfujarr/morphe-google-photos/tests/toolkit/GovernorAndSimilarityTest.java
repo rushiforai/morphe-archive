@@ -168,6 +168,17 @@ public final class GovernorAndSimilarityTest {
             check("c_39".equals(smallestFlat.get(0).dedupKey),
                     "KeepRule.SMALLEST must keep c_39");
 
+            // Trash goes by dedup key: a row with the kept item's key must never be marked for it
+            List<MediaItem> sameKey = new java.util.ArrayList<>(List.of(
+                    mediaItem("shared", false, 4000, 3000, 9_000L, 1L, 7L),
+                    mediaItem("shared", false, 400, 300, 900L, 2L, 7L),
+                    mediaItem("other", false, 200, 100, 90L, 3L, 7L)));
+            List<List<MediaItem>> sameKeyClusters = new java.util.ArrayList<>(List.of(sameKey));
+            for (MediaItem it : DuplicateFinder.applyKeepRule(sameKeyClusters, DuplicateFinder.KeepRule.BEST_QUALITY)) {
+                check(it.isDuplicate == "other".equals(it.dedupKey),
+                        "Only an item with its own dedup key may be marked duplicate: " + it.dedupKey);
+            }
+
             // 10,000-item scalable clustering smoke check (unique hashes + injected duplicate pair)
             java.util.List<MediaItem> scaleItems = new java.util.ArrayList<>(10_000);
             for (int i = 0; i < 9_998; i++) {

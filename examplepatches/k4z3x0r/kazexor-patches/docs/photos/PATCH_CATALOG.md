@@ -31,6 +31,8 @@
 
 ## 4. Viewer & Display (3 Patches)
 
+The `amoled_dark_theme` in-app switch defaults to ON when no preference is saved. The existing patch-time dark resource transformation is independent of the runtime switch.
+
 | Patch Name | Default | Controlled Feature IDs | Behavior |
 | :--- | :---: | :--- | :--- |
 | **AMOLED pure black dark theme** | ON | `amoled_dark_theme` | Converts dark-theme surfaces, bars, and gallery viewer backdrops to pure `#000000` via KazeXor's semantic luminance classifier while keeping Light Mode untouched. |
@@ -38,6 +40,8 @@
 | **Video playback speed, loop & autoplay guard** | ON | `video_playback_controls`, `disable_grid_video_autoplay` | Adds persistent playback speed presets (`0.5×–2.0×`), outer-edge 450ms hold-to-2× speed boost, auto-loop, start-muted playback, **Auto-Landscape Fullscreen Video Lock** (owned orientation restore), compact viewer mini-bar, and embedded-viewer-aware Disable Grid Video Autoplay via structural Media3/ExoPlayer + Android `MediaPlayer` hooks (defaults OFF in-app until toggled). |
 
 ## 5. Privacy & Security (2 Patches)
+
+The `sanitize_shared_links` in-app switch defaults to ON when no preference is saved. This does not change the defaults of the other Clean Share features.
 
 | Patch Name | Default | Controlled Feature IDs | Behavior |
 | :--- | :---: | :--- | :--- |

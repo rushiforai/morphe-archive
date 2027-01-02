@@ -2,7 +2,7 @@
 
 Watch anime without ads and distractions. 🍿
 
-Release v2.0.0 is now available for **Anixart 10.5**. Release v1.0.0 remains available for **Anixart 10.0**.
+The current patch version supports **Anixart 11.3**. The previous [v2.0.0 release](https://github.com/Error404rt/Anixart-patches/releases/tag/v2.0.0) is for **Anixart 10.5**.
 
 Patch bundle created by **Error404rt** using Morphe Patches.
 
@@ -13,19 +13,19 @@ Patch bundle created by **Error404rt** using Morphe Patches.
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.0.0](https://github.com/Error404rt/Anixart-patches/releases/tag/v2.0.0)** &nbsp;•&nbsp; main &nbsp;•&nbsp; 1 patch total
+> **Anixart 11.3** &nbsp;•&nbsp; `main` &nbsp;•&nbsp; 1 patch total
 <details open>
 <summary>📦 Anixart &nbsp;•&nbsp; 1 patch</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 10.5 |
+| 11.3 |
 | :---: |
 
 | 💊 Patch | 📜 Description | ⚙️ Options |
 |----------|----------------|-----------|
-| [Remove ads](#remove-ads) | Watch anime without distracting ad banners. | • Banner ads<br>• Interstitial ads<br>• Kodik ads |
+| [Remove ads](#remove-ads) | Watch anime without distracting ad banners. | • Banner ads<br>• Interstitial ads<br>• Kodik pre-roll ads |
 
 </details>
 
@@ -33,16 +33,16 @@ Patch bundle created by **Error404rt** using Morphe Patches.
 
 ## 📱 Compatibility
 
-- **Current release:** v2.0.0
+- **Current compatibility:** Anixart 11.3
 - **App:** Anixart
-- **Version:** 10.5
+- **Version:** 11.3
 - **Patch:** Remove ads
 
-For Anixart 10.0, use the previous [v1.0.0 release](https://github.com/Error404rt/Anixart-patches/releases/tag/v1.0.0).
+For Anixart 10.5, use the previous [v2.0.0 release](https://github.com/Error404rt/Anixart-patches/releases/tag/v2.0.0).
 
 ## 🚀 Installation
 
-1. Install the original **Anixart 10.5**.
+1. Install the original **Anixart 11.3**.
 2. Open Morphe Manager.
 3. Click [Open in Morphe](https://morphe.software/add-source?github=Error404rt/Anixart-patches) or add https://github.com/Error404rt/Anixart-patches manually.
 4. Select **Remove ads** and your preferred options.

@@ -117,7 +117,7 @@ def resolve(url, repo, token, cache):
         if "releases" not in cache:
             cache["releases"] = _get(f"{API}/repos/{repo}/releases?per_page=100", token)
         pub = [r for r in cache["releases"] if isinstance(r, dict) and not r.get("draft")]
-        if seg[1:2] == ["latest"]:
+        if "latest" in seg[1:]:
             total = sum(int(a.get("download_count") or 0) for a in (pub[0].get("assets") if pub else []) or [])
         else:
             total = sum(int(a.get("download_count") or 0) for r in pub for a in r.get("assets") or [])
@@ -174,6 +174,48 @@ def main(argv=None):
             q = Path(a.out_dir) / name
             q.parent.mkdir(parents=True, exist_ok=True)
             q.write_text(render(label, value, color, label_color, big), encoding="utf-8", newline="\n")
+    # The README is rewritten to local paths on the first run, so later runs find
+    # no shields.io URLs left to regenerate and every badge silently froze at the
+    # value it had that day. Refresh the badges that carry live numbers from the
+    # files themselves: the file name says what it counts, and the file keeps its
+    # own label, colours and size.
+    import urllib.parse as _up
+    live_sources = {
+        "badge-release.svg": "/github/v/release/{repo}",
+        "badge-version.svg": "/github/v/release/{repo}",
+        "badge-latest-downloads.svg": "/github/downloads/{repo}/latest/total",
+        "badge-downloads.svg": "/github/downloads/{repo}/total",
+        "badge-stars.svg": "/github/stars/{repo}",
+        "badge-forks.svg": "/github/forks/{repo}",
+        "badge-license.svg": "/github/license/{repo}",
+    }
+    for fname, spec in live_sources.items():
+        q = Path(a.out_dir) / fname
+        if not q.is_file():
+            continue
+        try:
+            old = q.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        m_label = re.search(r"<title>([^<:]*):", old)
+        fills = re.findall(r'fill="(#[0-9A-Fa-f]{3,6})"', old)
+        old_big = 'height="28"' in old
+        url = "https://img.shields.io" + spec.format(repo=a.repo)
+        if m_label:
+            url += "?label=" + _up.quote(m_label.group(1))
+        try:
+            got = resolve(url, a.repo, token, cache)
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as e:
+            print(f"skip {fname}: {e}", file=sys.stderr)
+            continue
+        if not got:
+            continue
+        label, value, color, label_color, big = got
+        if len(fills) >= 2:
+            color, label_color = fills[0], fills[1]
+        q.write_text(render(label, value, color, label_color, old_big), encoding="utf-8", newline="\n")
+        made.append((fname, label, value, color, old_big))
+
     new = text
     for u, local in mapping.items(): new = new.replace(u, local)
     if not a.dry_run:

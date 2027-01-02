@@ -78,6 +78,8 @@ public final class LocketZoomPicker {
     private static volatile long lastTapUptimeMs;
     private static volatile boolean hasFacing;
     private static volatile boolean lastFrontFacing;
+    private static volatile boolean recordingActive;
+    private static volatile boolean reviewOrBusy;
     private static volatile Runnable pendingPostExitZoom;
 
     private static volatile boolean kotlinUnitResolved;
@@ -123,10 +125,65 @@ public final class LocketZoomPicker {
      */
     public static boolean shouldShowNativeZoomButton(boolean stockShowZoom, Object captureUi) {
         LocketComposeBridge.observeCameraTick();
+        updateCaptureSnapshot(captureUi);
         if (LocketSettings.isPaused()) {
             return stockShowZoom;
         }
-        return !isCameraFailed(captureUi) && tapStops().length > 0;
+        return !(LocketSettings.HIDE_CORNER_ZOOM.isApplied() && LocketSettings.HIDE_CORNER_ZOOM.get())
+                && !isCameraFailed(captureUi) && tapStops().length > 0;
+    }
+
+    /**
+     * Keeps the native zoom chip enabled during video recording when the user opted in.
+     * Stock {@code Lhb2.a} receives false while recording via {@code wm2.m}; {@code hi9.a}
+     * uses that flag to disable the chip's press handler and dim it. In Locket 2.6.2
+     * {@code wm2.m} is the recording flag (sm2.a maps it to camera_capture_stop_recording).
+     */
+    public static boolean resolveNativeEnabled(boolean stockEnabled) {
+        if (LocketSettings.isPaused()) {
+            return stockEnabled;
+        }
+        return shouldEnableNativeZoom(stockEnabled,
+                LocketSettings.ZOOM_WHILE_RECORDING.isApplied(),
+                LocketSettings.ZOOM_WHILE_RECORDING.get(), recordingActive, reviewOrBusy);
+    }
+
+    static boolean shouldEnableNativeZoom(boolean stockEnabled, boolean patchApplied, boolean settingEnabled,
+            boolean recording, boolean busyOrReview) {
+        if (stockEnabled) {
+            return true;
+        }
+        if (!patchApplied || !settingEnabled) {
+            return false;
+        }
+        return recording && !busyOrReview;
+    }
+
+    private static void updateCaptureSnapshot(Object captureUi) {
+        if (captureUi == null) {
+            recordingActive = false;
+            reviewOrBusy = false;
+            return;
+        }
+        try {
+            Class<?> cls = captureUi.getClass();
+            recordingActive = readBoolean(cls, captureUi, "m");
+            reviewOrBusy = readBoolean(cls, captureUi, "a")
+                    || readBoolean(cls, captureUi, "d")
+                    || readBoolean(cls, captureUi, "n");
+        } catch (Throwable ignored) {
+            recordingActive = false;
+            reviewOrBusy = false;
+        }
+    }
+
+    private static boolean readBoolean(Class<?> cls, Object target, String name) {
+        try {
+            ReflectField field = Reflect.findDeclaredField(cls, name);
+            return field != null && field.getType() == boolean.class && field.getBoolean(target);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /**
@@ -207,6 +264,8 @@ public final class LocketZoomPicker {
         lastTapUptimeMs = 0L;
         hasFacing = false;
         lastFrontFacing = false;
+        recordingActive = false;
+        reviewOrBusy = false;
         synchronized (WRAPPER_LOCK) {
             CLICK_WRAPPERS.clear();
         }
@@ -240,6 +299,29 @@ public final class LocketZoomPicker {
     }
 
     static void cycleToNext() {
+        applyStop(Float.NaN);
+    }
+
+    static boolean supportsStop(float ratio) {
+        boolean front = LocketCameraControls.isFrontFacing();
+        if (!front && LocketCameraControls.isStandaloneUltrawide() && ratio == .5f) return true;
+        float min = LocketCameraZoom.capturedMinZoom(front);
+        float max = LocketCameraZoom.capturedMaxZoom(front);
+        if (Float.isNaN(min) || Float.isNaN(max)) {
+            min = LocketCameraControls.zoomMinRatio();
+            max = LocketCameraControls.zoomMaxRatio();
+        }
+        return ratio >= min && ratio <= max;
+    }
+
+    static float displayedRatio() {
+        boolean front = LocketCameraControls.isFrontFacing();
+        return computeEffectiveDisplayRatio(front, basisRatio(front));
+    }
+
+    static void applyStop(float requested) {
+        if (!Float.isNaN(requested) && (!supportsStop(requested)
+                || !LocketCameraControls.isControlsVisible() || LocketSettings.isPaused())) return;
         cancelPendingPostExitZoom();
         boolean frontFacing = LocketCameraControls.isFrontFacing();
         noteFacing(frontFacing);
@@ -256,7 +338,9 @@ public final class LocketZoomPicker {
             maxZoom = LocketCameraControls.zoomMaxRatio();
         }
         float basis = basisRatio(frontFacing);
-        ZoomStep step = nextStep(basis, minZoom, maxZoom, standalone, effectiveUwBound, tapStops());
+        ZoomStep step = nextStep(basis, minZoom, maxZoom, standalone, effectiveUwBound,
+                Float.isNaN(requested) ? tapStops() : new float[] {requested});
+        if (!Float.isNaN(requested) && standalone && effectiveUwBound && requested < 1f) return;
         if (step == null) {
             LocketLogger.d(TAG, "Zoom button has no ratio in the captured range");
             return;

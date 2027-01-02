@@ -47,6 +47,17 @@ object Constants {
             AppTarget(version = "3.46.1.0"),
         ),
     )
+
+    val COMPATIBILITY_MY_RECIPE_BOX = Compatibility(
+        name = "My Recipe Box",
+        packageName = "fr.recettetek",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xE64A19,
+        targets = listOf(
+            AppTarget(version = "8.11.7"),
+            AppTarget(version = null, isExperimental = true),
+        ),
+    )
 }
 
 

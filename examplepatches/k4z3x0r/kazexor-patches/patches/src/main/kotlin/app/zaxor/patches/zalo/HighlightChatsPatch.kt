@@ -27,11 +27,12 @@ internal val highlightChatsPatch = patch {
 
         val convRowType = ZaloConversationMenuAnchor.resolveConversationRowType()
         val rowCls = mutableClassDefBy(NORMAL_MSG_MODULE_VIEW)
-        val wrapper = rowCls.methods.single {
+        val candidates = rowCls.methods.filter {
             it.returnType == "V" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf(convRowType, "Z") &&
-                !it.name.endsWith(ORIGINAL_SUFFIX)
+                it.parameterTypes.map(CharSequence::toString) == listOf(convRowType, "Z")
         }
+        val original = candidates.single { it.name.endsWith(ORIGINAL_SUFFIX) }
+        val wrapper = candidates.single { it.name + ORIGINAL_SUFFIX == original.name }
         wrapper.addInstructions(
             0,
             "invoke-static/range {p0 .. p1}, $CHAT_ROW_HIGHLIGHTER->onBindRow(Landroid/view/View;Ljava/lang/Object;)V",

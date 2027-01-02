@@ -122,3 +122,21 @@ Rules:
       Replace with a structural anchor from the method body if the body stays uniquely
       matchable. (`patches/src/main/kotlin/dev/hyzor/patches/atvtools/tracking/Fingerprints.kt`;
       CodeRabbit review `6489346744`, Minor)
+
+## Deferred from PR #265 (Yahoo Finance)
+
+- [ ] Resolve Yahoo Finance's feature-flag reader structurally instead of pinning
+      R8 names `finance/config/c`, its `a`/`c` getters and field `a`
+      (`patches/.../yahoofinance/shared/Gates.kt`, `FlagValueFingerprint`,
+      `FlagServerValueFingerprint`). Another 26.25.1 build with a different R8 mapping
+      would break every `offFlags` patch. (Claude and Cubic review on PR #265, Minor/P2)
+- [ ] Resolve the onboarding arbiter and step types by shape instead of pinning
+      `onboarding/arbiter/c`, `onboarding/arbiter/b` and field `a`
+      (`patches/.../yahoofinance/misc/RegisterStepFingerprint.kt`,
+      `HidePopupsPatch.kt`). Same-version build mapping changes would break the pop-up
+      hook. (Claude and Cubic review on PR #265, Minor/P2)
+- [ ] The Yahoo Finance device flow's visual checks (no ad rows on Home/Markets, no
+      Premium card on Account) also pass on the stock build in the logged-out emulator
+      session, where those surfaces were not rendered. The automatic Analytics manifest
+      flag and log checks do fail on stock. Add a stronger stock-failing UI check if a
+      reachable surface is found. (Claude review on PR #265, Minor)

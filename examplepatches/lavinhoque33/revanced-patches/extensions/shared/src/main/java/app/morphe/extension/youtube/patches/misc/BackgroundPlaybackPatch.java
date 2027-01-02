@@ -6,6 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.misc;
@@ -17,17 +18,17 @@ import android.content.IntentFilter;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
-import android.os.SystemClock;
-import android.view.KeyEvent;
 
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.patches.FixMediaSessionStopPatch;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.shared.ShortsPlayerState;
+import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.shared.VideoState;
 
 @SuppressWarnings("unused")
@@ -67,6 +68,7 @@ public class BackgroundPlaybackPatch {
                 @Override
                 public void onReceive(Context context, Intent intent) {
                     if (intent != null && Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                        FixMediaSessionStopPatch.onScreenOff();
                         handleScreenOff(context);
                     }
                 }
@@ -88,12 +90,8 @@ public class BackgroundPlaybackPatch {
             return;
         }
 
-        AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-        if (am != null) {
-            final long now = SystemClock.uptimeMillis();
-            am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
-            am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
-        }
+        // Another app can own media keys during mixed playback. Never send it a pause, even during player teardown.
+        VideoInformation.pauseVideo();
     }
 
     private static boolean isWirelessAudioConnected(Context context) {

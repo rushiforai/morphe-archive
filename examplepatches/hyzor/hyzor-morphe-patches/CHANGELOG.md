@@ -1,3 +1,121 @@
+## [1.30.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.29.1...v1.30.0) (2027-01-02)
+
+### ✨ New Features
+
+* **chesscom:** add all-square coordinates ([302e665](https://github.com/hyzor/hyzor-morphe-patches/commit/302e66500284477620055d1e0e0c33459d2d1af1))
+* **chesscom:** add Arrows to puzzle, coach and review bars ([7d75a07](https://github.com/hyzor/hyzor-morphe-patches/commit/7d75a0705e78af05dd663f24142e72fd53b91dbb))
+* **chesscom:** add Disable FLAG_SECURE patch ([0db5a51](https://github.com/hyzor/hyzor-morphe-patches/commit/0db5a51258e5f74d1c159eb93e8e9a1c149f2353))
+* **chesscom:** add Prefer IPv4 patch ([82aeb4c](https://github.com/hyzor/hyzor-morphe-patches/commit/82aeb4c3ba77f0f73f9893354e4a93c48fdc82fc))
+
+### 🐛 Bug Fixes
+
+* **chesscom:** address Cubic findings on Arrows hooks ([368cab8](https://github.com/hyzor/hyzor-morphe-patches/commit/368cab81e0d51ed4c3c7a271d07a1020f157dca1))
+* **chesscom:** address Cubic findings on FLAG_SECURE patch ([e8622cc](https://github.com/hyzor/hyzor-morphe-patches/commit/e8622ccd18c1f23f8071f99b97b3d1512fae58c6))
+* **chesscom:** address Cubic findings on Prefer IPv4 patch ([6ac979d](https://github.com/hyzor/hyzor-morphe-patches/commit/6ac979d311ec562237a0d4f39a08cebe7c72457f))
+* **chesscom:** harden Compose Arrows hooks against layout drift ([2b96354](https://github.com/hyzor/hyzor-morphe-patches/commit/2b96354e2947a2ced3d740cc6f32dce72309c962))
+
+## [1.30.0-dev.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.30.0-dev.3...v1.30.0-dev.4) (2027-01-02)
+
+### ✨ New Features
+
+* **chesscom:** add Prefer IPv4 patch ([82aeb4c](https://github.com/hyzor/hyzor-morphe-patches/commit/82aeb4c3ba77f0f73f9893354e4a93c48fdc82fc))
+
+### 🐛 Bug Fixes
+
+* **chesscom:** address Cubic findings on Prefer IPv4 patch ([6ac979d](https://github.com/hyzor/hyzor-morphe-patches/commit/6ac979d311ec562237a0d4f39a08cebe7c72457f))
+
+## [1.30.0-dev.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.30.0-dev.2...v1.30.0-dev.3) (2027-01-02)
+
+### ✨ New Features
+
+* **chesscom:** add Disable FLAG_SECURE patch ([0db5a51](https://github.com/hyzor/hyzor-morphe-patches/commit/0db5a51258e5f74d1c159eb93e8e9a1c149f2353))
+
+### 🐛 Bug Fixes
+
+* **chesscom:** address Cubic findings on FLAG_SECURE patch ([e8622cc](https://github.com/hyzor/hyzor-morphe-patches/commit/e8622ccd18c1f23f8071f99b97b3d1512fae58c6))
+
+## [1.30.0-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.30.0-dev.1...v1.30.0-dev.2) (2027-01-02)
+
+### ✨ New Features
+
+* **chesscom:** add all-square coordinates ([302e665](https://github.com/hyzor/hyzor-morphe-patches/commit/302e66500284477620055d1e0e0c33459d2d1af1))
+
+## [1.30.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.29.1...v1.30.0-dev.1) (2027-01-02)
+
+### ✨ New Features
+
+* **chesscom:** add Arrows to puzzle, coach and review bars ([7d75a07](https://github.com/hyzor/hyzor-morphe-patches/commit/7d75a0705e78af05dd663f24142e72fd53b91dbb))
+
+### 🐛 Bug Fixes
+
+* **chesscom:** address Cubic findings on Arrows hooks ([368cab8](https://github.com/hyzor/hyzor-morphe-patches/commit/368cab81e0d51ed4c3c7a271d07a1020f157dca1))
+* **chesscom:** harden Compose Arrows hooks against layout drift ([2b96354](https://github.com/hyzor/hyzor-morphe-patches/commit/2b96354e2947a2ced3d740cc6f32dce72309c962))
+
+## [1.29.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.29.0...v1.29.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** address review findings on the 4.10.42 port ([5a38988](https://github.com/hyzor/hyzor-morphe-patches/commit/5a3898806f00ec26f498a56fe33de5269c904283))
+
+### 🚀 Updated App Support
+
+* **chesscom:** support 4.10.42-googleplay ([db3b5e7](https://github.com/hyzor/hyzor-morphe-patches/commit/db3b5e70120c0b2b38062f26c343b260a56f50cb))
+
+## [1.29.1-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.29.0...v1.29.1-dev.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** address review findings on the 4.10.42 port ([5a38988](https://github.com/hyzor/hyzor-morphe-patches/commit/5a3898806f00ec26f498a56fe33de5269c904283))
+
+### 🚀 Updated App Support
+
+* **chesscom:** support 4.10.42-googleplay ([db3b5e7](https://github.com/hyzor/hyzor-morphe-patches/commit/db3b5e70120c0b2b38062f26c343b260a56f50cb))
+
+## [1.29.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.4...v1.29.0) (2027-01-01)
+
+### ✨ New Features
+
+* **yahoofinance:** add Yahoo Finance patches ([0fa37b8](https://github.com/hyzor/hyzor-morphe-patches/commit/0fa37b8acb97be69e7db1bda8a3428a3dfb5d960))
+
+### 🐛 Bug Fixes
+
+* **shared:** support merged Credential Manager provider routing ([d5386fe](https://github.com/hyzor/hyzor-morphe-patches/commit/d5386fe5f1a05616f1e4fc3d51f0f2388734dad5))
+* **shared:** tighten Credential Manager routing hooks ([36a49e6](https://github.com/hyzor/hyzor-morphe-patches/commit/36a49e6217cc94dd1c8fab35a3dc1927133c4ab9))
+* **yahoofinance:** address review findings ([a2b4414](https://github.com/hyzor/hyzor-morphe-patches/commit/a2b44141f39575ec682f03d02ede8af46a472def))
+* **yahoofinance:** stop seeding the default watchlist ([792bd47](https://github.com/hyzor/hyzor-morphe-patches/commit/792bd47c483ddf9c23a1fbe1ad92a9601f134b0a))
+* **yahoofinance:** tighten default watchlist anchors ([bd3df91](https://github.com/hyzor/hyzor-morphe-patches/commit/bd3df91a4cc7933a7f6a8f96111ab6eca24fd3fc))
+
+
+### 📱 Apps affected by shared changes
+
+* tighten Credential Manager routing hooks: Chess.com, Duolingo, IMDb, SnoreLab, Yahoo Finance
+* support merged Credential Manager provider routing: Chess.com, Duolingo, IMDb, SnoreLab, Yahoo Finance
+
+## [1.29.0-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.29.0-dev.1...v1.29.0-dev.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **yahoofinance:** stop seeding the default watchlist ([792bd47](https://github.com/hyzor/hyzor-morphe-patches/commit/792bd47c483ddf9c23a1fbe1ad92a9601f134b0a))
+* **yahoofinance:** tighten default watchlist anchors ([bd3df91](https://github.com/hyzor/hyzor-morphe-patches/commit/bd3df91a4cc7933a7f6a8f96111ab6eca24fd3fc))
+
+## [1.29.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.4...v1.29.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* **yahoofinance:** add Yahoo Finance patches ([0fa37b8](https://github.com/hyzor/hyzor-morphe-patches/commit/0fa37b8acb97be69e7db1bda8a3428a3dfb5d960))
+
+### 🐛 Bug Fixes
+
+* **shared:** support merged Credential Manager provider routing ([d5386fe](https://github.com/hyzor/hyzor-morphe-patches/commit/d5386fe5f1a05616f1e4fc3d51f0f2388734dad5))
+* **shared:** tighten Credential Manager routing hooks ([36a49e6](https://github.com/hyzor/hyzor-morphe-patches/commit/36a49e6217cc94dd1c8fab35a3dc1927133c4ab9))
+* **yahoofinance:** address review findings ([a2b4414](https://github.com/hyzor/hyzor-morphe-patches/commit/a2b44141f39575ec682f03d02ede8af46a472def))
+
+
+### 📱 Apps affected by shared changes
+
+* tighten Credential Manager routing hooks: Chess.com, Duolingo, IMDb, SnoreLab, Yahoo Finance
+* support merged Credential Manager provider routing: Chess.com, Duolingo, IMDb, SnoreLab, Yahoo Finance
+
 ## [1.28.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.3...v1.28.4) (2026-12-30)
 
 ### 🐛 Bug Fixes

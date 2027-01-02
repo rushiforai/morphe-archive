@@ -21,7 +21,8 @@ fi
 
 echo "==> Gradle build, tests and lint"
 ./gradlew :patches:buildAndroid :patches:check \
-  :extensions:chesscom:check :extensions:imdb:check :extensions:notesnook:check
+  :extensions:chesscom:check :extensions:imdb:check :extensions:notesnook:check \
+  :extensions:yahoofinance:check
 
 echo "==> Python tests"
 python3 -m unittest discover -s tools/tests -t .

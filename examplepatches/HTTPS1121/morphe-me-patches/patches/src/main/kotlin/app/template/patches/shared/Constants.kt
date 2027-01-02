@@ -13,7 +13,10 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x00A9E0,
         targets = listOf(
-            // Developed and confirmed against this exact version.
+            // Developed and confirmed against these exact versions.
+            AppTarget(
+                version = "7.22.6"
+            ),
             AppTarget(
                 version = "7.22.5"
             ),

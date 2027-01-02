@@ -27,7 +27,7 @@ public final class RamblerWaveformRuntime {
     private static final long SPEECH_STALE_MS = 260L;
     private static final long COMMIT_SIGNAL_TTL_MS = 650L;
     private static final long COMMIT_FALLBACK_RESET_MS = 500L;
-    private static final float INLINE_BUTTON_TOUCH_TRIM_DP = 11.0f;
+    static final float INLINE_BUTTON_TOUCH_TRIM_DP = 11.0f;
 
     private static final Object LOCK = new Object();
     private static final WeakHashMap<Drawable, Session> SESSIONS =
@@ -219,30 +219,9 @@ public final class RamblerWaveformRuntime {
             float density = context != null
                     ? context.getResources().getDisplayMetrics().density
                     : 3.0f;
-            boolean isDark = context == null || isDarkMode(context);
-            boolean reduceMotion = context != null && isReduceMotion(context);
-            int themeAccent = resolveThemeAccent(context);
-
             DrawableState state = readDrawableState(drawable);
 
-            long nowNanos = SystemClock.elapsedRealtimeNanos();
-            float dt;
-            if (session.lastDrawNanos == 0L) {
-                dt = 1.0f / 60.0f;
-            } else {
-                dt = (nowNanos - session.lastDrawNanos) * 1e-9f;
-                if (dt < 0.0f || dt > 0.06f) {
-                    dt = 1.0f / 60.0f;
-                }
-            }
-            session.lastDrawNanos = nowNanos;
-
             long nowMs = SystemClock.uptimeMillis();
-            int effectiveLevel = (lastSpeechMs > 0L && (nowMs - lastSpeechMs) <= SPEECH_STALE_MS)
-                    ? speechLevel
-                    : 0;
-            float loudnessDb = HexDotScopeSimulation.loudnessFromSpeechLevel(effectiveLevel);
-
             if (startGen != session.consumedVoiceStartGeneration) {
                 session.consumedVoiceStartGeneration = startGen;
                 session.commitActive = false;
@@ -295,10 +274,7 @@ public final class RamblerWaveformRuntime {
 
             float renderOpacity = state.externalOpacity;
             if (session.commitActive && state.exitFade) {
-                // Hold full crisp brightness through the first half of Gboard's 166 ms exitFade
-                // so the same-color Commit sweep reads clearly, then ease smoothly to 0 before detach.
-                renderOpacity = HexDotScopeSimulation.smoothstep(
-                        0.0f, 0.52f, state.externalOpacity);
+                renderOpacity = commitOpacity(state.externalOpacity);
             }
 
             session.wasProcessing = state.processing;
@@ -307,56 +283,164 @@ public final class RamblerWaveformRuntime {
             float widthDp = bounds.width() / Math.max(1.0f, density);
             float windowFadeDp = computeVisualEdgeInsetsDp(hostView, widthDp, density, session.edgeInsets);
 
-            if (settings.isAndroidWaveListening()
-                    && stage == HexDotScopeSimulation.Stage.RECORDING) {
-                session.androidWaveSimulation.advance(
-                        dt, effectiveLevel / 100.0f, settings.getVoiceResponse(), reduceMotion);
-                session.simulation.configureForBounds(
-                        bounds.width(), bounds.height(), density, settings.getDotSpacingDp());
-                session.simulation.setProcessingMode(settings.getProcessingMode());
-                session.simulation.setVoiceResponse(settings.getVoiceResponse());
-                session.simulation.primeVisibleForHandoff();
+            drawFrame(session, canvas, bounds, context, density, state.cornerRadiusPx, windowFadeDp,
+                    settings, stage, speechLevel, lastSpeechMs, renderOpacity);
+            return true;
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed in Rambler waveform maybeDraw", throwable);
+            return false;
+        }
+    }
 
-                session.androidWaveRenderer.draw(
-                        canvas,
-                        bounds,
-                        density,
-                        state.cornerRadiusPx,
-                        session.edgeInsets[0],
-                        session.edgeInsets[1],
-                        windowFadeDp,
-                        isDark,
-                        themeAccent,
-                        settings,
-                        session.androidWaveSimulation,
-                        renderOpacity);
-                return true;
-            }
+    /** Moves the wave on to now and draws it. {@code session.edgeInsets} must be set. */
+    private static void drawFrame(
+            Session session,
+            Canvas canvas,
+            Rect bounds,
+            Context context,
+            float density,
+            float cornerRadiusPx,
+            float windowFadeDp,
+            RamblerWaveformSettings.SettingsSnapshot settings,
+            HexDotScopeSimulation.Stage stage,
+            int speechLevel,
+            long lastSpeechMs,
+            float opacity) {
+        boolean isDark = context == null || isDarkMode(context);
+        boolean reduceMotion = context != null && isReduceMotion(context);
+        int themeAccent = resolveThemeAccent(context);
 
-            session.simulation.configureForBounds(
-                    bounds.width(), bounds.height(), density, settings.getDotSpacingDp());
-            session.simulation.setProcessingMode(settings.getProcessingMode());
-            session.simulation.setVoiceResponse(settings.getVoiceResponse());
-            session.simulation.advance(dt, stage, true, loudnessDb, reduceMotion);
+        long nowNanos = SystemClock.elapsedRealtimeNanos();
+        float dt = session.lastDrawNanos == 0L
+                ? 1.0f / 60.0f
+                : (nowNanos - session.lastDrawNanos) * 1e-9f;
+        if (dt < 0.0f || dt > 0.06f) {
+            dt = 1.0f / 60.0f;
+        }
+        session.lastDrawNanos = nowNanos;
 
-            session.renderer.draw(
+        int effectiveLevel = lastSpeechMs > 0L
+                        && SystemClock.uptimeMillis() - lastSpeechMs <= SPEECH_STALE_MS
+                ? speechLevel
+                : 0;
+
+        session.simulation.configureForBounds(
+                bounds.width(), bounds.height(), density, settings.getDotSpacingDp());
+        session.simulation.setProcessingMode(settings.getProcessingMode());
+        session.simulation.setVoiceResponse(settings.getVoiceResponse());
+
+        if (settings.isAndroidWaveListening() && stage == HexDotScopeSimulation.Stage.RECORDING) {
+            session.androidWaveSimulation.advance(
+                    dt, effectiveLevel / 100.0f, settings.getVoiceResponse(), reduceMotion);
+            session.simulation.primeVisibleForHandoff();
+            session.androidWaveRenderer.draw(
                     canvas,
                     bounds,
                     density,
-                    state.cornerRadiusPx,
+                    cornerRadiusPx,
                     session.edgeInsets[0],
                     session.edgeInsets[1],
                     windowFadeDp,
                     isDark,
                     themeAccent,
                     settings,
-                    session.simulation,
-                    renderOpacity);
-            return true;
-        } catch (Throwable throwable) {
-            logWarningSafely("Failed in Rambler waveform maybeDraw", throwable);
-            return false;
+                    session.androidWaveSimulation,
+                    opacity);
+            return;
         }
+
+        session.simulation.advance(
+                dt,
+                stage,
+                true,
+                HexDotScopeSimulation.loudnessFromSpeechLevel(effectiveLevel),
+                reduceMotion);
+        session.renderer.draw(
+                canvas,
+                bounds,
+                density,
+                cornerRadiusPx,
+                session.edgeInsets[0],
+                session.edgeInsets[1],
+                windowFadeDp,
+                isDark,
+                themeAccent,
+                settings,
+                session.simulation,
+                opacity);
+    }
+
+    /**
+     * The same wave for the offline bar ({@link RamblerTinyAsrBar}), which has no Gboard drawable
+     * to draw it on. Lives as long as one stretch of listening.
+     */
+    static final class BarWave {
+        /** How long Gboard fades its bar out once the text is in. */
+        static final long EXIT_MS = 166L;
+        /** Gboard's corner radius for the row. */
+        private static final float CORNER_DP = 22.0f;
+
+        private final Session session = new Session();
+        private final Rect bounds = new Rect();
+        private volatile int speechLevel;
+        private volatile long lastSpeechMs;
+        private boolean processing;
+        private long committedAtMs;
+
+        void onSpeechLevel(int level) {
+            speechLevel = Math.max(0, Math.min(100, level));
+            lastSpeechMs = SystemClock.uptimeMillis();
+        }
+
+        void setProcessing(boolean value) {
+            processing = value;
+        }
+
+        void commit() {
+            committedAtMs = SystemClock.uptimeMillis();
+            session.simulation.triggerCommitPulse();
+        }
+
+        HexDotScopeSimulation.Stage stage() {
+            return committedAtMs > 0L
+                    ? HexDotScopeSimulation.Stage.DONE
+                    : processing
+                            ? HexDotScopeSimulation.Stage.PROCESSING
+                            : HexDotScopeSimulation.Stage.RECORDING;
+        }
+
+        /**
+         * @param leadKeyDp how far the round button reaches in, from the left
+         * @param leadButtonDp the same for the button next to it, or 0 without one
+         */
+        void draw(Canvas canvas, int width, int height, Context context,
+                float leadKeyDp, float leadButtonDp, float trailKeyDp, float trailButtonDp) {
+            if (width <= 4 || height <= 4) {
+                return;
+            }
+            float density = context.getResources().getDisplayMetrics().density;
+            bounds.set(0, 0, width, height);
+            session.edgeInsets[0] = Math.max(leadKeyDp, leadButtonDp);
+            session.edgeInsets[1] = Math.max(trailKeyDp, trailButtonDp);
+            float fadeDp = trimEdgeInsetsDp(
+                    leadKeyDp, trailKeyDp, width / Math.max(1.0f, density), session.edgeInsets);
+            float opacity = 1.0f;
+            if (committedAtMs > 0L) {
+                float left = 1.0f
+                        - (SystemClock.uptimeMillis() - committedAtMs) / (float) EXIT_MS;
+                opacity = commitOpacity(Math.max(0.0f, left));
+            }
+            drawFrame(session, canvas, bounds, context, density, CORNER_DP * density, fadeDp,
+                    resolveSettings(context), stage(), speechLevel, lastSpeechMs, opacity);
+        }
+    }
+
+    /**
+     * Holds full crisp brightness through the first half of Gboard's 166 ms exitFade so the
+     * same-color Commit sweep reads clearly, then eases smoothly to 0 before detach.
+     */
+    private static float commitOpacity(float exitAlpha) {
+        return HexDotScopeSimulation.smoothstep(0.0f, 0.52f, exitAlpha);
     }
 
     private static RamblerWaveformSettings.SettingsSnapshot resolveSettings(Context context) {
@@ -374,6 +458,12 @@ public final class RamblerWaveformRuntime {
         float baseTrail = outInsets[1];
         RamblerCloseButton.reserveWaveformSpace(hostView, density, outInsets);
         RamblerPauseButton.reserveWaveformSpace(hostView, density, outInsets);
+        return trimEdgeInsetsDp(baseLead, baseTrail, widthDp, outInsets);
+    }
+
+    /** Lets the wave run a little under the touch area of the buttons. Returns the fade length. */
+    private static float trimEdgeInsetsDp(
+            float baseLead, float baseTrail, float widthDp, float[] outInsets) {
         boolean trimmed = false;
         if (outInsets[0] > baseLead + 1.0f) {
             outInsets[0] = Math.max(baseLead, outInsets[0] - INLINE_BUTTON_TOUCH_TRIM_DP);

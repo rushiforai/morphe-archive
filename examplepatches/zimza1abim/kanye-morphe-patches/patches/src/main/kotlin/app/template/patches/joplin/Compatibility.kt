@@ -10,9 +10,9 @@ import app.morphe.patcher.patch.Compatibility
  * The theme and highlight patches follow their prebuilt adapters instead.
  */
 internal val JOPLIN_VERSIONS = listOf(
-    "3.7.11",
     "3.7.12",
     "3.7.15",
+    "3.7.16",
 )
 
 internal fun joplinCompatibility(versions: List<String> = JOPLIN_VERSIONS) = Compatibility(

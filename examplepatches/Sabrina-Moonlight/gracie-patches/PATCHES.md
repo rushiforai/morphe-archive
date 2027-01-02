@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.56.0** (`main`) · **27 patches** across **24 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.65.0** (`main`) · **31 patches** across **28 apps** · back to [README](README.md)
 
 ---
 
@@ -154,6 +154,16 @@
 
 ---
 
+## Play and Learn with Kitty (com.taptaptales.playandlearnwithkitty)
+
+**Supported versions:** `13.4`
+
+| Patch | Details |
+|---|---|
+| **Hide ads and unlock ads-free** | Blocks IronSource, SuperAwesome and Kidoz ads; blanks MoreApps and shop button art; renames crossselling module paths in resource.car so promo UI is not created. |
+
+---
+
 ## Puzzle For Children (com.tappyhappy.puzzleforchildren)
 
 | Patch | Details |
@@ -188,7 +198,7 @@
 
 | Patch | Details |
 |---|---|
-| **Hide ads and unlock remove-ads** | Hides ads, unlocks remove-ads, and turns off PairIP license checks. |
+| **Hide ads and unlock remove-ads** | Hides interstitial ads, forces remove-ads paid flag, disables PairIP license checks, and spoofs install source and signature. |
 
 ---
 
@@ -202,6 +212,16 @@
 
 ---
 
+## Shape Widgets (com.shapely.widgets)
+
+**Supported versions:** `1.4.1`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium** | Unlocks Shape Widgets Pro, bypasses PairIP, turns off analytics and crash reports, and sets the privacy card body to (disabled by the patch). |
+
+---
+
 ## Themezy (ai.starvia.theme.widget.icon.customize)
 
 **Supported versions:** `1.0.0`
@@ -209,6 +229,16 @@
 | Patch | Details |
 |---|---|
 | **Unlock premium** | Unlocks icons, widgets and wallpapers. Hides ads. Stops PairIP close on open. |
+
+---
+
+## Widgeet (art.widgeet.android)
+
+**Supported versions:** `1.1.4.3`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium and remove ads** | Unlocks Widgeet premium by granting the RevenueCat unlock_all entitlement on every CustomerInfo response. Does not stub AdMob init. |
 
 ---
 
@@ -229,6 +259,16 @@
 | Patch | Details |
 |---|---|
 | **Unlock premium and remove ads** | Unlocks WidgetPro premium (orbit_pro / lifetime), disables PairIP license checks, and stops ad gates. |
+
+---
+
+## Widgets Hub - Capsule (capsule.wigebox.widgets)
+
+**Supported versions:** `1.0.3`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium** | Bypasses Google Play install/license screen, unlocks premium content, and disables PairIP. |
 
 ---
 

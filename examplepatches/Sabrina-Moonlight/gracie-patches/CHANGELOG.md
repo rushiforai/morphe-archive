@@ -1,3 +1,60 @@
+## [1.65.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.64.0...v1.65.0) (2027-01-02)
+
+### ✨ New Features
+
+* **Playandlearnwithkitty:** play and learn with kitty ([bea8e55](https://github.com/Sabrina-Moonlight/gracie-patches/commit/bea8e55980ce95c85521ef1b2369147dba43aef6))
+
+## [1.64.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.63.0...v1.64.0) (2027-01-02)
+
+### ✨ New Features
+
+* **Playandlearnwithkitty:** play and learn with kitty ([9fd7063](https://github.com/Sabrina-Moonlight/gracie-patches/commit/9fd706363318874358129639fd6a896b16c078e4))
+
+## [1.63.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.62.0...v1.63.0) (2027-01-02)
+
+### ✨ New Features
+
+* **Ntiles:** quick settings ([eeb1bc3](https://github.com/Sabrina-Moonlight/gracie-patches/commit/eeb1bc3ecd1d0a03107d70a3641ee534c8c1247c))
+* **Playandlearnwithkitty:** play and learn with kitty ([e4f2490](https://github.com/Sabrina-Moonlight/gracie-patches/commit/e4f2490e8fe3422b1c6112539d0be5ac9ae6d7de))
+
+## [1.62.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.61.0...v1.62.0) (2027-01-02)
+
+### ✨ New Features
+
+* **Widgeet:** widgeet ([d72b76e](https://github.com/Sabrina-Moonlight/gracie-patches/commit/d72b76e90f08e362688db760e898742bd863c5a9))
+
+## [1.61.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.60.0...v1.61.0) (2027-01-01)
+
+### ✨ New Features
+
+* **Widgeet:** widgeet ([b3fe6b4](https://github.com/Sabrina-Moonlight/gracie-patches/commit/b3fe6b47d1b22c12ccb4eb7c08432f3f0f3b238c))
+
+## [1.60.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.59.0...v1.60.0) (2027-01-01)
+
+### ✨ New Features
+
+* **Wigebox:** widgets hub - capsule ([1d60f56](https://github.com/Sabrina-Moonlight/gracie-patches/commit/1d60f56213e264fa41536be892e6ada188945851))
+* **Wigebox:** widgets hub - capsule ([2c7dc83](https://github.com/Sabrina-Moonlight/gracie-patches/commit/2c7dc830861249741a745fa0cb24a5c7c0667f28))
+
+## [1.59.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.58.0...v1.59.0) (2027-01-01)
+
+### ✨ New Features
+
+* **Shapelywidgets:** shape widgets ([8ce7f7e](https://github.com/Sabrina-Moonlight/gracie-patches/commit/8ce7f7eaffd5cc97f57eb1d324e294858ed5d796))
+* **Wigebox:** widgets hub - capsule ([406a366](https://github.com/Sabrina-Moonlight/gracie-patches/commit/406a366275e15aa62a3a2366abd2b116ee37bbe6))
+
+## [1.58.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.57.0...v1.58.0) (2027-01-01)
+
+### ✨ New Features
+
+* update patches from shapely-widgets-v03-privacy-text ([3e2af09](https://github.com/Sabrina-Moonlight/gracie-patches/commit/3e2af09aa2c6f0a866d4a4a556ba885b312b0f9f))
+
+## [1.57.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.56.0...v1.57.0) (2027-01-01)
+
+### ✨ New Features
+
+* update patches from shapely-widgets-v01-unlock-premium ([49262eb](https://github.com/Sabrina-Moonlight/gracie-patches/commit/49262ebf624d943f0c5657eb50ea19d7ecc01d0f))
+
 ## [1.56.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.55.0...v1.56.0) (2027-01-01)
 
 ### ✨ New Features

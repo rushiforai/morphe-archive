@@ -213,12 +213,18 @@ message VideoWithContextStyle {
 
 message VideoData {
     VideoThumbnail thumbnail = 1;
+    VideoMetadata metadata = 2;
     ChannelAvatar avatar = 3;
     string url = 6;
     string channelId = 9;
     LockupMetadata lockupMetadata = 21;
     LockupImage decoratedAvatar = 23; // Avatar with a ring, such as the avatar of live channels.
     LockupImage avatarStack = 24; // Avatars of the channels of a collaboration.
+}
+
+// Older Classic models put the original subtitle here instead of in lockupMetadata.
+message VideoMetadata {
+    string byline = 3;
 }
 
 message VideoThumbnail {

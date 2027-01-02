@@ -10,25 +10,26 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 
 /**
  * The delegated-property reader behind Claude's internal-settings holder.
  *
- * Every internal flag is its own `Lj04/f` delegate stored in a field on
- * `Lj04/g`, and reads through `B(owner)`; when the holder's provider
+ * Every internal flag is its own `Li96/f` delegate stored in a field on
+ * `Li96/g`, and reads through `B(owner)`; when the holder's provider
  * reports "not internal", the constructor default is returned instead of
  * the GrowthBook value. The delegate holds a synthetic back-reference to
- * the holder in `Lj04/f;->L`, so comparing the receiver against the
+ * the holder in `Li96/f;->L`, so comparing the receiver against the
  * holder field is an exact identity check.
  */
-internal object InternalSettingsFlagValueFingerprint : Fingerprint(definingClass = "Lj04/f;", name = "B",
+internal object InternalSettingsFlagValueFingerprint : Fingerprint(definingClass = "Li96/f;", name = "B",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 private fun forceInternalFlagSmali(delegateField: String, label: String): String =
     """
-        iget-object v0, p0, Lj04/f;->L:Lj04/g;
-        iget-object v0, v0, Lj04/g;->$delegateField:Lj04/f;
+        iget-object v0, p0, Li96/f;->L:Li96/g;
+        iget-object v0, v0, Li96/g;->$delegateField:Li96/f;
         if-ne p0, v0, :not_forced_$label
         sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
         return-object v0
@@ -61,7 +62,7 @@ val claudeForceOkHttpPatch = patch(
             "no QUIC/Cronet benefits on connections that used it.",
     default = false
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     execute {
         forceInternalFlag(delegateField = "N", label = "okhttp")

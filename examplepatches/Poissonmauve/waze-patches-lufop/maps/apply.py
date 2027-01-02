@@ -4,7 +4,7 @@ Copies our Java files next to that project's, and changes its lines listed in ED
 exactly as many times as expected: otherwise nothing is written, the missing ones are named, and the exit code is 1,
 so an incomplete Google Maps is never published.
 """
-import pathlib, re, sys
+import os, pathlib, re, sys
 
 here = pathlib.Path(__file__).parent
 up = pathlib.Path(sys.argv[1])
@@ -143,9 +143,15 @@ EDITS = [
 
             LinearLayout lufopRow = rowBase("Lufop", MoreCameras.lufopStatus());
             TextView lufopSub = (TextView) ((LinearLayout) lufopRow.getChildAt(0)).getChildAt(1);
-            lufopRow.setOnClickListener(v -> startActivityForResult(MoreCameras.pickLufop(), MoreCameras.PICK_LUFOP));
+            lufopRow.setOnClickListener(v -> MoreCameras.askLufop(this));
             body.addView(lufopRow);
             live(() -> lufopSub.setText(MoreCameras.lufopStatus()));
+
+            LinearLayout updateRow = rowBase(MoreCameras.text("Update", "Mise à jour"), MoreCameras.updateStatus());
+            TextView updateSub = (TextView) ((LinearLayout) updateRow.getChildAt(0)).getChildAt(1);
+            updateRow.setOnClickListener(v -> Updates.open(this));
+            body.addView(updateRow);
+            live(() -> updateSub.setText(MoreCameras.updateStatus()));
 """),
     (SETTINGS, "settings: the Lufop file chosen there",
      r"^    @Override protected void onResume\(\) \{\n",
@@ -204,6 +210,15 @@ if missing:
     fail(missing)
 
 out[app / "NoWarnZones.java"] = zones
+# The Lufop page and the update row, the same files as for Waze.
+for name in ("LufopPage.java", "Updates.java"):
+    code = (here / "../lufop" / name).read_text(encoding="utf-8")
+    for old, new in (("package io.github.forsigh.waze.extension.audioapps.radars;", "package org.ungoogled.ui;"),
+                     ("BlitzerSettings.text(", "MoreCameras.text("),
+                     ("@VERSION@", os.environ.get("BUNDLE_VERSION", "0")),
+                     ("@POINTER@", "https://raw.githubusercontent.com/Poissonmauve/waze-patches-lufop/main/maps/patches-bundle.json")):
+        code = code.replace(old, new)
+    out[app / name] = code
 for file in here.glob("*.java"):
     out[app / file.name] = file.read_text(encoding="utf-8")
 out[tests / "MoreCamerasTest.java"] = (here / "test/MoreCamerasTest.java").read_text(encoding="utf-8")

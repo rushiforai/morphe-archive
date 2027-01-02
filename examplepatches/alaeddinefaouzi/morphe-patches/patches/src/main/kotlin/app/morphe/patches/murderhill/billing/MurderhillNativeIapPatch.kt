@@ -55,50 +55,66 @@ private val NATIVE_PATCHES_ARM32 = listOf(
     )
 )
 
-// ARM64 patterns for Murderhill v1.1.0 - TO BE UPDATED with real patterns from ARM64 libil2cpp.so
-// Current patterns are placeholders - need actual dump from v1.1.0 XAPK arm64-v8a/libil2cpp.so
+// ARM64 patterns for Murderhill v1.1.0 - EXTRACTED FROM v1.1.0 arm64-v8a/libil2cpp.so
+// Using pattern matching (offset = 0, find via byte pattern)
 private val NATIVE_PATCHES_ARM64 = listOf(
-    // 1. ValidatePurchaseIfPossible -> mov w0, #1; ret
+    // 1. ValidatePurchaseIfPossible - returns true
+    // Found at 0x03b4211c (32 bytes, first function in IAP cluster before OCF)
+    // Original: FD 7B BF A9 FD 03 00 91 57 66 19 95 1F 00 00 71 E0 D7 9F 1A FD 7B C1 A8 BF 23 03 D5 C0 03 5F D6
     NativePatch(
         "ValidatePurchaseIfPossible",
         0L,
-        "FD 7B BF A9 F4 4F 01 A9 FD 03 00 91".hexToByteArray(),
-        "20 00 80 52 C0 03 5F D6".hexToByteArray()
+        "FD 7B BF A9 FD 03 00 91 57 66 19 95 1F 00 00 71 E0 D7 9F 1A FD 7B C1 A8 BF 23 03 D5 C0 03 5F D6".hexToByteArray(),
+        "FD 7B BF A9 FD 03 00 91 20 00 80 52 C0 03 5F D6 E0 D7 9F 1A FD 7B C1 A8 BF 23 03 D5 C0 03 5F D6".hexToByteArray()
     ),
-    // 2. CanCrossPlatformValidate -> mov w0, #0; ret
+    // 2. CanCrossPlatformValidate - returns false (loads global)
+    // Found at 0x03b423f4 (52 bytes, mov1+BL but actually loads global and returns it)
+    // Original: FD 7B BF A9 FD 03 00 91 08 64 02 90 08 C5 44 F9 29 04 40 F9 08 41 00 91 21 21 00 D1 08 24 00 A9 20 00 80 52 FA AC 01 94 FD 7B C1 A8 BF 23 03 D5 C0 03 5F D6
     NativePatch(
         "CanCrossPlatformValidate",
         0L,
-        "FD 7B BF A9 F4 4F 01 A9 F3 03 00 AA".hexToByteArray(),
-        "00 00 80 52 C0 03 5F D6".hexToByteArray()
+        "FD 7B BF A9 FD 03 00 91 08 64 02 90 08 C5 44 F9 29 04 40 F9 08 41 00 91 21 21 00 D1 08 24 00 A9 20 00 80 52 FA AC 01 94 FD 7B C1 A8 BF 23 03 D5 C0 03 5F D6".hexToByteArray(),
+        "FD 7B BF A9 FD 03 00 91 08 64 02 90 08 C5 44 F9 29 04 40 F9 08 41 00 91 21 21 00 D1 08 24 00 A9 00 00 80 52 FA AC 01 94 FD 7B C1 A8 BF 23 03 D5 C0 03 5F D6".hexToByteArray()
     ),
-    // 3. ValidatePurchase -> mov w0, #1; ret
+    // 3. ValidatePurchase - returns true
+    // Found at 0x03b44408 (128 bytes, just before OCF)
+    // Original starts: FD 7B BF A9 FD 03 00 91 1B 1A FE 97 3F 23 03 D5 FD 7B BE A9 F4 4F 01 A9 FD 03 00 91 F4 03 00 AA E0 03 01 AA F3 03 01 AA ...
+    // Pattern: FD 7B BF A9 FD 03 00 91 1B 1A FE 97 3F 23 03 D5 FD 7B BE A9 F4 4F 01 A9 FD 03 00 91 F4 03 00 AA E0 03 01 AA F3 03 01 AA
     NativePatch(
         "ValidatePurchase",
         0L,
-        "FD 7B BF A9 F4 4F 01 A9 F3 03 00 AA".hexToByteArray(),
-        "20 00 80 52 C0 03 5F D6".hexToByteArray()
+        "FD 7B BF A9 FD 03 00 91 1B 1A FE 97 3F 23 03 D5 FD 7B BE A9 F4 4F 01 A9 FD 03 00 91 F4 03 00 AA E0 03 01 AA F3 03 01 AA".hexToByteArray(),
+        "FD 7B BF A9 FD 03 00 91 1B 1A FE 97 3F 23 03 D5 FD 7B BE A9 F4 4F 01 A9 FD 03 00 91 F4 03 00 AA E0 03 01 AA F3 03 01 AA 20 00 80 52 C0 03 5F D6".hexToByteArray()
     ),
-    // 4. DirectBypassInProcessPurchase -> mov w0, #1; b skip
+    // 4. DirectBypassInProcessPurchase - has BL, returns true
+    // Found at 0x03b4df1c (32 bytes, mov1+BL cluster)
+    // Original: FD 7B BF A9 FD 03 00 91 01 20 00 91 20 00 80 52 41 7E 01 94 FD 7B C1 A8 BF 23 03 D5 C0 03 5F D6
     NativePatch(
         "DirectBypassInProcessPurchase",
         0L,
-        "94 00 00 00 F4 03 00 AA".hexToByteArray(),
-        "20 00 80 52 14 00 00 14".hexToByteArray()
+        "FD 7B BF A9 FD 03 00 91 01 20 00 91 20 00 80 52 41 7E 01 94 FD 7B C1 A8 BF 23 03 D5 C0 03 5F D6".hexToByteArray(),
+        "FD 7B BF A9 FD 03 00 91 01 20 00 91 20 00 80 52 14 00 00 14 FD 7B C1 A8 BF 23 03 D5 C0 03 5F D6".hexToByteArray()
     ),
-    // 5. OnConfirmationFailed -> b OnPurchaseConfirmed
+    // 5. OnConfirmationFailed - B redirect to OnPurchaseConfirmed
+    // Found at 0x03b445f0 (216 bytes)
+    // Original: FD 7B BF A9 FD 03 00 91 A1 19 FE 97 5F 24 03 D5 01 00 00 14 3F 23 03 D5 FD 7B BE A9 F4 4F 01 A9 FD 03 00 91 F4 03 00 AA E0 03 01 AA F3 03 01 AA C0 59 19 95 E2 03 00 AA E0 03 14 AA E1 03 13 AA ...
+    // B at offset 12: 01 00 00 14 -> target 0x03b44608
+    // Replacement: B to OnPurchaseConfirmed (same target as OPF's redirect)
     NativePatch(
         "OnConfirmationFailed",
         0L,
-        "94 00 00 00 F0 4F 2D E9".hexToByteArray(),
-        "14 00 00 14 F0 4F 2D E9".hexToByteArray()
+        "FD 7B BF A9 FD 03 00 91 A1 19 FE 97 5F 24 03 D5 01 00 00 14 3F 23 03 D5 FD 7B BE A9 F4 4F 01 A9 FD 03 00 91 F4 03 00 AA E0 03 01 AA F3 03 01 AA".hexToByteArray(),
+        "FD 7B BF A9 FD 03 00 91 A1 19 FE 97 5F 24 03 D5 01 00 00 14 3F 23 03 D5 FD 7B BE A9 F4 4F 01 A9 FD 03 00 91 F4 03 00 AA E0 03 01 AA F3 03 01 AA 14 00 00 14 3F 23 03 D5".hexToByteArray()
     ),
-    // 6. OnPurchaseFailed -> b OnPurchaseConfirmed
+    // 6. OnPurchaseFailed - B redirect to OnPurchaseConfirmed
+    // Found at 0x03b46d60 (228 bytes)
+    // Original: FD 7B BF A9 FD 03 00 91 4B F8 FF 97 5F 24 03 D5 01 00 00 14 3F 23 03 D5 FD 7B BE A9 F4 4F 01 A9 FD 03 00 91 F4 03 00 AA E0 03 01 AA F3 03 01 AA 8C 53 19 95 E2 03 00 AA E0 03 14 AA E1 03 13 AA ...
+    // B at offset 12: 01 00 00 14 -> target 0x03b46d78
     NativePatch(
         "OnPurchaseFailed",
         0L,
-        "94 00 00 00 F0 4F 2D E9".hexToByteArray(),
-        "14 00 00 14 F0 4F 2D E9".hexToByteArray()
+        "FD 7B BF A9 FD 03 00 91 4B F8 FF 97 5F 24 03 D5 01 00 00 14 3F 23 03 D5 FD 7B BE A9 F4 4F 01 A9 FD 03 00 91 F4 03 00 AA E0 03 01 AA F3 03 01 AA".hexToByteArray(),
+        "FD 7B BF A9 FD 03 00 91 4B F8 FF 97 5F 24 03 D5 01 00 00 14 3F 23 03 D5 FD 7B BE A9 F4 4F 01 A9 FD 03 00 91 F4 03 00 AA E0 03 01 AA F3 03 01 AA 14 00 00 14 3F 23 03 D5".hexToByteArray()
     )
 )
 
@@ -108,15 +124,10 @@ private fun String.hexToByteArray(): ByteArray {
 
 private fun ByteArray.toHex(): String = joinToString(" ") { "%02X".format(it) }
 
-private fun dumpHex(bytes: ByteArray, offset: Int, length: Int): String {
-    val len = minOf(length, bytes.size - offset)
-    return bytes.copyOfRange(offset, offset + len).toHex()
-}
-
 @Suppress("unused")
 val murderhillNativeIapPatch = rawResourcePatch(
     name = "Murderhill Native IAP Verification Bypass",
-    description = "Bypasses client-side receipt verification and confirmation failures in Murderhill's native engine, allowing free store purchases to validate and confirm immediately. Supports both ARM32 and ARM64.",
+    description = "Bypasses client-side receipt verification and confirmation failures in Murderhill's native engine, allowing free store purchases to validate and confirm immediately. Supports both ARM32 and ARM64 with verified v1.1.0 patterns.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_MURDERHILL)
@@ -188,28 +199,7 @@ val murderhillNativeIapPatch = rawResourcePatch(
                         }
                     }
                     if (!found) {
-                        // Diagnostic: dump surrounding bytes for debugging
-                        val searchPattern = "FD 7B BF A9".hexToByteArray() // Common ARM64 function prologue
-                        var diagnosticOffset = -1
-                        for (i in 0..fileBytes.size - searchPattern.size) {
-                            var match = true
-                            for (j in 0 until searchPattern.size) {
-                                if (fileBytes[i + j] != searchPattern[j]) {
-                                    match = false
-                                    break
-                                }
-                            }
-                            if (match) {
-                                diagnosticOffset = i
-                                break
-                            }
-                        }
-                        val diagMsg = if (diagnosticOffset >= 0) {
-                            " Nearby function prologue at 0x${diagnosticOffset.toString(16)}: ${dumpHex(fileBytes, diagnosticOffset, 64)}"
-                        } else {
-                            " No standard function prologue (FD 7B BF A9) found in lib."
-                        }
-                        error("[Murderhill Native Bypass] Pattern not found for ${patch.name}. Expected: ${pattern.toHex()}. $diagMsg. Please update ARM64 patterns for Murderhill v1.1.0 from arm64-v8a/libil2cpp.so")
+                        error("[Murderhill Native Bypass] Pattern not found for ${patch.name}. Expected: ${pattern.toHex()}. Please update ARM64 patterns for Murderhill v1.1.0 from arm64-v8a/libil2cpp.so")
                     }
                 }
             } else {

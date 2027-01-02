@@ -18,26 +18,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private val statusNames = setOf("Free", "Lifetime", "Subscription")
 
-// 4.13.0: merged R8 dispatcher whose Function1 invoke(Object) loads the three
-// non-obfuscated Pro-status enum fields.
-private val premiumStatusMapper4130 = Fingerprint(
-    name = "invoke",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ljava/lang/Object;"),
-    custom = { method, classDef ->
-        val fields = method.implementation?.instructions
-            ?.filter { it.opcode == Opcode.SGET_OBJECT }
-            ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
-            ?.filter { it.name in statusNames }
-            .orEmpty()
-        "Lkotlin/jvm/functions/Function1;" in classDef.interfaces &&
-            fields.size == 3 && fields.map { it.name }.toSet() == statusNames &&
-            fields.all { it.type == it.definingClass && it.type == fields.first().type }
-    },
-)
-
-// 4.20.0+ (4.20.0, 4.21.4, 4.22.0, 4.22.1, 4.22.2, 4.22.5): dedicated resolve(License, ProStatus)ProStatus
+// 4.20.0+ (4.20.0, 4.21.4, 4.22.0, 4.22.1, 4.22.2, 4.22.5, 4.22.6): dedicated resolve(License, ProStatus)ProStatus
 // method loading the three obfuscated Pro-status enum fields. The enum type is
 // not hardcoded; it is whatever self-typed enum the method loads and returns.
 private val premiumStatusMapper4200 = Fingerprint(
@@ -65,42 +46,29 @@ val unlockPremiumPatch = patch(
             packageName = "com.bergfex.mobile.android",
             appIconColor = 0xE64033,
             targets = listOf(
-                AppTarget(version = "4.13.0", versionCode = 358, isExperimental = false, minSdk = 32),
-                AppTarget(version = "4.20.0", versionCode = 468, isExperimental = false, minSdk = 29),
-                AppTarget(version = "4.21.4", versionCode = 481, isExperimental = false, minSdk = 29),
-                AppTarget(version = "4.22.0", versionCode = 507, isExperimental = false, minSdk = 29),
-                AppTarget(version = "4.22.1", versionCode = 509, isExperimental = false, minSdk = 29),
                 AppTarget(version = "4.22.2", versionCode = 513, isExperimental = false, minSdk = 32),
                 AppTarget(version = "4.22.5", versionCode = 520, isExperimental = false, minSdk = 29),
+                AppTarget(version = "4.22.6", versionCode = 522, isExperimental = false, minSdk = 32),
             ),
         ),
     )
 
     execute {
         val supported = mapOf(
-            "4.13.0" to "358",
-            "4.20.0" to "468",
-            "4.21.4" to "481",
-            "4.22.0" to "507",
-            "4.22.1" to "509",
             "4.22.2" to "513",
             "4.22.5" to "520",
+            "4.22.6" to "522",
         )
         if (packageMetadata.packageName != "com.bergfex.mobile.android" ||
             supported[packageMetadata.versionName] != packageMetadata.versionCode
         ) {
             throw PatchException(
-                "Unlock premium supports only bergfex/Ski 4.13.0 (version code 358), " +
-                    "4.20.0 (version code 468), 4.21.4 (version code 481), " +
-                    "4.22.0 (version code 507), 4.22.1 (version code 509), " +
-                    "4.22.2 (version code 513), and 4.22.5 (version code 520).",
+                "Unlock premium supports only bergfex/Ski 4.22.2 (version code 513), " +
+                    "4.22.5 (version code 520), and 4.22.6 (version code 522).",
             )
         }
 
-        val method = when (packageMetadata.versionName) {
-            "4.13.0" -> premiumStatusMapper4130.matchAll(1..1).single().method
-            else -> premiumStatusMapper4200.matchAll(1..1).single().method
-        }
+        val method = premiumStatusMapper4200.matchAll(1..1).single().method
         val implementation = method.implementation!!
 
         // Identify the Pro-status enum from the mapper's own field loads.

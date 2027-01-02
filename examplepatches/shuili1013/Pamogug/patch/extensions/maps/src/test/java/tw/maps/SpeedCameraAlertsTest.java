@@ -157,7 +157,7 @@ public class SpeedCameraAlertsTest {
         SpeedCameraAlerts.sessionStarted(Mode.GUIDED_NAV, Travel.DRIVE);
         SpeedCameraAlerts.passed();
         SpeedCameraAlerts.passed();
-        SpeedCameraAlerts.zoneEntered();
+        SpeedCameraAlerts.zoneEntered(40);
         SpeedCameraAlerts.speeding(-5, 40, 20);
         assertEquals(java.util.Arrays.asList("PASSED", "ENTERED", "speeding"), begun(3));
         SpeedCameraAlerts.speeding(0, 0, Double.NaN);

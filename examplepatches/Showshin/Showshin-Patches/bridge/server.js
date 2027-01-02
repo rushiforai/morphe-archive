@@ -1,6 +1,7 @@
 /**
- * sf-bridge — Stockfish UCI over TCP bridge for Showshin's Patches.
- * Env: SERVER_PORT|PORT|TCP_PORT, SF_PATH, SF_CORES, SF_SPARES, SF_CACHE_MAX.
+ * sf-bridge — Stockfish UCI over TLS/TCP bridge for Showshin's Patches.
+ * Env: SERVER_PORT|PORT|TCP_PORT, SF_PATH, SF_CORES, SF_SPARES, SF_CACHE_MAX,
+ *      SF_MAX_CONNS, SF_MAX_HASH_MB, SF_TLS_CERT, SF_TLS_KEY, SF_INSECURE_TCP.
  */
 
 'use strict';
@@ -11,15 +12,30 @@ const fs = require('fs');
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const tls = require('tls');
 
 const IS_PANEL = Boolean(process.env.SERVER_PORT || process.env.PORT);
 const TCP_PORT = Number(process.env.SERVER_PORT || process.env.PORT || process.env.TCP_PORT || 7892);
+const USE_TLS = process.env.SF_INSECURE_TCP !== '1';
 const TOKEN_FILE = path.join(__dirname, 'token.txt');
+const CERT_FILE = process.env.SF_TLS_CERT || path.join(__dirname, 'bridge-cert.pem');
+const KEY_FILE = process.env.SF_TLS_KEY || path.join(__dirname, 'bridge-key.pem');
+
 const AUTH_TIMEOUT_MS = 10_000;
 const RECYCLE_TIMEOUT_MS = 5_000;
+const MAX_PREAUTH_BUFFER = 2_048;
+const MAX_AUTHED_BUFFER = 65_536;
+const MAX_POSITION_LEN = 8_192;
 const MAX_BATCH_POSITIONS = 16;
 const MAX_BATCH_NODES = 100_000_000;
+const MAX_GO_DEPTH = 40;
+const MAX_GO_MOVETIME_MS = 60_000;
+const MAX_MULTIPV = 4;
+const MAX_CONNS = Math.max(1, Number(process.env.SF_MAX_CONNS || 16));
 const CACHE_MAX = Math.max(0, Number(process.env.SF_CACHE_MAX ?? 4096));
+const AUTH_WINDOW_MS = 60_000;
+const AUTH_MAX_FAILS = 5;
+const AUTH_BLOCK_MS = 60_000;
 
 const CORES = (() => {
   const fixed = Number(process.env.SF_CORES || 0);
@@ -28,8 +44,10 @@ const CORES = (() => {
   return Math.max(1, IS_PANEL ? Math.min(seen, 8) : seen);
 })();
 
+const MAX_THREADS = Math.min(32, CORES);
+const MAX_HASH_MB = Math.max(64, Math.min(4_096, Number(process.env.SF_MAX_HASH_MB || 1024)));
 const SPARE_COUNT = Math.max(0, Number(process.env.SF_SPARES ?? (CORES >= 8 ? 2 : 1)));
-const DEFAULT_THREADS = CORES >= 8 ? Math.ceil(Math.min(32, CORES) / 2) : Math.min(32, CORES);
+const DEFAULT_THREADS = CORES >= 8 ? Math.ceil(MAX_THREADS / 2) : MAX_THREADS;
 const DEFAULT_HASH_MB = 64;
 const DEFAULT_MULTIPV = 2;
 
@@ -67,18 +85,166 @@ if (process.platform !== 'win32') {
   }
 }
 
+function tightenMode(filePath) {
+  if (process.platform !== 'win32') {
+    try { fs.chmodSync(filePath, 0o600); } catch { /* best-effort */ }
+  }
+}
+
 const TOKEN = fs.existsSync(TOKEN_FILE)
-  ? fs.readFileSync(TOKEN_FILE, 'utf8').trim()
+  ? (() => {
+      tightenMode(TOKEN_FILE);
+      return fs.readFileSync(TOKEN_FILE, 'utf8').trim();
+    })()
   : (() => {
       const t = crypto.randomBytes(16).toString('hex');
-      fs.writeFileSync(TOKEN_FILE, t, 'utf8');
+      fs.writeFileSync(TOKEN_FILE, t, { encoding: 'utf8', mode: 0o600 });
+      tightenMode(TOKEN_FILE);
       return t;
     })();
-const TOKEN_BUF = Buffer.from(TOKEN, 'utf8');
 
-function validToken(candidate) {
-  const buf = Buffer.from(candidate, 'utf8');
-  return buf.length === TOKEN_BUF.length && crypto.timingSafeEqual(buf, TOKEN_BUF);
+function hmacForNonce(nonce) {
+  return crypto.createHmac('sha256', TOKEN).update(`sf-bridge:${nonce}`, 'utf8').digest('hex');
+}
+
+function validHmac(candidateHex, nonce) {
+  if (!/^[0-9a-f]{64}$/i.test(candidateHex)) return false;
+  const expected = Buffer.from(hmacForNonce(nonce), 'hex');
+  const actual = Buffer.from(candidateHex, 'hex');
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
+// Minimal DER/ASN.1 encoder to generate a valid self-signed ECDSA P-256 X.509 v3 cert
+// without requiring external openssl binaries (works on Windows, Linux, macOS, panels).
+function derLen(len) {
+  if (len < 0x80) return Buffer.from([len]);
+  const bytes = [];
+  let n = len;
+  while (n > 0) { bytes.unshift(n & 0xff); n >>>= 8; }
+  return Buffer.from([0x80 | bytes.length, ...bytes]);
+}
+function derTag(tag, content) {
+  const buf = Buffer.isBuffer(content) ? content : Buffer.concat(content);
+  return Buffer.concat([Buffer.from([tag]), derLen(buf.length), buf]);
+}
+function derInt(buf) {
+  let b = Buffer.isBuffer(buf) ? buf : Buffer.from(buf);
+  let i = 0;
+  while (i < b.length - 1 && b[i] === 0 && (b[i + 1] & 0x80) === 0) i++;
+  b = b.slice(i);
+  if (b[0] & 0x80) b = Buffer.concat([Buffer.from([0x00]), b]);
+  return derTag(0x02, b);
+}
+function derBitString(buf) {
+  return derTag(0x03, Buffer.concat([Buffer.from([0x00]), buf]));
+}
+function derOid(oidStr) {
+  const parts = oidStr.split('.').map(Number);
+  const out = [parts[0] * 40 + parts[1]];
+  for (let i = 2; i < parts.length; i++) {
+    let v = parts[i];
+    const enc = [v & 0x7f];
+    while ((v >>>= 7) > 0) enc.unshift((v & 0x7f) | 0x80);
+    out.push(...enc);
+  }
+  return derTag(0x06, Buffer.from(out));
+}
+function derUtcTime(date) {
+  const pad = (n) => String(n).padStart(2, '0');
+  const y = String(date.getUTCFullYear()).slice(-2);
+  const s = `${y}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`;
+  return derTag(0x17, Buffer.from(s, 'ascii'));
+}
+function generateSelfSignedCert() {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const spkiDer = publicKey.export({ type: 'spki', format: 'der' });
+  const keyPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+
+  const serial = crypto.randomBytes(16);
+  serial[0] &= 0x7f;
+  if (serial[0] === 0) serial[0] = 1;
+
+  const sigAlg = derTag(0x30, [derOid('1.2.840.10045.4.3.2')]); // ecdsa-with-SHA256
+  const cn = derTag(0x30, [derOid('2.5.4.3'), derTag(0x0c, Buffer.from('sf-bridge', 'utf8'))]);
+  const name = derTag(0x30, [derTag(0x31, [cn])]);
+  const now = new Date();
+  const notBefore = new Date(now.getTime() - 5 * 60_000);
+  const notAfter = new Date(now.getTime() + 10 * 365 * 24 * 60 * 60_000);
+  const validity = derTag(0x30, [derUtcTime(notBefore), derUtcTime(notAfter)]);
+  const basicConstraints = derTag(0x30, [
+    derOid('2.5.29.19'),
+    derTag(0x01, Buffer.from([0xff])), // critical = TRUE
+    derTag(0x04, derTag(0x30, [])),    // cA = FALSE
+  ]);
+  const extensions = derTag(0xa3, [derTag(0x30, [basicConstraints])]);
+
+  const tbs = derTag(0x30, [
+    derTag(0xa0, [derInt(Buffer.from([2]))]), // version v3 (2)
+    derInt(serial),
+    sigAlg,
+    name,
+    validity,
+    name,
+    spkiDer,
+    extensions,
+  ]);
+  const sig = crypto.sign('sha256', tbs, privateKey);
+  const certDer = derTag(0x30, [tbs, sigAlg, derBitString(sig)]);
+  const b64 = certDer.toString('base64').match(/.{1,64}/g).join('\n');
+  const certPem = `-----BEGIN CERTIFICATE-----\n${b64}\n-----END CERTIFICATE-----\n`;
+  return { certPem, keyPem };
+}
+
+function loadOrCreateTls() {
+  if (!USE_TLS) return null;
+  let certPem, keyPem;
+  if (fs.existsSync(CERT_FILE) && fs.existsSync(KEY_FILE)) {
+    tightenMode(KEY_FILE);
+    certPem = fs.readFileSync(CERT_FILE, 'utf8');
+    keyPem = fs.readFileSync(KEY_FILE, 'utf8');
+  } else {
+    ({ certPem, keyPem } = generateSelfSignedCert());
+    fs.writeFileSync(CERT_FILE, certPem, { encoding: 'utf8', mode: 0o644 });
+    fs.writeFileSync(KEY_FILE, keyPem, { encoding: 'utf8', mode: 0o600 });
+    tightenMode(KEY_FILE);
+  }
+  const x509 = new crypto.X509Certificate(certPem);
+  const fingerprint = x509.fingerprint256.replace(/:/g, '').toUpperCase();
+  return { cert: certPem, key: keyPem, fingerprint, fingerprintColon: x509.fingerprint256 };
+}
+
+const TLS_CONFIG = loadOrCreateTls();
+
+// Per-IP auth rate limiting
+const authFailures = new Map(); // ip -> { count, resetAt, blockedUntil }
+function isIpBlocked(ip) {
+  const rec = authFailures.get(ip);
+  if (!rec) return false;
+  const now = Date.now();
+  if (rec.blockedUntil > now) return true;
+  if (rec.resetAt <= now && rec.blockedUntil <= now) authFailures.delete(ip);
+  return false;
+}
+function recordAuthFailure(ip) {
+  const now = Date.now();
+  let rec = authFailures.get(ip);
+  if (!rec || rec.resetAt <= now) {
+    rec = { count: 0, resetAt: now + AUTH_WINDOW_MS, blockedUntil: 0 };
+    authFailures.set(ip, rec);
+  }
+  rec.count++;
+  if (rec.count >= AUTH_MAX_FAILS) {
+    rec.blockedUntil = now + AUTH_BLOCK_MS;
+    console.log(`[auth] ${ip} blocked for ${AUTH_BLOCK_MS / 1000}s after ${rec.count} failed attempts`);
+  }
+  if (authFailures.size > 1024) {
+    for (const [k, v] of authFailures) {
+      if (v.resetAt <= now && v.blockedUntil <= now) authFailures.delete(k);
+    }
+  }
+}
+function clearAuthFailures(ip) {
+  authFailures.delete(ip);
 }
 
 const evalCache = new Map();
@@ -224,6 +390,12 @@ async function recycleEngine(w, wasBusy) {
   prewarm();
 }
 
+function validPositionLine(line) {
+  if (typeof line !== 'string' || line.length === 0 || line.length > MAX_POSITION_LEN) return false;
+  if (line.includes('\n') || line.includes('\r') || line.includes('\t')) return false;
+  return line === 'position startpos' || line.startsWith('position startpos ') || line.startsWith('position fen ');
+}
+
 function parseBatch(line) {
   const parts = line.split('\t');
   const header = parts.length >= 2 && /^batch\s+(\d+)$/.exec(parts[0].trim());
@@ -231,16 +403,67 @@ function parseBatch(line) {
   const positions = parts.slice(1);
   if (!Number.isSafeInteger(nodes) || nodes <= 0 || nodes > MAX_BATCH_NODES) return null;
   if (positions.length === 0 || positions.length > MAX_BATCH_POSITIONS) return null;
-  if (positions.some((p) => !p.startsWith('position ') || p.includes('\n') || p.includes('\r'))) return null;
+  if (positions.some((p) => !validPositionLine(p))) return null;
   return { nodes, positions };
 }
 
-const uciServer = net.createServer((socket) => {
-  const remote = `${socket.remoteAddress}:${socket.remotePort}`;
+function parseSafeGo(line) {
+  const trimmed = line.trim();
+  let m = /^go\s+nodes\s+(\d+)$/.exec(trimmed);
+  if (m) {
+    const nodes = Number(m[1]);
+    if (Number.isSafeInteger(nodes) && nodes > 0 && nodes <= MAX_BATCH_NODES) {
+      return { kind: 'nodes', nodes, cmd: `go nodes ${nodes}` };
+    }
+    return null;
+  }
+  m = /^go\s+nodes\s+(\d+)\s+searchmoves((?:\s+[a-h][1-8][a-h][1-8][qrbn]?){1,256})$/.exec(trimmed);
+  if (m) {
+    const nodes = Number(m[1]);
+    if (Number.isSafeInteger(nodes) && nodes > 0 && nodes <= MAX_BATCH_NODES) {
+      // kind 'other': filtered search must not enter the shared evalCache
+      return { kind: 'other', cmd: `go nodes ${nodes} searchmoves ${m[2].trim().split(/\s+/).join(' ')}` };
+    }
+    return null;
+  }
+  m = /^go\s+depth\s+(\d+)$/.exec(trimmed);
+  if (m) {
+    const depth = Number(m[1]);
+    if (Number.isSafeInteger(depth) && depth > 0 && depth <= MAX_GO_DEPTH) {
+      return { kind: 'other', cmd: `go depth ${depth}` };
+    }
+    return null;
+  }
+  m = /^go\s+movetime\s+(\d+)$/.exec(trimmed);
+  if (m) {
+    const ms = Number(m[1]);
+    if (Number.isSafeInteger(ms) && ms > 0 && ms <= MAX_GO_MOVETIME_MS) {
+      return { kind: 'other', cmd: `go movetime ${ms}` };
+    }
+    return null;
+  }
+  return null;
+}
+
+function clampOption(nameLower, value) {
+  if (nameLower === 'threads') return Math.max(1, Math.min(MAX_THREADS, value));
+  if (nameLower === 'hash') return Math.max(1, Math.min(MAX_HASH_MB, value));
+  if (nameLower === 'multipv') return Math.max(1, Math.min(MAX_MULTIPV, value));
+  return value;
+}
+
+const handleConnection = (socket) => {
+  const ip = socket.remoteAddress || 'unknown';
+  const remote = `${ip}:${socket.remotePort}`;
+  if (isIpBlocked(ip)) {
+    socket.destroy();
+    return;
+  }
   socket.setEncoding('utf8');
   socket.setNoDelay(true);
   const write = (s) => { if (!socket.destroyed && socket.writable) socket.write(s); };
-  write(`sf-bridge 1 cores ${CORES} batch 1\n`);
+  const nonce = crypto.randomBytes(16).toString('hex');
+  write(`sf-bridge 2 cores ${CORES} batch 1 nonce ${nonce}\n`);
 
   let authed = false;
   let wrapper = null;
@@ -256,7 +479,7 @@ const uciServer = net.createServer((socket) => {
 
   const authTimer = setTimeout(() => {
     if (!authed) {
-      console.log(`[tcp] ${remote} auth timeout`);
+      console.log(`[bridge] ${remote} auth timeout`);
       socket.destroy();
     }
   }, AUTH_TIMEOUT_MS);
@@ -371,10 +594,16 @@ const uciServer = net.createServer((socket) => {
     closing = true;
     clearTimeout(authTimer);
     detachEngine(true);
-    console.log(`[tcp] ${remote} disconnected${cleanQuit ? ' (recycled)' : ''}`);
+    console.log(`[bridge] ${remote} disconnected${cleanQuit ? ' (recycled)' : ''}`);
   };
 
   socket.on('data', (chunk) => {
+    const limit = authed ? MAX_AUTHED_BUFFER : MAX_PREAUTH_BUFFER;
+    if (buffer.length + chunk.length > limit) {
+      console.log(`[bridge] ${remote} buffer limit exceeded (${authed ? 'authed' : 'pre-auth'})`);
+      socket.destroy();
+      return;
+    }
     buffer += chunk;
     let idx;
     while ((idx = buffer.indexOf('\n')) >= 0) {
@@ -382,24 +611,31 @@ const uciServer = net.createServer((socket) => {
       buffer = buffer.slice(idx + 1);
 
       if (!authed) {
-        const m = /^auth\s+(\S+)$/.exec(line.trim());
-        if (m && validToken(m[1])) {
+        const m = /^auth\s+hmac\s+([0-9a-f]{64})$/i.exec(line.trim());
+        if (m && validHmac(m[1], nonce)) {
           authed = true;
           clearTimeout(authTimer);
+          clearAuthFailures(ip);
           write('auth ok\n');
-          console.log(`[tcp] ${remote} authenticated`);
+          console.log(`[bridge] ${remote} authenticated`);
           attachEngine();
         } else {
+          recordAuthFailure(ip);
           write('auth fail\n');
           socket.end();
+          return;
         }
         continue;
       }
       if (!wrapper || !wrapper.alive) continue;
 
-      if (warmBannerPending && line === 'uci') {
-        warmBannerPending = false;
-        write(cachedBanner);
+      if (line === 'uci') {
+        if (warmBannerPending) {
+          warmBannerPending = false;
+          write(cachedBanner);
+        } else {
+          wrapper.proc.stdin.write('uci\n');
+        }
         continue;
       }
       if (line === 'isready') {
@@ -418,16 +654,24 @@ const uciServer = net.createServer((socket) => {
       }
       if (line.startsWith('setoption ')) {
         const m = /^setoption\s+name\s+(threads|hash|multipv)\s+value\s+(\d+)$/i.exec(line.trim());
-        if (m) {
-          const k = m[1].toLowerCase(), v = Number(m[2]);
-          if (wrapper.opts[k] === v) continue;
-          wrapper.opts[k] = v;
+        if (!m) {
+          write('info string bridge: option not allowed\n');
+          continue;
         }
+        const k = m[1].toLowerCase();
+        const canonical = k === 'threads' ? 'Threads' : (k === 'hash' ? 'Hash' : 'MultiPV');
+        const v = clampOption(k, Number(m[2]));
+        if (wrapper.opts[k] === v) continue;
+        wrapper.opts[k] = v;
         wrapper.pendingSync = true;
-        wrapper.proc.stdin.write(line + '\n');
+        wrapper.proc.stdin.write(`setoption name ${canonical} value ${v}\n`);
         continue;
       }
       if (line.startsWith('position ')) {
+        if (!validPositionLine(line)) {
+          write('info string bridge: invalid position\n');
+          continue;
+        }
         lastPosition = line;
         continue;
       }
@@ -441,20 +685,22 @@ const uciServer = net.createServer((socket) => {
         continue;
       }
       if (line.startsWith('go ')) {
-        // Explicit ucinewgame before standalone go (e.g. BridgeBenchmark) measures real Stockfish, not cache.
         const skipCache = freshGame;
         freshGame = false;
-        const m = /^go\s+nodes\s+(\d+)$/.exec(line.trim());
-        const nodes = m ? Number(m[1]) : 0;
-        if (Number.isSafeInteger(nodes) && nodes > 0 && lastPosition) {
-          runNodeSearch(lastPosition, nodes, skipCache);
+        const parsedGo = parseSafeGo(line);
+        if (!parsedGo) {
+          write('info string bridge: invalid go command\n');
+          continue;
+        }
+        if (parsedGo.kind === 'nodes' && lastPosition) {
+          runNodeSearch(lastPosition, parsedGo.nodes, skipCache);
           continue;
         }
         search = { compact: false, key: null, stopped: false, exact: [], any: [] };
         wrapper.dirty = true;
         wrapper.pendingSync = true;
         if (lastPosition) wrapper.proc.stdin.write(`${lastPosition}\n`);
-        wrapper.proc.stdin.write(`${line}\n`);
+        wrapper.proc.stdin.write(`${parsedGo.cmd}\n`);
         continue;
       }
       if (line === 'stop') {
@@ -467,16 +713,33 @@ const uciServer = net.createServer((socket) => {
         socket.end();
         return;
       }
-      wrapper.proc.stdin.write(line + '\n');
+      write('info string bridge: command not allowed\n');
     }
   });
 
   socket.on('close', () => shutdown(false));
   socket.on('error', () => shutdown(false));
-});
+};
+
+const uciServer = USE_TLS
+  ? tls.createServer({
+      cert: TLS_CONFIG.cert,
+      key: TLS_CONFIG.key,
+      minVersion: 'TLSv1.2',
+    }, handleConnection)
+  : net.createServer(handleConnection);
+
+uciServer.maxConnections = MAX_CONNS;
+if (USE_TLS) {
+  uciServer.on('tlsClientError', (err, sock) => {
+    const remote = sock && sock.remoteAddress ? `${sock.remoteAddress}:${sock.remotePort}` : 'unknown';
+    console.log(`[tls] ${remote} handshake failed: ${err.code || err.message}`);
+  });
+}
 
 uciServer.listen(TCP_PORT, () => {
-  console.log(`sf-bridge: TCP :${TCP_PORT} | cores=${CORES} spares=${SPARE_COUNT} (${DEFAULT_THREADS}t/${DEFAULT_HASH_MB}MB) cache=${CACHE_MAX}`);
+  const proto = USE_TLS ? 'TLS' : 'TCP (INSECURE)';
+  console.log(`sf-bridge: ${proto} :${TCP_PORT} | cores=${CORES} spares=${SPARE_COUNT} (${DEFAULT_THREADS}t/${DEFAULT_HASH_MB}MB) maxConns=${MAX_CONNS} cache=${CACHE_MAX}`);
   if (!IS_PANEL) {
     for (const ifaces of Object.values(os.networkInterfaces())) {
       for (const i of ifaces || []) {
@@ -484,7 +747,11 @@ uciServer.listen(TCP_PORT, () => {
       }
     }
   }
-  console.log(`  engine=${SF_PATH} token=${TOKEN.slice(0, 8)}...${TOKEN.slice(-6)}`);
+  console.log(`  engine=${SF_PATH}`);
+  console.log(`  tokenFile=${TOKEN_FILE} (mode 0600)`);
+  if (TLS_CONFIG) {
+    console.log(`  tlsFingerprint=${TLS_CONFIG.fingerprintColon}`);
+  }
   prewarm();
 });
 

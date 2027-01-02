@@ -13,7 +13,7 @@ class StringsTest {
     private fun settings() = RuntimeEnvironment.getApplication().getString(R.string.settings_title)
 
     @Test fun `every text exists in both languages with the same arguments`() {
-        fun texts(dir: String) = Regex("<string name=\"(\\w+)\">(.*?)</string>").findAll(File("src/main/res/$dir/strings.xml").readText())
+        fun texts(dir: String) = Regex("<string name=\"(\\w+)\">(.*?)</string>").findAll(File("src/main/res/$dir").listFiles { it.name.startsWith("strings") }!!.joinToString("") { it.readText() })
             .associate { it.groupValues[1] to Regex("%\\d\\$(?:[sd]|\\.1f)").findAll(it.groupValues[2]).map { arg -> arg.value }.toSet() }
         assertEquals(texts("values"), texts("values-en"))
     }

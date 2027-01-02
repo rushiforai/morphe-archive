@@ -13,14 +13,13 @@ plugins {
 group = "app.template"
 
 patches {
-    // TODO: Update this section with your project details.
     about {
         name = "ForgePatches"
-        description = "Morphe patches"
+        description = "Custom Morphe patches by gimmejimmi"
         source = "https://github.com/taee0/ForgePatches"
         author = "gimmejimmi"
-        contact = "na"
-        website = "na"
+        contact = "https://github.com/taee0/ForgePatches/issues"
+        website = "https://github.com/taee0/ForgePatches"
         license = "GPLv3"
     }
 }

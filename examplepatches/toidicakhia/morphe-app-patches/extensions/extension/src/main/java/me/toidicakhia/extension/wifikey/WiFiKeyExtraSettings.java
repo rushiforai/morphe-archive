@@ -64,10 +64,6 @@ public final class WiFiKeyExtraSettings {
             "extra_skip_review_prompts", true, WiFiKeyExtraPreferences.PROVIDER)
             .desc("Suppresses the automatic Play Store rating / in-app review prompt.");
 
-    public static final BoolSetting SKIP_REGION_CHECK = new BoolSetting(
-            "extra_skip_region_check", true, WiFiKeyExtraPreferences.PROVIDER)
-            .desc("Skips the region probe and China restriction dialog.");
-
     public static final BoolSetting SKIP_HOT_SPLASH = new BoolSetting(
             "extra_skip_hot_splash", true, WiFiKeyExtraPreferences.PROVIDER)
             .desc("Skips the ad splash shown when returning to the app.");
@@ -102,7 +98,6 @@ public final class WiFiKeyExtraSettings {
         BLOCK_APP_LIST_UPLOAD.set(context, true);
         BLOCK_KEY_SHARE.set(context, true);
         SKIP_REVIEW_PROMPTS.set(context, true);
-        SKIP_REGION_CHECK.set(context, true);
         SKIP_HOT_SPLASH.set(context, true);
         SPOOF_PURCHASE.set(context, true);
         FOLLOW_SYSTEM_DARK_MODE.set(context, true);

@@ -44,6 +44,7 @@ import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.youtube.patches.queue.ThumbnailQueuePatch;
 import app.morphe.extension.youtube.patches.GlassThumbnailBadgesPatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
+import app.morphe.extension.youtube.patches.utils.NativeFeedCard;
 import app.morphe.extension.youtube.returnyoutubedislike.ReturnYouTubeDislike;
 import app.morphe.extension.youtube.settings.Settings;
 
@@ -52,7 +53,7 @@ import app.morphe.extension.youtube.settings.Settings;
  * Part of the Return YouTube Dislike patch.
  * <p>
  * Feed videos do not include their like count, so it's fetched from the Return YouTube Dislike API,
- * with the same cache as the player. A video is fetched when its card is laid out, and the counts
+ * with the same cache as the player. A video is fetched when its thumbnail is visible, and the counts
  * fade in once the fetch completes.
  * The counts are not clickable, so tapping them opens the video.
  * <p>
@@ -63,7 +64,11 @@ import app.morphe.extension.youtube.settings.Settings;
 @SuppressWarnings("unused")
 public final class FeedEngagementCountsPatch {
 
-    private static final boolean RYD_ENABLED = Settings.RYD_ENABLED.get();
+    private static boolean isPatchIncluded() {
+        return false; // Modified during patching.
+    }
+
+    private static final boolean RYD_ENABLED = isPatchIncluded() && Settings.RYD_ENABLED.get();
     private static final boolean LIKE_COUNT = RYD_ENABLED && Settings.RYD_FEED_LIKE_COUNT.get();
     private static final boolean LIKE_RATIO = RYD_ENABLED && Settings.RYD_FEED_LIKE_RATIO.get();
     public static final boolean ENABLED = LIKE_COUNT || LIKE_RATIO;
@@ -159,6 +164,7 @@ public final class FeedEngagementCountsPatch {
     private static final String ROUNDED_LIKE_ICON = "yt_outline_experimental_thumb_up_black_24";
 
     private static final Handler handler = new Handler(Looper.getMainLooper());
+    private static final Rect visible = new Rect();
 
     /** Root hosts that show the counts of a video. Used only on the main thread. */
     private static final Map<ViewGroup, CountsBadge> badges = new WeakHashMap<>();
@@ -341,13 +347,18 @@ public final class FeedEngagementCountsPatch {
 
             if (host.isAttachedToWindow() && request == null) {
                 ReturnYouTubeDislike cached = ReturnYouTubeDislike.getFetchForVideoIdOrNull(newVideoId);
-                if (cached != null || host.isShown()) {
+                if (cached != null || thumbnailVisible(host)) {
                     cancelPendingFetch();
                     observe(cached != null ? cached : ReturnYouTubeDislike.getFetchForVideoId(newVideoId));
+                } else if (host.isShown()) {
+                    FeedVideoCardsPatch.scheduleScrollCheck(host);
                 } else {
-                    // A later layout can retry when the app returns to the foreground.
                     requestFetch(0);
                 }
+            } else if (request != null && host.isAttachedToWindow() && currentModel(host)) {
+                // A same-video metadata update can invalidate the old model just as votes arrive.
+                // The callback cannot publish then, and retaining its listener won't replay it.
+                consumeRevision(request);
             }
             place(host);
         }
@@ -371,6 +382,15 @@ public final class FeedEngagementCountsPatch {
             }
         }
 
+        private static boolean thumbnailVisible(ViewGroup host) {
+            if (!host.isShown() || !host.getLocalVisibleRect(visible)) return false;
+            if (visible.height() == host.getHeight() && visible.width() == host.getWidth()) return true;
+
+            Rect thumbnail = FeedViewCountPatch.findThumbnailFrame(host).mountedThumbnail;
+            return thumbnail == null ? visible.top < FeedVideoCardsPatch.getThumbnailBottom(host)
+                    : Rect.intersects(visible, thumbnail);
+        }
+
         /**
          * Fetches the video now, or once the card is visible.
          */
@@ -379,9 +399,10 @@ public final class FeedEngagementCountsPatch {
             if (host == null || !host.isAttachedToWindow() || pendingFetch != null || request != null) {
                 return;
             }
+            if (!Settings.RYD_ENABLED.get()) return;
             if (host.isShown()) {
-                observe(ReturnYouTubeDislike.getFetchForVideoId(videoId));
-                place(host);
+                // Re-read the card's current binding before starting a deferred request.
+                FeedVideoCardsPatch.requestUpdate(host);
                 return;
             }
             if (attempt >= MAX_HIDDEN_RETRIES) {
@@ -410,30 +431,35 @@ public final class FeedEngagementCountsPatch {
             }
         }
 
+        // A native worker can commit the next card before its posted UI update reaches this badge.
+        private boolean currentModel(ViewGroup host) {
+            return !(host instanceof NativeFeedCard.Owner)
+                    || (videoId != null && videoId.equals(NativeFeedCard.id(host)));
+        }
+
         private void publishCounts() {
             ViewGroup host = hostRef.get();
             ReturnYouTubeDislike fetch = request;
             if (host == null || fetch == null || !confirmed || !host.isAttachedToWindow()
                     || !Settings.RYD_ENABLED.get()
-                    || badges.get(host) != this || !fetch.getVideoId().equals(videoId)) {
+                    || badges.get(host) != this || !fetch.getVideoId().equals(videoId) || !currentModel(host)) {
                 return;
             }
 
+            if (consumeRevision(fetch)) place(host);
+        }
+
+        private boolean consumeRevision(ReturnYouTubeDislike fetch) {
             int revision = fetch.getRevision();
-            if (renderedRevision == revision) {
-                return;
-            }
+            if (renderedRevision == revision) return false;
             renderedRevision = revision;
 
             RYDVoteData votes = fetch.getFetchedVotes();
-            if (votes != null) {
-                boolean wasEmpty = !hasContent();
-                setData(votes);
-                if (wasEmpty && hasContent()) {
-                    startFadeIn();
-                }
-                place(host);
-            }
+            if (votes == null) return false;
+            boolean wasEmpty = !hasContent();
+            setData(votes);
+            if (wasEmpty && hasContent()) startFadeIn();
+            return true;
         }
 
         private void startFadeIn() {
@@ -787,13 +813,13 @@ public final class FeedEngagementCountsPatch {
         @Override
         public void draw(@NonNull Canvas canvas) {
             if (GlassThumbnailBadgesPatch.isDrawingCopy()) return;
-            if (!confirmed || !hasContent() || !Settings.RYD_ENABLED.get()) {
+            ViewGroup host = hostRef.get();
+            if (!confirmed || !hasContent() || !Settings.RYD_ENABLED.get() || host == null || !currentModel(host)) {
                 if (glass != null) glass.releaseWindowBlur();
                 return;
             }
 
-            ViewGroup host = hostRef.get();
-            final boolean inline = host != null && FeedVideoCardsPatch.isCardPlayingInline(host);
+            final boolean inline = FeedVideoCardsPatch.isCardPlayingInline(host);
             if (inline && glass == null) return;
 
             Rect bounds = getBounds();

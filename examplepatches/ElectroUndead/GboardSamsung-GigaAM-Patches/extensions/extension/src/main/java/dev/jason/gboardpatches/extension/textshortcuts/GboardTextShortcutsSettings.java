@@ -30,7 +30,7 @@ public final class GboardTextShortcutsSettings {
     /** Both: show clickable suggestion chip AND auto-expand on Space/punctuation. */
     public static final int MODE_BOTH = 2;
 
-    public static final boolean DEFAULT_ENABLED = true;
+    public static final boolean DEFAULT_ENABLED = false;
     public static final int DEFAULT_MODE = MODE_SUGGESTION;
     public static final int MAX_SHORTCUT_LENGTH = 64;
     public static final int MAX_PHRASE_LENGTH = 4000;

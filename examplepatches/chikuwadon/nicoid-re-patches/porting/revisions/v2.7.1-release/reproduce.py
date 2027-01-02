@@ -27,13 +27,13 @@ def validate(owners,members):
             else:need(row==want[owner],'nonversion owner changed: '+owner)
     need(owners.keys()==old['owners'].keys(),'promotion owner partitions drift')
 
-def build(parent,cache,out):
+def build(parent,cache,out,*,source_ownership=None):
     lock=json.loads((HERE/'candidate.json').read_text())
     need(out.resolve()==out and not out.exists() and not out.is_relative_to(cache),'unsafe output')
     with tempfile.TemporaryDirectory(dir=out.parent) as d:
         area=Path(d);raw=area/'source.raw.mpp'
         approved.base4.VERSION=VERSION
-        owners,members=approved.raw(parent,cache,area,raw)
+        owners,members=approved.raw(parent,cache,area,raw,source_ownership=source_ownership)
         validate(owners,members)
         need(lock['owners']==owners and lock['members']==members and sha(raw)==lock['raw'],'stable source drift')
         pack=approved.module('stable_pack271',approved.REV/'v2.6.4-dev.19/reproduce.py')

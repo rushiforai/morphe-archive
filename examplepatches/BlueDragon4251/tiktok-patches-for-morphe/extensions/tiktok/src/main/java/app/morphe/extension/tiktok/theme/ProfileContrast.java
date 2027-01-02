@@ -44,7 +44,7 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
     private int budget;
     private String preset;
     private int surface, page, text, secondary;
-    private ColorFilter icon;
+    private ColorFilter icon, videoIcon;
 
     private ProfileContrast(View window, boolean editing) {
         this.window = window;
@@ -200,6 +200,7 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
             if (status != null && !ThemePanelContrast.ownsPlane(status)) background(status, page);
             ThemeNativeTargets.header(detail ? slot(scope, 0x7f0a5249) : direct(scope, 0x7f0a5249));
             actions.clear();
+            watchedButton();
             profile(content, 0);
             // Recheck the final fill once after a layout. A static page may
             // otherwise never draw another frame after the color animation.
@@ -447,10 +448,49 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
             if (!(chip instanceof ViewGroup)) continue;
             View symbol = direct((ViewGroup) chip, 0x7f0a5b13);
             View title = direct((ViewGroup) chip, 0x7f0a5b15);
-            if (!(symbol instanceof ImageView) || !(title instanceof TextView)) continue;
+            if (!(symbol instanceof ImageView) || !(title instanceof TextView) || title instanceof EditText) continue;
             control((ImageView) symbol);
             label((TextView) title, text, false);
+            actions.add((TextView) title);
         }
+    }
+
+    // Both "just watched" controls use opx/opy. The floating button is a
+    // sibling of the refresh host, while the translucent mask belongs to a cell.
+    private void watchedButton() {
+        View button = slot(scope, 0x7f0a9706); // user_just_watched_btn
+        if (!(button instanceof ViewGroup) || button.getVisibility() != View.VISIBLE) return;
+        View pill = direct((ViewGroup) button, 0x7f0a41f1);
+        if (!(pill instanceof ViewGroup) || !watchedContent((ViewGroup) pill, false)) return;
+        // Keep the native radius, ripple and scroll animation.
+        if (button.getBackground() != null) card(button);
+        if (pill.getBackground() != null) card(pill);
+    }
+
+    private void watchedMask(ViewGroup row) {
+        View mask = direct(row, 0x7f0a41f0);
+        if (!(mask instanceof ViewGroup) || mask.getVisibility() != View.VISIBLE) return;
+        ViewGroup overlay = (ViewGroup) mask;
+        for (int i = 0; i < overlay.getChildCount(); i++) {
+            View child = overlay.getChildAt(i);
+            if (child instanceof ViewGroup && watchedContent((ViewGroup) child, true)) {
+                // Leave the thumbnail and its play-count gradient untouched.
+                background(overlay, 0x99000000);
+                return;
+            }
+        }
+    }
+
+    private boolean watchedContent(ViewGroup container, boolean overVideo) {
+        View arrow = direct(container, 0x7f0a41f2);
+        View title = direct(container, 0x7f0a41f3);
+        if (!(arrow instanceof ImageView) || !(title instanceof TextView) || title instanceof EditText) return false;
+        if (overVideo && videoIcon == null) videoIcon = new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+        int color = overVideo ? Color.WHITE : text;
+        control((ImageView) arrow, overVideo ? videoIcon : icon, color);
+        label((TextView) title, color, overVideo);
+        actions.add((TextView) title);
+        return true;
     }
 
     // The primary and secondary actions share hyu. Use the actual fill rather
@@ -522,7 +562,7 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
                 || view instanceof WebView || view instanceof EditText) return;
         int id = view.getId();
         if (id == 0x7f0a0939 || id == 0x7f0a095c) return; // avatar
-        if (detail && (id == 0x7f0a647f || id == 0x7f0a98e0
+        if (detail && (id == 0x7f0a98e0
                 || "AvatarComponentView".equals(view.getClass().getSimpleName()))) return;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
@@ -556,7 +596,19 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
                     return;
                 }
             }
-            if (id == 0x7f0a647f && !view.getGlobalVisibleRect(visible)) return; // adjacent tab
+            if (id == 0x7f0a647f) {
+                if (!view.getGlobalVisibleRect(visible)) return; // adjacent tab
+                if (detail) {
+                    // A swiped-in profile can also satisfy detailContent().
+                    // Visit only v70 > nfy > hh2 > kj9, never the whole grid.
+                    View body = slot(group, 0x7f0a1b3c);
+                    if (body instanceof ViewGroup) {
+                        View list = direct((ViewGroup) body, 0x7f0a2b98);
+                        if (list instanceof ViewGroup) profile(list, depth + 1);
+                    }
+                    return;
+                }
+            }
             if (id == 0x7f0a98e0) { // video_info_container; keep thumbnail and gradient intact
                 View count = direct(group, 0x7f0a90f7);
                 if (count instanceof TextView) label((TextView) count, Color.WHITE, true);
@@ -570,6 +622,8 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
                         playlists((ViewGroup) row);
                         continue;
                     }
+                    if (scope.getId() == 0x7f0a64fe && row.getId() == 0x7f0a1ab4) watchedMask((ViewGroup) row);
+                    if (detail) continue;
                     View info = direct((ViewGroup) row, 0x7f0a98e0);
                     if (info != null) {
                         profile(info, depth + 1);
@@ -701,6 +755,10 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
     private static final int SHADOW = 0xd9000000;
 
     private void control(ImageView image) {
+        control(image, icon, text);
+    }
+
+    private void control(ImageView image, ColorFilter icon, int text) {
         Saved s = state(image);
         if (image.getColorFilter() != icon) {
             if (image.getColorFilter() != s.appliedFilter) s.originalFilter = image.getColorFilter();

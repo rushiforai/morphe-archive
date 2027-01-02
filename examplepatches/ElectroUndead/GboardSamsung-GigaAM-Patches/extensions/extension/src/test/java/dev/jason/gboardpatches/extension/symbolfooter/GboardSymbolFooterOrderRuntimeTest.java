@@ -171,6 +171,60 @@ public final class GboardSymbolFooterOrderRuntimeTest {
         Assert.assertEquals(Boolean.FALSE, method.invoke(null, 1_000L, 2_001L));
     }
 
+    @Test
+    public void hiddenTabsAreFilteredWhilePreservingVisibleOrder() throws Exception {
+        provider.order = new ArrayList<String>(Arrays.asList(
+                "emoticon", "smiley", "gif_search_result",
+                "sticker_search_result", "jasondev_symbol"));
+        provider.hiddenTabs = new ArrayList<String>(Arrays.asList(
+                "gif_search_result", "sticker_search_result"));
+        Object emoji = item("smiley");
+        Object gif = item("gif_search_result");
+        Object sticker = item("sticker_search_result");
+        Object emoticon = item("emoticon");
+        Object source = list(emoji, gif, sticker, emoticon);
+
+        Object result = GboardSymbolFooterOrderRuntime.reorderExpressionCorpusList(
+                construct("gzo", new Class<?>[] { Context.class }, context), source);
+
+        Assert.assertEquals(Arrays.asList(emoticon, emoji),
+                new ArrayList<Object>((Collection<?>) result));
+    }
+
+    @Test
+    public void hidingAllPresentTabsFallsBackToOriginalEntries() throws Exception {
+        provider.order = new ArrayList<String>(
+                GboardSymbolFooterOrderSettings.DEFAULT_SYMBOL_FOOTER_ORDER);
+        provider.hiddenTabs = new ArrayList<String>(Arrays.asList(
+                "smiley", "gif_search_result", "sticker_search_result"));
+        Object emoji = item("smiley");
+        Object gif = item("gif_search_result");
+        Object sticker = item("sticker_search_result");
+        Object source = list(emoji, gif, sticker);
+
+        Object result = GboardSymbolFooterOrderRuntime.reorderExpressionCorpusList(
+                construct("gzo", new Class<?>[] { Context.class }, context), source);
+
+        Assert.assertEquals(Arrays.asList(emoji, gif, sticker),
+                new ArrayList<Object>((Collection<?>) result));
+    }
+
+    @Test
+    public void hiddenTabsSettingsPersistAndRejectHidingAllKnownTabs() {
+        GboardSymbolFooterOrderSettings.writeHiddenTabs(
+                context,
+                Arrays.asList("gif_search_result", "sticker_search_result", "unknown_tab"));
+        Set<String> read = GboardSymbolFooterOrderSettings.readHiddenTabs(context);
+        Assert.assertEquals(
+                new HashSet<String>(Arrays.asList("gif_search_result", "sticker_search_result")),
+                read);
+
+        GboardSymbolFooterOrderSettings.writeHiddenTabs(
+                context,
+                GboardSymbolFooterOrderSettings.DEFAULT_SYMBOL_FOOTER_ORDER);
+        Assert.assertTrue(GboardSymbolFooterOrderSettings.readHiddenTabs(context).isEmpty());
+    }
+
     private Object item(String typeName) throws Exception {
         Object keyboardType = construct("qge", new Class<?>[] { String.class }, typeName);
         return construct("ojs", new Class<?>[] { Class.forName("qge") }, keyboardType);
@@ -246,6 +300,7 @@ public final class GboardSymbolFooterOrderRuntimeTest {
 
     private static final class OrderProvider extends ContentProvider {
         ArrayList<String> order;
+        ArrayList<String> hiddenTabs;
         boolean throwOnCall;
         int callCount;
 
@@ -265,6 +320,11 @@ public final class GboardSymbolFooterOrderRuntimeTest {
                 result.putStringArrayList(
                         GboardPatchesSettingsProvider.BUNDLE_KEY_SYMBOL_FOOTER_ORDER,
                         new ArrayList<String>(order));
+            }
+            if (hiddenTabs != null) {
+                result.putStringArrayList(
+                        GboardPatchesSettingsProvider.BUNDLE_KEY_SYMBOL_FOOTER_HIDDEN,
+                        new ArrayList<String>(hiddenTabs));
             }
             return result;
         }

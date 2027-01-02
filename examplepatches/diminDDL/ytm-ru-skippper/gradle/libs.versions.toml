@@ -1,15 +1,18 @@
 [versions]
-morphe-patcher = "2.4.0"
-# Must match the morphe-patches release whose Settings patch the add-on preferences merge into.
-morphe-patches-library = "2.2.0"
+morphe-patcher = "2.9.2"
+morphe-patches-library = "2.4.1"
 #noinspection GradleDependency
-smali = "5eaff5a2c9"
+smali = "a68ae1212f"
 gson = "2.15.0"
+json = "20261213"
+junit = "4.13.2"
 
 [libraries]
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+json = { module = "org.json:json", version.ref = "json" }
+junit = { module = "junit:junit", version.ref = "junit" }
 # Provides the Morphe Setting classes at compile time. The app gets them from the official shared extension.
-morphe-extensions-library = { module = "app.morphe:morphe-extensions-library", version.ref = "morphe-patches-library" }
+morphe-extensions-library = { module = "io.github.morpheapp:morphe-extensions-library", version.ref = "morphe-patches-library" }
 # Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
 #noinspection UnusedVersionCatalogEntry
-morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }

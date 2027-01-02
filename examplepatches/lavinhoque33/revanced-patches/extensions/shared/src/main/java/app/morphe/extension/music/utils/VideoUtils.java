@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.extension.music.utils;
 
 import static app.morphe.extension.music.settings.preference.ExternalDownloaderPreference.checkPackageIsEnabled;
@@ -11,8 +12,10 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 
 import app.morphe.extension.music.patches.downloads.LocalDownloadManager;
+import app.morphe.extension.music.patches.utils.MusicMediaSession;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.VideoInformation;
+import app.morphe.extension.shared.patches.IgnoreAudioFocusPatch;
 import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.shared.utils.IntentUtils;
 import app.morphe.extension.shared.utils.Logger;
@@ -59,9 +62,13 @@ public class VideoUtils extends IntentUtils {
             return;
         }
 
-        Context mContext = getContext();
-        if (mContext != null && mContext.getApplicationContext().getSystemService(Context.AUDIO_SERVICE) instanceof AudioManager audioManager) {
-            audioManager.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+        if (IgnoreAudioFocusPatch.isEnabled()) {
+            MusicMediaSession.pause();
+        } else {
+            Context context = getContext();
+            if (context != null && context.getSystemService(Context.AUDIO_SERVICE) instanceof AudioManager audio) {
+                audio.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+            }
         }
 
         String url = String.format("vnd.youtube://%s", videoId);

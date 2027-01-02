@@ -35,7 +35,9 @@ private const val ARM64_LIBRARY = "lib/arm64-v8a/libil2cpp.so"
 val unlockAllDlcPatch = resourcePatch(
     name = "Unlock all DLC",
     description = "Unlocks every expansion. The purchase lookup returns the game's own list of " +
-        "all DLC, so no store session or receipt is involved. Only the arm64 build is patched.",
+        "all DLC, so no store session or receipt is involved. Only the arm64 build is patched. " +
+        "Requires the Android 12L+ (API 32) bundle variant of the APK — on APKMirror pick the " +
+        "\"Android 12L+\" variant, not the \"Android 7.1+\" one.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_VAMPIRESURVIVORS)

@@ -2,6 +2,56 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [47.4.0] - 2027-01-01
+
+### Added
+- **Video-accurate Sage Cat & Blush Cat Live Themes + 60-preset community expansion:** Matches the viral pastel neko typing animation with **Sage Pastel** / **Blush Milk** decks, **Soft White Pill (`pastel_pill`)** rounded keys with subtle drop shadow, **Ink Paw Stamps (`paw_stamp`)**, centered Spacebar paw emblem, and half-lidded deadpan cat eyes with curved rubber-hose Bezier arms. Expands Live Themes & Effects to **60 curated presets**, **45 animated scenes** (adding *Catppuccin Mocha & Latte*, *Tokyo Night*, *Dracula Velvet*, *Nordic Frost*, *Gruvbox Retro*, *Rosé Pine*, *AMOLED Edge RGB*, *Quantum Black Hole*, *Cozy Cat Café*, *Sage Pastel*, *Blush Milk*), **11 keycap surfaces** (adding *Soft White Pill* & *AMOLED Neon Rim*), **20 tap effects** (adding *Ink Paw Stamps*, *Cyber Lightning*, *Cosmic Supernova*, *Heart Pop*, *Bubble Wrap Pop*), **10 interactive buddies** (adding *Calico Stretch Cat*, *Bongo Cat*, *Mochi Bunny*, *Capybara Chill*), **14 accents** (adding *Sage*, *Mauve*, *Crimson*, *Gold*), and **18 procedural sound packs** (adding *Creamy Linear (ASMR)*, *Bubble Wrap Pop*, *Ice Glass Clink*, *Soft Cat Purr / Meow*).
+
+### Fixed
+- **Every single tap extends curved reaching arms across all 10 buddies (even muted/stock sound):** Removes the `tapCounter % 3 == 0` and cooldown gate in `RamblerLiveThemeRenderer`, triggers immediate touch-down arm extension from `RamblerLiveThemesRuntime.onKeyboardTouchEvent` with deduplicated `upgradeRecentTapKeyCode` upgrades from `onPressEffectSound` (no double counting or duplicate effects), adds multi-touch `ACTION_POINTER_DOWN` support to `RamblerLiveThemePreviewView`, and upgrades all existing buddies (*Neko Cat*, *Bengal Cub*, *Shiba Pup*, *Android Bot*, *Tok Spacebar*) to the zero-allocation curved Bezier reach-arm helper.
+
+### Changed
+- **Cleaner GitHub & Pages homepage:** Removed the detailed `docs/stats-card.svg` traction dashboard embed from `README.md` and `docs/index.html` while keeping the compact top live download badge intact.
+
+### Testing
+- Expanded `RamblerLiveThemesTest` (`60` presets, `45` scenes, `11` surfaces, `14` accents, `20` tap effects, `11` buddies, `18` sounds / `16` WAV synth packs, 60-seed Surprise Me harmony, `everyTapExtendsCurvedArmsVideoPresetSurfacesAndTouchDedup`), updated `GboardLiveThemesSettingsFeatureTest`, added negative `stats-card.svg` assertions to `tests/python/test_docs_homepage.py`, updated version assertions in `GboardPatchesMenuModeTest`, `RamblerBanglaRuntimeTest`, and `RamblerEnhancementsTest`, and added `sage_cat_typed_ok` smoke coverage to `scripts/patches_audit_e2e.py`.
+
+## [47.3.1] - 2027-01-01
+
+### Fixed
+- **Help & feedback Back navigation (#339):** Tracks `exitOnEmptyBackStack` in `GboardPatchesSettingsOrchestrator` and passes `EXTRA_EXIT_ON_BACK` from `GboardHelpFeedbackRuntime.buildHelpFeedbackScreenIntent()` so tapping Back (toolbar arrow, system Back, or back gesture) from a **Help & feedback** screen launched via Gboard Settings or the Rambler Hub finishes cleanly back to the previous screen instead of dropping into the Patches root screen. Preserves Back-to-Patches when opened from inside Patches, persists across recreation, and clears the live exit policy on unflagged `onNewIntent` reuse.
+
+### Testing
+- Added `replacePathWithExitOnEmptyBackStackExitsInsteadOfShowingRoot`, `exitOnEmptyBackStackAppliesOnlyAfterNestedBackStackDrains`, `replacePathOverloadsAndRootOpenManageExitOnEmptyBackStackFlag`, and `setExitOnEmptyBackStackUpdatesLivePolicyWithoutSideEffects` in `GboardPatchesSettingsOrchestratorTest`, updated `GboardHelpFeedbackRuntimeTest`, and added Robolectric end-to-end tests in `GboardSettingsNavigationIntentTest` (system Back, toolbar Up arrow, recreation persistence, unflagged `onNewIntent`, in-Patches root navigation, and unflagged navigation path).
+
+## [47.3.0] - 2027-01-01
+
+### Added
+- **Interactive Stretch Cat (Long-Arm Neko) Live Theme (#336):** Expands Live Themes & Effects to **41 curated presets**, **15 tap effects**, **6 interactive buddies**, **10 accents**, and **14 procedural sound packs**. Adds the **Stretch Cat** preset (`matte_3d_light` deck with Berry Rose `#DF4D74` accent, crisp halo outline on dark/AMOLED decks, dual independent stretching arms that fire on every tap, rapid-typing sky-blue sweat drops, angry Delete brow glare with long-press auto-repeat lock, and warm-orange combo streak badges), **Falling Cat Paws (`paw_fall`)** tap effect, and the zero-asset 22.05 kHz **`bubble_pop`** wooden-bubble sound pack.
+- **1-tap anonymous diagnostic logs in Help & feedback (#335):** Turns **Help & feedback** (from Gboard Settings, Patches, and the Rambler Hub) into an in-app reporting screen with pre-filled GitHub Issue Forms (`bug_report.yml`, `bangla_voice_report.yml`, `feature_request.yml`), **Include anonymous logs** opt-out toggle (with synchronous opt-out), scrollable monospace **Preview anonymous logs** dialog, Copy, and Export (`.txt`). Collects strictly allowlisted versions, feature toggles, API 30+ `ApplicationExitInfo` summaries, and own-UID allowlisted warning tags, scrubbed on-device (non-ASCII/Bengali text, emails, URLs, paths, IPs, phones, tokens, hex/base64 blobs, and quoted strings) and URL-budgeted to `<= 3800` chars.
+
+### Fixed
+- **Bangla Voice ASR contextual repairs (#337):** Adds zero-false-positive context-gated repairs in `GboardRamblerBanglaNormalizer` for Pure Bangla dictation slips `ঢুক` → `দুঃখ` (emotional/possessive contexts, blocking physical-entry verbs), `কোথায়` → `কথা` (preventing false `?` auto-punctuation while keeping interrogative locations untouched), and `ছাই` → `চাই` (infinitive/request contexts, blocking ash/color phrases), with full user-dictionary override support.
+
+### Testing
+- Added `issue337VoiceRepairsAndZeroFalsePositives` in `GboardRamblerBanglaNormalizerRepairTest`, plus `GboardAnonymousLogSanitizerTest`, `GboardAnonymousDiagnosticsCollectorTest`, updated `GboardHelpFeedbackRuntimeTest`, `GboardRamblerSettingsOrganizationTest`, `RamblerLiveThemesTest`, `GboardLiveThemesSettingsFeatureTest`, and hardened `scripts/patches_audit_e2e.py` to scroll for **Include anonymous logs** and **Preview anonymous logs** and smoke-test **Stretch Cat**.
+
+## [47.2.0] - 2027-01-01
+
+### Fixed
+- **AI Writing Tools server backend (#329):** Replaces the retired `202504090000_writing_tools_config` pin with Google's accepted `202408051448_prod_sd_config` (`composer_stylization_base` for text stylization) and pins `writing_helper_server_target` / `gboard_imagen_api_host` to `gboardimagen-pa.googleapis.com` with a fail-closed preference guard (`GboardAiWritingToolsServerConfig`).
+- **Avro & Fixed-layout composing stability (#329):** Routes `SLIDE_UP`/`SLIDE_DOWN` composable chars (such as `English QWERTY Up-Flick Uppercase` letters) into Avro composing, clears composing cleanly on long-press and slide Backspace, and commits active words before non-Avro slide actions.
+- **Live Themes scene visibility with Follow Gboard & Rboard themes (#332):** Extends the pre-draw guard and fallback retries to run when a scene is active with `surface = stock`, re-wraps `root.getBackground()` when Gboard/Rboard swaps themes on the same view, clears `.keyboard-background` / `.expression-keyboard-background` / full-deck containers & background `ImageView`s, and enforces scene contrast on translucent stock controls.
+- **Bangla Voice ASR repairs (#333):** Repairs garbled mixed-script year tokens (`du0du7` → `২০২৭` / `2027`) prior to alphanumeric protection, adds spoken 4-digit Bengali year ITN (`দুই হাজার সাতাশ সালেও` → `২০২৭ সালেও`, `উনিশশো একাত্তর সালে` → `১৯৭১ সালে`), spells vowelless lowercase acronyms (`ddp` → `ডিডিপি`) in Pure Bangla mode, and adds targeted zero-false-positive repairs (`দ্দপ` → `ডিডিপি`, `ডিডিপি আড্ডা` → `ডিডিপি বাড্ডা`, `করতে চ্যান` → `করতে চান`, `আপ্তই` → `অ্যাপটি`, `আমার সর করা` → `আমার শেয়ার করা`, `কিবোর্ড পুষ্টি` → `কিবোর্ড পোস্টটি`, `জিবোর্ড এর` → `জিবোর্ডের`, `আসা করি` → `আশা করি`).
+
+### Added
+- **Borderless (No Keycaps) surface style (#331):** Adds a 9th keycap surface (`borderless`) that hides regular keycap boxes/borders while keeping a soft translucent spacebar pill and contrast-safe action/modifier accent pills.
+- **Match Keyboard Theme tap coloring (#330):** Adds `theme` (**Match Keyboard Theme**) accent mode and makes `auto` follow the active Gboard/Rboard Day & Night palette when no scene is selected, harmonizing all 14 tap effects and swipe trails dynamically while keeping preset iconic colors intact.
+
+### Testing
+- Added `GboardAiWritingToolsServerConfigTest`, updated `GboardAiWritingToolsRuntimeTest`, `GboardAiWritingToolsRuntimeLoggingTest`, and `GboardFlagGetterFastPathTest`.
+- Added Robolectric regression tests in `RamblerRidmikImeRuntimeTest` (up-flick uppercase, long-press/slide Backspace, non-composable slide commit), `RamblerLiveThemesTest` (`stock` + scene clearing & root re-wrap, `borderless` keycaps, dynamic Day pink / Night monochrome tap coloring), `GboardLiveThemesSettingsFeatureTest`, and `GboardRamblerBanglaNormalizerRepairTest` (full #333 utterance + negative guards + user-dict overrides).
+
 ## [47.1.0] - 2026-12-31
 
 ### Fixed

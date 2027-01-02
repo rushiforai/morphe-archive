@@ -27,7 +27,7 @@ import org.json.*;
  * The budget on the server/folder is not touched; the old connection keeps this
  * phone's registration file, as after a reinstall of the original app.
  */
-public final class SyncSwitchActivity extends Activity {
+public final class SyncSwitchActivity extends PlusScreen {
     static final String DROPBOX_FOLDER = "dropbox-folder-change";
     private DropboxFolderChoice folderChoice;
 
@@ -46,7 +46,7 @@ public final class SyncSwitchActivity extends Activity {
         java.util.List<String> out = new java.util.ArrayList<String>();
         android.content.SharedPreferences transfer = c.getSharedPreferences(WritePolicy.DEVICE_TAKEOVER_PREFS, 0);
         if (transfer.contains("pending") || transfer.contains("pendingNew")) {
-            out.add(tr("A device transfer is in progress.", "Trwa przejmowanie miejsca urządzenia."));
+            out.add(tr("A device takeover is in progress.", "Trwa przejmowanie miejsca urządzenia."));
         }
         for (String name : c.databaseList()) {
             if (!SyncLifecycle.budgetDatabaseName(name)) continue;
@@ -54,7 +54,7 @@ public final class SyncSwitchActivity extends Activity {
                 SQLiteDatabase db = SQLiteDatabase.openDatabase(c.getDatabasePath(name).getPath(), null, SQLiteDatabase.OPEN_READONLY);
                 try {
                     int n = 0;
-                    for (String table : new String[]{"txnTable", "scheduledTxnTable", "payeeTable", "payeeLocationsTable", "cbBudgetOutbox"}) {
+                    for (String table : new String[]{"txnTable", "scheduledTxnTable", "payeeTable", "payeeLocationsTable", "cbBudgetOutbox", "cbCategoryOutbox"}) {
                         try (Cursor columns = db.rawQuery("PRAGMA table_info(" + table + ")", null)) {
                             if (!columns.moveToFirst()) continue;
                         }
@@ -98,23 +98,23 @@ public final class SyncSwitchActivity extends Activity {
         String chosen = BackendSelector.chosen();
         boolean dropbox = chosen == null || BackendSelector.DROPBOX.equals(chosen);
         if (changeFolder && (!dropbox || PlusEdition.TEST_ONLY)) {
-            new PlusTheme.Alert(this).setMessage(tr("Open a production Dropbox profile first.", "Najpierw otwórz produkcyjny profil Dropbox."))
+            new PlusTheme.Alert(this).setMessage(tr("The Dropbox folder can be changed only when the app syncs with Dropbox.", "Folder Dropbox można zmienić tylko wtedy, gdy aplikacja synchronizuje się przez Dropbox."))
                 .setPositiveButton("OK", (d, w) -> finish()).setOnCancelListener(d -> finish()).show();
             return;
         }
-        TextView now = new TextView(this); now.setTextSize(17); now.setContentDescription("switch-current");
+        TextView now = new TextView(this); now.setTextSize(17); PlusUi.id(now, "switch-current");
         String currentFolder = changeFolder ? DropboxProfile.folder() : null;
         now.setText(tr("Current: ", "Obecnie: ") + (changeFolder ? ("/".equals(currentFolder) ? DropboxFolderChoice.defaultLabel() : currentFolder)
             : (chosen == null ? tr("not connected", "brak połączenia") : BackendChooserActivity.label(chosen))));
         l.addView(now);
         TextView info = new TextView(this);
-        info.setText(changeFolder ? tr("\nThe app reloads the budgets from the selected location. Your Dropbox sign-in is kept.",
-            "\nAplikacja wczyta budżety z wybranego położenia. Logowanie do Dropboxa zostanie.")
+        info.setText(changeFolder ? tr("\nThe app reloads the budgets from the selected location. Your Dropbox sign-in, the passcode and the settings are kept.",
+            "\nAplikacja wczyta budżety z wybranego położenia. Logowanie do Dropboxa, kod blokady i ustawienia zostają.")
             : tr("\nThis phone forgets its local copy of the budget and the current connection, then the app starts again and you choose a new sync method. "
-            + "The budget itself on the server or in the folder is not changed. Plus settings (language, display, rules, reports) are kept.\n\n"
+            + "The budget itself on the server or in the folder is not changed. The passcode and the settings (language, display, rules, notifications, bank, reports) are kept.\n\n"
             + "Allowed only when everything has been sent.",
             "\nTelefon zapomni lokalną kopię budżetu i obecne połączenie, potem aplikacja uruchomi się od nowa i wybierzesz nowy sposób synchronizacji. "
-            + "Sam budżet na serwerze ani w folderze się nie zmienia. Ustawienia Plus (język, wygląd, reguły, raporty) zostają.\n\n"
+            + "Sam budżet na serwerze ani w folderze się nie zmienia. Kod blokady i ustawienia (język, wygląd, reguły, powiadomienia, bank, raporty) zostają.\n\n"
             + "Możliwe tylko wtedy, gdy wszystko zostało wysłane."));
         l.addView(info);
         String staged = DropboxProfile.pendingFolder(this);
@@ -124,7 +124,7 @@ public final class SyncSwitchActivity extends Activity {
             l.addView(folderChoice);
         }
         final java.util.List<String> pending = pending(this);
-        TextView status = new TextView(this); status.setTextSize(15); status.setContentDescription("switch-status");
+        TextView status = new TextView(this); status.setTextSize(15); PlusUi.id(status, "switch-status");
         StringBuilder s = new StringBuilder("\n");
         if (pending.isEmpty()) s.append(tr("✓ Nothing is waiting to be sent.", "✓ Nic nie czeka na wysłanie."));
         else { s.append(tr("Not possible yet — first sync (open the budget with a connection):", "Jeszcze niemożliwe — najpierw zsynchronizuj (otwórz budżet przy połączeniu):")); for (String p : pending) s.append("\n• ").append(p); }
@@ -132,9 +132,11 @@ public final class SyncSwitchActivity extends Activity {
         Button go = PlusUi.style(new Button(this), true);
         go.setText(changeFolder ? (staged == null ? tr("Change folder", "Zmień folder") : tr("Resume folder change", "Dokończ zmianę folderu"))
             : tr("Change sync method", "Zmień synchronizację"));
-        go.setContentDescription("switch-go"); go.setEnabled(pending.isEmpty());
+        PlusUi.id(go, "switch-go"); go.setEnabled(pending.isEmpty());
         go.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { confirm(); } });
-        l.addView(go);
+        LinearLayout.LayoutParams apart = new LinearLayout.LayoutParams(-1, -2);
+        apart.topMargin = (int) (12 * getResources().getDisplayMetrics().density);
+        l.addView(go, apart);
         l.setFocusableInTouchMode(true);
         l.requestFocus();
         getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);

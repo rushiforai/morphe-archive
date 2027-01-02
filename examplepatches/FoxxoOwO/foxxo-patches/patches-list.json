@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.4",
+  "version": "1.13.5",
   "patches": [
     {
       "name": "Chat only",
@@ -143,7 +143,7 @@
     },
     {
       "name": "Unlock all DLC",
-      "description": "Unlocks every expansion. The purchase lookup returns the game's own list of all DLC, so no store session or receipt is involved. Only the arm64 build is patched.",
+      "description": "Unlocks every expansion. The purchase lookup returns the game's own list of all DLC, so no store session or receipt is involved. Only the arm64 build is patched. Requires the Android 12L+ (API 32) bundle variant of the APK — on APKMirror pick the \"Android 12L+\" variant, not the \"Android 7.1+\" one.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -160,7 +160,7 @@
               "version": "1.17.129",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]

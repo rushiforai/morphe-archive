@@ -6,7 +6,7 @@ def main(work,android,previous,cache,javac):
     run(sys.executable,'-B',PREV/'trace_current.py',work/'accepted',android,previous,cache,javac)
     ci=module('build_contract',ROOT/'porting/patcher-compat/ci/current_build.py')
     contract,_,_=ci.load(ROOT)
-    parent=ci.fetch(cache,contract['public_parent'])
+    parent=ci.fetch(cache,{"version":"2.7.0","bytes":11681223,"sha256":"50c7e03741af8ee0f913411c3b568aa4e8e040c969a681be8ca60a278a9410e7"})
     area=work/'current';area.mkdir();cp=prior.ensure(cache,full=False);roots=inputs(parent,area,cp)
     # Public ABI includes the installed original core; the current helper
     # uses the reviewed dev.2 source calls, already traced above.

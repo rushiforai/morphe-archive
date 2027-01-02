@@ -11,7 +11,7 @@ object PageModelExtensionsKt {
         definingClass = PageModelExtensionsKt.toString(),
         name = "isPaid",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
-        returnType = Type.boolean,
+        returnType = Type.BOOLEAN,
         parameters = listOf(ContentItem.toString()),
     )
 }

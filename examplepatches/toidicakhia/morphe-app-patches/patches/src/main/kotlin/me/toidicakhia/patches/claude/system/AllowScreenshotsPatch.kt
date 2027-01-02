@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 
 /**
  * Hides the activity from the recents preview: sets
@@ -26,7 +27,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * the enabled argument to true.
  */
 private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
-    definingClass = "Ll36/c3;",
+    definingClass = "Ll28/c2;",
     name = "J",
     parameters = listOf(
         "Landroid/app/Activity;",
@@ -43,7 +44,7 @@ private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
  * snapshot of the screen in the app switcher. No-oping it leaves only
  * the preview toggle, which the sibling fingerprint forces on.
  */
-private object AddSecureWindowFingerprint : Fingerprint(definingClass = "Ll36/c3;", name = "K",
+private object AddSecureWindowFingerprint : Fingerprint(definingClass = "Ll28/c2;", name = "K",
     parameters = listOf("Landroid/app/Activity;"), returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     strings = listOf("app_switcher_card_secure_window_failed"))
@@ -55,8 +56,8 @@ private object AddSecureWindowFingerprint : Fingerprint(definingClass = "Ll36/c3
  * field. Forcing it false after the original store leaves the returned
  * disposables intact while never registering either callback.
  */
-private object ScreenCaptureDetectionInitFingerprint : Fingerprint(definingClass = "Lj83/bh;", name = "<init>",
-    parameters = listOf("Lh57/h;"), returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR))
+private object ScreenCaptureDetectionInitFingerprint : Fingerprint(definingClass = "Lj75/b7;", name = "<init>",
+    parameters = listOf("Lh49/h;"), returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR))
 
 @Suppress("unused")
 val claudeAllowScreenshotsPatch = patch(
@@ -66,7 +67,7 @@ val claudeAllowScreenshotsPatch = patch(
         "the app from registering screen-capture detection callbacks.",
     default = false,
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     execute {
         AddSecureWindowFingerprint.match().method.returnEarly()

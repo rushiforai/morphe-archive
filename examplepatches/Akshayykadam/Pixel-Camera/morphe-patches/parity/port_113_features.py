@@ -9,6 +9,7 @@ HELPER_PACKAGE = "com/google/android/patch/cameralooks"
 HELPER = f"L{HELPER_PACKAGE}/TomteInitHelper;"
 PHOTO_TIMESTAMP = f"L{HELPER_PACKAGE}/TomtePhotoTimestamp;"
 PHOTO_VIEWER = f"L{HELPER_PACKAGE}/TomtePhotoViewer;"
+REVIEW_REQUEST = f"L{HELPER_PACKAGE}/TomteReviewRequest;"
 HDR_OPTION = f"L{HELPER_PACKAGE}/TomteVideoHdrOption;"
 GCAM = "Lcom/google/googlex/gcam/"
 METADATA = GCAM + "ShotMetadata;"
@@ -131,6 +132,7 @@ def patch_native_flags(decoded):
     checks += "".join(test(name, "force_disable_flag") for name in DISABLE_FLAGS)
     checks += test("segmenter_force_cpu_inference", "enable_native_controls")
     checks += test("enable_camera_raw_folder_burst", "raw_folder_preference")
+    checks += pixel_8_pro_hdr_finish_flags(test)
     checks += """    const-string v1, "camera.cottage_"
     invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
     move-result v1
@@ -208,6 +210,70 @@ def patch_native_flags(decoded):
     flags.write_text(source, encoding="utf-8")
 
 
+def pixel_8_pro_hdr_finish_flags(test):
+    # The repackaged app cannot initialize these EdgeTPU-dependent models
+    # on Pixel 8 Pro. Keep HDR+ merging and the non-ML Walnut option.
+    checks = """    sget-object v2, Landroid/os/Build;->DEVICE:Ljava/lang/String;
+    const-string v1, "husky"
+    invoke-virtual {v1, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :stock_hdr_finish_flags
+
+"""
+    for flag in (
+        "camera.pecan_enabled",
+        "camera.pecan_light_mode_enabled",
+        "camera.pecan_pie_enabled",
+        "camera.pecan_v2_enabled",
+        "camera.pecan_v2_eligible",
+        "gcam.walnut_ml",
+        "camera.lancet_enabled",
+    ):
+        checks += test(flag, "force_disable_flag")
+    return checks + "    :stock_hdr_finish_flags\n"
+
+
+def patch_photo_sphere(decoded):
+    flags = decoded / "smali_classes2/ksv.smali"
+    flag_name = (
+        "    .locals 3\n\n"
+        "    iget-object v0, p1, Lkqg;->a:Ljava/lang/String;\n"
+    )
+    # Reuse the LightCycle controller already registered in 11.3. Keep
+    # Google's existing device configuration outside the Pixel 8 Pro.
+    enable_on_husky = """
+    const-string v1, "lightcycle_enabled"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :stock_photo_sphere_flag
+
+    sget-object v1, Landroid/os/Build;->DEVICE:Ljava/lang/String;
+    const-string v2, "husky"
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :stock_photo_sphere_flag
+    return v1
+
+    :stock_photo_sphere_flag
+"""
+    for method in ("n", "u"):
+        replace_once(flags, flag_name, flag_name + enable_on_husky,
+                     f".method public final {method}(Lkqi;)Z")
+
+
+def patch_photo_sphere_palette(decoded):
+    sprite = decoded / "smali_classes2/nwo.smali"
+    replace_once(sprite, (
+        "    invoke-virtual {p1}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;\n\n"
+        "    move-result-object p1\n\n"
+        "    invoke-static {p1, p2, v0}, Landroid/graphics/BitmapFactory;->decodeResource("
+        "Landroid/content/res/Resources;ILandroid/graphics/BitmapFactory$Options;)Landroid/graphics/Bitmap;"
+    ), (
+        f"    invoke-static {{p1, p2, v0}}, L{HELPER_PACKAGE}/TomtePhotoSphere;->loadTargetBitmap("
+        "Landroid/content/Context;ILandroid/graphics/BitmapFactory$Options;)Landroid/graphics/Bitmap;"
+    ), ".method public final g(Landroid/content/Context;IF)V")
+
+
 def port_looks_helper(decoded):
     # Reuse the shared LUT renderer and capture finishing code with 11.3 signatures.
     source = (ROOT / "smali_patches/TomteInitHelper.smali").read_text(encoding="utf-8")
@@ -267,6 +333,12 @@ def port_looks_helper(decoded):
     invoke-static {{v0}}, Ljava/util/Collections;->synchronizedMap(Ljava/util/Map;)Ljava/util/Map;
     move-result-object v0
     sput-object v0, {HELPER}->captureLookByRequest:Ljava/util/Map;
+    # Match the stock mode controller's initial PHOTO mode.
+    const/4 v0, 0x1
+    sput v0, {HELPER}->sCurrentModeOrdinal:I
+    const/4 v0, 0x0
+    sput-object v0, {HELPER}->sTranslations:Ljava/util/HashMap;
+    invoke-static {{}}, {HELPER}->initTranslations()V
     return-void
 .end method"""
     # In 11.3 qze.c stores tone in aura, qze.a stores color in caps,
@@ -288,16 +360,49 @@ def port_looks_helper(decoded):
     fine_tuning = fine_tuning[:start] + fine_tuning[end + len("    :cond_aura_check_detail\n"):]
     methods["loadFineTuningForLook(I)V"] = fine_tuning.replace(":cond_check_aura", ":cond_check_detail")
     # The 11.3 camera handles AE/AF lock itself.
-    video_isp = methods["applyVideoIspToBuilder(Landroid/hardware/camera2/CaptureRequest$Builder;)V"]
+    builder = "Landroid/hardware/camera2/CaptureRequest$Builder;"
+    video_isp = methods.pop(f"applyVideoIspToBuilder({builder})V")
+    del methods[f"applyVideoIspToBuilder({builder}I)V"]
+    video_isp = video_isp.replace(f"({builder})V", f"({builder}Luj;)V", 1)
     video_isp = video_isp[:video_isp.index("    :try_start_aelock")]
     video_isp = video_isp.replace(
-        "    if-nez v0, :cond_chk_edge",
-        "    if-nez v0, :cond_chk_edge\n\n"
-        f"    invoke-static {{p0}}, {HELPER}->applyPhotoIspToBuilder(Landroid/hardware/camera2/CaptureRequest$Builder;)V",
+        "    :try_start_avnr\n",
+        f"""    :try_start_avnr
+    const-string v0, "pref_video_noise_reduction_key"
+    invoke-static {{v0}}, {HELPER}->getPrefEntry(Ljava/lang/String;)Ljava/lang/Object;
+    move-result-object v0
+    const-string v1, "high_quality"
+    invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :existing_video_nr
+
+    sget v0, {HELPER}->sCurrentModeOrdinal:I
+    const/4 v1, 0x2
+    if-ne v0, v1, :cond_chk_stab
+
+    invoke-interface {{p1}}, Luj;->b()Luk;
+    move-result-object v1
+    invoke-interface {{v1}}, Luk;->a()Ljava/lang/String;
+    move-result-object v1
+    invoke-static {{}}, {HELPER}->getApplicationContext()Landroid/content/Context;
+    move-result-object v0
+    invoke-static {{v0, v1, p0}}, L{HELPER_PACKAGE}/TomteVideoNoiseReduction;->applyHighQuality(Landroid/content/Context;Ljava/lang/String;{builder})V
+    goto :cond_chk_stab
+
+    :existing_video_nr
+""",
         1,
     )
-    methods["applyVideoIspToBuilder(Landroid/hardware/camera2/CaptureRequest$Builder;)V"] = (
+    methods[f"applyVideoIspToBuilder({builder}Luj;)V"] = (
         video_isp + "    :cond_done\n    return-void\n.end method"
+    )
+    # Ordinals differ from the 11.1 helper. In particular, 9 is Night Sight.
+    methods["isVideoMode()Z"] = methods["isVideoMode()Z"].replace(
+        ":cond_chk_intent\n    const/4 v1, 0x7",
+        ":cond_chk_intent\n    const/16 v1, 0x8",
+    ).replace(
+        ":cond_chk_timelapse\n    const/16 v1, 0x9",
+        ":cond_chk_timelapse\n    const/16 v1, 0xa",
     )
     methods["isPhotoSettingsMode(I)Z"] = f""".method private static isPhotoSettingsMode(I)Z
     .locals 2
@@ -406,8 +511,7 @@ def port_looks_helper(decoded):
     if-eqz v0, :stock
     invoke-static {{}}, {HELPER}->getNoiseReductionMode()I
     move-result v0
-    const/4 v1, 0x2
-    if-ge v0, v1, :stock
+    if-nez v0, :stock
     return v0
     :stock
     return p0
@@ -517,6 +621,42 @@ def port_looks_helper(decoded):
         method.splitlines()[0].split()[-1]: method
         for method in re.findall(r"(?ms)^\.method .*?^\.end method", render)
     })
+    # Use stock color in ordinary selfies unless the user requests the
+    # software backlight grade.
+    methods["isFrontBacklightFixActive(Lpfv;)Z"] = f""".method private static isFrontBacklightFixActive(Lpfv;)Z
+    .locals 2
+    if-eqz p0, :disabled
+    iget-object v0, p0, Lpfv;->c:Lvky;
+    sget-object v1, Lvky;->a:Lvky;
+    if-ne v0, v1, :disabled
+    invoke-static {{}}, {HELPER}->isFrontBacklightFixEnabled()Z
+    move-result v0
+    return v0
+
+    :disabled
+    const/4 v0, 0x0
+    return v0
+.end method"""
+    # Use software finishing for Original selfies on the same device where
+    # the EdgeTPU finishing models are unavailable.
+    methods["resolveSelfieDenoiseMode(Lpfv;II)I"] = """.method private static resolveSelfieDenoiseMode(Lpfv;II)I
+    .locals 2
+    const/4 v0, 0x2
+    if-ne p2, v0, :keep_mode
+    if-nez p1, :keep_mode
+    if-eqz p0, :keep_mode
+    iget-object v0, p0, Lpfv;->c:Lvky;
+    sget-object v1, Lvky;->a:Lvky;
+    if-ne v0, v1, :keep_mode
+    sget-object v0, Landroid/os/Build;->DEVICE:Ljava/lang/String;
+    const-string v1, "husky"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :keep_mode
+    const/4 p2, 0x1
+    :keep_mode
+    return p2
+.end method"""
     # Share the 1.1.5 shutter-time tone, color, and sharpness overrides.
     # This port still applies grain in the JPEG finisher, so zero native grain.
     vector = methods["applyCaptureLookVector([FLuec;I)[F"]
@@ -559,10 +699,21 @@ def port_looks_helper(decoded):
         "    :photo_noise_mode\n"
         f"    invoke-static {{}}, {HELPER}->getNoiseReductionMode()I\n"
         "    move-result v2\n"
+        "    const/16 v1, 0xa\n"
+        "    aget v1, v0, v1\n"
+        "    float-to-int v1, v1\n"
+        "    const/4 v4, 0x1\n"
+        "    if-ne v1, v4, :snapshot_noise_mode\n"
+        f"    invoke-static {{p0, v3, v2}}, {HELPER}->resolveSelfieDenoiseMode(Lpfv;II)I\n"
+        "    move-result v2\n"
         "    :snapshot_noise_mode\n"
         "    int-to-float v2, v2\n"
         "    const/16 v1, 0xf\n    aput v2, v0, v1\n"
         "    const/16 v1, 0xb\n",
+        1,
+    ).replace(
+        f"    invoke-static {{}}, {HELPER}->isFrontBacklightFixActive()Z",
+        f"    invoke-static {{p0}}, {HELPER}->isFrontBacklightFixActive(Lpfv;)Z",
         1,
     )
     jpeg = next(name for name in methods if name.startswith("encodeCaptureRgbJpeg("))
@@ -678,7 +829,8 @@ def port_looks_helper(decoded):
     :cond_3
     const/4 v3, 0x2
     const/4 v4, 0x0
-    if-ge v2, v3, :cond_4
+    # Light is a JPEG finishing option. Keep the stock HDR+ model choices.
+    if-nez v2, :cond_4
     invoke-static {{v0, v1, p0, v4}}, {GCAM}GcamModuleJNI;->ShotParams_force_pecan_set(J{GCAM}ShotParams;Z)V
     invoke-static {{v0, v1, p0, v4}}, {GCAM}GcamModuleJNI;->ShotParams_pecan_model_type_set(J{GCAM}ShotParams;I)V
     invoke-static {{v0, v1, p0, v4}}, {GCAM}GcamModuleJNI;->ShotParams_walnut_enabled_set(J{GCAM}ShotParams;Z)V
@@ -700,7 +852,6 @@ def port_looks_helper(decoded):
     invoke-static {{v0, v1, p0, v4}}, {GCAM}GcamModuleJNI;->ShotParams_cyclops_enabled_set(J{GCAM}ShotParams;Z)V
     invoke-static {{v0, v1, p0, v4}}, {GCAM}GcamModuleJNI;->ShotParams_hazelnut_enabled_set(J{GCAM}ShotParams;Z)V
     invoke-static {{v0, v1, p0, v4}}, {GCAM}GcamModuleJNI;->ShotParams_ghostshark_enabled_set(J{GCAM}ShotParams;Z)V
-    if-nez v2, :cond_4
     invoke-static {{v0, v1, p0, v4}}, {GCAM}GcamModuleJNI;->ShotParams_optimize_sky_set(J{GCAM}ShotParams;Z)V
     invoke-static {{v0, v1, p0, v4}}, {GCAM}GcamModuleJNI;->ShotParams_bento_force_apply_set(J{GCAM}ShotParams;Z)V
     invoke-static {{v0, v1, p0, v4}}, {GCAM}GcamModuleJNI;->ShotParams_apply_sgm_spatially_varying_set(J{GCAM}ShotParams;Z)V
@@ -936,6 +1087,7 @@ def port_looks_helper(decoded):
         "filterPhotoNoiseReductionMode",
         "getCamera2EdgeMode", "isPhotoSettingsMode",
         "applyVideoIspToBuilder", "applyVideoEncodingPreferences",
+        "tr", "initTranslations",
         "applyDisplayBrightness", "applyScreenBrightness", "filterBrightness",
         "onBrightnessPrefChanged", "isMaxBrightnessEnabled",
         "setUncompressedRaw", "loadOptionDescriptions", "updateTimestampVisibility",
@@ -944,7 +1096,7 @@ def port_looks_helper(decoded):
         "getLastExposureTime", "sanitizeExposureTime", "updateLastExposureTime",
         "isManualLensActive", "isFocalLengthCyclingEnabled", "getSavedFocalLength", "saveFocalLength",
         "ensureProjection", "getAdditionalCameraResultsKey",
-        "resolveFixed60FpsRange", "resolve60FpsPreviewRange", "setFacing", "shortenFrontPhotoBurst",
+        "resolveFixed60FpsRange", "resolve60FpsPreviewRange", "setFacing",
         "filterPhotoEdgeMode",
         "gradeCapturedYuv", "captureLookTypeForNative", "captureVectorForNative",
         "jpegSpecialType", "fillJpegSpecialType",
@@ -995,6 +1147,7 @@ def port_looks_helper(decoded):
         header + remap(declarations) + "\n\n" + remap(body) + "\n", encoding="utf-8",
     )
     copyfile(ROOT / "smali_patches/TomteProPatcherLoader.smali", class_directory / "TomteProPatcherLoader.smali")
+    copyfile(ROOT / "smali_patches/TomteTranslations.smali", class_directory / "TomteTranslations.smali")
     for ts_smali in sorted((ROOT / "smali_patches").glob("TomtePhotoTimestamp*.smali")):
         copyfile(ts_smali, class_directory / ts_smali.name)
     for lut_smali in sorted((ROOT / "smali_patches").glob("TomteLut*.smali")):
@@ -1080,8 +1233,7 @@ def patch_looks(decoded, camera):
         "    const/4 p1, 0x1\n\n    iput-boolean p1, p0, Lsay;->p:Z",
     )
 
-    # Looks model & UI parity: force Looks enabled & Kola gainmap true on all Look instances,
-    # fix slider exact Look index restore, and hook shouldEnableKola
+    # Force Kola for creative Looks and keep the stock capability for Original.
     look_model = decoded / "smali/qym.smali"
     replace_once(
         look_model,
@@ -1094,6 +1246,7 @@ def patch_looks(decoded, camera):
         "    const/4 p4, 0x1\n\n"
         "    iput-boolean p4, p0, Lqym;->g:Z",
     )
+    patch_original_look_hdr(look_model)
     slider_ctrl = decoded / "smali/qzv.smali"
     replace_once(
         slider_ctrl,
@@ -1126,6 +1279,18 @@ def patch_looks(decoded, camera):
 
     patch_user_3d_luts_113(decoded)
     patch_look_restoration_113(decoded)
+
+
+def patch_original_look_hdr(look_model):
+    replace_once(look_model, (
+        "    const/4 p4, 0x1\n\n"
+        "    iput-boolean p4, p0, Lqym;->g:Z"
+    ), (
+        "    if-eqz p1, :store_kola_support\n\n"
+        "    const/4 p4, 0x1\n\n"
+        "    :store_kola_support\n"
+        "    iput-boolean p4, p0, Lqym;->g:Z"
+    ), ".method public constructor <init>(IZZZZ)V")
 
 
 def patch_look_restoration_113(decoded):
@@ -1911,6 +2076,7 @@ def patch_user_3d_luts_113(decoded):
 
 
 def patch_capture(decoded):
+    patch_frame_wait_timeout(decoded)
     request = decoded / "smali/uhf.smali"
     request_constructor = ".method public constructor <init>(Lpfv;Lreq;Lpmy;Lpmz;)V"
     replace_once(request, "    .locals 0", "    .locals 1", request_constructor)
@@ -2169,10 +2335,6 @@ def patch_capture(decoded):
         ), ".method public final q(Lmzd;")
     anchor = "    invoke-interface/range {p6 .. p6}, Lvkn;->m()Lvky;\n\n    move-result-object v15"
     replace_once(parameters, anchor, anchor + f"\n\n    invoke-static {{v15}}, {HELPER}->setFacing(Lvky;)V")
-    anchor = f"    invoke-virtual {{v8}}, Lmtm;->a(){GCAM}BuildPayloadBurstSpecOptions;\n\n    move-result-object v6"
-    replace_once(parameters, anchor, anchor + (
-        f"\n\n    invoke-static {{v6, v8}}, {HELPER}->shortenFrontPhotoBurst({GCAM}BuildPayloadBurstSpecOptions;Lmtm;)V"
-    ))
     anchor = "    move-result-object v8\n\n    move v9, v7"
     replace_once(parameters, anchor, (
         "    move-result-object v8\n\n"
@@ -2211,6 +2373,83 @@ def patch_capture(decoded):
         "    move-result v1\n\n"
         "    invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;"
     ), ".method public final apply(Ljava/lang/Object;)Ljava/lang/Object;")
+
+
+def patch_frame_wait_timeout(decoded):
+    capture = decoded / "smali/qar.smali"
+    signature = ".method public final c(Lpno;Luhf;)V"
+    replace_once(capture, (
+        "    :goto_6\n"
+        "    :try_start_13\n"
+        "    iget-boolean v0, v3, Lqaq;->b:Z\n\n"
+        "    if-eqz v0, :cond_7\n\n"
+        "    invoke-virtual {v3}, Ljava/lang/Object;->wait()V\n\n"
+        "    goto :goto_6\n\n"
+        "    :cond_7\n"
+    ), (
+        "    :try_start_13\n"
+        "    invoke-virtual {v3}, Lqaq;->awaitFrames()V\n\n"
+    ), signature)
+    handler = (
+        "    .catch Ljava/lang/InterruptedException; {:try_start_39 .. :try_end_39} :catch_3"
+    )
+    replace_once(capture, handler, handler + (
+        "\n    .catch Ljava/util/concurrent/CancellationException; {:try_start_39 .. :try_end_39} :catch_3"
+    ), signature)
+    replace_once(capture, (
+        "    :try_start_3c\n"
+        "    iget-object v3, v3, Lqaq;->c:Lqar;\n\n"
+        "    iget-object v4, v3, Lqar;->c:Ljava/lang/Object;"
+    ), (
+        "    :try_start_3c\n"
+        "    iget-object v7, v3, Lqaq;->c:Lqar;\n\n"
+        "    iget-object v4, v7, Lqar;->c:Ljava/lang/Object;"
+    ), signature)
+    replace_once(capture, (
+        "    :try_start_3d\n"
+        "    iget-object v6, v3, Lqar;->e:Lvdt;\n\n"
+        "    iget-object v3, v3, Lqar;->d:Lqaq;\n\n"
+        "    invoke-interface {v6, v3}, Lvdt;->m(Lvds;)V"
+    ), (
+        "    :try_start_3d\n"
+        "    iget-object v6, v7, Lqar;->e:Lvdt;\n\n"
+        "    invoke-interface {v6, v3}, Lvdt;->m(Lvds;)V"
+    ), signature)
+    replace_once(capture, (
+        "    :try_start_3e\n"
+        "    throw v0"
+    ), (
+        "    :try_start_3e\n"
+        "    invoke-virtual {v3}, Lqaq;->closeQueuedFrames()V\n"
+        "    throw v0"
+    ), signature)
+    replace_once(capture,
+        '"Interrupted when waiting on framebuffer listener to acquire frames."',
+        '"Stopped waiting for buffered camera frames."',
+        signature,
+    )
+
+    listener = decoded / "smali_classes2/qaq.smali"
+    replace_once(listener, (
+        "    :cond_2\n"
+        "    iget-object p1, p0, Lqaq;->a:Ljava/util/List;\n\n"
+        "    invoke-interface {p1, v0}, Ljava/util/List;->add(Ljava/lang/Object;)Z\n\n"
+    ), (
+        "    :cond_2\n"
+        "    invoke-direct {p0, v0}, Lqaq;->acceptFrame(Lvdq;)Z\n"
+        "    move-result p1\n"
+        "    if-nez p1, :frame_accepted\n"
+        "    invoke-interface {v0}, Lvdq;->close()V\n"
+        "    return-void\n\n"
+        "    :frame_accepted\n"
+    ), ".method public final b(Lvdy;)V")
+    replace_once(listener,
+        "    invoke-interface {v0}, Lvdq;->c()Lvei;\n\n",
+        "",
+        ".method public final b(Lvdy;)V",
+    )
+    with listener.open("a", encoding="utf-8") as smali:
+        smali.write("\n" + Path(__file__).with_name("frame_wait_113.smali").read_text(encoding="utf-8"))
 
 
 def patch_quick_access(decoded):
@@ -2463,31 +2702,25 @@ def patch_telephoto_portrait(decoded):
     init = "    sput-object v0, Lqiq;->R:Lzbb;"
     replace_once(config, init, init + """
 
-    invoke-static {}, Lqiq;->enableTelephotoPortraitExperiment()Z
+    invoke-static {}, Lqiq;->supportsTelephotoPortraitBackport()Z
 
     move-result v0
 
     sput-boolean v0, Lqiq;->backportTelephotoPortrait:Z""", ".method static constructor <clinit>()V")
 
-    experiment = """.method private static enableTelephotoPortraitExperiment()Z
+    support_check = """.method private static supportsTelephotoPortraitBackport()Z
     .locals 2
 
-    const-string v0, "TelephotoPortrait"
-    const/4 v1, 0x3
-    invoke-static {v0, v1}, Landroid/util/Log;->isLoggable(Ljava/lang/String;I)Z
-    move-result v1
-    if-eqz v1, :unsupported
     sget-object v0, Landroid/os/Build;->DEVICE:Ljava/lang/String;
 """
     for device in ("cheetah", "husky", "caiman", "komodo", "blazer", "mustang"):
-        experiment += f"""
+        support_check += f"""
     const-string v1, "{device}"
     invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
     if-nez v1, :enabled
 """
-    experiment += """
-    :unsupported
+    support_check += """
     const/4 v0, 0x0
     return v0
 
@@ -2497,7 +2730,7 @@ def patch_telephoto_portrait(decoded):
 .end method
 """
     with config.open("a", encoding="utf-8") as smali:
-        smali.write("\n" + experiment)
+        smali.write("\n" + support_check)
 
     # Enable the lens route without making Gcam synthesize Pixel 11 sensor metadata.
     for field, value in (("f", 1), ("i", 0)):
@@ -2596,8 +2829,11 @@ def patch_video(decoded):
 
     camera2 = decoded / "smali/tk.smali"
     anchor = "    invoke-virtual {v8}, Landroid/hardware/camera2/CaptureRequest$Builder;->build()Landroid/hardware/camera2/CaptureRequest;"
-    replace_once(camera2, anchor,
-                 f"    invoke-static {{v8}}, {HELPER}->applyVideoIspToBuilder(Landroid/hardware/camera2/CaptureRequest$Builder;)V\n\n" + anchor)
+    replace_once(camera2, anchor, (
+        "    move-object/from16 v11, v21\n\n"
+        f"    invoke-static {{v8, v11}}, {HELPER}->applyVideoIspToBuilder(Landroid/hardware/camera2/CaptureRequest$Builder;Luj;)V\n\n"
+        + anchor
+    ))
     codec = decoded / "smali_classes2/uyz.smali"
     anchor = "    invoke-virtual {v11, v10, v5, v5, v7}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V"
     replace_once(codec, anchor,
@@ -2626,12 +2862,225 @@ def patch_video(decoded):
         "    new-instance v3, Ljhu;\n\n"
     ))
     anchor = '    :goto_2f\n    invoke-virtual {v5}, Ljava/lang/Object;->getClass()Ljava/lang/Class;'
+    # The session retains its camera characteristics in v29. By this
+    # point v21 holds the empty optional used by the configuration builder.
     replace_once(fps, anchor, (
-        "    :goto_2f\n    move-object/from16 v9, v21\n"
+        "    :goto_2f\n    move-object/from16 v9, v29\n"
         f"    invoke-static {{v2, v5, v9}}, {HELPER}->resolve60FpsPreviewRange(Luws;Landroid/util/Range;Lvkn;)Landroid/util/Range;\n"
         "    move-result-object v5\n\n"
         "    invoke-virtual {v5}, Ljava/lang/Object;->getClass()Ljava/lang/Class;"
     ))
+    patch_open_gate(decoded)
+
+
+OPEN_GATE = f"L{HELPER_PACKAGE}/TomteOpenGate;"
+OPEN_GATE_BRIDGE = f"L{HELPER_PACKAGE}/TomteOpenGateBridge;"
+
+
+def patch_open_gate(decoded):
+    # Copy static smali bridge into classes3 so obfuscated video classes stay decoupled.
+    bridge_dst = decoded / "smali_classes3" / HELPER_PACKAGE / "TomteOpenGateBridge.smali"
+    bridge_dst.parent.mkdir(parents=True, exist_ok=True)
+    copyfile(Path(__file__).with_name("open_gate_bridge_113.smali"), bridge_dst)
+
+    # 1. Mode changes (VIDEO = ordinal 2)
+    mode = decoded / "smali/ssa.smali"
+    mode_anchor = f"    invoke-static {{v0}}, {HELPER}->setCurrentMode(I)V"
+    replace_once(mode, mode_anchor, mode_anchor + f"\n\n    invoke-static {{v0}}, {OPEN_GATE}->onModeChanged(I)V")
+
+    # 2. Activity lifecycle for floating Quick Settings chip + Dual crop guides
+    ca = decoded / "smali/com/google/android/apps/camera/activity/main/CameraActivity.smali"
+    resume_anchor = f"    invoke-static {{p0}}, {HELPER}->applyDisplayBrightness(Landroid/app/Activity;)V"
+    replace_once(ca, resume_anchor, resume_anchor + f"\n\n    invoke-static {{p0}}, {OPEN_GATE}->onActivityResume(Landroid/app/Activity;)V")
+    pause_anchor = ".method protected onPause()V\n    .locals 2\n"
+    replace_once(ca, pause_anchor, pause_anchor + f"\n    invoke-static {{p0}}, {OPEN_GATE}->onActivityPause(Landroid/app/Activity;)V\n")
+
+    # 3. Video session configurator (jek.smali): 4:3 resolution, 30fps step-down, preview size, EIS off
+    jek = decoded / "smali_classes2/jek.smali"
+    res_anchor = "    :goto_d\n    invoke-virtual {v2, v3, v4}, Lljy;->o(Luws;Luwu;)Z"
+    replace_once(
+        jek,
+        res_anchor,
+        "    :goto_d\n"
+        "    if-nez v20, :cond_og_skip_res\n"
+        f"    invoke-static {{v10, v3, v4, v1}}, {OPEN_GATE_BRIDGE}->resolveResolution(Lvkq;Luws;Luwu;Ltfc;)Luwu;\n"
+        "    move-result-object v4\n"
+        f"    invoke-static {{v3}}, {OPEN_GATE_BRIDGE}->resolveFps(Luws;)Luws;\n"
+        "    move-result-object v3\n"
+        "    :cond_og_skip_res\n"
+        "    invoke-virtual {v2, v3, v4}, Lljy;->o(Luws;Luwu;)Z",
+    )
+    preview_anchor = "    :goto_1c\n    iget-object v6, v14, Lljy;->a:Ljava/lang/Object;"
+    replace_once(
+        jek,
+        preview_anchor,
+        "    :goto_1c\n"
+        f"    invoke-static {{v3, v1}}, {OPEN_GATE_BRIDGE}->resolvePreviewSize(Luwu;Landroid/util/Size;)Landroid/util/Size;\n"
+        "    move-result-object v1\n\n"
+        "    iget-object v6, v14, Lljy;->a:Ljava/lang/Object;",
+    )
+    eis_anchor = "    iput-boolean v5, v15, Ljic;->w:Z"
+    replace_once(
+        jek,
+        eis_anchor,
+        f"    invoke-static {{v5}}, {OPEN_GATE_BRIDGE}->filterEis(Z)Z\n"
+        "    move-result v5\n\n"
+        "    iput-boolean v5, v15, Ljic;->w:Z",
+    )
+
+    # 4. CamcorderProfile allowlists (uwz.smali) & lookup mapping (ljy.smali)
+    uwz = decoded / "smali/uwz.smali"
+    uwz_anchor = "    iget p0, p1, Luxk;->f:I\n\n    const/4 p2, 0x4"
+    replace_once(
+        uwz,
+        uwz_anchor,
+        "    iget p0, p1, Luxk;->f:I\n\n"
+        f"    invoke-static {{p0, p3}}, {OPEN_GATE_BRIDGE}->isAllowedSizeForProfile(ILuwu;)Z\n"
+        "    move-result p2\n"
+        "    if-eqz p2, :cond_og_profile_stock\n"
+        "    const/4 p0, 0x1\n"
+        "    goto :goto_0\n"
+        "    :cond_og_profile_stock\n"
+        "    const/4 p2, 0x4",
+    )
+    ljy = decoded / "smali/ljy.smali"
+    ljy_sig = ".method public final n(Lvkq;Luwu;Luws;Z)Luxk;"
+    replace_once(
+        ljy,
+        "    .locals 8\n",
+        "    .locals 8\n\n"
+        f"    invoke-static {{p2}}, {OPEN_GATE_BRIDGE}->mapProfileResolution(Luwu;)Luwu;\n"
+        "    move-result-object p2\n",
+        ljy_sig,
+    )
+
+    # 5. Viewfinder preview size assertion (pde.smali)
+    pde = decoded / "smali_classes2/pde.smali"
+    pde_sig = ".method public final a(Luwu;)Landroid/util/Size;"
+    replace_once(
+        pde,
+        "    .locals 2\n",
+        "    .locals 2\n\n"
+        f"    invoke-static {{p1}}, {OPEN_GATE_BRIDGE}->isOpenGateEnum(Luwu;)Z\n"
+        "    move-result v0\n"
+        "    if-eqz v0, :cond_og_pde_stock\n"
+        "    iget-object v0, p0, Lpde;->b:Ljuz;\n"
+        "    invoke-virtual {v0}, Ljuz;->e()Lymt;\n"
+        "    move-result-object v0\n"
+        "    invoke-virtual {v0}, Lymt;->c()Ljava/lang/Object;\n"
+        "    move-result-object v0\n"
+        "    check-cast v0, Lvkn;\n"
+        "    invoke-interface {v0}, Lvkn;->D()Ljava/util/List;\n"
+        "    move-result-object v0\n"
+        "    invoke-virtual {p1}, Luwu;->b()Landroid/util/Size;\n"
+        "    move-result-object v1\n"
+        f"    invoke-static {{v0, v1}}, {OPEN_GATE_BRIDGE}->pickViewfinderSize(Ljava/util/List;Landroid/util/Size;)Landroid/util/Size;\n"
+        "    move-result-object v0\n"
+        "    if-eqz v0, :cond_og_pde_stock\n"
+        "    return-object v0\n"
+        "    :cond_og_pde_stock\n",
+        pde_sig,
+    )
+
+    # 6. MediaCodec bitrate scaling (uyz.smali) & Camera2 CaptureRequest EIS=OFF/OIS=ON (tk.smali)
+    codec = decoded / "smali_classes2/uyz.smali"
+    if not codec.exists():
+        codec = decoded / "smali_classes4/uyz.smali"
+    codec_anchor = f"    invoke-static {{v10, v11}}, {HELPER}->applyVideoEncodingPreferences(Landroid/media/MediaFormat;Landroid/media/MediaCodec;)V"
+    replace_once(codec, codec_anchor, codec_anchor + f"\n\n    invoke-static {{v10, v11}}, {OPEN_GATE}->adjustMediaFormat(Landroid/media/MediaFormat;Landroid/media/MediaCodec;)V")
+
+    tk = decoded / "smali/tk.smali"
+    tk_anchor = f"    invoke-static {{v8, v11}}, {HELPER}->applyVideoIspToBuilder(Landroid/hardware/camera2/CaptureRequest$Builder;Luj;)V"
+    replace_once(tk, tk_anchor, tk_anchor + f"\n\n    invoke-static {{v8}}, {OPEN_GATE}->applyCaptureRequest(Landroid/hardware/camera2/CaptureRequest$Builder;)V")
+
+    # 7. Exit Open Gate cleanly when user switches to Video/Slow Motion/Time Lapse/Portrait/etc.
+    ms = decoded / "smali/com/google/android/apps/camera/ui/modeswitcher/ModeSwitcher.smali"
+    ms_sig = ".method public final l(ILtfc;Ltfc;Z)V"
+    replace_once(
+        ms,
+        "    .locals 2\n",
+        "    .locals 2\n\n"
+        f"    invoke-static {{p1, p3}}, {OPEN_GATE_BRIDGE}->onUserSwitchingMode(ILtfc;)Z\n"
+        "    move-result v0\n"
+        "    if-eqz v0, :cond_og_continue_switch\n"
+        "    return-void\n"
+        "    :cond_og_continue_switch\n",
+        ms_sig,
+    )
+
+    # 8. Native Lsst / Lsta Expressive pill integration:
+    #    - Add Open Gate right after SLOW_MOTION inside Lsst.d(View, Ltfc) before Lsta.p is built.
+    #    - Redirect Video's active pill to Open Gate in Lsst.c(Ltfc, Z) when Open Gate is active.
+    #    - Guard Lsst.k(View, false) so deselecting Open Gate never NPEs on Lsst.b map lookup.
+    sst = decoded / "smali/sst.smali"
+    sst_add = "    invoke-virtual {p0, p1}, Lsst;->addView(Landroid/view/View;)V"
+    replace_once(
+        sst,
+        sst_add,
+        sst_add + f"\n\n    invoke-static {{p0, p2}}, {OPEN_GATE_BRIDGE}->attachAfterSlowMotion(Landroid/widget/LinearLayout;Ltfc;)V",
+        ".method public final d(Landroid/view/View;Ltfc;)V",
+    )
+    sst_sel = "    check-cast v0, Landroid/view/View;\n\n    if-eqz v0, :cond_0"
+    replace_once(
+        sst,
+        sst_sel,
+        "    check-cast v0, Landroid/view/View;\n\n"
+        f"    invoke-static {{p0, v0, p1}}, {OPEN_GATE_BRIDGE}->resolveSelectedTab(Landroid/widget/LinearLayout;Landroid/view/View;Ltfc;)Landroid/view/View;\n"
+        "    move-result-object v0\n\n"
+        "    if-eqz v0, :cond_0",
+        ".method public final c(Ltfc;Z)V",
+    )
+    replace_once(
+        sst,
+        "    .locals 1\n\n"
+        "    iget-object v0, p0, Lsst;->b:Lyrp;\n\n"
+        "    invoke-interface {v0, p1}, Lyrp;->get(Ljava/lang/Object;)Ljava/lang/Object;\n\n"
+        "    move-result-object p1\n\n"
+        "    check-cast p1, Landroid/view/View;",
+        "    .locals 2\n\n"
+        "    iget-object v0, p0, Lsst;->b:Lyrp;\n\n"
+        "    invoke-interface {v0, p1}, Lyrp;->get(Ljava/lang/Object;)Ljava/lang/Object;\n\n"
+        "    move-result-object v1\n\n"
+        "    check-cast v1, Landroid/view/View;\n\n"
+        f"    invoke-static {{p0, v1, p1}}, {OPEN_GATE_BRIDGE}->resolveSelectedTab(Landroid/widget/LinearLayout;Landroid/view/View;Ltfc;)Landroid/view/View;\n"
+        "    move-result-object p1",
+        ".method final f(Ltfc;)V",
+    )
+    sst_desc = "    invoke-interface {p2, p1}, Lyrp;->get(Ljava/lang/Object;)Ljava/lang/Object;"
+    replace_once(
+        sst,
+        sst_desc,
+        f"    invoke-static {{p1}}, {OPEN_GATE}->isOpenGateTabView(Landroid/view/View;)Z\n"
+        "    move-result v1\n"
+        "    if-eqz v1, :cond_og_not_tab\n"
+        "    const-string p0, \"Full Frame\"\n"
+        "    goto :goto_0\n"
+        "    :cond_og_not_tab\n"
+        + sst_desc,
+        ".method private final k(Landroid/view/View;Z)V",
+    )
+
+    # 9. Register live Loxy (VideoModule) for silky in-place ViewfinderCover switch (no recreate!).
+    oxy = decoded / "smali_classes2/oxy.smali"
+    oxy_anchor = "    invoke-direct {p0}, Loxy;->restoreVideoBoost()V"
+    replace_once(
+        oxy,
+        oxy_anchor,
+        f"    invoke-static {{p0}}, {OPEN_GATE_BRIDGE}->registerVideoModule(Loxy;)V\n\n" + oxy_anchor,
+        ".method public final hw()V",
+    )
+
+    # 10. Suppress stock Social Media safe-zone outline (creator_gridlines_compose_view) inside Full Frame.
+    jdl = decoded / "smali_classes2/jdl.smali"
+    jdl_anchor = "    invoke-virtual {p1, p0}, Landroidx/compose/ui/platform/ComposeView;->a(Ladxn;)V\n\n    invoke-virtual {p1, v4}, Landroidx/compose/ui/platform/ComposeView;->setVisibility(I)V"
+    replace_once(
+        jdl,
+        jdl_anchor,
+        "    invoke-virtual {p1, p0}, Landroidx/compose/ui/platform/ComposeView;->a(Ladxn;)V\n\n"
+        f"    invoke-static {{v4}}, {OPEN_GATE}->filterCreatorGridVisibility(I)I\n"
+        "    move-result v4\n\n"
+        "    invoke-virtual {p1, v4}, Landroidx/compose/ui/platform/ComposeView;->setVisibility(I)V",
+    )
 
 
 def patch_video_options(decoded):
@@ -3424,8 +3873,7 @@ def patch_photo_labels(decoded):
     replace_once(provider, "    .locals 1", "    .locals 2", ".method protected final a()V")
 
 
-def patch_content_provider_and_pro_and_creator(decoded, package_name="com.google.android.GoogleCamera.morphe"):
-    patch_photo_labels(decoded)
+def patch_photo_review(decoded):
     review = decoded / "smali/mbw.smali"
     thumbnail_signature = ".method public final b(Lj$/util/Optional;)V"
     review_signature = ".method public final e(Landroid/content/Intent;Landroid/view/View;Landroid/graphics/Bitmap;)Z"
@@ -3439,7 +3887,11 @@ def patch_content_provider_and_pro_and_creator(decoded, package_name="com.google
         "    iget-object v6, v0, Lmbw;->b:Lrbv;\n\n"
         "    invoke-virtual {v6}, Lrbv;->a()Z\n\n"
         "    move-result v6\n\n"
-        "    if-nez v6, :cond_0\n\n"
+        "    if-eqz v6, :goto_0\n\n"
+        "    iget-object v6, v0, Lmbw;->h:Landroid/app/Activity;\n\n"
+        f"    invoke-static {{v6}}, {PHOTO_VIEWER}->selection(Landroid/app/Activity;)Ljava/lang/String;\n\n"
+        "    move-result-object v6\n\n"
+        "    if-eqz v6, :cond_0\n\n"
         "    goto :goto_0",
         ".method private final h()Lzvp;",
     )
@@ -3448,11 +3900,8 @@ def patch_content_provider_and_pro_and_creator(decoded, package_name="com.google
     replace_once(review, "    .locals 6", "    .locals 7", thumbnail_signature)
     photos_check = "    iget-object v0, p0, Lmbw;->r:Lthz;"
     replace_once(review, photos_check, (
-        "    iget-object v0, p0, Lmbw;->b:Lrbv;\n\n"
-        "    invoke-virtual {v0}, Lrbv;->a()Z\n\n"
-        "    move-result v1\n\n"
         "    iget-object v0, p0, Lmbw;->h:Landroid/app/Activity;\n\n"
-        f"    invoke-static {{v0, v1}}, {PHOTO_VIEWER}->selection(Landroid/app/Activity;Z)Ljava/lang/String;\n\n"
+        f"    invoke-static {{v0}}, {PHOTO_VIEWER}->selection(Landroid/app/Activity;)Ljava/lang/String;\n\n"
         "    move-result-object v6\n\n"
         "    if-eqz v6, :check_google_photos\n\n"
         "    const/4 v4, 0x6\n\n"
@@ -3482,13 +3931,12 @@ def patch_content_provider_and_pro_and_creator(decoded, package_name="com.google
         "    invoke-virtual {v0}, Lrbv;->a()Z\n\n"
         "    move-result v1\n\n"
         "    iget-object v0, p0, Lmbw;->h:Landroid/app/Activity;\n\n"
-        f"    invoke-static {{v0, p1, v1}}, {PHOTO_VIEWER}->prepareReview(Landroid/app/Activity;Landroid/content/Intent;Z)Z\n\n"
-        "    move-result v2\n\n"
-        "    if-eqz v2, :finish_review_without_photos_transition\n\n"
-        f"    invoke-static {{v0, p1, v1}}, {PHOTO_VIEWER}->open(Landroid/app/Activity;Landroid/content/Intent;Z)Z\n\n"
+        f"    invoke-static {{v0}}, {PHOTO_VIEWER}->selection(Landroid/app/Activity;)Ljava/lang/String;\n\n"
+        "    move-result-object v3\n\n"
+        f"    invoke-static {{v0, p1, v3, v1}}, {REVIEW_REQUEST}->handle("
+        "Landroid/app/Activity;Landroid/content/Intent;Ljava/lang/String;Z)Z\n\n"
         "    move-result v0\n\n"
         "    if-eqz v0, :default_review\n\n"
-        "    :finish_review_without_photos_transition\n"
         "    iget-object v1, p0, Lmbw;->e:Lcom/google/android/apps/camera/filmstrip/transition/FilmstripTransitionLayout;\n\n"
         "    const/4 v2, 0x4\n\n"
         "    invoke-virtual {v1, v2}, Landroid/view/View;->setVisibility(I)V\n\n"
@@ -3518,6 +3966,11 @@ def patch_content_provider_and_pro_and_creator(decoded, package_name="com.google
         "    invoke-virtual {v1, v2}, Landroid/content/ClipData;->addItem(Landroid/content/ClipData$Item;)V\n\n"
         "    :resolve_gallery\n" + review_start
     ), review_signature)
+
+
+def patch_content_provider_and_pro_and_creator(decoded, package_name="com.google.android.GoogleCamera.morphe"):
+    patch_photo_labels(decoded)
+    patch_photo_review(decoded)
 
     # 1. SpecialTypesProvider authority aligned to target package
     mjs = decoded / "smali_classes2/mjs.smali"

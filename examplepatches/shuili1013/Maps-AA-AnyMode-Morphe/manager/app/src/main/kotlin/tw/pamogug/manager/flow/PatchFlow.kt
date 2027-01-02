@@ -104,7 +104,12 @@ data class FlowState(
     /** The Maps now on the phone was installed by this app. */
     val installedByApp: Boolean = false,
     val install: InstallStep = InstallStep.None,
+    /** What a Maps patched now would be marked with; null until read, or if that failed. */
+    val revision: String? = null,
 ) {
+    /** The Maps on the phone was patched with other patches than those in this app, as after an update of the app. */
+    val outdated: Boolean get() = installed != null && revision != null && installed.patches != revision
+
     /** Whether the chosen file can be patched. */
     val patchable: Boolean get() = input is InputState.Ready && input.problem == null && !bundleDamaged
 
@@ -141,7 +146,8 @@ class PatchFlow(
         val names = withContext(io) { runCatching { chosenOf(runner.patches()) }.getOrDefault(emptySet()) }
         // The runner applies them in this order.
         val sorted = names.sortedWith(compareBy({ it == MICROG_PATCH }, { it }))
-        current.update { it.copy(supported = found.getOrDefault(emptyList()), bundleDamaged = found.isFailure, patches = sorted) }
+        val revision = withContext(io) { runCatching(tools::revision).getOrNull() }
+        current.update { it.copy(revision = revision, supported = found.getOrDefault(emptyList()), bundleDamaged = found.isFailure, patches = sorted) }
         found.getOrDefault(emptyList())
     }
 

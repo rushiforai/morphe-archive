@@ -1,5 +1,9 @@
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'porting/revisions/v2.7.1-release'))
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parents[2]
+sys.path.insert(0,str(ROOT/'porting/revisions/v2.7.1-release'))
+sys.path.insert(0,str(ROOT/'porting/source-ownership'))
 from reproduce import build
-if __name__=='__main__':build(*map(Path,sys.argv[1:]))
+from owner import load
+if __name__=='__main__':build(*map(Path,sys.argv[1:]),source_ownership=load(ROOT,HERE))

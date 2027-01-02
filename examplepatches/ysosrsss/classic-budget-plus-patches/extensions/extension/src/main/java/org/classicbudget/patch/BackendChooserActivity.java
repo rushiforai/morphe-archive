@@ -7,7 +7,7 @@ import android.view.View;
 import android.widget.*;
 
 /** First step of linking: choose where this phone's budget is synchronized. */
-public final class BackendChooserActivity extends Activity {
+public final class BackendChooserActivity extends PlusScreen {
     /** Language of our screens: English unless Polish is chosen in Plus settings (PlusLang). */
     static String tr(String en, String pl) { return PlusLang.tr(en, pl); }
     protected void onCreate(Bundle state) {
@@ -24,14 +24,17 @@ public final class BackendChooserActivity extends Activity {
             return;
         }
         boolean locked = BackendSelector.locked();
-        intro.setText(locked
-            ? tr("This phone already has a sync profile.", "Ten telefon ma już profil synchronizacji.")
+        final boolean again = locked && BackendSelector.DROPBOX.equals(chosen);   // a rejected or removed sign-in: the profile and the local budget stay
+        intro.setText(again
+            ? tr("This phone syncs with Dropbox. Sign in again to go on; the budget and unsent changes stay on the phone.",
+                "Ten telefon synchronizuje się przez Dropbox. Zaloguj się ponownie, aby kontynuować. Budżet i niewysłane zmiany zostają na telefonie.")
+            : locked ? tr("This phone already has a sync profile.", "Ten telefon ma już profil synchronizacji.")
             : tr("Choose where YNAB Plus should look for budgets.", "Wybierz, gdzie YNAB Plus ma szukać budżetów."));
         intro.setTextSize(17);
         layout.addView(intro);
-        TextView registration = new TextView(this); registration.setContentDescription("sync-registration-notice");
+        TextView registration = new TextView(this); PlusUi.id(registration, "sync-registration-notice");
         registration.setText(PlusEdition.TEST_ONLY
-            ? tr("Connecting a budget can register this phone and upload device metadata before you edit a transaction. For this TEST, use a separate copy of the budget.", "Połączenie budżetu może zarejestrować ten telefon i wysłać metadane urządzenia, zanim zmienisz transakcję. W tym TEST użyj osobnej kopii budżetu.")
+            ? tr("Connecting a budget can register this phone and upload device metadata before you edit a transaction. For this TEST, use a separate copy of the budget.", "Połączenie budżetu może zarejestrować ten telefon i wysłać metadane urządzenia, zanim zmienisz transakcję. W tej wersji TEST użyj osobnej kopii budżetu.")
             : tr("Connecting a budget registers this phone in it (like the original app does with Dropbox).", "Połączenie budżetu rejestruje w nim ten telefon (tak jak oryginalna aplikacja przy Dropboxie)."));
         registration.setPadding(0, pad / 2, 0, pad / 2);
         if (PlusEdition.TEST_ONLY || alternate) layout.addView(registration);
@@ -42,29 +45,38 @@ public final class BackendChooserActivity extends Activity {
             layout.addView(label);
             folder = new EditText(this);
             folder.setSingleLine(true);
-            folder.setContentDescription("dropbox-folder");
+            PlusUi.id(folder, "dropbox-folder");
             folder.setText(current != null ? current : DropboxProfile.TEST_ROOT != null ? DropboxProfile.TEST_ROOT : "/");
             folder.setEnabled(!locked);
             layout.addView(folder);
         } else {
             folderChoice = new DropboxFolderChoice(this, current, !locked, "dropbox-folder", state);
-            layout.addView(folderChoice);
+            // With a budget on the phone nothing here can be chosen: one line instead of greyed-out options.
+            if (!locked) layout.addView(folderChoice);
+            else if (current != null && !"/".equals(current)) {
+                TextView where = new TextView(this);
+                where.setText(tr("Dropbox folder: ", "Folder w Dropboxie: ") + current);
+                where.setPadding(0, pad / 2, 0, pad / 2);
+                layout.addView(where);
+            }
         }
-        String signIn = alternate ? "Dropbox" : tr("Continue with Dropbox", "Przejdź do Dropboxa");
+        String signIn = again ? tr("Sign in to Dropbox", "Zaloguj do Dropboxa") : alternate ? "Dropbox" : tr("Continue with Dropbox", "Przejdź do Dropboxa");
         add(layout, BackendSelector.DROPBOX, signIn, !locked || chosen == null || BackendSelector.DROPBOX.equals(chosen), "backend-dropbox", false);
         if (alternate) {
             add(layout, BackendSelector.WEBDAV, "Koofr", !locked || BackendSelector.WEBDAV.equals(chosen), "backend-koofr", true);
             add(layout, BackendSelector.WEBDAV, tr("Other WebDAV (Nextcloud, NAS…)", "Inny WebDAV (Nextcloud, NAS…)"), !locked || BackendSelector.WEBDAV.equals(chosen), "backend-webdav", false);
             add(layout, BackendSelector.FOLDER, "Folder (Syncthing)", !locked || BackendSelector.FOLDER.equals(chosen), "backend-folder", false);
+            if (!locked) {
             TextView localFolder = new TextView(this);
             localFolder.setText(tr("Folder (Syncthing) opens a folder on this phone.",
                 "Folder (Syncthing) otwiera folder w pamięci telefonu."));
             layout.addView(localFolder);
+            }
         }
         if (locked) {
             Button change = PlusUi.style(new Button(this), false);
             change.setText(alternate ? tr("Change sync method…", "Zmień synchronizację…") : tr("Change Dropbox folder…", "Zmień folder Dropbox…"));
-            change.setContentDescription("chooser-switch-sync");
+            PlusUi.id(change, "chooser-switch-sync");
             change.setOnClickListener(v -> startActivity(alternate ? new Intent(this, SyncSwitchActivity.class) : SyncSwitchActivity.dropboxFolderIntent(this)));
             layout.addView(change);
         }
@@ -81,8 +93,9 @@ public final class BackendChooserActivity extends Activity {
     static String label(String kind) { return BackendSelector.DROPBOX.equals(kind) ? "Dropbox" : BackendSelector.FOLDER.equals(kind) ? "Folder (Syncthing)" : "WebDAV / Koofr"; }
 
     private void add(LinearLayout layout, final String kind, String text, boolean enabled, String desc, final boolean koofr) {
-        Button button = PlusUi.style(new Button(this), false); button.setText(text); button.setEnabled(enabled);
-        button.setContentDescription(desc);
+        if (!enabled) return;   // another method of a profile that has one: "Change sync method…" below leads there
+        Button button = PlusUi.style(new Button(this), false); button.setText(text);
+        PlusUi.id(button, desc);
         button.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick(kind, koofr); } });
         layout.addView(button);
     }

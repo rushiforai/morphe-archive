@@ -622,6 +622,12 @@ pipeline re-runs the same steps on release, so do not hand-edit the generated
 table in `README.md` or `PATCHES.md`. (Locally, `patches-list.json` keeps the
 current `gradle.properties` version; the release pipeline bumps it.)
 
+In `README.md`, each app's patches sit in a `<details>` block under "Supported patches".
+Keep new entries inside it, with a blank line after `<summary>` and before `</details>`,
+or GitLab will not render the Markdown. The issue templates are in
+`.gitlab/issue_templates/`. GitLab reads them from `main` only, and the README links to
+them by file name, so update those links when renaming one.
+
 ## 6. Project layout
 
 ```text

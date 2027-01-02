@@ -12,7 +12,7 @@ object PreferenceUtil {
             definingClass = PreferenceUtil.toString(),
             name = "isVastShow",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-            returnType = Type.boolean,
+            returnType = Type.BOOLEAN,
             parameters = emptyList(),
         )
 
@@ -21,7 +21,7 @@ object PreferenceUtil {
             definingClass = PreferenceUtil.toString(),
             name = "isBannerAdsShow",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-            returnType = Type.boolean,
+            returnType = Type.BOOLEAN,
             parameters = emptyList(),
         )
 
@@ -30,7 +30,7 @@ object PreferenceUtil {
             definingClass = PreferenceUtil.toString(),
             name = "isSubscribed",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-            returnType = Type.boolean,
+            returnType = Type.BOOLEAN,
             parameters = emptyList(),
         )
 
@@ -39,7 +39,7 @@ object PreferenceUtil {
             definingClass = PreferenceUtil.toString(),
             name = "isTVodSubscribed",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-            returnType = Type.boolean,
+            returnType = Type.BOOLEAN,
             parameters = emptyList(),
         )
 
@@ -48,7 +48,7 @@ object PreferenceUtil {
             definingClass = PreferenceUtil.toString(),
             name = "isLogin",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-            returnType = Type.boolean,
+            returnType = Type.BOOLEAN,
             parameters = emptyList(),
         )
 }

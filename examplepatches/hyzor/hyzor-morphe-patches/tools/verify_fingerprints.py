@@ -42,6 +42,7 @@ MARKERS = {
     "Notesnook": "Lcom/streetwriters/notesnook/",
     "IMDb": "Lcom/imdb/",
     "Symfonium": "Lapp/symfonik/",
+    "Yahoo Finance": "Lcom/yahoo/mobile/client/android/finance/",
 }
 
 # App -> (class descriptor, method name) -> (return type, required, patch, description)
@@ -530,7 +531,9 @@ TARGETS = {
             ("V", True, "hyzor's Patches settings", "extension hook: Application context and lifecycle"),
         ("Lcom/chess/features/more/themes/settings/ThemeSettingsActivity;", "onCreate"):
             ("V", True, "Board colors", "the app's own theme screen: the override notice hook"),
-        ("Lcom/chess/net/v1/users/SessionStore;", "F"):
+        # 4.10.42 added a premium-status Flow getter at F() and moved the sync tier getter to G();
+        # the fingerprint matches it by return type, not name.
+        ("Lcom/chess/net/v1/users/SessionStore;", "G"):
             ("Lcom/chess/entities/PremiumStatus;", True, "Unlock Premium content",
              "account tier getter; every tier check reads it"),
         ("Lcom/chess/net/model/LoginData;", "getShow_ads"):
@@ -620,6 +623,30 @@ TARGETS = {
             ("Z", True, "Hide rating prompt", "startup rating dialog, scheduling check"),
         ("Lcom/imdb/mobile/IMDbApplication;", "onCreate"):
             ("V", True, "GmsCore support", "application start hook: MicroG-RE presence check"),
+    },
+    # Yahoo Finance:
+    #   Only the anchors the patches name by class and method are listed. The Sponsored Moments
+    #   ad-shape methods, the quote-tab modules, the pop-up arbiter step and the WebView clients
+    #   are found by structural predicates or signatures, which this script cannot evaluate;
+    #   the authoritative check for those stays a `--validate` apply.
+    "Yahoo Finance": {
+        ("Lcom/yahoo/mobile/client/android/finance/config/c;", "a"):
+            ("Z", True, "Disable AI / Hide Plus upsells / Hide pop-ups / Skip ads / Block analytics",
+             "feature flag value accessor with overrides; offFlags gate"),
+        ("Lcom/yahoo/mobile/client/android/finance/config/c;", "c"):
+            ("Z", True, "Disable AI / Hide Plus upsells / Hide pop-ups / Skip ads / Block analytics",
+             "feature flag server value; offFlags gate"),
+        ("Lcom/vzmedia/android/videokit/config/VideoKitAdsConfig;", "<init>"):
+            ("V", True, "Skip ads", "Video 2.0 pencil ad config; ads flag forced off"),
+        ("Lcom/verizondigitalmedia/mobile/client/android/sapiMediaItemProvider/config/SapiMediaItemProviderConfig;",
+         "isAdsOptOut"):
+            ("Z", True, "Skip ads", "video player ads opt-out; forced true"),
+        ("Lcom/verizondigitalmedia/mobile/client/android/sapiMediaItemProvider/config/SapiMediaItemProviderConfig;",
+         "getThunderballAdbreaksEndpoint"):
+            ("Ljava/lang/String;", True, "Skip ads", "video ad-break URL; pointed at an unresolvable host"),
+        ("Lcom/verizondigitalmedia/mobile/client/android/sapiMediaItemProvider/config/SapiMediaItemProviderConfig;",
+         "getThunderballAdsEndpoint"):
+            ("Ljava/lang/String;", True, "Skip ads", "video ads URL; pointed at an unresolvable host"),
     },
 }
 
@@ -847,6 +874,19 @@ REQUIRED_PARAMS = {
         ("Lix/a;", "m"): [["Ljava/lang/String;", "Z", "L", "L", "F", "F", "F", "L", "I"]],
         ("Laj0/k1;", "a"): [["Ljava/lang/Object;", "Ljava/lang/Object;"]],
         ("Lsi0/c;", "c"): [["Z", "Z", "Z", "Z", "Z"]],
+    },
+    "Yahoo Finance": {
+        ("Lcom/yahoo/mobile/client/android/finance/config/c;", "a"): [[]],
+        ("Lcom/yahoo/mobile/client/android/finance/config/c;", "c"): [[]],
+        ("Lcom/vzmedia/android/videokit/config/VideoKitAdsConfig;", "<init>"): [
+            ["Ljava/lang/String;", "Ljava/lang/String;", "Z", "Z"],
+        ],
+        ("Lcom/verizondigitalmedia/mobile/client/android/sapiMediaItemProvider/config/SapiMediaItemProviderConfig;",
+         "isAdsOptOut"): [[]],
+        ("Lcom/verizondigitalmedia/mobile/client/android/sapiMediaItemProvider/config/SapiMediaItemProviderConfig;",
+         "getThunderballAdbreaksEndpoint"): [[]],
+        ("Lcom/verizondigitalmedia/mobile/client/android/sapiMediaItemProvider/config/SapiMediaItemProviderConfig;",
+         "getThunderballAdsEndpoint"): [[]],
     },
     "Duolingo": {
         ("Lcom/duolingo/data/signuplogin/LoginRequest$EmailLoginRequest;", "<init>"): [
@@ -1130,6 +1170,18 @@ STRINGS = {
             "GmsCore support: CredentialProviderFactoryFingerprint signature + string anchor",
         "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;":
             "GmsCore support: CredentialProviderVersionCheckFingerprint class",
+    },
+    "Yahoo Finance": {
+        " requires Google Play services, but their signature is invalid.":
+            "GmsCore support: GooglePlayServicesAvailableFingerprint signature + log-string anchor",
+        "Sponsored Moments Ad placeholder":
+            "Skip ads: Google Ad Manager slot placeholder composable anchor",
+        "Cache serve: ad served from queue":
+            "Skip ads: Sponsored Moments ad cache serve anchor",
+        "GAM_AD_REQUEST":
+            "Skip ads: Google Ad Manager request type anchor",
+        "PREF_HOME_DEFAULT_WATCHLIST_CREATED":
+            "Disable default watchlist: legacy onboarding seed coroutine anchor",
     },
 }
 

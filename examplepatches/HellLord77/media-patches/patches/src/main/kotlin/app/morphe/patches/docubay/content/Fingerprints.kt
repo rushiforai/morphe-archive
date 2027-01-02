@@ -23,7 +23,7 @@ object CommonUserRequestUserIdFieldAccessFingerprint : Fingerprint(
     definingClass = CommonUserRequest.toString(),
     name = "<init>",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-    returnType = Type.void,
+    returnType = Type.VOID,
     parameters =
         listOf(
             String.toString(),

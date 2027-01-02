@@ -43,19 +43,23 @@ public final class WritePolicy {
     public static boolean scoped(android.database.sqlite.SQLiteDatabase db) {
         // Synthetic lab budget: exactly the qualified rule (database file name).
         if(SYNTHETIC_BUDGET.equals(BUDGET))return new File(db.getPath()).getName().equals("U3ludGhldGljIEJ1ZGdldCBURVNU#dropbox");
-        try(android.database.Cursor cur=db.rawQuery("SELECT value FROM keyValue WHERE name='budgetFolder'",null)){return cur.moveToFirst()&&BUDGET.equals(cur.getString(0));}
-        catch(RuntimeException error){return false;}
+        try{return BUDGET.equals(folder(db));}catch(RuntimeException error){return false;}
     }
-    /** Local database of the scoped budget (keyValue.budgetFolder), synthetic name as fallback. */
+    private static String folder(android.database.sqlite.SQLiteDatabase db) {
+        try(android.database.Cursor cur=db.rawQuery("SELECT value FROM keyValue WHERE name='budgetFolder'",null)){return cur.moveToFirst()?cur.getString(0):null;}
+    }
+    /**
+     * Local database of the scoped budget (keyValue.budgetFolder), synthetic name as fallback. A held file is not "no":
+     * the exception goes to the caller. "#temp" is the copy that a loading budget fills in one transaction.
+     */
     public static File database(android.content.Context c) {
         if(SYNTHETIC_BUDGET.equals(BUDGET))return c.getDatabasePath("U3ludGhldGljIEJ1ZGdldCBURVNU#dropbox");
         for(String name:c.databaseList()) {
-            if(!name.contains("#")||name.endsWith("-journal")||name.endsWith("-wal")||name.endsWith("-shm"))continue;
+            if(!SyncLifecycle.budgetDatabaseName(name)||name.endsWith("#temp"))continue;
             File f=c.getDatabasePath(name);
-            try(android.database.sqlite.SQLiteDatabase db=android.database.sqlite.SQLiteDatabase.openDatabase(f.getPath(),null,android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
-                android.database.Cursor cur=db.rawQuery("SELECT value FROM keyValue WHERE name='budgetFolder'",null)){
-                if(cur.moveToFirst()&&BUDGET.equals(cur.getString(0)))return f;
-            }catch(RuntimeException ignored){}
+            try {
+                if(BUDGET.equals(BudgetFile.read(f,BudgetFile.PATIENCE,WritePolicy::folder)))return f;
+            }catch(Exception other){BudgetFile.unlessBusy(other);}
         }
         return c.getDatabasePath("U3ludGhldGljIEJ1ZGdldCBURVNU#dropbox");
     }
@@ -77,7 +81,11 @@ public final class WritePolicy {
         return head+(char)(last+1);
     }
     public static final String STAGING="/__staging__";
-    public static final int MAX_BYTES=2*1024*1024;
+    /**
+     * One change set. Changing the category of a whole budget at once (BulkCategory) makes 6 MB of 10,000 entries; a set that
+     * is refused here would be refused at every following sync too, and nothing from this phone would ever be sent again.
+     */
+    public static final int MAX_BYTES=16*1024*1024,MAX_ITEMS=50000;
     public static final Charset UTF8=Charset.forName("UTF-8");
     public static String logical(File file)throws IOException{return DavClient.logical(file==null?"/":file.getPath());}
     public static void readable(String path)throws IOException {
@@ -96,7 +104,17 @@ public final class WritePolicy {
     }
     static final String DEVICE_TAKEOVER_PREFS = "cb-plus-device-takeover";
     static String registrationGuid(android.content.Context context, File data, String baseGuid) {
-        return context.getSharedPreferences(DEVICE_TAKEOVER_PREFS, 0).getString("guid:" + data.getPath(), baseGuid);
+        android.content.SharedPreferences saved = context.getSharedPreferences(DEVICE_TAKEOVER_PREFS, 0);
+        String exact = saved.getString("guid:" + data.getPath(), null);
+        if (exact != null) return exact;
+        // After "Change sync method" the same budget (unique folder names) may lie at another path.
+        String place = "/" + new File(data.getParent() == null ? "" : data.getParent()).getName() + "/" + data.getName(), moved = null;
+        for (Map.Entry<String, ?> entry : saved.getAll().entrySet()) {
+            if (!entry.getKey().startsWith("guid:") || !entry.getKey().endsWith(place)) continue;
+            if (moved != null && !moved.equals(entry.getValue())) return baseGuid;
+            moved = String.valueOf(entry.getValue());
+        }
+        return moved == null ? baseGuid : moved;
     }
     /**
      * Our own registration when the local note of it is gone (app data cleared, "Change sync method",
@@ -149,7 +167,7 @@ public final class WritePolicy {
             int from=start.containsKey(shortId)?start.get(shortId):0,to=end.containsKey(shortId)?end.get(shortId):0;
             if(to<=from||!dominates(end,start))throw new IOException("INVALID_DIFF_KNOWLEDGE");
             if(!path.equals(parent+object.getString("startVersion")+"_"+shortId+"-"+to+".ydiff"))throw new IOException("DIFF_NAME_KNOWLEDGE_MISMATCH");
-            JSONArray items=object.getJSONArray("items");if(items.length()==0||items.length()>5000)throw new IOException("INVALID_DIFF_ITEM_COUNT");
+            JSONArray items=object.getJSONArray("items");if(items.length()==0||items.length()>MAX_ITEMS)throw new IOException("INVALID_DIFF_ITEM_COUNT");
             for(int i=0;i<items.length();i++) {
                 JSONObject item=items.getJSONObject(i);String version=item.getString("entityVersion");
                 if(!version.startsWith(shortId+"-"))throw new IOException("FOREIGN_ENTITY_VERSION");
@@ -171,8 +189,24 @@ public final class WritePolicy {
         }return result;
     }
     public static boolean dominates(Map<String,Integer> newer,Map<String,Integer> older) {
-        for(Map.Entry<String,Integer> e:older.entrySet())if((newer.containsKey(e.getKey())?newer.get(e.getKey()):0)<e.getValue())return false;
+        for(Map.Entry<String,Integer> e:older.entrySet())if(number(newer,e.getKey())<e.getValue())return false;
         return true;
+    }
+    static int number(Map<String,Integer> knowledge,String letter){Integer n=knowledge.get(letter);return n==null?0:n;}
+    /**
+     * A registration never goes back with this phone's own number: that would be an older copy of the phone. What it has read
+     * of the others may go back, as in the original: loading the budget anew was cut off after the registration was stored,
+     * and the old database is still in use. The next import tells it again.
+     */
+    static void registrationContinues(String text,String stored,String letter)throws IOException {
+        try {
+            if(number(knowledge(new JSONObject(text).getString("knowledge")),letter)<number(knowledge(new JSONObject(stored).getString("knowledge")),letter))throw new IOException("DEVICE_KNOWLEDGE_REGRESSION");
+        }catch(JSONException error){throw new IOException(error);}
+    }
+    static String text(Map<String,Integer> knowledge) {
+        StringBuilder out=new StringBuilder();
+        for(Map.Entry<String,Integer> e:knowledge.entrySet())out.append(out.length()==0?"":",").append(e.getKey()).append('-').append(e.getValue());
+        return out.toString();
     }
     public static String sha(byte[] data)throws IOException {
         try{StringBuilder out=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(data))out.append(String.format(Locale.US,"%02x",b&255));return out.toString();}
@@ -186,6 +220,10 @@ public final class WritePolicy {
         }
         if(value instanceof JSONArray) {StringBuilder out=new StringBuilder("[");JSONArray array=(JSONArray)value;for(int i=0;i<array.length();i++)out.append(canonical(array.get(i))).append(',');return out.append(']').toString();}
         return value instanceof String?JSONObject.quote((String)value):value.toString();
+    }
+    /** This change set is in storage already, written by an export whose record was lost: only its time differs. */
+    static boolean stored(PublishTransport storage,String path,String text)throws IOException {
+        byte[] there=storage.optional(path);return there!=null&&equivalent(new String(there,UTF8),text,true);
     }
     public static boolean equivalent(String first,String second,boolean diff)throws IOException {
         try {JSONObject a=new JSONObject(first),b=new JSONObject(second);if(diff){a.remove("publishTime");b.remove("publishTime");}return canonical(a).equals(canonical(b));}

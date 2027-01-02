@@ -15,7 +15,7 @@ Or add manually in Morphe Manager:
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.13.4](https://github.com/FoxxoOwO/foxxo-patches/releases/tag/v1.13.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.13.5](https://github.com/FoxxoOwO/foxxo-patches/releases/tag/v1.13.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>Instagram&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
@@ -59,7 +59,7 @@ Or add manually in Morphe Manager:
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
-| [Unlock all DLC](#unlock-all-dlc) | Unlocks every expansion. The purchase lookup returns the game's own list of all DLC, so no store session or receipt is involved. Only the arm64 build is patched. |  |
+| [Unlock all DLC](#unlock-all-dlc) | Unlocks every expansion. The purchase lookup returns the game's own list of all DLC, so no store session or receipt is involved. Only the arm64 build is patched. Requires the Android 12L+ (API 32) bundle variant of the APK — on APKMirror pick the "Android 12L+" variant, not the "Android 7.1+" one. |  |
 
 </details>
 

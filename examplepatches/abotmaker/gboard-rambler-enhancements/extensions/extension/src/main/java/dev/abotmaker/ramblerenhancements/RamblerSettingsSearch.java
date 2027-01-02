@@ -212,7 +212,9 @@ final class RamblerSettingsSearch {
         String[] closestTokens = !contentList.isEmpty()
                 ? contentList.toArray(new String[0])
                 : tokens;
-        List<Match> closest = (closestTokens.length > 1 || RamblerSmartSearch.containsCjk(query))
+        // One real word can be left of several, as in "please kubernetes".
+        List<Match> closest = (tokens.length > 1 || closestTokens.length > 1
+                || RamblerSmartSearch.containsCjk(query))
                 ? findClosest(entries, closestTokens)
                 : Collections.<Match>emptyList();
 
@@ -616,7 +618,8 @@ final class RamblerSettingsSearch {
         final Map<View, String> keysByRow;
         final List<Entry> entries = new ArrayList<>();
         final List<String> headings = new ArrayList<>();
-        private boolean headingsUsed;
+        /** How many of them a row already has. A note after that row belongs to the next one. */
+        private int headingsUsed;
 
         PageReader(String section, String sectionLabel, RamblerUiKit.IconType iconType,
                 Map<View, String> keysByRow) {
@@ -631,10 +634,8 @@ final class RamblerSettingsSearch {
             for (int i = 0; i < parent.getChildCount(); i++) {
                 View child = parent.getChildAt(i);
                 if (TAG_HEADER.equals(child.getTag())) {
-                    if (headingsUsed) {
-                        headings.clear();
-                        headingsUsed = false;
-                    }
+                    headings.subList(0, headingsUsed).clear();
+                    headingsUsed = 0;
                     headings.add(textOf(child));
                 } else if (TAG_NOTE.equals(child.getTag())) {
                     headings.add(textOf(child));
@@ -691,7 +692,7 @@ final class RamblerSettingsSearch {
             for (String heading : headings) {
                 entry.addHidden(heading);
             }
-            headingsUsed = true;
+            headingsUsed = headings.size();
             entries.add(entry);
         }
 
@@ -707,6 +708,9 @@ final class RamblerSettingsSearch {
     }
 
     private static void collectTexts(View view, List<TextView> out) {
+        if (RamblerUiKit.NEW_LABEL_TAG.equals(view.getTag())) {
+            return;
+        }
         if (view instanceof TextView) {
             if (!normalize(textOf(view)).isEmpty()) {
                 out.add((TextView) view);
@@ -824,7 +828,7 @@ final class RamblerSettingsSearch {
                 words.addLine(word);
             }
         }
-        Entry fixes = byKey(all, RamblerEnhancementsActivity.SECTION_PRODUCTIVITY, "learned_fixes");
+        Entry fixes = byKey(all, RamblerEnhancementsActivity.SECTION_DICTIONARY, "learned_fixes");
         if (fixes != null) {
             for (RamblerLearnedFixes.FixRecord record : RamblerLearnedFixes.readRecords(context)) {
                 fixes.addLine(record.heard + " → " + record.meant);

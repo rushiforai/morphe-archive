@@ -1045,6 +1045,7 @@ public class ThemeRuntimeRegressionTest {
         assertNotNull(search.getColorFilter());
         assertTrue(ThemePanelContrast.ownsPlane(inset));
         assertNull(stories.getBackground());
+        assertEquals(Color.TRANSPARENT, ((ColorDrawable) header.getBackground()).getColor());
         ThemeStateStore.saveUserPreset(activity, "default");
         ThemePanelContrast.visible(decor);
         FeedOverlayContrast.refresh(profile);

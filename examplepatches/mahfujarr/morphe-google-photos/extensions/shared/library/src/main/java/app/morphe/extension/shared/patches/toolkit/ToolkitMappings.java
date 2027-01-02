@@ -60,7 +60,7 @@ public final class ToolkitMappings {
     public static final String[] ARCHIVE_SERVICE_CLASSES = {"shd", "scm", "rvd", "rsr", "psu"};
     public static final String[] ARCHIVE_BUILDER_CLASSES = {"shh", "rsv", "psy"};
     public static final String[] MOVE_TO_TRASH_ACTION_CLASSES = {"bmpy", "bglr", "bfsn", "bfjt", "bjir"};
-    public static final String[] TRASH_PROVIDER_CLASSES = {"neb", "nad", "mzh"};
+    public static final String[][] TRASH_FEATURES_FIELDS = {{"neb", "a"}, {"nad", "a"}, {"mzh", "a"}};
     public static final String[] GLIDE_SINGLETON_CLASSES = {"mpa", "mez", "mdm", "mil", "khc", "mgg", "mkp", "kjo"};
 
     public static final String[][] REMOTE_MEDIA_MODEL_PAIRS = {

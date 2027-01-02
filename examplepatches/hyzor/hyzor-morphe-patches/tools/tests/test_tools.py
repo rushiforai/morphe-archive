@@ -29,7 +29,7 @@ class VersionComparisonTest(unittest.TestCase):
 class ConstantsParsingTest(unittest.TestCase):
     def test_discovers_all_supported_apps(self):
         apps = cu.discover_apps()
-        self.assertEqual(len(apps), 18)
+        self.assertEqual(len(apps), 19)
         by_folder = {app.folder: app for app in apps}
         self.assertEqual(by_folder["atvtools"].package, "dev.vodik7.atvtools")
         self.assertEqual(by_folder["atvtools"].version, "2.0.0")
@@ -38,9 +38,12 @@ class ConstantsParsingTest(unittest.TestCase):
         self.assertEqual(by_folder["symfonium"].version, "16.0.0 TV")
         self.assertEqual(by_folder["symfonium"].min_sdk, 29)
         self.assertEqual(by_folder["chesscom"].package, "com.chess")
-        self.assertEqual(by_folder["chesscom"].version, "4.10.40-googleplay")
+        self.assertEqual(by_folder["chesscom"].version, "4.10.42-googleplay")
         self.assertIn("6.110.2", by_folder["duolingo"].targets)
         self.assertEqual(by_folder["imdb"].min_sdk, 30)
+        self.assertEqual(by_folder["yahoofinance"].package, "com.yahoo.mobile.client.android.finance")
+        self.assertEqual(by_folder["yahoofinance"].version, "26.25.1")
+        self.assertEqual(by_folder["yahoofinance"].min_sdk, 29)
 
     def test_parse_constants_ignores_commented_targets(self):
         app = cu.parse_constants(ROOT / "patches/src/main/kotlin/dev/hyzor/patches/sleep/shared/Constants.kt")

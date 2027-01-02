@@ -11,6 +11,7 @@
  * - Nicolas (https://github.com/andronedev)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -43,16 +44,25 @@
 
 package app.morphe.patches.youtube.general.dpi
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.shared.mainactivity.getMainActivityMethod
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
+import app.morphe.patches.youtube.utils.mainactivity.mainActivityResolvePatch
 import app.morphe.patches.youtube.utils.patch.PatchList.CUSTOM_DPI
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.traverseClassHierarchy
 
+private const val EXTENSION_CLASS =
+    "Lapp/morphe/extension/youtube/dpi/DensityPatch;"
+
 private const val EXTENSION_INIT =
-    "Lapp/morphe/extension/youtube/dpi/DensityPatch;->init(Landroid/app/Application;)V"
+    "$EXTENSION_CLASS->init(Landroid/app/Application;)V"
+
+private const val EXTENSION_ON_ACTIVITY_CONFIGURATION_CHANGED =
+    "$EXTENSION_CLASS->onActivityConfigurationChanged(Landroid/app/Activity;)V"
 
 @Suppress("unused")
 val customDpiPatch = bytecodePatch(
@@ -61,9 +71,14 @@ val customDpiPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, mainActivityResolvePatch)
 
     execute {
+        getMainActivityMethod("onConfigurationChanged").addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, $EXTENSION_ON_ACTIVITY_CONFIGURATION_CHANGED",
+        )
+
         val applicationType = ApplicationFingerprint.methodOrNull?.definingClass ?: return@execute
         val applicationClass = mutableClassDefByOrNull(applicationType) ?: return@execute
 

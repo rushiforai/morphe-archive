@@ -20,10 +20,12 @@ object Constants {
             AppTarget(
                 version = "26.11.23.1",
                 minSdk = 21,
+                description = "Android TV",
             ),
             AppTarget(
                 version = "26.12.07.0",
                 minSdk = 21,
+                description = "Android TV",
             ),
         ),
     )

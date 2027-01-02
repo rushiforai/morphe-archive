@@ -118,6 +118,36 @@ public final class RamblerDebugReportTest {
     }
 
     @Test
+    public void saysWhereDictationRuns() {
+        boolean before = RamblerDynamicConfig.FEATURE_LOCAL_TINYASR;
+        try {
+            RamblerDynamicConfig.FEATURE_LOCAL_TINYASR = true;
+            RamblerEnhancementsSettings.writeVoiceEngine(
+                    context, RamblerEnhancementsSettings.VOICE_ENGINE_AUTO);
+            String report = RamblerDebugReport.build(context);
+            assertTrue(report, report.contains("\nonline or offline: auto\n"));
+            assertTrue(report, report.contains("\noffline languages downloaded: none\n"));
+            assertTrue(report, report.contains("\noffline spoken language: "));
+            assertTrue(report, report.matches("(?s).*\ninternet now: (yes|no), VPN off\n.*"));
+            assertTrue(report, report.contains("\nmic icon hook: "));
+            assertTrue(report, report.contains("\nmicrophone permission: no\n"));
+            assertTrue(report, report.contains("\nkeyboard language: "));
+
+            // A dictation that never started leaves its reason behind.
+            RamblerEnhancementsSettings.writeVoiceEngine(
+                    context, RamblerEnhancementsSettings.VOICE_ENGINE_LOCAL);
+            RamblerTinyAsrRuntime.toggle(context);
+            assertTrue(RamblerDebugReport.build(context)
+                    .contains("not started, language not downloaded: keyboard="));
+
+            RamblerDynamicConfig.FEATURE_LOCAL_TINYASR = false;
+            assertFalse(RamblerDebugReport.build(context).contains("online or offline"));
+        } finally {
+            RamblerDynamicConfig.FEATURE_LOCAL_TINYASR = before;
+        }
+    }
+
+    @Test
     public void bufferIsBoundedAndSurvivesAProcessRestart() {
         for (int i = 0; i < RamblerLog.MAX_ENTRIES + 25; i++) {
             RamblerLog.i("RamblerEnhancements", "event " + i);

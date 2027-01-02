@@ -1,8 +1,11 @@
 package app.nogoogle.gboard;
 
 import android.Manifest;
+import android.app.job.JobInfo;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
 
@@ -105,6 +108,20 @@ public final class Dictionaries {
         }
         Log.i(TAG, "downloading " + stock.getURL());
         return new HelperConnection(stock.getURL());
+    }
+
+    /**
+     * Patched over the network a download job asks for (JobInfo.NETWORK_TYPE_...): none while there is one that will do,
+     * as the job starts at once then anyway. Without one it still waits for it, instead of running with nothing to do.
+     */
+    public static int jobNetwork(int wanted) {
+        Context c = NoGoogleSettings.context();
+        if (c == null) return wanted;
+        ConnectivityManager networks = c.getSystemService(ConnectivityManager.class);
+        NetworkInfo now = networks.getActiveNetworkInfo(); // what the downloader asks too
+        boolean there = now != null && now.isConnected()
+                && (wanted != JobInfo.NETWORK_TYPE_UNMETERED || !networks.isActiveNetworkMetered());
+        return there ? JobInfo.NETWORK_TYPE_NONE : wanted;
     }
 
     /** Called with every flag Gboard reads: the bigger English dictionary, once it can be downloaded. */

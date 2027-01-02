@@ -65,6 +65,7 @@ public class VoiceLog extends ContentProvider {
             "MorpheCallRecord",
             "MorpheCallRecorder",
             "MorpheMicroG",
+            "MorpheMicroGSupport",
             "MorpheCallStyleGuard",
             "GmsGcm",
             "McsService",
@@ -581,7 +582,7 @@ public class VoiceLog extends ContentProvider {
                     + "if pm path 'com.google.android.apps.googlevoice' >/dev/null 2>&1; then "
                     + "echo \"stock(com.google.android.apps.googlevoice) installed=true pid=$(pidof 'com.google.android.apps.googlevoice' 2>/dev/null || echo none) state=$(u0 'com.google.android.apps.googlevoice')\"; "
                     + "else echo 'stock(com.google.android.apps.googlevoice) installed=false'; fi\n"
-                    + "if [ -f \"$LOGFILE\" ]; then tail -n 60 \"$LOGFILE\" 2>/dev/null; else echo '(no watchdog log yet)'; fi\n";
+                    + "if [ -f \"$LOGFILE\" ]; then tail -n 40 \"$LOGFILE\" 2>/dev/null; else echo '(no watchdog log yet)'; fi\n";
             Class<?> bridge = Class.forName("app.flip.emergency.ShizukuBridge");
             java.lang.reflect.Method exec = bridge.getMethod("exec", Context.class, String[].class, long.class);
             Object res = exec.invoke(null, context, new String[]{"sh", "-c", cmd}, 2000L);
@@ -593,6 +594,18 @@ public class VoiceLog extends ContentProvider {
         } catch (Throwable ignored) {
             return "";
         }
+    }
+
+    private static String buildGsfIdHeader() {
+        try {
+            Class<?> support = Class.forName("app.flip.microg.MicroGSupport");
+            Object val = support.getMethod("getGsfAndroidIdStatus").invoke(null);
+            if (val instanceof String && !((String) val).isEmpty()) {
+                return "GSF android_id: " + val + "\n";
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
     }
 
     private static boolean isCrashBurstTrigger(String line) {
@@ -619,6 +632,7 @@ public class VoiceLog extends ContentProvider {
                 || line.contains("MorpheReliability")
                 || line.contains("MorpheVoiceLog")
                 || line.contains("MorpheEmergency")
+                || line.contains("MorpheMicroGSupport")
                 || line.contains("MorpheCallStyleGuard")
                 || line.contains("MorpheCallRecorder")
                 || line.contains("GV:ON_CALL_DISCONNECTED")
@@ -709,6 +723,7 @@ public class VoiceLog extends ContentProvider {
                     + ", Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")\n"
                     + buildPermissionHeader(context)
                     + buildPackagesHeader(context)
+                    + buildGsfIdHeader()
                     + snapshot;
             byte[] headerBytes = header.getBytes(StandardCharsets.UTF_8);
             synchronized (OUT_LOCK) {

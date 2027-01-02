@@ -7,7 +7,38 @@ import {
   seekStep,
   typoDistance,
   volumeStep,
+  videoMention,
 } from "./mention-commands.ts";
+
+test("only a single video mention starts a temporary player, and only on join", () => {
+  const command = parseMentionCommand(
+    "<https://www.youtube.com/watch?v=abcdefghijk&amp;list=PL123|Watch>",
+  );
+  expect(videoMention(command, undefined, false)).toEqual({
+    url: "https://www.youtube.com/watch?v=abcdefghijk&list=PL123",
+  });
+  expect(videoMention(command, undefined, true)).toBeUndefined();
+  expect(videoMention(command, { singleVideo: false }, false)).toBeUndefined();
+  for (const text of [
+    "https://youtube.com/playlist?list=PL123",
+    "https://music.youtube.com/watch?v=abcdefghijk",
+    "https://youtu.be/abcdefghijk https://youtu.be/abcdefghijl",
+    "play a song",
+  ])
+    expect(
+      videoMention(parseMentionCommand(text), undefined, false),
+    ).toBeUndefined();
+  const session = { singleVideo: true };
+  expect(videoMention(command, session, false)?.restricted).toBeTrue();
+  expect(videoMention(undefined, session, false)?.restricted).toBeTrue();
+  expect(
+    videoMention(parseMentionCommand("skip"), session, false)?.restricted,
+  ).toBeTrue();
+  for (const text of ["pause", "resume", "rewind", "now playing"])
+    expect(
+      videoMention(parseMentionCommand(text), session, false),
+    ).toBeUndefined();
+});
 
 test("fixed phrases are commands, whatever the case and punctuation", () => {
   expect(parseMentionCommand("end session")).toEqual({ type: "end" });

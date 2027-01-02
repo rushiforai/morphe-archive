@@ -51,3 +51,12 @@ body:
     attributes:
       label: App / context (optional)
       placeholder: e.g. WhatsApp chat, Google Search bar, formal email
+  - type: textarea
+    id: logs
+    attributes:
+      label: Anonymous diagnostic logs (optional)
+      description: Automatically pre-filled when reporting from **Settings → Help & feedback** inside Rambler Bangla. Contains version, device/OS, Bangla voice/script settings, recent crashes, and redacted warnings only — never typed or spoken text or personal data.
+      placeholder: Optional — open Settings → Help & feedback → Report Bangla voice issue in Rambler Bangla to auto-fill anonymous logs in one tap.
+      render: text
+    validations:
+      required: false

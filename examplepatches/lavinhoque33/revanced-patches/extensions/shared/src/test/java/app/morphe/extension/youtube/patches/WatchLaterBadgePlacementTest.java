@@ -22,6 +22,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -39,8 +40,11 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.util.ReflectionHelpers;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -59,6 +63,7 @@ public class WatchLaterBadgePlacementTest {
     private static final int CAPTION_TOGGLE_ID = 0x7f0b0002;
     private static final String VIDEO_ID = "AbCd-_01234";
 
+    private Activity activity;
     private FrameLayout window;
     private Host root;
     private View menu;
@@ -75,10 +80,12 @@ public class WatchLaterBadgePlacementTest {
         shadowOf(app.getPackageManager()).installPackage(info);
         Utils.setContext(withInlineButtonIds(app));
         Settings.RYD_ENABLED.save(false);
+        Settings.FEED_WATCH_LATER_BUTTON.save(true);
 
         // The buttons of the inline player only count while they are shown, which needs a window.
         window = new FixedLayout(app);
-        Robolectric.buildActivity(Activity.class).setup().get().setContentView(window);
+        activity = Robolectric.buildActivity(Activity.class).setup().visible().get();
+        activity.setContentView(window);
         root = new Host(app);
         window.addView(root, new FrameLayout.LayoutParams(400, 600));
         root.layout(0, 0, 400, 600);
@@ -241,6 +248,59 @@ public class WatchLaterBadgePlacementTest {
         Rect drawn = assertDrawnAt(20, 16, 54, 50);
         assertTrue(card.isBadgeHit(root, drawn.centerX(), drawn.centerY()));
         assertFalse(card.isBadgeHit(root, 375, drawn.centerY()));
+    }
+
+    @Implements(value = FeedVideoActionsPatch.class, isInAndroidSdk = false)
+    public static class PatchedWatchLater {
+        @Implementation
+        protected static boolean isPatchIncluded() {
+            return true;
+        }
+    }
+
+    @Test
+    @Config(shadows = PatchedWatchLater.class)
+    public void watchLaterRejectsARebindBetweenPressAndRelease() {
+        var commands = new ArrayList<byte[]>();
+        CommandRouterPatch.CommandRouter router = (payload, context) -> commands.add(payload);
+        CommandRouterPatch.setCommandRouter(router, activity);
+        Map<String, String> titles = ReflectionHelpers.getStaticField(FeedVideoCardsPatch.class, "textVideoIds");
+        String next = "Zyxwv987654";
+        titles.put("First video", VIDEO_ID);
+        titles.put("Second video", next);
+        root.setContentDescription("First video - play video");
+        cardVideoIds().put(root, VIDEO_ID);
+        mount(root, new ImageView(root.getContext()), 0, 0, 400, 225);
+        card.bind(root, menu, true);
+        Map<ViewGroup, VideoCard> cards = ReflectionHelpers.getStaticField(FeedVideoActionsPatch.class, "cards");
+        cards.put(root, card);
+        try {
+            touchBadge(MotionEvent.ACTION_DOWN);
+            root.setContentDescription("Second video - play video");
+            cardVideoIds().put(root, next);
+            touchBadge(MotionEvent.ACTION_UP);
+            assertTrue(commands.isEmpty());
+
+            touchBadge(MotionEvent.ACTION_DOWN);
+            touchBadge(MotionEvent.ACTION_UP);
+            assertEquals(1, commands.size());
+        } finally {
+            cards.remove(root);
+            titles.remove("First video");
+            titles.remove("Second video");
+            card.removeBadge(root);
+            java.lang.ref.Reference.reachabilityFence(router);
+        }
+    }
+
+    private void touchBadge(int action) {
+        var bounds = card.badge.getBounds();
+        MotionEvent event = MotionEvent.obtain(0, 10, action, bounds.centerX(), bounds.centerY(), 0);
+        try {
+            assertTrue(FeedVideoActionsPatch.onComponentHostTouch(root, event));
+        } finally {
+            event.recycle();
+        }
     }
 
     @Test

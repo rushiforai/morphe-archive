@@ -255,7 +255,10 @@ final class Mock extends View implements SharedPreferences.OnSharedPreferenceCha
         float cell = (w - 24) / 4;
         for (int i = 0; i < names.length; i++) {
             float cx = 12 + cell * (i % 4 + 0.5f), cy = 322 + i / 4 * 114;
-            if (mods.getBoolean("shortcut_back", true)) box(cx - 30, cy - 30, cx + 30, cy + 30, 30, field);
+            if (mods.getBoolean("shortcut_back", true)) {
+                float half2 = Math.max(60, mods.getInt("shortcut_size", 36) + 16) / 2f;
+                box(cx - half2, cy - half2, cx + half2, cy + half2, half2, field);
+            }
             float side = mods.getInt("shortcut_size", 36);
             box(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2,
                     side * mods.getInt("shortcut_round", 24) / 100f, colors[i]);

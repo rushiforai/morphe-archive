@@ -348,8 +348,15 @@ public final class PhotosModelSeeder {
             File targetModelsDir = new File(filesDir, MDD_MODELS_REL_PATH);
             purgeGpuModelsIfUnsupported(targetModelsDir);
 
-            // When auto-download is bypassed/paused and no cached models exist, avoid injecting
-            // synthetic manifests so stock on-demand MDD behavior stays clean until user seeds manually.
+            if (isBypassAutoDownload() && !isAutoDownloadEnabled(context)) {
+                if (targetModelsDir.exists() && !targetModelsDir.canWrite()) {
+                    CdnAssetDownloader.unlockOwnerDirectory(targetModelsDir);
+                }
+                int added = PendingModelCatalog.register(context, getExcludedGroups(), parseShaToFileMapping());
+                Logger.printInfo(() -> "PhotosModelSeeder: Registered " + added + " pending model groups");
+                return;
+            }
+
             if (!isAutoDownloadEnabled(context) && countModelsInDir(targetModelsDir) == 0) {
                 if (targetModelsDir.exists()) {
                     CdnAssetDownloader.unlockOwnerDirectory(targetModelsDir);
@@ -540,7 +547,7 @@ public final class PhotosModelSeeder {
                 }
             }
 
-            CdnAssetDownloader.lockDirectory(targetModelsDir);
+            if (!isBypassAutoDownload()) CdnAssetDownloader.lockDirectory(targetModelsDir);
             return allSuccess;
         } catch (Throwable t) {
             Logger.printInfo(() -> "PhotosModelSeeder: downloadGroup failed for " + groupName + ": " + t.getMessage());

@@ -112,8 +112,7 @@ apply after Reddit restarts.
 
 ## Supported versions
 
-The same Reddit versions as Morphe Patches: 2026.10.0, 2026.24.0, and 2026.40.0, with 2026.43.0, 2026.44.0, and
-2026.45.0 experimental. Tested on 2026.45.0 (build 2645071) and 2026.44.0 with Morphe Patches 2.1.0.
+Reddit 2026.51.0, the newest version Morphe Patches v2.8.0 lists.
 
 ## License
 

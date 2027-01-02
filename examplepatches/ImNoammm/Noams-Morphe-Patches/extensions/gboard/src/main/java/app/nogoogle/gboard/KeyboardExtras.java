@@ -8,6 +8,10 @@ import android.preference.PreferenceManager;
 import android.util.TypedValue;
 import android.view.View;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Keyboard options that Gboard already has behind its feature flags (No-Google settings → Keyboard), turned on
  * through the flag hook by the "Keyboard extras" patch.
@@ -112,6 +116,13 @@ public final class KeyboardExtras {
     static void gboardSetting(String key, boolean on) {
         SharedPreferences p = gboardSettings();
         if (p != null) p.edit().putBoolean(key, on).apply();
+    }
+
+    /** The installed keyboards' languages from Gboard's own list: before version 14, Android doesn't know them. */
+    public static List<String> languages() {
+        SharedPreferences p = gboardSettings();
+        String tags = p == null ? "" : p.getString("enabled_ime_language_tags", "");
+        return tags.isEmpty() ? Collections.emptyList() : Arrays.asList(tags.split(";"));
     }
 
     static SharedPreferences gboardSettings() {

@@ -15,7 +15,6 @@ private val tabFilterFingerprint = Fingerprint(
     returnType = "Z",
     parameters = listOf("Ljava/lang/Object;"),
     filters = listOf(fieldAccess(definingClass = "Lcom/moovit/app/home/tab/HomeTab;", name = "MOOVIT_PLUS")),
-    custom = { method, _ -> method.name == "E" },
 )
 
 internal val hideMoovitPlusTabPatch = bytecodePatch {

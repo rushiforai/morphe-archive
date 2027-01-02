@@ -134,7 +134,8 @@ public final class GboardPatchesBackupManagerTest {
 
         assertFalse(result.isSuccess());
         assertTrue(result.isPartialSuccess());
-        assertEquals(13, result.getRestoredStoreCount());
+        assertEquals(GboardPatchesBackupManager.physicalStoreNames().size() - 1,
+                result.getRestoredStoreCount());
         assertEquals(1, result.getFailedModuleCount());
         for (Map.Entry<String, SharedPreferences> entry : stores.entrySet()) {
             assertEquals(entry.getKey().equals(failingName)
@@ -153,11 +154,29 @@ public final class GboardPatchesBackupManagerTest {
                         GboardPatchesBackupManager.exportBackup(stores()));
         Set<String> ids = new HashSet<>();
 
-        assertEquals(14, plan.getModules().size());
+        assertEquals(16, plan.getModules().size());
         for (GboardPatchesBackupManager.ModulePlan module : plan.getModules()) {
             assertTrue(ids.add(module.getModuleId()));
             assertTrue(module.getModuleName().chars().allMatch(character -> character < 128));
         }
+        assertTrue(ids.contains("gboard-asr.voice"));
+        assertTrue(ids.contains("gboard-patches.ocr"));
+    }
+
+    @Test
+    public void voiceModuleRoundTripsDictationPanelConfig() {
+        Map<String, SharedPreferences> stores = stores();
+        SharedPreferences voice = stores.get("gboard_voice_prefs");
+        String panelJson = "{\"v\":1,\"preset\":\"one_hand\",\"surface\":\"glass\"}";
+        voice.edit().putString("dictation_panel_config_json", panelJson).commit();
+
+        String exported = GboardPatchesBackupManager.exportBackup(stores);
+        voice.edit().clear().commit();
+        GboardPatchesBackupManager.RestoreResult result =
+                GboardPatchesBackupManager.restoreBackup(stores, exported, Set.of("gboard-asr.voice"));
+
+        assertTrue(result.isSuccess());
+        assertEquals(panelJson, voice.getString("dictation_panel_config_json", null));
     }
 
     private static Map<String, SharedPreferences> stores() {

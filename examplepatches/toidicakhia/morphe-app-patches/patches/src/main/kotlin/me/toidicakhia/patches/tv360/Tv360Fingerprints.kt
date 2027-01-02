@@ -244,6 +244,58 @@ internal object AppCertificateHashStringFingerprint : Fingerprint(
 )
 
 // ---------------------------------------------------------------------------
+// Google Play services availability
+// ---------------------------------------------------------------------------
+
+/**
+ * `GooglePlayServicesUtilLight.isGooglePlayServicesAvailable(Context, int)`
+ * in 6.7.4, R8-renamed to `Lcom/google/android/gms/common/c;`. It backs
+ * `GoogleApiAvailability`, `GoogleSignInClient` and every legacy Google
+ * Sign-In check; patched to return SUCCESS (0) so callers talk to the MicroG
+ * vendor package after the GMS string rewrite. Pinned by the
+ * "GooglePlayServicesUtil" log tag and both GMS package/version literals.
+ */
+internal object Tv360GooglePlayServicesCheckFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/gms/common/c;",
+    name = "isGooglePlayServicesAvailable",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    returnType = "I",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf(
+        "GooglePlayServicesUtil",
+        "com.google.android.gms",
+        "com.google.android.gms.version",
+    ),
+)
+
+// ---------------------------------------------------------------------------
+// Facebook Login
+// ---------------------------------------------------------------------------
+
+/**
+ * Facebook login Request primary constructor
+ * (`com.facebook.login.LoginClient$Request` in 6.7.4). The SDK stores the
+ * supplied LoginBehavior (`Ll73;`) in field `a` before LoginClient picks a
+ * handler; patched so the request always uses WEB_ONLY (web-view flow).
+ */
+internal object Tv360FacebookLoginRequestFingerprint : Fingerprint(
+    definingClass = "Lcom/facebook/login/LoginClient\$Request;",
+    name = "<init>",
+    parameters = listOf(
+        "Ll73;",
+        "Ljava/util/Set;",
+        "Lx81;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Lr73;",
+        "Ljava/lang/String;",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+)
+
+// ---------------------------------------------------------------------------
 // Keep screen awake
 // ---------------------------------------------------------------------------
 

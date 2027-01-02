@@ -19,22 +19,22 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 
 private fun returnOpcode(type: String) =
     when (type.take(1)) {
-        Type.void -> Opcode.RETURN_VOID
-        Type.boolean, Type.char, Type.byte, Type.short, Type.int, Type.float -> Opcode.RETURN
-        Type.long, Type.double -> Opcode.RETURN_WIDE
+        Type.VOID -> Opcode.RETURN_VOID
+        Type.BOOLEAN, Type.CHAR, Type.BYTE, Type.SHORT, Type.INT, Type.FLOAT -> Opcode.RETURN
+        Type.LONG, Type.DOUBLE -> Opcode.RETURN_WIDE
         "L", "[" -> Opcode.RETURN_OBJECT
         else -> throw PatchException("Unsupported type: $type")
     }
 
 private fun igetOpcode(type: String) =
     when (type.take(1)) {
-        Type.int, Type.float -> Opcode.IGET
-        Type.long, Type.double -> Opcode.IGET_WIDE
+        Type.INT, Type.FLOAT -> Opcode.IGET
+        Type.LONG, Type.DOUBLE -> Opcode.IGET_WIDE
         "L", "[" -> Opcode.IGET_OBJECT
-        Type.boolean -> Opcode.IGET_BOOLEAN
-        Type.byte -> Opcode.IGET_BYTE
-        Type.char -> Opcode.IGET_CHAR
-        Type.short -> Opcode.IGET_SHORT
+        Type.BOOLEAN -> Opcode.IGET_BOOLEAN
+        Type.BYTE -> Opcode.IGET_BYTE
+        Type.CHAR -> Opcode.IGET_CHAR
+        Type.SHORT -> Opcode.IGET_SHORT
         else -> throw PatchException("Unsupported type: $type")
     }
 
@@ -64,7 +64,7 @@ fun addGetterMethodPatch(
                             locals,
                             fieldReference.toImmutable(),
                         ),
-                        if (fieldReference.type == Type.void) {
+                        if (fieldReference.type == Type.VOID) {
                             ImmutableInstruction10x(Opcode.RETURN_VOID)
                         } else {
                             ImmutableInstruction11x(

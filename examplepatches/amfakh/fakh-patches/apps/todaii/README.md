@@ -1,6 +1,6 @@
 # Todaii: Learn Japanese N5-N1
 
-Patches for **Todaii: Learn Japanese N5-N1** (`mobi.eup.jpnews`), versions `5.6.1`, `5.6.2` and `5.6.4`, as an APKM from APKMirror or an APKS from APKCube.
+Patches for **Todaii: Learn Japanese N5-N1** (`mobi.eup.jpnews`), version `5.6.5`, as an APK from APKPure.
 
 ## Patches
 
@@ -26,5 +26,5 @@ See the [repo README](../../README.md).
 With [morphe-desktop](https://github.com/MorpheApp/morphe-cli/releases) (needs Java 21):
 
 ```bash
-java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o todaii-patched.apk <Todaii 5.6.4 APKS>
+java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o todaii-patched.apk <Todaii 5.6.5 APK>
 ```

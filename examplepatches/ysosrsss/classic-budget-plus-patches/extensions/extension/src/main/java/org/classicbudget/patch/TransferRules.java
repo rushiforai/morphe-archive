@@ -14,7 +14,7 @@ import org.json.JSONObject;
  */
 final class TransferRules {
     static final String KEY = "transfer_rules";
-    static final int MAX = 50;
+    static final int MAX = 200;
 
     static final class Rule {
         final String account, pattern, peer;

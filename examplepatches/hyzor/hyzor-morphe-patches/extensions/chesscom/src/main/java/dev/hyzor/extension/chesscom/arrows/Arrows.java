@@ -1,3 +1,10 @@
+/*
+ * Copyright 2026 Showshin
+ * https://github.com/Showshin/Showshin-Patches
+ *
+ * Ported into hyzor's chess.com patches (GPL-3.0).
+ */
+
 package dev.hyzor.extension.chesscom.arrows;
 
 import android.view.MotionEvent;
@@ -75,13 +82,28 @@ public final class Arrows {
 
     private Arrows() {}
 
-    public static boolean enabled() {
+    public static boolean gamesEnabled() {
         return Features.arrowsPatched() && Features.isEnabled(Features.ARROWS);
     }
 
-    /** The marks layers carry Stockfish's arrows and eval bar too. */
+    public static boolean reviewsEnabled() {
+        return Features.arrowsReviewsPatched() && Features.isEnabled(Features.ARROWS_REVIEWS);
+    }
+
+    /** Either feature: the board needs its marks layers even when only one of them is on. */
+    public static boolean enabled() {
+        return gamesEnabled() || reviewsEnabled();
+    }
+
+    /** The marks layers carry Stockfish's arrows, eval bar and all-square coordinates too. */
     private static boolean layersWanted() {
-        return enabled() || Analysis.enabled();
+        return enabled() || Analysis.enabled() || Features.coordinatesPatched();
+    }
+
+    public static void invalidateBoard(View board) {
+        if (board == null) return;
+        Marks marks = MARKS.get(board);
+        if (marks != null) marks.invalidate();
     }
 
     /** The newer (v2) board, once built: its piece view gets the marks layers. */
@@ -89,10 +111,32 @@ public final class Arrows {
         if (board == null || !layersWanted()) return;
         for (int i = 0; i < board.getChildCount(); i++) {
             View child = board.getChildAt(i);
-            if (child instanceof ViewGroup && BoardViews.V2_PIECES.equals(child.getClass().getName())) {
+            if (child instanceof ViewGroup && BoardViews.isV2Pieces(child)) {
                 attach((ViewGroup) child);
                 return;
             }
+        }
+    }
+
+    /**
+     * Gives the boards already in a window their marks layers. Screens whose board was built
+     * before the hook ran only reach the buttons without marks otherwise, and Arrows answers
+     * "open a board first".
+     */
+    public static void attachShown(View view) {
+        if (!layersWanted() || !(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (!(child instanceof ViewGroup)) continue;
+            String name = child.getClass().getName();
+            if (BoardViews.CHESS_BOARD_VIEW.equals(name) || BoardViews.V2_BOARD.equals(name)) {
+                attachBoard((ViewGroup) child);
+            }
+            if (BoardViews.PIECE_VIEW.equals(name) || BoardViews.isV2Pieces(child)) {
+                attach((ViewGroup) child);
+            }
+            attachShown(child);
         }
     }
 
@@ -110,7 +154,7 @@ public final class Arrows {
             pieceView.addView(squares, 0);
             pieceView.addView(arrows, BoardViews.indexUnderMovingPieces(pieceView));
             // The v2 board adds its pieces later, on top; a higher Z keeps the arrows over them.
-            if (BoardViews.V2_PIECES.equals(pieceView.getClass().getName())) arrows.setZ(1f);
+            if (BoardViews.isV2Pieces(pieceView)) arrows.setZ(1f);
             BoardViews.fill(pieceView, squares);
             BoardViews.fill(pieceView, arrows);
             marks.layers.add(new WeakReference<>(squares));
@@ -204,6 +248,7 @@ public final class Arrows {
 
     /** Switches the board between moving pieces and drawing; false when there is no board. */
     static boolean toggleDrawing(View button) {
+        attachShown(button.getRootView());
         Marks marks = marksNear(button);
         if (marks == null) {
             Utils.toast("Open a board first");
@@ -242,5 +287,6 @@ public final class Arrows {
             if (button == null) iterator.remove();
             else button.refresh();
         }
+        ArrowsBar.changed();
     }
 }

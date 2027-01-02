@@ -51,7 +51,7 @@ final class SearchFlight extends Drawable {
         flight.setBounds(0, 0, root.getWidth(), root.getHeight());
         root.getOverlay().add(flight);
         ValueAnimator animator = ValueAnimator.ofFloat(0, 1);
-        animator.setDuration(320);
+        animator.setDuration(300);
         animator.setInterpolator(Motion.EASE);
         animator.addUpdateListener(a -> {
             flight.t = (float) a.getAnimatedValue();
@@ -70,7 +70,7 @@ final class SearchFlight extends Drawable {
     public void draw(Canvas canvas) {
         float width = getBounds().width(), split = to.bottom + 8 * dp;
         // Above the split stays covered until the moving box has nearly arrived.
-        float last = Math.max(0, (t - 0.9f) * 10);
+        float last = Math.max(0, (t - 0.75f) * 4);
         fill(back, 1 - last);
         canvas.drawRect(0, 0, width, split, paint);
         fill(back, 1 - t);

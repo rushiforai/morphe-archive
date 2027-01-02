@@ -34,6 +34,7 @@ Instrument cluster only tested on a BYD Destroyer 05 (DiLink 3.0, Android 10). O
 1. Download one of the versions below from [APKMirror](https://www.apkmirror.com/).
 2. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer`
 3. Patch the app and install it. For YouTube Music, select the official Morphe patches too.
+4. YouTube Music signs in through Morphe MicroG. On BYD, untick Morphe MicroG under **Disable Autostart**. Do this again after every MicroG update.
 
 **Patched before the reset to 1.0.0 (old versions up to 1.8.2)?** Patch your apps once more, or Morphe won't tell you about new updates.
 

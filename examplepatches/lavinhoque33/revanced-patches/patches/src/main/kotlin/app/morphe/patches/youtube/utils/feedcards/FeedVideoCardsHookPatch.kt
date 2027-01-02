@@ -21,6 +21,7 @@ import app.morphe.patches.youtube.utils.proto.hookElement
 import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.morphe.patches.youtube.video.videoid.hookVideoId
 import app.morphe.patches.youtube.video.videoid.videoIdPatch
+import app.morphe.util.Utils.printWarn
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -64,7 +65,12 @@ internal val feedVideoCardsHookPatch = bytecodePatch(
 
         // Feed videos are Litho components and have no views of their own,
         // so the root host of each video is found when it is laid out.
-        FeedCardComponentHostLayoutFingerprint.method.apply {
+        val layout = FeedCardComponentHostLayoutFingerprint.methodOrNull
+        if (layout == null) {
+            printWarn("Feed video cards: ComponentHost.onLayout not found; skipping Litho cards.")
+            return@execute
+        }
+        layout.apply {
             findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
                 addInstruction(
                     index,
@@ -73,5 +79,10 @@ internal val feedVideoCardsHookPatch = bytecodePatch(
                 )
             }
         }
+    }
+
+    finalize {
+        // Queue and ratings share one binding on the final card, after any layout or subtitle edits.
+        hookElement("Lapp/morphe/extension/youtube/patches/queue/ThumbnailQueuePatch;->markCard([B)[B")
     }
 }

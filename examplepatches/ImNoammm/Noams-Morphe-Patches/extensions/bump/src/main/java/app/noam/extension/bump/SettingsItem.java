@@ -8,6 +8,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,6 +33,7 @@ public final class SettingsItem {
     static final int GOLD_DARK = 0xFFC8902E;
     private static final Function1<Object, Object> FACTORY = context -> row((Context) context);
     private static Method androidView;
+    private static boolean failed;
 
     public SettingsItem() {
     }
@@ -50,7 +52,9 @@ public final class SettingsItem {
         try {
             // Defaults 0b110: Bump's own default modifier and no update step.
             androidView().invoke(null, FACTORY, null, null, composer, 0, 6);
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            if (!failed) Log.e("NoamPatches", "The Noam's Patches row can't be drawn", error);
+            failed = true;
         }
         // Bump's copy of kotlin.Unit is renamed; the caller ignores the result.
         return null;

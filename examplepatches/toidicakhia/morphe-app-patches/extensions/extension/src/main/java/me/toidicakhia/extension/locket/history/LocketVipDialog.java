@@ -38,7 +38,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -826,10 +825,7 @@ public final class LocketVipDialog {
     }
 
     private static void toast(Context ctx, String msg) {
-        try {
-            Toast.makeText(ctx, LocketStrings.t(msg), Toast.LENGTH_SHORT).show();
-        } catch (RuntimeException ignored) {
-        }
+        LocketUiKit.toast(ctx, LocketStrings.t(msg));
     }
 
     private static float density(Context ctx) {

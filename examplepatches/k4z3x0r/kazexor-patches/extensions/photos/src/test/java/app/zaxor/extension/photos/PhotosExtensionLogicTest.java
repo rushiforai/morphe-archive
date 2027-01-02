@@ -35,7 +35,7 @@ public class PhotosExtensionLogicTest {
 
     @Test
     public void testFeatureCountAndUniqueIds() {
-        assertEquals(60, PhotosPatchFeature.values().length);
+        assertEquals(61, PhotosPatchFeature.values().length);
         Set<String> ids = new HashSet<>();
         for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
             assertTrue("Duplicate id: " + f.id, ids.add(f.id));
@@ -137,6 +137,31 @@ public class PhotosExtensionLogicTest {
     }
 
     @Test
+    public void testAmoledAndSanitizeSharedLinksDefaultOn() {
+        for (PhotosPatchFeature feature : new PhotosPatchFeature[]{
+                PhotosPatchFeature.AMOLED_DARK_THEME,
+                PhotosPatchFeature.SANITIZE_SHARED_LINKS
+        }) {
+            PhotosSettings.resetForTesting(mockPrefs);
+            assertTrue(PhotosSettings.isFeatureToggledOn(feature));
+            assertFalse(PhotosSettings.isFeatureActive(feature));
+
+            PhotosSettings.markApplied(feature.id);
+            assertTrue(PhotosSettings.isFeatureActive(feature));
+            PhotosSettings.setFeatureToggledOn(feature, false);
+            assertFalse(PhotosSettings.isFeatureToggledOn(feature));
+            assertFalse(PhotosSettings.isFeatureActive(feature));
+
+            PhotosSettings.resetForTesting(mockPrefs);
+            PhotosSettings.markApplied(feature.id);
+            assertFalse(PhotosSettings.isFeatureToggledOn(feature));
+            PhotosSettings.resetNonSecurityDefaults();
+            assertTrue(PhotosSettings.isFeatureToggledOn(feature));
+            assertTrue(PhotosSettings.isFeatureActive(feature));
+        }
+    }
+
+    @Test
     public void testJsonBackupExcludesSecurityKeysAndPreservesAppLockOnReset() {
         assertTrue(PhotosAppLock.setCustomPin("2468"));
         PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.BIOMETRIC_APP_LOCK, true);
@@ -157,12 +182,10 @@ public class PhotosExtensionLogicTest {
         assertFalse(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME));
         assertEquals("ckb", PhotosSettings.getLanguage());
 
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME, true);
-        assertTrue(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME));
         PhotosSettings.resetNonSecurityDefaults();
         assertTrue(PhotosAppLock.hasCustomPin());
         assertTrue(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.BIOMETRIC_APP_LOCK));
-        assertFalse(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME));
+        assertTrue(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME));
     }
 
     @Test
@@ -599,7 +622,7 @@ public class PhotosExtensionLogicTest {
 
     @Test
     public void testAll38FeaturesProvideDistinctWhenOnAndWhenOffExplanations() {
-        assertEquals(60, PhotosPatchFeature.values().length);
+        assertEquals(61, PhotosPatchFeature.values().length);
         for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
             assertNotNull("Missing descEn for " + f.id, f.descEn);
             assertNotNull("Missing descVi for " + f.id, f.descVi);

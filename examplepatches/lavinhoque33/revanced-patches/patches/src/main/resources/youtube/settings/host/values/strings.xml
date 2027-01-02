@@ -264,6 +264,9 @@ Reports are public and are reviewed before a channel is added to a list. Removal
     <string name="morphe_auto_pause_on_screen_lock_always">Always pause when locked</string>
     <string name="morphe_auto_pause_on_screen_lock_except_wireless">Pause unless wireless audio is connected</string>
     <string name="morphe_auto_pause_on_screen_lock_title">Auto pause when device is locked</string>
+    <string name="morphe_media_notification_only_in_background_title">Media notification only in background</string>
+    <string name="morphe_media_notification_only_in_background_summary">Show the media notification only after leaving
+        YouTube so another music app’s controls stay visible while you watch a video</string>
     <string name="morphe_auto_translate_additional_languages_summary">Adds more languages to the auto-translate menu</string>
     <string name="morphe_auto_translate_additional_languages_title">Add additional auto-translate languages</string>
     <string name="morphe_channel_search_failed">Could not search this channel</string>
@@ -431,6 +434,12 @@ Tap here to open DeArrow.ajay.app"</string>
     <string name="morphe_enhanced_ambient_mode_title">Enhanced Ambient mode</string>
     <string name="morphe_interface_ambient_colors_summary">Colors the top of the Home, Subscriptions and channel pages with a soft glow from their thumbnails, banner or avatar</string>
     <string name="morphe_interface_ambient_colors_title">Interface ambient colors</string>
+    <string name="morphe_disable_you_tab_ambient_title">Plain background on the You tab</string>
+    <string name="morphe_disable_you_tab_ambient_summary"
+        >Uses the theme background instead of the ambient glow on the You tab</string>
+    <string name="morphe_disable_channel_page_ambient_title">Plain background on channel pages</string>
+    <string name="morphe_disable_channel_page_ambient_summary"
+        >Uses the theme background instead of the ambient glow on channel pages</string>
     <string name="morphe_expand_livestream_dvr_duration_not_available">"\'Expand livestream DVR duration\' may not be available
 
 To fix this, turn on \'Spoof video streams\' and change the \'Default client\' to \'TV Simply\' or \'visionOS\'"</string>
@@ -450,6 +459,9 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_feed_view_count_summary"
         >Show view counts at the bottom left of feed thumbnails. Some shelves may not show counts.</string>
     <string name="morphe_feed_view_count_title">Show view count on thumbnails</string>
+    <string name="morphe_feed_shorts_duration_title">Show duration on Shorts thumbnails</string>
+    <string name="morphe_feed_shorts_duration_summary"
+        >If the feed does not include the duration, it is fetched for each visible Short</string>
     <string name="morphe_feed_glass_badges_title">Glass thumbnail badges</string>
     <string name="morphe_feed_glass_badges_summary">Draws the duration, view and like counts, and Watch later and queue buttons on feed thumbnails as frosted glass.</string>
     <string name="morphe_hide_feed_subtitle_views_title">Hide view counts below feed videos</string>
@@ -712,6 +724,24 @@ Info: The next queued video only starts while YouTube is on screen"</string>
     <string name="morphe_navigation_bar_glass_size_title">Glass navigation bar size</string>
     <string name="morphe_navigation_bar_glass_size_width">Maximum width</string>
     <string name="morphe_navigation_bar_glass_summary">Shows the navigation bar as a floating, rounded, translucent capsule. Not available with the Opaque navigation bar style</string>
+    <string name="morphe_top_bar_glass_title">Glass top bar</string>
+    <string name="morphe_top_bar_glass_summary"
+        >Blur the Home feed as it scrolls behind the top bar and status bar. Requires Android 12 or later.</string>
+    <string name="morphe_top_bar_glass_opacity_title">Glass opacity</string>
+    <string name="morphe_top_bar_glass_opacity_summary"
+        >Adjust the tint over the blur, from transparent (0%) to opaque (100%). Liquid glass uses its own tint.</string>
+    <string name="morphe_top_bar_glass_fade_title">Fade out glass top bar</string>
+    <string name="morphe_top_bar_glass_fade_summary">Gradually fade the blur below the top bar</string>
+    <string name="morphe_refresh_indicator_glass_title">Glass refresh indicator</string>
+    <string name="morphe_refresh_indicator_glass_summary"
+        >Blur the feed behind the circle when you pull down to refresh. Requires Android 12 or later.</string>
+    <string name="morphe_miniplayer_tab_glass_title">Glass hidden miniplayer tab</string>
+    <string name="morphe_miniplayer_tab_glass_summary"
+        >Blur the page behind the tab when you slide the miniplayer off screen. Requires Android 12 or later.</string>
+    <string name="morphe_liquid_glass_top_bar_summary"
+        >Bend the edge instead of fading it out. Requires Glass top bar and Android 13 or later.</string>
+    <string name="morphe_liquid_glass_refresh_indicator_summary">Requires Glass refresh indicator</string>
+    <string name="morphe_liquid_glass_miniplayer_tab_summary">Requires Glass hidden miniplayer tab in Miniplayer</string>
     <string name="morphe_liquid_glass_title">Liquid glass</string>
     <string name="morphe_liquid_glass_screen_summary"
         >Choose where to use liquid glass instead of frosted glass</string>
@@ -785,6 +815,12 @@ Info: The next queued video only starts while YouTube is on screen"</string>
     <string name="morphe_override_youtube_music_buttons_title">Override YouTube Music buttons</string>
     <string name="morphe_pause_on_audio_interrupt_summary">Pauses instead of lowering the volume when another app briefly takes audio focus</string>
     <string name="morphe_pause_on_audio_interrupt_title">Pause on audio interruptions</string>
+    <string name="morphe_ignore_audio_focus_title">Ignore audio focus</string>
+    <string name="morphe_ignore_audio_focus_summary"
+        >Play alongside other apps. Warning: playback may continue during phone calls and alarms.</string>
+    <string name="morphe_ignore_audio_focus_dialog"
+        >Other apps can play or record sound without pausing YouTube. You may miss calls or alarms.
+        Restart YouTube to release any audio focus it already holds.</string>
     <string name="morphe_pip_button_flyout_name">Switch to Picture-in-Picture</string>
     <string name="morphe_pip_button_flyout_title">Show Picture-in-Picture menu</string>
     <string name="morphe_pip_button_overlay_title">Show Picture-in-Picture button</string>
@@ -861,6 +897,15 @@ To use this feature, turn off \'Spoof video streams\'"</string>
     <string name="morphe_proxy_port_title">Proxy port</string>
     <string name="morphe_proxy_screen_summary">Route supported network requests through a proxy</string>
     <string name="morphe_proxy_screen_title">Network proxy</string>
+    <string name="morphe_spoof_wifi_title">Spoof Wi-Fi connection</string>
+    <string name="morphe_spoof_wifi_summary">Treats the current connection as Wi-Fi, including mobile data</string>
+    <string name="morphe_spoof_wifi_user_dialog_message"
+        >YouTube may use mobile data without warning, even for Wi-Fi-only tasks. Data charges may apply.</string>
+    <string name="morphe_spoof_installer_title">Change installer package name</string>
+    <string name="morphe_spoof_installer_summary">Reports Google Play as the installer to YouTube only</string>
+    <string name="revanced_hide_accessibility_controls_dialog_title">Hide accessibility controls dialog</string>
+    <string name="revanced_hide_accessibility_controls_dialog_summary"
+        >Hides the prompt to turn on accessibility controls for the video player</string>
     <string name="morphe_queue_add_flyout_menu_summary">Adds an additional flyout item. Enable this if \"Add to queue\" is not shown</string>
     <string name="morphe_queue_add_flyout_menu_title">Add feed flyout queue menu item</string>
     <string name="morphe_queue_flyout_title">Add to RVX queue</string>

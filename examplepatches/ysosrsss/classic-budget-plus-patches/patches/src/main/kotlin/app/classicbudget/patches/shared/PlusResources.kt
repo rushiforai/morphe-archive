@@ -40,6 +40,10 @@ internal object PlusResources {
     fun ResourcePatchContext.currentPackage(): String =
         document("AndroidManifest.xml").use { (it.getElementsByTagName("manifest").item(0) as Element).getAttribute("package") }
 
+    /** For screens with typed or chosen data and a layout that fits any width: a split screen (or a tablet turned) keeps them as they are. */
+    val KEEP_ON_RESIZE = mapOf("android:configChanges" to
+        "orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden")
+
     /** Adds an <activity> (not exported) to the manifest once. */
     fun ResourcePatchContext.addActivity(name: String, label: String, extra: Map<String, String> = emptyMap()) {
         document("AndroidManifest.xml").use { doc ->
@@ -94,6 +98,28 @@ internal object PlusResources {
             p.setAttribute("android:exported", "true")
             p.setAttribute("android:permission", "android.permission.INTERACT_ACROSS_USERS_FULL")
             app.appendChild(p)
+        }
+    }
+
+    /**
+     * Android backup keeps the budget as in the original app, but not the Enable Banking connections: they hold bank
+     * account details and are useless on another phone, because the key never leaves the Android Keystore. The WebDAV
+     * sign-in holds a password in plain text; a restored phone asks for it again.
+     */
+    fun ResourcePatchContext.excludeBankFromBackup() {
+        get("res/xml/cb_backup.xml", false).also { it.parentFile.mkdirs() }.writeText(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <full-backup-content>
+                <exclude domain="sharedpref" path="cb-enable-banking.xml" />
+                <exclude domain="sharedpref" path="cb-bank-review.xml" />
+                <exclude domain="file" path="webdav-test.json" />
+            </full-backup-content>
+            """.trimIndent(),
+        )
+        document("AndroidManifest.xml").use { doc ->
+            val app = doc.getElementsByTagName("application").item(0) as Element
+            app.setAttribute("android:fullBackupContent", "@xml/cb_backup")
         }
     }
 

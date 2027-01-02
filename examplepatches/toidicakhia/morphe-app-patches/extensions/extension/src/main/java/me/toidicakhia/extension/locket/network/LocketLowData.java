@@ -20,7 +20,6 @@ package me.toidicakhia.extension.locket.network;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.net.ConnectivityManager;
 import android.view.Gravity;
 import android.view.TextureView;
@@ -58,7 +57,7 @@ public final class LocketLowData {
             if (!LocketSettings.LOW_DATA.isActive() || !isMetered(texture.getContext())) {
                 return false;
             }
-            Activity activity = findActivity(texture.getContext());
+            Activity activity = LocketUiKit.findActivity(texture.getContext());
             ViewGroup content = activity == null ? null : activity.findViewById(android.R.id.content);
             if (content == null) {
                 return false;
@@ -173,17 +172,6 @@ public final class LocketLowData {
         public void onViewDetachedFromWindow(View view) {
             detach();
         }
-    }
-
-    private static Activity findActivity(Context context) {
-        Context current = context;
-        while (current instanceof ContextWrapper) {
-            if (current instanceof Activity) {
-                return (Activity) current;
-            }
-            current = ((ContextWrapper) current).getBaseContext();
-        }
-        return null;
     }
 
     static float centered(int start, int size, int button) {

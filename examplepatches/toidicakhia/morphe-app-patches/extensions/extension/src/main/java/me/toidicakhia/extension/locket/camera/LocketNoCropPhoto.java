@@ -53,6 +53,8 @@ public final class LocketNoCropPhoto {
     private static final String TAG = "NoCropPhoto";
     private static final String SQUARE_CROP_ACTIVITY = "com.locket.media.SquareCropActivity";
     private static final int MAX_EDGE_PX = 1440;
+    /** Keep the blur-fit canvas bounded so an 8K upload option does not OOM while composing. */
+    private static final int MAX_CANVAS_EDGE_PX = 4096;
     private static final int MAX_CACHED_FILES = 5;
     private static final int EXIF_MARK_BYTES = 512 * 1024;
     private static final int BOUNDS_MARK_BYTES = 64 * 1024;
@@ -107,6 +109,10 @@ public final class LocketNoCropPhoto {
             //noinspection ResultOfMethodCallIgnored
             files[i].delete();
         }
+    }
+
+    static int targetEdgePx() {
+        return Math.min(MAX_CANVAS_EDGE_PX, LocketSettings.effectivePhotoUploadSize(MAX_EDGE_PX));
     }
 
     static int[] foregroundRect(int srcWidth, int srcHeight, int canvasSize) {
@@ -179,13 +185,14 @@ public final class LocketNoCropPhoto {
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth == bounds.outHeight) {
                 return source;
             }
+            int targetEdge = targetEdgePx();
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, MAX_EDGE_PX * 2);
+            options.inSampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, targetEdge * 2);
             Bitmap decoded = BitmapFactory.decodeFile(source.getAbsolutePath(), options);
             if (decoded == null) {
                 return source;
             }
-            File composed = composeBlurFitFile(context, decoded, orientation);
+            File composed = composeBlurFitFile(context, decoded, orientation, targetEdge);
             if (composed != null) {
                 LocketLogger.d(TAG, "Replaced Moment square crop with uncropped blur fit");
                 return composed;
@@ -266,8 +273,9 @@ public final class LocketNoCropPhoto {
             if (bis == null) {
                 return null;
             }
+            int targetEdge = targetEdgePx();
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, MAX_EDGE_PX);
+            options.inSampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, targetEdge);
             decoded = BitmapFactory.decodeStream(bis, null, options);
         } finally {
             if (bis != null) {
@@ -280,11 +288,12 @@ public final class LocketNoCropPhoto {
         if (decoded == null) {
             return null;
         }
-        File file = composeBlurFitFile(activity, decoded, orientation);
+        File file = composeBlurFitFile(activity, decoded, orientation, targetEdgePx());
         return file != null ? Uri.fromFile(file) : null;
     }
 
-    private static File composeBlurFitFile(Context context, Bitmap decoded, int orientation) throws Exception {
+    private static File composeBlurFitFile(Context context, Bitmap decoded, int orientation, int targetEdge)
+            throws Exception {
         Bitmap src = null;
         Bitmap out = null;
         Bitmap blur = null;
@@ -293,7 +302,7 @@ public final class LocketNoCropPhoto {
             if (src == null) {
                 return null;
             }
-            int canvasSize = Math.min(MAX_EDGE_PX, Math.max(src.getWidth(), src.getHeight()));
+            int canvasSize = Math.min(targetEdge, Math.max(src.getWidth(), src.getHeight()));
             out = Bitmap.createBitmap(canvasSize, canvasSize, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(out);
             blur = Bitmap.createScaledBitmap(src, 96, 96, true);

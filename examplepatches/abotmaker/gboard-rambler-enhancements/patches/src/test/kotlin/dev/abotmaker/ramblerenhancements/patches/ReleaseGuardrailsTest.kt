@@ -10,7 +10,8 @@ class ReleaseGuardrailsTest {
     private val nestedBulletRegex = Regex("""^\s{2,}[-*]\s+""")
     private val numberedListRegex = Regex("""^\s*\d+\.\s+""")
     private val topBulletRegex = Regex("""^\*\s+""")
-    private val morpheBulletRegex = Regex("""^\*\s+\*\*[^*]+\s+-\s+[^*]+:\*\*\s+\S+""")
+    // Morphe only needs an "<App> - " prefix from sources that patch several apps. This one patches only Gboard.
+    private val morpheBulletRegex = Regex("""^\*\s+\*\*[^*]+:\*\*\s+\S+""")
     private val mentionRegex = Regex("""(?:^|[\s(])@[A-Za-z0-9_-]+""")
 
     @Test
@@ -43,7 +44,7 @@ class ReleaseGuardrailsTest {
                 )
                 if (topBulletRegex.containsMatchIn(line)) {
                     assertTrue(
-                        "Bullet in [$version] must use '* **<App> - <Topic>:** ...' format: $line",
+                        "Bullet in [$version] must use '* **<Topic>:** ...' format: $line",
                         morpheBulletRegex.containsMatchIn(line),
                     )
                     assertTrue(

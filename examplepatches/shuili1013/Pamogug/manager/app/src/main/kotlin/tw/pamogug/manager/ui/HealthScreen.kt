@@ -62,8 +62,8 @@ fun rememberChecks(probe: HealthProbe, state: FlowState, microg: Microg?, linksC
         visit++
         onPauseOrDispose {}
     }
-    val found by produceState<List<Check>?>(null, visit, state.installed, state.sourceIgnored, microg, linksChanged) {
-        value = withContext(Dispatchers.IO) { checks(probe.facts(state.sourceIgnored)) }
+    val found by produceState<List<Check>?>(null, visit, state.installed, state.sourceIgnored, state.outdated, microg, linksChanged) {
+        value = withContext(Dispatchers.IO) { checks(probe.facts(state.sourceIgnored, state.outdated)) }
     }
     return found
 }

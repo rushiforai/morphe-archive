@@ -7,8 +7,10 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 import dev.jason.gboardpatches.extension.flagsettings.GboardFlagRuntimeContext;
+import dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettings;
 
 public final class GboardDisableGifsStickersRuntime {
     private static final String IMMUTABLE_SET_CLASS = "xaf";
@@ -23,10 +25,24 @@ public final class GboardDisableGifsStickersRuntime {
                     || !(stockResult instanceof Boolean)) {
                 return stockResult;
             }
-            return applyFlagValue(
-                    flagName,
-                    stockResult,
-                    GboardFlagRuntimeContext.preferencesOrNull());
+            Context context = GboardFlagRuntimeContext.resolveContext();
+            SharedPreferences preferences = context != null
+                    ? GboardFlagRuntimeContext.preferencesOrNull(context)
+                    : GboardFlagRuntimeContext.preferencesOrNull();
+            if (preferences == null || !GboardDisableGifsStickersSettings.readEnabled(preferences)) {
+                return stockResult;
+            }
+            boolean blockGifs = true;
+            boolean blockStickers = true;
+            if (context != null) {
+                Set<String> hiddenTabs = GboardSymbolFooterOrderSettings.readHiddenTabs(context);
+                blockGifs = hiddenTabs.contains(
+                        GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_GIF);
+                blockStickers = hiddenTabs.contains(
+                        GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_STICKER);
+            }
+            return GboardDisableGifsStickersPolicy.maybeOverrideFlag(
+                    flagName, stockResult, blockGifs, blockStickers);
         } catch (Throwable ignored) {
             return stockResult;
         }
@@ -46,6 +62,30 @@ public final class GboardDisableGifsStickersRuntime {
                     flagName,
                     stockResult,
                     GboardDisableGifsStickersSettings.readEnabled(preferences));
+        } catch (Throwable ignored) {
+            return stockResult;
+        }
+    }
+
+    static Object applyFlagValue(
+            String flagName,
+            Object stockResult,
+            SharedPreferences preferences,
+            Set<String> hiddenTabs) {
+        try {
+            if (!GboardDisableGifsStickersPolicy.isTargetFlagName(flagName)
+                    || !(stockResult instanceof Boolean)
+                    || preferences == null
+                    || !GboardDisableGifsStickersSettings.readEnabled(preferences)) {
+                return stockResult;
+            }
+            boolean blockGifs = hiddenTabs != null
+                    && hiddenTabs.contains(GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_GIF);
+            boolean blockStickers = hiddenTabs != null
+                    && hiddenTabs.contains(
+                            GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_STICKER);
+            return GboardDisableGifsStickersPolicy.maybeOverrideFlag(
+                    flagName, stockResult, blockGifs, blockStickers);
         } catch (Throwable ignored) {
             return stockResult;
         }
@@ -71,10 +111,23 @@ public final class GboardDisableGifsStickersRuntime {
             if (!(original instanceof Collection<?> stock) || !isEnabled(context)) {
                 return original;
             }
+            boolean blockGifs = true;
+            boolean blockStickers = true;
+            if (context != null) {
+                Set<String> hiddenTabs = GboardSymbolFooterOrderSettings.readHiddenTabs(context);
+                blockGifs = hiddenTabs.contains(
+                        GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_GIF);
+                blockStickers = hiddenTabs.contains(
+                        GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_STICKER);
+            }
+            if (!blockGifs && !blockStickers) {
+                return original;
+            }
             List<Object> filtered = new ArrayList<>(stock.size());
             boolean removed = false;
             for (Object item : stock) {
-                if (GboardDisableGifsStickersPolicy.isHiddenAccessPoint(item)) {
+                if (GboardDisableGifsStickersPolicy.isHiddenAccessPoint(
+                        item, blockGifs, blockStickers)) {
                     removed = true;
                 } else {
                     filtered.add(item);

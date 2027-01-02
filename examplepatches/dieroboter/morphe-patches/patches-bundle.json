@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T03:42:08",
-  "description": "## [1.8.1](https://github.com/dieroboter/morphe-patches/compare/v1.8.0...v1.8.1) (2026-12-28)\n\n### Bug Fixes\n\n* widen iOS ground strip for clean scrolling in Flappy Bird ([f8883f5](https://github.com/dieroboter/morphe-patches/commit/f8883f5bccf5f59ede1e141426d8ba6ee0603b96))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.1/patches-1.8.1.mpp",
+  "created_at": "2027-01-02T01:04:38",
+  "description": "## [1.8.2](https://github.com/dieroboter/morphe-patches/compare/v1.8.1...v1.8.2) (2027-01-02)\n\n### Bug Fixes\n\n* strip Facebook Audience Network components in WiFi FTP Server ([ae11036](https://github.com/dieroboter/morphe-patches/commit/ae1103616ecd7cda5daef0e5cca0c8bd523d8ab9))\n\n### Updated App Support\n\n* support WiFi FTP Server 2.4.4 ([bac218f](https://github.com/dieroboter/morphe-patches/commit/bac218fe66eed31e55ce26430917e82444df7348))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.2/patches-1.8.2.mpp",
   "signature_download_url": "",
-  "version": "1.8.1"
+  "version": "1.8.2"
 }

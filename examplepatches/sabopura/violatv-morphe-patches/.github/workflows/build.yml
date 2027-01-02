@@ -27,6 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Issue triage tests
+        run: node --test .github/scripts/triage.test.cjs
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -59,7 +62,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install Python dependencies

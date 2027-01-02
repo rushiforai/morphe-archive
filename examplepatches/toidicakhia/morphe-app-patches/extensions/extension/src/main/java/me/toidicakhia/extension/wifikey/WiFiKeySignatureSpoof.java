@@ -34,7 +34,7 @@ import java.io.File;
  * Restores the original signing-certificate view for WiFi Master's native
  * request crypto.
  *
- * <p>WiFi Master 5.6.9 packs its legacy request encryption ({@code
+ * <p>WiFi Master 5.6.11 packs its legacy request encryption ({@code
  * WkSecretKeyNativeNew.s10/s11/s12p/s13/s14/s15}) with an anti-repackage check:
  * the native method reads {@code PackageManager.getPackageInfo(pkg,
  * GET_SIGNATURES)} and the APK file at {@code Context.getPackageCodePath()}

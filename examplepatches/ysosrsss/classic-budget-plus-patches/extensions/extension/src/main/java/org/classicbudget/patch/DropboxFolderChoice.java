@@ -37,7 +37,7 @@ final class DropboxFolderChoice extends LinearLayout {
 
         path = new EditText(context);
         path.setSingleLine(true);
-        path.setContentDescription(pathDescription);
+        PlusUi.id(path, pathDescription);
         path.setHint(tr("Dropbox path", "Ścieżka w Dropboxie"));
         path.setEnabled(editable);
         addView(path);
@@ -63,7 +63,7 @@ final class DropboxFolderChoice extends LinearLayout {
     private RadioButton option(String description, String label, String detail) {
         RadioButton button = new RadioButton(getContext());
         button.setId(View.generateViewId());
-        button.setContentDescription(description);
+        PlusUi.id(button, description);
         button.setTextSize(16);
         int pad = Math.round(8 * getResources().getDisplayMetrics().density);
         button.setPadding(button.getPaddingLeft(), pad, button.getPaddingRight(), pad);

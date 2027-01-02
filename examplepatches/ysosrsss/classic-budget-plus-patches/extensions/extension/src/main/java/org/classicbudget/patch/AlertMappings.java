@@ -91,7 +91,7 @@ final class AlertMappings {
     private void payeeRules() {
         a.list.addView(PlusUi.groupLabel(a, tr("Payee rules","Reguły płatników")));
         LinearLayout card = PlusUi.card(a);
-        PlusUi.row(card, tr("Payee rules…","Reguły płatników…"),
+        PlusUi.row(card, tr("Payee rules","Reguły płatników"),
             tr("Payee → category and account in the transaction form. Works without a bank.","Płatnik → kategoria i konto w formularzu transakcji. Działa bez banku."),
             null, 0, "mapping-payee-rules", () -> a.startActivity(new android.content.Intent(a, PayeeRulesActivity.class)));
         a.list.addView(card, PlusUi.cardParams(a));
@@ -107,8 +107,8 @@ final class AlertMappings {
             int own = guids.indexOf(r.account), peer = guids.indexOf(r.peer);
             String ownName = own < 0 ? "?" : names.get(own), peerName = peer < 0 ? "?" : names.get(peer);
             final String direction = r.sign > 0 ? peerName + " → " + ownName : ownName + " → " + peerName;
-            PlusUi.row(card, "„" + r.pattern + "”", tr("Transfer ","Transfer ") + direction, null, 0, "mapping-transfer-rule " + r.pattern, () ->
-                new AlertDialog.Builder(a).setMessage(tr("Remove the rule “","Usunąć regułę „") + r.pattern + "” · " + direction + "?")
+            PlusUi.row(card, tr("“", "„") + r.pattern + "”", tr("Transfer ","Transfer ") + direction, null, 0, "mapping-transfer-rule " + r.pattern, () ->
+                new PlusTheme.Plain(a).setMessage(tr("Remove the rule “","Usunąć regułę „") + r.pattern + "” · " + direction + "?")
                     .setNegativeButton(tr("Cancel","Anuluj"),null)
                     .setPositiveButton(tr("Remove","Usuń"),(d,w) -> {
                         TransferRules.save(a, TransferRules.remove(rules, r));
@@ -116,8 +116,8 @@ final class AlertMappings {
                     }).show());
         }
         a.list.addView(card, PlusUi.cardParams(a));
-        a.list.addView(PlusUi.small(a, tr("A bank line on the first account containing this text becomes a transfer (Enable Banking).",
-            "Linia z banku na koncie zawierająca ten tekst staje się transferem (Enable Banking).")));
+        a.list.addView(PlusUi.small(a, tr("On the account where you made this rule, a bank line that contains this text becomes a transfer between these two accounts (Enable Banking).",
+            "Na koncie, na którym powstała ta reguła, linia z banku zawierająca ten tekst staje się transferem między tymi kontami (Enable Banking).")));
     }
 
     private String profileName(String pkg) {
@@ -125,7 +125,7 @@ final class AlertMappings {
     }
 
     static String describe(PayeeRules.Rule r) {
-        return tr("Name contains „", "Nazwa zawiera „") + r.pattern + "” → " + r.payee;
+        return tr("Name contains “", "Nazwa zawiera „") + r.pattern + "” → " + r.payee;
     }
 
     private static String hash(String text) throws Exception {
@@ -147,7 +147,7 @@ final class AlertMappings {
             PayeeRules.Rule rule = PayeeRules.find(hit.payee, RuleDialog.load(activity));
             String payee = rule == null ? hit.payee : rule.payee;
             return "\n\nYNAB · " + payee + "\n" + tr("Account","Konto") + " · "
-                + (account.isEmpty() ? tr("Choose manually","Wybieraj ręcznie") : account);
+                + (account.isEmpty() ? tr("Choose each time","Wybieraj ręcznie") : account);
         } catch (Exception unavailable) {
             return "\n" + tr("Budget mappings unavailable","Przypisania budżetu niedostępne");
         }
@@ -203,7 +203,7 @@ final class AlertMappings {
             AlertProfileListener.Sample sample = AlertProfileListener.sample(pkg);
             if (sample != null && sample.hit != null && NotificationRules.validMask(sample.hit.account)) masks.add(sample.hit.account);
             for (String mask : masks) add(bank, tail(mask), new Slot(notifications, prefix + mask, true));
-            add(bank, tr("No number in the alert","Bez numeru w powiadomieniu"), new Slot(notifications, prefix + "@", true));
+            add(bank, tr("No number in the notification","Bez numeru w powiadomieniu"), new Slot(notifications, prefix + "@", true));
         }
         JSONObject connections = new JSONObject(bank.getString("connections","{}"));
         for (Iterator<String> it = connections.keys(); it.hasNext();) {
@@ -245,12 +245,17 @@ final class AlertMappings {
                     null, 0, "mapping-add-mask " + pkg, () -> {
                     EditText mask = new EditText(a);
                     mask.setHint("00..1234");
-                    new AlertDialog.Builder(a).setTitle(tr("Account number as in the notification","Numer rachunku jak w powiadomieniu")).setView(mask)
-                        .setPositiveButton("OK",(d,i) -> {
-                            String value = AlertProfile.maskedAccount(mask.getText().toString().trim());
-                            if (NotificationRules.validMask(value)) choose(java.util.Collections.singletonList(new Slot(notifications,prefix + value,true)),tail(value));
-                            else a.info(tr("Use 00..1234 or ****1234","Wpisz maskę w formie 00..1234 lub ****1234"));
-                        }).setNegativeButton(tr("Cancel", "Anuluj"),null).show();
+                    AlertDialog ask = PlusUi.typing(new PlusTheme.Plain(a).setTitle(tr("Account number as in the notification","Numer rachunku jak w powiadomieniu"))
+                        .setPositiveButton("OK",null).setNegativeButton(tr("Cancel", "Anuluj"),null), mask);
+                    ask.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                        String value = AlertProfile.maskedAccount(mask.getText().toString().trim());
+                        if (!NotificationRules.validMask(value)) {
+                            mask.setError(tr("Use 00..1234 or ****1234","Wpisz numer w formie 00..1234 lub ****1234"));
+                            return;
+                        }
+                        ask.dismiss();
+                        choose(java.util.Collections.singletonList(new Slot(notifications,prefix + value,true)),tail(value));
+                    });
                 });
             }
             a.list.addView(card, PlusUi.cardParams(a));
@@ -280,14 +285,14 @@ final class AlertMappings {
         String from = note && eb ? tr("Notifications and Enable Banking","Powiadomienia i Enable Banking")
             : note ? tr("Notifications","Powiadomienia") : "Enable Banking";
         String label = bankTitle + " · " + number;
-        PlusUi.row(card, number + " → " + (n < 0 ? tr("choose manually","wybieraj ręcznie") : names.get(n)), from,
+        PlusUi.row(card, number + " → " + (n < 0 ? tr("choose each time","wybieraj ręcznie") : names.get(n)), from,
             n < 0 ? tr("Not set","Brak") : null, PlusUi.PILL_OFF, "mapping-account " + label, () -> choose(slots,label));
     }
 
     private void choose(List<Slot> slots, String label) {
         List<String> options = new ArrayList<>(names);
         options.add(tr("Remove assignment","Usuń przypisanie"));
-        new AlertDialog.Builder(a).setTitle(label).setItems(options.toArray(new String[0]),(d,n) -> {
+        new PlusTheme.Plain(a).setTitle(label).setItems(options.toArray(new String[0]),(d,n) -> {
             for (Slot s : slots) {
                 SharedPreferences.Editor change = s.prefs.edit();
                 if (n == names.size()) change.remove(s.key);
@@ -309,7 +314,7 @@ final class AlertMappings {
     private void undoRow(LinearLayout card) {
         if (removed == null) return;
         final JSONObject rule = removed;
-        PlusUi.row(card, tr("Removed „","Usunięto „") + rule.optString("pattern") + "”", tr("Tap to undo","Dotknij, aby cofnąć"),
+        PlusUi.row(card, tr("Removed “","Usunięto „") + rule.optString("pattern") + "”", tr("Tap to undo","Dotknij, aby cofnąć"),
             tr("Undo","Cofnij"), PlusUi.PILL_OK, "mapping-undo", () -> {
                 removed = null;
                 save("", rule.optString("pattern"), rule.optString("payee"), rule.optString("account",""));
@@ -328,7 +333,7 @@ final class AlertMappings {
         suggested.setAdapter(new android.widget.ArrayAdapter<String>(a,android.R.layout.simple_dropdown_item_1line,payees));
         // Budget payees appear from the first letter; the hint says so (with the default 2 letters the list went unnoticed).
         suggested.setThreshold(1);
-        suggested.setHint(tr("Start typing: payees from the budget","Zacznij pisać: płatnicy z budżetu"));
+        suggested.setHint(tr("Start typing a payee","Zacznij pisać nazwę"));
         android.widget.Button pick = PlusUi.style(new android.widget.Button(a), false);
         pick.setAllCaps(false);
         pick.setText(tr("Choose from the budget payees…","Wybierz z płatników w budżecie…"));
@@ -346,7 +351,7 @@ final class AlertMappings {
         final String[] scope = {account == null ? "" : account};
         final android.widget.Button only = PlusUi.style(new android.widget.Button(a), false);
         only.setAllCaps(false);
-        only.setContentDescription("mapping-rule-scope");
+        PlusUi.id(only, "mapping-rule-scope");
         Runnable label = () -> {
             int n = guids.indexOf(scope[0]);
             only.setText(tr("Applies to: ","Dotyczy: ") + (scope[0].isEmpty() ? tr("payments from every account","płatności z każdego konta")
@@ -357,7 +362,7 @@ final class AlertMappings {
             List<String> options = new ArrayList<>();
             options.add(tr("Every account","Każde konto"));
             for (String n : names) options.add(tr("Only ","Tylko ") + n);
-            new AlertDialog.Builder(a).setTitle(tr("Payments from which account?","Płatności z którego konta?"))
+            new PlusTheme.Plain(a).setTitle(tr("Payments from which account?","Płatności z którego konta?"))
                 .setItems(options.toArray(new String[0]),(d,n) -> { scope[0] = n == 0 ? "" : guids.get(n - 1); label.run(); }).show();
         });
         form.addView(only);
@@ -366,7 +371,7 @@ final class AlertMappings {
             public void onTextChanged(CharSequence t, int x, int y, int z) { }
             public void afterTextChanged(android.text.Editable t) { RuleDialog.chain(a, next, t.toString()); }
         });
-        AlertDialog.Builder box = new AlertDialog.Builder(a).setTitle(tr("Bank name → payee","Nazwa z banku → płatnik")).setView(form)
+        AlertDialog.Builder box = new PlusTheme.Plain(a).setTitle(tr("Bank name → payee","Nazwa z banku → płatnik")).setView(form)
             .setNegativeButton(tr("Cancel", "Anuluj"),null).setPositiveButton("OK",null);
         if (existing) box.setNeutralButton(tr("Remove","Usuń"),(d,n) -> {
             try {
@@ -400,7 +405,11 @@ final class AlertMappings {
                 String key = normalized(r.getString("pattern"));
                 if (!key.equals(normalized(old)) && !key.equals(normalized(pattern))) next.put(r);
             }
-            if (next.length() > 200) { a.info(tr("Maximum 200 rules","Limit 200 reguł")); return false; }
+            // The same limit as everywhere else, and only for one rule more: removing or changing one is always possible.
+            if (next.length() > PayeeRules.MAX && next.length() > rules.length()) {
+                a.info(tr("Maximum " + PayeeRules.MAX + " rules","Limit " + PayeeRules.MAX + " reguł"));
+                return false;
+            }
             bank.edit().putString("payee_rules",next.toString()).apply();
             show(a);
             return true;

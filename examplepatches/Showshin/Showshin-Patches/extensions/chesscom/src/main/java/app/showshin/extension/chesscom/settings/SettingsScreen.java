@@ -2519,9 +2519,13 @@ public final class SettingsScreen extends ContextWrapper {
         fields.addView(divider(12));
         fields.addView(kvRow("Token", token.isEmpty() ? Strings.t("Not set") : "••••" + token.substring(Math.max(0, token.length() - 4)),
             busy ? null : this::askComputerToken));
-        LinearLayout.LayoutParams fp = matchWrap();
-        fp.topMargin = dp(12);
-        conn.addView(fields, fp);
+        fields.addView(divider(12));
+        String fp = BridgeSettings.fingerprint();
+        fields.addView(kvRow("TLS fingerprint", fp.isEmpty() ? Strings.t("Auto-pin on first connect") : BridgeSettings.shortFingerprint(fp),
+            busy ? null : this::askComputerFingerprint));
+        LinearLayout.LayoutParams fpParams = matchWrap();
+        fpParams.topMargin = dp(12);
+        conn.addView(fields, fpParams);
 
         // 2-up Test + Benchmark buttons
         LinearLayout btns = new LinearLayout(this);
@@ -2725,7 +2729,27 @@ public final class SettingsScreen extends ContextWrapper {
         field.setText(BridgeSettings.token());
         UiKit.showDialog(owner, Strings.t("Bridge token"), null, field,
             Strings.t("Save"), () -> {
-                BridgeSettings.setToken(field.getText().toString());
+                if (!BridgeSettings.setToken(field.getText().toString())) {
+                    Utils.toast(Strings.t("Could not save the token: secure storage is unavailable."));
+                }
+                render();
+            }, Strings.t("Cancel"), null, accent);
+    }
+
+    private void askComputerFingerprint() {
+        Activity owner = activity();
+        if (owner == null) return;
+        EditText field = formInput("SHA-256 fingerprint (leave blank to auto-pin)", 2);
+        field.setText(BridgeSettings.fingerprint());
+        UiKit.showDialog(owner, Strings.t("TLS fingerprint"),
+            Strings.t("Matches the tlsFingerprint printed when sf-bridge starts. Leave blank to auto-pin on next manual connection."),
+            field, Strings.t("Save"), () -> {
+                String raw = field.getText().toString();
+                if (!raw.trim().isEmpty() && BridgeSettings.normalizeFingerprint(raw).isEmpty()) {
+                    Utils.toast(Strings.t("Invalid fingerprint: it must be 64 hex characters (SHA-256)."));
+                    return;
+                }
+                BridgeSettings.setFingerprint(raw);
                 render();
             }, Strings.t("Cancel"), null, accent);
     }
@@ -2757,6 +2781,7 @@ public final class SettingsScreen extends ContextWrapper {
     private void useBridge(BridgeDiscovery.Device device) {
         BridgeSettings.setPort(device.port);
         BridgeSettings.setHost(device.host);
+        if (!device.fingerprint.isEmpty()) BridgeSettings.setFingerprint(device.fingerprint);
         BridgeSettings.remember(device.host, device.port);
         render();
         Toast.makeText(this, "Address set to " + device.host + ":" + device.port, Toast.LENGTH_SHORT).show();

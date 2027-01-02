@@ -19,7 +19,7 @@ final class NotificationTrack {
 
     static NotificationTrack read(Object model, CharSequence title, CharSequence credit)
             throws ReflectiveOperationException {
-        // Obfuscated members of the 9.30.53 track models (both implementations share them):
+        // Obfuscated members of the 9.40.51 track models (both implementations share them):
         // t() is the video ID, a() the artist byline, whose field c holds its text runs.
         // A run's field c is its text, and l its navigation endpoint, set for linked artists.
         String videoId = (String) model.getClass().getMethod("t").invoke(model);

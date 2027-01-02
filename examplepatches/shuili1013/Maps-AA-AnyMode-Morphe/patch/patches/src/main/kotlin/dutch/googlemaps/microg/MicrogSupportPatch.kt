@@ -41,7 +41,7 @@ import org.w3c.dom.Element
 /**
  * What microG installs under, before ".android.gms": ReVanced GmsCore and MicroG-RE up to 7.x, then MicroG-RE 8.
  * The manifest names both, and MicroG.playServicesName picks the installed one when Maps starts (after
- * bearinmind's morphe-patches 133d28a8). The first also stands in where the manifest can name only one.
+ * bearinmind's morphe-patches 133d28a8). The first also stands in where neither is installed.
  */
 private val VENDORS = listOf("app.revanced", "app.morphe")
 private const val STOCK_PACKAGE = "com.google.android.apps.maps"
@@ -120,9 +120,9 @@ private val microgManifestPatch = resourcePatch(
                 else listOf("android:permission", "android:readPermission", "android:writePermission")
                 for (attribute in attributes) {
                     val permission = element.getAttribute(attribute).takeIf { it in PERMISSIONS } ?: continue
-                    element.setAttribute(attribute, named(VENDORS.first(), permission))
+                    element.setAttribute(attribute, named(if (uses) VENDORS.first() else VENDORS.last(), permission))
                     // Asking for a permission nobody declares is harmless. The push receiver's guard can name
-                    // only one, so MicroG-RE 8 cannot deliver push messages to Maps; everything else works.
+                    // only one: MicroG-RE 8, so an earlier one cannot deliver push messages to Maps; everything else works.
                     if (uses) for (vendor in VENDORS.drop(1)) {
                         val other = element.cloneNode(false) as Element
                         other.setAttribute(attribute, named(vendor, permission))

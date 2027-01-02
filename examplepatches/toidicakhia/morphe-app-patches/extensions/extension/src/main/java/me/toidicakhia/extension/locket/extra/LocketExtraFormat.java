@@ -230,6 +230,14 @@ final class LocketExtraFormat {
         return size <= 0 ? LocketStrings.t("locket.auto_6_mib") : (size + "\u00D7" + size);
     }
 
+    String formatPhotoUploadSizeChip() {
+        return LocketSettings.PHOTO_UPLOAD_SIZE.get() + " px";
+    }
+
+    String formatPhotoUploadQualityChip() {
+        return LocketSettings.PHOTO_UPLOAD_QUALITY.get() + "%";
+    }
+
     String formatZoomStopsChip() {
         String raw = LocketSettings.getZoomTapStopsText();
         if (raw.isEmpty()) {

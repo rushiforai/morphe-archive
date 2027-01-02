@@ -1,3 +1,9 @@
+## [0.26.0](https://github.com/Santodan/santodan-patches/compare/v0.25.0...v0.26.0) (2027-01-01)
+
+### ✨ New Features
+
+* **reddit:** add per-community keyword filters and keep opened posts visible ([823e314](https://github.com/Santodan/santodan-patches/commit/823e314c6a5a49ca74d9f165cd9a9144c031b839))
+
 ## [0.25.0](https://github.com/Santodan/santodan-patches/compare/v0.24.0...v0.25.0) (2026-12-28)
 
 ### ✨ New Features

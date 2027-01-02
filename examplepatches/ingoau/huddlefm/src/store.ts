@@ -453,6 +453,7 @@ const sessionColumns = {
   displayMode: "display_mode",
   anchorEnabled: "anchor_enabled",
   mediaMode: "media_mode",
+  singleVideo: "single_video",
   captions: "captions",
   progressBar: "progress_bar",
   communism: "communism",
@@ -513,6 +514,7 @@ const addedColumns = [
   ["user_scrobbling", "companion_channels", "INTEGER NOT NULL DEFAULT 1"],
   ["scrobbles", "confirmed", "INTEGER NOT NULL DEFAULT 0"],
   ["sessions", "media_mode", "TEXT NOT NULL DEFAULT 'music'"],
+  ["sessions", "single_video", "INTEGER NOT NULL DEFAULT 0"],
   ["sessions", "captions", "INTEGER NOT NULL DEFAULT 0"],
   ["sessions", "watched_seconds", "REAL NOT NULL DEFAULT 0"],
   ["tracks", "kind", "TEXT"],
@@ -1107,6 +1109,7 @@ export class Store {
   }
 
   createSession(session: {
+    singleVideo?: boolean;
     id: string;
     huddleId: string;
     callId: string;
@@ -1127,8 +1130,8 @@ export class Store {
           `INSERT INTO sessions
           (id, huddle_id, call_id, channel_id, thread_ts, source_channel_id,
           huddle_thread_ts, companion_channel_id, creator_id, host_id, status,
-          volume, ducking_mode, anchor_enabled, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ready', ?, ?, 0, ?, ?)`,
+          volume, ducking_mode, anchor_enabled, single_video, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ready', ?, ?, 0, ?, ?, ?)`,
         )
         .run(
           session.id,
@@ -1143,6 +1146,7 @@ export class Store {
           session.hostId ?? null,
           session.volume,
           session.duckingMode ?? null,
+          Number(!!session.singleVideo),
           now,
           now,
         );
@@ -1248,6 +1252,7 @@ export class Store {
       displayMode?: DisplayMode;
       anchorEnabled?: boolean;
       mediaMode?: MediaMode;
+      singleVideo?: boolean;
       captions?: boolean;
       progressBar?: boolean;
       communism?: boolean;
@@ -1272,7 +1277,7 @@ export class Store {
   endSession(
     sessionId: string,
     state: SessionSnapshot & { listenedSeconds: number },
-    resumeUntil: number,
+    resumeUntil: number | null,
   ) {
     this.saveSnapshot(sessionId, "ended", state, resumeUntil);
   }
@@ -1281,7 +1286,7 @@ export class Store {
     sessionId: string,
     status: string,
     state: SessionSnapshot & { listenedSeconds?: number },
-    resumeUntil: number,
+    resumeUntil: number | null,
   ) {
     this.db.transaction(() => {
       this.db
@@ -1626,7 +1631,10 @@ export class Store {
       const deadline = Number(
         row.resume_until ?? Number(row.updated_at) + ttlMs,
       );
-      if (expire && deadline <= now && !keep.has(String(row.id))) {
+      if (
+        expire &&
+        (row.single_video || (deadline <= now && !keep.has(String(row.id))))
+      ) {
         expiredIds.push(String(row.id));
         if (row.ui_ts)
           expiredPlayers.push({

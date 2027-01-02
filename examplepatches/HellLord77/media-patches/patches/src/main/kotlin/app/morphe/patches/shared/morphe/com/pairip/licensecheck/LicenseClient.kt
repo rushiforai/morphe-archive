@@ -13,7 +13,7 @@ object LicenseClient {
             definingClass = LicenseClient.toString(),
             name = "checkLicense",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-            returnType = Type.void,
+            returnType = Type.VOID,
             parameters = listOf(Context.toString()),
         )
 }

@@ -49,11 +49,21 @@ public final class ThemeEngineBootstrap {
         try {
             View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
             Runnable start = () -> startEngine(activity, patchDefaultPreset);
-            if (decor != null) {
-                // Keep theme work out of TikTok's critical MainActivity.onCreate path.
-                decor.postDelayed(start, 350L);
-            } else {
+            if (decor == null) {
                 activity.runOnUiThread(start);
+            } else if (decor.isAttachedToWindow()) {
+                decor.postOnAnimation(start);
+            } else {
+                // Attach occurs after onCreate and before the first traversal. Only
+                // register observers here; the guard waits for measured content.
+                decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    @Override public void onViewAttachedToWindow(View view) {
+                        view.removeOnAttachStateChangeListener(this);
+                        start.run();
+                    }
+
+                    @Override public void onViewDetachedFromWindow(View view) { }
+                });
             }
         } catch (Throwable throwable) {
             runtimeFailed = true;
@@ -62,7 +72,7 @@ public final class ThemeEngineBootstrap {
     }
 
     private static void startEngine(Activity activity, String preset) {
-        if (runtimeFailed || activity == null || activity.isFinishing()) return;
+        if (runtimeFailed || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
 
         try {
             // ThemeStateStore owns patch-default seeding now. Unlike a normal Setting it persists an

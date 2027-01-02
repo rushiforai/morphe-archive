@@ -19,7 +19,7 @@ internal object TheatreRouteDecisionFingerprint : Fingerprint(
 @Suppress("unused")
 val nativePlayerPatch = bytecodePatch(
     name = "Native player for live streams",
-    description = "Routes live streams to Twitch's native Android player so native player controls, chat features, and the other Twitch patches work on live content.",
+    description = "Routes live streams to Twitch's native Android player so native controls and other patches work on live content.",
     default = true,
 ) {
     category("Twitch")

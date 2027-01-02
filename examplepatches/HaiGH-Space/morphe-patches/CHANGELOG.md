@@ -1,3 +1,13 @@
+## [1.24.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.23.1...v1.24.0) (2027-01-01)
+
+### ✨ New Features
+
+* **Endel:** Unlock Premium ([17bb713](https://github.com/HaiGH-Space/morphe-patches/commit/17bb7136f32865b6395fe33685d1a88d5db72a83))
+
+### 🐛 Bug Fixes
+
+* **WPS:** update apkFileType to APKM ([bf1e45f](https://github.com/HaiGH-Space/morphe-patches/commit/bf1e45f20d95ded126dfa7802a88fa42aada91a6))
+
 ## [1.23.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.23.0...v1.23.1) (2026-12-30)
 
 ### 🚀 Updated App Support

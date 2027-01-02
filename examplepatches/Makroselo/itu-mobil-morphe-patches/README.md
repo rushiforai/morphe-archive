@@ -12,8 +12,12 @@
   - WebView çerezleri kalıcı tutulur ve sistem Autofill etkinleştirilir; her seferinde tekrar giriş sormaz.
   - `girisv3.itu.edu.tr` ve `webmail.itu.edu.tr` için isteğe bağlı **"Beni Hatırla"** (**Android Keystore / AES-256-GCM** şifreli saklama; çıkışta otomatik silinir).
   - Parola yöneticisiyle otomatik doldurulduğunda formu otomatik gönderir.
-- **Kepler Otomatik Son Dönem Seçimi:**
-  - Kepler not ve ders ekranlarında en son dönem otomatik olarak seçilir.
+- **Kepler Otomatik Son Dönem Seçimi & Final Takvimi:**
+  - Kepler not, ders, **Final Takvimi** ve **Yoklama** ekranlarında en son dönem otomatik olarak seçilir.
+  - **Final Takvimi toplu takvime ekleme:** Dönem seçicisinin altındaki **`+ Tüm Tarihleri Takvime Ekle`** butonuyla tüm sınavları tek pencerede ekleyebilirsiniz.
+    - Sürükle-bırak sıralanabilir **Ders Kodu**, **Ders Adı** (Ninova'daki özel isimlerle çift yönlü senkronize) ve düzenlenebilir **`Final`** başlık formatı.
+    - Aynı binadaki derslikleri otomatik gruplar (`Bina - 5102, 5103`), tıklanabilir bina exclude etiketleri ve `+` ile özel etiket desteği sunar.
+    - Tüm sınavlara tek tıkla ortak renk uygulama veya her ders için ayrı renk ve kalem (`✎`) ikonuyla ders adı düzenleme imkânı verir.
 - **Kampüs Kart Entegrasyonu:**
   - Ana Ekrandaki bakiye çubuğuna veya Profil'deki bakiyeye dokunarak Kampüs Kart doğrudan uygulama içinde açılır.
   - **Hızlı Yükleme (`+` / `=`):** Tek dokunuşla sabit tutar ekleme veya belirlenen hedef bakiyeye tamamlama.
@@ -25,6 +29,11 @@
   - Yan menüde ve `Kısayol Ekle` ekranında `İTÜ 250. Yıl` yerine **İTÜ Portal** eklenir.
   - Portal içindeki kartlara/bağlantılara uzun basarak özel alt kısayol eklenebilir (yan menüde **İTÜ Portal** altında listelenir ve Ana Ekrana sabitlenebilir).
   - Portal içindeki **`Sanal POS İşlemleri`** kartı harici tarayıcı yerine uygulama içinde açılır.
+- **Ninova Takvim (Sadece Son Teslim Günü & Özelleştirme):**
+  - Ninova'da bir ödevi **"Takvime Ekle"** dediğinde tüm tarih aralığı yerine yalnızca **son teslim günü ve saati** eklenir.
+  - Açılan menüden **Ders Adı** (özelleştirilebilir), **Ödev / Homework** ve **Ders Kodu** alanları sürükle-bırak ile sıralanıp açılıp kapatılabilir; canlı düzenlenebilir önizleme ve takvimden dinamik çekilen etkinlik renk seçici bulunur.
+  - Önizleme kutusunun altındaki **tıklanabilir etiket çipleri** ile ödev başlığında tekrar eden kelimeleri (`Homework`, `Assignment`, `Lab`, `Ödev` vb., önceki ödevlerden otomatik algılananlar veya `+` ile ekledikleriniz) tek dokunuşla başlıktan çıkarabilirsiniz.
+  - Seçilen düzen, gizlenen etiketler ve renk **her ders için ayrı preset** olarak kaydedilir.
 
 ## 🚀 Kurulum (`INSTALL_FAILED_MISSING_SPLIT` hatası olmadan)
 
@@ -54,11 +63,11 @@ Play Store, İTÜ Mobil'i **parçalı (split APK)** olarak indirdiği için önc
 ## 🩹 Yama Listesi
 
 <!-- PATCHES_START -->
-> **[v1.2.5](https://github.com/Makroselo/itu-mobil-morphe-patches/releases/tag/v1.2.5)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.6.2](https://github.com/Makroselo/itu-mobil-morphe-patches/releases/tag/v1.6.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**İTÜ Mobil**](PATCHES.md#itü-mobil-comv2itumobil) | 4 | `4.2.1` | [`com.v2.itumobil`](https://play.google.com/store/apps/details?id=com.v2.itumobil) |
+| 1 | [**İTÜ Mobil**](PATCHES.md#itü-mobil-comv2itumobil) | 5 | `4.2.1` | [`com.v2.itumobil`](https://play.google.com/store/apps/details?id=com.v2.itumobil) |
 <!-- PATCHES_END -->
 
 ## 🛠️ Yerelde Derleme

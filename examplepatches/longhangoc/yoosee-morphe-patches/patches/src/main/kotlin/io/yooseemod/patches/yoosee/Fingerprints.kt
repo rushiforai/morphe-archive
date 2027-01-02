@@ -27,6 +27,14 @@ object GwAdManagerGetPositionIdFingerprint : Fingerprint(
     parameters = listOf("Lcom/gwell/GWAdSDK/GwellAdType;")
 )
 
+object GwAdLoaderManagerLoadDevBannerAdFingerprint : Fingerprint(
+    definingClass = "Lcom/gwell/GWAdSDK/GwAdLoaderManager;",
+    name = "loadDevBannerAd",
+    accessFlags = listOf(AccessFlags.PRIVATE),
+    returnType = "V",
+    parameters = listOf("Lcom/gwell/GWAdSDK/GwellAdType;")
+)
+
 object GwAdManagerIsShowH5AdFingerprint : Fingerprint(
     definingClass = "Lcom/gwell/GWAdSDK/GwAdManager;",
     name = "isShowH5Ad",

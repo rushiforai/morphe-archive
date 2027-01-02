@@ -1,7 +1,7 @@
 # DoDo Music
 
 Patches for **DoDo Music** (`com.dundunstudio.autoplay`, "DoDo Music - Auto Game Clicker" on APKPure),
-versions `2.0.14`, `2.0.17`, `2.0.18`, `2.0.20`, `2.0.24` and `2.0.27`, as an XAPK.
+versions `2.0.14`, `2.0.17`, `2.0.18`, `2.0.20`, `2.0.24`, `2.0.27` `2.0.30` and `2.0.32`, as an XAPK.
 
 ## Patches
 
@@ -56,12 +56,12 @@ See the [repo README](../../README.md).
 With [morphe-desktop](https://github.com/MorpheApp/morphe-cli/releases) (needs Java 21):
 
 ```bash
-java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o dodo-patched.apk <DoDo Music 2.0.27 XAPK>
+java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o dodo-patched.apk <DoDo Music 2.0.32 XAPK>
 ```
 
 ## Getting the APK
 
-Download the `2.0.27` XAPK from APKPure by hand. Morphe Manager's own lookup only knows APKMirror
+Download the `2.0.32` APK from APKPure by hand. Morphe Manager's own lookup only knows APKMirror
 and Uptodown pages, and falls back to a web search for this app.
 
 ## Credits

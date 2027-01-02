@@ -88,26 +88,43 @@ public final class SafWriteAccessor implements z, TakeoverStorage {
             String id = WritePolicy.device(path, text, guid()); if (!shortId().equals(id)) throw new IOException("FOREIGN_SHORT_DEVICE_ID");
             byte[] old = writer.optional(path); if (old == null) throw new IOException("REGISTERED_DEVICE_DISAPPEARED");
             String oldText = new String(old, WritePolicy.UTF8); WritePolicy.device(path, oldText, guid());
-            try { if (!WritePolicy.dominates(WritePolicy.knowledge(new JSONObject(text).getString("knowledge")), WritePolicy.knowledge(new JSONObject(oldText).getString("knowledge")))) throw new IOException("DEVICE_KNOWLEDGE_REGRESSION"); }
-            catch (JSONException error) { throw new IOException(error); }
-            JSONObject prior = journal.entry(path);
-            if (prior != null && prior.optBoolean("published") && !WritePolicy.equivalent(prior.optString("payload"), text, false)) journal.forget(path);
+            WritePolicy.registrationContinues(text, oldText, id);
             mode = "device";
         } else { WritePolicy.diff(path, text, guid(), shortId()); writer.directory(WritePolicy.DATA + "/" + guid()); mode = "diff"; }
         JSONObject entry = journal.begin(path, text, mode);
-        if (!publish(entry, mode.equals("device"))) throw new IOException("IMMUTABLE_DIFF_COLLISION");
+        if (!publish(entry, mode.equals("device"))) {
+            if (!WritePolicy.stored(writer, path, text)) throw new IOException("IMMUTABLE_DIFF_COLLISION");
+            try { writer.removeStaging(entry); } catch (IOException keep) { /* changed staging stays as evidence */ }
+        }
         journal.published(entry);
-        if (mode.equals("device") && journal.singlePendingDiff() == null) journal.forget(path);
+        if (mode.equals("device") && !journal.diffPending(path) && WriteRecovery.agreed(context, path, text)) journal.forget(path);
     }
 
     byte[] read(File file) throws IOException {
-        String path = path(file); byte[] data = reader.bytes(file);
+        String path = path(file); byte[] data;
+        try { data = reader.bytes(file); }
+        catch (FileNotFoundException missing) {
+            // Killed between the two renames of a swap: every sync starts with this file, not with the list of devices.
+            if (!WritePolicy.devicePath(path)) throw missing;
+            restoreOwnRegistration(file.getParentFile());
+            data = reader.bytes(file);
+        }
         return WriteRecovery.readOwnMetadata(context, journal, writer, path, data);
     }
     public String a(File file) throws IOException { return new String(read(file), WritePolicy.UTF8); }
     public InputStream b(File file) throws IOException { return new ByteArrayInputStream(read(file)); }
     public i c(File file) throws IOException { load(); return reader.c(file); }
-    public List<File> c(File file, String suffix) throws IOException { load(); return reader.c(file, suffix); }
+    public List<File> c(File file, String suffix) throws IOException {
+        load();
+        if (".ydevice".equals(suffix)) restoreOwnRegistration(file);
+        return reader.c(file, suffix);
+    }
+    /** Runs before the devices of a budget are listed, because an unlisted own file means a new letter. */
+    private synchronized void restoreOwnRegistration(File devices) throws IOException {
+        path(new File(devices, "A.ydevice")); // selects this budget's write scope
+        if (!WritePolicy.DEVICES.equalsIgnoreCase(WritePolicy.logical(devices))) return;
+        writer.restoreOwnRegistration();
+    }
     public List<i> d(File file, String suffix) throws IOException { load(); return reader.d(file, suffix); }
 
     /** Only our own unpublished collision staging (returned by a(File,String)) may be deleted. */

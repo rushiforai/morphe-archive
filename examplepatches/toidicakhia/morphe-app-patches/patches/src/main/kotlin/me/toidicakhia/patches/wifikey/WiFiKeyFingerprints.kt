@@ -129,6 +129,7 @@ val WiFiKeyPurchaseFingerprint = Fingerprint(
     parameters = listOf(
         "Lcom/wifi/wkpay/bean/ProductInfo;",
         "Landroid/app/Activity;",
+        "Lcom/wifi/wkpay/event/PayDcFlow;",
         "Lcom/wifi/wkpay/listener/PurchaseListener;",
     ),
     returnType = "V",
@@ -137,7 +138,7 @@ val WiFiKeyPurchaseFingerprint = Fingerprint(
 
 /**
  * GooglePlayServicesUtilLight.isGooglePlayServicesAvailable(Context, int)
- * in 5.6.9. GoogleApiAvailability, GooglePlayServicesUtil and
+ * in 5.6.11. GoogleApiAvailability, GooglePlayServicesUtil and
  * CredentialProviderPlayServicesImpl all delegate here, so returning
  * SUCCESS (0) makes every caller talk to the MicroG vendor package (after
  * the package-string rewrite) instead of requiring real Google Play
@@ -158,7 +159,7 @@ val WiFiKeyGooglePlayServicesCheckFingerprint = Fingerprint(
 
 /**
  * GooglePlayServicesUtilLight.ensurePlayServicesAvailable(Context, int) in
- * 5.6.9: runs the check above and throws when it reports an error. Pinned
+ * 5.6.11: runs the check above and throws when it reports an error. Pinned
  * by its error log literal.
  */
 val WiFiKeyPlayServicesEnsureFingerprint = Fingerprint(
@@ -168,7 +169,7 @@ val WiFiKeyPlayServicesEnsureFingerprint = Fingerprint(
     strings = listOf("GooglePlayServices not available due to error "))
 
 /**
- * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in 5.6.9.
+ * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in 5.6.11.
  * CredentialProviderFactory prefers this Android 14+ system Credential
  * Manager provider when it reports available; returning false forces it
  * back to CredentialProviderPlayServicesImpl, whose GMS intents are
@@ -196,7 +197,7 @@ val WiFiKeyFrameworkCredentialProviderFingerprint = Fingerprint(
 
 /**
  * AndroidX credentials response conversion
- * (PendingIntentHandler.Api34Impl.Companion.d in 5.6.9): reads the
+ * (PendingIntentHandler.Api34Impl.Companion.d in 5.6.11): reads the
  * framework parcelable extra
  * "android.service.credentials.extra.GET_CREDENTIAL_RESPONSE" from the
  * credential-manager result intent and converts it to the AndroidX
@@ -219,7 +220,7 @@ val WiFiKeyCredentialResponseConversionFingerprint = Fingerprint(
 
 /**
  * AndroidX credentials exception conversion
- * (PendingIntentHandler.Api34Impl.Companion.c in 5.6.9): reads the
+ * (PendingIntentHandler.Api34Impl.Companion.c in 5.6.11): reads the
  * framework serializable extra
  * "android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION".
  * MicroG's chooser returns that extra as a plain Bundle with
@@ -238,7 +239,7 @@ val WiFiKeyCredentialExceptionConversionFingerprint = Fingerprint(
     strings = listOf("android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION"))
 
 /**
- * The single producer of the signing-certificate SHA-1 digest in 5.6.9
+ * The single producer of the signing-certificate SHA-1 digest in 5.6.11
  * (GMS common util, AndroidUtilsLight). Firebase Installations reads the
  * digest from this method and hex-encodes it into the X-Android-Cert
  * header, so replacing its result covers Firebase-backed sign-in.
@@ -266,7 +267,7 @@ val WiFiKeyFirebaseCertDigestFingerprint = Fingerprint(
 )
 
 /**
- * CheckUpdateConfig.open() in 5.6.9 gates the Play Core in-app update
+ * CheckUpdateConfig.open() in 5.6.11 gates the Play Core in-app update
  * check run from MainActivityICS and the points host. Returning false skips
  * the update request and any resulting update prompt.
  */
@@ -279,7 +280,7 @@ val WiFiKeyCheckUpdateOpenFingerprint = Fingerprint(
 )
 
 /**
- * GoogleInAppReview.needShowGoogleInApp(Context, callback) in 5.6.9 runs
+ * GoogleInAppReview.needShowGoogleInApp(Context, callback) in 5.6.11 runs
  * after a successful connection and triggers the Play in-app review flow.
  * Pinned by the "hasshowcommentdialog" and "sdk_device" preference literals.
  */
@@ -296,30 +297,13 @@ val WiFiKeyReviewPromptFingerprint = Fingerprint(
 )
 
 /**
- * CheckChinaHelper.a(Context, CheckChinaCallback) in 5.6.9 probes a region
- * endpoint on a background thread and reports whether the device is in
- * mainland China, which shows the chinese_tip dialog. Passing false directly
- * to the callback skips the network probe and the dialog.
- */
-val WiFiKeyChinaCheckFingerprint = Fingerprint(
-    definingClass = "Lcom/lantern/connect2/manager/CheckChinaHelper;",
-    name = "a",
-    parameters = listOf(
-        "Landroid/content/Context;",
-        "Lcom/lantern/connect2/manager/CheckChinaHelper\$CheckChinaCallback;",
-    ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-)
-
-/**
- * WifiApp.j(Activity) in 5.6.9 launches the hot foreground splash coroutine
+ * WifiApp.i(Activity) in 5.6.11 launches the hot foreground splash coroutine
  * (ForegroundSplashActivity / SplashAdUtilsKt) whenever the app comes to the
  * foreground. Pinned by its "zzzSplash hot ad start" log literal.
  */
 val WiFiKeyHotSplashFingerprint = Fingerprint(
     definingClass = "Lcom/lantern/launcher/WifiApp;",
-    name = "j",
+    name = "i",
     parameters = listOf("Landroid/app/Activity;"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -413,7 +397,7 @@ val WiFiKeyAppListUploadFingerprint = Fingerprint(
 )
 
 /**
- * WifiApp.onCreate in 5.6.9 forces AppCompatDelegate.setDefaultNightMode(1)
+ * WifiApp.onCreate in 5.6.11 forces AppCompatDelegate.setDefaultNightMode(1)
  * (MODE_NIGHT_NO) through the static AppCompatDelegate.b field. Pinned by
  * the field reference read/write in the method body.
  */
@@ -433,7 +417,7 @@ val WiFiKeyAppOnCreateFingerprint = Fingerprint(
 )
 
 /**
- * RootUtils.a() in 5.6.9 checks common su paths with Runtime.exec("ls -l")
+ * RootUtils.a() in 5.6.11 checks common su paths with Runtime.exec("ls -l")
  * and reports the result into device analytics and the WkServer "rooted"
  * parameter. Pinned by the su path literals.
  */
@@ -447,7 +431,7 @@ val WiFiKeyRootCheckFingerprint = Fingerprint(
 )
 
 /**
- * MyFirebaseMessagingService handlers in 5.6.9: onMessageReceived parses
+ * MyFirebaseMessagingService handlers in 5.6.11: onMessageReceived parses
  * PushMsg and shows notifications, onNewToken reports the refreshed token.
  */
 val WiFiKeyFcmMessageFingerprint = Fingerprint(
@@ -520,7 +504,7 @@ val WiFiKeyDaemonJobsFingerprint = Fingerprint(
 )
 
 /**
- * ShareApTask.doInBackground in 5.6.9 builds ApShareApiRequest with the
+ * ShareApTask.doInBackground in 5.6.11 builds ApShareApiRequest with the
  * connected AP's SSID, BSSID and encrypted password and posts it through
  * WkServer code 03001011. Pinned by the "pwd_share_start" analytics event.
  */
@@ -589,15 +573,15 @@ val WiFiKeyMainActivityOnCreateFingerprint = Fingerprint(
 )
 
 /**
- * Play Core AppUpdateManager implementation zzg.d(Listener) registers
+ * Play Core AppUpdateManager implementation zzg.e(Listener) registers
  * the install-state listener; registering it immediately triggers an
  * update-info request in the Play Core library. Returning early keeps
  * the listener unregistered.
  */
 val WiFiKeyPlayCoreListenerRegisterFingerprint = Fingerprint(
     definingClass = "Lcom/google/android/play/core/appupdate/zzg;",
-    name = "d",
-    parameters = listOf("Lcom/lantern/launcher/ui/j;"),
+    name = "e",
+    parameters = listOf("Lcom/lantern/launcher/ui/l;"),
     returnType = "V",
 )
 

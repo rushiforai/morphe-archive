@@ -62,6 +62,12 @@ public final class MusicMediaSession {
         return skip(false);
     }
 
+    /** Pause only Music before opening the current track in YouTube. */
+    public static void pause() {
+        MediaSession session = sessionRef.get();
+        if (session != null) session.getController().getTransportControls().pause();
+    }
+
     private static boolean skip(boolean next) {
         try {
             MediaSession session = sessionRef.get();

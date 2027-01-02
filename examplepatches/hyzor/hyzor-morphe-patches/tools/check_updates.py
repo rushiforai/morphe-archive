@@ -145,6 +145,9 @@ LISTINGS = {
         apkmirror="trakt/trakt",
         uptodown="trakt",
     ),
+    "yahoofinance": Listing(
+        apkmirror="yahoo/finance",
+    ),
 }
 
 

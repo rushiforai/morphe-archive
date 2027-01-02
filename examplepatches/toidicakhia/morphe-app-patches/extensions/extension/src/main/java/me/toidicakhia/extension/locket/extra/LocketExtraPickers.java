@@ -330,12 +330,38 @@ final class LocketExtraPickers {
         self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, spec, onSaved));
     }
 
+    void showMotionPhotoModePicker(Activity host, Runnable onSaved) {
+        LocketOptionPickerDialog.Spec.Builder builder = new LocketOptionPickerDialog.Spec.Builder(
+                LocketStrings.t("locket.motion_photos"))
+                .kind(LocketOptionPickerDialog.InputKind.PRESET_ONLY)
+                .currentValue(LocketMotionPhotoMode.current().name())
+                .defaultValue(LocketMotionPhotoMode.DEFAULT.name())
+                .onSave(value -> LocketMotionPhotoMode.valueOf(value).save(host));
+        for (LocketMotionPhotoMode mode : LocketMotionPhotoMode.values()) {
+            if (mode.isAvailable()) builder.addPreset(mode.label(), mode.name());
+        }
+        self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, builder.build(), onSaved));
+    }
     void showVideoSizePicker(Activity host, Runnable onSaved) {
         LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder(LocketStrings.t("locket.video_size"))
                 .subtitle(LocketStrings.t("locket.square_upload_target_resolution_applies_to_the_next_video"))
-                .kind(LocketOptionPickerDialog.InputKind.PRESET_ONLY)
+                .kind(LocketOptionPickerDialog.InputKind.NUMERIC)
+                .range(0, LocketSettings.MAX_CUSTOM_VIDEO_SIZE)
+                .unit("px")
                 .currentValue(Integer.toString(LocketSettings.VIDEO_SIZE.get()))
                 .defaultValue("0")
+                .validator(raw -> {
+                    try {
+                        int value = Integer.parseInt(raw.trim());
+                        if (value == 0 || (value >= LocketSettings.MIN_CUSTOM_VIDEO_SIZE
+                                && value <= LocketSettings.MAX_CUSTOM_VIDEO_SIZE)) {
+                            return null;
+                        }
+                    } catch (NumberFormatException ignored) {
+                    }
+                    return LocketStrings.t("locket.must_be_between_d_and_d",
+                            LocketSettings.MIN_CUSTOM_VIDEO_SIZE, LocketSettings.MAX_CUSTOM_VIDEO_SIZE);
+                })
                 .addPreset(LocketStrings.t("locket.auto_fit_6_mib"), "0")
                 .addPreset(LocketStrings.t("locket.10801080"), "1080")
                 .addPreset(LocketStrings.t("locket.720720"), "720")
@@ -346,6 +372,42 @@ final class LocketExtraPickers {
                 .addPreset(LocketStrings.t("locket.176176"), "176")
                 .onSave(val -> {
                     LocketSettings.VIDEO_SIZE.set(host, Integer.parseInt(val));
+                    LocketPreferences.flush(host);
+                })
+                .build();
+        self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, spec, onSaved));
+    }
+
+    void showPhotoUploadSizePicker(Activity host, Runnable onSaved) {
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder(
+                LocketStrings.t("locket.photo_upload_size"))
+                .subtitle(LocketStrings.t("locket.photo_upload_size_description_1440_2160_3840_7680"))
+                .kind(LocketOptionPickerDialog.InputKind.PRESET_ONLY)
+                .currentValue(Integer.toString(LocketSettings.PHOTO_UPLOAD_SIZE.get()))
+                .defaultValue(Integer.toString(LocketSettings.PHOTO_UPLOAD_SIZE.defaultValue()))
+                .addPreset("1440 px", "1440")
+                .addPreset("2160 px", "2160")
+                .addPreset("3840 px (4K)", "3840")
+                .addPreset("7680 px (8K)", "7680")
+                .onSave(val -> {
+                    LocketSettings.PHOTO_UPLOAD_SIZE.set(host, Integer.parseInt(val));
+                    LocketPreferences.flush(host);
+                })
+                .build();
+        self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, spec, onSaved));
+    }
+
+    void showPhotoUploadQualityPicker(Activity host, Runnable onSaved) {
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder(
+                LocketStrings.t("locket.photo_upload_quality"))
+                .subtitle(LocketStrings.t("locket.photo_upload_quality_description_50100"))
+                .kind(LocketOptionPickerDialog.InputKind.NUMERIC)
+                .range(LocketSettings.PHOTO_UPLOAD_QUALITY.min(), LocketSettings.PHOTO_UPLOAD_QUALITY.max())
+                .unit("%")
+                .currentValue(Integer.toString(LocketSettings.PHOTO_UPLOAD_QUALITY.get()))
+                .defaultValue(Integer.toString(LocketSettings.PHOTO_UPLOAD_QUALITY.defaultValue()))
+                .onSave(val -> {
+                    LocketSettings.PHOTO_UPLOAD_QUALITY.set(host, Integer.parseInt(val));
                     LocketPreferences.flush(host);
                 })
                 .build();

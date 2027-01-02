@@ -4,6 +4,7 @@ import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
 import com.android.tools.r8.utils.ArchiveResourceProvider
 import org.gradle.api.tasks.testing.Test
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
 import java.util.jar.Manifest
 import java.util.zip.ZipFile
@@ -125,6 +126,17 @@ tasks {
         sourcesDirs = sourceSets["main"].allSource.sourceDirectories
         reports.text.outputLocation = layout.buildDirectory.file("reports/animalsniffer/patches.text")
         reports.csv.outputLocation = layout.buildDirectory.file("reports/animalsniffer/patches.csv")
+    }
+
+    // JUnit 6 needs Java 17. Only the tests are raised to it: the patches keep the Java 11 level that
+    // the Morphe plugin sets. Gradle picks the test libraries by compileTestJava's level, so set both.
+    compileTestJava {
+        sourceCompatibility = JavaVersion.VERSION_17.toString()
+        targetCompatibility = JavaVersion.VERSION_17.toString()
+    }
+
+    compileTestKotlin {
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
     }
 
     named<Test>("test") {

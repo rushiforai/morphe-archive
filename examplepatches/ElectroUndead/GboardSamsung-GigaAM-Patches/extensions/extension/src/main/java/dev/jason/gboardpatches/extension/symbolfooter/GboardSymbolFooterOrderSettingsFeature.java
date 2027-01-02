@@ -12,9 +12,12 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
@@ -31,6 +34,8 @@ public final class GboardSymbolFooterOrderSettingsFeature
     private final String currentOrderTitle;
     private final String reorderTitle;
     private final String reorderSummary;
+    private final String blockHiddenTitle;
+    private final String blockHiddenSummary;
     private final String resetTitle;
     private final String resetSummary;
     private final String emptyOrderSummary;
@@ -62,6 +67,10 @@ public final class GboardSymbolFooterOrderSettingsFeature
                 R.string.gboard_patches_symbol_footer_reorder_title);
         reorderSummary = GboardSettingsText.get(context,
                 R.string.gboard_patches_symbol_footer_reorder_summary);
+        blockHiddenTitle = GboardSettingsText.get(context,
+                R.string.gboard_patches_symbol_footer_block_hidden_title);
+        blockHiddenSummary = GboardSettingsText.get(context,
+                R.string.gboard_patches_symbol_footer_block_hidden_summary);
         resetTitle = GboardSettingsText.get(context,
                 R.string.gboard_patches_symbol_footer_reset_title);
         resetSummary = GboardSettingsText.get(context,
@@ -107,11 +116,15 @@ public final class GboardSymbolFooterOrderSettingsFeature
             List<String> currentOrder = visibleOrder(
                     GboardSymbolFooterOrderSettings.readSymbolFooterOrder(preferences),
                     availableTabTypes(context));
+            Set<String> hiddenTabs = GboardSymbolFooterOrderSettings.readHiddenTabs(context);
+            SharedPreferences mainPrefs = GboardPatchesSettings.preferencesOrNull(context);
+            boolean blockHiddenEnabled = mainPrefs != null
+                    && GboardDisableGifsStickersSettings.readEnabled(mainPrefs);
             List<GboardPatchesSettingsContract.Row> currentRows =
                     new ArrayList<GboardPatchesSettingsContract.Row>();
             currentRows.add(new GboardPatchesSettingsContract.DetailRow(
                     currentOrderTitle,
-                    buildCurrentOrderSummary(currentOrder),
+                    buildCurrentOrderSummary(currentOrder, hiddenTabs),
                     true,
                     true));
             List<GboardPatchesSettingsContract.Row> behaviorRows =
@@ -121,6 +134,13 @@ public final class GboardSymbolFooterOrderSettingsFeature
                     reorderSummary,
                     true,
                     new ShowReorderDialogAction(this, host)));
+            behaviorRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                    blockHiddenTitle,
+                    blockHiddenSummary,
+                    true,
+                    blockHiddenEnabled,
+                    new ToggleBlockHiddenAction(host))
+                    .setRestartRequired(GboardDisableGifsStickersSettings.PREF_KEY_ENABLED));
             List<GboardPatchesSettingsContract.Row> advancedRows =
                     new ArrayList<GboardPatchesSettingsContract.Row>();
             advancedRows.add(new GboardPatchesSettingsContract.DangerRow(
@@ -189,11 +209,14 @@ public final class GboardSymbolFooterOrderSettingsFeature
             }
             List<String> storedOrder = GboardSymbolFooterOrderSettings.readSymbolFooterOrder(
                     context);
+            Set<String> storedHiddenTabs = GboardSymbolFooterOrderSettings.readHiddenTabs(
+                    context);
             List<String> currentOrder = visibleOrder(storedOrder, availableTabs);
             GboardPatchesSettingsContract.showManagedDialog(host, onDismiss ->
                     GboardSymbolFooterOrderEditorDialog.show(
                             activity,
                             currentOrder,
+                            storedHiddenTabs,
                             new TabLabelResolver(),
                             new SaveReorderedOrderAction(
                                     context, host, storedOrder, availableTabs),
@@ -280,18 +303,25 @@ public final class GboardSymbolFooterOrderSettingsFeature
         merged.addAll(hiddenTabs);
     }
 
-    private String buildCurrentOrderSummary(List<String> currentOrder) {
+    private String buildCurrentOrderSummary(List<String> currentOrder, Set<String> hiddenTabs) {
         if (currentOrder == null || currentOrder.isEmpty()) {
             return emptyOrderSummary;
         }
+        String hiddenBadge = GboardSettingsText.get(
+                stringContext,
+                R.string.gboard_patches_symbol_footer_hidden_badge);
         StringBuilder builder = new StringBuilder();
         for (int index = 0; index < currentOrder.size(); index++) {
             if (index > 0) {
                 builder.append('\n');
             }
+            String tabType = currentOrder.get(index);
             builder.append(index + 1)
                     .append(". ")
-                    .append(tabLabel(currentOrder.get(index)));
+                    .append(tabLabel(tabType));
+            if (hiddenTabs != null && hiddenTabs.contains(tabType)) {
+                builder.append(" (").append(hiddenBadge).append(')');
+            }
         }
         return builder.toString();
     }
@@ -339,6 +369,32 @@ public final class GboardSymbolFooterOrderSettingsFeature
         }
     }
 
+    private static final class ToggleBlockHiddenAction
+            implements GboardPatchesSettingsContract.ToggleAction {
+        private final GboardPatchesSettingsContract.FeatureHost host;
+
+        ToggleBlockHiddenAction(GboardPatchesSettingsContract.FeatureHost host) {
+            this.host = host;
+        }
+
+        @Override
+        public void accept(boolean enabled) {
+            if (host == null || host.getContext() == null) {
+                return;
+            }
+            try {
+                Context context = host.getContext();
+                SharedPreferences mainPrefs = GboardPatchesSettings.preferencesOrNull(context);
+                if (mainPrefs != null) {
+                    GboardDisableGifsStickersSettings.writeEnabled(mainPrefs, enabled);
+                }
+            } catch (Throwable throwable) {
+                Log.w(TAG, "Failed to update hidden GIF/sticker blocking setting", throwable);
+            }
+            safeRefresh(host);
+        }
+    }
+
     private static final class ResetOrderAction implements Runnable {
         private final GboardPatchesSettingsContract.FeatureHost host;
 
@@ -352,9 +408,17 @@ public final class GboardSymbolFooterOrderSettingsFeature
                 return;
             }
             try {
+                Context context = host.getContext();
                 GboardSymbolFooterOrderSettings.writeSymbolFooterOrder(
-                        host.getContext(),
+                        context,
                         GboardSymbolFooterOrderSettings.DEFAULT_SYMBOL_FOOTER_ORDER);
+                GboardSymbolFooterOrderSettings.writeHiddenTabs(
+                        context,
+                        Collections.<String>emptySet());
+                SharedPreferences mainPrefs = GboardPatchesSettings.preferencesOrNull(context);
+                if (mainPrefs != null) {
+                    GboardDisableGifsStickersSettings.writeEnabled(mainPrefs, false);
+                }
             } catch (Throwable throwable) {
                 Log.w(TAG, "Failed to reset expression footer tab order", throwable);
             }
@@ -388,17 +452,21 @@ public final class GboardSymbolFooterOrderSettingsFeature
         }
 
         @Override
-        public void onSave(List<String> reorderedVisibleOrder) {
+        public void onSave(List<String> reorderedVisibleOrder, Set<String> updatedHiddenTabs) {
             try {
                 List<String> mergedOrder =
                         mergeStoredAndVisibleOrder(storedOrder, reorderedVisibleOrder, availableTabs);
                 Log.i(TAG, "Saving expression footer tab order: visible=" + reorderedVisibleOrder
                         + ", merged=" + mergedOrder
+                        + ", hidden=" + updatedHiddenTabs
                         + ", stored=" + storedOrder
                         + ", available=" + availableTabs);
                 GboardSymbolFooterOrderSettings.writeSymbolFooterOrder(
                         context,
                         mergedOrder);
+                GboardSymbolFooterOrderSettings.writeHiddenTabs(
+                        context,
+                        updatedHiddenTabs);
             } catch (Throwable throwable) {
                 Log.w(TAG, "Failed to save expression footer tab order", throwable);
             } finally {

@@ -99,6 +99,64 @@ private fun applySpacebarGestureResourcePatch() = with(context) {
             document(relativePath).use(block)
         },
     )
+    runCatching {
+        document("AndroidManifest.xml").use { manifestDoc ->
+            ensureSpacebarSearchQueries(manifestDoc)
+        }
+    }
+}
+
+private fun ensureSpacebarSearchQueries(document: Document) {
+    val manifest = document.documentElement ?: return
+    val queries = manifest.childElementsList("queries").firstOrNull()
+        ?: document.createElement("queries").also { created ->
+            val application = manifest.childElementsList("application").firstOrNull()
+            if (application == null) {
+                manifest.appendChild(created)
+            } else {
+                manifest.insertBefore(created, application)
+            }
+        }
+    val hasHttpsBrowse = queries.childElementsList("intent").any { intent ->
+        intent.childElementsList("action").any { it.attributeValue("name") == "android.intent.action.VIEW" } &&
+            intent.childElementsList("category").any { it.attributeValue("name") == "android.intent.category.BROWSABLE" } &&
+            intent.childElementsList("data").any { it.attributeValue("scheme") == "https" }
+    }
+    if (!hasHttpsBrowse) {
+        val intent = document.createElement("intent")
+        val action = document.createElement("action")
+        action.setAttributeNS(dev.jason.gboardpatches.patches.gboard.shared.ANDROID_NS, "android:name", "android.intent.action.VIEW")
+        val category = document.createElement("category")
+        category.setAttributeNS(dev.jason.gboardpatches.patches.gboard.shared.ANDROID_NS, "android:name", "android.intent.category.BROWSABLE")
+        val data = document.createElement("data")
+        data.setAttributeNS(dev.jason.gboardpatches.patches.gboard.shared.ANDROID_NS, "android:scheme", "https")
+        intent.appendChild(action)
+        intent.appendChild(category)
+        intent.appendChild(data)
+        queries.appendChild(intent)
+    }
+    val hasWebSearch = queries.childElementsList("intent").any { intent ->
+        intent.childElementsList("action").any { it.attributeValue("name") == "android.intent.action.WEB_SEARCH" }
+    }
+    if (!hasWebSearch) {
+        val intent = document.createElement("intent")
+        val action = document.createElement("action")
+        action.setAttributeNS(dev.jason.gboardpatches.patches.gboard.shared.ANDROID_NS, "android:name", "android.intent.action.WEB_SEARCH")
+        intent.appendChild(action)
+        queries.appendChild(intent)
+    }
+}
+
+private fun Element.childElementsList(tagName: String): List<Element> {
+    val result = mutableListOf<Element>()
+    val children = childNodes
+    for (i in 0 until children.length) {
+        val node = children.item(i)
+        if (node is Element && node.tagName == tagName) {
+            result.add(node)
+        }
+    }
+    return result
 }
 
 internal fun cleanupSpacebarGestureResources(

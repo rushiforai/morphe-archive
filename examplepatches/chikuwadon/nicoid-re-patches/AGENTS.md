@@ -22,6 +22,8 @@
 
 ## 現行の非公開ビルド
 
+- 独自実装の Java/Kotlin 正本移管は [型所有権・移行入口](porting/source-ownership/README.md) を参照。現行 canonical ビルドと実ソース解析は同じ宣言を使い、過去の実装を正本として再度上書きしない。
+
 - 通常のdev CIは [現行のビルド契約](porting/current-build.json) を読み、前の公開安定版からソースを直接累積適用する。手順・指定可能な入力・安全な並列検証は [汎用ビルド入口](porting/canonical/README.md) を参照。CI短縮を理由に対象版のソース再現・Patcherホスト・回帰・CodeQLを省略しない。
 
 ## v2.6.3

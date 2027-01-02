@@ -5,15 +5,19 @@
 package app.morphe.patches.tiktok.profile
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.tiktok.misc.share.parameterRegister
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
 import app.morphe.util.numberOfParameterRegisters
@@ -154,6 +158,42 @@ internal fun MutableMethod.addProfileNameHook(commonInfo: Method) {
             move-result-object v2
             move-object/from16 v$name, v2
         """,
+    )
+}
+
+/**
+ * Whether the signed-in account ever set a name (48.4.2 `LX/0MKS`). The header and the top bar,
+ * [owners], ask it first, and without one they draw "+ Add name" and never reach the renderers
+ * above. The "complete your profile" prompts keep a copy of it (`LX/0Epd`), so it's found by who
+ * asks.
+ */
+internal fun ownNameCheck(owners: List<ClassDef>, classOf: (String) -> ClassDef?): Method? = owners.map { owner ->
+    owner.methods.flatMap { it.calls() }.filter { it.returnType == "Z" && it.parameterTypes.isEmpty() }
+        .map { it.definingClass to it.name }.toSet()
+}.reduce { all, asked -> all intersect asked }.mapNotNull { (type, name) ->
+    classOf(type)?.methods?.singleOrNull { it.name == name && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+}.singleOrNull { check ->
+    val calls = check.calls().map { it.name }
+    AccessFlags.STATIC.isSet(check.accessFlags) && "getNickNameModifyTs" in calls && "getBoldFields" in calls
+}
+
+private fun Method.calls(): List<MethodReference> =
+    implementation?.instructions?.mapNotNull { it.getReference<MethodReference>() }.orEmpty()
+
+/** An account with a name kept on this phone has one. Any other gets TikTok's own answer. */
+internal fun MutableMethod.addOwnNameHook() {
+    if (implementation!!.registerCount - numberOfParameterRegisters < 1) {
+        throw PatchException("$NAMES_FEATURE: $definingClass->$name has no free register.")
+    }
+    addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { }, $NAMES_EXTENSION->hasMyName()Z
+            move-result v0
+            if-eqz v0, :tiktok
+            return v0
+        """,
+        ExternalLabel("tiktok", getInstruction(0)),
     )
 }
 
@@ -495,6 +535,9 @@ internal fun hookLocalOtherProfileNames() {
     for (renderer in renderers) {
         mutableClassDefBy(renderer.definingClass).findMutableMethodOf(renderer).addProfileNameHook(protocolInfo)
     }
+    val nameCheck = ownNameCheck(listOf(classDefBy(NICKNAME_OWNER), classDefBy(NAVBAR_NICKNAME_OWNER))) { classDefByOrNull(it) }
+        ?: throw PatchException("$NAMES_FEATURE: the header and its top bar no longer ask one name check.")
+    mutableClassDefBy(nameCheck.definingClass).findMutableMethodOf(nameCheck).addOwnNameHook()
 
     for (owner in listOf(OTHER_NICKNAME_OWNER, NAVBAR_OTHER_NICKNAME_OWNER)) {
         val bind = classDefBy(owner).otherProfileNameBind()

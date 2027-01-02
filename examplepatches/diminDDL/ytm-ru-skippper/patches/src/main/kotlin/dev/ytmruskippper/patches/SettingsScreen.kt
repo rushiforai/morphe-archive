@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.resourceFile
  */
 private const val ADD_ON_PREFERENCES = "morphe_addon_prefs.xml"
 private const val ROOT_TAG = "morphe-add-on-preferences"
+private const val EXTENSION_CLASSES = "dev.ytmruskippper.skipper"
 private const val MORPHE_PREFERENCES = "app.morphe.extension.shared.settings.preference"
 
 /**
@@ -17,8 +18,9 @@ private const val MORPHE_PREFERENCES = "app.morphe.extension.shared.settings.pre
 internal fun addSettingsScreen() {
     val screen = element(
         "PreferenceScreen", "ytm_ru_skip_screen", "Auto-skip",
-        category(
-            "ytm_ru_skip_category_general", "General",
+        // Also shows the icon of the screen.
+        element(
+            "$EXTENSION_CLASSES.IconCategory", "ytm_ru_skip_category_general", "General",
             switch(
                 "ytm_ru_skip_enabled", "Enable auto-skip",
                 on = "Tracks that match the rules below are skipped",
@@ -33,6 +35,11 @@ internal fun addSettingsScreen() {
                 "ytm_ru_skip_flags", "Show artist flags",
                 on = "Now Playing shows a flag beside each artist, using MusicBrainz",
                 off = "Now Playing shows artists without flags",
+            ),
+            switch(
+                "ytm_ru_skip_status_icons", "Show lookup status icons",
+                on = "An icon shows a lookup in progress, an unknown artist or country, or a failed lookup",
+                off = "Artists without a known country show nothing",
             ),
         ),
         category(
@@ -80,7 +87,72 @@ internal fun addSettingsScreen() {
                 inputType = "number",
             ),
         ),
+        category(
+            "ytm_ru_skip_category_back", "Going back",
+            switch(
+                "ytm_ru_skip_allow_back", "Play tracks you go back to",
+                on = "Going back to a skipped track repeatedly plays it",
+                off = "Matching tracks are skipped every time",
+            ),
+            text(
+                "ytm_ru_skip_backs_to_allow", "Times to go back",
+                "How many times to go back to a skipped track before it plays (1 to 10)", inputType = "number",
+            ),
+        ),
+        category(
+            "ytm_ru_skip_category_cache", "Artist cache",
+            switch(
+                "ytm_ru_skip_cache", "Remember artists",
+                on = "MusicBrainz results are stored on this device",
+                off = "MusicBrainz results are forgotten when the app closes",
+            ),
+            switch(
+                "ytm_ru_skip_cache_prefill", "Prepare my playlists",
+                on = "Artists in your library's playlists are looked up in the background over several days, on Wi-Fi",
+                off = "Artists are only looked up when they play",
+            ),
+            text(
+                "ytm_ru_skip_cache_ttl_days", "Forget unused artists",
+                "Days after an artist last played. Playing the artist again restarts the time (1 to 3650)",
+                inputType = "number",
+            ),
+            text(
+                "ytm_ru_skip_cache_max_age_days", "Confirm artists again",
+                "Days after which a stored country is checked with MusicBrainz again (1 to 3650)",
+                inputType = "number",
+            ),
+            element(
+                "PreferenceScreen", "ytm_ru_skip_stats_screen", "Statistics and clearing",
+                category(
+                    "ytm_ru_skip_category_stats_cache", "Artist cache",
+                    status("ytm_ru_skip_stats_artists", "Stored artists"),
+                    status("ytm_ru_skip_stats_countries", "Countries"),
+                    status("ytm_ru_skip_stats_lookups", "Lookups"),
+                    status("ytm_ru_skip_stats_storage", "Storage"),
+                ),
+                category(
+                    "ytm_ru_skip_category_stats_prefill", "Prepare my playlists",
+                    status("ytm_ru_skip_stats_prefill_state", "Status"),
+                    status("ytm_ru_skip_stats_prefill_progress", "Progress"),
+                    status("ytm_ru_skip_stats_prefill_pace", "Pace"),
+                ),
+                category(
+                    "ytm_ru_skip_category_stats_clear", "Clearing",
+                    element(
+                        "$EXTENSION_CLASSES.ClearCachePreference", "ytm_ru_skip_clear_cache", "Clear the cache",
+                        attributes = mapOf("summary" to "Deletes all stored artists and the statistics"),
+                    ),
+                ),
+                attributes = mapOf("summary" to "What is stored, and how far your playlists are"),
+            ),
+        ),
     )
+    // IconCategory shows one of these, depending on the icon style in the Morphe settings.
+    listOf("ytm_ru_skip_screen.xml", "ytm_ru_skip_screen_bold.xml").forEach { icon ->
+        val source = checkNotNull(IconResources.javaClass.getResourceAsStream("/skipper/drawable/$icon"))
+        source.use { resourceFile("res/drawable/$icon").writeBytes(it.readBytes()) }
+    }
+
     // A <screen> without a key or "after" attribute is added to the root of Settings > Morphe.
     val declaration = "<screen>$screen</screen>"
 
@@ -98,8 +170,12 @@ internal fun addSettingsScreen() {
     )
 }
 
+private object IconResources
+
 private fun category(key: String, title: String, vararg children: String) =
     element("PreferenceCategory", key, title, *children)
+
+private fun status(key: String, title: String) = element("$EXTENSION_CLASSES.StatusPreference", key, title)
 
 private fun switch(key: String, title: String, on: String, off: String) =
     element(

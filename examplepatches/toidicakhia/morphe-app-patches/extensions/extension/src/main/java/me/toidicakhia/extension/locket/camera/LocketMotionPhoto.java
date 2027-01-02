@@ -236,17 +236,32 @@ public final class LocketMotionPhoto {
     static boolean extractAndSubmit(Context context, Uri uri, Object captureVm, long declaredLength,
             Object[] before, Object pick) {
         File extracted = null;
+        File sourceSpool = null;
         try {
-            long total = fileSize(context, uri);
-            if (total <= 0) {
-                throw new IllegalStateException("Could not determine photo size");
-            }
             File dir = new File(context.getCacheDir(), "locket_motion");
             if (!dir.exists()) {
                 dir.mkdirs();
             }
-            extracted = new File(dir, "motion_" + System.currentTimeMillis() + ".mp4");
+            long total = fileSize(context, uri);
             StreamOpener opener = () -> context.getContentResolver().openInputStream(uri);
+            if (total <= 0) {
+                // Streaming providers (e.g. cloud galleries) can return length -1. Spool once so
+                // the declared-length and MP4-tail paths still have a seekable, sized source.
+                sourceSpool = new File(dir, "motion_src_" + System.currentTimeMillis() + ".bin");
+                try (InputStream in = opener.open()) {
+                    if (in == null) {
+                        throw new IllegalStateException("Could not open photo");
+                    }
+                    copyAll(in, sourceSpool);
+                }
+                total = sourceSpool.length();
+                final File spoolFile = sourceSpool;
+                opener = () -> new java.io.FileInputStream(spoolFile);
+            }
+            if (total <= 0) {
+                throw new IllegalStateException("Could not determine photo size");
+            }
+            extracted = new File(dir, "motion_" + System.currentTimeMillis() + ".mp4");
             if (!extractWithFallback(opener, total, declaredLength, extracted)) {
                 throw new IllegalStateException("No embedded MP4 video found");
             }
@@ -258,6 +273,7 @@ public final class LocketMotionPhoto {
             return false;
         } finally {
             deleteQuietly(extracted);
+            deleteQuietly(sourceSpool);
         }
     }
 
@@ -272,11 +288,30 @@ public final class LocketMotionPhoto {
             if (descriptor != null && descriptor.getLength() > 0) {
                 return descriptor.getLength();
             }
+        } catch (Throwable ignored) {
+        }
+        try (android.os.ParcelFileDescriptor descriptor =
+                context.getContentResolver().openFileDescriptor(uri, "r")) {
+            if (descriptor != null && descriptor.getStatSize() > 0) {
+                return descriptor.getStatSize();
+            }
+        } catch (Throwable ignored) {
         }
         if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
             return new File(uri.getPath()).length();
         }
         return -1;
+    }
+
+    static void copyAll(InputStream in, File target) throws Exception {
+        try (OutputStream out = new FileOutputStream(target)) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            out.flush();
+        }
     }
 
     static void copyRange(InputStream in, long start, long total, File target) throws Exception {

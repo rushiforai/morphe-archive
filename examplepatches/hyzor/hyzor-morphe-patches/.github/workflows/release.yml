@@ -126,6 +126,7 @@ jobs:
           :extensions:chesscom:check
           :extensions:imdb:check
           :extensions:notesnook:check
+          :extensions:yahoofinance:check
           --no-daemon
 
       # The gates build a bundle under the previous version number. Publishing and attesting
@@ -213,6 +214,7 @@ jobs:
           :extensions:chesscom:check
           :extensions:imdb:check
           :extensions:notesnook:check
+          :extensions:yahoofinance:check
           --no-daemon
 
   # Finishes a release that was published but not completed: attests the asset when the run

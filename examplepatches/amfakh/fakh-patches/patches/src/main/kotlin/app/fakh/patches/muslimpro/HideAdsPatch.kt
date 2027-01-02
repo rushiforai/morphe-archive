@@ -17,17 +17,6 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import org.w3c.dom.Element
 
-/**
- * AdMobNetwork.initAdSdk: the only place the app starts the Google Mobile Ads SDK, which in turn loads the AppLovin,
- * Unity, Vungle, Pangle and Audience Network mediation adapters. Every ad slot waits for its "initialized" callback,
- * so the SDK never starts and no slot ever requests an ad.
- */
-private object InitAdSdkFingerprint : Fingerprint(
-    definingClass = "Lcom/bitsmedia/android/ads/adnetwork/AdMobNetwork;",
-    name = "initAdSdk",
-    returnType = "V",
-)
-
 /** SDKs that start from a content provider or androidx.startup before any app code runs. */
 private val adSdkManifestPatch = patch {
     execute {
@@ -47,7 +36,7 @@ private val adSdkManifestPatch = patch {
 }
 
 /**
- * The banner strip (view id 0x7f0b00b5) is included on dozens of screens (Belajar, Doa, ...) and most includes
+ * The banner strip (view id 0x7f0b00b0) is included on dozens of screens (Belajar, Doa, ...) and most includes
  * override its height, so every include with that id and the strip's own layout get a height of 1dp (0dp means match-constraint in a ConstraintLayout) and no background.
  */
 private val adStripLayoutPatch = patch {
@@ -61,12 +50,12 @@ private val adStripLayoutPatch = patch {
             }
         }
         var strips = 0
-        layouts.filter { Regex("""<include[^>]*@id/id_0x7f0b00b5""").containsMatchIn(resourceFile(it).readText()) }.forEach { path ->
+        layouts.filter { Regex("""<include[^>]*@id/id_0x7f0b00b0""").containsMatchIn(resourceFile(it).readText()) }.forEach { path ->
             document(path).use { layout ->
                 val views = layout.getElementsByTagName("*")
                 for (i in 0 until views.length) {
                     val view = views.item(i) as Element
-                    if (view.tagName != "include" || view.getAttribute("android:id") != "@id/id_0x7f0b00b5") continue
+                    if (view.tagName != "include" || view.getAttribute("android:id") != "@id/id_0x7f0b00b0") continue
                     view.setAttribute("android:layout_height", "1.0dip")
                     strips++
                 }
@@ -88,10 +77,9 @@ private val adCardFingerprints = listOf(
     /** The sponsor card (image, headline and "Unduh Sekarang" button) at the end of the Today feed. */
     listOf(
         "com.bitsmedia.android.timelinev2.presentation.components.generic.LargeCard (LargeCard.kt:154)",
-        "com.bitsmedia.android.today.presentation.components.LargeCard (LargeCard.kt:168)",
     ).map { Fingerprint(returnType = "V", strings = listOf(it)) } +
     /** The partner card (Giving, image and "Give Now" button) on the prayer times screen. */
-    Fingerprint(returnType = "V", strings = listOf("com.bitsmedia.android.prayer.prayers.components.widget.PrayersPartnershipCard (PrayersPartnershipCard.kt:67)"))
+    Fingerprint(returnType = "V", strings = listOf("com.bitsmedia.android.prayer.prayers.components.widget.PrayersPartnershipCard (PrayersPartnershipCard.kt:62)"))
 
 @Suppress("unused")
 val hideAdsPatch = patch(
@@ -104,7 +92,6 @@ val hideAdsPatch = patch(
     dependsOn(duplicateApplicationNamePatch, adSdkManifestPatch, adStripLayoutPatch)
 
     execute {
-        InitAdSdkFingerprint.method.addInstructions(0, "return-void")
         adCardFingerprints.forEach { it.method.addInstructions(0, "return-void") }
     }
 }

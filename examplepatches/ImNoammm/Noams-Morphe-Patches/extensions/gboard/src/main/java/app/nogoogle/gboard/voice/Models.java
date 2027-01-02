@@ -1,5 +1,6 @@
 package app.nogoogle.gboard.voice;
 
+import app.nogoogle.gboard.ModelDownloads;
 import app.nogoogle.gboard.NoGoogleSettings;
 
 import java.io.File;
@@ -44,6 +45,13 @@ public final class Models {
         return d;
     }
 
+    /** The Whisper models that were imported or copied into the folder, not downloaded in the settings. */
+    public static List<File> importedModels() {
+        List<File> imported = whisperModels();
+        for (ModelDownloads.Item item : ModelDownloads.ITEMS) imported.remove(item.target());
+        return imported;
+    }
+
     public static List<File> whisperModels() {
         File[] files = whisperDir().listFiles((dir, name) -> name.endsWith(".bin"));
         List<File> out = new ArrayList<>();
@@ -62,6 +70,9 @@ public final class Models {
     }
 
     private static int rank(File f) {
+        // An imported one that a language has to itself can be made for that language only: the last resort for the others.
+        if (NoGoogleSettings.prefs().getAll().containsValue(VoiceLanguages.WHISPER + f.getName())
+                && importedModels().contains(f)) return -1;
         String n = f.getName().toLowerCase(Locale.ROOT);
         if (n.contains("large")) return 5;
         if (n.contains("medium")) return 4;
@@ -71,16 +82,20 @@ public final class Models {
         return 0;
     }
 
-    private static File byName(String name) {
+    static File byName(String name) {
         if (name == null || name.isEmpty() || "auto".equals(name) || "none".equals(name)) return null;
         File f = new File(whisperDir(), name);
         return f.isFile() ? f : null;
     }
 
-    /** Most accurate multilingual model (or the user's choice); ACFT wins a tie (much faster). */
+    /** The user's choice, else the automatic one. */
     public static File mainModel() {
         File chosen = byName(NoGoogleSettings.str(NoGoogleSettings.VOICE_MODEL));
-        if (chosen != null) return chosen;
+        return chosen != null ? chosen : automatic();
+    }
+
+    /** The most accurate multilingual one; ACFT wins a tie (much faster). */
+    static File automatic() {
         File best = null;
         for (File f : whisperModels()) {
             if (isEnglishOnly(f)) continue;

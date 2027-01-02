@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v5.1.2** (`main`) · **98 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v5.4.1** (`main`) · **79 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -8,46 +8,27 @@
 
 <img src=".github/assets/apps/com.visualworld.cloudsmart.png" width="48" height="48" alt="">
 
-**Supported versions:** `Any · checked at patch time`
+**Supported versions:** `3.0.0`
 
 | Patch | Details |
 |---|---|
+| **Botslab dark theme** | Choose Pure black or Dark gray for Botslab, feedback and supported web pages, or keep the original theme. |
+| **Botslab patch settings** | Open a category to change its options, then save from the main patch settings page. |
+| **Customize Botslab Home shortcuts** | Manage Message Center, feedback, multi-camera preview, compact view and Add scene individually in patch settings. |
+| **Customize Botslab camera tabs** | Hide Live, Cloud storage and SD card recording independently in patch settings. Hiding all three collapses the tab bar. |
+| **Customize Botslab navigation** | Choose which Store, Support, Activity, Secure+, Cloud Intelligence and AI Lab tabs to hide in patch settings. |
+| **Customize Botslab sidebar** | Hide My Orders, Terms &amp; Agreements and About Botslab independently in patch settings. |
 | **Disable Botslab Facebook app events** | Disable automatic Facebook SDK event logging. |
 | **Disable Botslab Firebase Analytics** | Deactivate Firebase Analytics without disabling push notifications. |
+| **Disable Botslab marketing notifications** | Opt out of promotions and advertising during preference sync and hide both settings rows. |
 | **Disable Botslab review prompts** | Disable remote rating campaigns for Amazon and the online store. |
 | **Disable Botslab splash ads** | Turn off the Botslab splash ad flag without skipping startup or onboarding. |
 | **Disable Botslab usage reporting** | Skip Qihoo page, usage, ad impression and app activity reports. |
-| **Hide Botslab AI Lab tab** | Disable the AI Lab entry and its default tab in the brand configuration. |
-| **Hide Botslab AI services** | Remove the AI skills service entry from the profile page. |
-| **Hide Botslab Home banners** | Skip both Home ad carousels and promotional cards under device groups. |
-| **Hide Botslab HomeBase cloud offers** | Remove the Secure+ backup promotion from HomeBase storage. |
-| **Hide Botslab Message Center shortcut** | Remove the envelope from the Home toolbar without changing push notifications. |
-| **Hide Botslab Secure+ shortcut** | Remove the promotional shield and its spacing from the Home toolbar. |
-| **Hide Botslab Secure+ tab** | Remove the Secure+ tab from bottom navigation. |
-| **Hide Botslab Support button** | Remove Support from bottom navigation. Keep Help and Feedback in the drawer. |
-| **Hide Botslab activity tab** | Remove the activity tab from bottom navigation. This hides access to the event feed. |
-| **Hide Botslab add scene shortcut** | Remove the scene shortcut from the Home add menu. |
-| **Hide Botslab camera cloud offers** | Hide recording list banners and the Get Secure+ shortcut where available. Keep My Secure+ and recordings. |
-| **Hide Botslab cloud intelligence tab** | Remove the alternate Cloud Intelligence tab from bottom navigation. |
-| **Hide Botslab compact view** | Disable the small device view on Home. |
-| **Hide Botslab device AI store** | Disable AI shop entries in local device capability profiles. |
-| **Hide Botslab doorbell cloud offers** | Remove the advertising header from doorbell recordings while keeping the recording list. |
-| **Hide Botslab drawer offers** | Omit Offers before building drawer rows. Collapse cards with no remaining rows. |
-| **Hide Botslab drawer orders** | Omit My Orders before building drawer rows. Keep unrelated entries in the same card. |
-| **Hide Botslab drawer upgrade** | Remove the Secure+ upgrade and cloud recording banners and their separators. |
+| **Hide Botslab AI services** | Remove AI store and service promotions from device profiles and the account menu. |
+| **Hide Botslab banners and floating ads** | Remove promotional banners and floating ads from Home, profiles, live view, alarm lists, locks and recorders. |
 | **Hide Botslab extended warranty** | Remove the extended warranty offer in camera settings. |
-| **Hide Botslab feedback shortcut** | Hide the feedback shortcut at the top of Home. |
-| **Hide Botslab floating ads** | Remove floating promotions on camera and door lock screens. |
-| **Hide Botslab inline ads** | Suppress Qihoo native ad placements inside content. |
-| **Hide Botslab interstitial ads** | Suppress Qihoo interstitial ads without changing rewarded video. |
-| **Hide Botslab live view banners** | Remove native and web advertising banners from camera live view and alarm lists. |
-| **Hide Botslab membership reminders** | Suppress purchase prompts and 1, 3 and 7 day renewal reminders without changing subscription status. |
-| **Hide Botslab multi-view shortcut** | Disable multi-camera preview on Home. |
-| **Hide Botslab orders** | Remove My Orders from the classic profile. |
-| **Hide Botslab profile ads** | Hide the folded banner and advertising link on the profile page. |
-| **Hide Botslab profile banners** | Remove image ads, guide banners and promotional links from the classic profile layout. |
-| **Hide Botslab recorder ads** | Omit the floating ad layer on recorder screens while keeping playback controls. |
-| **Hide Botslab store tab** | Remove the Store tab, including the overseas and web store variants. |
+| **Hide Botslab inline and interstitial ads** | Suppress Qihoo feed and interstitial ads while keeping rewarded video. |
+| **Hide Botslab subscription offers** | Hide Secure+ and cloud offers, upgrade shortcuts and renewal prompts across Home, the drawer and devices. Keep recordings and subscription status. |
 
 ---
 

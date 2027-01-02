@@ -139,3 +139,7 @@ app-version-report.json
 
 # Local state files for the app version check (FlareSolverr host cooldown)
 .cache/
+
+# Local AI assistant scratch specs
+.superpowers/
+docs/superpowers/

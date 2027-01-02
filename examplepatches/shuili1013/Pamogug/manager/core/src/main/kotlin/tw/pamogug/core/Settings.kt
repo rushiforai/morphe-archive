@@ -28,6 +28,18 @@ enum class SpeedingSound(val wire: String) {
     }
 }
 
+/** How alerts are heard. */
+enum class AlertSound(val wire: String) {
+    TONE("tone"),
+    /** Spoken by the voice of Maps, and a tone where that cannot be. */
+    VOICE("voice"),
+    BOTH("both");
+
+    companion object {
+        fun of(wire: String?): AlertSound = entries.firstOrNull { it.wire == wire } ?: TONE
+    }
+}
+
 /**
  * How the patched Maps reads the settings kept in the manager, without being patched again.
  *
@@ -53,6 +65,20 @@ object SettingsContract {
     const val KEY_TECH_ENFORCEMENT = "tech_enforcement"
     /** [SpeedingSound.wire], or any whole number of seconds up to 60; missing means 5. */
     const val KEY_SPEEDING_SOUND = "speeding_sound"
+    /** Warnings on Android Auto without a destination as well: "true" or "false"; missing means false. */
+    const val KEY_CRUISE_CAR = "cruise_car"
+    /** The points on the phone's map without navigation: "true" or "false"; missing means false. */
+    const val KEY_CRUISE_PHONE = "cruise_phone"
+    /** Warnings on the phone without navigation, while its map is open: "true" or "false"; missing means false. */
+    const val KEY_CRUISE_PHONE_ALERTS = "cruise_phone_alerts"
+    /** Tiles for missing points in Maps' own report menu: "true" or "false"; missing means false. */
+    const val KEY_ROAD_REPORTS = "road_reports"
+    /** [AlertSound.wire]; missing means tones. */
+    const val KEY_ALERT_SOUND = "alert_sound"
+    /** How often it is said that one is too fast, "0" to "3"; missing means 2. Only where alerts are spoken. */
+    const val KEY_SPEEDING_TIMES = "speeding_times"
+    const val SPEEDING_TIMES_DEFAULT = 2
+    const val SPEEDING_TIMES_MOST = 3
 }
 
 /**
@@ -89,9 +115,45 @@ object PointsContract {
     const val HAVE_COMMUNITY = "have_community"
 }
 
+/**
+ * What was pressed in the patched Maps about a point, handed to the manager by inserting it at [URI]: one of the two
+ * things that may be written there, with [DetoursContract], only by [Packages.PATCHED_MAPS] and only while [SettingsContract.KEY_ROAD_REPORTS] is on. Whatever is
+ * not as described here is passed over.
+ */
+object TapsContract {
+    const val URI = "${SettingsContract.URI}/taps"
+    /** "still", "gone" or "new". */
+    const val ANSWER = "answer"
+    /** The id of the point, with the first two. */
+    const val POINT = "point"
+    /** Degrees, and the way driven from 0 to 359, with "new". */
+    const val LAT = "lat"
+    const val LNG = "lng"
+    const val HEADING = "heading"
+    /** "speed", "red" or "both", with "new". */
+    const val KIND = "kind"
+}
+
+/**
+ * What the patched Maps did about a route over roads a large motorcycle may not take, inserted at [URI] under the rules of
+ * [TapsContract], but while [SettingsContract] says large motorcycle. The manager tells the rider.
+ */
+object DetoursContract {
+    const val URI = "${SettingsContract.URI}/detours"
+    /** The roads, as in "台74、國道1". */
+    const val ROADS = "roads"
+    /** "through" places it was made to pass, "other" for another way Google had, "none" if there is none that is allowed. */
+    const val HOW = "how"
+    /** Whole numbers: how much longer it takes and is than the way it was kept off, or less than zero. */
+    const val SECONDS = "seconds"
+    const val METRES = "metres"
+}
+
 object Packages {
     const val STOCK_MAPS = "com.google.android.apps.maps"
     const val PATCHED_MAPS = "org.ungoogled.android.apps.maps.microg"
+    /** In the manifest of the patched Maps: which patches it was patched with. */
+    const val PATCHES_MARK = "tw.pamogug.PATCHES"
     const val ANDROID_AUTO = "com.google.android.projection.gearhead"
     const val PLAY_STORE = "com.android.vending"
     const val GOOGLE_PACKAGE_INSTALLER = "com.google.android.packageinstaller"

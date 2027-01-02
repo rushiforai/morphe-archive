@@ -407,7 +407,7 @@ public final class HideKeywordContentPatch {
                 String reason = null;
                 if (PostInfo.isLink(item)) {
                     PostInfo post = PostInfo.fromLink(item);
-                    reason = Filter.hidePost(post, PLACE_OTHER);
+                    reason = SHOWN_PLACES.containsKey(post.id) ? null : Filter.hidePost(post, PLACE_OTHER);
                     if (debug) Log.d(TAG, (reason == null ? "show " : "hide (" + reason + ") ") + "listing " + post);
                 }
                 if (reason == null) filtered.add(item);

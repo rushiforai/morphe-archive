@@ -16,7 +16,7 @@ patches {
     about {
         name = "KH Patches"
         description = "Patches for apps i have installed"
-        source = "https://github.com/KoenHHH/morphe-patches"
+        source = "https://github.com/KoenHHH/KH-Patches-for-Morphe"
         author = "Awesome dev"
         contact = "na"
         website = "na"

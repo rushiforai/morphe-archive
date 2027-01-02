@@ -18,6 +18,7 @@ import tw.pamogug.manager.R
 import tw.pamogug.manager.health.Status
 import tw.pamogug.manager.install.Installer
 import tw.pamogug.manager.microg.MICROG
+import tw.pamogug.manager.microg.MICROG_7
 import tw.pamogug.manager.microg.Microg
 import tw.pamogug.manager.microg.MicrogFlow
 import tw.pamogug.manager.microg.MicrogState
@@ -32,13 +33,18 @@ fun ColumnScope.MicrogActions(flow: MicrogFlow, state: MicrogState, installer: I
     val context = LocalContext.current
     var metered by rememberSaveable { mutableStateOf(false) }
     var replacing by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf(false) }
     when (val present = state.present) {
         is Microg.Foreign -> {
             OtherButton(R.string.microg_replace) { replacing = true }
             OtherButton(R.string.microg_settings) { context.openMicrog(present.app.packageName) }
         }
         is Microg.Current -> OtherButton(R.string.microg_settings) { context.openMicrog(present.app.packageName) }
-        is Microg.Version8 -> OtherButton(R.string.microg_settings) { context.openMicrog(present.app.packageName) }
+        is Microg.Older -> OtherButton(R.string.microg_settings) { context.openMicrog(present.app.packageName) }
+        is Microg.Both -> {
+            OtherButton(R.string.microg_settings_new) { context.openMicrog(present.app.packageName) }
+            OtherButton(R.string.microg_remove) { removing = true }
+        }
         is Microg.Disabled -> OtherButton(R.string.fix_app_info) {
             context.openAppInfo(present.app.packageName)
         }
@@ -78,6 +84,7 @@ fun ColumnScope.MicrogActions(flow: MicrogFlow, state: MicrogState, installer: I
             val label = when {
                 step is MicrogStep.Ready || arrived >= MICROG.size -> stringResource(R.string.microg_install)
                 arrived > 0 -> stringResource(R.string.microg_resume, megabytes(MICROG.size - arrived))
+                state.present is Microg.Older -> stringResource(R.string.microg_change, MICROG.megabytes)
                 else -> stringResource(R.string.microg_download, MICROG.megabytes)
             }
             val start = {
@@ -85,7 +92,7 @@ fun ColumnScope.MicrogActions(flow: MicrogFlow, state: MicrogState, installer: I
                 if (arrived < MICROG.size && step !is MicrogStep.Ready && network.isActiveNetworkMetered) metered = true else flow.start()
             }
             // Beside the main button of the screen it is the second in rank.
-            if (compact) OtherButton(label, onClick = start) else MainButton(R.drawable.ic_patch, label, onClick = start)
+            if (compact || state.present is Microg.Older) OtherButton(label, onClick = start) else MainButton(R.drawable.ic_patch, label, onClick = start)
             if (!compact || step is MicrogStep.Failed) OtherButton(R.string.fix_microg) { context.openPage(Pages.MICROG) }
         }
     }
@@ -94,6 +101,9 @@ fun ColumnScope.MicrogActions(flow: MicrogFlow, state: MicrogState, installer: I
     ) { flow.start() }
     if (replacing) Confirm(R.string.microg_replace_title, R.string.microg_replace_text, R.string.microg_replace_confirm, { replacing = false }) {
         context.open(installer.uninstallIntent(MICROG.packageName))
+    }
+    if (removing) Confirm(R.string.microg_remove_title, R.string.microg_remove_text, R.string.microg_replace_confirm, { removing = false }) {
+        context.open(installer.uninstallIntent(MICROG_7))
     }
 }
 
@@ -126,7 +136,7 @@ fun MicrogInstall(flow: MicrogFlow, state: MicrogState, installer: Installer) {
     if (allowing) Confirm(R.string.allow_title, R.string.allow_text, R.string.allow_open, { allowing = false }) {
         permission.launch(installer.allowIntent())
     }
-    if (state.justInstalled) Confirm(R.string.microg_done_title, R.string.microg_done_text, R.string.microg_done_confirm, flow::signInSeen, R.string.microg_done_later) {
+    if (state.justInstalled) Confirm(R.string.microg_done_title, if (state.present is Microg.Both) R.string.microg_done_both else R.string.microg_done_text, R.string.microg_done_confirm, flow::signInSeen, R.string.microg_done_later) {
         context.openMicrog(MICROG.packageName)
     }
 }

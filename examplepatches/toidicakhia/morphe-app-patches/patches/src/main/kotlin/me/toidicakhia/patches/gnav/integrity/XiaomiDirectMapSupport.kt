@@ -7,8 +7,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import me.toidicakhia.patches.util.addPublicInstanceField
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -21,7 +21,6 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -558,7 +557,7 @@ internal fun patchXiaomiDirectVelaTransportProxy(velaClass: MutableClass, mapSym
         )
     }
 
-    addPublicInstanceField(velaClass, GNAV_DIRECT_DELEGATE_FIELD, mapSymbols.directTransportType)
+    velaClass.addPublicInstanceField(GNAV_DIRECT_DELEGATE_FIELD, mapSymbols.directTransportType)
 
     val delegateFieldRef = "${mapSymbols.velaTransportType}->$GNAV_DIRECT_DELEGATE_FIELD:${mapSymbols.directTransportType}"
 
@@ -679,7 +678,7 @@ internal fun patchXiaomiDirectTransportMapHooks(directClass: MutableClass,
     val proxyFieldRef = "$directType->$GNAV_MAP_PROXY_FIELD:$velaType"
     val delegateFieldRef = "$velaType->$GNAV_DIRECT_DELEGATE_FIELD:$directType"
 
-    addPublicInstanceField(directClass, GNAV_MAP_PROXY_FIELD, velaType, AccessFlags.VOLATILE.value)
+    directClass.addPublicInstanceField(GNAV_MAP_PROXY_FIELD, velaType, AccessFlags.VOLATILE.value)
 
     // 1. Add synthetic `gnavGetOrCreateMapProxy()Lv;` with double-checked synchronization.
     val getProxyMethod = createSyntheticMethod(
@@ -1020,26 +1019,6 @@ internal fun patchXiaomiDirectMapController(controllerMethods: Collection<Mutabl
         """.trimIndent(),
     )
     return true
-}
-
-private fun addPublicInstanceField(targetClass: MutableClass, name: String, type: String, extraAccessFlags: Int = 0) {
-    val field = MutableField(
-        ImmutableField(
-            targetClass.type,
-            name,
-            type,
-            AccessFlags.PUBLIC.value or extraAccessFlags,
-            null,
-            emptySet(),
-            emptySet(),
-        ),
-    )
-    if (targetClass.fields.none { it.name == name }) {
-        targetClass.fields.add(field)
-    }
-    if (targetClass.instanceFields.none { it.name == name }) {
-        targetClass.instanceFields.add(field)
-    }
 }
 
 private fun addSyntheticMethodIfAbsent(targetClass: MutableClass, method: MutableMethod) {

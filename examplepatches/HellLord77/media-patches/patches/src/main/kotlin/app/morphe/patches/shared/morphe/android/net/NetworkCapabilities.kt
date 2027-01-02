@@ -11,7 +11,7 @@ object NetworkCapabilities {
         definingClass = NetworkCapabilities.toString(),
         name = "hasTransport",
         accessFlags = listOf(AccessFlags.PUBLIC),
-        returnType = Type.boolean,
-        parameters = listOf(Type.int),
+        returnType = Type.BOOLEAN,
+        parameters = listOf(Type.INT),
     )
 }

@@ -25,8 +25,6 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
 
 
 /**
@@ -54,12 +52,25 @@ public final class SpeedCameraAlerts {
     private static final int MIN_BYTES = 50_000, MAX_BYTES = 2_000_000, TIMEOUT_MS = 15_000;
 
     private static Context service;
-    private static boolean guiding;
+    private static boolean guiding, cruising, phone;
     private static Run run;
 
     /** Kept between runs: a new route is a new session, and must not repeat the last camera. */
     static final SpeedCameraAlerter alerter = new SpeedCameraAlerter();
     private static final Speeding speeding = new Speeding();
+    /** The same for what is said, which goes on for longer than the tone. */
+    private static final Speeding saying = new Speeding();
+    /** So long after anything that was said comes the first word on that, and between two of them. */
+    private static final Reminders speedings = new Reminders(3000, 7000), averages = new Reminders(10_000, 30_000);
+    /** How fast it is, in km/h or NaN, and when that was known; and the limit here, or 0. */
+    private static volatile double kmh = Double.NaN;
+    private static volatile long kmhAt;
+    /** The same from the positions themselves, which know earlier that one has set off. */
+    private static volatile double driven = Double.NaN;
+    private static volatile long drivenAt;
+    private static volatile int limitHere;
+    /** The average in the zone driven through while that is too high, or below 0; and the limit there. */
+    private static volatile int averageHere = Sentences.UNKNOWN, zoneLimit;
 
     private SpeedCameraAlerts() {}
 
@@ -92,8 +103,21 @@ public final class SpeedCameraAlerts {
     }
 
     public static void sessionStopped() {
-        update(() -> guiding = false);
+        update(() -> guiding = cruising = false);
     }
+
+    /** Whether it drives without a destination and is to be warned, about once a second. */
+    static void cruising(boolean now) {
+        if (now != cruising) update(() -> cruising = now);
+    }
+
+    /** The same on the phone, while its map is open. */
+    static void onPhone(boolean now) { update(() -> phone = now); }
+
+    /** Whether nothing else tells where one is: no navigation and no car. */
+    static synchronized boolean phoneOnly() { return phone && !guiding && !cruising; }
+
+    static synchronized boolean cruisingInCar() { return cruising; }
 
     public static void serviceCreated(Context navigationService) {
         update(() -> service = navigationService);
@@ -112,10 +136,12 @@ public final class SpeedCameraAlerts {
     private static synchronized void update(Runnable change) {
         try {
             change.run();
-            boolean want = guiding && service != null;
+            // Without a destination that service need not be there.
+            Context app = service != null ? service.getApplicationContext() : cruising || phone ? NativeCameraEvents.application() : null;
+            boolean want = (guiding || cruising || phone) && app != null;
             if (want == (run != null)) return;
             if (want) {
-                run = new Run(service.getApplicationContext());
+                run = new Run(app);
             } else {
                 Run ending = run;
                 run = null;
@@ -129,19 +155,68 @@ public final class SpeedCameraAlerts {
 
     static synchronized boolean running() { return run != null; }
 
+    /** Whether there is a destination. */
+    static synchronized boolean navigating() { return guiding; }
+
     /** A camera or the end of an average speed zone has been passed. Both at about the same time are one. */
     static synchronized void passed() {
-        if (run != null) run.passed(SystemClock.elapsedRealtime());
+        if (run != null) run.passed(Sentences.passed(NativeCameraEvents.chinese()), SystemClock.elapsedRealtime());
     }
 
     /** An average speed zone begins, or guidance has begun in one. */
-    static synchronized void zoneEntered() {
-        if (run != null) run.tell(SpeedCameraAlerter.Sound.ENTERED, SystemClock.elapsedRealtime());
+    static synchronized void zoneEntered(int limit) {
+        if (run != null) run.tell(SpeedCameraAlerter.Sound.ENTERED, Sentences.entered(limit, NativeCameraEvents.chinese()), SystemClock.elapsedRealtime());
+    }
+
+    /** One has ended, with this average or a number below 0. */
+    static synchronized void zoneLeft(int average) {
+        if (run != null) run.passed(Sentences.left(average, NativeCameraEvents.chinese()), SystemClock.elapsedRealtime());
+    }
+
+    /** Whether the card for a place is to stay silent because it is said here how far it is. */
+    static synchronized boolean says(CameraPlace place) {
+        if (run == null || !ManagerSettings.voice(run.app) || ManagerSettings.tones(run.app)) return false;
+        // Without a distance there is nothing to say, so Maps' sound stays.
+        if (NativeCameraUi.ahead(place.ids().get(0)) == null) return false;
+        run.announce(place, tone(place), Double.NaN, Double.NaN, Double.NaN);
+        return true;
+    }
+
+    /** Maps has sounded its tone for a place: with both, the sentence comes after it. */
+    static synchronized void sounded(CameraPlace place) {
+        if (run != null && ManagerSettings.voice(run.app) && ManagerSettings.tones(run.app)) run.announce(place, null, Double.NaN, Double.NaN, Double.NaN);
+    }
+
+    private static SpeedCameraAlerter.Sound tone(CameraPlace place) {
+        return place.speed ? SpeedCameraAlerter.Sound.AHEAD : SpeedCameraAlerter.Sound.ENFORCEMENT;
+    }
+
+    /** What is said next may be, or can now. */
+    static synchronized void goOn() {
+        if (run != null) run.goOn();
+    }
+
+    /** The [average] in the zone driven through when it is over the [limit], and otherwise a number below 0. */
+    static void average(int average, int limit) {
+        zoneLimit = limit;
+        averageHere = average;
+    }
+
+    /** As the speedometer shows it, or below 0 when it is not known or next to nothing. */
+    private static int speed() {
+        long since = SystemClock.elapsedRealtime() - Speeding.STALE_MS;
+        double now = kmh >= 5 && kmhAt >= since ? kmh : drivenAt >= since ? driven : Double.NaN;
+        return now >= 5 ? (int) Math.round(now) : Sentences.UNKNOWN;
     }
 
     /** Going [speed] m/s where the [limit] of the camera or zone [at] applies; 0 for none. About once a second. */
     static void speeding(long at, int limit, double speed) {
-        speeding.update(at, limit, speed, SystemClock.elapsedRealtime());
+        long now = SystemClock.elapsedRealtime();
+        speeding.update(at, limit, speed, now);
+        saying.update(at, limit, speed, now);
+        kmh = speed * 3.6;
+        kmhAt = now;
+        limitHere = limit;
         synchronized (SpeedCameraAlerts.class) {
             if (run != null) run.speeding();
         }
@@ -149,17 +224,41 @@ public final class SpeedCameraAlerts {
 
     // ---- one stretch of guidance -----------------------------------------------------------
 
-    /** To be heard at once if at all: where the car is at [since]. */
-    private static final class Told {
-        final SpeedCameraAlerter.Sound sound;
-        final long since;
+    /** Something that stays as it is. */
+    private static final class Plain extends Announcer.Sentence {
+        private final String text;
 
-        Told(SpeedCameraAlerter.Sound sound, long since) {
-            this.sound = sound; this.since = since;
-        }
+        Plain(String text) { this.text = text; }
+
+        @Override String text(long now) { return text; }
     }
 
-    private static final class Run implements LocationListener {
+    /** That one is too fast: for as long as one is. */
+    private static final class TooFast extends Announcer.Sentence {
+        /** Of the camera, or 0 for the one that applies here. */
+        private final int limit;
+
+        TooFast(int limit) { this.limit = limit; }
+
+        @Override String text(long now) {
+            int speed = speed(), limit = this.limit > 0 ? this.limit : limitHere;
+            return limit <= 0 || speed <= limit ? null : Sentences.speeding(speed, limit, NativeCameraEvents.chinese());
+        }
+
+        @Override boolean waits() { return true; }
+    }
+
+    private static final class TooFastOnAverage extends Announcer.Sentence {
+        @Override String text(long now) {
+            int average = averageHere;
+            return average < 0 ? null : Sentences.average(average, zoneLimit, NativeCameraEvents.chinese());
+        }
+
+        @Override boolean waits() { return true; }
+    }
+
+    private static final class Run implements LocationListener, Announcer.Out {
+        private final Handler main = new Handler(android.os.Looper.getMainLooper());
         private final Context app;
         private final HandlerThread thread = new HandlerThread(TAG);
         private final Handler handler;
@@ -167,13 +266,17 @@ public final class SpeedCameraAlerts {
         private LocationManager listening;
         private Location previous;
         private long passedAt;
-        /** One after the other, the first being the one that sounds or waits. */
-        private final Queue<Told> telling = new ConcurrentLinkedQueue<>();
+        private final Announcer announcer = new Announcer(this);
+        private final MapsVoice voice;
+        /** The last place announced, and when: there is a card for it on the phone and another in the car. */
+        private String announced = "";
+        private long announcedAt;
 
         Run(Context app) {
             this.app = app;
             thread.start();
             handler = new Handler(thread.getLooper());
+            voice = new MapsVoice(app, handler, announcer);
             handler.post(() -> begin(true));
         }
 
@@ -187,37 +290,124 @@ public final class SpeedCameraAlerts {
                 }
                 handler.removeCallbacksAndMessages(null);
                 tooFast.run();
+                announcer.clear();
+                voice.end();
+                MapsVoice.nothingNext();
                 thread.quitSafely();
             });
         }
 
-        void passed(long now) {
+        void passed(String text, long now) {
             if (!apart(passedAt, now)) return;
             passedAt = now;
-            tell(SpeedCameraAlerter.Sound.PASSED, now);
+            tell(SpeedCameraAlerter.Sound.PASSED, text, now);
         }
 
-        void tell(SpeedCameraAlerter.Sound sound, long now) {
-            telling.add(new Told(sound, now));
-            handler.post(this::tellNext);
+        void tell(SpeedCameraAlerter.Sound sound, String text, long now) { tell(sound, new Plain(text), now); }
+
+        /** The [sound], the sentence or both, as set. Without a sound there is only the sentence. */
+        private void tell(SpeedCameraAlerter.Sound sound, Announcer.Sentence sentence, long now) {
+            handler.post(() -> {
+                boolean tones = ManagerSettings.tones(app), says = ManagerSettings.voice(app);
+                if (sound == null && !says) return;
+                // Whoever drives into the next zone has left the one before.
+                if (says && sound == SpeedCameraAlerter.Sound.ENTERED) announcer.drop(SpeedCameraAlerter.Sound.PASSED);
+                announcer.add(new Announcer.Item(sound, says ? sentence : null, tones, now));
+                step.run();
+            });
         }
 
-        /** Once nobody speaks, or not at all: a little later it says nothing any more. */
-        private void tellNext() {
-            Told next = telling.peek();
-            if (ended || next == null) return;
-            try {
-                if (SystemClock.elapsedRealtime() - next.since <= TELL_WAIT_MS) {
-                    if (speaking(app)) {
-                        handler.postDelayed(this::tellNext, 200);
-                        return;
-                    }
-                    play(app, next.sound);
-                }
-            } catch (Throwable t) {
-                Log.w(TAG, next.sound + " not sounded", t);
+        /** Says what is ahead; the position is for a place that is not on the route. */
+        void announce(CameraPlace place, SpeedCameraAlerter.Sound sound, double lat, double lng, double heading) {
+            long now = SystemClock.elapsedRealtime();
+            handler.post(() -> {
+                String id = place.ids().get(0);
+                if (id.equals(announced) && now - announcedAt < SAME_MS) return;
+                announced = id;
+                announcedAt = now;
+                tell(sound, new Ahead(place, lat, lng, heading), now);
+            });
+        }
+
+        /** How far it is to a place, for as long as it is ahead. */
+        private final class Ahead extends Announcer.Sentence {
+            private final CameraPlace place;
+            private final double lat, lng, heading;
+            /** As far as it is, as far as it will be when the number is heard, and what has been made a sentence of. */
+            private int metres, heard, taken, tries;
+
+            Ahead(CameraPlace place, double lat, double lng, double heading) {
+                this.place = place; this.lat = lat; this.lng = lng; this.heading = heading;
             }
-            telling.poll();
+
+            @Override String text(long now) {
+                CameraAhead.Item item = NativeCameraUi.ahead(place.ids().get(0));
+                CameraPlace is = item == null ? place : item.place;
+                metres = item != null ? item.metres : previous == null || Double.isNaN(heading) ? 0
+                        : (int) SpeedCameraAlerter.ahead(place.cameras.get(0), previous.getLatitude(), previous.getLongitude(), heading);
+                boolean chinese = NativeCameraEvents.chinese();
+                // With a route it is known on which of two roads one drives, and only what is on that is announced.
+                if (metres <= 0) return null;
+                heard = Sentences.heard(metres, speed() / 3.6, announcer.making);
+                return Sentences.ahead(is, heard, speed(), navigating() ? "" : RoadLevels.get(app).words(is, chinese), chinese);
+            }
+
+            @Override void taken() { taken = heard; tries++; }
+            @Override boolean right() { return Sentences.right(taken, Sentences.heard(metres, speed() / 3.6, 0), tries > 1); }
+            @Override void heard() { if (!navigating()) NativeCameraUi.announced(place.ids().get(0), app); }
+            /** Of two places close together the second comes after the sentence for the first. */
+            @Override boolean lasts() { return true; }
+            /** Its first words take so long. */
+            @Override boolean late(long now) { return metres < Math.max(40, speed() / 3.6 * 3); }
+        }
+
+        /** Goes on with what is to be heard. */
+        private final Runnable step = new Runnable() {
+            @Override public void run() {
+                handler.removeCallbacks(this);
+                if (ended) return;
+                long again;
+                try {
+                    again = announcer.step();
+                } catch (Throwable t) {
+                    Log.w(TAG, "nothing announced", t);
+                    announcer.clear();
+                    return;
+                }
+                if (again >= 0) handler.postDelayed(this, again);
+            }
+        };
+
+        void goOn() { handler.post(step); }
+
+        @Override public long now() { return SystemClock.elapsedRealtime(); }
+        @Override public boolean speaking() { return SpeedCameraAlerts.speaking(app); }
+        @Override public boolean voice() { return MapsVoice.on(); }
+        @Override public boolean free(long ms) { return MapsVoice.free(ms); }
+        @Override public void tone(SpeedCameraAlerter.Sound sound) {
+            try {
+                play(app, sound);
+            } catch (Throwable t) {
+                Log.w(TAG, sound + " not sounded", t);
+            }
+        }
+        @Override public void make(Announcer.Item item, String text) { voice.make(item, text); }
+        @Override public void say(Announcer.Item item, Announcer.Made made) { voice.say(item, made); }
+        @Override public void forget(Announcer.Made made) { voice.forget(made); }
+        @Override public void log(String what) { Log.i(TAG, what); }
+
+        /** Says that one is too fast, as often as set. */
+        private void remind() {
+            if (ended || !ManagerSettings.voice(app)) return;
+            // One is counted only when it can be said.
+            if (!announcer.isEmpty()) return;
+            long now = now();
+            int times = ManagerSettings.speedingTimes(app);
+            if (speedings.due(saying.sounds(Speeding.UNTIL_SLOWER, now), times, announcer.spoken, now)) {
+                tell(ManagerSettings.tones(app) ? null : SpeedCameraAlerter.Sound.TOO_FAST, new TooFast(0), now);
+            } else if (averages.due(averageHere >= 0, times, announcer.spoken, now)) {
+                tell(null, new TooFastOnAverage(), now);
+            }
         }
 
         /** Sounds the tone again and again for as long as it is to, on this thread, and lets others have it in between. */
@@ -226,14 +416,14 @@ public final class SpeedCameraAlerts {
 
             @Override public void run() {
                 try {
-                    boolean sounds = !ended && speeding.sounds(ManagerSettings.speedingSound(app), SystemClock.elapsedRealtime());
+                    boolean sounds = !ended && ManagerSettings.tones(app) && speeding.sounds(ManagerSettings.speedingSound(app), SystemClock.elapsedRealtime());
                     AudioManager audio = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
                     if (!sounds) {
                         if (focus != null) audio.abandonAudioFocusRequest(focus);
                         focus = null;
                         return;
                     }
-                    if (!telling.isEmpty() || speaking(app)) {
+                    if (!announcer.isEmpty() || SpeedCameraAlerts.speaking(app)) {
                         // Directions first, and where the car is.
                         handler.removeCallbacks(this);
                         handler.postDelayed(this, 200);
@@ -257,6 +447,7 @@ public final class SpeedCameraAlerts {
         void speeding() {
             handler.removeCallbacks(tooFast);
             handler.post(tooFast);
+            handler.post(this::remind);
         }
 
         @SuppressLint("MissingPermission")
@@ -275,6 +466,7 @@ public final class SpeedCameraAlerts {
                 }
                 LocationManager manager = (LocationManager) app.getSystemService(Context.LOCATION_SERVICE);
                 listening = manager;
+                if (ManagerSettings.voice(app)) voice.prepare();
                 manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, thread.getLooper());
                 Log.i(TAG, "watching");
                 handler.postDelayed(() -> {
@@ -313,13 +505,38 @@ public final class SpeedCameraAlerts {
                     if (Double.isNaN(heading) && seconds < 10) heading = previous.bearingTo(fix);
                 }
                 if (previous == null || moved >= 8) previous = fix;
+                // For when Maps does not say how fast it is.
+                driven = speed * 3.6;
+                drivenAt = SystemClock.elapsedRealtime();
+                if (phoneOnly()) {
+                    double lat = fix.getLatitude(), lng = fix.getLongitude(), fast = speed, towards = heading;
+                    long since = fix.getElapsedRealtimeNanos() / 1_000_000;
+                    main.post(() -> NativeCameraUi.cruiseOnPhone(lat, lng, fast, towards, since, app));
+                }
                 SpeedCameraAlerter.Sound sound = alerter.at(cameras, points, fix.getLatitude(), fix.getLongitude(),
                         speed, heading, fix.getElapsedRealtimeNanos() / 1_000_000);
-                if (sound == SpeedCameraAlerter.Sound.TOO_FAST && (ManagerSettings.speedingSound(app) == Speeding.OFF
-                        || speeding.follows(SystemClock.elapsedRealtime()))) return;
+                boolean tooFast = ManagerSettings.tones(app) ? ManagerSettings.speedingSound(app) != Speeding.OFF : ManagerSettings.speedingTimes(app) > 0;
+                if (sound == SpeedCameraAlerter.Sound.TOO_FAST && (!tooFast || speeding.follows(SystemClock.elapsedRealtime()))) return;
                 if (sound == SpeedCameraAlerter.Sound.NONE) return;
                 Log.i(TAG, "not announced by Maps: " + alerter.last);
-                play(app, sound);
+                if (!ManagerSettings.voice(app)) {
+                    if (sound != SpeedCameraAlerter.Sound.TOO_FAST && !navigating()) NativeCameraUi.announced(alerter.last, app);
+                    play(app, sound);
+                    return;
+                }
+                SpeedCameraData.Camera camera = null;
+                for (SpeedCameraData list : new SpeedCameraData[] {cameras, points}) {
+                    if (list != null) for (SpeedCameraData.Camera c : list.near(fix.getLatitude(), fix.getLongitude())) if (c.id.equals(alerter.last)) camera = c;
+                }
+                if (camera == null) {
+                    play(app, sound);
+                } else if (sound == SpeedCameraAlerter.Sound.TOO_FAST) {
+                    tell(sound, new TooFast(camera.limit), SystemClock.elapsedRealtime());
+                } else {
+                    CameraAhead.Item item = NativeCameraUi.ahead(camera.id);
+                    announce(item != null ? item.place : new CameraPlace(0, java.util.Collections.singletonList(camera)), sound,
+                            fix.getLatitude(), fix.getLongitude(), heading);
+                }
             } catch (Throwable t) {
                 Log.w(TAG, "location", t);
             }
@@ -400,7 +617,9 @@ public final class SpeedCameraAlerts {
     // ---- the sound -----------------------------------------------------------------------
 
     private static final int RATE = 44100;
-    private static final long TELL_WAIT_MS = 4000, PASSED_APART_MS = 2000;
+    private static final long PASSED_APART_MS = 2000;
+    /** One place is announced again only after this long. */
+    private static final long SAME_MS = 120_000;
 
     /** Whether something passed [now] is another than what was passed [before], 0 for nothing. */
     static boolean apart(long before, long now) { return before == 0 || now - before > PASSED_APART_MS; }

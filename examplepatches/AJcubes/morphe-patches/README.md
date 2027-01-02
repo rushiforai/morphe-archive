@@ -15,7 +15,7 @@ Click the button below, or manually add this repo url to Morphe Manager: httpURL
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.3.1](https://github.com/AJcubes/morphe-patches/releases/tag/v2.3.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
+> **[v2.4.0](https://github.com/AJcubes/morphe-patches/releases/tag/v2.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;12 patches total
 <details open>
 <summary>📦 MacroDroid&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -83,11 +83,12 @@ Click the button below, or manually add this repo url to Morphe Manager: httpURL
 </details>
 
 <details open>
-<summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
+| [Enable debuggable](#enable-debuggable) | Sets android:debuggable="true" in AndroidManifest.xml. |  |
 | [MicroG integration](#microg-integration) | Allows the app to work without root by using MicroG instead of Google Play Services.<br><br>Rewrites GMS permissions, actions, authorities, capabilities, and content URIs, bypasses GMS availability and Credential Manager system-provider checks, injects manifest spoofing metadata, and checks MicroG installation, version, battery optimization, and background service at startup.<br><br>Works best with MicroG RE and the Original app certificate patch. Does not bypass Play Integrity / SafetyNet hardware attestation or custom auth. | • MicroG package name<br>• Main activity class (optional)<br>• Custom package name (optional) |
 | [Provide Original app certificate](#provide-original-app-certificate) | Automatically reads the signing certificate from the APK you are patching — no original app installed or file provided needed. Only fill the options below if you are patching an APK that was already re-signed (e.g. a previously patched build): in that case point to the original APK file, or enter the certificate manually. | • Path to original APK (if uninstalled)<br>• Certificate SHA-1 (manual)<br>• Certificate SHA-256 (manual)<br>• Certificate Base64 DER (manual) |
 | [Spoof app signature](#spoof-app-signature) | Makes the app think its signing certificate is unchanged after Morphe re-signs it.<br><br>Useful when an app crashes or shows a tamper warning because it checks its own certificate.<br><br>Does not bypass Play Integrity / SafetyNet hardware attestation.<br><br>Apply with Original app certificate patch. | • Package name override (optional) |

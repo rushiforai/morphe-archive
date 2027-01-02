@@ -37,7 +37,7 @@ final class DropboxTakeoverStorage implements TakeoverStorage {
             prefix = DeviceCatalog.field(delegate, "root") + prefix;
             delegate = DeviceCatalog.field(delegate, "delegate");
         }
-        // Production uses the native accessor. It passes the absolute Dropbox path unchanged.
+        // Production: the root of the accessor the app itself syncs with; "" when it uses the whole Dropbox.
         verifyRoot(prefix, productionRecovery);
         root = prefix;
         Method client = delegate.getClass().getDeclaredMethod("a");
@@ -66,7 +66,7 @@ final class DropboxTakeoverStorage implements TakeoverStorage {
     }
 
     private static void verifyRoot(String root, boolean productionRecovery) throws IOException {
-        if (productionRecovery ? !root.isEmpty() : !testRoot(root)) {
+        if (productionRecovery ? !root.isEmpty() && !DropboxProfile.folderAllowed(root) : !testRoot(root)) {
             throw new IOException("TAKEOVER_DROPBOX_ROOT_REQUIRED");
         }
     }

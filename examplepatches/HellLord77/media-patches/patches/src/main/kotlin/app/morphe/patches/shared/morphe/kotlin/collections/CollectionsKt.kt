@@ -31,10 +31,10 @@ object _Collections {
                     CharSequence.toString(),
                     CharSequence.toString(),
                     CharSequence.toString(),
-                    Type.int,
+                    Type.INT,
                     CharSequence.toString(),
                     Function1.toString(),
-                    Type.int,
+                    Type.INT,
                     Object.toString(),
                 ),
         )
@@ -70,8 +70,8 @@ object Iterables {
             definingClass = Iterables.toString(),
             name = "collectionSizeOrDefault",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-            returnType = Type.int,
-            parameters = listOf(Iterable.toString(), Type.int),
+            returnType = Type.INT,
+            parameters = listOf(Iterable.toString(), Type.INT),
         )
 }
 
@@ -83,7 +83,7 @@ object MutableCollections {
             definingClass = MutableCollections.toString(),
             name = "addAll",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-            returnType = Type.boolean,
+            returnType = Type.BOOLEAN,
             parameters = listOf(Collection.toString(), Iterable.toString()),
         )
 }

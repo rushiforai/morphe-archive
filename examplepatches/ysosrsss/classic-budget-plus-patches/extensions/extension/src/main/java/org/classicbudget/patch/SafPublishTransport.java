@@ -189,6 +189,40 @@ final class SafPublishTransport implements PublishTransport {
         } catch (JSONException error) { throw new IOException("INVALID_OUTBOX_ENTRY", error); }
     }
 
+    /**
+     * The process died between the two renames of a swap: this device's registration exists only as .cbold, so the
+     * phone would look unregistered and take a new letter. Puts the newest own copy back under its visible name.
+     */
+    void restoreOwnRegistration() throws IOException {
+        Uri dir = locate(WritePolicy.DEVICES);
+        if (dir == null) return;
+        Map<String, Uri> children = saf.children(dir);
+        String guid = null, name = null;
+        Uri newest = null;
+        Map<String, Integer> knowledge = null;
+        for (Map.Entry<String, Uri> child : children.entrySet()) {
+            if (!child.getKey().matches(OLD_NAME)) continue;
+            try {
+                if (guid == null) guid = ownGuid(); // unset on a phone that never registered
+                String text = new String(saf.read(child.getValue()), WritePolicy.UTF8);
+                JSONObject device = new JSONObject(text);
+                String file = device.getString("shortDeviceId") + ".ydevice";
+                WritePolicy.device(WritePolicy.DEVICES + "/" + file, text, guid);
+                if (child(children, file) != null) continue; // The swap finished; only the leftover remains.
+                Map<String, Integer> known = WritePolicy.knowledge(device.getString("knowledge"));
+                if (knowledge != null && !WritePolicy.dominates(known, knowledge)) continue;
+                newest = child.getValue();
+                name = file;
+                knowledge = known;
+            } catch (IOException | JSONException foreign) {
+                // Another device's leftover or a damaged file: never touched here.
+            }
+        }
+        if (newest == null) return;
+        saf.rename(newest, name, false);
+        android.util.Log.w("ClassicBudgetPlus", "OWN_REGISTRATION_RESTORED");
+    }
+
     /** A crash between the two renames of a swap leaves .cbold; delete it only if it is this device's own registration. */
     void removeOwnOldRegistrations(Uri dir, String target) throws IOException {
         String guid = ownGuid();

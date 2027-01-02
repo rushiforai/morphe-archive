@@ -8,25 +8,33 @@ private const val EPISODES_FRAGMENT =
     "Lcom/swiftsoft/anixartd/ui/fragment/main/episodes/EpisodesFragment;"
 private const val INTERSTITIAL_AD = "Lcom/yandex/mobile/ads/interstitial/InterstitialAd;"
 private const val INTERSTITIAL_LOADER = "Lcom/yandex/mobile/ads/interstitial/InterstitialAdLoader;"
+private const val MAIN_PRESENTER = "Lcom/swiftsoft/anixartd/presentation/main/MainPresenter;"
 private const val DISPLAY_COMPAT = "Lcom/swiftsoft/anixartd/utils/ui/DisplayCompat;"
 
 internal const val KODIK_AD_ACTIVITY =
     "Lcom/swiftsoft/anixartd/ui/activity/kodik/KodikAdActivity;"
 
 /**
- * DisplayCompat.lll1Illll(ContextWrapper): Z in Anixart 10.5 (name is obfuscated, class name is not).
+ * MainPresenter.I11l11lll1(): Z in Anixart 11.3.
  *
- * This is the app's own "ads are suppressed for this user" predicate. It is the ONLY
- * method in DisplayCompat that returns boolean. When it returns true the app itself:
- *  - skips banner setup / loadAd in MainActivity.onCreate and hides the ad strip
- *    (the strip is the RelativeLayout that holds the "Реклама" label),
- *  - makes MainActivity.llIll1lll always take the "hide strip" branch,
- *  - makes DisplayCompat.l1I1I1llI and ViewportSizeCalculator.l1l11l11II return early,
- *    so they no longer re-create the strip programmatically.
+ * This is the app's current "ads are suppressed for this user" predicate.
+ * MainActivity uses true to collapse the banner container to zero height and hide
+ * BannerAdView; its banner load paths also run only when this returns false.
  */
 object AdsSuppressedFingerprint : Fingerprint(
-    definingClass = DISPLAY_COMPAT,
+    definingClass = MAIN_PRESENTER,
+    name = "I11l11lll1",
     returnType = "Z",
+)
+
+/**
+ * DisplayCompat.IIIIllIII1(Activity): rebuilds the fallback ad strip and its
+ * centered "Реклама" label when the normal banner view is unavailable.
+ */
+object BannerPlaceholderFingerprint : Fingerprint(
+    definingClass = DISPLAY_COMPAT,
+    name = "IIIIllIII1",
+    returnType = "V",
 )
 
 /**

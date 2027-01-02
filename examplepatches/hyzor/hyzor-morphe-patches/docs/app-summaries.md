@@ -45,10 +45,13 @@ arm64 XAPK.
 
 ## Chess.com
 
-Twenty-three patches, most of them on the bundle's Java extension: the **hyzor's Patches** row switches features
+Twenty-seven patches, most of them on the bundle's Java extension: the **hyzor's Patches** row switches features
 on and off, Stockfish downloads its engine while patching (arm64-v8a and armeabi-v7a from
 upstream, x86_64 built from the same source for emulators and Windows Subsystem for Android),
-and Clone installs alongside the stock app as `com.chess.hyzor`. The tracking patch stops the app's own
+Arrows draws on game, puzzle and review boards (the review bar is its own switch), all-square
+coordinates label every square, Disable FLAG_SECURE allows screenshots during live games,
+Prefer IPv4 reorders OkHttp and Lichess DNS answers off by default, and Clone installs alongside
+the stock app as `com.chess.hyzor`. The tracking patch stops the app's own
 analytics, Crashlytics, AppsFlyer and the Google and Facebook collection defaults. Only the current
 target is supported.
 
@@ -201,3 +204,15 @@ verification fails on a re-signed build. Disable tracking silences Firebase Anal
 Crashlytics (which the app force-enables at startup) and drops the advertising-ID permissions.
 
 [Sign-in, hook map and verification →](apps/trakt.md)
+
+## Yahoo Finance
+
+Turns off the app's feature flags for Yahoo Scout and the other AI surfaces, Plus upsells and
+prompt steps, and kills the Sponsored Moments ad fetcher, quote ad modules and video ads
+(article WebView ads are hidden by injected CSS). Block analytics turns off the SDK switches
+for AppsFlyer, comScore, Chartbeat, Embrace and Google Analytics, no-ops AppsFlyer/Adjust/
+Kochava starts, and blocks their hosts at `URL.openConnection()` and DNS. GmsCore
+support (off by default) routes Google sign-in and push through Morphe MicroG 8, and an
+optional proxy patch routes Java traffic through a chosen SOCKS5/HTTP proxy.
+
+[Port notes, hook map and verification →](apps/yahoo-finance.md)

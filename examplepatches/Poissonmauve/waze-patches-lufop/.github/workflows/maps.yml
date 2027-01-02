@@ -19,9 +19,9 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['maps/**', '!maps/*.md', '!maps/patches-bundle.json', 'lufop/exceptions.txt', 'lufop/NoWarnZones.java', '.github/workflows/maps.yml']
+    paths: ['maps/**', '!maps/*.md', '!maps/patches-bundle.json', 'lufop/exceptions.txt', 'lufop/NoWarnZones.java', 'lufop/LufopPage.java', 'lufop/Updates.java', '.github/workflows/maps.yml']
   pull_request:
-    paths: ['maps/**', 'lufop/exceptions.txt', 'lufop/NoWarnZones.java', '.github/workflows/maps.yml']
+    paths: ['maps/**', 'lufop/exceptions.txt', 'lufop/NoWarnZones.java', 'lufop/LufopPage.java', 'lufop/Updates.java', '.github/workflows/maps.yml']
 
 permissions:
   contents: read
@@ -45,6 +45,7 @@ jobs:
       ours: ${{ steps.plan.outputs.ours }}
       version: ${{ steps.plan.outputs.version }}
       built: ${{ steps.build.outcome }}
+      app: ${{ steps.plan.outputs.app }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,9 +65,11 @@ jobs:
           field() { python3 -c "import json,os,sys;p='self/maps/patches-bundle.json';print(json.load(open(p)).get(sys.argv[1],'') if os.path.exists(p) else '')" "$1"; }
           COMMIT=$(git -C upstream rev-parse HEAD)
           THEIRS=$(python3 -c "import json,re;v=json.load(open('upstream/patches-bundle.json'))['version'];assert re.fullmatch(r'[\w.-]+',v);print(v)")
-          OURS=$(cd self && cat maps/*.java maps/apply.py lufop/exceptions.txt lufop/NoWarnZones.java | sha1sum | cut -c1-7)
+          OURS=$(cd self && cat maps/*.java maps/apply.py lufop/exceptions.txt lufop/NoWarnZones.java lufop/LufopPage.java lufop/Updates.java | sha1sum | cut -c1-7)
           if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "${{ inputs.force }}" != true ] \
             && [ "$(field upstream) $(field ours)" = "$COMMIT $OURS" ]; then DO=nothing; else DO=build; fi
+          APP=$(python3 -c "import re;print(' '.join(sorted(set(re.findall(r'Google Maps (\d+\.\d+\.\d+\.\d+)', open('upstream/patches-bundle.json').read())))))")
+          echo "app=$APP" >> "$GITHUB_OUTPUT"
           echo "theirs $THEIRS ($COMMIT), ours $OURS -> $DO"
           { echo "do=$DO"; echo "theirs=$THEIRS"; echo "commit=$COMMIT"; echo "ours=$OURS"; echo "version=1.0.$GITHUB_RUN_NUMBER"; } >> "$GITHUB_OUTPUT"
 
@@ -140,6 +143,7 @@ jobs:
           THEIRS: ${{ needs.build.outputs.theirs }}
           UPSTREAM: ${{ needs.build.outputs.commit }}
           OURS: ${{ needs.build.outputs.ours }}
+          APP: ${{ needs.build.outputs.app }}
         run: |
           FILE="$RUNNER_TEMP/got/dist/google-maps-radars-$VERSION.mpp"
           {
@@ -161,7 +165,7 @@ jobs:
               "signature_download_url": "",
               "version": e["VERSION"],
               "page_url": f"{repo}/tag/maps-v{e['VERSION']}",
-              "upstream": e["UPSTREAM"], "ours": e["OURS"],
+              "app": e["APP"], "upstream": e["UPSTREAM"], "ours": e["OURS"],
           }, open("maps/patches-bundle.json", "w"), indent=1)
           EOF
           git config user.name "github-actions[bot]"

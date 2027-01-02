@@ -654,7 +654,7 @@ public class LandscapeControlsTest {
      * 48.4.2's LandscapeVideoViewCell, which runs the controls itself when TikTok's experiment
      * leaves out the clean-mode assem (the S22): the controls in a set (LLZL), its clean flags
      * (LLLLL, LLLLLIL), the handler holding the three second hide (LLLLZLLLI), and the reset that
-     * binding and selecting run (LLLFF), which the patch starts with the hook.
+     * binding and selecting run (LLLFF), which the patch ends with the hook.
      */
     private static final class LandscapeCell {
         final Set<View> LLZL = new LinkedHashSet<>();
@@ -669,12 +669,12 @@ public class LandscapeControlsTest {
         }
 
         public void LLLFF() {
-            LandscapeControls.controlsReset(this);
             for (View view : LLZL) {
                 view.setVisibility(View.VISIBLE);
                 view.setAlpha(0.99f);
             }
             LLLIIIIL(CleanState.IS_NOT_CLEAN);
+            LandscapeControls.controlsReset(this);
         }
 
         /** Selecting a video resets the controls, then starts the three second hide (LLLFZ). */
@@ -715,12 +715,23 @@ public class LandscapeControlsTest {
         cell.LLZL.add(top);
         cell.LLZL.add(bottom);
         pager.addView(page);
+        // The next video's page, bound before Clear display is turned on and still below the screen.
+        FrameLayout below = new FrameLayout(viewer);
+        LandscapeCell bound = new LandscapeCell();
+        below.setTag(bound);
+        View boundControls = new View(viewer);
+        below.addView(boundControls);
+        bound.LLZL.add(boundControls);
+        pager.addView(below);
+        below.setTranslationY(5000f);
         SharePanel panel = threeDotMenu(viewer);
         panel.addView(new View(viewer));
         LinearLayout list = list(panel);
         window.addView(list);
         show(viewer, window);
         cell.select();
+        bound.LLLFF();
+        assertEquals(View.VISIBLE, boundControls.getVisibility());
         LandscapeControls.menu(panel);
         idle();
         View row = list.getChildAt(1);
@@ -731,17 +742,24 @@ public class LandscapeControlsTest {
             assertEquals(0f, control.getAlpha(), 0f);
         }
         assertTrue("a tap shows them again and the pending hide does nothing", cell.LLLLL);
+        assertEquals("the next video slides in clean on the first swipe", View.INVISIBLE, boundControls.getVisibility());
 
-        // The next video: its select shows the controls, and they go once that pass is done.
+        // The next video: its select shows the controls, and they go before that call is over,
+        // since anything posted waits for the swipe and the details flash (#732).
         LandscapeCell next = new LandscapeCell();
         View nextControls = new View(viewer);
         next.LLZL.add(nextControls);
         next.select();
-        assertEquals(View.VISIBLE, nextControls.getVisibility());
-        idle();
         assertEquals(View.INVISIBLE, nextControls.getVisibility());
         assertEquals(0f, nextControls.getAlpha(), 0f);
         assertTrue(next.LLLLL);
+        // A cell whose controls are added after its first reset.
+        LandscapeCell late = new LandscapeCell();
+        late.LLLFF();
+        View lateControls = new View(viewer);
+        late.LLZL.add(lateControls);
+        idle();
+        assertEquals(View.INVISIBLE, lateControls.getVisibility());
 
         // Exit: shown until a tap, so the three second hide still pending from the select is dropped.
         assertTrue(row.performClick());
@@ -751,6 +769,7 @@ public class LandscapeControlsTest {
             assertEquals(0.99f, control.getAlpha(), 0f);
         }
         assertFalse(cell.LLLLL);
+        assertEquals(View.VISIBLE, boundControls.getVisibility());
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4));
         assertEquals(0, cell.hides);
         next.select();

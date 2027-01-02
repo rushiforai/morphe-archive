@@ -14,7 +14,7 @@ object MediaTypeCompanionFieldAccessFingerprint :
         definingClass = MediaType.toString(),
         name = "<clinit>",
         accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
-        returnType = Type.void,
+        returnType = Type.VOID,
         parameters = emptyList(),
         filters =
             listOf(
@@ -31,7 +31,7 @@ object ResponseBodyCompanionFieldAccessFingerprint :
         definingClass = ResponseBody.toString(),
         name = "<clinit>",
         accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
-        returnType = Type.void,
+        returnType = Type.VOID,
         parameters = emptyList(),
         filters =
             listOf(
@@ -55,7 +55,7 @@ internal object IsFreeContentFingerprint :
     Fingerprint(
         name = "isFreeContent",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-        returnType = Type.boolean,
+        returnType = Type.BOOLEAN,
         parameters = emptyList(),
     )
 
@@ -63,6 +63,6 @@ internal object IsLoginRequiredFingerprint :
     Fingerprint(
         name = "isLoginRequired",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-        returnType = Type.boolean,
+        returnType = Type.BOOLEAN,
         parameters = emptyList(),
     )

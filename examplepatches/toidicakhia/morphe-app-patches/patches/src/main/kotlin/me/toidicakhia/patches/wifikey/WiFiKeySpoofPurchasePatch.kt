@@ -26,9 +26,9 @@ val wifiKeySpoofPurchasePatch = patch(
             wrapEarlyReturnBlock(
                 "spoofPurchase",
                 """
-                if-eqz p3, :wifikey_skip_success
+                if-eqz p4, :wifikey_skip_success
                 const/4 v0, 0x0
-                invoke-interface {p3, v0}, Lcom/wifi/wkpay/listener/PurchaseListener;->success(Lcom/wifi/wkpay/bean/PurchaseInfo;)V
+                invoke-interface {p4, v0}, Lcom/wifi/wkpay/listener/PurchaseListener;->success(Lcom/wifi/wkpay/bean/PurchaseInfo;)V
                 :wifikey_skip_success
                 return-void
                 """.trimIndent(),

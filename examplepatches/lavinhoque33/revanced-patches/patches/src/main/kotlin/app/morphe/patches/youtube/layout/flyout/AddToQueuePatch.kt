@@ -8,6 +8,7 @@
  * Modified by lavinhoque33, 2026-11-24
  * Modified by lavinhoque33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-05
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.layout.flyout
@@ -39,8 +40,6 @@ import app.morphe.patches.youtube.utils.playertype.playerTypeHookPatch
 import app.morphe.patches.youtube.utils.playservice.is_21_05_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_13_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
-import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
-import app.morphe.patches.youtube.utils.proto.hookElement
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.patches.youtube.video.information.playerStatusOverrideHook
@@ -79,8 +78,6 @@ private const val EXTENSION_SLEEP_TIMER_INTERFACE =
 private const val EXTENSION_DOWNLOAD_ACTIONS_CLASS =
     "Lapp/morphe/extension/youtube/patches/general/DownloadActionsPatch;"
 
-private var thumbnailHookInstalled = false
-
 @Suppress("unused")
 val addToQueuePatch = bytecodePatch(
     ADD_TO_QUEUE.title,
@@ -96,7 +93,6 @@ val addToQueuePatch = bytecodePatch(
         dismissPlayerHookPatch,
         feedVideoActionsHookPatch,
         playerTypeHookPatch,
-        elementProtoParserHookPatch,
         playlistPatch,
         videoInformationPatch,
         videoIdPatch,
@@ -106,7 +102,6 @@ val addToQueuePatch = bytecodePatch(
     )
 
     execute {
-        thumbnailHookInstalled = false
         if (!is_21_05_or_greater) {
             printWarn("\"${ADD_TO_QUEUE.title}\" is not supported in this version. Use YouTube 21.05 or later.")
             return@execute
@@ -169,8 +164,7 @@ val addToQueuePatch = bytecodePatch(
         setExtensionIsPatchIncluded(EXTENSION_CLASS)
         setExtensionIsPatchIncluded(EXTENSION_LOCAL_QUEUE_CLASS)
 
-        thumbnailHookInstalled = hookThumbnailQueueAccessibility()
-        if (!thumbnailHookInstalled) {
+        if (!hookThumbnailQueueAccessibility()) {
             printWarn("Add to queue: the thumbnail accessibility hooks are unavailable. Skipping the thumbnail button.")
             return@execute
         }
@@ -179,13 +173,6 @@ val addToQueuePatch = bytecodePatch(
         setExtensionIsPatchIncluded(EXTENSION_THUMBNAIL_QUEUE_CLASS)
         hookDismissObserver("$EXTENSION_THUMBNAIL_QUEUE_CLASS->onPlayerDismissed(I)V")
         hookVideoId("$EXTENSION_THUMBNAIL_QUEUE_CLASS->onVideoLoaded(Ljava/lang/String;)V")
-    }
-
-    finalize {
-        // Use the final card model, including the binding carried into Classic by the layout conversion.
-        if (thumbnailHookInstalled) {
-            hookElement("$EXTENSION_THUMBNAIL_QUEUE_CLASS->markCard([B)[B")
-        }
     }
 }
 

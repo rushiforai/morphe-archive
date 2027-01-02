@@ -13,7 +13,7 @@ dependencies {
 
 android {
     namespace = "app.ayufa.extension.kakaotalk"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 28 // to enable app component factory

@@ -44,6 +44,10 @@ import java.util.List;
  * segmented controls, inline choice chips, and starter template chips.
  */
 final class RamblerUiKit {
+    static final String NEW_LABEL_TAG = "new_label";
+    static final Typeface FONT_REGULAR = Typeface.create("sans-serif", Typeface.NORMAL);
+    static final Typeface FONT_MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+
     enum CardPosition {
         SINGLE,
         TOP,
@@ -54,6 +58,7 @@ final class RamblerUiKit {
     enum IconType {
         WAVEFORM,
         LIVE_PREVIEW,
+        LOCAL_VOICE,
         INSTRUCTIONS,
         AI_REWRITE,
         AI_ACTIONS,
@@ -75,6 +80,7 @@ final class RamblerUiKit {
         GITHUB,
         X_SOCIAL,
         LANGUAGE,
+        PALETTE,
         HELP,
         STAR_FILLED,
         STAR_OUTLINE,
@@ -153,8 +159,8 @@ final class RamblerUiKit {
             pill.setBackground(pillBackground(
                     context,
                     pal.selected,
-                    RamblerWaveformDialogs.withAlpha(pal.accent, 90),
-                    1,
+                    Color.TRANSPARENT,
+                    0,
                     pal.pressed));
 
             if (iconType != null) {
@@ -169,7 +175,7 @@ final class RamblerUiKit {
             tv.setText(label);
             tv.setSingleLine(true);
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-            tv.setTypeface(Typeface.DEFAULT_BOLD);
+            tv.setTypeface(FONT_MEDIUM);
             tv.setTextColor(pal.accent);
             pill.addView(tv);
 
@@ -308,8 +314,8 @@ final class RamblerUiKit {
             subtitleView.setTag("topbar_subtitle");
             subtitleView.setText(subtitle.trim());
             subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            subtitleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            subtitleView.setTextColor(pal.accent);
+            subtitleView.setTypeface(FONT_REGULAR);
+            subtitleView.setTextColor(pal.secondary);
             subtitleView.setSingleLine(true);
             subtitleView.setEllipsize(TextUtils.TruncateAt.END);
             titleStack.addView(subtitleView);
@@ -429,9 +435,9 @@ final class RamblerUiKit {
         content.setShape(GradientDrawable.RECTANGLE);
         content.setCornerRadii(radii);
         content.setColor(selected ? pal.selected : pal.surface);
-        content.setStroke(
-                Math.max(1, dp(context, selected ? 2 : 1)),
-                selected ? pal.accent : pal.stroke);
+        if (selected) {
+            content.setStroke(Math.max(1, dp(context, 2)), pal.accent);
+        }
 
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.RECTANGLE);
@@ -539,6 +545,39 @@ final class RamblerUiKit {
         return tag instanceof CardPosition ? (CardPosition) tag : CardPosition.SINGLE;
     }
 
+    /** The title with a small "New" after it, or the title itself. */
+    static View withNewLabel(TextView title, boolean isNew, RamblerWaveformDialogs.Palette pal) {
+        if (!isNew) {
+            return title;
+        }
+        Context context = title.getContext();
+        TextView label = new TextView(context);
+        label.setTag(NEW_LABEL_TAG);
+        label.setText(RamblerText.get(context, R.string.rambler_new_label));
+        label.setSingleLine(true);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        label.setTypeface(FONT_MEDIUM);
+        label.setTextColor(pal.surface);
+        label.setIncludeFontPadding(false);
+        label.setPadding(dp(context, 7), dp(context, 3), dp(context, 7), dp(context, 3));
+        label.setBackground(roundedBackground(context, 99, pal.accent, 0, 0));
+
+        // Only as wide as its text, so the label follows the title and a long title wraps.
+        LinearLayout line = new LinearLayout(context);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.addView(title, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        labelLp.setMarginStart(dp(context, 8));
+        line.addView(label, labelLp);
+        FrameLayout holder = new FrameLayout(context);
+        holder.addView(line, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return holder;
+    }
+
     static Drawable pillBackground(
             Context context, int fillColor, int strokeColor, int strokeDp, int rippleColor) {
         float radius = dpf(context, 999f);
@@ -579,15 +618,14 @@ final class RamblerUiKit {
     }
 
     /**
-     * Builds a 40dp rounded-squircle category icon badge with a crisp procedural vector glyph.
+     * Builds a clean unboxed monochrome 22dp vector icon container (native Pixel / Gboard style).
      */
     static FrameLayout createCategoryIconBadge(
             Context context, IconType iconType, RamblerWaveformDialogs.Palette pal) {
         FrameLayout badge = new FrameLayout(context);
-        badge.setBackground(roundedBackground(context, 13, pal.selected, 0, 0));
-        VectorIconView icon = new VectorIconView(context, iconType, pal.accent);
+        VectorIconView icon = new VectorIconView(context, iconType, pal.secondary);
         FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(
-                dp(context, 20), dp(context, 20), Gravity.CENTER);
+                dp(context, 22), dp(context, 22), Gravity.CENTER);
         badge.addView(icon, iconLp);
         return badge;
     }
@@ -605,7 +643,7 @@ final class RamblerUiKit {
         LinearLayout bar = new LinearLayout(context);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setPadding(dp(context, 3), dp(context, 3), dp(context, 3), dp(context, 3));
-        bar.setBackground(roundedBackground(context, 999, pal.surfaceAlt, pal.stroke, 1));
+        bar.setBackground(roundedBackground(context, 999, pal.surfaceAlt, 0, 0));
 
         TextView[] items = new TextView[labels.length];
         SegmentedControl control = new SegmentedControl(context, bar, items, pal, initialIndex);
@@ -684,10 +722,10 @@ final class RamblerUiKit {
                 boolean active = (i == selectedIndex);
                 TextView seg = items[i];
                 seg.setSelected(active);
-                seg.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                seg.setTypeface(active ? FONT_MEDIUM : FONT_REGULAR);
                 seg.setTextColor(active ? pal.accent : pal.secondary);
                 seg.setBackground(active
-                        ? pillBackground(context, pal.selected, pal.accent, 1, pal.pressed)
+                        ? pillBackground(context, pal.selected, Color.TRANSPARENT, 0, pal.pressed)
                         : pillBackground(context, Color.TRANSPARENT, Color.TRANSPARENT, 0, pal.pressed));
             }
         }
@@ -796,10 +834,10 @@ final class RamblerUiKit {
                 chips[i].setBackground(pillBackground(
                         context,
                         active ? pal.selected : pal.surfaceAlt,
-                        active ? pal.accent : pal.stroke,
-                        1,
+                        Color.TRANSPARENT,
+                        0,
                         pal.pressed));
-                textViews[i].setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                textViews[i].setTypeface(active ? FONT_MEDIUM : FONT_REGULAR);
                 textViews[i].setTextColor(active ? pal.accent : pal.primary);
             }
         }
@@ -821,8 +859,8 @@ final class RamblerUiKit {
 
         TextView header = new TextView(context);
         header.setText(headerText == null ? RamblerText.get(context, R.string.rambler_prod_starter_templates_header) : headerText);
-        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        header.setTypeface(Typeface.DEFAULT_BOLD);
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        header.setTypeface(FONT_MEDIUM);
         header.setTextColor(pal.secondary);
         LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -908,13 +946,13 @@ final class RamblerUiKit {
             for (int i = 0; i < labels.length; i++) {
                 boolean active = selectedLabel != null && selectedLabel.equals(labels[i]);
                 chips[i].setSelected(active);
-                chips[i].setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                chips[i].setTypeface(active ? FONT_MEDIUM : FONT_REGULAR);
                 chips[i].setTextColor(active ? pal.accent : pal.primary);
                 chips[i].setBackground(pillBackground(
                         context,
                         active ? pal.selected : pal.surfaceAlt,
-                        active ? pal.accent : pal.stroke,
-                        1,
+                        Color.TRANSPARENT,
+                        0,
                         pal.pressed));
             }
         }
@@ -936,8 +974,8 @@ final class RamblerUiKit {
         btn.setBackground(pillBackground(
                 context,
                 accented ? pal.selected : pal.surfaceAlt,
-                accented ? RamblerWaveformDialogs.withAlpha(pal.accent, 80) : pal.stroke,
-                1,
+                Color.TRANSPARENT,
+                0,
                 pal.pressed));
     }
 
@@ -952,7 +990,7 @@ final class RamblerUiKit {
         btn.setGravity(Gravity.CENTER);
         btn.setSingleLine(true);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setTypeface(FONT_MEDIUM);
         btn.setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
         btn.setMinimumHeight(dp(context, 36));
         stylePillButton(context, btn, accented, pal);
@@ -972,7 +1010,6 @@ final class RamblerUiKit {
             IconType iconType,
             String contentDescription,
             boolean accented,
-            boolean destructive,
             RamblerWaveformDialogs.Palette pal,
             Runnable onClick) {
         FrameLayout btn = new FrameLayout(context);
@@ -981,16 +1018,9 @@ final class RamblerUiKit {
         if (contentDescription != null) {
             btn.setContentDescription(contentDescription);
         }
-        int iconColor = destructive
-                ? (pal.isDark ? 0xFFF28B82 : 0xFFC5221F)
-                : (accented ? pal.accent : pal.secondary);
-        int fillColor = destructive
-                ? (pal.isDark ? 0x26F28B82 : 0x16C5221F)
-                : (accented ? pal.selected : pal.surfaceAlt);
-        int strokeColor = destructive
-                ? (pal.isDark ? 0x55F28B82 : 0x40C5221F)
-                : (accented ? RamblerWaveformDialogs.withAlpha(pal.accent, 90) : pal.stroke);
-        btn.setBackground(pillBackground(context, fillColor, strokeColor, 1, pal.pressed));
+        int iconColor = accented ? pal.accent : pal.secondary;
+        int fillColor = accented ? pal.selected : pal.surfaceAlt;
+        btn.setBackground(pillBackground(context, fillColor, Color.TRANSPARENT, 0, pal.pressed));
 
         VectorIconView icon = new VectorIconView(context, iconType, iconColor);
         btn.addView(icon, new FrameLayout.LayoutParams(
@@ -1072,7 +1102,6 @@ final class RamblerUiKit {
         content.setShape(GradientDrawable.RECTANGLE);
         content.setCornerRadius(dpf(context, 14f));
         content.setColor(pal.surfaceAlt);
-        content.setStroke(Math.max(1, dp(context, 1)), pal.stroke);
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.RECTANGLE);
         mask.setCornerRadius(dpf(context, 14f));
@@ -1081,8 +1110,8 @@ final class RamblerUiKit {
 
         TextView labelView = new TextView(context);
         labelView.setText(label == null ? "" : label);
-        labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        labelView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        labelView.setTypeface(FONT_REGULAR);
         labelView.setTextColor(pal.primary);
         LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
@@ -1133,7 +1162,6 @@ final class RamblerUiKit {
                 bg.setShape(GradientDrawable.RECTANGLE);
                 bg.setCornerRadius(dpf(context, 28f));
                 bg.setColor(pal.surface);
-                bg.setStroke(Math.max(1, dp(context, 1)), pal.stroke);
                 int inset = dp(context, 14);
                 window.setBackgroundDrawable(new InsetDrawable(bg, inset, inset, inset, inset));
             }
@@ -1145,10 +1173,10 @@ final class RamblerUiKit {
                 CharSequence txt = neutral.getText();
                 String deleteWord = RamblerText.get(context, R.string.rambler_common_delete);
                 String resetWord = RamblerText.get(context, R.string.rambler_common_reset);
-                boolean destructive = txt != null
+                boolean removes = txt != null
                         && (txt.toString().equalsIgnoreCase(deleteWord)
                                 || txt.toString().equalsIgnoreCase(resetWord));
-                styleDialogButton(context, neutral, false, destructive, pal);
+                styleDialogButton(context, neutral, false, removes, pal);
             }
         } catch (Throwable ignored) {
             // Safe in Robolectric or custom host themes.
@@ -1159,24 +1187,30 @@ final class RamblerUiKit {
             Context context,
             Button button,
             boolean primary,
-            boolean destructive,
+            boolean removes,
             RamblerWaveformDialogs.Palette pal) {
         if (button == null || button.getVisibility() != View.VISIBLE) {
             return;
         }
+        int btnHeight = dp(context, 40);
         button.setAllCaps(false);
-        button.setTypeface(Typeface.DEFAULT_BOLD);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        button.setPadding(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 8));
-        button.setMinimumHeight(dp(context, 38));
+        button.setTypeface(FONT_MEDIUM);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        button.setGravity(Gravity.CENTER);
+        button.setSingleLine(true);
+        button.setMinHeight(0);
+        button.setMinimumHeight(btnHeight);
+        button.setMinWidth(dp(context, 64));
+        button.setMinimumWidth(dp(context, 64));
+        button.setPadding(dp(context, 20), dp(context, 8), dp(context, 20), dp(context, 8));
         if (primary) {
             button.setTextColor(pal.onAccent);
-            button.setBackground(pillBackground(context, pal.accent, pal.accent, 0, pal.pressed));
-        } else if (destructive) {
-            int fg = pal.isDark ? 0xFFF28B82 : 0xFFC5221F;
-            int bg = pal.isDark ? 0x22F28B82 : 0x14C5221F;
-            button.setTextColor(fg);
-            button.setBackground(pillBackground(context, bg, Color.TRANSPARENT, 0, pal.pressed));
+            button.setBackground(pillBackground(context, pal.accent, Color.TRANSPARENT, 0, pal.pressed));
+        } else if (removes) {
+            // Plain, like the delete buttons on the pages, but set apart from Cancel.
+            button.setTextColor(pal.primary);
+            button.setBackground(pillBackground(
+                    context, pal.surfaceAlt, Color.TRANSPARENT, 0, pal.pressed));
         } else {
             button.setTextColor(pal.accent);
             button.setBackground(pillBackground(
@@ -1185,7 +1219,9 @@ final class RamblerUiKit {
         ViewGroup.LayoutParams rawLp = button.getLayoutParams();
         if (rawLp instanceof LinearLayout.LayoutParams) {
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) rawLp;
-            lp.setMarginStart(dp(context, 6));
+            lp.height = btnHeight;
+            lp.gravity = Gravity.CENTER_VERTICAL;
+            lp.setMarginStart(dp(context, 8));
             button.setLayoutParams(lp);
         }
     }
@@ -1782,6 +1818,18 @@ final class RamblerUiKit {
                     canvas.drawOval(rect, paint);
                     break;
                 }
+                case PALETTE: {
+                    // Minimal swatch circle with 3 pigment dots
+                    float cx = ox + s * 0.50f;
+                    float cy = oy + s * 0.50f;
+                    float r = s * 0.38f;
+                    canvas.drawCircle(cx, cy, r, paint);
+                    float dotR = s * 0.068f;
+                    canvas.drawCircle(cx - s * 0.14f, cy - s * 0.08f, dotR, fillPaint);
+                    canvas.drawCircle(cx + s * 0.14f, cy - s * 0.08f, dotR, fillPaint);
+                    canvas.drawCircle(cx, cy + s * 0.16f, dotR, fillPaint);
+                    break;
+                }
                 case STAR_FILLED:
                 case STAR_OUTLINE: {
                     float cx = ox + s * 0.50f;
@@ -1851,6 +1899,16 @@ final class RamblerUiKit {
                     path.lineTo(ox + s * 0.30f, oy + s * 0.80f);
                     path.close();
                     canvas.drawPath(path, fillPaint);
+                    break;
+                }
+                case LOCAL_VOICE: {
+                    // Compact microphone capsule + stand.
+                    rect.set(ox + s * 0.36f, oy + s * 0.14f, ox + s * 0.64f, oy + s * 0.58f);
+                    canvas.drawRoundRect(rect, s * 0.14f, s * 0.14f, paint);
+                    rect.set(ox + s * 0.24f, oy + s * 0.36f, ox + s * 0.76f, oy + s * 0.72f);
+                    canvas.drawArc(rect, 0f, 180f, false, paint);
+                    canvas.drawLine(ox + s * 0.50f, oy + s * 0.72f, ox + s * 0.50f, oy + s * 0.86f, paint);
+                    canvas.drawLine(ox + s * 0.34f, oy + s * 0.86f, ox + s * 0.66f, oy + s * 0.86f, paint);
                     break;
                 }
             }

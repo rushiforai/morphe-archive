@@ -29,9 +29,7 @@ val accessContentPatch =
 
         dependsOn(
             sharedExtensionPatch,
-            obfuscateExtensionClassPatch(
-                Response.toString() to ResponseRequestFingerprint,
-            ),
+            obfuscateExtensionClassPatch(Response.toString() to ResponseRequestFingerprint),
             obfuscateExtensionMethodReferencePatch(
                 Request.toString() to "header" to RequestHeaderFingerprint,
                 Response.toString() to "request" to ResponseRequestFingerprint,

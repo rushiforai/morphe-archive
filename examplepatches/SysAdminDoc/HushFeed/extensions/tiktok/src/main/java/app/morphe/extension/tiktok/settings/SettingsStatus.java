@@ -200,6 +200,7 @@ public class SettingsStatus {
     public static boolean seenTimesEnabled = false;
     public static boolean keepChatPlaceEnabled = false;
     public static boolean activityLogEnabled = false;
+    public static boolean videoLikesEnabled = false;
     public static boolean blockNoticesEnabled = false;
     public static boolean videoFitEnabled = false;
     public static boolean refreshRateEnabled = false;
@@ -995,6 +996,11 @@ public class SettingsStatus {
         activityLogEnabled = true;
     }
 
+    /** The Activity page's handler and the creator's row were found and hooked (#879). */
+    public static void enableVideoLikes() {
+        videoLikesEnabled = true;
+    }
+
     /** TikTok's writer of a contact and its reader of a profile's answer were found and hooked (#550). */
     public static void enableBlockNotices() {
         blockNoticesEnabled = true;
@@ -1235,6 +1241,13 @@ public class SettingsStatus {
 
     public static void enableFollowingSkylight() {
         followingSkylightEnabled = true;
+    }
+
+    /** It also found the call for that row's Stories button, which a row kept closed needs (#732). */
+    public static boolean followingRowClosedEnabled = false;
+
+    public static void enableFollowingRowClosed() {
+        followingRowClosedEnabled = true;
     }
 
     /** Hide video overlays found the story rows' All button and Create circle and hooked them (#308, #309). */

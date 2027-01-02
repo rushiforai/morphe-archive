@@ -757,26 +757,124 @@ final class RamblerWaveformDialogs {
      * a dark Gboard theme on a light Android system (or vice versa) never clashes.
      */
     static Palette paletteForMode(Context context, boolean dark) {
+        Palette base = null;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && context != null) {
-            Palette monet = tryMonetPalette(context, dark);
-            if (monet != null) {
-                return monet;
+            base = tryMonetPalette(context, dark);
+        }
+        if (base == null) {
+            base = staticPalette(dark);
+        }
+        if (context == null) {
+            return base;
+        }
+        return applyUiAccentOverride(base, RamblerEnhancementsSettings.readUiAccentColor(context));
+    }
+
+    /**
+     * Returns the swatch preview dot color for a UI accent choice in the given dark/light mode.
+     */
+    static int accentSwatchColor(Context context, String choice, boolean dark) {
+        Palette base = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && context != null) {
+            base = tryMonetPalette(context, dark);
+        }
+        if (base == null) {
+            base = staticPalette(dark);
+        }
+        return applyUiAccentOverride(base, choice).accent;
+    }
+
+    /**
+     * Applies an optional user-selected UI accent preset or custom #RRGGBB hex onto {@code base},
+     * deriving high-contrast accent, selected container, pressed ripple, and onAccent colors
+     * automatically for both dark and light modes.
+     */
+    static Palette applyUiAccentOverride(Palette base, String rawChoice) {
+        String choice = RamblerEnhancementsSettings.normalizeUiAccentColor(rawChoice);
+        if (RamblerEnhancementsSettings.UI_ACCENT_SYSTEM.equals(choice)) {
+            return base;
+        }
+        boolean dark = base.isDark;
+        int accent;
+        int selected;
+        int onAccent;
+        if (RamblerEnhancementsSettings.UI_ACCENT_BLUE.equals(choice)) {
+            accent = dark ? 0xFF8AB4F8 : 0xFF1565C0;
+            selected = dark ? 0xFF1E2D4A : 0xFFDCE8FD;
+            onAccent = dark ? 0xFF0A192F : 0xFFFFFFFF;
+        } else if (RamblerEnhancementsSettings.UI_ACCENT_TEAL.equals(choice)) {
+            accent = dark ? 0xFF64D8CB : 0xFF00796B;
+            selected = dark ? 0xFF163333 : 0xFFD4EFEA;
+            onAccent = dark ? 0xFF042020 : 0xFFFFFFFF;
+        } else if (RamblerEnhancementsSettings.UI_ACCENT_EMERALD.equals(choice)) {
+            accent = dark ? 0xFF7BD89A : 0xFF1B7F46;
+            selected = dark ? 0xFF173322 : 0xFFD6F0DF;
+            onAccent = dark ? 0xFF062111 : 0xFFFFFFFF;
+        } else if (RamblerEnhancementsSettings.UI_ACCENT_VIOLET.equals(choice)) {
+            accent = dark ? 0xFFC5A6FF : 0xFF6D42C7;
+            selected = dark ? 0xFF2B2145 : 0xFFE9E0FC;
+            onAccent = dark ? 0xFF1B0E38 : 0xFFFFFFFF;
+        } else if (RamblerEnhancementsSettings.UI_ACCENT_ROSE.equals(choice)) {
+            accent = dark ? 0xFFF49BB4 : 0xFFC23364;
+            selected = dark ? 0xFF3D1F2A : 0xFFFADEE8;
+            onAccent = dark ? 0xFF2D0C18 : 0xFFFFFFFF;
+        } else if (RamblerEnhancementsSettings.UI_ACCENT_AMBER.equals(choice)) {
+            accent = dark ? 0xFFF7C46C : 0xFF9A5B00;
+            selected = dark ? 0xFF3A2C16 : 0xFFFBE8C8;
+            onAccent = dark ? 0xFF2B1C04 : 0xFFFFFFFF;
+        } else if (RamblerEnhancementsSettings.UI_ACCENT_MONOCHROME.equals(choice)) {
+            accent = dark ? 0xFFE6EAF0 : 0xFF20242A;
+            selected = dark ? 0xFF2B313B : 0xFFE2E6EC;
+            onAccent = dark ? 0xFF111418 : 0xFFFFFFFF;
+        } else if (choice.startsWith("#")) {
+            int seed;
+            try {
+                seed = Color.parseColor(choice);
+            } catch (IllegalArgumentException err) {
+                return base;
+            }
+            accent = ensureAccentContrast(seed, base.surface, dark);
+            selected = blendColors(base.surface, accent, dark ? 0.22f : 0.16f);
+            onAccent = RamblerWidgetThemeHelper.contrastRatio(0xFF0A0C10, accent)
+                    >= RamblerWidgetThemeHelper.contrastRatio(0xFFFFFFFF, accent)
+                    ? 0xFF0A0C10
+                    : 0xFFFFFFFF;
+        } else {
+            return base;
+        }
+        int pressed = withAlpha(accent, dark ? 44 : 30);
+        return new Palette(
+                base.background, base.primary, base.secondary, base.surfaceAlt, base.surface,
+                base.stroke, selected, accent, pressed, onAccent, dark);
+    }
+
+    private static int ensureAccentContrast(int seed, int surface, boolean dark) {
+        int candidate = seed | 0xFF000000;
+        if (RamblerWidgetThemeHelper.contrastRatio(candidate, surface) >= 4.5) {
+            return candidate;
+        }
+        int target = dark ? 0xFFF4F6FA : 0xFF10141A;
+        for (int step = 1; step <= 18; step++) {
+            float ratio = step / 18f;
+            int mixed = blendColors(candidate, target, ratio);
+            if (RamblerWidgetThemeHelper.contrastRatio(mixed, surface) >= 4.5) {
+                return mixed;
             }
         }
-        return staticPalette(dark);
+        return target;
     }
 
     static Palette staticPalette(boolean dark) {
         return dark
                 ? new Palette(
                         Color.parseColor("#FF0E1117"), Color.parseColor("#FFF3F5F8"),
-                        Color.parseColor("#FFAAB3C0"), Color.parseColor("#FF181F2A"),
-                        Color.parseColor("#FF161B22"), Color.parseColor("#24FFFFFF"),
+                        Color.parseColor("#FFAAB3C0"), Color.parseColor("#FF232B38"),
+                        Color.parseColor("#FF1A2029"), Color.parseColor("#24FFFFFF"),
                         Color.parseColor("#FF1E2D4A"), Color.parseColor("#FF8AB4F8"),
                         Color.parseColor("#248AB4F8"), Color.parseColor("#FF0A192F"), true)
                 : new Palette(
-                        Color.parseColor("#FFF4F6FA"), Color.parseColor("#FF101828"),
-                        Color.parseColor("#FF586578"), Color.parseColor("#FFE8EEF7"),
+                        Color.parseColor("#FFF1F3F8"), Color.parseColor("#FF101828"),
+                        Color.parseColor("#FF586578"), Color.parseColor("#FFE6ECF5"),
                         Color.WHITE, Color.parseColor("#180F172A"),
                         Color.parseColor("#FFDCE8FD"), Color.parseColor("#FF1A73E8"),
                         Color.parseColor("#181A73E8"), Color.WHITE, false);
@@ -802,8 +900,8 @@ final class RamblerWaveformDialogs {
                     return null;
                 }
                 int background = blendColors(n900, n1000, 0.48f);
-                int surface = blendColors(n900, n800, 0.14f);
-                int surfaceAlt = blendColors(n900, n800, 0.56f);
+                int surface = blendColors(n900, n800, 0.28f);
+                int surfaceAlt = blendColors(n900, n800, 0.62f);
                 int selected = blendColors(a800, a700, 0.30f);
                 int stroke = withAlpha(n2_500, 56);
                 int pressed = withAlpha(a200, 44);
@@ -823,7 +921,7 @@ final class RamblerWaveformDialogs {
                 if (Color.alpha(a600) == 0 || Color.alpha(n50) == 0) {
                     return null;
                 }
-                int background = blendColors(n50, n10, 0.42f);
+                int background = blendColors(n50, n10, 0.20f);
                 int surfaceAlt = blendColors(n50, n100, 0.35f);
                 int stroke = withAlpha(n2_400, 52);
                 int pressed = withAlpha(a600, 30);

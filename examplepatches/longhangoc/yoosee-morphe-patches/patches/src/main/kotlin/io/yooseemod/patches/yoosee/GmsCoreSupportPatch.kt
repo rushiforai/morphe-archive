@@ -148,6 +148,13 @@ val gmsCoreSupportPatch = patch(
                 invoke-static { v0 }, $EXTENSION_CLASS->ensureMicroGOrPrompt(Landroid/content/Context;)Z
                 move-result v0
                 if-nez v0, :morphe_microg_ok_compose
+                sget-object v0, Lcom/yoosee/kmpbase/common/result/GWResult;->Companion:Lcom/yoosee/kmpbase/common/result/GWResult${'$'}Companion;
+                new-instance v1, Ljava/lang/UnsupportedOperationException;
+                const-string v2, "Morphe MicroG-RE is not installed"
+                invoke-direct { v1, v2 }, Ljava/lang/UnsupportedOperationException;-><init>(Ljava/lang/String;)V
+                invoke-virtual { v0, v1 }, Lcom/yoosee/kmpbase/common/result/GWResult${'$'}Companion;->failure(Ljava/lang/Throwable;)Lcom/yoosee/kmpbase/common/result/GWResult;
+                move-result-object v0
+                invoke-virtual { p0, v0 }, Lcom/jwkj/account/compose/thirdlogin/a;->b(Lcom/yoosee/kmpbase/common/result/GWResult;)V
                 return-void
                 :morphe_microg_ok_compose
                 nop
@@ -160,6 +167,7 @@ val gmsCoreSupportPatch = patch(
                 invoke-static { p1 }, $EXTENSION_CLASS->ensureMicroGOrPrompt(Landroid/content/Context;)Z
                 move-result v0
                 if-nez v0, :morphe_microg_ok_legacy
+                invoke-interface { p2 }, Lfk/a;->onCancel()V
                 return-void
                 :morphe_microg_ok_legacy
                 nop

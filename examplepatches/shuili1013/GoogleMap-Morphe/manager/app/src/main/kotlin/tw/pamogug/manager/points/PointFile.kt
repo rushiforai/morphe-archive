@@ -1,5 +1,6 @@
 package tw.pamogug.manager.points
 
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import tw.pamogug.core.PointsContract
@@ -20,6 +21,25 @@ class PointFile private constructor(val bytes: ByteArray, val made: String, priv
     /** How many Maps announces by now: some begin on a day to come, and some are out of use. */
     val count get() = System.currentTimeMillis().let { now -> since.count { it <= now } }
 
+    /** Those that Maps announces by now. Reads the file again, so not for the main thread. */
+    fun points(): List<MapPoint> {
+        val file = open(bytes)
+        val layer = file.optString("layer", PointsContract.LAYER_OFFICIAL)
+        val points = file.getJSONArray("points")
+        val now = System.currentTimeMillis()
+        return (0 until points.length()).mapNotNull { points.optJSONObject(it) }.filter { announced(it) && since(it.optJSONObject("active")) <= now }.map { point ->
+            val dir = point.optJSONObject("dir")
+            val lists = point.optJSONObject("lists")
+            fun number(name: String) = if (point.isNull(name)) null else point.optInt(name).takeIf { it > 0 }
+            MapPoint(
+                point.getString("id"), layer, point.optString("kind"), point.optJSONArray("items").texts(), point.getDouble("lat"), point.getDouble("lng"),
+                dir?.optJSONArray("to").let { to -> (0 until (to?.length() ?: 0)).map { to!!.getInt(it) } }, dir?.optString("way") == "both",
+                number("limit"), number("limit_slow"), point.optString("lane").ifEmpty { null }, point.optString("address"), point.optString("status", "official"),
+                point.optBoolean("reported"), lists?.has("npa") == true, lists?.has("local") == true || point.optBoolean("county"),
+            )
+        }
+    }
+
     companion object {
         const val VERSION = 1
         const val FORMAT = "tw-enforcement-points"
@@ -35,7 +55,7 @@ class PointFile private constructor(val bytes: ByteArray, val made: String, priv
         fun read(bytes: ByteArray, layer: String = PointsContract.LAYER_OFFICIAL): PointFile {
             if (bytes.size > MAX_BYTES) throw IOException("Too large")
             try {
-                val file = JSONObject(GZIPInputStream(ByteArrayInputStream(bytes)).use { it.upTo(MAX_TEXT) }.decodeToString())
+                val file = open(bytes)
                 if (file.optString("format") != FORMAT || file.optInt("version") != VERSION) throw IOException("Another format")
                 if (file.optString("layer", PointsContract.LAYER_OFFICIAL) != layer) throw IOException("Another layer")
                 val made = file.getString("made")
@@ -47,7 +67,7 @@ class PointFile private constructor(val bytes: ByteArray, val made: String, priv
                     val point = points.optJSONObject(i) ?: continue
                     val status = point.optString("status", "official")
                     if (status == "pending") pending++
-                    if (status in ANNOUNCED && point.optDouble("lat") in 21.5..26.6 && point.optDouble("lng") in 118.0..122.6) since += since(point.optJSONObject("active"))
+                    if (announced(point)) since += since(point.optJSONObject("active"))
                 }
                 if (layer == PointsContract.LAYER_OFFICIAL && since.size < MIN_POINTS) throw IOException("Only ${since.size} points")
                 return PointFile(bytes, made, since, pending)
@@ -57,6 +77,13 @@ class PointFile private constructor(val bytes: ByteArray, val made: String, priv
                 throw IOException("Not readable", e)
             }
         }
+
+        private fun open(bytes: ByteArray) = JSONObject(GZIPInputStream(ByteArrayInputStream(bytes)).use { it.upTo(MAX_TEXT) }.decodeToString())
+
+        private fun announced(point: JSONObject) =
+            point.optString("status", "official") in ANNOUNCED && point.optDouble("lat") in 21.5..26.6 && point.optDouble("lng") in 118.0..122.6
+
+        private fun JSONArray?.texts() = (0 until (this?.length() ?: 0)).map { this!!.getString(it) }
 
         /** When a point begins to enforce, as Maps reads it: what cannot be read counts as in use. */
         private fun since(active: JSONObject?): Long = when {

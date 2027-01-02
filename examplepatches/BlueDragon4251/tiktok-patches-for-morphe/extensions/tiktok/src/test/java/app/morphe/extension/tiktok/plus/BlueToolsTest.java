@@ -189,11 +189,14 @@ public final class BlueToolsTest {
             @Override public boolean hasWindowFocus() { return true; }
         };
         root.layout(0, 0, 1080, a.getResources().getDisplayMetrics().heightPixels);
+        BlueTools.preferences(a).edit().putFloat("top", .01f).apply();
         ToolMenu.update(a, root);
         ToolMenu.update(a, root);
         assertEquals(1, root.getChildCount());
         View child = root.getChildAt(0);
         assertEquals("BlueIT tools", child.getContentDescription());
+        assertTrue(child.getY() >= Math.round(62 * a.getResources().getDisplayMetrics().density));
+        assertEquals(.01f, BlueTools.preferences(a).getFloat("top", 0), 0f);
         assertTrue(child.isClickable());
         BlueTools.preferences(a).edit().putBoolean("hide", true).apply();
         ToolMenu.update(a, root);

@@ -3,6 +3,7 @@ package tw.pamogug.manager.install
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import tw.pamogug.core.Packages
 import java.io.File
 import java.security.MessageDigest
 
@@ -14,6 +15,8 @@ data class AppRecord(
     val signers: Set<String>,
     val lastUpdateTime: Long = 0,
     val enabled: Boolean = true,
+    /** What the patches marked it with; null for an app they did not touch, and for a Maps patched before 2.1.0. */
+    val patches: String? = null,
 )
 
 /** What Android knows about installed apps and APK files. */
@@ -38,7 +41,7 @@ class AndroidPhone(context: Context) : Phone {
     private val packages = context.packageManager
 
     override fun installed(packageName: String): AppRecord? = try {
-        packages.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES).record()
+        packages.getPackageInfo(packageName, WANTED).record()
     } catch (e: PackageManager.NameNotFoundException) {
         null
     }
@@ -50,7 +53,7 @@ class AndroidPhone(context: Context) : Phone {
     }
 
     override fun archive(apk: File): AppRecord? =
-        packages.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES)?.record()
+        packages.getPackageArchiveInfo(apk.path, WANTED)?.record()
 
     private fun PackageInfo.record() = AppRecord(
         packageName = packageName,
@@ -59,7 +62,12 @@ class AndroidPhone(context: Context) : Phone {
         signers = signingInfo?.apkContentsSigners.orEmpty().mapTo(HashSet()) { sha256(it.toByteArray()) },
         lastUpdateTime = lastUpdateTime,
         enabled = applicationInfo?.enabled ?: true,
+        patches = applicationInfo?.metaData?.getString(Packages.PATCHES_MARK),
     )
+
+    private companion object {
+        const val WANTED = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_META_DATA
+    }
 }
 
 fun sha256(bytes: ByteArray): String = hex(MessageDigest.getInstance("SHA-256").digest(bytes))

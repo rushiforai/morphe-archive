@@ -21,6 +21,10 @@
     <string name="home_failed">修補失敗，查看原因</string>
     <string name="home_running">查看修補進度</string>
     <string name="home_supported">支援 Google 地圖 %1$s</string>
+    <string name="outdated_title">地圖需要重新修補</string>
+    <string name="outdated_text">地圖還是用舊版 Pamogug 修補的。重新修補並安裝後，才會有新功能和修正。</string>
+    <string name="outdated_notification">Pamogug 已更新，請重新修補地圖</string>
+    <string name="outdated_channel">更新後的提醒</string>
     <string name="home_disabled">地圖已被停用</string>
 
     <string name="file_intro">請選擇你自己下載的 APKM。本 App 不下載也不提供 Google 的檔案。</string>
@@ -119,6 +123,7 @@
     <string name="status_unknown">無法判斷</string>
 
     <string name="check_maps">修補版地圖</string>
+    <string name="check_maps_old">已安裝 %1$s，但還是用舊版 Pamogug 修補的。請重新修補並安裝。</string>
     <string name="check_maps_missing">尚未安裝。</string>
     <string name="check_disabled">已安裝 %1$s，但被停用。</string>
     <string name="check_version">已安裝 %1$s</string>
@@ -129,7 +134,7 @@
     <string name="check_source_bad">車機上可能看不到地圖。Android Auto 只顯示被記為來自 Play 商店的導航 App。可以用本 App 重新安裝，但較新的 Android 會擋下這種安裝方式。\n發起者：%1$s\n安裝者：%2$s</string>
     <string name="check_source_ignored">車機上可能看不到地圖。Android Auto 只顯示被記為來自 Play 商店的導航 App。較新的 Android 會擋下這種安裝方式，這支手機就是如此，重新安裝也不會改變。\n發起者：%1$s\n安裝者：%2$s</string>
     <string name="check_microg">MicroG</string>
-    <string name="check_microg_ok">已安裝 %1$s，是本專案的版本。</string>
+    <string name="check_microg_ok">已安裝官方版 %1$s。</string>
     <string name="check_microg_missing">尚未安裝。沒有它，修補版地圖無法登入 Google 帳號。</string>
     <string name="check_location">地圖的定位權限</string>
     <string name="check_location_ok">已允許精確位置。</string>
@@ -146,9 +151,10 @@
     <string name="check_android_auto_missing">尚未安裝或已移除。</string>
     <string name="check_android_auto_stub">目前只有出廠的空殼版本（%1$s），請先更新。</string>
     <string name="check_android_auto_other">已安裝 %1$s。本 App 的安裝來源規則是依 %2$s 版核對，其他版本可能不同。</string>
-    <string name="check_microg_8">已安裝 MicroG 8（%1$s），可以使用。但地圖的推播通知在這個版本上沒有作用。</string>
+    <string name="check_microg_7">已安裝 %1$s，可以繼續使用。想換成官方的 MicroG 8，可以先裝在旁邊，登入後再移除現在這個。重新修補地圖後，推播通知只有 MicroG 8 才收得到。</string>
+    <string name="check_microg_both">官方版 %1$s 已裝好，但地圖還在用舊的 %2$s。先在官方版登入 Google，再移除舊的，地圖就會改用官方版。</string>
     <string name="check_microg_old">已安裝 %1$s，可以更新到 %2$s。</string>
-    <string name="check_microg_foreign">已安裝 %1$s，但不是本專案簽署的版本。若登入或定位不正常，可以改用本專案的版本；必須先解除安裝目前的 MicroG，並重新登入 Google。</string>
+    <string name="check_microg_foreign">已安裝 %1$s，但不是官方簽署的版本。若登入或定位不正常，可以改用官方版；必須先解除安裝目前的 MicroG，並重新登入 Google。</string>
 
     <string name="fix_patch">前往修補</string>
     <string name="fix_reinstall">前往重新安裝</string>
@@ -180,7 +186,21 @@
     <string name="vehicle_more">只影響機車導航，不影響汽車導航。\n\n改完不必重新修補，下一次搜尋路線時生效。正在導航的話，請結束後重新開始。\n\n需要用本 App 修補的地圖。移除本 App 後，地圖下次啟動會恢復為普通重型機車；兩種提示則維持移除前的開關，繼續使用地圖自己保存的資料。</string>
 
     <string name="large_title">要改為大型重型機車嗎？</string>
-    <string name="large_text">這是實驗功能，路線可能有錯。\n\n• 機車路線會改用「避開高速公路」的汽車路線計算，所以時間、路況與語音都是汽車的。\n\n• 它不知道哪些路段禁止大型重型機車。機車禁止行駛國道，只有少數公告路段例外；部分快速公路路段也禁止大型重型機車。即使路線導向這些路段，也不要駛入。\n\n• 一律以現場標誌、標線與號誌為準。\n\n• 離線路線仍是普通重型機車的路線。\n\n• 下一次搜尋路線時生效。正在導航的話，請結束後重新開始。\n\n• 只影響機車導航，不影響汽車導航。</string>
+    <string name="large_text">這是實驗功能，路線可能有錯。\n\n• 機車路線會改用汽車路線計算，所以時間、路況與語音都是汽車的。\n\n• 會避開國道，以及台65、台74、台76、台78、台82、台88、高雄大中路高架公告禁行的路段。繞路時會發通知，告訴你差多少時間和距離。\n\n• 它不知道所有禁行路段，例如市區道路與臨時管制。即使路線導向這些路段，也不要駛入。\n\n• 一律以現場標誌、標線與號誌為準。\n\n• 離線路線仍是普通重型機車的路線。\n\n• 下一次搜尋路線時生效。正在導航的話，請結束後重新開始。\n\n• 只影響機車導航，不影響汽車導航。</string>
+    <string name="detour_channel">大型重機繞路</string>
+    <string name="detour_title">偵測到非大型重機路線</string>
+    <string name="detour_through">原路線經過大型重機禁行路段（%1$s），已設置途經點繞過。</string>
+    <string name="detour_other">原路線經過大型重機禁行路段（%1$s），已改走其他路線。</string>
+    <string name="detour_cost">%1$s，%2$s。</string>
+    <string name="detour_longer">多 %1$d 分鐘</string>
+    <string name="detour_quicker">少 %1$d 分鐘</string>
+    <string name="detour_same_time">時間差不多</string>
+    <string name="detour_further">多 %1$s 公里</string>
+    <string name="detour_shorter">少 %1$s 公里</string>
+    <string name="detour_same_way">距離差不多</string>
+    <string name="detour_and">、</string>
+    <string name="detour_none_title">找不到大型重機能走的路線</string>
+    <string name="detour_none">目前的路線經過大型重機禁行路段（%1$s）。請不要駛入，依現場標誌改道。</string>
     <string name="large_confirm">我了解，改為大型重機</string>
 
     <string name="alerts_title">提示</string>
@@ -188,12 +208,32 @@
     <string name="points_held">執法點 %1$d 個，其中 %2$d 個由網友回報（另有 %3$d 個待確認，不會提示）。官方資料日期 %4$s。%5$s</string>
     <string name="points_taken">Maps 已取用。</string>
     <string name="points_not_taken">Maps 尚未取用，開啟一次 Maps 就會更新。</string>
-    <string name="alerts_more">只在導航時提示。\n\n導航途中開啟，會從下一次導航開始生效；關閉則立即生效。\n\n資料可能過時或有缺漏，請一律依現場標誌、號誌與速限行駛。</string>
+    <string name="alerts_more">導航時提示。沒有設目的地時，要另外開啟下方的「巡航」。\n\n導航途中開啟，會從下一次導航開始生效；關閉則立即生效。\n\n資料可能過時或有缺漏，請一律依現場標誌、號誌與速限行駛。</string>
 
     <string name="cameras_title">測速照相</string>
     <string name="cameras_note">固定桿前約 30 秒提示</string>
     <string name="cameras_more">• 固定測速照相的位置顯示在地圖上。\n\n• 導航時，左下角的圓牌顯示到下一支的距離，下方是速限與車速，超過速限時下半部變成紅色。\n\n• 約 30 秒前出現提示卡並發出聲音。\n\n• 區間測速會顯示平均車速與剩餘距離，進入區間時會響兩聲上升的長音。\n\n• 離開區間時，和通過測速照相或科技執法一樣，會響兩聲下降的長音。\n\n• 接近相機或在區間內，車速超過速限 5 km/h 以上時會響超速提示音，長度在下方的「超速提示音」設定。\n\n如果地圖無法這樣顯示，會改用備用提示音：約 20 秒前響兩聲上升的音，明顯超速時是較快的交替音。按「接近」和「超速」可以試聽，其中交替音也是超速提示音。\n\n資料來自內政部警政署「測速執法設置點」開放資料，每週更新，可能過時或有缺漏。僅供參考。</string>
 
+    <string name="cruise_title">巡航</string>
+    <string name="cruise_more">沒有設定目的地時使用。顯示和提示哪些執法點，依上方的「提示」設定。\n\n巡航時沒有路線可以參考，只依目前位置和行進方向判斷，所以高架和平面道路上下重疊時，可能提示到另一層的執法點。這種地點的提示會註明在高架道路上或平面道路上。\n\n手機提醒只在 Google 地圖開在畫面上時有效，切換到其他 App 或關閉螢幕就會停止。行駛時會讓螢幕保持開啟。連接 Android Auto 時改由車機提示。\n\n有些區間測速的資料不完整，巡航時只提示起點，不計算平均速率。</string>
+    <string name="cruise_phone_title">手機</string>
+    <string name="cruise_phone_note">開啟 Google 地圖就顯示附近的執法點</string>
+    <string name="cruise_phone_alerts_title">手機提醒</string>
+    <string name="cruise_phone_alerts_note">地圖開著時，接近執法點會發出聲音和通知</string>
+    <string name="cruise_car_title">Android Auto</string>
+    <string name="cruise_car_note">沒有設定目的地時也會提示，並顯示附近的執法點</string>
+    <string name="road_title">行車中回報</string>
+    <string name="road_toggle">在 Google 地圖回報</string>
+    <string name="road_note">選單加上「測速照相」等選項</string>
+    <string name="road_more">導航時按 Google 地圖的回報按鈕，選單會多出「測速照相」、「闖紅燈照相」和「測速＋闖紅燈」，用來回報地圖上沒有的執法點。手機和車機都有。\n\n這些回報會送給 Pamogug 審核，不會送給 Google。車禍、壅塞等其他選項維持 Google 原本的功能。\n\n會送出按下時的位置、車行方向、類型、日期和 App 版本。沒有網路時先存在手機，連線後再送出。</string>
+    <string name="sound_title">提示方式</string>
+    <string name="sound_note">語音無法播放時會改用提示音</string>
+    <string name="sound_tone">提示音</string>
+    <string name="sound_voice">語音</string>
+    <string name="sound_both">兩者</string>
+    <string name="times_title">超速語音</string>
+    <string name="times_note">持續超速時最多說幾次</string>
+    <string name="times">%1$d 次</string>
     <string name="speeding_title">超速提示音</string>
     <string name="speeding_off">關閉</string>
     <string name="speeding_3">連續 3 秒</string>
@@ -272,14 +312,20 @@
     <string name="microg_metered_text">目前的網路可能按用量計費。這次下載約 %1$d MB。</string>
     <string name="microg_metered_confirm">下載</string>
     <string name="microg_settings">開啟 MicroG 設定</string>
-    <string name="microg_replace">改用本專案的 MicroG</string>
+    <string name="microg_replace">改用官方的 MicroG</string>
     <string name="microg_replace_title">要解除安裝目前的 MicroG 嗎？</string>
-    <string name="microg_replace_text">目前的 MicroG 由其他人簽署，Android 不允許直接換成本專案的版本，必須先解除安裝。\n\n它的 Google 帳號與設定都會刪除，使用 MicroG 的其他 App 也會登出。安裝新的 MicroG 後，必須重新登入 Google。\n\n如果目前登入與定位都正常，可以不必更換。</string>
+    <string name="microg_replace_text">目前的 MicroG 由其他人簽署，Android 不允許直接換成官方版，必須先解除安裝。\n\n它的 Google 帳號與設定都會刪除，使用 MicroG 的其他 App 也會登出。安裝新的 MicroG 後，必須重新登入 Google。\n\n如果目前登入與定位都正常，可以不必更換。</string>
     <string name="microg_replace_confirm">解除安裝</string>
     <string name="microg_done_title">MicroG 已安裝</string>
     <string name="microg_done_text">接著在 MicroG 的設定中登入 Google 帳號，並允許它要求的權限。完成後回到這裡，「檢查」頁會重新檢查。</string>
     <string name="microg_done_confirm">開啟 MicroG 設定</string>
     <string name="microg_done_later">稍後</string>
+    <string name="microg_done_both">接著在官方版的設定中登入 Google 帳號，並允許它要求的權限。登入後回到「檢查」頁移除舊的 MicroG，地圖才會改用官方版。</string>
+    <string name="microg_remove_text">請先確認已經在官方版登入 Google。\n\n舊的 MicroG 裡的帳號和設定會刪除。如果 YouTube 等其他修改版 App 也用它登入，那些 App 會登出，要等它們支援 MicroG 8 才能再登入。\n\n移除後地圖會改用官方版，可能要在地圖裡重新選一次帳號。用 2.0.0 之前的版本修補的地圖不認得官方版，要先重新修補。</string>
+    <string name="microg_remove_title">要移除舊的 MicroG 嗎？</string>
+    <string name="microg_remove">移除舊的 MicroG</string>
+    <string name="microg_settings_new">開啟官方 MicroG 設定</string>
+    <string name="microg_change">下載官方 MicroG 8（約 %1$d MB）</string>
     <string name="microg_why">登入 Google 帳號需要它</string>
 
     <string name="update_check">%1$s · 檢查更新</string>
@@ -304,7 +350,7 @@
     <string name="about_credit_dutch">JohninNL 與貢獻者，地圖修補的基礎，GPLv3</string>
     <string name="about_credit_king">fcaronte，安裝方法，GPLv3</string>
     <string name="about_data_title">資料來源</string>
-    <string name="about_data">內政部警政署、國道公路警察局、各縣市警察局與縣市政府的資料，經過整理與修改。開放資料依「政府資料開放授權條款第 1 版」使用；警察局網站上的公告依各網站的規定使用。完整來源列在第三方聲明。標示「網友回報」的執法點與更正不是政府資料。提供機關並未為本 App 背書。</string>
+    <string name="about_data">內政部警政署、國道公路警察局、各縣市警察局與縣市政府的資料，經過整理與修改。開放資料依「政府資料開放授權條款第 1 版」使用；警察局網站上的公告依各網站的規定使用。完整來源列在第三方聲明。標示「網友回報」的執法點與更正不是政府資料。提供機關並未為本 App 背書。\n\n大型重機禁行路段依公路局與高公局的公告，道路線形來自 © OpenStreetMap 貢獻者（ODbL）。</string>
     <string name="about_notice_title">第三方聲明</string>
     <string name="about_credit_microg">登入 Google 帳號</string>
     <string name="about_notice_note">使用的程式與資料來源</string>

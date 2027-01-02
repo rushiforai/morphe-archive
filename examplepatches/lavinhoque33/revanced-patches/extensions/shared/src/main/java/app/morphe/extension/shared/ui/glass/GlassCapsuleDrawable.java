@@ -102,6 +102,13 @@ public class GlassCapsuleDrawable extends Drawable {
         }
 
         /**
+         * @return Whether the host has room outside the capsule for a soft shadow.
+         */
+        default boolean hasShadow() {
+            return true;
+        }
+
+        /**
          * @return The corner radius of the capsule, by default half its height.
          */
         default float getCornerRadius(RectF capsule) {
@@ -570,7 +577,7 @@ public class GlassCapsuleDrawable extends Drawable {
             }
 
             // Soft shadow below the capsule.
-            for (int i = SHADOW_LAYERS; i >= 1; i--) {
+            for (int i = host.hasShadow() ? SHADOW_LAYERS : 0; i >= 1; i--) {
                 scratch.set(capsule);
                 scratch.inset(-i * 0.5f * STROKE_WIDTH, -i * 0.5f * STROKE_WIDTH);
                 scratch.offset(0, i * STROKE_WIDTH);

@@ -26,14 +26,7 @@ package me.toidicakhia.extension.locket.captions;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.RadialGradient;
-import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -52,7 +45,6 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -80,79 +72,48 @@ import me.toidicakhia.extension.locket.ui.LocketUiKit;
 public final class LocketCustomCaptionsDialog extends Dialog {
 
     private static final String LOG_TAG = "LocketCustomCaptionsDialog";
-    private static final int MAX_CUSTOM_CARDS = LocketCaptionPresets.MAX_CUSTOM_CARDS;
+    static final int MAX_CUSTOM_CARDS = LocketCaptionPresets.MAX_CUSTOM_CARDS;
 
     private static final int COLOR_SCRIM = LocketUiKit.COLOR_SCRIM;
     private static final int COLOR_SHEET_BG = LocketUiKit.COLOR_CARD;
-    private static final int COLOR_CARD_BG = 0xFF262629;
-    private static final int COLOR_SUBCARD_BG = LocketUiKit.COLOR_SURFACE;
+    static final int COLOR_CARD_BG = 0xFF262629;
+    static final int COLOR_SUBCARD_BG = LocketUiKit.COLOR_SURFACE;
     private static final int STAGE_BG_COLOR = 0xFF101114;
-    private static final int SEGMENT_TRACK_BG = LocketUiKit.COLOR_SURFACE;
-    private static final int COLOR_WHITE = LocketUiKit.COLOR_TEXT_PRIMARY;
-    private static final int COLOR_WHITE_60 = LocketUiKit.COLOR_TEXT_SECONDARY;
-    private static final int COLOR_WHITE_50 = LocketUiKit.COLOR_TEXT_TERTIARY;
-    private static final int COLOR_WHITE_20 = LocketUiKit.COLOR_STROKE;
-    private static final int COLOR_WHITE_12 = 0x1FFFFFFF;
-    private static final int COLOR_WHITE_08 = 0x14FFFFFF;
-    private static final int COLOR_GOLD = LocketUiKit.COLOR_ACCENT;
-    private static final int COLOR_GOLD_LIGHT = 0xFFF4CE6A;
-    private static final int COLOR_GOLD_TINT = LocketUiKit.COLOR_ACCENT_TINT;
-    private static final int COLOR_GOLD_STROKE = LocketUiKit.COLOR_ACCENT_STROKE;
+    static final int SEGMENT_TRACK_BG = LocketUiKit.COLOR_SURFACE;
+    static final int COLOR_WHITE = LocketUiKit.COLOR_TEXT_PRIMARY;
+    static final int COLOR_WHITE_60 = LocketUiKit.COLOR_TEXT_SECONDARY;
+    static final int COLOR_WHITE_50 = LocketUiKit.COLOR_TEXT_TERTIARY;
+    static final int COLOR_WHITE_20 = LocketUiKit.COLOR_STROKE;
+    static final int COLOR_WHITE_12 = 0x1FFFFFFF;
+    static final int COLOR_WHITE_08 = 0x14FFFFFF;
+    static final int COLOR_GOLD = LocketUiKit.COLOR_ACCENT;
+    static final int COLOR_GOLD_LIGHT = 0xFFF4CE6A;
+    static final int COLOR_GOLD_TINT = LocketUiKit.COLOR_ACCENT_TINT;
+    static final int COLOR_GOLD_STROKE = LocketUiKit.COLOR_ACCENT_STROKE;
     private static final int COLOR_GOLD_BANNER = 0x2EE8B84B;
     private static final int COLOR_ON_GOLD = LocketUiKit.COLOR_ACCENT_TEXT;
-    private static final int COLOR_DANGER = LocketUiKit.COLOR_DANGER;
-    private static final int COLOR_DANGER_TINT = LocketUiKit.COLOR_DANGER_TINT;
-    private static final int COLOR_DANGER_STROKE = LocketUiKit.COLOR_DANGER_STROKE;
+    static final int COLOR_DANGER = LocketUiKit.COLOR_DANGER;
+    static final int COLOR_DANGER_TINT = LocketUiKit.COLOR_DANGER_TINT;
+    static final int COLOR_DANGER_STROKE = LocketUiKit.COLOR_DANGER_STROKE;
     private static final int COLOR_LIVE_GREEN = 0xFF34C759;
     private static final int COLOR_LIVE_GREEN_TINT = 0x2634C759;
     private static final int COLOR_LIVE_GREEN_STROKE = 0x5534C759;
 
-    private static final int TAB_PRESETS = 0;
-    private static final int TAB_CUSTOM = 1;
+    static final int TAB_PRESETS = 0;
+    static final int TAB_CUSTOM = 1;
 
-    private static final int TARGET_TOP = 0;
-    private static final int TARGET_MID = 1;
-    private static final int TARGET_BOTTOM = 2;
-    private static final int TARGET_TEXT = 3;
+    static final int TARGET_TOP = 0;
+    static final int TARGET_MID = 1;
+    static final int TARGET_BOTTOM = 2;
+    static final int TARGET_TEXT = 3;
 
-    private static final int TEXT_MODE_AUTO = 0;
-    private static final int TEXT_MODE_WHITE = 1;
-    private static final int TEXT_MODE_DARK = 2;
-    private static final int TEXT_MODE_CUSTOM = 3;
+    static final int TEXT_MODE_AUTO = 0;
+    static final int TEXT_MODE_WHITE = 1;
+    static final int TEXT_MODE_DARK = 2;
+    static final int TEXT_MODE_CUSTOM = 3;
 
     static final int SWIPE_ACTION_DISMISS_DIRECT = 0;
     static final int SWIPE_ACTION_RESTORE_AND_PROMPT = 1;
-
-    private static final class GradientPreset {
-        final String name;
-        final String nameId;
-        final String fromHex;
-        final String midHex;
-        final String toHex;
-
-        GradientPreset(String name, String nameId, String fromHex, String midHex, String toHex) {
-            this.name = name;
-            this.nameId = nameId;
-            this.fromHex = fromHex;
-            this.midHex = midHex;
-            this.toHex = toHex;
-        }
-    }
-
-    private static final GradientPreset[] PRESETS = {
-        new GradientPreset("Sunset", "locket.sunset", "#FF512F", "", "#F09819"),
-        new GradientPreset("Aurora", "locket.aurora", "#00C6FF", "#7B2FF7", "#F107A3"),
-        new GradientPreset("Sakura", "locket.sakura", "#EC008C", "", "#FC6767"),
-        new GradientPreset("Cyber", "locket.cyber", "#6A11CB", "", "#2575FC"),
-        new GradientPreset("Royal Gold", "locket.royal_gold", "#B8860B", "", "#FFB800"),
-        new GradientPreset("Ocean", "locket.ocean", "#134E5E", "", "#71B280"),
-        new GradientPreset("Cotton Candy", "locket.cotton_candy", "#FF9A9E", "#FAD0C4", "#A1C4FD"),
-        new GradientPreset("Neon Lime", "locket.neon_lime", "#A8FF78", "", "#78FFD6"),
-        new GradientPreset("Midnight", "locket.midnight", "#0B0F1A", "", "#243B55"),
-        new GradientPreset("Espresso", "locket.espresso", "#3E2723", "", "#795548"),
-        new GradientPreset("Peach Fuzz", "locket.peach_fuzz", "#FFECD2", "", "#FCB69F"),
-        new GradientPreset("Flame", "locket.flame", "#CB2D3E", "", "#EF473A"),
-    };
 
     private static final String[] QUICK_EMOJIS = {
         "\u2728", "\uD83D\uDD25", "\u2764\uFE0F", "\u2615",
@@ -163,18 +124,20 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
     private static WeakReference<LocketCustomCaptionsDialog> activeDialogRef = new WeakReference<>(null);
 
-    private final Activity hostActivity;
-    private final Runnable onChanged;
-    private final float density;
-    private final Typeface fontBold;
-    private final Typeface fontMedium;
-    private final List<LocketCaptionPresets.CustomCard> cards;
-    private final Random random = new Random();
+    final Activity hostActivity;
+    final Runnable onChanged;
+    final float density;
+    final Typeface fontBold;
+    final Typeface fontMedium;
+    final List<LocketCaptionPresets.CustomCard> cards;
+    final Random random = new Random();
+    final LocketCustomCaptionsGradientControls gradientControls = new LocketCustomCaptionsGradientControls(this);
+    final LocketCustomCaptionsLibrary library = new LocketCustomCaptionsLibrary(this);
 
     // Window / sheet refs
     private View backdropView;
     private View sheetContainer;
-    private ScrollView mainScrollView;
+    ScrollView mainScrollView;
     private boolean dismissingAnimated;
 
     // Header & status views
@@ -184,7 +147,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private TextView footerNoticeView;
 
     // Hero live preview stage views
-    private AmbientGlowView stageGlowView;
+    private LocketCustomCaptionsLibrary.AmbientGlowView stageGlowView;
     private TextView previewPill;
     private GradientDrawable previewPillBg;
     private View editingBannerPill;
@@ -192,13 +155,13 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private TextView stageStopBadge;
 
     // Input views
-    private EditText emojiInput;
+    EditText emojiInput;
     private GradientDrawable emojiInputBg;
     private LinearLayout captionBoxView;
     private GradientDrawable captionBoxBg;
     private TextView noEmojiChip;
     private Boolean lastNoEmojiChipActive;
-    private EditText textInput;
+    EditText textInput;
     private TextView charCountView;
     private TextView validationErrorView;
     private boolean hasValidationError;
@@ -207,74 +170,52 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private boolean textErrorHighlighted;
 
     // Segmented studio tabs
-    private TextView presetsTabBtn;
-    private TextView customTabBtn;
-    private View presetsPanel;
-    private View customPanel;
-    private final List<TextView> presetChipViews = new ArrayList<>();
+    TextView presetsTabBtn;
+    TextView customTabBtn;
+    View presetsPanel;
+    View customPanel;
+    final List<TextView> presetChipViews = new ArrayList<>();
 
     // Custom gradient controls
-    private StopChipViews topStopChip;
-    private StopChipViews midStopChip;
-    private StopChipViews bottomStopChip;
-    private TextView toggleMidBtn;
-    private LocketHsvColorPickerView colorPicker;
-    private TextView textModeAutoBtn;
-    private GradientDrawable textModeAutoBg;
-    private TextView textModeWhiteBtn;
-    private GradientDrawable textModeWhiteBg;
-    private TextView textModeDarkBtn;
-    private GradientDrawable textModeDarkBg;
-    private LinearLayout textModeCustomBtn;
-    private GradientDrawable textModeCustomBg;
-    private View textModeCustomDot;
-    private GradientDrawable textModeCustomDotBg;
-    private TextView textModeCustomLabel;
-    private boolean textModeChipsInitialized;
-    private int lastStyledTextMode = -1;
-    private boolean lastStyledEditingTextColor;
-    private int lastStyledCustomTextColor;
+    LocketCustomCaptionsGradientControls.StopChipViews topStopChip;
+    LocketCustomCaptionsGradientControls.StopChipViews midStopChip;
+    LocketCustomCaptionsGradientControls.StopChipViews bottomStopChip;
+    TextView toggleMidBtn;
+    LocketHsvColorPickerView colorPicker;
+    TextView textModeAutoBtn;
+    GradientDrawable textModeAutoBg;
+    TextView textModeWhiteBtn;
+    GradientDrawable textModeWhiteBg;
+    TextView textModeDarkBtn;
+    GradientDrawable textModeDarkBg;
+    LinearLayout textModeCustomBtn;
+    GradientDrawable textModeCustomBg;
+    View textModeCustomDot;
+    GradientDrawable textModeCustomDotBg;
+    TextView textModeCustomLabel;
+    boolean textModeChipsInitialized;
+    int lastStyledTextMode = -1;
+    boolean lastStyledEditingTextColor;
+    int lastStyledCustomTextColor;
 
     // CTA & saved library
     private TextView cancelEditBtn;
     private TextView primaryCtaBtn;
     private TextView savedSectionHeader;
-    private LinearLayout listContainer;
+    LinearLayout listContainer;
     private TextView clearAllBtn;
 
     // Mutable studio state
-    private int activeTab = TAB_PRESETS;
-    private int selectedPresetIndex = 0;
-    private int activeTarget = TARGET_TOP;
-    private boolean hasMidStop;
-    private int topColor = 0xFFFF512F;
-    private int midColor = 0xFF7B2FF7;
-    private int bottomColor = 0xFFF09819;
-    private int textMode = TEXT_MODE_AUTO;
-    private int customTextColor = 0xFFFFFFFF;
-    private int editingIndex = -1;
-
-    private static final class StopChipViews {
-        final LinearLayout root;
-        final GradientDrawable bgDrawable;
-        final View colorDot;
-        final GradientDrawable dotDrawable;
-        final TextView titleView;
-        final TextView hexView;
-        boolean initialized;
-        boolean lastActive;
-        int lastColor;
-
-        StopChipViews(LinearLayout root, GradientDrawable bgDrawable, View colorDot, GradientDrawable dotDrawable,
-                TextView titleView, TextView hexView) {
-            this.root = root;
-            this.bgDrawable = bgDrawable;
-            this.colorDot = colorDot;
-            this.dotDrawable = dotDrawable;
-            this.titleView = titleView;
-            this.hexView = hexView;
-        }
-    }
+    int activeTab = TAB_PRESETS;
+    int selectedPresetIndex = 0;
+    int activeTarget = TARGET_TOP;
+    boolean hasMidStop;
+    int topColor = 0xFFFF512F;
+    int midColor = 0xFF7B2FF7;
+    int bottomColor = 0xFFF09819;
+    int textMode = TEXT_MODE_AUTO;
+    int customTextColor = 0xFFFFFFFF;
+    int editingIndex = -1;
 
     public static Dialog show(Activity activity) {
         return show(activity, null);
@@ -333,7 +274,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         setContentView(buildContent());
     }
 
-    private int dp(float value) {
+    int dp(float value) {
         return Math.round(value * density);
     }
 
@@ -543,12 +484,12 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         validationErrorView = buildValidationErrorView();
         composer.addView(validationErrorView);
         composer.addView(buildEmojiQuickStrip());
-        composer.addView(buildSegmentedTabs());
+        composer.addView(gradientControls.buildSegmentedTabs());
 
-        presetsPanel = buildPresetsPanel();
+        presetsPanel = gradientControls.buildPresetsPanel();
         composer.addView(presetsPanel);
 
-        customPanel = buildCustomGradientPanel();
+        customPanel = gradientControls.buildCustomGradientPanel();
         composer.addView(customPanel);
 
         composer.addView(buildCtaRow());
@@ -563,10 +504,10 @@ public final class LocketCustomCaptionsDialog extends Dialog {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(listContainer);
 
-        clearAllBtn = buildClearAllButton();
+        clearAllBtn = library.buildClearAllButton();
         content.addView(clearAllBtn);
 
-        View patchPresetsSection = buildPatchPresetsSection();
+        View patchPresetsSection = library.buildPatchPresetsSection();
         if (patchPresetsSection != null) {
             content.addView(patchPresetsSection);
         }
@@ -580,13 +521,13 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         backdrop.addView(sheet);
 
         // Initialize state
-        applyPresetSelection(0, false);
+        gradientControls.applyPresetSelection(0, false);
         refreshWarningBarVisibility();
-        switchTab(TAB_PRESETS);
+        gradientControls.switchTab(TAB_PRESETS);
         updateEditingChrome();
         updateHeaderCounts();
         updatePreview();
-        rebuildCardsList();
+        library.rebuildCardsList();
 
         return backdrop;
     }
@@ -595,11 +536,11 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return LocketBottomSheetChrome.buildSheetBackground(density, COLOR_SHEET_BG, COLOR_WHITE_12);
     }
 
-    private LinearLayout buildCard() {
+    LinearLayout buildCard() {
         return LocketBottomSheetChrome.buildCard(getContext(), density, COLOR_CARD_BG, COLOR_WHITE_08);
     }
 
-    private GradientDrawable buildSubCardBackground() {
+    GradientDrawable buildSubCardBackground() {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(COLOR_SUBCARD_BG);
         bg.setCornerRadius(dp(12));
@@ -775,7 +716,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return notice;
     }
 
-    private void updateLiveSyncIndicators(boolean liveAvailable) {
+    void updateLiveSyncIndicators(boolean liveAvailable) {
         if (liveBadgePill != null) {
             liveBadgePill.setVisibility(liveAvailable ? View.VISIBLE : View.GONE);
         }
@@ -787,7 +728,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
     }
 
-    private TextView buildSectionHeader(String text) {
+    TextView buildSectionHeader(String text) {
         TextView header = new TextView(getContext());
         header.setText(LocketStrings.t(text));
         header.setTextColor(COLOR_WHITE_50);
@@ -805,51 +746,6 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return header;
     }
 
-    private TextView buildClearAllButton() {
-        TextView btn = new TextView(getContext());
-        btn.setText(LocketStrings.t("locket.clear_all_cards"));
-        btn.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-        btn.setTextColor(COLOR_DANGER);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        btn.setTypeface(fontBold);
-        btn.setGravity(Gravity.CENTER);
-        btn.setPaddingRelative(dp(16), dp(12), dp(16), dp(12));
-        int radius = dp(14);
-        GradientDrawable bg = LocketUiKit.roundedRect(COLOR_DANGER_TINT, radius, dp(1), COLOR_DANGER_STROKE);
-        btn.setBackground(LocketUiKit.rippleBackground(bg, radius, LocketUiKit.COLOR_RIPPLE));
-        btn.setClickable(true);
-        LocketUiKit.setButtonRole(btn);
-        LinearLayout.LayoutParams lp =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(10);
-        btn.setLayoutParams(lp);
-        btn.setOnClickListener(v -> confirmClearAll());
-        return btn;
-    }
-
-    private void confirmClearAll() {
-        if (cards.isEmpty() || !LocketUiKit.isActivityAlive(hostActivity)) {
-            return;
-        }
-        LocketUiKit.showConfirmDialog(
-                hostActivity,
-                LocketStrings.t("locket.clear_all_custom_captions"),
-                LocketStrings.t("locket.remove_all_d_saved_custom_caption_cards", cards.size()),
-                LocketStrings.t("locket.clear_all"),
-                true,
-                () -> {
-                    cards.clear();
-                    editingIndex = -1;
-                    textInput.setText("");
-                    clearValidationError();
-                    updateEditingChrome();
-                    updateHeaderCounts();
-                    persistChanges(false);
-                    rebuildCardsList();
-                    updatePreview();
-                });
-    }
-
     private View buildPreviewStage() {
         FrameLayout stage = new FrameLayout(getContext());
         stage.setMinimumHeight(dp(126));
@@ -862,7 +758,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         stage.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        stageGlowView = new AmbientGlowView(getContext());
+        stageGlowView = new LocketCustomCaptionsLibrary.AmbientGlowView(getContext());
         stageGlowView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         stageGlowView.setLayoutParams(
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -884,7 +780,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         editLp.setMarginStart(dp(12));
         editLp.topMargin = dp(10);
         editPill.setLayoutParams(editLp);
-        editPill.setOnClickListener(v -> cancelEditMode());
+        editPill.setOnClickListener(v -> library.cancelEditMode());
 
         editingBannerLabel = new TextView(getContext());
         editingBannerLabel.setTextColor(COLOR_GOLD_LIGHT);
@@ -991,7 +887,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
                     || (event != null
                             && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
                             && event.getAction() == KeyEvent.ACTION_UP)) {
-                saveOrAddCurrentCard();
+                library.saveOrAddCurrentCard();
                 return true;
             }
             return false;
@@ -1088,401 +984,6 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return scroll;
     }
 
-    private View buildSegmentedTabs() {
-        LinearLayout track = new LinearLayout(getContext());
-        track.setOrientation(LinearLayout.HORIZONTAL);
-        track.setPaddingRelative(dp(3), dp(3), dp(3), dp(3));
-        GradientDrawable trackBg = new GradientDrawable();
-        trackBg.setColor(SEGMENT_TRACK_BG);
-        trackBg.setCornerRadius(dp(13));
-        trackBg.setStroke(dp(1), COLOR_WHITE_08);
-        track.setBackground(trackBg);
-
-        LinearLayout.LayoutParams trackLp =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        trackLp.topMargin = dp(12);
-        track.setLayoutParams(trackLp);
-
-        presetsTabBtn = buildSegmentTabButton(LocketStrings.t("locket.presets_2"), () -> switchTab(TAB_PRESETS));
-        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        leftLp.setMarginEnd(dp(2));
-        presetsTabBtn.setLayoutParams(leftLp);
-        track.addView(presetsTabBtn);
-
-        customTabBtn = buildSegmentTabButton(LocketStrings.t("locket.custom"), () -> switchTab(TAB_CUSTOM));
-        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        rightLp.setMarginStart(dp(2));
-        customTabBtn.setLayoutParams(rightLp);
-        track.addView(customTabBtn);
-
-        return track;
-    }
-
-    private TextView buildSegmentTabButton(String label, Runnable action) {
-        TextView btn = new TextView(getContext());
-        btn.setText(LocketStrings.t(label));
-        btn.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        btn.setTypeface(fontBold);
-        btn.setGravity(Gravity.CENTER);
-        btn.setPaddingRelative(dp(10), dp(10), dp(10), dp(10));
-        btn.setClickable(true);
-        btn.setFocusable(true);
-        btn.setOnClickListener(v -> action.run());
-        return btn;
-    }
-
-    private View buildPresetsPanel() {
-        LinearLayout panel = new LinearLayout(getContext());
-        panel.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams panelLp =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        panelLp.topMargin = dp(12);
-        panel.setLayoutParams(panelLp);
-
-        presetChipViews.clear();
-        int cols = 3;
-        int rows = (PRESETS.length + cols - 1) / cols;
-        for (int r = 0; r < rows; r++) {
-            LinearLayout rowLayout = new LinearLayout(getContext());
-            rowLayout.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (r > 0) {
-                rowLp.topMargin = dp(8);
-            }
-            rowLayout.setLayoutParams(rowLp);
-
-            for (int c = 0; c < cols; c++) {
-                int idx = r * cols + c;
-                if (idx >= PRESETS.length) {
-                    View spacer = new View(getContext());
-                    spacer.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
-                    rowLayout.addView(spacer);
-                    continue;
-                }
-                final int presetIndex = idx;
-                GradientPreset p = PRESETS[idx];
-                TextView chip = new TextView(getContext());
-                chip.setText(LocketStrings.t(p.nameId));
-                chip.setContentDescription(LocketStrings.t("locket.gradient_preset_s", LocketStrings.t(p.nameId)));
-                chip.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-                chip.setTypeface(fontBold);
-                chip.setGravity(Gravity.CENTER);
-                chip.setSingleLine(true);
-                chip.setEllipsize(TextUtils.TruncateAt.END);
-                chip.setPaddingRelative(dp(8), dp(10), dp(8), dp(10));
-                chip.setClickable(true);
-                chip.setFocusable(true);
-                String autoTxt = LocketCaptionPresets.pickAutoTextColor(p.fromHex, p.midHex, p.toHex);
-                chip.setTextColor(LocketCaptionPresets.parseCssColorInt(autoTxt, COLOR_WHITE));
-
-                LinearLayout.LayoutParams clp =
-                        new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                if (c < cols - 1) {
-                    clp.setMarginEnd(dp(8));
-                }
-                chip.setLayoutParams(clp);
-                chip.setOnClickListener(v -> applyPresetSelection(presetIndex, false));
-                presetChipViews.add(chip);
-                rowLayout.addView(chip);
-            }
-            panel.addView(rowLayout);
-        }
-
-        // Bottom bar: Randomize + Customize
-        LinearLayout actionsRow = new LinearLayout(getContext());
-        actionsRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionsRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams actionsLp =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actionsLp.topMargin = dp(10);
-        actionsRow.setLayoutParams(actionsLp);
-
-        TextView randomizeBtn = buildToolbarButton(LocketStrings.t("locket.randomize"), this::shuffleHarmoniousGradient);
-        LinearLayout.LayoutParams randLp =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        randLp.setMarginEnd(dp(8));
-        randomizeBtn.setLayoutParams(randLp);
-        actionsRow.addView(randomizeBtn);
-
-        LinearLayout customizeBtn = new LinearLayout(getContext());
-        customizeBtn.setOrientation(LinearLayout.HORIZONTAL);
-        customizeBtn.setGravity(Gravity.CENTER);
-        customizeBtn.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-        customizeBtn.setPaddingRelative(dp(14), dp(10), dp(10), dp(10));
-        int cRadius = dp(10);
-        GradientDrawable cBg = LocketUiKit.roundedRect(COLOR_GOLD_TINT, cRadius, dp(1), COLOR_GOLD_STROKE);
-        customizeBtn.setBackground(LocketUiKit.rippleBackground(cBg, cRadius, LocketUiKit.COLOR_RIPPLE));
-        customizeBtn.setClickable(true);
-        customizeBtn.setContentDescription(LocketStrings.t("locket.customize_gradient_colors"));
-        LocketUiKit.setButtonRole(customizeBtn);
-
-        TextView customizeLabel = new TextView(getContext());
-        customizeLabel.setText(LocketStrings.t("locket.customize"));
-        customizeLabel.setTextColor(COLOR_GOLD_LIGHT);
-        customizeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        customizeLabel.setTypeface(fontBold);
-        customizeLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        customizeBtn.addView(customizeLabel);
-
-        ImageView customizeChevron = new ImageView(getContext());
-        customizeChevron.setImageDrawable(LocketUiKit.chevronEndDrawable(getContext(), COLOR_GOLD_LIGHT));
-        customizeChevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        customizeChevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams chevLp = new LinearLayout.LayoutParams(dp(18), dp(18));
-        chevLp.setMarginStart(dp(4));
-        customizeBtn.addView(customizeChevron, chevLp);
-
-        customizeBtn.setOnClickListener(v -> {
-            if (activeTarget == TARGET_MID && !hasMidStop) {
-                activeTarget = TARGET_TOP;
-            }
-            switchTab(TAB_CUSTOM);
-        });
-        actionsRow.addView(customizeBtn);
-        panel.addView(actionsRow);
-
-        return panel;
-    }
-
-    private View buildCustomGradientPanel() {
-        LinearLayout panel = new LinearLayout(getContext());
-        panel.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams panelLp =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        panelLp.topMargin = dp(12);
-        panel.setLayoutParams(panelLp);
-
-        // 1. Stop Selector Row (Top | optional Mid | Bottom)
-        LinearLayout stopsRow = new LinearLayout(getContext());
-        stopsRow.setOrientation(LinearLayout.HORIZONTAL);
-        stopsRow.setGravity(Gravity.CENTER_VERTICAL);
-        stopsRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        topStopChip = buildStopChip(LocketStrings.t("locket.top"), () -> selectColorTarget(TARGET_TOP));
-        LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        topLp.setMarginEnd(dp(6));
-        topStopChip.root.setLayoutParams(topLp);
-        stopsRow.addView(topStopChip.root);
-
-        midStopChip = buildStopChip(LocketStrings.t("locket.mid"), () -> selectColorTarget(TARGET_MID));
-        LinearLayout.LayoutParams midLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        midLp.setMarginEnd(dp(6));
-        midStopChip.root.setLayoutParams(midLp);
-        stopsRow.addView(midStopChip.root);
-
-        bottomStopChip = buildStopChip(LocketStrings.t("locket.bottom"), () -> selectColorTarget(TARGET_BOTTOM));
-        bottomStopChip.root.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        stopsRow.addView(bottomStopChip.root);
-
-        panel.addView(stopsRow);
-
-        // 2. Gradient Toolbar (+ 3rd stop / Remove mid, Flip, Randomize)
-        LinearLayout toolbar = new LinearLayout(getContext());
-        toolbar.setOrientation(LinearLayout.HORIZONTAL);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams tbLp =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tbLp.topMargin = dp(8);
-        toolbar.setLayoutParams(tbLp);
-
-        toggleMidBtn = buildToolbarButton(LocketStrings.t("locket.3rd_stop"), this::toggleMidStop);
-        LinearLayout.LayoutParams tmLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f);
-        tmLp.setMarginEnd(dp(6));
-        toggleMidBtn.setLayoutParams(tmLp);
-        toolbar.addView(toggleMidBtn);
-
-        TextView flipBtn = buildToolbarButton(LocketStrings.t("locket.flip"), this::flipGradientStops);
-        flipBtn.setContentDescription(LocketStrings.t("locket.flip_top_and_bottom_gradient_stops"));
-        LinearLayout.LayoutParams flipLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f);
-        flipLp.setMarginEnd(dp(6));
-        flipBtn.setLayoutParams(flipLp);
-        toolbar.addView(flipBtn);
-
-        TextView shuffleBtn = buildToolbarButton(LocketStrings.t("locket.randomize"), this::shuffleHarmoniousGradient);
-        shuffleBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f));
-        toolbar.addView(shuffleBtn);
-
-        panel.addView(toolbar);
-
-        // 3. Embedded Accessible 2D HSV Color Picker + Hue bar + Hex input + 10 anchor dots
-        colorPicker = new LocketHsvColorPickerView(getContext(), density, fontBold);
-        LinearLayout.LayoutParams cpLp =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cpLp.topMargin = dp(10);
-        colorPicker.setLayoutParams(cpLp);
-        colorPicker.setOnColorChangedListener(this::onColorPicked);
-        panel.addView(colorPicker);
-
-        // 4. Text Color Strip (Auto | White | Dark | Custom)
-        TextView textColTitle = new TextView(getContext());
-        textColTitle.setText(LocketStrings.t("locket.text_color"));
-        textColTitle.setTextColor(COLOR_WHITE_50);
-        textColTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        textColTitle.setTypeface(fontBold);
-        textColTitle.setLetterSpacing(0.08f);
-        textColTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        LocketUiKit.setHeadingRole(textColTitle);
-        LinearLayout.LayoutParams tcTitleLp =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tcTitleLp.topMargin = dp(12);
-        tcTitleLp.bottomMargin = dp(6);
-        textColTitle.setLayoutParams(tcTitleLp);
-        panel.addView(textColTitle);
-
-        LinearLayout textModeRow = new LinearLayout(getContext());
-        textModeRow.setOrientation(LinearLayout.HORIZONTAL);
-        textModeRow.setGravity(Gravity.CENTER_VERTICAL);
-        textModeRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        int modeChipRadius = dp(10);
-        textModeAutoBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
-        textModeAutoBtn = buildTextModeChip(LocketStrings.t("locket.auto"), textModeAutoBg, () -> selectTextMode(TEXT_MODE_AUTO));
-        LinearLayout.LayoutParams autoLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        autoLp.setMarginEnd(dp(6));
-        textModeAutoBtn.setLayoutParams(autoLp);
-        textModeRow.addView(textModeAutoBtn);
-
-        textModeWhiteBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
-        textModeWhiteBtn = buildTextModeChip(LocketStrings.t("locket.white"), textModeWhiteBg, () -> selectTextMode(TEXT_MODE_WHITE));
-        LinearLayout.LayoutParams whiteLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        whiteLp.setMarginEnd(dp(6));
-        textModeWhiteBtn.setLayoutParams(whiteLp);
-        textModeRow.addView(textModeWhiteBtn);
-
-        textModeDarkBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
-        textModeDarkBtn = buildTextModeChip(LocketStrings.t("locket.dark"), textModeDarkBg, () -> selectTextMode(TEXT_MODE_DARK));
-        LinearLayout.LayoutParams darkLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        darkLp.setMarginEnd(dp(6));
-        textModeDarkBtn.setLayoutParams(darkLp);
-        textModeRow.addView(textModeDarkBtn);
-
-        textModeCustomBtn = new LinearLayout(getContext());
-        textModeCustomBtn.setOrientation(LinearLayout.HORIZONTAL);
-        textModeCustomBtn.setGravity(Gravity.CENTER);
-        textModeCustomBtn.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-        textModeCustomBtn.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
-        textModeCustomBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
-        textModeCustomBtn.setBackground(
-                LocketUiKit.rippleBackground(textModeCustomBg, modeChipRadius, LocketUiKit.COLOR_RIPPLE));
-        textModeCustomBtn.setClickable(true);
-        textModeCustomBtn.setFocusable(true);
-        textModeCustomBtn.setContentDescription(LocketStrings.t("locket.custom_text_color"));
-        textModeCustomBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f));
-        textModeCustomBtn.setOnClickListener(v -> selectTextMode(TEXT_MODE_CUSTOM));
-
-        textModeCustomDot = new View(getContext());
-        textModeCustomDot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        textModeCustomDotBg = new GradientDrawable();
-        textModeCustomDotBg.setShape(GradientDrawable.OVAL);
-        textModeCustomDotBg.setColor(customTextColor);
-        textModeCustomDotBg.setStroke(dp(1), COLOR_WHITE_20);
-        textModeCustomDot.setBackground(textModeCustomDotBg);
-        LinearLayout.LayoutParams cDotLp = new LinearLayout.LayoutParams(dp(10), dp(10));
-        cDotLp.setMarginEnd(dp(5));
-        textModeCustomDot.setLayoutParams(cDotLp);
-        textModeCustomBtn.addView(textModeCustomDot);
-
-        textModeCustomLabel = new TextView(getContext());
-        textModeCustomLabel.setText(LocketStrings.t("locket.custom"));
-        textModeCustomLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        textModeCustomLabel.setTypeface(fontBold);
-        textModeCustomLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        textModeCustomBtn.addView(textModeCustomLabel);
-        textModeRow.addView(textModeCustomBtn);
-
-        panel.addView(textModeRow);
-        return panel;
-    }
-
-    private StopChipViews buildStopChip(String label, Runnable onClick) {
-        int radius = dp(12);
-        LinearLayout chip = new LinearLayout(getContext());
-        chip.setOrientation(LinearLayout.HORIZONTAL);
-        chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-        chip.setContentDescription(LocketStrings.t("locket.s_gradient_color_stop", label));
-        chip.setPaddingRelative(dp(9), dp(8), dp(9), dp(8));
-        GradientDrawable bgDrawable = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, radius, dp(1), COLOR_WHITE_08);
-        chip.setBackground(LocketUiKit.rippleBackground(bgDrawable, radius, LocketUiKit.COLOR_RIPPLE));
-        chip.setClickable(true);
-        chip.setFocusable(true);
-        chip.setOnClickListener(v -> onClick.run());
-
-        View dot = new View(getContext());
-        dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        GradientDrawable dotDrawable = new GradientDrawable();
-        dotDrawable.setShape(GradientDrawable.OVAL);
-        dotDrawable.setStroke(dp(1), COLOR_WHITE_20);
-        dot.setBackground(dotDrawable);
-        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(16), dp(16));
-        dotLp.setMarginEnd(dp(7));
-        dot.setLayoutParams(dotLp);
-        chip.addView(dot);
-
-        LinearLayout textCol = new LinearLayout(getContext());
-        textCol.setOrientation(LinearLayout.VERTICAL);
-        textCol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        textCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView titleView = new TextView(getContext());
-        titleView.setText(LocketStrings.t(label));
-        titleView.setTextColor(COLOR_WHITE_60);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        titleView.setTypeface(fontBold);
-        titleView.setSingleLine(true);
-        titleView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        textCol.addView(titleView);
-
-        TextView hexView = new TextView(getContext());
-        hexView.setTextColor(COLOR_WHITE);
-        hexView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        hexView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        hexView.setSingleLine(true);
-        hexView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        textCol.addView(hexView);
-
-        chip.addView(textCol);
-        return new StopChipViews(chip, bgDrawable, dot, dotDrawable, titleView, hexView);
-    }
-
-    private TextView buildToolbarButton(String label, Runnable action) {
-        TextView btn = new TextView(getContext());
-        btn.setText(LocketStrings.t(label));
-        btn.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-        btn.setTextColor(COLOR_WHITE);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        btn.setTypeface(fontMedium);
-        btn.setGravity(Gravity.CENTER);
-        btn.setSingleLine(true);
-        btn.setPaddingRelative(dp(10), dp(10), dp(10), dp(10));
-        btn.setBackground(LocketUiKit.rippleBackground(buildSubCardBackground(), dp(12), LocketUiKit.COLOR_RIPPLE));
-        btn.setClickable(true);
-        LocketUiKit.setButtonRole(btn);
-        btn.setOnClickListener(v -> action.run());
-        return btn;
-    }
-
-    private TextView buildTextModeChip(String label, GradientDrawable persistentBg, Runnable action) {
-        TextView chip = new TextView(getContext());
-        chip.setText(LocketStrings.t(label));
-        chip.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        chip.setTypeface(fontBold);
-        chip.setGravity(Gravity.CENTER);
-        chip.setSingleLine(true);
-        chip.setPaddingRelative(dp(8), dp(10), dp(8), dp(10));
-        chip.setBackground(LocketUiKit.rippleBackground(persistentBg, dp(10), LocketUiKit.COLOR_RIPPLE));
-        chip.setClickable(true);
-        chip.setFocusable(true);
-        chip.setOnClickListener(v -> action.run());
-        return chip;
-    }
-
     private View buildCtaRow() {
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1510,7 +1011,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         cancelLp.setMarginEnd(dp(8));
         cancelEditBtn.setLayoutParams(cancelLp);
         cancelEditBtn.setVisibility(View.GONE);
-        cancelEditBtn.setOnClickListener(v -> cancelEditMode());
+        cancelEditBtn.setOnClickListener(v -> library.cancelEditMode());
         row.addView(cancelEditBtn);
 
         primaryCtaBtn = new TextView(getContext());
@@ -1528,7 +1029,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         primaryCtaBtn.setClickable(true);
         LocketUiKit.setButtonRole(primaryCtaBtn);
         primaryCtaBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        primaryCtaBtn.setOnClickListener(v -> saveOrAddCurrentCard());
+        primaryCtaBtn.setOnClickListener(v -> library.saveOrAddCurrentCard());
         row.addView(primaryCtaBtn);
 
         return row;
@@ -1549,128 +1050,12 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return et;
     }
 
-    private void switchTab(int tab) {
-        activeTab = tab;
-        boolean presetsActive = (tab == TAB_PRESETS);
-
-        styleSegmentButton(presetsTabBtn, presetsActive);
-        styleSegmentButton(customTabBtn, !presetsActive);
-
-        presetsPanel.setVisibility(presetsActive ? View.VISIBLE : View.GONE);
-        customPanel.setVisibility(presetsActive ? View.GONE : View.VISIBLE);
-
-        if (!presetsActive) {
-            refreshCustomControls();
-        } else {
-            refreshPresetChips();
-        }
+    void onColorPickedFromPicker(int color) {
+        onColorPicked(color);
     }
 
-    private void styleSegmentButton(TextView btn, boolean active) {
-        int radius = dp(10);
-        if (active) {
-            GradientDrawable bg = LocketUiKit.roundedRect(COLOR_CARD_BG, radius, dp(1), COLOR_GOLD_STROKE);
-            btn.setBackground(LocketUiKit.rippleBackground(bg, radius, LocketUiKit.COLOR_RIPPLE));
-            btn.setTextColor(COLOR_GOLD_LIGHT);
-        } else {
-            btn.setBackground(LocketUiKit.rippleBackground(null, radius, LocketUiKit.COLOR_RIPPLE));
-            btn.setTextColor(COLOR_WHITE_60);
-        }
-        LocketUiKit.setSelectedState(btn, active);
-    }
-
-    private void applyPresetSelection(int index, boolean switchToCustom) {
-        if (index < 0 || index >= PRESETS.length) {
-            return;
-        }
-        selectedPresetIndex = index;
-        GradientPreset p = PRESETS[index];
-        topColor = LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFFFF512F);
-        bottomColor = LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFFF09819);
-        hasMidStop = !p.midHex.isEmpty();
-        if (hasMidStop) {
-            midColor = LocketCaptionPresets.parseCssColorInt(p.midHex, interpolateColor(topColor, bottomColor));
-        }
-        if (!hasMidStop && activeTarget == TARGET_MID) {
-            activeTarget = TARGET_TOP;
-        }
+    void refreshPresetChipsPackage() {
         refreshPresetChips();
-        refreshCustomControls();
-        updatePreview();
-        if (switchToCustom) {
-            switchTab(TAB_CUSTOM);
-        }
-    }
-
-    private void selectColorTarget(int target) {
-        if (target == TARGET_MID && !hasMidStop) {
-            return;
-        }
-        activeTarget = target;
-        refreshCustomControls();
-    }
-
-    private void toggleMidStop() {
-        if (hasMidStop) {
-            hasMidStop = false;
-            if (activeTarget == TARGET_MID) {
-                activeTarget = TARGET_TOP;
-            }
-        } else {
-            hasMidStop = true;
-            midColor = interpolateColor(topColor, bottomColor);
-            activeTarget = TARGET_MID;
-        }
-        selectedPresetIndex = -1;
-        refreshPresetChips();
-        refreshCustomControls();
-        updatePreview();
-    }
-
-    private void flipGradientStops() {
-        int tmp = topColor;
-        topColor = bottomColor;
-        bottomColor = tmp;
-        selectedPresetIndex = -1;
-        refreshPresetChips();
-        refreshCustomControls();
-        updatePreview();
-    }
-
-    private void shuffleHarmoniousGradient() {
-        float baseHue = random.nextFloat() * 360f;
-        float spread = 38f + random.nextFloat() * 44f;
-        float dir = random.nextBoolean() ? 1f : -1f;
-        float satA = 0.62f + random.nextFloat() * 0.30f;
-        float valA = 0.72f + random.nextFloat() * 0.26f;
-        float satB = 0.60f + random.nextFloat() * 0.32f;
-        float valB = 0.66f + random.nextFloat() * 0.30f;
-
-        topColor = Color.HSVToColor(0xFF, new float[] {baseHue, satA, valA});
-        if (hasMidStop) {
-            float midHue = wrapHue(baseHue + dir * spread);
-            float botHue = wrapHue(baseHue + dir * spread * 2f);
-            midColor = Color.HSVToColor(0xFF, new float[] {midHue, (satA + satB) * 0.5f, 0.85f});
-            bottomColor = Color.HSVToColor(0xFF, new float[] {botHue, satB, valB});
-        } else {
-            float botHue = wrapHue(baseHue + dir * spread);
-            bottomColor = Color.HSVToColor(0xFF, new float[] {botHue, satB, valB});
-        }
-        selectedPresetIndex = -1;
-        refreshPresetChips();
-        refreshCustomControls();
-        updatePreview();
-    }
-
-    private void selectTextMode(int mode) {
-        textMode = mode;
-        if (mode == TEXT_MODE_CUSTOM) {
-            activeTarget = TARGET_TEXT;
-        } else if (activeTarget == TARGET_TEXT) {
-            activeTarget = TARGET_TOP;
-        }
-        refreshCustomControls();
-        updatePreview();
     }
 
     private void onColorPicked(int color) {
@@ -1689,8 +1074,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             customTextColor = opaque;
             textMode = TEXT_MODE_CUSTOM;
         }
-        refreshStopChips();
-        refreshTextModeChips();
+        gradientControls.refreshStopChips();
+        gradientControls.refreshTextModeChips();
         if (selectedPresetIndex != previousPreset
                 && presetsPanel != null
                 && presetsPanel.getVisibility() == View.VISIBLE) {
@@ -1702,7 +1087,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private void refreshPresetChips() {
         int radius = dp(14);
         for (int i = 0; i < presetChipViews.size(); i++) {
-            GradientPreset p = PRESETS[i];
+            LocketCustomCaptionsGradientControls.GradientPreset p = LocketCustomCaptionsGradientControls.PRESETS[i];
             int[] cols = p.midHex.isEmpty()
                     ? new int[] {
                         LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
@@ -1727,92 +1112,6 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
     }
 
-    private void refreshCustomControls() {
-        midStopChip.root.setVisibility(hasMidStop ? View.VISIBLE : View.GONE);
-        toggleMidBtn.setText(hasMidStop
-                ? LocketStrings.t("locket.remove_mid")
-                : LocketStrings.t("locket.3rd_stop"));
-        refreshStopChips();
-        refreshTextModeChips();
-        if (colorPicker != null) {
-            int pickerColor;
-            if (activeTarget == TARGET_MID && hasMidStop) {
-                pickerColor = midColor;
-            } else if (activeTarget == TARGET_BOTTOM) {
-                pickerColor = bottomColor;
-            } else if (activeTarget == TARGET_TEXT) {
-                pickerColor = customTextColor;
-            } else {
-                pickerColor = topColor;
-            }
-            colorPicker.setColor(pickerColor);
-        }
-    }
-
-    private void refreshStopChips() {
-        styleStopChip(topStopChip, topColor, activeTarget == TARGET_TOP);
-        styleStopChip(midStopChip, midColor, hasMidStop && activeTarget == TARGET_MID);
-        styleStopChip(bottomStopChip, bottomColor, activeTarget == TARGET_BOTTOM);
-    }
-
-    private void styleStopChip(StopChipViews chip, int color, boolean active) {
-        if (!chip.initialized || chip.lastActive != active) {
-            chip.bgDrawable.setColor(active ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG);
-            chip.bgDrawable.setStroke(dp(active ? 2 : 1), active ? COLOR_GOLD : COLOR_WHITE_08);
-            chip.root.invalidate();
-            chip.titleView.setTextColor(active ? COLOR_GOLD_LIGHT : COLOR_WHITE_60);
-            LocketUiKit.setSelectedState(chip.root, active);
-            chip.lastActive = active;
-        }
-        if (!chip.initialized || chip.lastColor != color) {
-            chip.dotDrawable.setColor(color);
-            chip.colorDot.invalidate();
-            String hex = LocketHsvColorPickerView.formatHexRgb(color);
-            chip.hexView.setText(hex);
-            chip.root.setContentDescription(LocketStrings.t("locket.s_stop_s", chip.titleView.getText(), hex));
-            chip.lastColor = color;
-        }
-        chip.initialized = true;
-    }
-
-    private void refreshTextModeChips() {
-        boolean editingTextColor = (activeTarget == TARGET_TEXT);
-        if (!textModeChipsInitialized
-                || lastStyledTextMode != textMode
-                || lastStyledEditingTextColor != editingTextColor) {
-            styleTextModeChip(textModeAutoBtn, textModeAutoBg, textMode == TEXT_MODE_AUTO);
-            styleTextModeChip(textModeWhiteBtn, textModeWhiteBg, textMode == TEXT_MODE_WHITE);
-            styleTextModeChip(textModeDarkBtn, textModeDarkBg, textMode == TEXT_MODE_DARK);
-
-            boolean customSelected = (textMode == TEXT_MODE_CUSTOM);
-            textModeCustomBg.setColor(customSelected ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG);
-            textModeCustomBg.setStroke(dp(editingTextColor ? 2 : 1),
-                    customSelected ? COLOR_GOLD_STROKE : COLOR_WHITE_08);
-            textModeCustomBtn.invalidate();
-            textModeCustomLabel.setTextColor(customSelected ? COLOR_GOLD_LIGHT : COLOR_WHITE_60);
-            LocketUiKit.setSelectedState(textModeCustomBtn, customSelected);
-
-            lastStyledTextMode = textMode;
-            lastStyledEditingTextColor = editingTextColor;
-        }
-        if (!textModeChipsInitialized || lastStyledCustomTextColor != customTextColor) {
-            textModeCustomDotBg.setColor(customTextColor);
-            textModeCustomDot.invalidate();
-            textModeCustomBtn.setContentDescription(
-                    LocketStrings.t("locket.custom_text_color_s", LocketHsvColorPickerView.formatHexRgb(customTextColor)));
-            lastStyledCustomTextColor = customTextColor;
-        }
-        textModeChipsInitialized = true;
-    }
-
-    private void styleTextModeChip(TextView chip, GradientDrawable bg, boolean active) {
-        bg.setColor(active ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG);
-        bg.setStroke(dp(1), active ? COLOR_GOLD_STROKE : COLOR_WHITE_08);
-        chip.invalidate();
-        chip.setTextColor(active ? COLOR_GOLD_LIGHT : COLOR_WHITE_60);
-        LocketUiKit.setSelectedState(chip, active);
-    }
-
     private void refreshWarningBarVisibility() {
         if (disabledWarningBar == null) {
             return;
@@ -1830,7 +1129,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         charCountView.setTextColor(len >= LocketCaptionPresets.MAX_TEXT_LENGTH - 6 ? COLOR_GOLD : COLOR_WHITE_50);
     }
 
-    private void updateHeaderCounts() {
+    void updateHeaderCounts() {
         if (countBadgePill != null) {
             countBadgePill.setText(cards.size() + " / " + MAX_CUSTOM_CARDS);
         }
@@ -1847,7 +1146,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return LocketStrings.t("locket.saved_cards_d_d", cards.size(), MAX_CUSTOM_CARDS);
     }
 
-    private void updateEditingChrome() {
+    void updateEditingChrome() {
         boolean isEditing = editingIndex >= 0 && editingIndex < cards.size();
         if (editingBannerPill != null) {
             editingBannerPill.setVisibility(isEditing ? View.VISIBLE : View.GONE);
@@ -1874,7 +1173,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         primaryCtaBtn.setAlpha(atLimit ? 0.45f : 1.0f);
     }
 
-    private String resolveActiveTextColorHex() {
+    String resolveActiveTextColorHex() {
         String fromHex = LocketHsvColorPickerView.formatHexRgb(topColor);
         String midHex = hasMidStop ? LocketHsvColorPickerView.formatHexRgb(midColor) : "";
         String toHex = LocketHsvColorPickerView.formatHexRgb(bottomColor);
@@ -1934,7 +1233,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return highlighted ? COLOR_DANGER : COLOR_WHITE_08;
     }
 
-    private void showValidationError(String error, boolean highlightEmoji, boolean highlightText) {
+    void showValidationError(String error, boolean highlightEmoji, boolean highlightText) {
         showValidationError(error, highlightEmoji, highlightText, false);
     }
 
@@ -1962,7 +1261,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
     }
 
-    private void clearValidationError() {
+    void clearValidationError() {
         if (!hasValidationError) {
             return;
         }
@@ -2002,11 +1301,11 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
     }
 
-    private static String formatCardPillText(String emoji, String text) {
+    static String formatCardPillText(String emoji, String text) {
         return (emoji == null || emoji.isEmpty()) ? text : (emoji + "  " + text);
     }
 
-    private void updatePreview() {
+    void updatePreview() {
         String rawEmoji = emojiInput.getText() == null ? "" : emojiInput.getText().toString();
         String emoji = rawEmoji.trim();
         refreshNoEmojiChipState(emoji.isEmpty());
@@ -2033,436 +1332,6 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             stageStopBadge.setText(hasMidStop
                 ? LocketStrings.t("locket.3_stop_vertical")
                 : LocketStrings.t("locket.2_stop_vertical"));
-        }
-    }
-
-    private void saveOrAddCurrentCard() {
-        boolean isEditing = editingIndex >= 0 && editingIndex < cards.size();
-        if (!isEditing && cards.size() >= MAX_CUSTOM_CARDS) {
-            Toast.makeText(hostActivity, LocketStrings.t("locket.maximum_16_custom_caption_cards"), Toast.LENGTH_SHORT)
-                    .show();
-            return;
-        }
-        String rawEmoji = emojiInput.getText() == null ? "" : emojiInput.getText().toString();
-        String rawText = textInput.getText() == null ? "" : textInput.getText().toString();
-        String validationError = validateCaptionFields(rawEmoji, rawText);
-        if (validationError != null) {
-            boolean badEmoji = containsForbiddenDelimiter(rawEmoji);
-            boolean badText = containsForbiddenDelimiter(rawText) || rawText.trim().isEmpty();
-            String errorId = containsForbiddenDelimiter(rawEmoji) || containsForbiddenDelimiter(rawText)
-                    ? "locket.characters_and_are_not_allowed_in_captions"
-                    : "locket.please_enter_caption_text";
-            showValidationError(errorId, badEmoji, badText);
-            return;
-        }
-        clearValidationError();
-        String emoji = rawEmoji.trim();
-        String text = rawText.trim();
-        String fromHex = LocketHsvColorPickerView.formatHexRgb(topColor);
-        String midHex = hasMidStop ? LocketHsvColorPickerView.formatHexRgb(midColor) : "";
-        String toHex = LocketHsvColorPickerView.formatHexRgb(bottomColor);
-        String textColorHex = resolveActiveTextColorHex();
-
-        LocketCaptionPresets.CustomCard built =
-                new LocketCaptionPresets.CustomCard(emoji, text, fromHex, midHex, toHex, textColorHex);
-        if (built.text.isEmpty()) {
-            showValidationError("locket.please_enter_caption_text", false, true);
-            return;
-        }
-        if (isEditing) {
-            cards.set(editingIndex, built);
-            editingIndex = -1;
-        } else {
-            cards.add(built);
-        }
-        textInput.setText("");
-        clearValidationError();
-        updateEditingChrome();
-        updateHeaderCounts();
-        persistChanges(true);
-        rebuildCardsList();
-        updatePreview();
-    }
-
-    private void startEditingCard(int idx) {
-        if (idx < 0 || idx >= cards.size()) {
-            return;
-        }
-        LocketCaptionPresets.CustomCard card = cards.get(idx);
-        editingIndex = idx;
-        emojiInput.setText(card.emoji);
-        textInput.setText(card.text);
-        textInput.setSelection(card.text.length());
-
-        topColor = LocketCaptionPresets.parseCssColorInt(card.fromHex, 0xFFFF512F);
-        bottomColor = LocketCaptionPresets.parseCssColorInt(card.toHex, 0xFFF09819);
-        hasMidStop = card.midHex != null && !card.midHex.isEmpty();
-        if (hasMidStop) {
-            midColor = LocketCaptionPresets.parseCssColorInt(card.midHex, interpolateColor(topColor, bottomColor));
-        }
-
-        String autoHex = LocketCaptionPresets.pickAutoTextColor(card.fromHex, card.midHex, card.toHex);
-        if (autoHex.equalsIgnoreCase(card.textColorHex)) {
-            textMode = TEXT_MODE_AUTO;
-        } else if (LocketCaptionPresets.DEFAULT_TEXT_COLOR.equalsIgnoreCase(card.textColorHex)) {
-            textMode = TEXT_MODE_WHITE;
-        } else if (LocketCaptionPresets.AUTO_DARK_TEXT_COLOR.equalsIgnoreCase(card.textColorHex)) {
-            textMode = TEXT_MODE_DARK;
-        } else {
-            textMode = TEXT_MODE_CUSTOM;
-            customTextColor = 0xFF000000 | (card.toTextColorInt() & 0x00FFFFFF);
-        }
-
-        selectedPresetIndex = matchPresetIndex(card);
-        activeTarget = TARGET_TOP;
-        updateEditingChrome();
-        refreshPresetChips();
-        refreshCustomControls();
-        updatePreview();
-        rebuildCardsList();
-        if (mainScrollView != null) {
-            mainScrollView.smoothScrollTo(0, 0);
-        }
-    }
-
-    private void cancelEditMode() {
-        editingIndex = -1;
-        textInput.setText("");
-        updateEditingChrome();
-        rebuildCardsList();
-        updatePreview();
-    }
-
-    private int matchPresetIndex(LocketCaptionPresets.CustomCard card) {
-        for (int i = 0; i < PRESETS.length; i++) {
-            GradientPreset p = PRESETS[i];
-            if (p.fromHex.equalsIgnoreCase(card.fromHex)
-                    && p.midHex.equalsIgnoreCase(card.midHex)
-                    && p.toHex.equalsIgnoreCase(card.toHex)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private void moveCard(int fromIdx, int toIdx) {
-        if (fromIdx < 0 || fromIdx >= cards.size() || toIdx < 0 || toIdx >= cards.size() || fromIdx == toIdx) {
-            return;
-        }
-        LocketCaptionPresets.CustomCard item = cards.remove(fromIdx);
-        cards.add(toIdx, item);
-        if (editingIndex == fromIdx) {
-            editingIndex = toIdx;
-            updateEditingChrome();
-        } else if (editingIndex == toIdx) {
-            editingIndex = fromIdx;
-            updateEditingChrome();
-        }
-        persistChanges(false);
-        rebuildCardsList();
-    }
-
-    private void confirmDeleteCard(int idx) {
-        if (idx < 0 || idx >= cards.size() || !LocketUiKit.isActivityAlive(hostActivity)) {
-            return;
-        }
-        final LocketCaptionPresets.CustomCard card = cards.get(idx);
-        LocketUiKit.showConfirmDialog(
-                hostActivity,
-                LocketStrings.t("locket.delete_caption_card"),
-                LocketStrings.t("locket.remove_s_from_your_custom_captions", card.text),
-                LocketStrings.t("locket.delete"),
-                true,
-                () -> {
-                    int currentIdx = -1;
-                    for (int i = 0; i < cards.size(); i++) {
-                        if (cards.get(i) == card) {
-                            currentIdx = i;
-                            break;
-                        }
-                    }
-                    if (currentIdx >= 0) {
-                        deleteCard(currentIdx);
-                    }
-                });
-    }
-
-    private void deleteCard(int idx) {
-        if (idx < 0 || idx >= cards.size()) {
-            return;
-        }
-        cards.remove(idx);
-        if (editingIndex == idx) {
-            editingIndex = -1;
-            textInput.setText("");
-            clearValidationError();
-            updateEditingChrome();
-        } else if (editingIndex > idx) {
-            editingIndex--;
-            updateEditingChrome();
-        }
-        updateHeaderCounts();
-        persistChanges(false);
-        rebuildCardsList();
-        updatePreview();
-    }
-
-    private void persistChanges(boolean showConfirmation) {
-        String encoded = LocketCaptionPresets.serializeCustomCards(cards);
-        LocketSettings.CUSTOM_CAPTIONS_SPEC.set(hostActivity, encoded);
-        boolean syncedLive = LocketCaptionPresets.pushLiveCustomCaptions();
-        updateLiveSyncIndicators(syncedLive || LocketCaptionPresets.isLiveSyncAvailable());
-        if (onChanged != null) {
-            onChanged.run();
-        }
-        if (showConfirmation) {
-            Toast.makeText(
-                            hostActivity,
-                            syncedLive
-                            ? LocketStrings.t("locket.updated_live_in_the_caption_picker_2")
-                            : LocketStrings.t("locket.saved_restart_locket_to_refresh_the_caption_picker"),
-                            Toast.LENGTH_SHORT)
-                    .show();
-        }
-    }
-
-    private View buildPatchPresetsSection() {
-        List<LocketCaptionPresets.CustomCard> patchPresets =
-                LocketCaptionPresets.parseCustomCards(LocketCaptionPresets.getPatchCustomPresets());
-        if (patchPresets.isEmpty()) {
-            return null;
-        }
-        LinearLayout section = new LinearLayout(getContext());
-        section.setOrientation(LinearLayout.VERTICAL);
-        section.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        section.addView(buildSectionHeader(LocketStrings.t("locket.patch_presets_d", patchPresets.size())));
-
-        LinearLayout card = buildCard();
-        card.setPaddingRelative(dp(14), dp(12), dp(14), dp(12));
-        card.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView note = new TextView(getContext());
-        note.setText(LocketStrings.t("locket.preloaded_via_patch_option_read_only_merged_after_studio_car"));
-        note.setTextColor(COLOR_WHITE_50);
-        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        note.setTypeface(fontMedium);
-        note.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        LinearLayout.LayoutParams noteLp =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        noteLp.bottomMargin = dp(10);
-        note.setLayoutParams(noteLp);
-        card.addView(note);
-
-        for (int i = 0; i < patchPresets.size(); i++) {
-            LocketCaptionPresets.CustomCard preset = patchPresets.get(i);
-            TextView pill = new TextView(getContext());
-            pill.setText(formatCardPillText(preset.emoji, preset.text));
-            pill.setTextColor(preset.toTextColorInt());
-            pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-            pill.setTypeface(fontBold);
-            pill.setSingleLine(true);
-            pill.setEllipsize(TextUtils.TruncateAt.END);
-            pill.setPaddingRelative(dp(14), dp(7), dp(14), dp(7));
-            GradientDrawable pbg =
-                    new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, preset.toGradientColors());
-            pbg.setCornerRadius(dp(18));
-            pill.setBackground(pbg);
-            LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) {
-                pillLp.topMargin = dp(8);
-            }
-            pill.setLayoutParams(pillLp);
-            card.addView(pill);
-        }
-
-        section.addView(card);
-        return section;
-    }
-
-    private void rebuildCardsList() {
-        listContainer.removeAllViews();
-        if (cards.isEmpty()) {
-            TextView empty = new TextView(getContext());
-            empty.setText(LocketStrings.t("locket.no_custom_cards_yet_design_one_above_and_tap_add_card"));
-            empty.setTextColor(COLOR_WHITE_50);
-            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            empty.setTypeface(fontMedium);
-            empty.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            empty.setPaddingRelative(dp(16), dp(16), dp(16), dp(16));
-            empty.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-            listContainer.addView(empty);
-            return;
-        }
-        for (int i = 0; i < cards.size(); i++) {
-            final int idx = i;
-            LocketCaptionPresets.CustomCard card = cards.get(i);
-            if (i > 0) {
-                View divider = new View(getContext());
-                divider.setBackgroundColor(COLOR_WHITE_08);
-                LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
-                divLp.setMarginStart(dp(14));
-                divLp.setMarginEnd(dp(14));
-                divider.setLayoutParams(divLp);
-                listContainer.addView(divider);
-            }
-
-            LinearLayout row = new LinearLayout(getContext());
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPaddingRelative(dp(12), dp(6), dp(4), dp(6));
-            row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            FrameLayout pillHolder = new FrameLayout(getContext());
-            pillHolder.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-            LinearLayout.LayoutParams holderLp =
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            holderLp.setMarginEnd(dp(4));
-            pillHolder.setLayoutParams(holderLp);
-
-            TextView pill = new TextView(getContext());
-            pill.setText(formatCardPillText(card.emoji, card.text));
-            pill.setTextColor(card.toTextColorInt());
-            pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-            pill.setTypeface(fontBold);
-            pill.setSingleLine(true);
-            pill.setEllipsize(TextUtils.TruncateAt.END);
-            pill.setPaddingRelative(dp(14), dp(8), dp(14), dp(8));
-            FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL);
-            pill.setLayoutParams(pillLp);
-            int pillRadius = dp(18);
-            GradientDrawable pbg =
-                    new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, card.toGradientColors());
-            pbg.setCornerRadius(pillRadius);
-            if (idx == editingIndex) {
-                pbg.setStroke(dp(2), COLOR_GOLD);
-            }
-            pill.setBackground(LocketUiKit.rippleBackground(pbg, pillRadius, LocketUiKit.COLOR_RIPPLE));
-            pill.setClickable(true);
-            pill.setContentDescription(LocketStrings.t("locket.edit_caption_card_s", card.text));
-            LocketUiKit.setButtonRole(pill);
-            pill.setOnClickListener(v -> startEditingCard(idx));
-            pillHolder.addView(pill);
-            row.addView(pillHolder);
-
-            View upBtn = buildCompactActionBtn(LocketUiKit.upDownChevronDrawable(getContext(), COLOR_WHITE, true),
-                    COLOR_WHITE_08, LocketStrings.t("locket.move_s_up", card.text));
-            if (idx == 0) {
-                upBtn.setAlpha(0.28f);
-                upBtn.setEnabled(false);
-            } else {
-                upBtn.setOnClickListener(v -> moveCard(idx, idx - 1));
-            }
-            row.addView(upBtn);
-
-            View downBtn = buildCompactActionBtn(LocketUiKit.upDownChevronDrawable(getContext(), COLOR_WHITE, false),
-                    COLOR_WHITE_08, LocketStrings.t("locket.move_s_down", card.text));
-            if (idx == cards.size() - 1) {
-                downBtn.setAlpha(0.28f);
-                downBtn.setEnabled(false);
-            } else {
-                downBtn.setOnClickListener(v -> moveCard(idx, idx + 1));
-            }
-            row.addView(downBtn);
-
-            View delBtn = buildCompactActionBtn(LocketUiKit.closeDrawable(getContext(), COLOR_DANGER, dp(16)),
-                    COLOR_DANGER_TINT, LocketStrings.t("locket.delete_s", card.text));
-            delBtn.setOnClickListener(v -> confirmDeleteCard(idx));
-            row.addView(delBtn);
-
-            listContainer.addView(row);
-        }
-    }
-
-    private View buildCompactActionBtn(Drawable icon, int bgColor, String contentDesc) {
-        int touchSize = dp(LocketUiKit.TOUCH_TARGET_DP);
-        int visualSize = dp(32);
-
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(bgColor);
-
-        ImageView btn = new ImageView(getContext());
-        btn.setImageDrawable(icon);
-        btn.setScaleType(ImageView.ScaleType.CENTER);
-        btn.setBackground(LocketUiKit.createInsetTouchTarget(circle, visualSize, touchSize));
-        btn.setMinimumWidth(touchSize);
-        btn.setMinimumHeight(touchSize);
-        btn.setLayoutParams(new LinearLayout.LayoutParams(touchSize, touchSize));
-        btn.setContentDescription(contentDesc);
-        btn.setClickable(true);
-        btn.setFocusable(true);
-        LocketUiKit.setButtonRole(btn);
-        return btn;
-    }
-
-    private static int interpolateColor(int colorA, int colorB) {
-        int r = (((colorA >> 16) & 0xFF) + ((colorB >> 16) & 0xFF)) / 2;
-        int g = (((colorA >> 8) & 0xFF) + ((colorB >> 8) & 0xFF)) / 2;
-        int b = ((colorA & 0xFF) + (colorB & 0xFF)) / 2;
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
-    private static float wrapHue(float hue) {
-        float wrapped = hue % 360f;
-        return wrapped < 0f ? wrapped + 360f : wrapped;
-    }
-
-    /** Subtle ambient radial glow behind the preview caption pill derived from the active stops. */
-    private static final class AmbientGlowView extends View {
-        private final Paint topGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint bottomGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private int glowTop = 0xFFFF512F;
-        private int glowBottom = 0xFFF09819;
-        private int lastW = -1;
-        private int lastH = -1;
-
-        AmbientGlowView(Context context) {
-            super(context);
-        }
-
-        void setGlowColors(int top, int bottom) {
-            if (glowTop == top && glowBottom == bottom) {
-                return;
-            }
-            glowTop = top;
-            glowBottom = bottom;
-            lastW = -1;
-            invalidate();
-        }
-
-        private void ensureShaders(int w, int h) {
-            if (w <= 0 || h <= 0 || (w == lastW && h == lastH)) {
-                return;
-            }
-            float radius = Math.max(w * 0.55f, h * 0.95f);
-            int topCenter = (0x30 << 24) | (glowTop & 0x00FFFFFF);
-            int botCenter = (0x26 << 24) | (glowBottom & 0x00FFFFFF);
-            topGlowPaint.setShader(
-                    new RadialGradient(w * 0.36f, h * 0.25f, radius, topCenter, 0x00000000, Shader.TileMode.CLAMP));
-            bottomGlowPaint.setShader(
-                    new RadialGradient(w * 0.66f, h * 0.78f, radius, botCenter, 0x00000000, Shader.TileMode.CLAMP));
-            lastW = w;
-            lastH = h;
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            int w = getWidth();
-            int h = getHeight();
-            if (w <= 0 || h <= 0) {
-                return;
-            }
-            ensureShaders(w, h);
-            canvas.drawRect(0f, 0f, w, h, topGlowPaint);
-            canvas.drawRect(0f, 0f, w, h, bottomGlowPaint);
         }
     }
 }

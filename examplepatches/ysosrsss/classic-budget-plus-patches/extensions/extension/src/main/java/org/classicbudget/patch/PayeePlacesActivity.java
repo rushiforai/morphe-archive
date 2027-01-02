@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** A local view of the current budget's native payee locations. */
-public final class PayeePlacesActivity extends Activity {
+public final class PayeePlacesActivity extends PlusScreen {
     private List<PayeePlaces.Place> all = Collections.emptyList();
     private final List<PayeePlaces.Place> filtered = new ArrayList<>();
     private EditText search;
@@ -115,8 +115,8 @@ public final class PayeePlacesActivity extends Activity {
         for (PayeePlaces.Place place : all) {
             if (SearchText.matches(place.name, query)) filtered.add(place);
         }
-        if (available) empty.setText(all.isEmpty() ? tr("No saved payee places in this budget.",
-            "W tym budżecie nie ma zapisanych miejsc płatników.") : tr("No places match that payee.",
+        if (available) empty.setText(all.isEmpty() ? tr("No saved payee places in this budget. A place is saved with a transaction added while “Nearby payees (GPS)” is on in Plus settings.",
+            "W tym budżecie nie ma zapisanych miejsc płatników. Miejsce zapisuje się razem z transakcją dodaną przy włączonej opcji „Płatnicy w pobliżu (GPS)” w Ustawieniach Plus.") : tr("No places match that payee.",
             "Brak miejsc pasujących do wyszukiwania."));
         listAdapter.notifyDataSetChanged();
     }

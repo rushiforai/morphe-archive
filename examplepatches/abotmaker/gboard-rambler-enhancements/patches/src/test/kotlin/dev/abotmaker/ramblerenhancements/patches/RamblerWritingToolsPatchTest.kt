@@ -7,12 +7,84 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 class RamblerWritingToolsPatchTest {
+    private fun call(opcode: Opcode, type: String, name: String, returns: String, vararg params: String) =
+        ImmutableInstruction35c(
+            opcode, 1, 0, 0, 0, 0, 0,
+            ImmutableMethodReference(type, name, params.toList(), returns),
+        )
+
+    private fun builderClass(type: String, build: String, answer: String) = ImmutableClassDef(
+        type, 0, "Ljava/lang/Object;", null, null, null, null,
+        listOf(ImmutableMethod(type, build, null, answer, 1, null, null, null)),
+    )
+
+    @Test
+    fun findsHowGboardBuildsAnswersAfterTheRequest() {
+        val builders = listOf(
+            builderClass("LBuilder;", "build", "LAnswer;"),
+            builderClass("LOther;", "make", "LThing;"),
+        ).associateBy { it.type }
+        // Gboard returns its "nothing to do" answer at the very end, after about 160 instructions.
+        val request = List(160) { call(Opcode.INVOKE_VIRTUAL, "LRequest;", "send", "V") }
+        val answer = listOf(
+            call(Opcode.INVOKE_STATIC, "LAnswer;", "start", "LBuilder;"),
+            call(Opcode.INVOKE_VIRTUAL, "LBuilder;", "error", "V", "LError;"),
+            call(Opcode.INVOKE_VIRTUAL, "LBuilder;", "build", "LAnswer;"),
+            call(Opcode.INVOKE_STATIC, "LList;", "of", "LList;", "Ljava/lang/Object;"),
+        )
+        val unrelated = listOf(call(Opcode.INVOKE_STATIC, "LThing;", "start", "LOther;"))
+
+        assertEquals(
+            AnswerBuilder("LAnswer;", "start", "LBuilder;", "error", "build", "of"),
+            findAnswerBuilder(unrelated + request + answer, "LList;", builders::get),
+        )
+        assertEquals(null, findAnswerBuilder(unrelated + request, "LList;", builders::get))
+    }
+
+    @Test
+    fun findsTheSetterForTheText() {
+        fun field(opcode: Opcode, name: String) =
+            ImmutableInstruction22c(opcode, 0, 1, ImmutableFieldReference("LImpl;", name, "Ljava/lang/String;"))
+        fun setter(name: String, field: String) = ImmutableMethod(
+            "LImpl;", name, listOf(ImmutableMethodParameter("Ljava/lang/String;", null, null)), "V", 1, null, null,
+            ImmutableMethodImplementation(2, listOf(field(Opcode.IPUT_OBJECT, field)), null, null),
+        )
+        fun missing(name: String) =
+            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(name))
+        val build = ImmutableMethod(
+            "LImpl;", "build", null, "LAnswer;", 1, null, null,
+            ImmutableMethodImplementation(
+                2,
+                listOf(
+                    field(Opcode.IGET_OBJECT, "t"), missing(" text"),
+                    field(Opcode.IGET_OBJECT, "m"), missing(" modelVersion"),
+                ),
+                null, null,
+            ),
+        )
+        fun builder(vararg methods: ImmutableMethod) =
+            ImmutableClassDef("LImpl;", 0, "LBuilder;", null, null, null, null, methods.toList())
+
+        assertEquals("i", findTextSetter(builder(setter("h", "m"), setter("i", "t"), build), "build"))
+        assertEquals(null, findTextSetter(builder(setter("i", "t")), "build"))
+    }
+
     @Test
     fun writingToolsHooksResolveAndInjectCleanlyOnRealGboard1883Classes2Dex() {
         val dexFile = File("/private/tmp/wtv2_dex/classes2.dex")

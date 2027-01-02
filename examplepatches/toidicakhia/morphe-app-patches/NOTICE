@@ -36,6 +36,7 @@ KazeXor Patches — k4z3x0r
   Modified 2026 by RyuuseiAkira/locket-patches and toidicakhia/morphe-app-patches.
 - Derived components:
   - Custom Captions Studio (LocketCaptionPresets, LocketCustomCaptionsDialog,
+    LocketCustomCaptionsGradientControls, LocketCustomCaptionsLibrary,
     LocketCustomCaptionsPatch)
   - Custom Home Screen Widget & Widget Privacy Blur (LocketCustomWidget,
     LocketCustomWidgetPatch)

@@ -1,3 +1,19 @@
+## [1.16.0](https://github.com/WZSE/aapam-patches/compare/v1.15.0...v1.16.0) (2027-01-01)
+
+### ✨ New Features
+
+* **sunnxt:** add auto-mute live ads patch ([d2e152c](https://github.com/WZSE/aapam-patches/commit/d2e152c0fcfa3a80e9d8e4a1b9ee203dd8031dab))
+* **sunnxt:** add auto-skip ad breaks patch ([5e53a0c](https://github.com/WZSE/aapam-patches/commit/5e53a0c936088924004886bb5eddbd0e603eb50c))
+* **terabox:** add bypass save limit patch ([8706094](https://github.com/WZSE/aapam-patches/commit/8706094a5efa476bc031ac494dc97336e64fa411))
+
+## [1.16.0-dev.1](https://github.com/WZSE/aapam-patches/compare/v1.15.0...v1.16.0-dev.1) (2026-12-30)
+
+### ✨ New Features
+
+* **sunnxt:** add auto-mute live ads patch ([d2e152c](https://github.com/WZSE/aapam-patches/commit/d2e152c0fcfa3a80e9d8e4a1b9ee203dd8031dab))
+* **sunnxt:** add auto-skip ad breaks patch ([5e53a0c](https://github.com/WZSE/aapam-patches/commit/5e53a0c936088924004886bb5eddbd0e603eb50c))
+* **terabox:** add bypass save limit patch ([8706094](https://github.com/WZSE/aapam-patches/commit/8706094a5efa476bc031ac494dc97336e64fa411))
+
 ## [1.15.0](https://github.com/WZSE/aapam-patches/compare/v1.14.0...v1.15.0) (2026-12-29)
 
 ### ✨ New Features

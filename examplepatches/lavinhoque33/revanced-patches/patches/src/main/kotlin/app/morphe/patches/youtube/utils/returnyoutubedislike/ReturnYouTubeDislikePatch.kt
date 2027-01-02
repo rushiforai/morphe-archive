@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
@@ -64,6 +65,7 @@ import app.morphe.patches.youtube.utils.extension.Constants.COMPONENTS_PATH
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.componentlist.hookElementList
 import app.morphe.patches.youtube.utils.componentlist.lazilyConvertedElementHookPatch
+import app.morphe.patches.youtube.utils.extension.Constants.FEED_PATH
 import app.morphe.patches.youtube.utils.extension.Constants.UTILS_PATH
 import app.morphe.patches.youtube.utils.feedcards.feedVideoCardsHookPatch
 import app.morphe.patches.youtube.utils.fix.litho.lithoLayoutPatch
@@ -90,6 +92,7 @@ import app.morphe.util.fingerprint.methodOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.numberOfParameterRegisters
 import app.morphe.util.indexOfFirstLiteralInstruction
+import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -333,6 +336,8 @@ val returnYouTubeDislikePatch = bytecodePatch(
     )
 
     execute {
+        setExtensionIsPatchIncluded("$FEED_PATH/FeedEngagementCountsPatch;")
+
         // RYD owns its server-layout detection even when Hide action buttons is excluded.
         WatchNextResponseParserFingerprint.let {
             it.clearMatch()

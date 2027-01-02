@@ -3,9 +3,11 @@ package dev.jason.gboardpatches.extension.settings;
 import android.content.Context;
 import android.util.Log;
 
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public final class GboardFeatureGroup implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
@@ -58,8 +60,9 @@ public final class GboardFeatureGroup implements GboardPatchesSettingsContract.F
     @Override
     public GboardPatchesSettingsContract.Screen buildScreen(
             GboardPatchesSettingsContract.FeatureHost host) {
+        Context context = host == null ? null : host.getContext();
         List<GboardPatchesSettingsContract.Feature> visibleChildren =
-                availableChildren(host.getContext());
+                availableChildren(context);
         if (visibleChildren.isEmpty()) {
             List<GboardPatchesSettingsContract.StatusBlock> statusBlocks =
                     new ArrayList<GboardPatchesSettingsContract.StatusBlock>();
@@ -85,7 +88,7 @@ public final class GboardFeatureGroup implements GboardPatchesSettingsContract.F
                                 () -> child.openRootEntry(host));
                 GboardFeatureEntryState state = GboardFeatureEntryState.inspect(child, host);
                 boolean highlighted = GboardNewSettingsHighlight.isFeatureHighlighted(
-                        host.getContext(), child);
+                        context, child);
                 if (state.getMasterToggle() != null || highlighted) {
                     GboardPatchesSettingsContract.RowDecoration decoration =
                             new GboardPatchesSettingsContract.RowDecoration();
@@ -100,6 +103,7 @@ public final class GboardFeatureGroup implements GboardPatchesSettingsContract.F
                 }
                 rows.add(row);
             }
+            sortRowsAlphabetically(context, rows);
             return new GboardPatchesSettingsContract.Screen(
                     entryTitle,
                     headerBadge,
@@ -110,6 +114,57 @@ public final class GboardFeatureGroup implements GboardPatchesSettingsContract.F
                             null,
                             rows)));
         }
+    }
+
+    static void sortRowsAlphabetically(
+            Context context, List<GboardPatchesSettingsContract.Row> rows) {
+        if (rows == null || rows.size() < 2) {
+            return;
+        }
+        final Collator collator = createCollator(context);
+        Collections.sort(rows, (first, second) -> {
+            String left = rowTitleKey(first);
+            String right = rowTitleKey(second);
+            if (collator != null) {
+                int cmp = collator.compare(left, right);
+                if (cmp != 0) {
+                    return cmp;
+                }
+            }
+            int ignoreCase = String.CASE_INSENSITIVE_ORDER.compare(left, right);
+            return ignoreCase != 0 ? ignoreCase : left.compareTo(right);
+        });
+    }
+
+    private static Collator createCollator(Context context) {
+        Locale locale = resolveSortLocale(context);
+        try {
+            Collator collator = Collator.getInstance(locale);
+            if (collator != null) {
+                collator.setStrength(Collator.SECONDARY);
+            }
+            return collator;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Locale resolveSortLocale(Context context) {
+        try {
+            String tag = GboardSettingsText.languageTag(context);
+            if (tag != null && !tag.isEmpty()) {
+                return Locale.forLanguageTag(tag);
+            }
+        } catch (Throwable ignored) {
+        }
+        return Locale.getDefault();
+    }
+
+    private static String rowTitleKey(GboardPatchesSettingsContract.Row row) {
+        if (row == null || row.getTitle() == null) {
+            return "";
+        }
+        return row.getTitle().toString().trim();
     }
 
     private String pageSummary() {

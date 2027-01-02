@@ -189,7 +189,7 @@ public final class AddToFolderHelper {
         }
 
         String dialogTitle = appLabel.isEmpty() ? AddToFolderShortcut.LABEL : appLabel;
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
+        AlertDialog.Builder builder = LawnchairRoomDb.newAlertDialogBuilder(activity)
                 .setTitle(dialogTitle)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton("New folder", (dialog, which) ->
@@ -233,18 +233,21 @@ public final class AddToFolderHelper {
             return;
         }
 
-        final EditText input = new EditText(activity);
+        AlertDialog.Builder builder = LawnchairRoomDb.newAlertDialogBuilder(activity);
+        Context dialogContext = builder.getContext();
+
+        final EditText input = new EditText(dialogContext);
         input.setHint("Folder name");
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
 
-        int padH = LawnchairRoomDb.dpToPx(activity, 24);
-        int padV = LawnchairRoomDb.dpToPx(activity, 12);
-        FrameLayout container = new FrameLayout(activity);
+        int padH = LawnchairRoomDb.dpToPx(dialogContext, 24);
+        int padV = LawnchairRoomDb.dpToPx(dialogContext, 12);
+        FrameLayout container = new FrameLayout(dialogContext);
         container.setPadding(padH, padV, padH, 0);
         container.addView(input);
 
-        AlertDialog dialog = new AlertDialog.Builder(activity)
+        AlertDialog dialog = builder
                 .setTitle("New drawer folder")
                 .setView(container)
                 .setNegativeButton(android.R.string.cancel, null)

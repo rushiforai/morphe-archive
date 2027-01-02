@@ -51,4 +51,35 @@ public final class GboardSpacebarGestureSettingsTest {
         Assert.assertFalse(GboardSpacebarGestureSettings.readSpacebarLanguageChevronsEnabled(context));
         Assert.assertFalse(GboardSpacebarGestureSettings.readSpacebarLanguageSwipeEnabled(context));
     }
+
+    @Test public void longPressModeDefaultsToCursorAndPersistsValidModes() {
+        Assert.assertEquals(
+                GboardSpacebarGestureSettings.LONG_PRESS_MODE_CURSOR,
+                GboardSpacebarGestureSettings.readSpacebarLongPressMode(context));
+        Assert.assertTrue(GboardSpacebarGestureSettings.writeSpacebarLongPressMode(
+                context, GboardSpacebarGestureSettings.LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR));
+        Assert.assertEquals(
+                GboardSpacebarGestureSettings.LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR,
+                GboardSpacebarGestureSettings.readSpacebarLongPressMode(context));
+        Assert.assertEquals(
+                GboardSpacebarGestureSettings.LONG_PRESS_MODE_CURSOR,
+                GboardSpacebarGestureSettings.normalizeLongPressMode("invalid_mode"));
+    }
+
+    @Test public void hidingSelectedSearchAppResetsSelectionToAutoAndRestoreClearsHiddenSet() {
+        Assert.assertTrue(GboardSpacebarGestureSettings.writeSpacebarSearchApp(
+                context, "org.mozilla.firefox"));
+        Assert.assertEquals("org.mozilla.firefox",
+                GboardSpacebarGestureSettings.readSpacebarSearchApp(context));
+
+        Assert.assertTrue(GboardSpacebarGestureSettings.hideSearchApp(
+                context, "org.mozilla.firefox"));
+        Assert.assertEquals(GboardSpacebarGestureSettings.SEARCH_APP_AUTO,
+                GboardSpacebarGestureSettings.readSpacebarSearchApp(context));
+        Assert.assertTrue(GboardSpacebarGestureSettings.readHiddenSearchApps(context)
+                .contains("org.mozilla.firefox"));
+
+        Assert.assertTrue(GboardSpacebarGestureSettings.restoreAllHiddenSearchApps(context));
+        Assert.assertTrue(GboardSpacebarGestureSettings.readHiddenSearchApps(context).isEmpty());
+    }
 }

@@ -1,0 +1,7 @@
+{
+  "created_at": "2027-01-01T12:45:02",
+  "description": "## [1.4.0](https://github.com/Roaham/Roas-Patches/compare/v1.3.0...v1.4.0) (2027-01-01)\n\n### ✨ New Features\n\n* integrate GitHub patches natively into Settings, Repo/File menus, and Explore ([5aaecad](https://github.com/Roaham/Roas-Patches/commit/5aaecad3abb76da5a01f88a3329076d575932670))",
+  "download_url": "https://github.com/Roaham/Roas-Patches/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "signature_download_url": "",
+  "version": "1.4.0"
+}

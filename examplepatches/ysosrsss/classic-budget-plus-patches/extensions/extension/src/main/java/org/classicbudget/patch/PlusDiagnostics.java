@@ -73,7 +73,7 @@ final class PlusDiagnostics {
                 "Połączenie z Dropboxem: jeszcze nie zapisano (zsynchronizuj raz).");
         }
         String version = protocol.replace("TLSv", "TLS ");
-        CharSequence when = DateFormat.format("dd.MM.yyyy HH:mm", DropboxTls.lastTime(context));
+        String when = PlusUi.time(DropboxTls.lastTime(context));
         return PlusLang.tr("Dropbox connection: " + version + " (" + when + ")",
             "Połączenie z Dropboxem: " + version + " (" + when + ")");
     }

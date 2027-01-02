@@ -5,13 +5,19 @@ import android.animation.LayoutTransition;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Path;
+import android.graphics.drawable.Drawable;
 import android.inputmethodservice.InputMethodService;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
 import android.media.AudioFormat;
+import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -19,6 +25,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputConnection;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.ProgressBar;
@@ -30,6 +37,7 @@ import app.nogoogle.gboard.KeyboardNote;
 import app.nogoogle.gboard.Look;
 import app.nogoogle.gboard.NoGoogleSettings;
 import app.nogoogle.gboard.ModMenuActivity;
+import app.nogoogle.gboard.ToolbarSwipe;
 import app.nogoogle.gboard.translate.LocalTranslate;
 
 import java.io.BufferedInputStream;
@@ -94,10 +102,11 @@ public final class VoiceController {
     private volatile boolean cancelled;
     private volatile boolean finishing;   // Done was tapped: the panel shows progress
     private volatile boolean modelReady;
+    private boolean keyboardClosed;       // main thread: the text goes to LeftoverText
     private PopupWindow popup;
     private TextView status;
     private ProgressBar level;
-    private Button done;
+    private View done;
 
     // Recorded audio. The recorder appends; the worker reads [committed, total).
     private final Object audioLock = new Object();
@@ -114,6 +123,9 @@ public final class VoiceController {
     private final StringBuilder context = new StringBuilder();    // text before the cursor + transcript
     private final StringBuilder transcript = new StringBuilder(); // typed when the session ends
 
+    private Microphone mic;
+    private MicrophoneButton micButton; // null when the window couldn't be shown
+
     private VoiceController(InputMethodService ime, File model) {
         this.ime = ime;
         this.language = currentLanguage();
@@ -127,10 +139,10 @@ public final class VoiceController {
         LocalTranslate.prewarm();
     }
 
-    /** Patched into the check that turns the mic key gray, as Gboard does in incognito: not when nothing leaves the phone. */
+    /** Patched into the check that turns the mic key gray, as Gboard does in incognito: only when Google would listen. */
     public static boolean micOff(boolean incognito) {
-        String engine = NoGoogleSettings.str(NoGoogleSettings.VOICE_ENGINE);
-        return incognito && !"whisper".equals(engine) && !"futo".equals(engine);
+        String engine = VoiceLanguages.engine(keyboardLanguage());
+        return incognito && (engine.equals("stock") || engine.equals(VoiceKeyboards.GOOGLE));
     }
 
     /**
@@ -138,25 +150,23 @@ public final class VoiceController {
      * @return true when handled here (Gboard's own voice input is skipped).
      */
     public static boolean onLaunchVoice(Object data) {
-        String engine = NoGoogleSettings.str(NoGoogleSettings.VOICE_ENGINE);
-        boolean google = "google".equals(engine);
-        boolean futo = "futo".equals(engine);
-        if (!google && !futo && !"whisper".equals(engine)) return false;
+        String engine = VoiceLanguages.engine(keyboardLanguage());
+        if (engine.equals("stock")) return false;
         // Gboard auto-starts voice input in some fields; never open the mic without a tap.
         if ("auto start voice".equals(data)) return true;
         InputMethodService ime = imeRef.get();
         if (ime == null) return false;
-        // Google voice typing or FUTO Voice Input when its keyboard is turned on in Android's keyboard list, else Whisper.
+        // Another app's voice keyboard when it's turned on in Android's keyboard list, else Whisper.
         new Handler(Looper.getMainLooper()).post(() -> {
-            boolean app = active == null && (google ? GoogleVoiceTyping.open(ime) : futo && FutoVoice.open(ime));
-            if (!app) toggle(ime);
+            if (engine.equals("whisper") || active != null || !VoiceKeyboards.open(ime, engine)) toggle(ime);
         });
         return true;
     }
 
     private static void toggle(InputMethodService ime) {
         if (active != null) {
-            active.stop();
+            if (active.keyboardClosed) LeftoverText.show(ime); // it's still transcribing what was said before
+            else active.stop();
             return;
         }
         if (ime.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
@@ -165,7 +175,7 @@ public final class VoiceController {
                     .putExtra(ModMenuActivity.EXTRA_REQUEST_MIC, true));
             return;
         }
-        File model = Models.mainModel();
+        File model = VoiceLanguages.model(keyboardLanguage());
         if (model == null) {
             ModMenuActivity.open(ime, ModMenuActivity.SECTION_VOICE);
             return;
@@ -175,18 +185,38 @@ public final class VoiceController {
         c.start();
     }
 
-    /** Called when the keyboard hides; stop listening. */
+    /** Called when the keyboard hides; stop listening. What was said is still transcribed, for LeftoverText. */
     public static void onFinishInputView() {
+        LeftoverText.hide();
         VoiceController c = active;
-        if (c != null) c.cancel();
+        if (c == null || c.cancelled) return;
+        c.keyboardClosed = true;
+        c.stop();
+        c.main.post(c::dismissPanel);
+    }
+
+    static boolean isOpen() {
+        return active != null && !active.keyboardClosed;
+    }
+
+    /** The keyboard closed on it, and it isn't done yet. */
+    static boolean transcribingClosed() {
+        return active != null && active.keyboardClosed && !active.cancelled;
+    }
+
+    static void cancelClosed() {
+        if (transcribingClosed()) active.cancel();
     }
 
     private void start() {
+        LeftoverText.hide();
         IDLE.removeCallbacks(UNLOAD);
         InputConnection ic = ime.getCurrentInputConnection();
         CharSequence before = ic == null ? null : ic.getTextBeforeCursor(200, 0);
         if (before != null) context.append(before);
+        mic = new Microphone(ime, VoiceController::recorder, () -> main.post(this::showMic));
         showPanel();
+        if (done != null) micButton = new MicrophoneButton(mic, done, status.getTextColors());
         recording = true;
         new Thread(this::record, "nogoogle-voice-rec").start();
         new Thread(this::work, "nogoogle-voice").start();
@@ -204,6 +234,7 @@ public final class VoiceController {
     /** After Done: the share of the recording transcribed so far (estimated within a phrase). */
     private void showProgress() {
         if (popup == null || cancelled) return;
+        if (micButton != null) micButton.hide();
         done.setVisibility(View.INVISIBLE); // Cancel stays where it is: a second tap on Done must not hit it
         level.setIndeterminate(!modelReady);
         if (!modelReady) {
@@ -263,13 +294,15 @@ public final class VoiceController {
         active = null;
         IDLE.removeCallbacks(UNLOAD);
         IDLE.postDelayed(UNLOAD, UNLOAD_AFTER_MS);
+        LeftoverText.show(ime);
     }
 
     private void record() {
-        AudioRecord rec = null;
         InputStream testInput = null;
         long vad = 0;
+        AudioFocusRequest music = null;
         try {
+            if (NoGoogleSettings.bool(NoGoogleSettings.VOICE_PAUSE_MUSIC)) music = pauseMusic();
             File testWav = debug ? new File(NoGoogleSettings.modelsDir().getParentFile(), "voice-test.wav") : null;
             if (testWav != null && testWav.isFile()) {
                 // Debug: a 16 kHz mono 16-bit WAV played in real time instead of the microphone.
@@ -277,12 +310,7 @@ public final class VoiceController {
                 if (testInput.skip(44) != 44) throw new IOException("short test wav");
                 Log.i(TAG, "reading " + testWav + " instead of the microphone");
             } else {
-                int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT);
-                rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE,
-                        AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
-                        Math.max(min, RATE * 2 * 4)); // 4 s of slack while the model loads
-                rec.startRecording();
+                mic.start();
             }
             File vadModel = Models.vadModel();
             if (vadModel != null && NativeEngine.load()) vad = NativeEngine.vadInit(vadModel.getAbsolutePath());
@@ -322,7 +350,7 @@ public final class VoiceController {
                         chunk[i] = 2 * i + 1 < got ? (short) ((raw[2 * i] & 0xff) | (raw[2 * i + 1] << 8)) : 0;
                     }
                 } else {
-                    n = rec.read(chunk, 0, chunkLen);
+                    n = mic.read(chunk);
                     if (n < 0) throw new IOException("code " + n); // Android took it away
                     if (n == 0) continue;
                 }
@@ -407,6 +435,7 @@ public final class VoiceController {
                 }
 
                 if (autoStop) {
+                    if (mic.isConnecting()) started = SystemClock.elapsedRealtime();
                     if (heardEver && silenceMs > AUTO_STOP_MS) break;
                     if (!heardEver && SystemClock.elapsedRealtime() - started > 8000) break;
                 }
@@ -417,13 +446,10 @@ public final class VoiceController {
         } finally {
             if (recording) stop(); // auto-stop / limit reached: show "Transcribing…"
             recording = false;
-            if (rec != null) {
-                try {
-                    rec.stop();
-                } catch (Throwable ignored) {
-                }
-                rec.release();
+            if (testInput == null) {
+                mic.close();
             }
+            if (music != null) ime.getSystemService(AudioManager.class).abandonAudioFocusRequest(music);
             if (testInput != null) {
                 try {
                     testInput.close();
@@ -436,6 +462,17 @@ public final class VoiceController {
                 audioLock.notifyAll();
             }
         }
+    }
+
+    /** Apps that play something pause until the request is given back, and then go on. */
+    private AudioFocusRequest pauseMusic() {
+        AudioFocusRequest request = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                .setOnAudioFocusChangeListener(change -> { }, main)
+                .build();
+        ime.getSystemService(AudioManager.class).requestAudioFocus(request);
+        return request;
     }
 
     private void work() {
@@ -598,8 +635,11 @@ public final class VoiceController {
 
     private void type(String text) {
         InputConnection ic = ime.getCurrentInputConnection();
-        if (ic == null) return;
-        ic.commitText(withLeadingSpace(ic, text), 1);
+        if (keyboardClosed || ic == null) {
+            LeftoverText.keep(text, spaceless());
+            return;
+        }
+        ic.commitText(spaceless() ? text : withLeadingSpace(ic, text), 1);
     }
 
     /** Languages written without spaces between words. */
@@ -619,8 +659,7 @@ public final class VoiceController {
         }
     }
 
-    private String withLeadingSpace(InputConnection ic, String text) {
-        if (spaceless()) return text;
+    static String withLeadingSpace(InputConnection ic, String text) {
         CharSequence before = ic.getTextBeforeCursor(1, 0);
         if (before != null && before.length() > 0 && !Character.isWhitespace(before.charAt(0))) {
             return " " + text;
@@ -690,6 +729,21 @@ public final class VoiceController {
         return "Listening · " + lang;
     }
 
+    /** The microphone in use has changed, or a headset came or went. */
+    private void showMic() {
+        if (mic.takeFailed()) fail("The Bluetooth microphone didn't turn on. Using the phone's.");
+        if (micButton == null || finishing || cancelled) return;
+        micButton.update();
+        status.setText(mic.isConnecting() ? "Connecting…" : label());
+    }
+
+    private static AudioRecord recorder(boolean headset) {
+        int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        return new AudioRecord(headset ? MediaRecorder.AudioSource.VOICE_COMMUNICATION : MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
+                Math.max(min, RATE * 2 * 4)); // 4 s of slack while the model loads
+    }
+
     private void setLevel(float rms) {
         int v = (int) Math.min(100, rms * 400);
         main.post(() -> {
@@ -733,16 +787,69 @@ public final class VoiceController {
         return b;
     }
 
+    /** The row above the keys with the suggestions, or null when it isn't there (a floating keyboard, some layouts). */
+    private static View toolbar(View part) {
+        if (ToolbarSwipe.isToolbar(part) && part.isShown() && part.getHeight() > 0) return part;
+        if (!(part instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) part;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = toolbar(group.getChildAt(i));
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** One line over the toolbar, so that nothing of the app is covered: cancel, what it's doing, done. */
+    private void showBar(View decor, View toolbar, LinearLayout bar) {
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setLayoutTransition(new LayoutTransition());
+        bar.setPadding(0, 0, 0, 0);
+        Path tick = new Path();
+        tick.moveTo(5, 12.5f);
+        tick.lineTo(10, 17.5f);
+        tick.lineTo(19, 7);
+        icon(bar, Look.cross(ime), "Cancel", this::cancel);
+        status.setSingleLine(true);
+        status.setEllipsize(TextUtils.TruncateAt.END);
+        status.setMaxWidth(toolbar.getWidth() / 2);
+        bar.addView(status);
+        LinearLayout.LayoutParams rest = new LinearLayout.LayoutParams(0, dp(20), 1);
+        rest.setMarginStart(dp(12));
+        bar.addView(level, rest);
+        done = icon(bar, Look.lines(ime, tick), "Done", this::stop);
+        Fonts.applyLikeKeys(bar);
+        int[] at = new int[2];
+        toolbar.getLocationInWindow(at);
+        popup = new PopupWindow(bar, toolbar.getWidth(), toolbar.getHeight());
+        popup.setClippingEnabled(false);
+        popup.setAnimationStyle(android.R.style.Animation_Toast);
+        popup.showAtLocation(decor, Gravity.TOP | Gravity.LEFT, at[0], at[1]);
+    }
+
+    private View icon(LinearLayout bar, Drawable lines, String name, Runnable tap) {
+        ImageView icon = new ImageView(ime, null, android.R.attr.borderlessButtonStyle);
+        icon.setImageDrawable(lines);
+        icon.setImageTintList(status.getTextColors());
+        icon.setBackground(Look.press(ime, status.getCurrentTextColor()));
+        icon.setScaleType(ImageView.ScaleType.CENTER);
+        icon.setContentDescription(name);
+        icon.setOnClickListener(v -> tap.run());
+        bar.addView(icon, new LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.MATCH_PARENT));
+        return icon;
+    }
+
     private void showPanel() {
         try {
             View decor = ime.getWindow().getWindow().getDecorView();
             boolean dark = Look.night(ime);
+            View toolbar = NoGoogleSettings.bool(NoGoogleSettings.VOICE_SLIM) ? toolbar(decor) : null;
             boolean sideways = ime.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
             LinearLayout root = new LinearLayout(ime);
             root.setOrientation(sideways ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL); // little room there
             root.setGravity(Gravity.CENTER_VERTICAL);
             root.setPadding(dp(24), dp(12), dp(24), dp(8));
             root.setBackground(Look.dialog(ime));
+            root.setKeepScreenOn(true); // the keyboard closes when the screen turns off
 
             status = new TextView(ime);
             status.setTextColor(ime.getColor(dark ? android.R.color.system_neutral1_50 : android.R.color.system_neutral1_900));
@@ -754,6 +861,10 @@ public final class VoiceController {
                     ime.getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600));
             level.setProgressTintList(accent);
             level.setIndeterminateTintList(accent);
+            if (toolbar != null) {
+                showBar(decor, toolbar, root);
+                return;
+            }
             LinearLayout state = new LinearLayout(ime);
             state.setOrientation(LinearLayout.VERTICAL);
             state.setPadding(0, 0, sideways ? dp(16) : 0, 0);

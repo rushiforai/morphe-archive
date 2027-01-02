@@ -70,6 +70,7 @@ class ReadmeHomepageTests(unittest.TestCase):
         # The download counter is no longer a committed SVG: the README points at the live badge
         # endpoint so the number is current on every load. Either form satisfies the contract.
         self.assertTrue("docs/badge-downloads.svg" in self.text or "/muhib-karim/Rambler-Bangla.svg" in self.text)
+        self.assertNotIn("stats-card.svg", self.text)
     def test_required_sections_exist(self):
         for s in ("Install", "3-Keyboard Bangla Dictation", "Features", "Where Settings Live", "How it works", "Safety: fail-closed by design",
                   "Device-free CI", "Build from source", "Official releases & source-only repository", "FAQ", "Roadmap", "Links"):
@@ -130,6 +131,8 @@ class PagesSiteTests(unittest.TestCase):
         ids = {a.get("id") for _, a in self.tags if a.get("id")}
         for sec in ("install", "layouts", "features", "how", "ci", "build", "safety", "releases", "faq", "roadmap", "links"): self.assertIn(sec, ids)
         self.assertIn("Not affiliated with Google", self.html)
+        self.assertNotIn("stats-card.svg", self.html)
+        self.assertNotIn('id="traction"', self.html)
         m = re.search(r"^version\s*=\s*([^\s#]+)", ts.read_text("gradle.properties"), re.M)
         self.assertIsNotNone(m); self.assertIn(f"v{m.group(1)}", self.html)
 

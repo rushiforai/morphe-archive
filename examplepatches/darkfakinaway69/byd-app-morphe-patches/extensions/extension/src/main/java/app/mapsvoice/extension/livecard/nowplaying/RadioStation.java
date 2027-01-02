@@ -29,6 +29,11 @@ final class RadioStation {
         this.band = band;
     }
 
+    /** Media Center says that it is music, not the radio. */
+    static boolean isMusic(MediaMetadata song) {
+        return song != null && song.containsKey(MODE) && song.getLong(MODE) != 0;
+    }
+
     /** The station [title] of the app [pkg] is, or null: a song. */
     static RadioStation of(String pkg, String title, MediaMetadata song) {
         if (title == null) return null;

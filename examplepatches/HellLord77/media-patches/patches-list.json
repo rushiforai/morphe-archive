@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "patches": [
     {
       "name": "Access content",
@@ -80,20 +80,20 @@
           "packageName": "com.bongo.bongobd",
           "name": "Bongo",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#D92534",
+          "apkFileType": "APKS",
+          "appIconColor": "#BF0615",
           "signatures": [
             "29ccbd820d40b90e7ab5206b20bcafa538508f842d21890aca39df9ee5aec9c6"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.12.4",
+              "version": "6.12.5",
               "versionCodes": {
-                "ARM64_V8A": 210061204,
-                "ARMEABI_V7A": 210061204,
-                "X86_64": 210061204,
-                "X86": 210061204
+                "ARM64_V8A": 210061205,
+                "ARMEABI_V7A": 210061205,
+                "X86_64": 210061205,
+                "X86": 210061205
               },
               "isExperimental": false,
               "minSdk": 21,
@@ -193,6 +193,74 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "com.prothomalo",
+          "name": "Chorki",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F22E62",
+          "signatures": [
+            "297da502a4aa81631233b95c2b8179b6a4182685a9f373e6515fe842935cf375"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 329,
+                "ARMEABI_V7A": 329,
+                "X86_64": 329,
+                "X86": 329
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Access content",
+      "description": "Enables access to content.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.prothomalo.chorki",
+          "name": "Chorki TV",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F22E62",
+          "signatures": [
+            "7b250394de1f89c1f3bcb5b94a3d8cbf6a0139d10428fc3d1f99c9e9bf3812a7"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "2.0.90",
+              "versionCodes": {
+                "ARM64_V8A": 290,
+                "ARMEABI_V7A": 290,
+                "X86_64": 290,
+                "X86": 290
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Access content",
+      "description": "Enables access to content.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "com.epic.docubay",
           "name": "DocuBay",
           "description": null,
@@ -204,12 +272,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.1.142",
+              "version": "1.1.143",
               "versionCodes": {
-                "ARM64_V8A": 212,
-                "ARMEABI_V7A": 212,
-                "X86_64": 212,
-                "X86": 212
+                "ARM64_V8A": 213,
+                "ARMEABI_V7A": 213,
+                "X86_64": 213,
+                "X86": 213
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -272,12 +340,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.0.26",
+              "version": "4.0.33",
               "versionCodes": {
-                "ARM64_V8A": 231,
-                "ARMEABI_V7A": 231,
-                "X86_64": 231,
-                "X86": 231
+                "ARM64_V8A": 233,
+                "ARMEABI_V7A": 233,
+                "X86_64": 233,
+                "X86": 233
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -919,7 +987,7 @@
           "packageName": "com.prothomalo",
           "name": "Chorki",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F22E62",
           "signatures": [
             "297da502a4aa81631233b95c2b8179b6a4182685a9f373e6515fe842935cf375"
@@ -927,12 +995,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.4.3",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 311,
-                "ARMEABI_V7A": 311,
-                "X86_64": 311,
-                "X86": 311
+                "ARM64_V8A": 329,
+                "ARMEABI_V7A": 329,
+                "X86_64": 329,
+                "X86": 329
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -953,7 +1021,7 @@
           "packageName": "com.prothomalo.chorki",
           "name": "Chorki TV",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F22E62",
           "signatures": [
             "7b250394de1f89c1f3bcb5b94a3d8cbf6a0139d10428fc3d1f99c9e9bf3812a7"
@@ -967,18 +1035,6 @@
                 "ARMEABI_V7A": 290,
                 "X86_64": 290,
                 "X86": 290
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.0.88",
-              "versionCodes": {
-                "ARM64_V8A": 288,
-                "ARMEABI_V7A": 288,
-                "X86_64": 288,
-                "X86": 288
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1007,12 +1063,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.1.142",
+              "version": "1.1.143",
               "versionCodes": {
-                "ARM64_V8A": 212,
-                "ARMEABI_V7A": 212,
-                "X86_64": 212,
-                "X86": 212
+                "ARM64_V8A": 213,
+                "ARMEABI_V7A": 213,
+                "X86_64": 213,
+                "X86": 213
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1066,12 +1122,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.0.26",
+              "version": "4.0.33",
               "versionCodes": {
-                "ARM64_V8A": 231,
-                "ARMEABI_V7A": 231,
-                "X86_64": 231,
-                "X86": 231
+                "ARM64_V8A": 233,
+                "ARMEABI_V7A": 233,
+                "X86_64": 233,
+                "X86": 233
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1204,7 +1260,7 @@
           "packageName": "com.prothomalo",
           "name": "Chorki",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F22E62",
           "signatures": [
             "297da502a4aa81631233b95c2b8179b6a4182685a9f373e6515fe842935cf375"
@@ -1212,12 +1268,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.4.3",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 311,
-                "ARMEABI_V7A": 311,
-                "X86_64": 311,
-                "X86": 311
+                "ARM64_V8A": 329,
+                "ARMEABI_V7A": 329,
+                "X86_64": 329,
+                "X86": 329
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1238,7 +1294,7 @@
           "packageName": "com.prothomalo.chorki",
           "name": "Chorki TV",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F22E62",
           "signatures": [
             "7b250394de1f89c1f3bcb5b94a3d8cbf6a0139d10428fc3d1f99c9e9bf3812a7"
@@ -1252,18 +1308,6 @@
                 "ARMEABI_V7A": 290,
                 "X86_64": 290,
                 "X86": 290
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.0.88",
-              "versionCodes": {
-                "ARM64_V8A": 288,
-                "ARMEABI_V7A": 288,
-                "X86_64": 288,
-                "X86": 288
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1422,7 +1466,7 @@
           "packageName": "com.prothomalo",
           "name": "Chorki",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F22E62",
           "signatures": [
             "297da502a4aa81631233b95c2b8179b6a4182685a9f373e6515fe842935cf375"
@@ -1430,12 +1474,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.4.3",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 311,
-                "ARMEABI_V7A": 311,
-                "X86_64": 311,
-                "X86": 311
+                "ARM64_V8A": 329,
+                "ARMEABI_V7A": 329,
+                "X86_64": 329,
+                "X86": 329
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1456,20 +1500,20 @@
           "packageName": "com.bongo.bongobd",
           "name": "Bongo",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#D92534",
+          "apkFileType": "APKS",
+          "appIconColor": "#BF0615",
           "signatures": [
             "29ccbd820d40b90e7ab5206b20bcafa538508f842d21890aca39df9ee5aec9c6"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.12.4",
+              "version": "6.12.5",
               "versionCodes": {
-                "ARM64_V8A": 210061204,
-                "ARMEABI_V7A": 210061204,
-                "X86_64": 210061204,
-                "X86": 210061204
+                "ARM64_V8A": 210061205,
+                "ARMEABI_V7A": 210061205,
+                "X86_64": 210061205,
+                "X86": 210061205
               },
               "isExperimental": false,
               "minSdk": 21,
@@ -1691,6 +1735,40 @@
       "options": []
     },
     {
+      "name": "Disable update",
+      "description": "Disables forced update.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.digivive.platform8",
+          "name": "Platform8",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#F21B54",
+          "signatures": [
+            "25533fece94a83e9b22c01555bb7a17fc57c18cba9f8fb0d71b5a40d59c33479"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.66.23",
+              "versionCodes": {
+                "ARM64_V8A": 96623,
+                "ARMEABI_V7A": 96623,
+                "X86_64": 96623,
+                "X86": 96623
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fake user",
       "description": "Fakes logged in user",
       "default": true,
@@ -1734,20 +1812,20 @@
           "packageName": "com.bongo.bongobd",
           "name": "Bongo",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#D92534",
+          "apkFileType": "APKS",
+          "appIconColor": "#BF0615",
           "signatures": [
             "29ccbd820d40b90e7ab5206b20bcafa538508f842d21890aca39df9ee5aec9c6"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.12.4",
+              "version": "6.12.5",
               "versionCodes": {
-                "ARM64_V8A": 210061204,
-                "ARMEABI_V7A": 210061204,
-                "X86_64": 210061204,
-                "X86": 210061204
+                "ARM64_V8A": 210061205,
+                "ARMEABI_V7A": 210061205,
+                "X86_64": 210061205,
+                "X86": 210061205
               },
               "isExperimental": false,
               "minSdk": 21,
@@ -1768,7 +1846,7 @@
           "packageName": "com.prothomalo",
           "name": "Chorki",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F22E62",
           "signatures": [
             "297da502a4aa81631233b95c2b8179b6a4182685a9f373e6515fe842935cf375"
@@ -1776,12 +1854,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.4.3",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 311,
-                "ARMEABI_V7A": 311,
-                "X86_64": 311,
-                "X86": 311
+                "ARM64_V8A": 329,
+                "ARMEABI_V7A": 329,
+                "X86_64": 329,
+                "X86": 329
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1802,7 +1880,7 @@
           "packageName": "com.prothomalo.chorki",
           "name": "Chorki TV",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F22E62",
           "signatures": [
             "7b250394de1f89c1f3bcb5b94a3d8cbf6a0139d10428fc3d1f99c9e9bf3812a7"
@@ -1816,18 +1894,6 @@
                 "ARMEABI_V7A": 290,
                 "X86_64": 290,
                 "X86": 290
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.0.88",
-              "versionCodes": {
-                "ARM64_V8A": 288,
-                "ARMEABI_V7A": 288,
-                "X86_64": 288,
-                "X86": 288
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1924,12 +1990,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.1.142",
+              "version": "1.1.143",
               "versionCodes": {
-                "ARM64_V8A": 212,
-                "ARMEABI_V7A": 212,
-                "X86_64": 212,
-                "X86": 212
+                "ARM64_V8A": 213,
+                "ARMEABI_V7A": 213,
+                "X86_64": 213,
+                "X86": 213
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1958,12 +2024,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.0.26",
+              "version": "4.0.33",
               "versionCodes": {
-                "ARM64_V8A": 231,
-                "ARMEABI_V7A": 231,
-                "X86_64": 231,
-                "X86": 231
+                "ARM64_V8A": 233,
+                "ARMEABI_V7A": 233,
+                "X86_64": 233,
+                "X86": 233
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2089,7 +2155,7 @@
           "packageName": "com.rockstreamer.iscreen",
           "name": "IScreen",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F22E3E",
           "signatures": [
             "55c2444d7e72a523828866ecf6188b95022f61c40117c52f7fbec00ad509dad6"
@@ -2097,75 +2163,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.51",
+              "version": "2.2.61",
               "versionCodes": {
-                "ARM64_V8A": 318,
-                "ARMEABI_V7A": 318,
-                "X86_64": 318,
-                "X86": 318
+                "ARM64_V8A": 323,
+                "ARMEABI_V7A": 323,
+                "X86_64": 323,
+                "X86": 323
               },
               "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.50",
-              "versionCodes": {
-                "ARM64_V8A": 317,
-                "ARMEABI_V7A": 317,
-                "X86_64": 317,
-                "X86": 317
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.41",
-              "versionCodes": {
-                "ARM64_V8A": 310,
-                "ARMEABI_V7A": 310,
-                "X86_64": 310,
-                "X86": 310
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.31",
-              "versionCodes": {
-                "ARM64_V8A": 300,
-                "ARMEABI_V7A": 300,
-                "X86_64": 300,
-                "X86": 300
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.15",
-              "versionCodes": {
-                "ARM64_V8A": 285,
-                "ARMEABI_V7A": 285,
-                "X86_64": 285,
-                "X86": 285
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.7",
-              "versionCodes": {
-                "ARM64_V8A": 278,
-                "ARMEABI_V7A": 278,
-                "X86_64": 278,
-                "X86": 278
-              },
-              "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2675,7 +2681,7 @@
           "packageName": "com.rockstreamer.iscreen",
           "name": "IScreen",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F22E3E",
           "signatures": [
             "55c2444d7e72a523828866ecf6188b95022f61c40117c52f7fbec00ad509dad6"
@@ -2683,75 +2689,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.51",
+              "version": "2.2.61",
               "versionCodes": {
-                "ARM64_V8A": 318,
-                "ARMEABI_V7A": 318,
-                "X86_64": 318,
-                "X86": 318
+                "ARM64_V8A": 323,
+                "ARMEABI_V7A": 323,
+                "X86_64": 323,
+                "X86": 323
               },
               "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.50",
-              "versionCodes": {
-                "ARM64_V8A": 317,
-                "ARMEABI_V7A": 317,
-                "X86_64": 317,
-                "X86": 317
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.41",
-              "versionCodes": {
-                "ARM64_V8A": 310,
-                "ARMEABI_V7A": 310,
-                "X86_64": 310,
-                "X86": 310
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.31",
-              "versionCodes": {
-                "ARM64_V8A": 300,
-                "ARMEABI_V7A": 300,
-                "X86_64": 300,
-                "X86": 300
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.15",
-              "versionCodes": {
-                "ARM64_V8A": 285,
-                "ARMEABI_V7A": 285,
-                "X86_64": 285,
-                "X86": 285
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.7",
-              "versionCodes": {
-                "ARM64_V8A": 278,
-                "ARMEABI_V7A": 278,
-                "X86_64": 278,
-                "X86": 278
-              },
-              "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2871,12 +2817,37 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.1.142",
+              "version": "1.1.143",
               "versionCodes": {
-                "ARM64_V8A": 212,
-                "ARMEABI_V7A": 212,
-                "X86_64": 212,
-                "X86": 212
+                "ARM64_V8A": 213,
+                "ARMEABI_V7A": 213,
+                "X86_64": 213,
+                "X86": 213
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.epic.docubay",
+          "name": "DOCUBAY",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#590202",
+          "signatures": [
+            "4cf1fc138d8f115aa5ac856fb9464e6fc12a9503aac87dbf882f10c7415d3f06"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "1.0.45",
+              "versionCodes": {
+                "ARM64_V8A": 10065,
+                "ARMEABI_V7A": 10065,
+                "X86_64": 10065,
+                "X86": 10065
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2905,12 +2876,37 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.0.26",
+              "version": "4.0.33",
               "versionCodes": {
-                "ARM64_V8A": 231,
-                "ARMEABI_V7A": 231,
-                "X86_64": 231,
-                "X86": 231
+                "ARM64_V8A": 233,
+                "ARMEABI_V7A": 233,
+                "X86_64": 233,
+                "X86": 233
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.epicchannel.epicon",
+          "name": "EPIC ON",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#6F048C",
+          "signatures": [
+            "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "1.1.92",
+              "versionCodes": {
+                "ARM64_V8A": 21112,
+                "ARMEABI_V7A": 21112,
+                "X86_64": 21112,
+                "X86": 21112
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -3130,7 +3126,7 @@
           "packageName": "com.rockstreamer.iscreen",
           "name": "IScreen",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#F22E3E",
           "signatures": [
             "55c2444d7e72a523828866ecf6188b95022f61c40117c52f7fbec00ad509dad6"
@@ -3138,75 +3134,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.51",
+              "version": "2.2.61",
               "versionCodes": {
-                "ARM64_V8A": 318,
-                "ARMEABI_V7A": 318,
-                "X86_64": 318,
-                "X86": 318
+                "ARM64_V8A": 323,
+                "ARMEABI_V7A": 323,
+                "X86_64": 323,
+                "X86": 323
               },
               "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.50",
-              "versionCodes": {
-                "ARM64_V8A": 317,
-                "ARMEABI_V7A": 317,
-                "X86_64": 317,
-                "X86": 317
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.41",
-              "versionCodes": {
-                "ARM64_V8A": 310,
-                "ARMEABI_V7A": 310,
-                "X86_64": 310,
-                "X86": 310
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.31",
-              "versionCodes": {
-                "ARM64_V8A": 300,
-                "ARMEABI_V7A": 300,
-                "X86_64": 300,
-                "X86": 300
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.15",
-              "versionCodes": {
-                "ARM64_V8A": 285,
-                "ARMEABI_V7A": 285,
-                "X86_64": 285,
-                "X86": 285
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "2.2.7",
-              "versionCodes": {
-                "ARM64_V8A": 278,
-                "ARMEABI_V7A": 278,
-                "X86_64": 278,
-                "X86": 278
-              },
-              "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]

@@ -22,7 +22,7 @@ Only tested on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'd like to support 
 
 ## Install
 
-1. Install [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer** and open it once.
+1. Install [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer** and open it once. On BYD, untick Morphe MicroG under **Disable Autostart**. Do this again after every MicroG update.
 2. Download the version below from [APKMirror](https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/).
 3. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer`
 4. Patch it with **MicroG-RE support**, **USB drives** and **Install apps**, plus any others you want.

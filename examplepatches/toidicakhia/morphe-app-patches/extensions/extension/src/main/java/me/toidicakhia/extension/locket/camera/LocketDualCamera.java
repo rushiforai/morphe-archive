@@ -59,8 +59,6 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Collections;
@@ -70,6 +68,8 @@ import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Takes one photo with both cameras. Phones that can run them together show both live; others take
@@ -130,15 +130,13 @@ public final class LocketDualCamera {
             return null;
         }
         try {
-            Field providerField = controller.getClass().getDeclaredField("O0");
-            providerField.setAccessible(true);
+            ReflectField providerField = Reflect.declaredField(controller.getClass(), "O0");
             Object provider = providerField.get(controller);
             if (provider == null) {
                 return null;
             }
-            Method unbind = controller.getClass().getDeclaredMethod("i1", providerField.getType());
-            unbind.setAccessible(true);
-            unbind.invoke(controller, provider);
+            Reflect.declaredMethod(controller.getClass(), "i1", providerField.getType())
+                    .invoke(controller, provider);
             return controller;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Could not pause Locket camera before dual camera", error);
@@ -155,9 +153,8 @@ public final class LocketDualCamera {
                 return;
             }
             try {
-                Method rebind = controller.getClass().getDeclaredMethod("w", boolean.class, boolean.class);
-                rebind.setAccessible(true);
-                rebind.invoke(controller, Boolean.FALSE, Boolean.FALSE);
+                Reflect.declaredMethod(controller.getClass(), "w", boolean.class, boolean.class)
+                        .invoke(controller, Boolean.FALSE, Boolean.FALSE);
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Could not resume Locket camera after dual camera", error);
             }

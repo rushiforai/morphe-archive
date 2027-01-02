@@ -10,7 +10,6 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -123,6 +122,7 @@ public final class PatchLog {
     private static void record(Context app) {
         dir(app).mkdirs();
         String first = lastTime(current(app));
+        clearOld(app);
         write(app, stamp() + " ----- " + about(app) + " -----");
         // Android sometimes cuts the log reader off ("read: unexpected EOF!"): start it again, from the last line.
         long pause = 1_000;
@@ -207,12 +207,60 @@ public final class PatchLog {
             if (file.length() > MAX_BYTES) {
                 closeFile();
                 File older = previous(app);
+                if (older.exists()) keepCrash(app, tail(older, Integer.MAX_VALUE));
                 older.delete();
                 file.renameTo(older);
             }
         } catch (Throwable error) {
             closeFile();
         }
+    }
+
+    /** The log clears itself: lines older than {@link LogAge#KEPT_MS} go at each start. The last crash stays. */
+    private static synchronized void clearOld(Context app) {
+        for (File file : new File[]{previous(app), current(app)}) {
+            try {
+                if (!file.exists()) continue;
+                String log = tail(file, Integer.MAX_VALUE);
+                int kept = LogAge.kept(log, System.currentTimeMillis());
+                if (kept == 0) continue;
+                keepCrash(app, log.substring(0, kept));
+                closeFile();
+                if (kept == log.length()) {
+                    file.delete();
+                    continue;
+                }
+                File shorter = new File(file.getPath() + ".new");
+                try (OutputStream stream = new FileOutputStream(shorter)) {
+                    stream.write(log.substring(kept).getBytes(StandardCharsets.UTF_8));
+                }
+                if (!shorter.renameTo(file)) shorter.delete();
+            } catch (Throwable error) {
+                Log.w(TAG, "old lines not cleared", error);
+            }
+        }
+    }
+
+    /** Lines that go: their last crash is kept in a file of its own, for Last crash. */
+    private static void keepCrash(Context app, String going) {
+        String crash = LastCrash.find(going);
+        if (crash == null) return;
+        try (OutputStream stream = new FileOutputStream(crashFile(app))) {
+            stream.write(crash.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable error) {
+            Log.w(TAG, "crash not kept", error);
+        }
+    }
+
+    private static File crashFile(Context context) {
+        return new File(dir(context), "last-crash.txt");
+    }
+
+    /** The last crash, or null: in the log, or from lines that are gone. */
+    private static String lastCrash(Context context, String log) {
+        String crash = LastCrash.find(log);
+        if (crash == null && crashFile(context).exists()) crash = tail(crashFile(context), 64 * 1024);
+        return crash == null || crash.isEmpty() ? null : crash;
     }
 
     private static synchronized void closeFile() {
@@ -267,7 +315,7 @@ public final class PatchLog {
                             showCrash(host, done);
                             break;
                         case 2:
-                            showLog(host, done);
+                            showLog(host, done, THIS_START);
                             break;
                         case 3:
                             saveToDownloads(host, done);
@@ -286,29 +334,43 @@ public final class PatchLog {
 
     /** Only the last crash, short enough for one photo: in the whole log it is far above the lines of the start after it. */
     private static void showCrash(Activity host, Runnable done) {
-        String crash = LastCrash.find(read(host, Integer.MAX_VALUE));
+        String crash = lastCrash(host, read(host, Integer.MAX_VALUE));
         message(host, done, "Last crash", crash != null ? crash : isOn(host)
                 ? "No crash in the log. If the app closed by itself, Android may have closed it."
                 : "Recording is off. Turn it on, make the problem happen again, then open this.");
     }
 
-    private static void showLog(Activity host, Runnable done) {
-        String text = read(host, 64 * 1024);
+    /** What View log shows; its button goes from one to the next. */
+    private static final int THIS_START = 0, EARLIER_TOO = 1, ALL_LINES = 2;
+
+    /** What the patches wrote since the last start (short), or earlier too, or all lines of the app (only the latest: there are many). */
+    private static void showLog(Activity host, Runnable done, int what) {
+        boolean all = what == ALL_LINES;
+        String log = read(host, all ? 64 * 1024 : (int) MAX_BYTES);
+        if (what == THIS_START) log = LogAge.lastStart(log);
+        CharSequence text = ReadableLog.of(log, all);
         TextView view = new TextView(host);
-        view.setText(text.isEmpty() ? t(isOn(host) ? "The log is empty." : "The log is empty. Turn recording on, then restart the app.") : text);
-        view.setTypeface(Typeface.MONOSPACE);
-        view.setTextSize(11);
+        view.setText(text.length() == 0 ? t(!log.isEmpty() ? "Nothing from the patches yet." : isOn(host) ? "The log is empty." : "The log is empty. Turn recording on, then restart the app.") : text);
+        view.setTextSize(all ? 14 : 17);
+        view.setLineSpacing(0, 1.15f);
+        // Its own colours: the car's theme gave dark grey on dark grey.
+        view.setTextColor(ReadableLog.TEXT);
+        view.setBackgroundColor(ReadableLog.BACKGROUND);
         view.setTextIsSelectable(true);
         int pad = (int) (12 * host.getResources().getDisplayMetrics().density);
         view.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(host);
+        scroll.setBackgroundColor(ReadableLog.BACKGROUND);
+        scroll.setFillViewport(true);
         scroll.addView(view);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
         open = new AlertDialog.Builder(host, THEME)
                 .setTitle(t("Patch log (newest at the end)"))
                 .setView(scroll)
                 .setPositiveButton(t("Back"), (dialog, which) -> showMenu(host, done))
-                .setNeutralButton(t("Refresh"), (dialog, which) -> showLog(host, done))
+                .setNegativeButton(t(what == THIS_START ? "Earlier too" : all ? "This start" : "All lines"),
+                        (dialog, which) -> showLog(host, done, (what + 1) % 3))
+                .setNeutralButton(t("Refresh"), (dialog, which) -> showLog(host, done, what))
                 .setOnCancelListener(dialog -> done.run())
                 .show();
     }
@@ -391,6 +453,7 @@ public final class PatchLog {
                         closeFile();
                         current(host).delete();
                         previous(host).delete();
+                        crashFile(host).delete();
                     }
                     showMenu(host, done);
                 })
@@ -440,7 +503,8 @@ public final class PatchLog {
     }
 
     private static byte[] wholeLog(Context context) {
-        return (about(context) + "\n\n" + read(context, Integer.MAX_VALUE)).getBytes(StandardCharsets.UTF_8);
+        String log = read(context, Integer.MAX_VALUE), crash = LastCrash.find(log) == null ? lastCrash(context, log) : null;
+        return (about(context) + "\n\n" + (crash == null ? "" : "Last crash: " + crash + "\n\n") + log).getBytes(StandardCharsets.UTF_8);
     }
 
     private static String fileName(Context context) {

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_title">執法點地圖</string>
+    <string name="map_why">看附近的測速照相和科技執法</string>
+    <!-- On the filter, where all three have to fit side by side. -->
+    <string name="map_speed">測速照相</string>
+    <string name="map_enforcement">科技執法</string>
+    <string name="map_zone">區間測速</string>
+    <string name="map_locate">顯示我的位置</string>
+    <string name="map_locating">定位中…</string>
+    <string name="map_location_off">定位功能已關閉</string>
+    <string name="map_failed">地圖載入失敗，請檢查網路連線</string>
+    <string name="map_credit">© OpenStreetMap 貢獻者 · OpenMapTiles · OpenFreeMap</string>
+    <!-- After holding a finger on the map. -->
+    <string name="spot_title">在這裡新增執法點？</string>
+    <string name="spot_how">長按其他地方可以改位置</string>
+    <string name="spot_near">附近已有執法點</string>
+    <string name="spot_near_how">如果是同一個，點選它查看或回報</string>
+    <!-- What a point is called. -->
+    <string name="point_speed">測速照相</string>
+    <string name="point_zone">區間測速</string>
+    <string name="point_enforcement">科技執法</string>
+    <string name="point_enforcement_of">科技執法：%1$s</string>
+    <!-- What is known of it, a name and its value. -->
+    <string name="fact_limit">速限</string>
+    <string name="fact_limit_slow">慢車道速限</string>
+    <string name="fact_lane">拍攝車道</string>
+    <string name="fact_to">車行方向</string>
+    <string name="fact_away">距離</string>
+    <string name="point_kmh">%1$d km/h</string>
+    <string name="point_unknown">不明</string>
+    <string name="point_lane_fast">快車道</string>
+    <string name="point_lane_slow">慢車道</string>
+    <string name="point_to">往%1$s</string>
+    <string name="point_both">雙向</string>
+    <string name="point_away_m">%1$d 公尺</string>
+    <string name="point_away_km">%1$.1f 公里</string>
+    <string name="point_source">來源：%1$s</string>
+    <string name="point_npa">警政署</string>
+    <string name="point_county">縣市警察局</string>
+    <string name="point_community">網友回報</string>
+    <string name="point_corrected">網友更正</string>
+    <string name="point_maybe_removed">最新的官方名單沒有這個執法點，可能已拆除</string>
+    <string name="point_join">、</string>
+    <string name="item_speed">測速</string>
+    <string name="item_average">區間測速</string>
+    <string name="item_red">闖紅燈</string>
+    <string name="item_pedestrian">未停讓行人</string>
+    <string name="item_wrongway">逆向行駛</string>
+    <string name="item_lane">未依標線行駛</string>
+    <string name="item_turn">違規轉彎</string>
+    <string name="item_ban">禁行車種</string>
+    <string name="item_box">未淨空路口</string>
+    <string name="item_sidewalk">占用人行道</string>
+    <string name="item_belt">未繫安全帶</string>
+    <string name="item_junction">路口違規</string>
+    <!-- The same within point_enforcement_of, where English needs other forms. -->
+    <string name="of_speed">測速</string>
+    <string name="of_average">區間測速</string>
+    <string name="of_red">闖紅燈</string>
+    <string name="of_pedestrian">未停讓行人</string>
+    <string name="of_wrongway">逆向行駛</string>
+    <string name="of_lane">未依標線行駛</string>
+    <string name="of_turn">違規轉彎</string>
+    <string name="of_ban">禁行車種</string>
+    <string name="of_box">未淨空路口</string>
+    <string name="of_sidewalk">占用人行道</string>
+    <string name="of_belt">未繫安全帶</string>
+    <string name="of_junction">路口違規</string>
+    <!-- North first, then with the clock. -->
+    <string-array name="headings">
+        <item>北</item>
+        <item>東北</item>
+        <item>東</item>
+        <item>東南</item>
+        <item>南</item>
+        <item>西南</item>
+        <item>西</item>
+        <item>西北</item>
+    </string-array>
+</resources>

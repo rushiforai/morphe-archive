@@ -11,6 +11,7 @@ import app.morphe.patches.vk.ad.feedAdsPatch
 import app.morphe.patches.vk.ad.videoAdsPatch
 import app.morphe.patches.vk.im.imPrivacyPatch
 import app.morphe.patches.vk.video.videoQualityPatch
+import app.morphe.patches.vk.layout.blurControlPatch
 import app.morphe.patches.vk.layout.hideDonutPatch
 import app.morphe.patches.vk.layout.navigationPatch
 import app.morphe.patches.vk.misc.cloneAppPatch
@@ -100,6 +101,7 @@ fun main(args: Array<String>) {
             videoAdsPatch,
             videoQualityPatch,
             navigationPatch,
+            blurControlPatch,
             hideDonutPatch,
             imPrivacyPatch,
             backgroundPlaybackPatch,

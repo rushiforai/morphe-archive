@@ -1,14 +1,13 @@
 package app.template.patches.keymapper
 
-import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import app.template.patches.shared.isBright
+import app.template.patches.shared.mix
+import app.template.patches.shared.replaceColors
 
 private val COMPATIBILITY_KEYMAPPER = Compatibility(
     name = "Key Mapper",
@@ -18,29 +17,6 @@ private val COMPATIBILITY_KEYMAPPER = Compatibility(
     appIconColor = 0x415F91,
     targets = listOf(AppTarget(version = "4.7.3-foss"))
 )
-
-// Key Mapper creates all its theme colors in one static initializer. The error colors
-// identify it, because neither patch changes those.
-private object ThemeColorsFingerprint : Fingerprint(
-    name = "<clinit>",
-    custom = { method, _ ->
-        val literals = method.implementation?.instructions
-            ?.mapNotNull { (it as? WideLiteralInstruction)?.wideLiteral }
-            ?.toSet() ?: emptySet()
-        0xFFBA1A1AL in literals && 0xFFFFB4ABL in literals
-    }
-)
-
-/** Replaces color constants, keyed by their original ARGB value. */
-private fun replaceColors(colors: Map<Long, Long>) {
-    val method = ThemeColorsFingerprint.method
-    method.implementation!!.instructions.toList().forEachIndexed { index, instruction ->
-        val original = (instruction as? WideLiteralInstruction)?.wideLiteral ?: return@forEachIndexed
-        val color = colors[original] ?: return@forEachIndexed
-        val register = (instruction as OneRegisterInstruction).registerA
-        method.replaceInstruction(index, "const-wide v$register, 0x${color.toString(16)}L")
-    }
-}
 
 @Suppress("unused")
 val keyMapperAmoledPatch = bytecodePatch(
@@ -63,20 +39,6 @@ val keyMapperAmoledPatch = bytecodePatch(
         )
     }
 }
-
-/** Blends two colors; amount 0 gives [from], 1 gives [to]. */
-private fun mix(from: Long, to: Long, amount: Double): Long {
-    var result = 0xFF000000L
-    for (shift in intArrayOf(16, 8, 0)) {
-        val a = (from shr shift) and 0xFF
-        val b = (to shr shift) and 0xFF
-        result = result or ((a + (b - a) * amount).toLong() shl shift)
-    }
-    return result
-}
-
-private fun isBright(color: Long) =
-    0.299 * ((color shr 16) and 0xFF) + 0.587 * ((color shr 8) and 0xFF) + 0.114 * (color and 0xFF) > 150
 
 @Suppress("unused")
 val keyMapperAccentPatch = bytecodePatch(

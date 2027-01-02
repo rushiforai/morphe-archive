@@ -5,6 +5,10 @@ import java.util.Properties;
 public final class GboardAiWritingToolsRuntimeTest {
     private static final String[][] STOCK_REMOTE_MODELS = new String[][]{
         {
+            "writing_helper_server_target", "staging-gboard-imagen-pa.sandbox.googleapis.com"
+        }, {
+            "gboard_imagen_api_host", "staging-gboard-imagen-pa.sandbox.googleapis.com"
+        }, {
             "writing_helper_model_version", "202406101250_prod_sd_config"
         }, {
             "writing_helper_voice_input_model_version", "202406101250_prod_sd_config"
@@ -82,15 +86,9 @@ public final class GboardAiWritingToolsRuntimeTest {
             }
         }
     }
-    @Test public void serverModelPinsLeaveUnrelatedStringsAndEndpointUntouched() {
-        String[][] untouched = new String[][]{
-            {
-                "unrelated_string", "original-value"
-            }, { "writing_helper_server_target", "staging-gboard-imagen-pa.sandbox.googleapis.com" }
-        };
-        for (String[] entry : untouched) {
-            Assert.assertSame(entry[0], entry[1], GboardAiWritingToolsRuntime.computeOverrideValue(entry[0], entry[1], serverSettings(true), official(true, true)));
-        }
+    @Test public void serverModelPinsLeaveUnrelatedStringsUntouched() {
+        Assert.assertSame("unrelated_string", "original-value",
+                GboardAiWritingToolsRuntime.computeOverrideValue("unrelated_string", "original-value", serverSettings(true), official(true, true)));
     }
     @Test public void unrelatedAndWrongTypesStayUnchanged() {
         Object unrelated = new Object();

@@ -41,6 +41,7 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import static me.toidicakhia.extension.locket.ui.LocketUiKit.dp;
 
 /** Shared bottom-sheet chrome, window setup, inset handling, swipe-to-dismiss, and entrance animation. */
 public final class LocketBottomSheetChrome {
@@ -51,10 +52,6 @@ public final class LocketBottomSheetChrome {
     private static final int DISMISS_MIN_VELOCITY_DRAG_DP = 24;
 
     private LocketBottomSheetChrome() {}
-
-    private static int dp(float density, float value) {
-        return LocketUiKit.dp(density, value);
-    }
 
     public static void configureWindow(Window window, View backdrop, View sheet, int topMarginPx,
             int baseBottomPadPx, boolean includeIme) {

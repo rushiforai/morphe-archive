@@ -29,9 +29,11 @@ celle de la route dans Waze qui compte.
    assistant** (c'est lui qui connaît la limite de la route).
 4. Dans Waze : Réglages → **Forsigh Patches** → **Alerts**. Activer **Speed cameras** : l'option est coupée au départ, et sans
    elle aucune source ne marche. Trois lignes, Radarbot, Lufop et Blitzer.de, disent combien de
-   radars chacune a et de quand ils datent. Toucher **Lufop** pour importer son fichier.
+   radars chacune a et de quand ils datent. Toucher **Lufop**, puis **Mettre à jour** : son site
+   s'ouvre dans Waze et, après sa vérification éventuelle, les zones s'importent toutes seules.
 
-Morphe Manager prévient des mises à jour. L'option « Pre-release » de la source donne tout de suite la dernière version de
+Une quatrième ligne, **Mise à jour / Update**, dit si la version est la dernière, et la toucher ouvre dans Morphe la liste des
+applis à mettre à jour (une seule fois, dans Morphe : Paramètres → Patcheur → **Autoriser les déclencheurs externes**). Morphe Manager prévient aussi des mises à jour. L'option « Pre-release » de la source donne tout de suite la dernière version de
 Forsigh ; sans elle, une version arrive après trois jours sans histoire.
 
 ## Avant de rouler

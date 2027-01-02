@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.3.0",
+  "version": "1.4.2",
   "patches": [
     {
       "name": "AttaPoll local VPN detection",
@@ -57,6 +57,78 @@
       "options": []
     },
     {
+      "name": "Bypass PairIP license check",
+      "description": "Skips the PairIP check that requires the app to be installed by the Play Store.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.guppir.swipr",
+          "name": "BeFriend",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFE103",
+          "signatures": [
+            "b973b765b8e8a40f56c364599383752601b2f8c8d6d554afc8983dc594fccc4d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.7.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass face verification",
+      "description": "Skips the video face scan required while creating an account.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hubolabs.hubo",
+          "name": "purp",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7C3AED",
+          "signatures": [
+            "82477ce8183e9892c27f4ef01eb7b4a34c59f38c9c2a257006f8be00dbe8f5d4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Discord Leave servers",
       "description": "Adds Leave servers to Discord New cleanup Scope using the native cleanup-v3 workflow.",
       "default": true,
@@ -76,6 +148,42 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide online status and read receipts",
+      "description": "Stops the app from sending read receipts and forces the \"show online status\" profile setting off, so other users never see you as online or see that you read their messages.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.guppir.swipr",
+          "name": "BeFriend",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFE103",
+          "signatures": [
+            "b973b765b8e8a40f56c364599383752601b2f8c8d6d554afc8983dc594fccc4d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.7.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -184,6 +292,150 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG support",
+      "description": "Replaces Google Play services with MicroG, allowing Google sign-in without the Play Store version of the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.guppir.swipr",
+          "name": "BeFriend",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFE103",
+          "signatures": [
+            "b973b765b8e8a40f56c364599383752601b2f8c8d6d554afc8983dc594fccc4d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.7.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG support",
+      "description": "Replaces Google Play services with MicroG, allowing Google sign-in without the Play Store version of the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hubolabs.hubo",
+          "name": "purp",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7C3AED",
+          "signatures": [
+            "82477ce8183e9892c27f4ef01eb7b4a34c59f38c9c2a257006f8be00dbe8f5d4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock BeFriend+ and BeFriendX",
+      "description": "Unlocks all subscription features, including BeFriend+ and BeFriendX.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.guppir.swipr",
+          "name": "BeFriend",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFE103",
+          "signatures": [
+            "b973b765b8e8a40f56c364599383752601b2f8c8d6d554afc8983dc594fccc4d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.7.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Upload photo for pose verification",
+      "description": "Replaces the live camera capture in the pose verification step with a photo picker, so an existing image can be uploaded instead of taking a new picture.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.guppir.swipr",
+          "name": "BeFriend",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFE103",
+          "signatures": [
+            "b973b765b8e8a40f56c364599383752601b2f8c8d6d554afc8983dc594fccc4d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.7.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
               "description": null
             }
           ]

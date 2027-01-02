@@ -202,6 +202,7 @@ val issueFormsPatch = patch(
     category("Feature")
     dependsOn(
         githubSettingsPatch,
+        apiTokenPatch,
         issueFormIconPatch,
         issueFormSheetPatch,
         bytecodePatch {

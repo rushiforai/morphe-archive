@@ -1,3 +1,14 @@
+## [4.3.1](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0...v4.3.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* compile kakaotalk extension with SDK 37 for hiddenapibypass 6.2 ([bfddd19](https://github.com/Ayufa/ayufa-patches/commit/bfddd193a837460148ec1aa33a1afb486d45b5c6))
+* compile patches with JVM 17 for jelf 0.12.0 ([6eb9d3a](https://github.com/Ayufa/ayufa-patches/commit/6eb9d3af14afc2365824f650dd916a343c290c42))
+
+### 🚀 Updated App Support
+
+* **transit:** support Yahoo! Transit 8.6.2 ([d6a25d2](https://github.com/Ayufa/ayufa-patches/commit/d6a25d2811589b73f899712ac9311f1cf078da24))
+
 ## [4.3.0](https://github.com/Ayufa/ayufa-patches/compare/v4.2.0...v4.3.0) (2026-12-30)
 
 ### ✨ New Features
@@ -14,6 +25,34 @@
 * **twitch:** remove bottom nav placeholder when hiding home create button ([93c45cf](https://github.com/Ayufa/ayufa-patches/commit/93c45cf72b2922009df1b8e579e041c91117f4bf))
 * **twitch:** restore slow mode notice and hide all native restriction labels ([da381f1](https://github.com/Ayufa/ayufa-patches/commit/da381f1b7888e006e5f83d1b7123dc4300b91bb9))
 * **twitch:** skip unlinked drop campaigns when auto-claiming drops ([3dd12d9](https://github.com/Ayufa/ayufa-patches/commit/3dd12d976f381bb230be2aee77020f608d4b8831))
+
+## [4.3.0-dev.10](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0-dev.9...v4.3.0-dev.10) (2027-01-01)
+
+### 噫 Updated App Support
+
+* **transit:** support Yahoo! Transit 8.6.2 ([d6a25d2](https://github.com/Ayufa/ayufa-patches/commit/d6a25d2811589b73f899712ac9311f1cf078da24))
+
+## [4.3.0-dev.9](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0-dev.8...v4.3.0-dev.9) (2027-01-01)
+
+### 菅 Bug Fixes
+
+* compile patches with JVM 17 for jelf 0.12.0 ([6eb9d3a](https://github.com/Ayufa/ayufa-patches/commit/6eb9d3af14afc2365824f650dd916a343c290c42))
+
+## [4.3.0-dev.8](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0-dev.7...v4.3.0-dev.8) (2027-01-01)
+
+### 菅 Bug Fixes
+
+* compile kakaotalk extension with SDK 37 for hiddenapibypass 6.2 ([bfddd19](https://github.com/Ayufa/ayufa-patches/commit/bfddd193a837460148ec1aa33a1afb486d45b5c6))
+
+## [4.3.0-dev.7](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0-dev.6...v4.3.0-dev.7) (2026-12-30)
+
+### ✨ New Features
+
+* **twitch:** use example-only proxy placeholder and prompt to restart for restart-only settings ([915fe82](https://github.com/Ayufa/ayufa-patches/commit/915fe8253b9d7aa69fa3c8559cdea57d030934a8))
+
+### 菅 Bug Fixes
+
+* **twitch:** hide empty paid pinned cheer band above chat ([e431fe9](https://github.com/Ayufa/ayufa-patches/commit/e431fe9cb676428e64805022dfd6f3224952f7fb))
 
 ## [4.3.0-dev.6](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0-dev.5...v4.3.0-dev.6) (2026-12-30)
 

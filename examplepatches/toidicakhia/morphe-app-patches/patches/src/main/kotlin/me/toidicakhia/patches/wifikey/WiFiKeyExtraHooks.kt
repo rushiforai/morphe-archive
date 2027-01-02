@@ -1,34 +1,10 @@
 package me.toidicakhia.patches.wifikey
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.AccessFlags
+import me.toidicakhia.patches.util.requireLocalRegisters
 
 internal const val WIFIKEY_EXTRA_RUNTIME = "Lme/toidicakhia/extension/wifikey/WiFiKeyExtraRuntime;"
-
-private fun parameterRegisterCount(method: MutableMethod): Int {
-    var words = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
-    for (type in method.parameterTypes) {
-        words += if (type == "J" || type == "D") 2 else 1
-    }
-    return words
-}
-
-internal fun MutableMethod.localRegisterCount(): Int {
-    val impl = implementation
-        ?: throw PatchException("${definingClass}->$name has no implementation")
-    return impl.registerCount - parameterRegisterCount(this)
-}
-
-internal fun MutableMethod.requireLocalRegisters(count: Int, label: String) {
-    val locals = localRegisterCount()
-    if (locals < count) {
-        throw PatchException(
-            "$label: ${definingClass}->$name needs $count local register(s), found $locals",
-        )
-    }
-}
 
 /**
  * Returns a constant (or false) early while the runtime switch is on, and lets

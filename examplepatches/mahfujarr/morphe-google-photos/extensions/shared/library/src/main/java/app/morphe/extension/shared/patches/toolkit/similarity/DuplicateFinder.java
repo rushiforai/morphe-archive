@@ -297,7 +297,8 @@ public final class DuplicateFinder {
 
     /**
      * Re-ranks existing duplicate clusters under a new {@link KeepRule} without rescanning.
-     * Index 0 in each cluster becomes the kept item ({@code isDuplicate = false}); indices 1..N are marked duplicates.
+     * Index 0 in each cluster becomes the kept item ({@code isDuplicate = false}); indices 1..N are marked duplicates
+     * unless they share its dedup key.
      */
     public static List<MediaItem> applyKeepRule(List<List<MediaItem>> clusters, KeepRule rule) {
         List<MediaItem> flattened = new ArrayList<>();
@@ -311,12 +312,17 @@ public final class DuplicateFinder {
             for (int i = 0; i < cluster.size(); i++) {
                 MediaItem it = cluster.get(i);
                 it.clusterId = cid;
-                it.isDuplicate = (i > 0);
+                // Photos trashes by dedup key, so a row sharing the kept item's key would take it along.
+                it.isDuplicate = i > 0 && !sharesDedupKey(it, cluster.get(0));
                 flattened.add(it);
             }
             cid++;
         }
         return flattened;
+    }
+
+    static boolean sharesDedupKey(MediaItem a, MediaItem b) {
+        return a.dedupKey != null && !a.dedupKey.isEmpty() && a.dedupKey.equals(b.dedupKey);
     }
 
     private static Comparator<MediaItem> comparatorFor(KeepRule rule) {

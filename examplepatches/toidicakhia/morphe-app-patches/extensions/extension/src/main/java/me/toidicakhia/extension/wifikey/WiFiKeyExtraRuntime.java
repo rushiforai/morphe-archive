@@ -63,10 +63,6 @@ public final class WiFiKeyExtraRuntime {
         return WiFiKeyExtraSettings.SKIP_REVIEW_PROMPTS.get();
     }
 
-    public static boolean skipRegionCheck() {
-        return WiFiKeyExtraSettings.SKIP_REGION_CHECK.get();
-    }
-
     public static boolean skipHotSplash() {
         return WiFiKeyExtraSettings.SKIP_HOT_SPLASH.get();
     }

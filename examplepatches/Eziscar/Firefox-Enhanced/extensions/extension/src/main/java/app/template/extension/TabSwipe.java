@@ -2,6 +2,8 @@ package app.template.extension;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.content.ComponentCallbacks2;
+import android.content.res.Configuration;
 import android.content.SharedPreferences;
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
@@ -45,6 +47,7 @@ public final class TabSwipe {
             int gap = id == 0 ? (int) (14 * activity.getResources().getDisplayMetrics().density)
                     : activity.getResources().getDimensionPixelSize(id);
             touches(activity, root);
+            lighten(activity);
             root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
                 if (preview[0] == null || !preview[0].isAttachedToWindow()) preview[0] = find(root);
             });
@@ -108,6 +111,32 @@ public final class TabSwipe {
         });
     }
 
+    private static boolean watchingMemory;
+
+    private static void lighten(Activity activity) {
+        if (watchingMemory) return;
+        watchingMemory = true;
+        activity.getApplication().registerComponentCallbacks(new ComponentCallbacks2() {
+            @Override
+            public void onTrimMemory(int level) {
+                if (level < TRIM_MEMORY_RUNNING_LOW) return;
+                LATER.removeCallbacksAndMessages(null);
+                Snapshots.trim();
+                SEEN.clear();
+            }
+
+            @Override
+            public void onConfigurationChanged(Configuration config) {}
+
+            @Override
+            public void onLowMemory() {
+                onTrimMemory(TRIM_MEMORY_COMPLETE);
+            }
+        });
+    }
+
+    private static boolean pictured;
+
     /** Pictures the screen as a swipe may be starting, and again once things have settled. */
     private static void touches(Activity activity, View root) {
         Window window = activity.getWindow();
@@ -123,11 +152,16 @@ public final class TabSwipe {
                     // a website never pays for a picture.
                     float y = ((MotionEvent) args[0]).getRawY();
                     boolean bars = y < root.getHeight() * 0.16f || y > root.getHeight() * 0.84f;
-                    if (bars || onHome(activity, root)) Snapshots.capture(activity);
+                    boolean home = onHome(activity, root);
+                    pictured = bars || home;
+                    // A homepage picture a few seconds old is still right; taking one stutters.
+                    if (bars || (home && Snapshots.get(activity, root, "home", 4000) == null)) {
+                        Snapshots.capture(activity);
+                    }
                     if (bars) Snapshots.thumbnail(activity);
                 } else if (action == MotionEvent.ACTION_UP) {
-                    later(activity, 900);
-                    later(activity, 2800);
+                    // Scrolling a website never pays for a picture.
+                    if (pictured) later(activity, 900);
                 }
             }
             try {

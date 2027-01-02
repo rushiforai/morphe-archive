@@ -40,6 +40,7 @@ public class RamblerPostDictationAndGesturesTest {
 
     @Before
     public void setUp() {
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
         context = RuntimeEnvironment.getApplication();
         nowElapsedMs = 10_000L;
         RamblerSpacebarTrigger.resetForTesting();
@@ -68,6 +69,7 @@ public class RamblerPostDictationAndGesturesTest {
 
     @After
     public void tearDown() {
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = false;
         RamblerSpacebarTrigger.resetForTesting();
         RamblerPauseResumeRuntime.resetForTesting();
         RamblerDictationHaptics.setObserverForTesting(null);

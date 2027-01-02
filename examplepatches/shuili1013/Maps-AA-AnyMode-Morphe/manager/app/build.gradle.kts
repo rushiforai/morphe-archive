@@ -13,9 +13,11 @@ android {
         applicationId = "tw.pamogug.app"
         minSdk = 32
         targetSdk = 36
-        versionCode = 20003
-        versionName = "2.0.3"
+        versionCode = 20100
+        versionName = "2.1.0"
         ndk { abiFilters += "arm64-v8a" }
+        // Where server/ runs, from gradle.properties. Empty the app does not offer to report: -Preports=http://localhost:8787/ to try another.
+        buildConfigField("String", "REPORTS", "\"${providers.gradleProperty("reports").getOrElse("")}\"")
     }
     buildTypes {
         release {
@@ -30,7 +32,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    // Smaller to download: the map library is 13 MB otherwise.
+    packaging.jniLibs.useLegacyPackaging = true
     // The same as in :runner, whose libraries bring these.
     packaging.resources.excludes += listOf(
         "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
@@ -88,6 +95,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.maplibre)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     testImplementation(libs.kotlin.test.junit)

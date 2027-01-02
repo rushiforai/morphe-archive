@@ -23,11 +23,13 @@ public final class Utils {
 
     public static void onApplicationCreate(Application application) {
         context = application.getApplicationContext();
+        SettingsEntry.addShortcut(application);
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
             public void onActivityResumed(Activity activity) {
                 resumed = new WeakReference<>(activity);
                 FriendStickers.appShown();
+                SettingsEntry.screenShown(activity);
             }
 
             @Override
@@ -37,6 +39,7 @@ public final class Utils {
 
             @Override
             public void onActivityCreated(Activity activity, Bundle state) {
+                SettingsEntry.screenMade(activity, state != null);
             }
 
             @Override

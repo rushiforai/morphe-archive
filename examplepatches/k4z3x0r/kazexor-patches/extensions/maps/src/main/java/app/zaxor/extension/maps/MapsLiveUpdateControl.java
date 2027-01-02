@@ -44,6 +44,7 @@ public final class MapsLiveUpdateControl {
         if (nm == null) return;
         sanitizeNotification(notification);
         MapsExternalDisplayAndAutoProEngine.observeNavigationNotification(notification);
+        MapsTtsEnhancement.observeTransitNotification(notification);
         nm.notify(id, notification);
     }
 
@@ -52,6 +53,7 @@ public final class MapsLiveUpdateControl {
         if (nm == null) return;
         sanitizeNotification(notification);
         MapsExternalDisplayAndAutoProEngine.observeNavigationNotification(notification);
+        MapsTtsEnhancement.observeTransitNotification(notification);
         nm.notify(tag, id, notification);
     }
 }

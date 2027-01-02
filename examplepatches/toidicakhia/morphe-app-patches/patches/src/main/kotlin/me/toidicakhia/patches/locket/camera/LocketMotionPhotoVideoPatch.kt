@@ -8,8 +8,9 @@ val locketMotionPhotoVideoPatch = locketMarkerPatch(
     name = "Upload motion photos as videos",
     description = "Optional toggle that extracts the embedded video from a user-uploaded " +
         "gallery motion (live) photo and sends it through the video pipeline instead of a still " +
-        "photo. Requires the gallery videos patch. Known issue: still uploads still photo on " +
-        "some devices/versions; conversion is being investigated.",
+        "photo. Requires the gallery videos patch. Providers that strip the embedded video, " +
+        "or report a streaming length, are handled by spooling the photo first; files with no " +
+        "embedded MP4 still upload as a still photo.",
     category = LocketCategories.CAMERA,
     markMethod = "markMotionPhotoVideoPatchApplied",
     default = true,

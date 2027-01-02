@@ -47,6 +47,8 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import static me.toidicakhia.extension.locket.ui.LocketUiKit.dp;
+import static me.toidicakhia.extension.locket.ui.LocketUiKit.isActivityAlive;
 
 /**
  * Attaches a lightweight top-left pill to {@code MainActivity}'s {@code android.R.id.content}
@@ -148,7 +150,7 @@ public final class LocketDraftOverlay {
      */
     public static void attach(Activity activity) {
         try {
-            if (!isAlive(activity)) {
+            if (!isActivityAlive(activity)) {
                 return;
             }
             LocketDraftStore.init(activity);
@@ -180,7 +182,7 @@ public final class LocketDraftOverlay {
      * Updates the tracked activity (if alive) and schedules a main-thread pill refresh.
      */
     public static void refresh(Activity activity) {
-        if (isAlive(activity)) {
+        if (isActivityAlive(activity)) {
             activityRef = new WeakReference<>(activity);
         }
         LocketDraftController.syncFromViewModel();
@@ -195,7 +197,7 @@ public final class LocketDraftOverlay {
     private static void syncCurrentActivityOnMain() {
         try {
             Activity activity = activityRef.get();
-            if (!isAlive(activity)) {
+            if (!isActivityAlive(activity)) {
                 return;
             }
             attachAndSyncOnMain(activity);
@@ -206,7 +208,7 @@ public final class LocketDraftOverlay {
 
     private static void attachAndSyncOnMain(Activity activity) {
         try {
-            if (!isAlive(activity)) {
+            if (!isActivityAlive(activity)) {
                 return;
             }
             View contentView = activity.findViewById(android.R.id.content);
@@ -538,7 +540,7 @@ public final class LocketDraftOverlay {
     private static void handleSaveDraftTap() {
         try {
             Activity activity = activityRef.get();
-            if (!isAlive(activity)) {
+            if (!isActivityAlive(activity)) {
                 return;
             }
             long now = SystemClock.uptimeMillis();
@@ -555,7 +557,7 @@ public final class LocketDraftOverlay {
     private static void handleOpenDraftsTap() {
         try {
             Activity activity = activityRef.get();
-            if (!isAlive(activity)) {
+            if (!isActivityAlive(activity)) {
                 return;
             }
             LocketDraftDialog.show(activity, STATE_LISTENER);
@@ -589,14 +591,6 @@ public final class LocketDraftOverlay {
     private static float resolveDensity(Activity activity) {
         float d = activity.getResources().getDisplayMetrics().density;
         return d > 0f ? d : 1f;
-    }
-
-    private static int dp(float density, float value) {
-        return Math.round(value * density);
-    }
-
-    private static boolean isAlive(Activity activity) {
-        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
     }
 
     @TargetApi(Build.VERSION_CODES.R)

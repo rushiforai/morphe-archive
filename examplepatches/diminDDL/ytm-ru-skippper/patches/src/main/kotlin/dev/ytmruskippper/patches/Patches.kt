@@ -21,6 +21,17 @@ val autoSkipPatch = patch(
             "invoke-static/range {p0 .. p0}, $SKIPPER_SETTINGS->initialize(Landroid/content/Context;)V",
         )
 
+        // The account headers of the app's own requests, to read the playlists of the library.
+        BuildRequestFingerprint.matchAll(1..1).single().let { match ->
+            val newBuilder = match.instructionMatches.first()
+            val url = newBuilder.getInstruction<FiveRegisterInstruction>().registerD
+            val headers = match.instructionMatches.last().getInstruction<FiveRegisterInstruction>().registerC
+            match.method.addInstruction(
+                newBuilder.index,
+                "invoke-static {v$url, v$headers}, $CACHE_PREFILL->onRequest(Ljava/lang/String;Ljava/util/Map;)V",
+            )
+        }
+
         // Re-applies the flags whenever the app sets the artist line.
         NowPlayingArtistFingerprint.matchAll(1..1).single().let { match ->
             val setText = match.instructionMatches.last()

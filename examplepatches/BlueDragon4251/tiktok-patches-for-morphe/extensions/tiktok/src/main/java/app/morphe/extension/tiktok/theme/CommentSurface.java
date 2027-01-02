@@ -118,6 +118,7 @@ final class CommentSurface implements ViewTreeObserver.OnPreDrawListener,
             if (window.isShown()) {
                 boolean layoutChanged = dirty;
                 refresh();
+                if (layoutChanged && sheet == null) ThemePanelContrast.repostLayout(window);
                 if (sheet == null) ThemePanelContrast.refreshRoot(window);
                 long now = SystemClock.uptimeMillis();
                 if (sheet != null && (layoutChanged || now >= nextDialog)) {

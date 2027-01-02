@@ -22,14 +22,16 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.15.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.15.0)** · `main` · 41 patches across 13 apps
+> **[v1.16.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.16.0)** · `main` · 44 patches across 15 apps
 
 | App | Supported Versions | Patches |
 | :--- | :--- | :---: |
 | **JioHotstar** | `26.11.23.1`, `26.12.07.0`, `26.12.07.1` | 12 |
 | **Telegram** | `12.8.3`, `12.10.1` | 1 |
 | **SonyLIV Android TV** | `6.23.1`, `6.29.13` | 5 |
+| **Sun NXT** | `5.1.21` | 2 |
 | **Prime Video Android TV** | `6.23.23+v15.5.0.70-armv7a`, `6.24.15+v16.0.1.422-allAbis`, `6.24.8+v16.0.0.361-allAbis`, `6.24.5+v16.0.0.231-allAbis` | 7 |
+| **TeraBox** | `4.31.0` | 1 |
 | **CheQ** | `5.2.9` | 2 |
 | **INDmoney** | `9.9.92` | 2 |
 | **CRED** | `6.2.4.228`, `6.2.1.214`, `6.1.9.205`, `6.1.6.170`, `6.1.4.157`, `6.1.2.144` | 3 |
@@ -43,6 +45,10 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 <details open>
 <summary><b>JioHotstar</b> — 12 patches (3 versions)</summary>
 <br>
+
+> **26.11.23.1:** Android TV
+> **26.12.07.0:** Android TV
+> **26.12.07.1:** Mobile app
 
 | Patch | Description | Versions |
 | :--- | :--- | :--- |
@@ -86,6 +92,17 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
+<summary><b>Sun NXT</b> — 2 patches (<code>5.1.21</code>)</summary>
+<br>
+
+| Patch | Description |
+| :--- | :--- |
+| **Auto-mute live ads** | Automatically mutes the TV during live ad breaks and unmutes when the show returns. Use your remote's volume buttons to unmute anytime. Supported on select live channels only (e.g., Sun TV HD, KTV HD, Surya HD). |
+| **Auto-skip ad breaks** | Automatically skips past ad breaks to the next part of the show when watching behind live. Supported on select live channels only (e.g., Sun TV HD, KTV HD, Surya HD). |
+
+</details>
+
+<details open>
 <summary><b>Prime Video Android TV</b> — 7 patches (4 versions)</summary>
 <br>
 
@@ -100,6 +117,16 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | **Override certificate pinning** | Adds a network_security_config trusting user CAs (no pin sets) so AdGuard Premium can inspect the app's platform-stack HTTPS. Optional adjunct: Prime Video's ad plane is largely native libcurl, so DNS blocking is the primary tool. | All |
 | **Prime Video extension** | Integrates the Prime Video ATV extension for ad group skipping. | All |
 | **Skip ads** | Multi-layer ad suppression targeting the SSAI schedule, impression reporting, and the Volley network chokepoint. | `6.23.23+v15.5.0.70-armv7a` |
+
+</details>
+
+<details open>
+<summary><b>TeraBox</b> — 1 patch (<code>4.31.0</code>)</summary>
+<br>
+
+| Patch | Description |
+| :--- | :--- |
+| **Bypass save limit** | Automatically saves large file selections and nested folders in smaller batches with progress updates to avoid the free-tier transfer limit. |
 
 </details>
 

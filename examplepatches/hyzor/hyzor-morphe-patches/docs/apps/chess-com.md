@@ -1,6 +1,6 @@
 # Chess.com
 
-Package `com.chess`, supported target `4.10.40-googleplay` (versionCode 280190). The patches
+Package `com.chess`, supported target `4.10.42-googleplay` (versionCode 280205). The patches
 are written for that build only: no older version's shapes are kept as fallbacks.
 Sources: [`patches/.../chesscom/`](../../patches/src/main/kotlin/dev/hyzor/patches/chesscom/) and
 [`extensions/chesscom/`](../../extensions/chesscom/).
@@ -9,9 +9,13 @@ This is the largest set in the bundle, and most patches are backed by the Java e
 `extensions/chesscom`. The Kotlin patches find and hook the right places and do the resource and
 manifest work; the feature logic lives in the extension.
 
+Next additions are listed in [chess-com-next.md](chess-com-next.md).
+
 The set is a port of [Noam's Morphe Patches](https://github.com/ImNoammm/Noams-Morphe-Patches)
 (GPLv3). The clone patch is derived from
-[PrathxmOp/Prathxm-Patches](https://github.com/PrathxmOp/Prathxm-Patches) (GPL-3.0).
+[PrathxmOp/Prathxm-Patches](https://github.com/PrathxmOp/Prathxm-Patches) (GPL-3.0). The
+game, puzzle and review **Arrows** work is ported from
+[Showshin-Patches](https://github.com/Showshin/Showshin-Patches) (GPL-3.0).
 
 ## hyzor's Patches settings
 
@@ -19,10 +23,12 @@ Applying **hyzor's Patches settings** adds a *hyzor's Patches* row at the top of
 `MorpheSettingsActivity`, which is part of the extension. Settings are stored in the `morphe_chesscom`
 SharedPreferences file; keep that name, or existing toggles are lost on update.
 
-- **Board:** Arcade animations, Board colors, Arrows in games.
-- **Look:** AMOLED black, Accent color, Home screen, Bottom bar, Unlock all themes.
-- **Games:** Time controls under a minute, Stockfish analysis, Lichess Puzzles, Unlock all bots,
-  Unlimited Play Coach, Unlock Premium content, Unlimited Game Review.
+- **Board:** Arcade animations, Board colors, Arrows in games, Arrows in reviews,
+  All-square coordinates.
+- **Look:** AMOLED black, Accent color, Disable FLAG_SECURE, Home screen, Bottom bar,
+  Unlock all themes.
+- **Games:** Prefer IPv4, Time controls under a minute, Stockfish analysis, Lichess Puzzles,
+  Unlock all bots, Unlimited Play Coach, Unlock Premium content, Unlimited Game Review.
 - **Less clutter:** Limits as toasts, Hide Premium-only content, No ads, No rating prompts.
 
 Every feature has a marker method in `Features`. Its patch flips the marker to `true`, and the screen
@@ -144,6 +150,112 @@ seem to do nothing. The Board tab is therefore made inert:
 
 The *Pieces*, *Background* and *Sounds* tabs and the *Theme* presets keep working.
 
+## All-square coordinates
+
+*All-square coordinates* (setting `coordinates`, marker `coordinatesPatched`) is off by default,
+as Showshin's switch is. The patch only marks it patched; `CoordinatesPatch` depends on
+`settingsPatch` and the shared `arrowsCorePatch` so both boards get the `MarksLayer` views even
+when neither Arrows patch is selected. `Arrows.layersWanted()` includes
+`Features.coordinatesPatched()`, and the under-pieces `MarksLayer` draws the a1–h8 label in the
+bottom-left corner of each square while `Coordinates.enabled()` answers true: font 0.17 of a
+square, 40 % alpha, dark text on light squares and light text on dark squares. Both board views
+use the same layers, so the labels follow `setFlipBoard` and `setBoardFlipped` through
+`BoardViews.onFlipped`, and pieces stay on top because the layer sits at index 0 of the piece
+view. Marks and the Stockfish eval bar are unaffected.
+
+## Prefer IPv4
+
+*Prefer IPv4* (setting `prefer_ipv4`, marker `preferIpv4Patched`, off by default because it changes
+network behavior) fixes stalls on networks whose IPv6 routes blackhole traffic. The patch finds
+the classes holding `"Broken system behaviour for dns lookup of "` through `classDefByStrings`,
+matches instance `lookup(String)` methods returning `List` that contain that string and do **not**
+reference `Inet6Address`, and rewrites them at index 0 to `Network.lookup`:
+`com.google.android.s04` (OkHttp's `Dns.SYSTEM`) and
+`com.criticalblue.approvsdk.NetworkServicesAndroid$c` (Approov's DNS). Chess.com's own PubSub DNS
+wrapper (`com.chess.features.daily.challenge.g`) mentions `Inet6Address`, so it is skipped. The
+rewrite goes at index 0 because D8/R8 reuses the hostname parameter register for the list result
+right before `return-object`, and a throwing invoke after `move-result-object` would fail ART
+verification.
+
+`Network.lookup` returns the system addresses unchanged while the switch is off. While it is on,
+it reorders `InetAddress.getAllByName(hostname)` so `Inet4Address` entries come first in their
+original order, all other entries stay after them, and the original `NullPointerException` to
+`UnknownHostException` message contract is preserved. The two Lichess HTTP calls in the extension
+(`LichessActivity.importGame` and `LichessServerReview.export`) use `Network.request`: when the
+switch is on and the host has an IPv4 address, it tries every resolved IPv4 address in order over
+HTTPS with the original `Host` header, an SNI socket factory for the original hostname and the
+default hostname verifier checked against the original host, then falls back to the ordinary
+hostname URL (which also tries IPv6). It uses the ordinary URL only when the switch is off, the
+URL is not HTTPS, the host is an IP literal or the network is IPv6-only. The puzzle-pack (GitHub)
+and arcade-sprite (chess.com) downloads still use `URL.openConnection`. The patch expects the
+two raw lookup methods from 4.10.42 and fails if the count differs, so a moved lookup cannot leave
+the setting half-hooked.
+
+## Disable FLAG_SECURE
+
+`FLAG_SECURE` is a window flag, not a view one. In 4.10.42 the app sets it in two game activities
+while a game is in progress: `LiveGameV6Activity` follows `LiveGameV6ViewModel.N` (phase present
+and not `Finished`; staff accounts and `FeatureFlag.L2` are exempt), and `RealGameActivity` follows
+`RealGameViewModel.y2/x2` (true until `GameEndData`). Both call `Window.addFlags(0x2000)` and
+`clearFlags(0x2000)`; `SurfaceView.setSecure` has no calls in this APK. Compose's `DialogWrapper`
+and React Native's modal only preserve the flag when the host window already has it.
+
+*Disable FLAG_SECURE* (setting `disable_flag_secure`, marker `flagSecurePatched`, on by default)
+rewrites every `Window.setFlags`, `Window.addFlags` and `SurfaceView.setSecure` call outside the
+extension to `FlagSecure`'s pass-through helpers; while the switch is on they mask `0x2000` (and
+skip a zero `addFlags`) or pass `!enabled() && isSecure` to `setSecure`, and while off they call
+the original methods with the original arguments. Switching it takes effect after a restart (the
+settings row shows the restart bar and says so), so new activities call the helper or the original
+method according to the new setting, and an open secure window is never left half-switched. The
+fingerprint `methodCall` filters use the patcher's reference index; only the matching classes are
+made mutable, and a missing `Window.setFlags`/`Window.addFlags` call site fails the patch while
+`SurfaceView.setSecure` stays optional because 4.10.42 never calls it. Dialogs and modals opened
+on top inherit the cleared state.
+
+## Arrows on game, puzzle and review boards
+
+Two independent public patches share a private board core. *Arrows in games* puts Arrows and Clear on game
+and puzzle screens (setting `arrows`, marker `arrowsPatched`); *Arrows in reviews* adds the same two
+actions to Game Review's bottom bar (setting `arrows_reviews`, marker `arrowsReviewsPatched`). Either switch
+turns the board layers on; an applied patch adds its row to **hyzor's Patches → Board**.
+
+The shared core hooks both boards' `onTouchEvent` so a touch reaches the drawing layer before the board
+while drawing is on, adds the two `MarksLayer` views in the classic `PieceView.init` and the v2 board's
+constructor, and reports `setFlipBoard` / `setBoardFlipped` through `BoardViews.onFlipped` so marks and
+Stockfish's arrows redraw after a flip. `Arrows` keeps each board's `Marks` in a `WeakHashMap<View, Marks>`
+and `Arrows.attachShown` lazily attaches layers to a board that was built before the button was pressed.
+Drags toggle arrows, taps toggle square marks, and the board's own touch handling is skipped while drawing.
+
+The bar buttons are added in three ways:
+
+- **XML bars.** `arrowsResourcePatch` writes two `ArrowsButton` views into `live_game_control_view`,
+  `daily_game_control_view`, `view_puzzle_control`, `view_puzzle_battle_control` and
+  `activity_puzzles_rush_game`, between named neighbour IDs. `ArrowsButton` wraps chess.com's own
+  `com.chess.internal.views.BottomButton` by reflection and sets `draw` or `clear` from its XML tag.
+- **Compose bars.** Bot and Play Coach games, rated and Lichess puzzles, and pass-and-play each use a
+  `BottomActionsBar` lambda with the `$this$BottomActionsBar` string (`versusbots/ui/game`, `puzzles/rated/ui`
+  and `passandplay`). The patch finds the single such method per package, reads the button composable's
+  signature from `BottomButtonFingerprint` (`$this$BottomButton` on
+  `com.chess.palette.components.t.d`), locates the `shouldExecute(int, boolean) boolean` branch and its skip target, then
+  inserts two `t.d` calls inside a `startReplaceGroup`/`endReplaceGroup` pair at every exit jump. A Compose
+  state made with the runtime's one-argument `mutableStateOf` factory (`androidx.compose.runtime.e.h`) is
+  bound to `ArrowsBar`, so the buttons redraw their accent colour and Clear's enabled state as drawing
+  changes. This needs at least 12 local registers in the bar lambda; a mismatch fails with the class name.
+- **Review bar.** Game Review's bottom bar builds a list of action objects in
+  `com.chess.gamereview.ui.reviewing.e` (the class holding `GameReviewBottomActions`) and wraps each in
+  `a$c` before drawing. `ArrowsReviewsPatch` finds the bar calls by shape (8 parameters on 4.10.42),
+  identifies the action class as the one with `(String, Integer, Function0, Function1, Z, Z, I)` in the
+  same package, writes its binary name into `ArrowsChip.actionType()`, and inserts
+  `ArrowsChip.addActions(list)` before each bar call. `addActions` replaces `l1.a` with an `ArrayList`
+  when the bar built a singleton list, removes Clear when not drawing, and appends Arrows (and Clear while
+  drawing) wrapped the way the bar expects. A Compose state is bound into each bar method so toggling
+  drawing rebuilds the action list and folds Clear away.
+
+Both switches act when a bar next draws or a screen reopens; no restart banner is shown. The Daily Puzzle
+screen and the guided first Play Coach game use custom controls without a `BottomActionsBar`, so they have
+no Arrows buttons. Pass-and-play's Compose bar is hooked by the same injection, not separately exercised on
+the device.
+
 ## Caveats
 
 - **One target, no fallbacks.** A class or method that moves in a new build fails the patch instead of
@@ -155,9 +267,13 @@ The *Pieces*, *Background* and *Sounds* tabs and the *Theme* presets keep workin
   or table load. An unbounded desktop heap peaks at ~2.3 GB RSS; Morphe Manager on a phone reports
   ~1.1 GB. What remains is mostly the patcher's own floor (resource table, DEX indexing, output
   compression); keep the patches off it by following
-  [Memory use while patching](../architecture.md#memory-use-while-patching). On 4.10.40, 80 of 92,785 classes are
+  [Memory use while patching](../architecture.md#memory-use-while-patching). On 4.10.42, 90 of 93,947 classes are
   mutable. On a small device, an arm64-only bundle halves the input. `--striplibs` does not lower the
   peak, because it runs after the merge.
+- **Some screens have no Arrows bar.** 4.10.42 moved pass-and-play to Compose (its XML
+  `pass_and_play_control_view` is gone); it is covered by the Compose bar injection. Daily Puzzle and the
+  guided first Play Coach game have their own controls with no `BottomActionsBar`, so Arrows is not added
+  there.
 - **Clone Chess.com** changes the package to `com.chess.hyzor` and renames the app's own permissions and
   provider authorities so both installs can coexist. It is off by default.
 - **Lichess puzzles are local.** They are scored with Lichess's Glicko rating on the phone and nothing is
@@ -312,7 +428,7 @@ OAuth2.0" (`UNREGISTERED_ON_API_CONSOLE`), which the app sees as "[16] Account r
 - **Chess.com needs one more hook.** It signs in with `androidx.credentials`, which on Android 14
   and newer asks the system's Credential Manager, and that asks the real Play services whatever
   the strings say. `CredentialProviderFactoryFingerprint` finds
-  `CredentialProviderFactory.getBestAvailableProvider` (`l91.a` on 4.10.40), and the patch makes it
+  `CredentialProviderFactory.getBestAvailableProvider` (`m91.a` on 4.10.42), and the patch makes it
   return the library's Play services provider, which then binds MicroG's
   `identity.service.signin.START`.
 - **The library's newer route is kept off** (`CredentialProviderVersionCheckFingerprint`). Newer
@@ -375,37 +491,44 @@ Obfuscated names rotate on every bump. Classes that print themselves are found b
 (`shared/ClassLookup.kt`), which looks up a string that exactly one app class holds, usually the start of
 its `toString()`. Those need no work on a bump. The names below are for reading the decompile:
 
-| Anchor | Found by | 4.10.40 |
+| Anchor | Found by | 4.10.42 |
 |---|---|---|
-| Home online-now wrapper | the interface of the class printing `Loaded(users=` | `home/play/r2` (`r2$a` Loaded, `r2$b` the empty singleton returned when the row is hidden) |
-| Puzzles hub state | `, isUnifiedPathEnabled=` | `puzzles/home/ui/g0` (19 params: user at 6, path at 7) |
-| Puzzles hub path / user | `PathUiModel(tierList=` / superclass of the class printing `GuestUser` | `puzzles/home/ui/j0` / `k0` (guest `k0$b`) |
+| Home online-now wrapper | the interface of the class printing `Loaded(users=` | `home/play/e3` (`e3$a` Loaded, `e3$b` the empty singleton returned when the row is hidden) |
+| Puzzles hub state | `, isUnifiedPathEnabled=` | `puzzles/home/ui/h0` (19 params: user at 6, path at 7) |
+| Puzzles hub path / user | `PathUiModel(tierList=` / superclass of the class printing `GuestUser` | `puzzles/home/ui/l0` / `m0` (guest `m0$b`) |
 | Puzzle settings / stats events | `SettingsAndCoachLoaded(settings=` / `StatsAndFriendsLoaded(pathStats=` | `rated/r$n0` / `rated/r$s0` (stats at index 1) |
-| Path stats / rating stats | `PathUserStats(xp=` / `TacticsStatsSummaryDbModel(user_id=` | `path/ui/q3` (12 params, `I` at index 1) / `puzzles/db/model/n` |
+| Path stats / rating stats | `PathUserStats(xp=` / `TacticsStatsSummaryDbModel(user_id=` | `path/ui/x3` (12 params, `I` at index 1) / `puzzles/db/model/n` |
 | Classic puzzle state / graph / point | `Classic(timer=` / `PuzzleRatingHistoryState(startPoint=` / `PuzzleRatingPoint(ratingValue=` | `rated/ui/y0$a` / `t` / `u` |
-| Time-control compose file | `moreToggleArrow` | `gamesetup/compose/l` (`i` with 7 params, `b` with 4) |
+| Time-control compose file | `moreToggleArrow` | `gamesetup/compose/n` (`i` with 7 params, `b` with 4) |
 | Router's `navigate` marker | the parameter type that is not `Navigation…` | `navigationinterface/e` |
 
 These are still tied to a name or shape, so check them on the next bump:
 
-| Anchor | 4.10.40 |
+| Anchor | 4.10.42 |
 |---|---|
-| Premium-tier getter | `SessionStore.F()` (matched by return type) |
+| Premium-tier getter | `SessionStore.G()` (matched by return type; 4.10.42 moved the sync getter here when `F()` became the premium-status Flow) |
 | Puzzle next button | `RatedPuzzlesGameViewModel.b5(JZ)V`, matched by its parameters and `onNextClicked$2` |
-| Old board state | `vm/movesinput/y` (field `a` is the position) |
+| Old board state | `vm/movesinput/z` (field `a` is the position; was `y` in 4.10.40) |
 | Puzzle solution / service | `puzzles/db/model/l`, `puzzles/api/h` (method `b`) |
 | Puzzles directions | `PuzzlesGame(mode, skipTrainFreeview)` with a synthetic mask constructor; the extension builds `(mode, 2)` |
-| Game Review position | the history item's field typed `chessboard/variants/e`; the converter is found by `(position, String, boolean) -> l` |
+| Game Review position | the history item's field whose type has `getSideToMove()`; the position interface is `variants/d` on 4.10.42 (it rotates: `d` in 4.10.36, `e` in 4.10.38, back to `d` in 4.10.42) |
+| Game Review move converter | the static `(variants position, String, boolean) -> l` method, found by shape and passed to `GameReviewExtension.converterClass()` (`compengine/c` on 4.10.42; `MoveConverterKt` is gone) |
 | Game Review PGN parser | `chessboard/pgn/o.a(String, boolean, boolean, FenType)` |
+| v2 piece layer | the `chessboard/v2/` `ViewGroup` with `setPiecesGraphics()` (`v2/m0` on 4.10.42; was `PiecesView`) |
+| Classic animated piece | the `viewlayers/` `View` whose method takes an `Animator` (`viewlayers/a` on 4.10.42; was `AnimatedPiece`) |
+| Compose game/puzzle bars | the one method per package holding `$this$BottomActionsBar`: `versusbots/ui/game/l`, `puzzles/rated/ui/q`, `passandplay/x`; button `palette/components/t.d`, composer state `androidx.compose.runtime.e.h` |
+| Game Review bottom bar | the class holding `GameReviewBottomActions` (`gamereview/ui/reviewing/e`); 8-param calls to `palette/components/t.c`, action `palette/components/a$a`, wrapper `a$c`, list `l1.a` |
 
 `ChessBoardTheme`, `DarkAndLightSquares`, the palette and the path theme are found by `toString` strings or
 wide literals and have survived every rename so far.
 
 Lessons that cost time:
 
-- **A class name that still exists can be the wrong class.** In 4.10.40 the old `home/play/p2`,
-  `rated/ui/o`, `rated/ui/p` and `gamesetup/compose/h` are all unrelated classes. Prefer `classHolding`; its
-  search skips the extension, whose own copy of a string would otherwise count as a second match.
+- **A class name that still exists can be the wrong class.** In 4.10.42 `variants.e` still exists as a
+  two-int class while the position interface is `variants.d` again, and `home/play/r2` is unrelated; in
+  4.10.40 the old `home/play/p2`, `rated/ui/o`, `rated/ui/p` and `gamesetup/compose/h` were all unrelated.
+  Prefer `classHolding`; its search skips the extension, whose own copy of a string would otherwise count as a
+  second match.
 - **The next button has two callers.** 4.10.40 added a swipe to the next puzzle, behind the server flag
   `rated_puzzles_swipe_to_next`. It and the button both call `b5(long, boolean)`, and the boolean only picks
   the analytics event, so one hook covers both.
@@ -433,6 +556,33 @@ Lessons that cost time:
   expects. A plain shape scan matched a lambda instead.
 - **Read the disassembly before restructuring a lookup.** The puzzle scoring body is still in the scoring
   method, two instructions from the `"Scoring puzzle "` literal.
+- **4.10.42 renamed extension reflection targets silently.** `--validate` passed while the extension's own
+  names were wrong: `variants.e` still existed but was an unrelated two-int class (the position interface
+  had moved back to `variants.d`), `MoveConverterKt` was gone, `PiecesView` was `v2/m0`, `AnimatedPiece`
+  was `viewlayers/a`, and `SessionStore.F()` had become a Flow with the sync getter at `G()`. Both Game
+  Review helpers and the board layer checks now resolve by shape; the converter class is passed in by the
+  patch through `converterClass()`. Re-check the extension tables against the new DEX on every bump.
+- **4.10.42 moved pass-and-play to Compose.** `PassAndPlayActivity` now renders only an `AndroidView`
+  `ChessBoardView`; `pass_and_play_control_view.xml` and `pauseControlView` are gone, and the new
+  `view_practice_play_control.xml` belongs to Practice Play. The Arrows resource patch edits the remaining
+  XML bars (`live_game_control_view`, `daily_game_control_view`, `view_puzzle_control`,
+  `view_puzzle_battle_control`, `activity_puzzles_rush_game`) and the Compose `BottomActionsBar` injection
+  covers bots/coach, rated/Lichess puzzles and pass-and-play.
+- **The Compose bar inserts at every exit jump, not after the last button.** A `BottomActionsBar` branch
+  draws its own buttons then jumps to the shared end (`Kotlin/Unit` return). Inserting after the last
+  `t.d` call left buttonless branches without Arrows; inserting a `startReplaceGroup`/`endReplaceGroup`
+  pair in front of each jump to the end gives every branch the two buttons. The review bar is different:
+  it builds an action list passed to `t.c`, so `ArrowsChip.addActions` receives that list object (`l1`)
+  before the call and the state binding sits at the top of the composable method.
+- **A new patch needs its marker in `Features` before it can be toggled.** `markFeaturePatched` writes
+  `return true` into the extension's marker method; if the marker name does not match, the row disappears
+  from hyzor's Patches without an error. Both arrows patches and *All-square coordinates* depend on
+  `settingsPatch` and the shared `arrowsCorePatch`, so selecting any of them alone still builds the
+  board layers. *Disable FLAG_SECURE* skips extension classes when rewriting calls, or its own
+  helpers would call themselves; the `methodCall` fingerprints avoid decoding every method.
+  *Prefer IPv4* also finds its OkHttp hooks by the exception string, so the obfuscated DNS classes
+  are not pinned by name; a build where either of the two expected lookups moves fails the patch
+  instead of silently leaving one unhooked.
 
 ### A smali insert can lose its own guard
 
@@ -449,21 +599,21 @@ whose skip path would leave the replaced value undefined.
 
 ## First-run onboarding
 
-Recorded 2026-12-27 on a clean `4.10.40-googleplay` install (the `com.chess.hyzor` clone on an
+Recorded 2027-01-01 on a clean `4.10.42-googleplay` install (the `com.chess.hyzor` clone on an
 Android 16 x86_64 emulator, the default patch set, Stockfish included):
 
-1. **"Allow Chess to send you notifications?"** — this dialog arrives immediately on first
-   launch, over the sign-in screen. Tap **Don't allow**.
-2. **Sign-in screen** — "Play. Learn. Have Fun!", Phone Number / Continue with Email / Continue
-   with Google, and **Play as Guest** in a pill at the bottom. Tap **Play as Guest**; there is
-   no other way past this screen.
-3. **Welcome card**, one page per applied feature group (the extension's own). Page 1 "Thanks for
+1. **Sign-in screen** — "Play. Learn. Have Fun!", Phone Number / Continue with Email / Continue
+   with Google, and **Play as Guest** in a pill at the bottom. There is no other way past this
+   screen. Tap **Play as Guest**; the first tap brings up **"Allow Chess to send you
+   notifications?"** (it can arrive over the sign-in screen). Tap **Don't allow**, then tap
+   **Play as Guest** again.
+2. **Welcome card**, one page per applied feature group (the extension's own). Page 1 "Thanks for
    patching!" → **Next**; page 2 "Game reviews" ("Local Stockfish depth" Fast / Standard / Deep /
    Maximum, "Analyze with Lichess": Lichess's servers or Analysis board) → **Next**; page 3
    "Lichess puzzles" (Download 20k / 50k / 100k / 500k / All puzzles, Delete puzzles, or
    nothing) → **Download 20k puzzles** shows "20,000 puzzles on this phone, 0 solved" →
    **Done**. With a smaller patch set only page 1 is shown and its button reads **Done**.
-4. The flow ends on **Home** with the bottom bar Home · Puzzles · Learn · Watch · More.
+3. The flow ends on **Home** with the bottom bar Home · Puzzles · Learn · Watch · More.
 
 No permission grant and no sign-in are needed for the patched surfaces: **More → Analysis**
 (New Analysis / Set Up Position / Paste PGN or FEN / Previous Analysis), **More → Explorer**, and
@@ -509,29 +659,99 @@ the log can come from another app, such as the Play Store.
 
 ## Verification
 
-`tools/device_test.py` (2026-12-27, physical Pixel 9, Android 17, 4.10.40 default set, updated in place over 4.10.38
-with a signed-in session): every check passes. It covers the patch settings row, the missing Membership row, a running
-`libstockfish.so` process on the analysis board, Analytics and the ad permissions. The unpatched app was not run, because replacing the installed app would erase its data.
+`tools/device_test.py` (2027-01-01, `Pixel_9_20GB` emulator, Android 16, x86_64, 4.10.42 default set, updated in
+place over the signed-in 4.10.40 install): every check passes. It covers the patch settings row, the missing
+Membership row, a running `libstockfish.so` process on the analysis board, Analytics and the ad permissions. The
+unpatched app was not run, because replacing the installed app would erase its data.
 
-**4.10.40, `Pixel_9` emulator** (Android 16, x86_64), 2026-12-27, Morphe Desktop 2.8.0. The default set
-applied with `--validate` (21 of 21, 89 of 92,785 classes mutable), and so did *GmsCore support* and *Clone
-Chess.com* on top of it. Updated in place over 4.10.38 with a signed-in session:
+**4.10.42, `Pixel_9_20GB` emulator** (Android 16, x86_64), 2027-01-02, Morphe Desktop 2.9.0. The default set
+applied with `--validate` (25 of 25, 122 of 93,965 classes mutable) and installed in place. For
+*Prefer IPv4*:
 
-- Cold start without a fatal exception, the session intact, and Home renders with the hooked sections.
-- **More** shows the **hyzor's Patches** row and no Membership row or *Try Premium* banner; AMOLED black
-  applies.
+- `device_test.py` passed including the new settings-row check; the switch is in hyzor's Patches → Games
+  and off by default. Toggling it on and back off left the app on Home with no crash.
+- A patched-DEX scan found `Network.lookup` called at index 0 in exactly two methods:
+  `com.google.android.s04.lookup(String)` and
+  `com.criticalblue.approvsdk.NetworkServicesAndroid$c.lookup(String)`;
+  `com.chess.features.daily.challenge.g.lookup` was left untouched. The extension unit tests
+  (`NetworkTest`) cover IPv4-first ordering with distinct fixture addresses, single-family/empty
+  lists and IP-literal detection.
+- **Not exercised:** a real broken-IPv6 network, Lichess import/export on the device, and a
+  TCP-level check that the Lichess helper falls back across several IPv4 addresses and then the
+  original hostname with valid SNI; those are verified from the patched DEX and the unit tests
+  only.
+
+**4.10.42, `Pixel_9_20GB` emulator** (Android 16, x86_64), 2027-01-02, Morphe Desktop 2.9.0. The default set
+applied with `--validate` (24 of 24, 120 of 93,953 classes mutable) and installed in place. For
+*Disable FLAG_SECURE*:
+
+- `device_test.py` passed including the settings-row check; the switch is on by default, toggling
+  it off showed the restart bar ("Restart the app to apply your changes"), and toggling it back on
+  and restarting the app returned to Home with the switch still on. A scan of the patched DEX found
+  no remaining direct calls to `Window.setFlags`, `Window.addFlags` or `SurfaceView.setSecure`
+  outside the extension's own `FlagSecure` methods.
+- The operator confirmed screenshots work in the emulator (2027-01-02).
+- **Not exercised by the automated flow:** starting a live game or launching Game Review; the
+  patched DEX, settings checks and operator screenshot check cover what was run.
+
+**4.10.42, `Pixel_9_20GB` emulator** (Android 16, x86_64), 2027-01-02, Morphe Desktop 2.9.0. The default set
+applied with `--validate` (23 of 23, 94 of 93,951 classes mutable) and installed in place. For
+*All-square coordinates*:
+
+- The switch is in **hyzor's Patches → Board**, off on a first install. Switched on, the analysis
+  board and **Play Bots → Coach David** showed the subtle `a1`–`h8` label in the bottom-left of
+  every square under the pieces. **Flip Board** in the analysis menu and the bot game's flipped
+  start kept every label on the right square. Toggling it back off was left at the default and
+  `device_test.py` passed (including the new settings-row check).
+- **Not exercised:** live/daily/puzzle screens (both boards use the shared marks layers), and
+  stock builds of 4.10.42 other than this APKMirror APKM.
+
+The previous same-day round applied the default set with `--validate` (22 of 22, 94 of 93,951 classes
+mutable) and installed in place; the 2027-01-01 round applied 21 of 21 and 90 of 93,947 mutable. For the
+Arrows change:
+
+- **Arrows in games** on the emulator, signed out as a guest: **Play Bots → Coach David** showed **Arrows**
+  and **Clear** in the bot bar (the Compose `BottomActionsBar` injection); tapping Arrows, dragging e2–e4
+  and tapping Clear left the pawn on e2, so drawing did not move a piece. The bot game's post-game
+  analysis bar also showed both buttons, and a rated guest puzzle showed **Arrows** and **Clear** in its
+  Compose bar and took an Arrows drag without crashing. Moving pieces again with Arrows off was not
+  re-checked on this build (last checked on 4.10.40, above).
+- **Arrows in reviews**, after signing in on the emulator: **Game Review → Local Stockfish → Start Review**
+  opened the review board; logcat said `Arrows review bar: actions 3, drawing false`, the bottom bar showed
+  **Arrows** and no **Clear**, tapping Arrows made **Clear** join the bar, dragging e2–e4 left the pawn on
+  e2, and turning Arrows off folded **Clear** away again. The actions use the app's own bottom-bar button
+  style and icons.
+- **Not exercised:** live/daily/puzzle-battle/Puzzle Rush XML buttons by tap, and pass-and-play's Compose
+  bar (applied and validated, but no safe local screen was opened for it on this pass).
+
+**4.10.42, `Pixel_9_20GB` emulator** (Android 16, x86_64), 2027-01-01, Morphe Desktop 2.9.0. The default set
+applied with `--validate` (21 of 21, 90 of 93,947 classes mutable), and so did *Clone Chess.com* on top of it (the
+same 21 plus Clone). Updated in place over 4.10.40 with a signed-in session:
+
+- Cold start without a fatal exception, the session intact, and Home renders with the hooked sections; **More** shows
+  the **hyzor's Patches** row and no Membership row.
+- **Unlimited Game Review**: **Game Review** opens the reviewer chooser (*Review on chess.com*, *Local Stockfish*,
+  *Analyze with Lichess*); **Local Stockfish** opened the summary and **Start Review** rendered the review board with
+  `e4 is a book move` and a later move as good (`Bb4+ is good`). That exercised the rewritten position and converter
+  lookups. The log said `Opening the saved review`, so a fresh local analysis was not run on this build; the analysis
+  board itself is covered by Stockfish below.
+- **Stockfish analysis**: **More → Analysis → New Analysis** starts `libstockfish.so` (device test). The visual eval
+  bar and engine lines were not re-checked by screenshot on 4.10.42.
+- **Clone Chess.com**: clean reinstall of the clone on the emulator; walks the onboarding recorded above to Home.
+
+**Last checked on 4.10.40** (`Pixel_9` emulator, Android 16, x86_64, 2026-12-27, Morphe Desktop 2.8.0; and
+`device_test.py` on a physical Pixel 9, Android 17, updated in place over 4.10.38 with a signed-in session):
+
 - **Puzzles from Lichess**: seeds the queue, opens the classic screen with the rating box and graph, scores a
   wrong move locally, **Next** opens another Lichess puzzle, and the hub is unchanged afterwards.
-- **Stockfish analysis**: **More → Analysis → New Analysis** draws the eval bar and two engine lines.
 - **Arrows in games**: dragging draws an arrow in a bot game, and moves work again with it off.
-- **Unlimited Game Review**: a full *Local Stockfish* review of a bot game, with **Start Review**.
 - **Time controls under a minute**: the custom slider reaches 10 sec and the bonus slider stops at 0. No game was
   started with such a time.
 - **Disable tracking**: the same one-minute session (cold start, four tabs, background) was captured with and without
   it. `app-measurement.com`, AppsFlyer and `firebaseinappmessaging.googleapis.com` were contacted only without it, and
   uploads to `www.chess.com` fell from about 31 to 13 kB. Google Analytics logs "deactivated via the manifest". Home,
   Puzzles and More work.
-- **Clone Chess.com**: installs next to the main app and walks the onboarding above to Home.
+- *GmsCore support* (with MicroG) and *Clone Chess.com* applied alongside the default set.
 
 **Only checked on 4.10.38** (physical Pixel 9, Android 17, arm64-v8a, 2026-12-23): *Unlock all themes*, where locked
 pieces, boards and sounds can be selected and the choice survives a restart. The backend rejects them as
@@ -542,8 +762,9 @@ sections.
 
 **Static only:** *Arcade animations*.
 
-**Not exercised:** a live game with *Disable tracking*, push delivery, the swipe to the next puzzle (its server flag
-was off), *Limits as toasts* on a reached limit,
-Google sign-in on 4.10.40, Lichess-account reviews, *Review on chess.com*, Deep/Maximum depth, the effects of *No
-ads*, *Unlock Premium content* and *Unlock all bots* beyond their client gates, and *Hide Premium-only
-content* beyond the More tab.
+**Not exercised on 4.10.42:** a live game with *Disable tracking*, push delivery, the swipe to the next puzzle (its
+server flag was off), *Limits as toasts* on a reached limit, Google sign-in, Lichess-account reviews, *Review on
+chess.com*, Deep/Maximum depth, the effects of *No ads*, *Unlock Premium content* and *Unlock all bots* beyond their
+client gates, *Hide Premium-only content* beyond the More tab, live/daily/puzzle XML Arrows buttons by tap,
+pass-and-play Arrows, Lichess puzzles, theme and board-color screens, time controls, GmsCore, and the
+internal-target checks listed as last checked on older versions.

@@ -99,29 +99,35 @@ populate strings if the signature/integrity check fails.
 ```bash
 ssh strawdroid-ctl start
 ADB="$(cat ~/.config/strawdroid-adb)"; adb connect "$ADB"
-# install the original split set (x86_64 config slice included), e.g.:
-adb -s "$ADB" install-multiple -r <base.apk> <config.x86_64.apk> <config.xxhdpi.apk> ...
-# then capture:
+# --install unpacks .xapk/.apkm/.apks or a split dir, prefers the x86_64 slice,
+# verifies it is not CN=Morphe-signed, and auto-detects --package:
 scripts/pairip-capture.py \
-  --package <package-name> \
-  --activity <package-name>/<launchable-activity>   # optional; default uses launcher monkey
+  --install dist/<app>/<original-bundle-with-x86_64> \
+  --uninstall-first \
   --apktool-dir dist/<app>/decompiled/<version>/apktool \
   --output dist/<app>/<version>-capture/fields_<app><version>.json
 ```
 
 What the script does:
 
-1. Finds the device (StrawDroid serial from `~/.config/strawdroid-adb` or `--serial`).
-2. Starts `frida-server` from `/data/local/tmp/frida-server` if needed and forwards
-   the Frida port (default `27042`).
-3. Force-stops the app, launches it **normally** (`monkey` launcher or `--activity`),
-   waits `--wait` seconds (default 4), then attaches via the remote Frida device.
-4. Reads every declared static `String` field of each holder class using the
+1. Finds the device (StrawDroid serial from `~/.config/strawdroid-adb` or `--serial`)
+   and confirms it is in `device` state.
+2. Optionally installs the original signed bundle (`--install`, preferring `x86_64`),
+   and checks that the installed APK is not signed by `CN=Morphe` (it stops if the
+   signature cannot be read) and that its version matches `--apktool-dir`.
+3. Verifies `/data/local/tmp/frida-server --version` matches the host `frida` package,
+   automatically pushing the cached binary from `~/.local/share/android-tools/frida/`
+   (downloaded by `scripts/setup-dev-env.sh`) if missing or mismatched, starts it on
+   `--frida-port` (default `27042`), and forwards the port.
+4. Force-stops the app, launches it **normally** (`monkey` launcher or `--activity`),
+   waits `--wait` seconds (default 4), then attaches via the remote Frida device. If
+   fields are still null, it reads again every 2 s for up to `--timeout` (default 30).
+5. Reads every declared static `String` field of each holder class using the
    `frida-tools` Java bridge (`frida` + `frida-tools` are installed by
    `scripts/setup-dev-env.sh` into `~/.local/share/android-tools/pytools`).
-5. Writes the same `{class: {count, nulls, fields: {name: value}}}` JSON shape used
+6. Writes the same `{class: {count, nulls, fields: {name: value}}}` JSON shape used
    by the existing restorer generators, plus a `.meta.json` with SHA-256/version.
-6. Fails loudly on class/field errors, zero classes/fields, or (unless
+7. Fails loudly on class/field errors, zero classes/fields, or (unless
    `--allow-nulls`) any null value. `--discover --apktool-dir ...` lists the
    auto-detected holder classes without touching a device.
 
@@ -142,15 +148,26 @@ if you have evidence PairIP writes them too. Compare the dump to the existing
 | `nulls > 0` | App has not finished PairIP startup, wrong process, or non-original/partial install. Check `pidof`, wait longer (`--wait 6`), confirm original signed splits installed. |
 | App dies before attach | It was a patched/re-signed APK, a Frida spawn/LD_PRELOAD, or wrong ABI slice. Install the original signed APK and attach after launch. |
 | Frida cannot attach / remote times out | Ensure `frida-server` runs on the device and `adb forward tcp:27042 tcp:27042` succeeded; check `frida-server --version` matches the Python package. |
+| `Restored N PairIP strings` missing but the app works | The line is logged first and busy apps push it out of the log buffer within seconds. Start `adb logcat > file` before launching. |
 | No dump after timeout | PairIP is still working or crashed; check `adb logcat` and a tombstone. If the crash is `libpairipcore.so` in `base.apk`, you are running an old/patched APK, not the original. |
 
 ### 2.3 Build the strip and restorer
 
 Use the existing apps as templates; do not invent a new PairIP architecture:
 
-1. **Generate the string restorer** from the capture JSON: gzip + Base64 chunks
-   (big-endian length prefixes) in `PairipStringsData*.java` and a
-   `PairipRestorer*.java` that reflectively sets all captured static fields.
+1. **Generate the string restorer** from the capture JSON using
+   `scripts/pairip-gen-restorer.py` (writes deterministic gzip + Base64 chunks with
+   big-endian length prefixes into `PairipStringsData*.java`, optionally scaffolds
+   `PairipRestorer*.java`, and round-trip validates the generated Java):
+
+   ```bash
+   scripts/pairip-gen-restorer.py \
+     --input dist/<app>/<version>-capture/fields.json \
+     --package io.github.slyakotdev.extension.<app> \
+     --data-out extensions/extension/src/main/java/io/github/slyakotdev/extension/<app>/PairipStringsData.java \
+     --restorer-out extensions/extension/src/main/java/io/github/slyakotdev/extension/<app>/PairipRestorer.java \
+     --log-tag SlyakotPairip --app-label "<App> <version>"
+   ```
 2. **Hook `StartupLauncher.launch`** so it calls `restore()` instead of the native
    startup VM. Simply stubbing the launcher (Nai64-style) leaves hidden strings
    null and crashes later (`Null libraryName` in Firebase is one example).
@@ -291,7 +308,8 @@ Rules:
 | `scripts/triage-apk.py <bundle>` | Fast PairIP/ABI/repo triage + next steps |
 | `scripts/triage-apk.py --deep <bundle>` | Count strict holders and `VMRunner` call files from decompiled smali |
 | `scripts/pairip-capture.py --discover --apktool-dir ...` | List auto-detected holder classes offline |
-| `scripts/pairip-capture.py --package ... --apktool-dir ... --output ...` | Capture hidden strings via StrawDroid + post-launch Frida attach |
+| `scripts/pairip-capture.py --install ... --apktool-dir ... --output ...` | Install original bundle + capture hidden strings via StrawDroid + Frida attach |
+| `scripts/pairip-gen-restorer.py --input ... --package ... --data-out ...` | Generate & round-trip verify `PairipStringsData*.java` (+ optional restorer) |
 | `scripts/try-new-version.sh --build <bundle>` | See which existing patches apply to a new version |
 | `scripts/test-on-strawdroid.sh <patched.apk>` | Install/launch/screenshot/logcat smoke test |
 | `morphe-desktop patch ...` | Apply bundle to original APK/bundle |

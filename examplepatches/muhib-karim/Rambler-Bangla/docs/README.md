@@ -1,6 +1,6 @@
 # Documentation
 
-Index of documentation for **Rambler Bangla (`v47.1.0`, voice-first Bangla typing & Live Themes for Gboard 18.5.4)**. For installation, features, and the product story, start with the [repository README](../README.md) or the [project site](index.html).
+Index of documentation for **Rambler Bangla (`v47.4.0`, voice-first Bangla typing & Live Themes for Gboard 18.5.4)**. For installation, features, and the product story, start with the [repository README](../README.md) or the [project site](index.html).
 
 ## Guides
 

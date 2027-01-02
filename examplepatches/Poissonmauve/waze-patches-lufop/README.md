@@ -35,9 +35,11 @@ The beeps follow the phone's media volume, and lower the music. The card shows �
    assistant** (it knows the road's limit).
 4. In Waze: Settings → **Forsigh Patches** → **Alerts**. Turn **Speed cameras** on: it is off at first, and without it no
    source works. Three rows, Radarbot, Lufop and Blitzer.de, say how many cameras
-   each one has and how fresh they are. Tap **Lufop** to import its file.
+   each one has and how fresh they are. Tap **Lufop**, then **Update**: its site opens in Waze,
+   and after the site's check, if it asks for one, the zones import themselves.
 
-Morphe Manager tells you when there is an update. The "Pre-release" switch of the source gives Forsigh's newest version
+A fourth row, **Mise à jour / Update**, says whether you have the newest version, and a tap opens Morphe's queue of apps to
+update (once, in Morphe: Settings → Patcher → **Allow external triggers**). Morphe Manager also tells you when there is an update. The "Pre-release" switch of the source gives Forsigh's newest version
 at once; without it, a version comes after three quiet days.
 
 ## Before you drive

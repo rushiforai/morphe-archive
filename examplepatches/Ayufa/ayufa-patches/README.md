@@ -46,7 +46,7 @@ A personal Morphe patch collection — ad removal and small quality-of-life twea
 | **Simeji** | `24.0.1` | 15 |
 | **Kakao Talk** | `26.10.1` | 79 |
 | **Twitch** | `32.5.0` | 31 |
-| **Yahoo! Transit** | `8.5.8` | 2 |
+| **Yahoo! Transit** | `8.6.2` | 2 |
 
 <sub>Also includes 1 universal patch (Disable Sentry telemetry).</sub>
 
@@ -64,13 +64,13 @@ A personal Morphe patch collection — ad removal and small quality-of-life twea
 - 79 patches covering chats, Open Chat, profile media, ads, and telemetry. See the full list in the [Patches](#patches) section below.
 
 **Twitch (`32.5.0`)**
-- With `Ayufa Twitch settings` applied, a custom-designed "Ayufa Settings" screen is added to Twitch Settings with automatic 10-language detection (plus in-app language picker), live `/health` status & latency checks, and runtime toggles for all features.
-- `Turbo playlist proxy` blocks live ads on-device by default through the built-in relay and ad swap, without any external proxy server (video segments stream directly from Twitch CDN). Normally it uses the VideoAdBlockForTwitch v6.1-style multi-session ad swap: when an ad is detected, it fetches another session's playback via GQL and splices in segments of the same quality with `EXT-X-DISCONTINUITY`, hiding the ad at full quality (only logged-out session kinds are used; VOD/archive is not handled). If no other session can be obtained, it falls back to the classic 360p relay (picture-by-picture splice). An optional self-hosted Turbo sharing server URL can be configured instead, with `/health` monitoring; paired with `Auto fallback relay`, it fails over to the on-device ad swap when the server is unavailable or loses Turbo and returns to the primary once it recovers. The current route and status are visible in Ayufa Settings and by long-pressing the reload button.
-- Includes 31 individually selectable patches covering Turbo playlist proxy, automatic fallback relay, display & client ad blocking, auto-claim channel points & Drops, 7TV emotes, chat restriction notices, deleted chat messages with optional red highlight, revealing the original text of censored messages, ignoring chat clears, chat timestamps, native player for live streams, background audio, hold-for-2x VOD playback speed, visible reload stream button, hiding share/clip/cast buttons, content classification notices, gift & Turbo promotions, Bits buttons, leaderboards, empty chat header band, the Home create (+) button, player tooltips, startup tab selection, exact counts, and update prompt blocking (distributed as APKM).
-- New chat/UI toggles in Ayufa Settings: highlight deleted messages, reveal censored messages, hide the empty gray band above chat when the leaderboards header has no visible content, and hide the center '+' create button in the Home bottom navigation bar.
-- By default, the chat room-state notice (unique chat, slow mode, followers-only, etc.) is shown when opening a stream with a tappable info icon for details and a longer display time, then smoothly slides down into the chat input bar.
+- With `Ayufa Twitch settings` applied, an "Ayufa Settings" screen is added to Twitch Settings. Toggle features on/off, check ad-blocking status, and change the proxy server URL in-app. The display language follows your device automatically (10 languages, with a manual picker).
+- Ad blocking (`Turbo playlist proxy`) hides live ads on-device without any external server. It hides ads at full quality when possible and falls back to a 360p relay otherwise. You can also use your own proxy server; with `Auto fallback relay`, it switches back to the on-device method when the server is unavailable and returns once it recovers. Check the current status in Ayufa Settings or by long-pressing the reload button.
+- Includes 31 individually selectable patches covering ad blocking, auto-claim channel points/Drops, 7TV emotes, chat restriction notices, deleted/censored messages, chat timestamps, native player, background audio, hold for 2x speed, reload button, hiding share/clip/cast/promotions, leaderboards, empty header band, Home "+" button, startup tab, exact counts, and update prompts (distributed as APKM).
+- Chat restriction notices (followers-only, slow mode, etc.) appear above the chat input when you open a stream and slide into the input bar after a while. Tap the info icon for details. Twitch's native restriction labels are hidden to avoid duplicates.
+- Also adds 7TV emotes, deleted message highlighting, revealing censored messages, hiding the empty gray band above chat, and hiding the Home "+" button (all toggleable in Ayufa Settings).
 
-**Yahoo! Transit (`8.5.8`)**
+**Yahoo! Transit (`8.6.2`)**
 - Removes banner/native ads, full-screen overlay ads, and the LY linkage modal. Video ads are out of scope (distributed as split APKs).
 
 <p align="center">
@@ -84,7 +84,7 @@ A personal Morphe patch collection — ad removal and small quality-of-life twea
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v4.3.0](https://github.com/Ayufa/ayufa-patches/releases/tag/v4.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;128 patches total
+> **[v4.3.1](https://github.com/Ayufa/ayufa-patches/releases/tag/v4.3.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;128 patches total
 <details>
 <summary>📦 Twitch&nbsp;&nbsp;•&nbsp;&nbsp;31 patches</summary>
 <br>
@@ -98,37 +98,37 @@ A personal Morphe patch collection — ad removal and small quality-of-life twea
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [7TV emotes](#7tv-emotes) | Replaces 7TV global and channel emote names in live chat messages with inline emote images. |  |
-| [Auto fallback relay](#auto-fallback-relay) | Adds the built-in on-device fallback relay and ad guard for the Turbo playlist proxy. When the primary proxy is unreachable or loses Turbo, live playlists are relayed automatically and playback returns to the primary once it recovers. If the primary playlist is about to serve an ad (ad marker or ad segment), playback switches to the alternate proxy path and the ad is swapped out on-device so it is never shown. |  |
+| [7TV emotes](#7tv-emotes) | Shows 7TV global and channel emotes as images in live chat. |  |
+| [Auto fallback relay](#auto-fallback-relay) | Switches to the built-in on-device relay when your proxy server is unavailable, and switches back once it recovers. |  |
 | [Auto-claim Drops](#auto-claim-drops) | Automatically claims eligible Drops from channel notifications. |  |
-| [Auto-claim channel points](#auto-claim-channel-points) | Automatically claims bonus channel point chests when they appear in chat. |  |
-| [Ayufa Twitch settings](#ayufa-twitch-settings) | Adds a custom-designed Ayufa Settings screen to Twitch Settings with automatic multi-language support (10 languages), live Turbo playlist proxy status/health display, server URL configuration, and runtime toggles for all Twitch features. |  |
-| [Background audio](#background-audio) | Changes the default background audio playback mode when leaving a stream (Always, Headphones/Speaker, or Never). |  |
-| [Block display & tracker ads](#block-display-tracker-ads) | Blocks display, feed, audio, and tracker ad requests by wrapping native ad API services and filtering React Native ad/tracker hosts. |  |
-| [Block update prompts](#block-update-prompts) | Hides optional and forced in-app update dialogs. |  |
-| [Chat restriction notices](#chat-restriction-notices) | Shows a chat-native notice above the chat input with active channel restrictions (followers-only, subscribers-only, emote-only, unique chat, slow mode) and an info button with setting details. Twitch's native chat restriction labels are hidden because this notice replaces them. |  |
+| [Auto-claim channel points](#auto-claim-channel-points) | Automatically claims bonus channel points when a chest appears in chat. |  |
+| [Ayufa Twitch settings](#ayufa-twitch-settings) | Adds the Ayufa Settings screen to Twitch Settings. Toggle features, check ad-blocking status, change the proxy server URL, and pick the display language (10 languages). |  |
+| [Background audio](#background-audio) | Changes the default background audio mode when leaving a stream (Always, Headphones/Speaker, or Never). |  |
+| [Block display & tracker ads](#block-display-tracker-ads) | Blocks display, feed, audio, and tracker ads. |  |
+| [Block update prompts](#block-update-prompts) | Hides optional and forced app update dialogs. |  |
+| [Chat restriction notices](#chat-restriction-notices) | Shows active chat restrictions (followers-only, subscribers-only, emote-only, unique chat, slow mode) above the chat input, with an info button for details. |  |
 | [Chat timestamps](#chat-timestamps) | Displays the send time in front of each live chat message. |  |
-| [Decline client-side ads](#decline-client-side-ads) | Declines native client-side ad eligibility requests so Twitch does not request or insert client-side video ads. |  |
-| [Hide Bits buttons](#hide-bits-buttons) | Hides Bits purchase buttons ('Get Bits' / ビッツを購入) in the chat header, input bar, and Bits picker. |  |
+| [Decline client-side ads](#decline-client-side-ads) | Declines client-side video ad requests so Twitch does not insert ads. |  |
+| [Hide Bits buttons](#hide-bits-buttons) | Hides the Buy Bits buttons in chat. |  |
 | [Hide Cast button](#hide-cast-button) | Hides the Chromecast/Cast button on player screens. |  |
 | [Hide Clip button](#hide-clip-button) | Hides the Clip button on live streams, VODs/clips, and vertical theatre. |  |
-| [Hide Share button](#hide-share-button) | Hides the Share button in the player overlay, VOD/clip overlay, and vertical theatre. |  |
-| [Hide content classification notices](#hide-content-classification-notices) | Hides content classification labels ('Intended for certain audiences') and mature content warnings. |  |
-| [Hide empty chat header band](#hide-empty-chat-header-band) | Hides the empty gray band above chat that remains when the leaderboards header has no visible content (for example with pinned/paid comments, Drops, or hidden leaderboards). |  |
-| [Hide gift & Turbo promotions](#hide-gift-turbo-promotions) | Hides Gift a Sub, Upgrade, and Turbo / Try Ad-Free upsells, Turbo signup prompts, and Turbo start dialogs on stream screens while keeping the Subscribe button visible. |  |
-| [Hide home create button](#hide-home-create-button) | Hides the center '+' create button in Twitch's bottom navigation bar on the Home screen (and its tablet navigation rail equivalent). |  |
+| [Hide Share button](#hide-share-button) | Hides the Share button on live streams, VODs/clips, and vertical theatre. |  |
+| [Hide content classification notices](#hide-content-classification-notices) | Hides content classification labels (such as 'Intended for certain audiences') and mature content warnings. |  |
+| [Hide empty chat header band](#hide-empty-chat-header-band) | Hides the empty gray band above chat when the leaderboards header has no visible content. |  |
+| [Hide gift & Turbo promotions](#hide-gift-turbo-promotions) | Hides Gift, Upgrade, and Turbo upsell prompts on stream screens while keeping the Subscribe button. |  |
+| [Hide home create button](#hide-home-create-button) | Hides the '+' create button in the Home screen's bottom navigation bar. |  |
 | [Hide leaderboards](#hide-leaderboards) | Hides Gift, Cheer, and Clip leaderboards above chat. |  |
-| [Highlight deleted messages](#highlight-deleted-messages) | Adds a subtle red background highlight to moderated chat messages shown by the Show deleted messages patch. |  |
-| [Hold for 2x speed](#hold-for-2x-speed) | Plays archived videos (VODs) and clips at 2x speed while holding a finger on the player, restoring the original speed on release. |  |
-| [Ignore chat clears](#ignore-chat-clears) | Ignores whole-chat CLEARCHAT clear events so the visible chat history is kept instead of being wiped. |  |
-| [Native player for live streams](#native-player-for-live-streams) | Routes live streams to Twitch's native Android player so native player controls, chat features, and the other Twitch patches work on live content. |  |
-| [Reveal censored messages](#reveal-censored-messages) | Shows the original text of chat messages masked by Twitch's chat filters instead of asterisks. |  |
-| [Show deleted messages](#show-deleted-messages) | Keeps moderated chat messages struck through instead of hiding them. |  |
+| [Highlight deleted messages](#highlight-deleted-messages) | Adds a light red background to moderated messages kept by Show deleted messages. |  |
+| [Hold for 2x speed](#hold-for-2x-speed) | Plays VODs and clips at 2x speed while holding the player; release to return to normal speed. |  |
+| [Ignore chat clears](#ignore-chat-clears) | Keeps visible chat history when a whole-chat clear event occurs. |  |
+| [Native player for live streams](#native-player-for-live-streams) | Routes live streams to Twitch's native Android player so native controls and other patches work on live content. |  |
+| [Reveal censored messages](#reveal-censored-messages) | Shows the original text of chat messages masked by Twitch's chat filters. |  |
+| [Show deleted messages](#show-deleted-messages) | Keeps moderated chat messages visible with a strikethrough instead of hiding them. |  |
 | [Show exact counts](#show-exact-counts) | Displays full viewer and follower counts (e.g. 24,213) instead of abbreviated numbers (e.g. 24.2K). |  |
-| [Show reload stream button](#show-reload-stream-button) | Adds a visible reload button beside the player's speaker (mute/unmute) button to refresh live streams and VODs with one tap. |  |
-| [Startup tab](#startup-tab) | Lets you choose which screen opens when launching Twitch (Home, Browse, Following, or Activity) via patch options and in-app settings. | • Startup Tab |
-| [Suppress player tooltips](#suppress-player-tooltips) | Suppresses Twitch's recurring player tap tooltips and onboarding bubbles (such as the chat mode/display customization hint). |  |
-| [Turbo playlist proxy](#turbo-playlist-proxy) | Blocks live HLS ads on-device by default via the built-in relay. Uses a VideoAdBlockForTwitch v6.1-style multi-session ad swap at full quality and falls back to a 360p relay when needed. Optional /health-monitored Turbo proxy server support. Video segments stream directly from Twitch CDN. | • Turbo Proxy Server URL |
+| [Show reload stream button](#show-reload-stream-button) | Adds a reload button next to the mute button to refresh live streams and VODs with one tap. |  |
+| [Startup tab](#startup-tab) | Lets you choose which screen opens when launching Twitch (Home, Browse, Following, or Activity). | • Startup Tab |
+| [Suppress player tooltips](#suppress-player-tooltips) | Hides recurring player tap tooltips and onboarding hints. |  |
+| [Turbo playlist proxy](#turbo-playlist-proxy) | Blocks live ads on-device without an external server. Hides ads at full quality when possible and falls back to a 360p relay. An optional self-hosted proxy server can be used instead. | • Turbo Proxy Server URL |
 
 </details>
 
@@ -266,7 +266,7 @@ A personal Morphe patch collection — ad removal and small quality-of-life twea
 
 **🎯 Supported versions:**
 
-| 8.5.8 |
+| 8.6.2 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

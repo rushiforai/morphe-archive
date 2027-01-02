@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 @Suppress("unused")
 val highlightDeletedMessagesPatch = bytecodePatch(
     name = "Highlight deleted messages",
-    description = "Adds a subtle red background highlight to moderated chat messages shown by the Show deleted messages patch.",
+    description = "Adds a light red background to moderated messages kept by Show deleted messages.",
     default = true,
 ) {
     category("Twitch")

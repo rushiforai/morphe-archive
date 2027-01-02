@@ -5,10 +5,19 @@ Extra [Morphe](https://morphe.software) patches for Relay for Reddit, made to be
 
 ## ❓ About
 
-- **Open Reddit images in the image viewer**: Reddit now sends browsers that open an `i.redd.it` or
-  `preview.redd.it` link to the post page instead of the image. Relay only recognised `.jpg` and `.png`
-  links as images, so a `.jpeg`, `.webp` or `?format=mp4` link in a comment opened the whole thread in
-  the in-app browser. These links now open in Relay's own image and video viewer.
+- **Fix links and media** combines the image viewer, video link, video crash, Imgur album and
+  Reddit share link fixes. It also handles galleries and links to specific views in Relay.
+  - Shared images, GIFs and videos open in Relay's viewer, including Reddit's `reddit.com/media`
+    redirects. Press Back to read the original thread. If Reddit hasn't returned a unique match
+    yet, Back closes the viewer.
+  - Gallery links open the album above its thread. Sharing a photo from the viewer includes the
+    album ID and photo number so the recipient can open the same photo in Relay. Older image-only
+    links can lead back to a gallery if Relay has seen it during the current session.
+  - Post and comment links, including short `redd.it` links, open the native comments. Search links
+    run the query in the requested subreddit. Feed links keep their sort and time range, and
+    profile links open the requested tab.
+  - Imgur albums work with titles in the URL. Patcheddit's Reddit share links keep working after
+    a login refresh. The video player handles missing media URLs and early taps on its controls.
 - **Show comment images inline**: Draws image and GIF links (Reddit uploads, Giphy and Imgur) inside the
   comment instead of as a bare link. Tapping one opens the full-screen viewer. A GIF opens as Reddit's MP4
   version, which has playback controls.
@@ -24,7 +33,7 @@ Extra [Morphe](https://morphe.software) patches for Relay for Reddit, made to be
   - The toggles are in Settings > Behaviour > Comments: **Inline pictures and GIFs** turns the feature
     off (comments show links as before), and **Only on Wi-Fi** shows links on mobile data or any metered
     network.
-  - The patch includes the viewer fix above.
+  - You can disable inline images and keep the link fixes enabled.
 - **Prefer high refresh rate**: Relay never asks for a refresh rate, so on phones with an adaptive
   refresh rate it stays at 60 Hz, scrolling included. While Relay moves because of you (scrolling,
   flinging, the animations a tap starts) it now asks for the display's highest refresh rate (120 Hz,
@@ -42,32 +51,14 @@ Extra [Morphe](https://morphe.software) patches for Relay for Reddit, made to be
   pictures in comments) and web pages in Relay's browser keep their own colours; toolbars and buttons over
   them turn grey with the rest.
   Night (OLED) itself is not changed. Needs Android 13 or later.
-- **Fix GIF sound**: For some GIF hosts, Relay asks the host for the video only when its remote config
+- **Fix GIF sound** is off by default. For some GIF hosts, Relay asks for the video only when its remote config
   says so. Patcheddit turns remote config off, so Relay played Reddit's own copy of the clip, which has no
   sound. It now loads the original, with sound when the clip has it (Relay's "Mute videos" setting still
   starts it muted). The host's API no longer gives Relay's own API key the video files, so the patch uses
   the anonymous access the host's website uses. When the original can't be loaded (removed, or the host is
   down), Reddit's silent copy plays as before.
-  **Not compatible with patcheddit 2.3.0 or later**, whose "Fix Redgifs API" patch changes the same code in
-  Relay: with both selected, patching stops with "Unsupported Relay Redgifs preview flag". Leave one of the
-  two out.
-- **Fix video crashes**: Relay crashed on a post whose video has no URL (opening the post's More menu,
-  for one), and when the video controls button was tapped before a video loaded.
-- **Open Reddit video links in the player**: When you tap a `v.redd.it`, `vcf.redd.it` or
-  `reddit.com/video/` link in another app, Relay plays the video and searches Reddit for the original
-  post. Press Back to read the comments. If the search is still running or finds no clear match,
-  Back closes the player. Swiping the video away always skips the thread.
-- **Fix Imgur album links**: Imgur's newer album and gallery links have the post's title before the ID
-  (`imgur.com/gallery/gospel-of-supply-side-jesus-bCqRp`). Relay asked Imgur for an album with that whole
-  name, Imgur answered 404, and the media viewer stayed empty. Relay now asks for the ID at the end
-  (`bCqRp`). Links without a title work as before.
-- **Fix share links after login refresh**: Patcheddit's fix for share links (`reddit.com/r/.../s/...`) asks
-  Reddit where the link points, with Relay's login. But it is handed the token Relay renews its login with,
-  not the login itself, and Reddit blocks requests that send it. That token only reaches patcheddit once
-  Relay has renewed its login (it does so in the background), so share links worked after a fresh start and
-  then failed with "Failed to resolve" and opened in Relay's browser. Patcheddit's copy is now cleared each
-  time, so Reddit answers as it does right after a start, and share links open the post. Without
-  patcheddit's patch this does nothing.
+  Patcheddit 2.3.0 and later includes **Fix Redgifs API**, which changes the same code. Enable only
+  one of these two patches.
 - **Restore random subreddits**: Reddit removed `r/random` and `r/randnsfw`, so Relay's **Random
   Subreddit** and **RandomNSFW Subreddit** menu items (in the Subreddits sheet's menu) showed an empty
   feed. They now pick a subreddit themselves and work as before: the feed switches to the subreddit picked,
@@ -111,9 +102,9 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.12.1](https://github.com/DrBushyTop/relay-morphe-patches/releases/tag/v1.12.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
+> **[v1.14.0](https://github.com/DrBushyTop/relay-morphe-patches/releases/tag/v1.14.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;16 patches total
 <details open>
-<summary>📦 Relay for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;12 patches</summary>
+<summary>📦 Relay for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
 <br>
 
 **Package name:** `free.reddit.news`
@@ -126,12 +117,8 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Fix GIF sound](#fix-gif-sound) | Plays GIF videos from the site that hosts them, with sound, instead of Reddit's silent copy. When the original can't be loaded, Reddit's copy plays as before. Don't use it together with patcheddit 2.3.0 or later: its "Fix Redgifs API" patch changes the same code, and patching stops with an error. Leave one of the two out. |  |
-| [Fix Imgur album links](#fix-imgur-album-links) | Opens Imgur album and gallery links that have the post's title in them (imgur.com/gallery/some-title-AbC12) in Relay's media viewer. Relay took the title as part of the album's ID, so Imgur didn't find the album and the viewer stayed empty. |  |
-| [Fix share links after login refresh](#fix-share-links-after-login-refresh) | Makes patcheddit's share link fix (reddit.com/r/.../s/...) keep working once Relay has renewed its login. Until now, links then failed with "Failed to resolve" and opened in the browser, because patcheddit sent Reddit the token Relay renews its login with, which Reddit blocks. Does nothing without patcheddit's patch. |  |
-| [Fix video crashes](#fix-video-crashes) | Stops Relay from crashing on a post whose video has no URL (when the post's More menu opens, for one) and when the video controls button is tapped before a video loads. |  |
+| [Fix links and media](#fix-links-and-media) | Opens shared images, GIFs, videos and galleries in Relay. Back opens the original post when available. Opens thread links in comments, preserves searches, feed sorting and profile tabs, and fixes video crashes, Imgur albums and share links after login refresh. |  |
 | [Night theme like OLED, grey in dim light](#night-theme-like-oled-grey-in-dim-light) | Makes the Night theme look like Night (OLED), except at very low brightness, where its blacks turn dark grey. For vivo phones with an adaptive refresh rate: they hold a mostly black screen at 60 Hz in dim light, which uses more battery than the grey. Night (OLED) is not changed. |  |
-| [Open Reddit images in the image viewer](#open-reddit-images-in-the-image-viewer) | Opens i.redd.it and preview.redd.it images (.jpeg, .webp, ...) in Relay's image viewer. Relay only recognised .jpg and .png, so these went to the browser, which Reddit now redirects to the comment thread. Also plays Reddit's MP4 copies of GIFs in Relay's video player. |  |
-| [Open Reddit video links in the player](#open-reddit-video-links-in-the-player) | Opens v.redd.it and reddit.com/video links from other apps in Relay's video player. When Relay finds the original post, pressing Back opens its comments. |  |
 | [Prefer high refresh rate](#prefer-high-refresh-rate) | Asks for the display's highest refresh rate while Relay is scrolling or animating after a touch, so scrolling is not held at 60 Hz on adaptive refresh rate phones. The request is dropped once the screen is still, and videos and GIFs playing on their own don't hold it, so the phone can lower the rate for them. |  |
 | [Reject ad consent](#reject-ad-consent) | Answers Relay's ad consent request (Google's cookie and personal data form) with "reject all" without showing it: no purposes, no vendors, no legitimate interest. An answer given before is replaced. |  |
 | [Restore random subreddits](#restore-random-subreddits) | Makes the Random Subreddit and RandomNSFW Subreddit menu items work again. Reddit removed r/random and r/randnsfw, so Relay now picks one itself: Random from Reddit's popular subreddits, RandomNSFW from a list of NSFW subreddits bundled with the patch. Refresh picks another one, as before. |  |
@@ -141,7 +128,7 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 </details>
 
 <details open>
-<summary>📦 Relay for Reddit Pro&nbsp;&nbsp;•&nbsp;&nbsp;12 patches</summary>
+<summary>📦 Relay for Reddit Pro&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
 <br>
 
 **Package name:** `reddit.news`
@@ -154,12 +141,8 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Fix GIF sound](#fix-gif-sound) | Plays GIF videos from the site that hosts them, with sound, instead of Reddit's silent copy. When the original can't be loaded, Reddit's copy plays as before. Don't use it together with patcheddit 2.3.0 or later: its "Fix Redgifs API" patch changes the same code, and patching stops with an error. Leave one of the two out. |  |
-| [Fix Imgur album links](#fix-imgur-album-links) | Opens Imgur album and gallery links that have the post's title in them (imgur.com/gallery/some-title-AbC12) in Relay's media viewer. Relay took the title as part of the album's ID, so Imgur didn't find the album and the viewer stayed empty. |  |
-| [Fix share links after login refresh](#fix-share-links-after-login-refresh) | Makes patcheddit's share link fix (reddit.com/r/.../s/...) keep working once Relay has renewed its login. Until now, links then failed with "Failed to resolve" and opened in the browser, because patcheddit sent Reddit the token Relay renews its login with, which Reddit blocks. Does nothing without patcheddit's patch. |  |
-| [Fix video crashes](#fix-video-crashes) | Stops Relay from crashing on a post whose video has no URL (when the post's More menu opens, for one) and when the video controls button is tapped before a video loads. |  |
+| [Fix links and media](#fix-links-and-media) | Opens shared images, GIFs, videos and galleries in Relay. Back opens the original post when available. Opens thread links in comments, preserves searches, feed sorting and profile tabs, and fixes video crashes, Imgur albums and share links after login refresh. |  |
 | [Night theme like OLED, grey in dim light](#night-theme-like-oled-grey-in-dim-light) | Makes the Night theme look like Night (OLED), except at very low brightness, where its blacks turn dark grey. For vivo phones with an adaptive refresh rate: they hold a mostly black screen at 60 Hz in dim light, which uses more battery than the grey. Night (OLED) is not changed. |  |
-| [Open Reddit images in the image viewer](#open-reddit-images-in-the-image-viewer) | Opens i.redd.it and preview.redd.it images (.jpeg, .webp, ...) in Relay's image viewer. Relay only recognised .jpg and .png, so these went to the browser, which Reddit now redirects to the comment thread. Also plays Reddit's MP4 copies of GIFs in Relay's video player. |  |
-| [Open Reddit video links in the player](#open-reddit-video-links-in-the-player) | Opens v.redd.it and reddit.com/video links from other apps in Relay's video player. When Relay finds the original post, pressing Back opens its comments. |  |
 | [Prefer high refresh rate](#prefer-high-refresh-rate) | Asks for the display's highest refresh rate while Relay is scrolling or animating after a touch, so scrolling is not held at 60 Hz on adaptive refresh rate phones. The request is dropped once the screen is still, and videos and GIFs playing on their own don't hold it, so the phone can lower the rate for them. |  |
 | [Reject ad consent](#reject-ad-consent) | Answers Relay's ad consent request (Google's cookie and personal data form) with "reject all" without showing it: no purposes, no vendors, no legitimate interest. An answer given before is replaced. |  |
 | [Restore random subreddits](#restore-random-subreddits) | Makes the Random Subreddit and RandomNSFW Subreddit menu items work again. Reddit removed r/random and r/randnsfw, so Relay now picks one itself: Random from Reddit's popular subreddits, RandomNSFW from a list of NSFW subreddits bundled with the patch. Refresh picks another one, as before. |  |

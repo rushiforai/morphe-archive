@@ -3,6 +3,8 @@ package app.morphe.patches.youtube.utils.patch
 
 import app.morphe.patches.shared.misc.assistant.SETTINGS_ASSISTANT_DESCRIPTION
 import app.morphe.patches.shared.misc.assistant.SETTINGS_ASSISTANT_TITLE
+import app.morphe.patches.shared.misc.audio.focus.IGNORE_FOCUS_SUMMARY
+import app.morphe.patches.shared.misc.audio.focus.IGNORE_FOCUS_TITLE
 
 internal enum class PatchList(
     val title: String,
@@ -27,8 +29,8 @@ internal enum class PatchList(
     ),
     AMBIENT_MODE_CONTROL(
         "Ambient mode control",
-        "Adds Enhanced Ambient mode, ambient colors for Home, Subscriptions and channel pages, and controls for " +
-                "stock Ambient mode, including power saving and fullscreen."
+        "Adds Enhanced Ambient mode and interface ambient colors. Choose plain backgrounds for the You tab " +
+                "and channel pages, and control stock Ambient mode in power saving and fullscreen."
     ),
     BYPASS_IMAGE_REGION_RESTRICTIONS(
         "Bypass image region restrictions",
@@ -174,6 +176,18 @@ internal enum class PatchList(
         "Feed view count",
         "Adds options to hide view counts or upload dates below feed videos and show view counts on thumbnails."
     ),
+    SHORTS_DURATION(
+        "Shorts duration",
+        "Adds an option to show the duration of Shorts on their thumbnails in feeds."
+    ),
+    GLASS_REFRESH_INDICATOR(
+        "Glass refresh indicator",
+        "Adds an option to blur the feed behind the pull-to-refresh circle. Requires Android 12 or later."
+    ),
+    GLASS_TOP_BAR(
+        "Glass top bar",
+        "Adds options to blur the Home feed behind the top bar. Requires YouTube 21.49 and Android 12 or later."
+    ),
     GLASS_THUMBNAIL_BADGES(
         "Glass thumbnail badges",
         "Adds an option to draw the badges on the thumbnails of feed videos as frosted glass."
@@ -214,7 +228,7 @@ internal enum class PatchList(
     ),
     HIDE_ACCESSIBILITY_CONTROLS_DIALOG(
         "Hide accessibility controls dialog",
-        "Removes, at compile time, accessibility controls dialog 'Turn on accessibility controls for the video player?'."
+        "Adds an option to hide the prompt to turn on accessibility controls for the video player on YouTube 20.05."
     ),
     HIDE_SHORTS_DIMMING(
         "Hide Shorts dimming",
@@ -269,6 +283,7 @@ internal enum class PatchList(
         "Hook download actions",
         "Adds support to download videos with the built-in downloader or an external downloader app, and an offline library for downloaded videos."
     ),
+    IGNORE_AUDIO_FOCUS(IGNORE_FOCUS_TITLE, IGNORE_FOCUS_SUMMARY),
     // modified by lavinhoque33, 2026-10-24: Media notification controls patch entry.
     MEDIA_NOTIFICATION_CONTROLS(
         "Media notification controls",
@@ -282,6 +297,11 @@ internal enum class PatchList(
     NAVIGATION_BAR_COMPONENTS(
         "Navigation bar components",
         "Adds options to hide or change components related to the navigation bar."
+    ),
+    INSTALLER_PACKAGE_NAME_OPTION(
+        "Installer package name option",
+        "Adds a switch to report Google Play as the installer to YouTube only. Off by default. " +
+                "Replaces the generic 'Change installer package name' patch for YouTube."
     ),
     NETWORK_PROXY(
         "Network proxy",
@@ -515,6 +535,11 @@ internal enum class PatchList(
     WATCH_HISTORY(
         "Spoof watch history",
         "Adds an option to change the domain of the watch history or check its status."
+    ),
+    WIFI_SPOOFING_OPTION(
+        "Wi-Fi spoofing option",
+        "Adds a switch to treat the current connection as Wi-Fi. Off by default. " +
+                "Replaces the generic 'Spoof Wi-Fi connection' patch for YouTube."
     ),
     WIDE_SEARCH_BAR(
         "Wide search bar",

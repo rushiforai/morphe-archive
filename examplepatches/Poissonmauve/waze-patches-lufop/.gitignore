@@ -1,1 +1,6 @@
 __pycache__/
+
+*.keystore
+*.p12
+*.apk
+*.apkm

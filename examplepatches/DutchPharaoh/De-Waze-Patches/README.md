@@ -15,6 +15,7 @@ Morphe Manager shows each app's patches when you patch that app.
 | App | Package | Supported version | APK |
 | --- | --- | --- | --- |
 | [Gearslip](https://github.com/twinksoftware/Gearslip) | `app.seb3thehacker.gearslip` | `0.5.4-alpha` | official universal APK |
+| Google Maps | `com.google.android.apps.maps` | `26.47.00.1022347503` | full APK, arm64-v8a |
 | Sofascore | `com.sofascore.results` | `26.11.23` | APKMirror bundle (`.apkm`) |
 | Waze | `com.waze` | `5.27.4.900` | APKMirror bundle (`.apkm`) |
 
@@ -26,13 +27,14 @@ A patched APK has a different signature, so it cannot update an official install
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v2.4.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/releases/tag/v2.4.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v2.5.1](https://github.com/DutchPharaoh/DutchPharaoh-Patches/releases/tag/v2.5.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**19 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Gearslip**](PATCHES.md#gearslip-appseb3thehackergearslip) | 14 | `0.5.4-alpha` | [`app.seb3thehacker.gearslip`](https://play.google.com/store/apps/details?id=app.seb3thehacker.gearslip) |
-| 2 | [**Sofascore**](PATCHES.md#sofascore-comsofascoreresults) | 2 | `26.11.23` | [`com.sofascore.results`](https://play.google.com/store/apps/details?id=com.sofascore.results) |
-| 3 | [**Waze**](PATCHES.md#waze-comwaze) | 2 | `5.27.4.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
+| 2 | [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 1 | `26.47.00.1022347503` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
+| 3 | [**Sofascore**](PATCHES.md#sofascore-comsofascoreresults) | 2 | `26.11.23` | [`com.sofascore.results`](https://play.google.com/store/apps/details?id=com.sofascore.results) |
+| 4 | [**Waze**](PATCHES.md#waze-comwaze) | 2 | `5.27.4.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
 <!-- PATCHES_END -->
 
 ## 🚗 Gearslip
@@ -55,6 +57,14 @@ For Gearslip `0.5.4-alpha`. Gearslip 0.5 does a few things on its own that neede
 | **Keep music player entries** | For apps that also add a car Settings screen, such as YT Music Morphe, Gearslip shows only that Settings screen in the drawer and drops the music player. This patch drops the Settings screen when the same app also has a music player, so the drawer shows the player. Based on JohninNL's patch of the same name from `nl-morphe-patches`, rewritten for Gearslip. |
 | **No autoplay from the car** | Some cars, such as the 2023 Hyundai Kona, press Play themselves shortly after connecting, even with the car's own resume option off. This ignores the car's Play key for the first 30 seconds of a connection, until you touch the screen. Play/pause on the steering wheel keeps working. |
 | **Fixed colors** (off by default) | Keeps Gearslip in a fixed blue palette, on the phone and the car screen, instead of the one Material You takes from the phone's wallpaper or style setting. |
+
+## 🌍 Google Maps
+
+| Patch | What it does |
+| --- | --- |
+| **Globe when zoomed out** | Shows the map as a globe you can turn when you zoom far out, as in Google Earth, with a soft transition to and from the flat map. Satellite view gets a globe of its own, with NASA's Blue Marble pictures, borders, country names and your location; its pictures come along in the app, so it works offline. Closer by, with terrain on, and in Android Auto the map stays flat. Also turns on Google Maps' new map renderer, which the globe needs. |
+
+Good to know: saved places and the route line do not show on the globe, only on the flat map. A tap on the satellite globe reaches the map below it. The pictures make the patched app, and this patches file, about 19 MB larger. How it works: [docs/maps.md](docs/maps.md).
 
 ## ⚽ Sofascore
 
@@ -87,12 +97,14 @@ using conventional commits (`feat:`, `fix:`); on other branches it only checks t
 ### Layout
 
 - `patches/src/main/kotlin/app/dutchpharaoh/patches/<app>/<feature>/`: one folder per patch
-  (the patch itself plus its fingerprints), per app (`gearslip`, `sofascore`, `waze`).
+  (the patch itself plus its fingerprints), per app (`gearslip`, `maps`, `sofascore`, `waze`).
 - `patches/src/main/kotlin/app/dutchpharaoh/patches/shared/Constants.kt`: the supported app versions.
 - `extensions/extension/src/main/java/app/dutchpharaoh/extension/<app>/`: the Java code the patches call at runtime.
-- `docs/`: developer notes on how the [Sofascore](docs/sofascore.md) and [Waze](docs/waze.md) patches work.
+- `docs/`: developer notes on how the [Google Maps](docs/maps.md), [Sofascore](docs/sofascore.md) and [Waze](docs/waze.md) patches work.
 
 ## 📜 License
 
 GPLv3, see [LICENSE](LICENSE). Based on the [Morphe patches template](https://github.com/MorpheApp/morphe-patches-template);
 see [NOTICE](NOTICE) for the Morphe naming notice.
+
+Satellite globe in Google Maps: pictures by NASA Earth Observatory (Blue Marble), borders and places from [Natural Earth](https://www.naturalearthdata.com/) (public domain).

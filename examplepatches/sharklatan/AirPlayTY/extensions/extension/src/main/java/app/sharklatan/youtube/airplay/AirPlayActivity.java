@@ -32,11 +32,19 @@ public final class AirPlayActivity extends app.sharklatan.airplayprobe.SenderCon
     };
     private final Handler main=new Handler(Looper.getMainLooper());
 
+    private int res(String type,String name){return getResources().getIdentifier(name,type,getPackageName());}
+    /* The native bottom-sheet class is obfuscated: avjw in 21.30.216, avbe in 21.35.448. */
+    private static Dialog bottomSheet(Activity host,int style)throws Exception{
+        for(String name:new String[]{"avjw","avbe"})try{
+            return (Dialog)host.getClassLoader().loadClass(name).getConstructor(Context.class,int.class).newInstance(host,style);
+        }catch(ClassNotFoundException ignored){}
+        throw new IllegalStateException("Native bottom sheet dialog class not found.");
+    }
     private AirPlayActivity(Activity host)throws Exception {
         super(host);
         TypedValue theme=new TypedValue();
-        int style=host.getTheme().resolveAttribute(0x7f040119,theme,true)&&theme.resourceId!=0?theme.resourceId:0x7f15090f;
-        sheet=(Dialog)host.getClassLoader().loadClass("avjw").getConstructor(Context.class,int.class).newInstance(host,style);
+        int style=host.getTheme().resolveAttribute(res("attr","bottomSheetDialogTheme"),theme,true)&&theme.resourceId!=0?theme.resourceId:res("style","Theme.YouTube.New.BaseBottomSheetDialog");
+        sheet=bottomSheet(host,style);
         onCreate(null);
     }
     public static void show(Activity host){
@@ -58,14 +66,14 @@ public final class AirPlayActivity extends app.sharklatan.airplayprobe.SenderCon
         LinearLayout root=(LinearLayout)inflate("mdx_device_picker_main",null);
         root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
         // The Cast sheet's own dimensions: inset content and breathing room below its last action.
-        int inset=getResources().getDimensionPixelSize(0x7f070199); // bottom_sheet_margins
-        int top=getResources().getDimensionPixelSize(0x7f0701a0); // bottom_sheet_top_margin
-        int bottom=getResources().getDimensionPixelSize(0x7f07019b); // bottom_sheet_padding_bottom
+        int inset=getResources().getDimensionPixelSize(res("dimen","bottom_sheet_margins")); // bottom_sheet_margins
+        int top=getResources().getDimensionPixelSize(res("dimen","bottom_sheet_top_margin")); // bottom_sheet_top_margin
+        int bottom=getResources().getDimensionPixelSize(res("dimen","bottom_sheet_padding_bottom")); // bottom_sheet_padding_bottom
         root.setPadding(inset,top,inset,bottom);
         ImageView handle=new ImageView(sheet.getContext());
-        handle.setImageResource(0x7f080bf4); // sheet_handle: native 40dp handle and themed colour
+        handle.setImageResource(res("drawable","sheet_handle")); // sheet_handle: native 40dp handle and themed colour
         handle.setTag("sharklatan.airplay.sheet.handle");
-        handle.setContentDescription(getString(0x7f140218));
+        handle.setContentDescription(getString(res("string","bottomsheet_drag_handle_content_description")));
         LinearLayout.LayoutParams handleParams=new LinearLayout.LayoutParams(-2,-2);
         handleParams.gravity=Gravity.CENTER_HORIZONTAL;
         root.addView(handle,0,handleParams);
@@ -73,9 +81,9 @@ public final class AirPlayActivity extends app.sharklatan.airplayprobe.SenderCon
         View recycler=scroll.getChildAt(0);ViewGroup.LayoutParams params=recycler.getLayoutParams();scroll.removeView(recycler);
         LinearLayout cells=new LinearLayout(sheet.getContext());cells.setOrientation(LinearLayout.VERTICAL);scroll.addView(cells,params);
         View header=inflate("mdx_device_picker_section_header",cells);
-        status=(TextView)header.findViewById(0x7f0b0622);status.setText(getString(0x7f140d26));
-        header.findViewById(0x7f0b061f).setVisibility(View.GONE); // no divider above first section
-        header.findViewById(0x7f0b0621).setVisibility(View.GONE); // loading indicator explicitly out of scope
+        status=(TextView)header.findViewById(res("id","device_picker_section_header_title"));status.setText(getString(res("string","select_a_device_title")));
+        header.findViewById(res("id","device_picker_section_header_divider")).setVisibility(View.GONE); // no divider above first section
+        header.findViewById(res("id","device_picker_section_header_progress_bar")).setVisibility(View.GONE); // loading indicator explicitly out of scope
         cells.addView(header);
         deviceList=new LinearLayout(sheet.getContext());deviceList.setOrientation(LinearLayout.VERTICAL);cells.addView(deviceList);
         disconnectAction=addAction(cells,"Desconectar",()->runTask("Desconectando…",()->{
@@ -94,8 +102,8 @@ public final class AirPlayActivity extends app.sharklatan.airplayprobe.SenderCon
     private void applyPickerGeometry(){
         int id=getResources().getIdentifier("design_bottom_sheet","id",getPackageName());
         View surface=sheet.findViewById(id);if(surface==null)return;
-        int maxWidth=getResources().getDimensionPixelSize(0x7f070181); // bottom_sheet_default_max_width
-        int inset=getResources().getDimensionPixelSize(0x7f070199);
+        int maxWidth=getResources().getDimensionPixelSize(res("dimen","bottom_sheet_default_max_width")); // bottom_sheet_default_max_width
+        int inset=getResources().getDimensionPixelSize(res("dimen","bottom_sheet_margins"));
         int available=sheet.getWindow().getDecorView().getWidth();
         if(available<=0)available=host.getWindow().getDecorView().getWidth();
         if(available<=0)available=getResources().getDisplayMetrics().widthPixels;
@@ -119,16 +127,16 @@ public final class AirPlayActivity extends app.sharklatan.airplayprobe.SenderCon
     }
     private View addAction(LinearLayout parent,String label,Runnable action){
         View row=inflate("mdx_device_picker_stop_casting_button",parent);
-        TextView text=(TextView)row.findViewById(0x7f0b14e4);text.setVisibility(View.VISIBLE);text.setText(label);text.setOnClickListener(v->action.run());
+        TextView text=(TextView)row.findViewById(res("id","stop_casting_button"));text.setVisibility(View.VISIBLE);text.setText(label);text.setOnClickListener(v->action.run());
         parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
         return row;
     }
     private void updateConnectionActions(){if(disconnectAction!=null)disconnectAction.setVisibility(remoteConnected()?View.VISIBLE:View.GONE);}
     protected void button(LinearLayout parent,String label,Runnable action){
         View row=inflate("mdx_device_picker_route",parent);
-        TextView name=(TextView)row.findViewById(0x7f0b061d);name.setText(label.split(" · ")[0]);
-        row.findViewById(0x7f0b061b).setVisibility(View.GONE);
-        ImageView icon=(ImageView)row.findViewById(0x7f0b061c);
+        TextView name=(TextView)row.findViewById(res("id","device_picker_route_title"));name.setText(label.split(" · ")[0]);
+        row.findViewById(res("id","device_picker_route_description")).setVisibility(View.GONE);
+        ImageView icon=(ImageView)row.findViewById(res("id","device_picker_route_icon"));
         try(InputStream in=getAssets().open("sharklatan/airplay.png")){icon.setImageDrawable(android.graphics.drawable.Drawable.createFromStream(in,"AirPlay"));}catch(Exception e){throw new IllegalStateException(e);}
         row.setOnClickListener(v->action.run());
         row.setOnLongClickListener(v->{

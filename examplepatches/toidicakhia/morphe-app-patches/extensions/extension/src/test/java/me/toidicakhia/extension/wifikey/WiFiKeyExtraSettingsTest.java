@@ -60,7 +60,6 @@ class WiFiKeyExtraSettingsTest {
         assertTrue(WiFiKeyExtraSettings.BLOCK_APP_LIST_UPLOAD.get());
         assertTrue(WiFiKeyExtraSettings.BLOCK_KEY_SHARE.get());
         assertTrue(WiFiKeyExtraSettings.SKIP_REVIEW_PROMPTS.get());
-        assertTrue(WiFiKeyExtraSettings.SKIP_REGION_CHECK.get());
         assertTrue(WiFiKeyExtraSettings.SKIP_HOT_SPLASH.get());
         assertTrue(WiFiKeyExtraSettings.SPOOF_PURCHASE.get());
         assertTrue(WiFiKeyExtraSettings.FOLLOW_SYSTEM_DARK_MODE.get());
@@ -78,7 +77,6 @@ class WiFiKeyExtraSettingsTest {
         WiFiKeyExtraSettings.BLOCK_APP_LIST_UPLOAD.set(prefs, false);
         WiFiKeyExtraSettings.BLOCK_KEY_SHARE.set(prefs, false);
         WiFiKeyExtraSettings.SKIP_REVIEW_PROMPTS.set(prefs, false);
-        WiFiKeyExtraSettings.SKIP_REGION_CHECK.set(prefs, false);
         WiFiKeyExtraSettings.SKIP_HOT_SPLASH.set(prefs, false);
         WiFiKeyExtraSettings.SPOOF_PURCHASE.set(prefs, false);
         WiFiKeyExtraSettings.FOLLOW_SYSTEM_DARK_MODE.set(prefs, false);
@@ -93,7 +91,6 @@ class WiFiKeyExtraSettingsTest {
         assertFalse(WiFiKeyExtraRuntime.blockAppListUpload());
         assertFalse(WiFiKeyExtraRuntime.blockKeyShare());
         assertFalse(WiFiKeyExtraRuntime.skipReviewPrompts());
-        assertFalse(WiFiKeyExtraRuntime.skipRegionCheck());
         assertFalse(WiFiKeyExtraRuntime.skipHotSplash());
         assertFalse(WiFiKeyExtraRuntime.spoofPurchase());
         assertFalse(WiFiKeyExtraRuntime.followSystemDarkMode());

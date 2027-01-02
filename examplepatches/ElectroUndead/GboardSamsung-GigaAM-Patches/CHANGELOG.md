@@ -1,3 +1,34 @@
+## [4.28.0](https://github.com/vortexnode/GboardSamsung/compare/v4.27.2...v4.28.0) (2026-12-30)
+
+### ✨ New Features
+
+* **Emojis, stickers & GIFs Panel (#113):** Merged Tab Order and Disable GIFs & Stickers into one unified patch and settings screen. Added individual visibility toggles for each tab (Emojis, GIFs, Stickers, Emoticons, Custom symbols) with a guard keeping at least one tab visible, plus a smart toggle to block background loading, toolbar buttons, and suggestions separately for hidden GIFs or stickers (with automatic migration of old settings and backups).
+* **Selected-Text Search on Spacebar Hold (#103):** Holding the spacebar while text is selected now searches that text directly (normal cursor control continues to work when nothing is selected). Added a dynamic browser and Google app picker with the ability to hide or restore unwanted browsers.
+* **Redesigned Restore Screen (#103):** Rebuilt backup restore into a unified One UI screen without extra confirmation dialogs. Includes three modes (Merge, Replace, and advanced Custom per-setting restore with a warning), live search, collapsible module cards, Select All / Expand All buttons, and pinned Restore and Restart Gboard buttons.
+* **Clipboard Search (#92):** Added an optional search button in the clipboard header (off by default) with live filtering of saved and pinned items, one-tap paste, Liquid Glass support, and automatic hiding during selection mode.
+* **Per-App Keyboard Language (Experimental):** Added optional memory of the last used keyboard language per app (off by default, with a clear warning, confirmation dialog, restart banner, and reset button). Works in regular text fields, skips passwords, PINs, numbers, emails, and URLs, and never saves in Incognito.
+* **Standalone AMOLED Black Patch (#114):** Split AMOLED Black into an independent patch (enabled by default) so you can apply the true black theme without installing Frosted Glass or Liquid Glass, while keeping your existing on/off state after updating.
+* **Scheduled Auto-Backup (#97):** Added automatic scheduled backups of patch settings (daily, weekly, or monthly) to a chosen folder with rotation of the last 3 copies and a manual backup button.
+* **Settings Reset (#97):** Added a global reset of all patch settings to defaults (without deleting your clipboard, personal dictionary, text shortcuts, themes, or sound packs) plus local reset buttons in key settings sections.
+* **Top Gradient in Key Press Effects:** Added a top-edge gradient option for key color effects that starts at the top border and fades smoothly downward without covering the bottom key shadow.
+
+### 🐛 Bug Fixes
+
+* **Floating Restart Bar:** Added a non-dismissible floating restart bar at the bottom of patch settings with a change counter and Restart button (stays pinned across sections and shifts the keyboard preview button); Frosted Glass and Liquid Glass now use this bar instead of forcing a restart on every toggle.
+* **Settings Organization & Alphabetical Sorting:** Moved Second Toolbar and Split Keyboard into Typing & Utilities, promoted the Disable Enter in one-handed mode toggle higher inside Long-press quick actions, and all subsection items now sort alphabetically for the active UI language.
+* **Text Shortcuts Overhaul:** Turned the quick-add window from the keyboard into a smooth native overlay without flicker or focus loss, with full typing support (Shift, layouts, spacebar swipe, cursor), an All Shortcuts button, refreshed button sizing and colors, and localized Cancel buttons across all 20 languages. Added a preview card with 3 compressed video demos per trigger mode, fixed Backspace undo after auto-replace, protected selected text, and hid the suggestion chip during selection.
+* **Clipboard Instant Clear & Pinning (#97):** Clear unpinned now empties the list immediately with a smooth dissolve animation without closing and reopening the clipboard. Pinning and unpinning items now reflects in the list right away instead of snapping back until reopened.
+* **Key Press Effects (#111):** Fixed key press effects not appearing when typing if the patch was installed without Manual Incognito Mode, and made effects behave more reliably during fast two-handed typing.
+* **AMOLED Black:** Restored the colored Rambler microphone animation during voice recording without losing the pure black keyboard background, and fixed clipboard cards randomly turning solid black while scrolling.
+* **Frosted Glass:** Added system navigation bar blur on Xiaomi HyperOS CN / MIUI, and fixed Second Toolbar background tinting when Key Press Effects are enabled.
+* **Globe Key, Shift Case Cycling & Backup:** Fixed an empty key appearing to the left of the spacebar when globe hiding is off in both patch and stock Gboard settings. Fixed cursor jumps when changing word case with Shift while the cursor is inside a word. Added OCR settings to backup/restore so restored settings apply right away.
+* **Morphe Manager Compatibility (#110):** Fixed patching compatibility with Morphe Manager 2.14.0-dev.1 and Patcher 2.10.0-dev.1.
+
+### 🔧 Improvements
+
+* **Closed Issues:** #92, #97, #103, #110, #111, #113, #114.
+* **Highlights:** Major feature release: unified Emojis, stickers & GIFs Panel with per-tab hiding, selected-text search on spacebar hold, redesigned 3-mode Restore screen, clipboard search, experimental per-app keyboard language, standalone AMOLED Black patch, scheduled auto-backup, global reset, floating restart bar, and alphabetical settings sorting across all 20 languages.
+
 ## [4.27.2](https://github.com/vortexnode/GboardSamsung/compare/v4.27.0...v4.27.2) (2026-12-24)
 
 ### 🐛 Bug Fixes

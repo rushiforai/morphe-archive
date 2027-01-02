@@ -42,6 +42,7 @@ RESTART_TUNING_KEYS = (
     "pref_video_noise_reduction_key",
     "pref_video_bitrate_key",
     "pref_video_stabilization_mode_key",
+    "pref_video_bit_depth_key",
 )
 
 
@@ -120,17 +121,29 @@ def patch_settings_resources(res):
 """, encoding="utf-8")
 
 
-def config(key, title, description, icon):
+def tr_reg(reg):
     return (
-        f'    const-string v2, "{key}"\n'
-        f'    const-string v3, "{title}"\n'
-        f'    const-string v4, "{description}"\n'
-        f"    const v5, {ICONS[icon]:#x}\n"
-        f"    invoke-static {{v1, v2, v3, v4, v5}}, {SETTINGS}->configure({PREF}{STRING}{TEXT}{TEXT}I)V\n"
+        f"    invoke-static {{{reg}}}, {HELPER}->tr({STRING}){STRING}\n"
+        f"    move-result-object {reg}\n"
     )
 
 
-def text_array(register, values):
+def config(key, title, description, icon, translate=True):
+    lines = [
+        f'    const-string v2, "{key}"\n',
+        f'    const-string v3, "{title}"\n',
+    ]
+    if translate and title:
+        lines.append(tr_reg("v3"))
+    lines.append(f'    const-string v4, "{description}"\n')
+    if translate and description and description != "%s":
+        lines.append(tr_reg("v4"))
+    lines.append(f"    const v5, {ICONS[icon]:#x}\n")
+    lines.append(f"    invoke-static {{v1, v2, v3, v4, v5}}, {SETTINGS}->configure({PREF}{STRING}{TEXT}{TEXT}I)V\n")
+    return "".join(lines)
+
+
+def text_array(register, values, translate=False):
     lines = [
         f"    const/16 v2, {len(values):#x}\n",
         "    new-array v2, v2, [Ljava/lang/CharSequence;\n",
@@ -138,24 +151,27 @@ def text_array(register, values):
     for index, value in enumerate(values):
         lines.append(f"    const/16 v3, {index:#x}\n")
         lines.append(f'    const-string v4, "{value}"\n')
+        if translate and value:
+            lines.append(tr_reg("v4"))
         lines.append("    aput-object v4, v2, v3\n")
     if register != 2:
         lines.append(f"    move-object v{register}, v2\n")
     return "".join(lines)
 
 
-def add_list(key, title, icon, labels, values, descriptions):
+def add_list(key, title, icon, labels, values, descriptions, default=None):
+    default_value = values[0] if default is None else default
     return (
         f"    new-instance v1, {DESCRIBED_LIST}\n"
         f"    invoke-direct {{v1, v0}}, {DESCRIBED_LIST}-><init>({CTX})V\n"
         + config(key, title, "%s", icon)
-        + text_array(2, labels)
+        + text_array(2, labels, translate=True)
         + f"    iput-object v2, v1, {LIST}->g:[{TEXT}\n"
-        + text_array(2, values)
+        + text_array(2, values, translate=False)
         + f"    iput-object v2, v1, {LIST}->h:[{TEXT}\n"
-        + text_array(2, descriptions)
+        + text_array(2, descriptions, translate=True)
         + f"    iput-object v2, v1, {DESCRIBED_LIST}->E:[{TEXT}\n"
-        + f'    const-string v2, "{values[0]}"\n'
+        + f'    const-string v2, "{default_value}"\n'
         + f"    iput-object v2, v1, {PREF}->v:Ljava/lang/Object;\n"
         + f"    invoke-virtual {{v6, v1}}, {GROUP}->ai({PREF})V\n\n"
     )
@@ -174,13 +190,16 @@ def add_switch(key, title, description, icon, default):
 
 
 def add_category(key, title, after, offset):
+    title_block = f'    const-string v2, "{title}"\n'
+    if title:
+        title_block += tr_reg("v2")
     return (
         f"    new-instance v6, {CATEGORY}\n"
         f"    invoke-direct {{v6, v0}}, {CATEGORY}-><init>({CTX})V\n"
         f'    const-string v2, "{key}"\n'
         f"    invoke-virtual {{v6, v2}}, {PREF}->J({STRING})V\n"
-        f'    const-string v2, "{title}"\n'
-        f"    invoke-virtual {{v6, v2}}, {PREF}->P({TEXT})V\n"
+        + title_block
+        + f"    invoke-virtual {{v6, v2}}, {PREF}->P({TEXT})V\n"
         f'    const-string v2, "{after}"\n'
         f"    const/4 v3, {offset}\n"
         f"    invoke-static {{p0, v2, v3}}, {SETTINGS}->orderAfter({GROUP}{TEXT}I)I\n"
@@ -431,6 +450,8 @@ def patch_settings(decoded, stock_version, patch_version):
     invoke-static {{v0, v1}}, {SETTINGS}->migrateBoolPref(Landroid/content/SharedPreferences;{STRING})V
     const-string v1, "pref_camera_timestamp_look_key"
     invoke-static {{v0, v1}}, {SETTINGS}->migrateBoolPref(Landroid/content/SharedPreferences;{STRING})V
+    const-string v1, "pref_video_log_key"
+    invoke-static {{v0, v1}}, {SETTINGS}->migrateBoolPref(Landroid/content/SharedPreferences;{STRING})V
     :done
     return-void
 .end method
@@ -539,14 +560,15 @@ def patch_settings(decoded, stock_version, patch_version):
             "Keeps more detail with a smaller file than Maximum.",
             "Uses the camera’s usual JPEG settings.",
         ),
+        default="95",
     )
     prefs += add_list(
         "pref_camera_noise_reduction_key", "Photo noise reduction",
         "texture", ("Camera default", "Light", "Off"), ("stock", "minimal", "off"),
         (
             "Uses the camera’s usual smoothing.",
-            "Gently smooths noise in flat areas of saved photos while preserving edges.",
-            "Keeps more texture. Noise may be more visible, especially in low light.",
+            "Gently smooths noise in flat areas while preserving edges. Disables ML denoise models, which may reduce photo quality.",
+            "Keeps more texture, but disables ML denoise models. Noise may be much more visible and photo quality may be reduced, especially in low light.",
         ),
     )
     prefs += add_list(
@@ -557,6 +579,11 @@ def patch_settings(decoded, stock_version, patch_version):
             "Softens hard outlines slightly.",
             "Softens hard outlines for a gentler look.",
         ),
+    )
+    prefs += add_switch(
+        "pref_camera_front_backlight_fix_key", "Selfie backlight correction",
+        "Adds warmth and lifts shadows in backlit selfies.",
+        "camera", False,
     )
     prefs += add_switch(
         "pref_camera_focal_length_cycling_key",
@@ -587,9 +614,11 @@ def patch_settings(decoded, stock_version, patch_version):
     )
     prefs += add_list(
         "pref_video_noise_reduction_key", "Video noise reduction",
-        "texture", ("Camera default", "Fast", "Off"), ("stock", "minimal", "off"),
+        "texture", ("Camera default", "High quality", "Fast", "Off"),
+        ("stock", "high_quality", "minimal", "off"),
         (
             "Uses the camera’s usual smoothing.",
+            "Uses stronger noise reduction for supported video sessions up to 30 FPS. This can lower the recording frame rate.",
             "Uses the camera’s faster smoothing mode.",
             "Turns off added smoothing where supported. Grain may be more visible.",
         ),
@@ -611,6 +640,23 @@ def patch_settings(decoded, stock_version, patch_version):
             "Uses the lens to reduce shake where supported.",
             "Turns off shake reduction where supported.",
         ),
+    )
+    prefs += add_list(
+        "pref_video_bit_depth_key", "Video bit depth",
+        "colors", ("8-bit (Stock)", "10-bit (HEVC Main10)", "HDR10", "HDR10+"),
+        ("8bit", "10bit", "hdr10", "hdr10plus"),
+        (
+            "Uses standard 8-bit video encoding when HDR is off.",
+            "Encodes 10-bit HEVC (Main10) for smoother color gradients and less banding.",
+            "Encodes 10-bit HDR10 with PQ transfer and BT.2020 color where supported.",
+            "Encodes 10-bit HDR10+ with dynamic metadata support where supported.",
+        ),
+        default="10bit",
+    )
+    prefs += add_switch(
+        "pref_video_log_key", "Apple Log video",
+        "Records flat log gamma (BT.2020) in 10-bit HEVC with sharpening, noise reduction, and EIS disabled (OIS kept on).",
+        "video", False,
     )
     prefs += add_category("pref_category_photo_timestamp", "", PHOTO_CATEGORY, 2)
     prefs += add_switch(
@@ -687,6 +733,8 @@ def patch_settings(decoded, stock_version, patch_version):
     const-string v2, "pref_category_about"
     invoke-virtual {{v6, v2}}, {PREF}->J({STRING})V
     const-string v2, "About"
+    invoke-static {{v2}}, {HELPER}->tr({STRING}){STRING}
+    move-result-object v2
     invoke-virtual {{v6, v2}}, {PREF}->P({TEXT})V
     const v2, 0x7ffffffe
     invoke-virtual {{v6, v2}}, {PREF}->L(I)V
@@ -697,7 +745,7 @@ def patch_settings(decoded, stock_version, patch_version):
     new-instance v1, {PREF}
     invoke-direct {{v1, v0}}, {PREF}-><init>({CTX})V
 """
-    prefs += config("pref_about_key", "Pixel Camera", f"version {stock_version} (v{patch_version})", "info")
+    prefs += config("pref_about_key", "Pixel Camera", f"version {stock_version} (v{patch_version})", "info", translate=False)
     prefs += f"""    const/4 v2, 0x0
     invoke-virtual {{v1, v2}}, {PREF}->L(I)V
     invoke-virtual {{v6, v1}}, {GROUP}->ai({PREF})V

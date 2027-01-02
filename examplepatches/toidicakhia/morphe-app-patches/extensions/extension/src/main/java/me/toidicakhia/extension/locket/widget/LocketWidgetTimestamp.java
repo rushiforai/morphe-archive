@@ -9,6 +9,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.util.SizeF;
 import android.widget.RemoteViews;
@@ -30,7 +31,8 @@ public final class LocketWidgetTimestamp {
     private LocketWidgetTimestamp() {}
 
     /** Draws onto the widget's own output bitmap before it is handed to RemoteViews. */
-    public static String draw(Context context, Bitmap bitmap, Long timestampMs, Typeface typeface, SizeF widgetSize) {
+    public static String draw(Context context, Bitmap bitmap, Long timestampMs, Typeface typeface,
+                              SizeF widgetSize, RectF count, RectF streak) {
         if (bitmap == null || timestampMs == null) {
             return null;
         }
@@ -43,30 +45,40 @@ public final class LocketWidgetTimestamp {
 
             float width = bitmap.getWidth();
             float shortSide = Math.min(width, bitmap.getHeight());
-            // Keep the pill inside the widget's rounded top-left corner.
             float inset = shortSide * 0.07f;
-            // Locket 2.6.2 uses this logical canvas and pill geometry for plain captions.
+            // Native badge bounds are in the renderer's logical canvas, before its bitmap scale.
             float side = Math.max(110f, Math.min(600f, Math.min(widgetSize.getWidth(), widgetSize.getHeight())));
-            float scale = shortSide / side * Math.max(0.7f, Math.min(1f, side / 188f));
+            float bitmapScale = shortSide / side;
+            float clearance = shortSide * 0.02f;
+            float minLeft = streak == null ? inset : Math.max(inset, streak.right * bitmapScale + clearance);
+            float maxRight = count == null ? width - inset : Math.min(width - inset, count.left * bitmapScale - clearance);
+            float availableWidth = maxRight - minLeft;
+            if (availableWidth <= 0f) {
+                return text; // No room to paint, but keep the timestamp in the accessibility label.
+            }
+            float scale = bitmapScale * Math.max(0.7f, Math.min(1f, side / 188f));
             float textSize = 13f * context.getResources().getConfiguration().fontScale * scale;
             float horizontalPadding = 6f * scale;
             float verticalPadding = 6.5f * scale;
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             paint.setTypeface(typeface);
             paint.setTextSize(textSize);
-            float fit = fitScale(paint.measureText(text) + 2f * horizontalPadding, width - 2f * inset);
+            float fit = fitScale(paint.measureText(text) + 2f * horizontalPadding, availableWidth);
             paint.setTextSize(textSize * fit);
             horizontalPadding *= fit;
             verticalPadding *= fit;
             Paint.FontMetrics metrics = paint.getFontMetrics();
-            float pillWidth = Math.min(width - 2f * inset, paint.measureText(text) + 2f * horizontalPadding);
+            float pillWidth = Math.min(availableWidth, paint.measureText(text) + 2f * horizontalPadding);
+            float left = pillLeft(width, pillWidth, minLeft, maxRight, streak != null);
             float pillHeight = metrics.bottom - metrics.top + 2f * verticalPadding;
+            RectF badge = streak != null ? streak : count;
+            float top = badge == null ? inset : Math.max(0f, badge.centerY() * bitmapScale - pillHeight / 2f);
             float radius = 17f * scale * fit;
             Canvas canvas = new Canvas(bitmap);
             paint.setColor(0x4D000000);
-            canvas.drawRoundRect(inset, inset, inset + pillWidth, inset + pillHeight, radius, radius, paint);
+            canvas.drawRoundRect(left, top, left + pillWidth, top + pillHeight, radius, radius, paint);
             paint.setColor(Color.WHITE);
-            canvas.drawText(text, inset + horizontalPadding, inset + verticalPadding - metrics.top, paint);
+            canvas.drawText(text, left + horizontalPadding, top + verticalPadding - metrics.top, paint);
             return text;
         } catch (RuntimeException error) {
             if (DRAW_WARNED.compareAndSet(false, true)) {
@@ -74,6 +86,10 @@ public final class LocketWidgetTimestamp {
             }
             return null;
         }
+    }
+
+    static float pillLeft(float width, float pillWidth, float minLeft, float maxRight, boolean streakVisible) {
+        return streakVisible ? Math.max(minLeft, Math.min((width - pillWidth) / 2f, maxRight - pillWidth)) : minLeft;
     }
 
     static float fitScale(float pillWidth, float availableWidth) {

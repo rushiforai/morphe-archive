@@ -13,10 +13,13 @@ French or English, both are fine. / En français ou en anglais.
 | `lufop/BlitzerLive.java`, `BlitzerSettings.java` | the live cameras, and their row in the settings |
 | `lufop/NoWarnZones.java` | country outlines; no upkeep |
 | `lufop/LufopImportActivity.java`, `LufopPatch.kt` | the import of Lufop's file, and its row in Morphe Manager |
-| `lufop/SourceRows.java` | the Radarbot and Lufop rows |
+| `lufop/SourceRows.java` | the Radarbot, Lufop and update rows |
+| `lufop/LufopPage.java`, `Updates.java` | Lufop's page inside the app; this version next to the newest one. Google Maps uses them too |
 | `lufop/pick.py` | which Forsigh version stable and dev get |
 | `lufop/blitzer.py`, `blitzer.txt` | address and headers, followed from v1rtu0s/morphe-googlemaps-blitzer |
 | `lufop/health.py` | asks the real servers |
+| `lufop/watch.py` | twice a day, looks for what is broken; a failed check on the pull request of the branch `watch` then wakes Claude. Keep that one open |
+| `lufop/news.py` | once a week, lists what is new at Forsigh's and v1rtu0s's, in the log of the News workflow |
 | `lufop/circuit.py` | makes a test drive on real roads, past real cameras, to replay on a phone (README, "Test it without driving") |
 | `lufop/test/` | the tests; `Checks.java` drives Forsigh's real code past cameras, and along the whole drive of `circuit/` |
 

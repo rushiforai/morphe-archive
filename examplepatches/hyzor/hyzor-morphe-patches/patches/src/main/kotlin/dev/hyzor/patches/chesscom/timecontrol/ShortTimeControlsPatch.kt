@@ -62,7 +62,7 @@ val shortTimeControlsPatch = patch(
         }
 
         // The custom time row: the shared stepper (i) and the minutes row (b) in gamesetup.
-        // Every release renames the composable file (h in 4.10.38, l in 4.10.40) and gives the
+        // Every release renames the composable file (h in 4.10.38, l in 4.10.40, n in 4.10.42) and gives the
         // old name to a class of its own; the methods and their shapes stay.
         val gamesetup = mutableClassDefBy(classHolding("moreToggleArrow"))
         // 1) The slider range: 0..max -> sliderMin(max)..max.

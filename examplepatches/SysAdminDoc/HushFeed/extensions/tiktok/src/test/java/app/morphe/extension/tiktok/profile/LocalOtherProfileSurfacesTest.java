@@ -446,6 +446,25 @@ public class LocalOtherProfileSurfacesTest {
     }
 
     /** The names picked for your own profile show in its header and top bar, for that account only (#814). */
+    /** #814: TikTok draws "+ Add name" for an account that never set one, unless it counts as having one. */
+    @Test public void anAccountWithoutANameShowsTheOnePickedForIt() {
+        FollowStatusTest.CommonInfo self = commonInfo("me");
+        self.userProfileInfo.username = "user123";
+        self.userProfileInfo.nickname = "";
+        assertFalse(LocalOtherProfileNames.hasMyName());
+        assertEquals("", LocalOtherProfileNames.profileName(new LinearLayout(activity), self, ""));
+
+        assertEquals(SaveResult.SAVED, LocalOtherProfiles.saveMyNames("me", names("", "@captain")));
+        assertFalse("a username alone is no name", LocalOtherProfileNames.hasMyName());
+        assertEquals(SaveResult.SAVED, LocalOtherProfiles.saveMyNames("me", names("Captain Me", "")));
+        assertTrue(LocalOtherProfileNames.hasMyName());
+        assertEquals("Captain Me", LocalOtherProfileNames.profileName(new LinearLayout(activity), self, ""));
+        PausedProcess.set(true);
+        assertFalse(LocalOtherProfileNames.hasMyName());
+        PausedProcess.set(false);
+        assertEquals(SaveResult.SAVED, LocalOtherProfiles.saveMyNames("me", names("", "")));
+    }
+
     @Test public void yourOwnProfileShowsTheNamesYouPickedForItOnThisPhone() {
         FollowStatusTest.CommonInfo self = commonInfo("me");
         self.userProfileInfo.username = "me_myself";
@@ -498,7 +517,10 @@ public class LocalOtherProfileSurfacesTest {
     }
 
     @Test public void theSettingsRowEditsYourOwnNamesAndPutsTikToksBack() {
-        AlertDialog dialog = LocalOtherProfileEditor.editMine(activity, "My name on this phone", "About it");
+        int[] restarts = {0};
+        Runnable restart = () -> restarts[0]++;
+        LocalOtherProfileNames.hasMyName();
+        AlertDialog dialog = LocalOtherProfileEditor.editMine(activity, "My name on this phone", "About it", restart);
         idle();
         EditText name = dialog.getWindow().getDecorView().findViewWithTag("my_profile_name");
         EditText username = dialog.getWindow().getDecorView().findViewWithTag("my_profile_username");
@@ -510,8 +532,11 @@ public class LocalOtherProfileSurfacesTest {
         assertFalse(dialog.isShowing());
         assertEquals("Captain", LocalOtherProfiles.name("me", Name.NAME));
         assertEquals("cap", LocalOtherProfiles.name("me", Name.USERNAME));
+        assertEquals("the header drew + Add name, which stays until a restart", 1, restarts[0]);
 
-        dialog = LocalOtherProfileEditor.editMine(activity, "My name on this phone", "About it");
+        // A drawn name follows a new one right away.
+        LocalOtherProfileNames.profileName(new LinearLayout(activity), commonInfo("me"), "Captain");
+        dialog = LocalOtherProfileEditor.editMine(activity, "My name on this phone", "About it", restart);
         idle();
         name = dialog.getWindow().getDecorView().findViewWithTag("my_profile_name");
         assertEquals("Captain", name.getText().toString());
@@ -519,9 +544,10 @@ public class LocalOtherProfileSurfacesTest {
         idle();
         assertEquals("Reset to TikTok's", ShadowToast.getTextOfLatestToast());
         assertNull(LocalOtherProfiles.name("me", Name.NAME));
+        assertEquals(1, restarts[0]);
 
         SignedInUser.idForTests = "";
-        assertNull(LocalOtherProfileEditor.editMine(activity, "My name on this phone", "About it"));
+        assertNull(LocalOtherProfileEditor.editMine(activity, "My name on this phone", "About it", restart));
         assertEquals("Sign in to TikTok first", ShadowToast.getTextOfLatestToast());
     }
 

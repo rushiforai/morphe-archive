@@ -67,7 +67,7 @@ public final class KoofrTransport implements PublishTransport {
         if(audit!=null)audit.record(label,logical,0);
         try(Response response=http.newCall(builder.build()).execute()) {
             int status=response.code();if(audit!=null)audit.record(label,logical,status);
-            if(status==401||status==429){DavProvider.blockAuthentication(status);throw new IOException("AUTHENTICATION_STOPPED_HTTP_"+status);}
+            if(status==401||status==429){DavProvider.blockAuthentication(status,response.header("Retry-After"));throw new IOException("AUTHENTICATION_STOPPED_HTTP_"+status);}
             String text=response.body()==null?"":response.body().string();
             JSONObject parsed=null;String code="";
             try{if(text.startsWith("{")){parsed=new JSONObject(text);JSONObject err=parsed.optJSONObject("error");if(err!=null)code=err.optString("code");}}catch(JSONException ignored){}

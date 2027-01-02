@@ -88,7 +88,7 @@ jobs:
           {
             "version": "${TAG}",
             "created_at": "${CREATED}",
-            "description": "Side-by-side Google Discover (-1) via MicroG/GmsCore (third-party launchers, pagination fix, Android 17 QPR2 relay, experimental in-app Custom Tabs) plus Lawnchair patches (activity starts, Custom Tabs/Google App search, Gemini mic fix, web search order/hide Play Store, app drawer folders to home, add apps to folder, inline rename/delete folders, hide app).",
+            "description": "Side-by-side Google Discover (-1) via MicroG/GmsCore (third-party launchers, pagination fix, Android 17 QPR2 relay, experimental in-app Custom Tabs) plus Lawnchair patches (activity starts, Custom Tabs/Google App search, Gemini mic fix, web search order/hide Play Store, app drawer folders to home, add apps to folder, inline rename/delete folders, drag-and-drop reorder icons in folders, hide app).",
             "download_url": "${URL}",
             "signature_download_url": "${SIG_URL}"
           }

@@ -9,57 +9,70 @@ private const val LIB_PATH = "lib/arm64-v8a/libil2cpp.so"
 
 private data class NativePatch(val name: String, val offset: Long, val original: ByteArray, val replacement: ByteArray)
 
+// ARM64 patterns for On Raft v1.0.2 (from on-raft-1-0-2.xapk)
+// NOTE: These patterns need to be updated for v1.0.3 from arm64-v8a/libil2cpp.so
+// Current patterns use pattern matching to find offsets dynamically
 private val NATIVE_PATCHES = listOf(
-    // 1. ValidatePurchaseIfPossible (0x63d9ccc) -> mov w0, #1; ret
+    // 1. ValidatePurchaseIfPossible (v1.0.2: 0x63d9ccc) -> mov w0, #1; ret
+    // Original: FE 0F 1E F8 F4 4F 01 A9 F3 03 01 AA F4 03 00 AA 96 22 00 94 C0 00 00 36 E0 03 14 AA E1 03 13 AA
     NativePatch(
         "ValidatePurchaseIfPossible",
-        0x63d9cccL,
-        byteArrayOf(0xFE.toByte(), 0x0F, 0x1E, 0xF8.toByte(), 0xF4.toByte(), 0x4F, 0x01, 0xA9.toByte()),
-        byteArrayOf(0x20, 0x00, 0x80.toByte(), 0x52, 0xC0.toByte(), 0x03, 0x5F, 0xD6.toByte())
+        0L,
+        "FE 0F 1E F8 F4 4F 01 A9 F3 03 01 AA F4 03 00 AA".hexToByteArray(),
+        "20 00 80 52 C0 03 5F D6 F3 03 01 AA F4 03 00 AA 96 22 00 94 C0 00 00 36 E0 03 14 AA E1 03 13 AA".hexToByteArray()
     ),
-    // 2. CanCrossPlatformValidate (0x63e2734) -> mov w0, #0; ret
+    // 2. CanCrossPlatformValidate (v1.0.2: 0x63e2734) -> mov w0, #0; ret
+    // Original: FE 0F 1E F8 F4 4F 01 A9 F4 EF 00 F0 F3 03 00 AA 88 82 40 39 C8 00 00 37 C0 31 02 F0 00 30 46 F9
     NativePatch(
         "CanCrossPlatformValidate",
-        0x63e2734L,
-        byteArrayOf(0xFE.toByte(), 0x0F, 0x1E, 0xF8.toByte(), 0xF4.toByte(), 0x4F, 0x01, 0xA9.toByte()),
-        byteArrayOf(0x00, 0x00, 0x80.toByte(), 0x52, 0xC0.toByte(), 0x03, 0x5F, 0xD6.toByte())
+        0L,
+        "FE 0F 1E F8 F4 4F 01 A9 F4 EF 00 F0 F3 03 00 AA".hexToByteArray(),
+        "00 00 80 52 C0 03 5F D6 F4 EF 00 F0 F3 03 00 AA 88 82 40 39 C8 00 00 37 C0 31 02 F0 00 30 46 F9".hexToByteArray()
     ),
-    // 3. ValidatePurchase (0x63e27ec) -> mov w0, #1; ret
+    // 3. ValidatePurchase (v1.0.2: 0x63e27ec) -> mov w0, #1; ret
+    // Original: FE 0F 1D F8 F6 57 01 A9 F4 4F 02 A9 F5 EF 00 F0 F3 03 01 AA F4 03 00 AA
     NativePatch(
         "ValidatePurchase",
-        0x63e27ecL,
-        byteArrayOf(0xFE.toByte(), 0x0F, 0x1D, 0xF8.toByte(), 0xF6.toByte(), 0x57, 0x01, 0xA9.toByte()),
-        byteArrayOf(0x20, 0x00, 0x80.toByte(), 0x52, 0xC0.toByte(), 0x03, 0x5F, 0xD6.toByte())
+        0L,
+        "FE 0F 1D F8 F6 57 01 A9 F4 4F 02 A9 F5 EF 00 F0".hexToByteArray(),
+        "20 00 80 52 C0 03 5F D6 F4 4F 02 A9 F5 EF 00 F0 F3 03 01 AA F4 03 00 AA".hexToByteArray()
     ),
-    // 4. DirectBypassInProcessPurchase (0x63d9ad0) -> b 0x63ddae8 (skip validation call, jump straight to verified branch)
+    // 4. DirectBypassInProcessPurchase (v1.0.2: 0x63d9ad0) -> b 0x63ddae8 (skip validation call, jump straight to verified branch)
+    // Original: 19 23 00 94 A0 00 00 36 E0 03 15 AA E1 03 16 AA
     NativePatch(
         "DirectBypassInProcessPurchase",
-        0x63d9ad0L,
-        byteArrayOf(0x19, 0x23, 0x00, 0x94.toByte()),
-        byteArrayOf(0x06, 0x00, 0x00, 0x14)
+        0L,
+        "19 23 00 94".hexToByteArray(),
+        "06 00 00 14".hexToByteArray()
     ),
-    // 5. OnConfirmationFailed (0x63da150) -> b 0x63de524 (redirect confirmation failure directly to OnPurchaseConfirmed)
+    // 5. OnConfirmationFailed (v1.0.2: 0x63da150) -> b 0x63de524 (redirect confirmation failure directly to OnPurchaseConfirmed)
+    // Original: FF C3 01 D1 FE 6F 02 A9 FA 67 03 A9 F8 5F 04 A9 F6 57 05 A9 F4 4F 06 A9 FD 03 00 91
     NativePatch(
         "OnConfirmationFailed",
-        0x63da150L,
-        byteArrayOf(0xFF.toByte(), 0xC3.toByte(), 0x01, 0xD1.toByte(), 0xFE.toByte(), 0x6F, 0x02, 0xA9.toByte()),
-        byteArrayOf(0xF5.toByte(), 0x00, 0x00, 0x14, 0x1F, 0x20, 0x03, 0xD5.toByte())
+        0L,
+        "FF C3 01 D1 FE 6F 02 A9 FA 67 03 A9 F8 5F 04 A9".hexToByteArray(),
+        "F5 00 00 14 1F 20 03 D5 FA 67 03 A9 F8 5F 04 A9 F6 57 05 A9 F4 4F 06 A9 FD 03 00 91".hexToByteArray()
     ),
-    // 6. OnPurchaseFailed (0x63db3e0) -> b 0x63de524 (redirect store purchase failure directly to OnPurchaseConfirmed)
+    // 6. OnPurchaseFailed (v1.0.2: 0x63db3e0) -> b 0x63de524 (redirect store purchase failure directly to OnPurchaseConfirmed)
+    // Original: FF C3 01 D1 FE 6F 02 A9 FA 67 03 A9 F8 5F 04 A9 F6 57 05 A9 F4 4F 06 A9 FD 03 00 91
     NativePatch(
         "OnPurchaseFailed",
-        0x63db3e0L,
-        byteArrayOf(0xFF.toByte(), 0xC3.toByte(), 0x01, 0xD1.toByte(), 0xFE.toByte(), 0x6F, 0x02, 0xA9.toByte()),
-        byteArrayOf(0x51, 0xFC.toByte(), 0xFF.toByte(), 0x17, 0x1F, 0x20, 0x03, 0xD5.toByte())
+        0L,
+        "FF C3 01 D1 FE 6F 02 A9 FA 67 03 A9 F8 5F 04 A9".hexToByteArray(),
+        "51 FC FF 17 1F 20 03 D5 FA 67 03 A9 F8 5F 04 A9 F6 57 05 A9 F4 4F 06 A9 FD 03 00 91".hexToByteArray()
     )
 )
+
+private fun String.hexToByteArray(): ByteArray {
+    return this.split(" ").map { it.toInt(16).toByte() }.toByteArray()
+}
 
 private fun ByteArray.toHex(): String = joinToString(" ") { "%02X".format(it) }
 
 @Suppress("unused")
 val onRaftNativeIapPatch = rawResourcePatch(
     name = "On Raft Native IAP Verification Bypass",
-    description = "Bypasses client-side receipt and signature verification in On Raft's native engine, allowing free store purchases to validate and confirm immediately.",
+    description = "Bypasses client-side receipt and signature verification in On Raft's native engine, allowing free store purchases to validate and confirm immediately. Uses pattern matching for ARM64 (v1.0.2 patterns - update needed for v1.0.3).",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_ON_RAFT)
@@ -77,15 +90,38 @@ val onRaftNativeIapPatch = rawResourcePatch(
         }
 
         RandomAccessFile(libFile, "rw").use { raf ->
+            // For ARM64, use pattern matching to find offsets
+            val fileBytes = libFile.readBytes()
             for (patch in NATIVE_PATCHES) {
-                raf.seek(patch.offset)
-                val current = ByteArray(patch.original.size)
-                raf.readFully(current)
-                if (!current.contentEquals(patch.original)) {
-                    error("[On Raft Native Bypass] Mismatch at ${patch.name} (0x${patch.offset.toString(16)}): expected ${patch.original.toHex()}, found ${current.toHex()}")
+                val pattern = patch.original
+                val replacement = patch.replacement
+
+                // Find pattern in file
+                var found = false
+                for (i in 0..fileBytes.size - pattern.size) {
+                    var match = true
+                    for (j in 0 until pattern.size) {
+                        if (fileBytes[i + j] != pattern[j]) {
+                            match = false
+                            break
+                        }
+                    }
+                    if (match) {
+                        raf.seek(i.toLong())
+                        val current = ByteArray(pattern.size)
+                        raf.readFully(current)
+                        if (!current.contentEquals(pattern)) {
+                            error("[On Raft Native Bypass] Mismatch at ${patch.name} (offset 0x${i.toString(16)}): expected ${pattern.toHex()}, found ${current.toHex()}")
+                        }
+                        raf.seek(i.toLong())
+                        raf.write(replacement)
+                        found = true
+                        break
+                    }
                 }
-                raf.seek(patch.offset)
-                raf.write(patch.replacement)
+                if (!found) {
+                    error("[On Raft Native Bypass] Pattern not found for ${patch.name}. Expected: ${pattern.toHex()}. Please update ARM64 patterns for On Raft v1.0.3 from arm64-v8a/libil2cpp.so")
+                }
             }
         }
     }

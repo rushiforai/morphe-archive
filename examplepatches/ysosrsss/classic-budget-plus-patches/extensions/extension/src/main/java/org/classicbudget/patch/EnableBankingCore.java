@@ -107,12 +107,15 @@ public final class EnableBankingCore {
     /** Our own explanation per status; the response body is never shown. */
     public static String httpMessage(int status, String path) {
         String hint = "";
-        if (status == 401) hint = tr(" This phone's key does not match the application with this ID (a different certificate in the panel?).", " Klucz tego telefonu nie pasuje do aplikacji o tym identyfikatorze (inny certyfikat w panelu?).");
+        if (status == 401) hint = tr(" This phone's key does not match the application with this ID (a different certificate in the panel?), or the bank's consent has ended: renew it.", " Klucz tego telefonu nie pasuje do aplikacji o tym identyfikatorze (inny certyfikat w panelu?) albo zgoda banku wygasła: odnów ją.");
         else if (status == 403 && path.startsWith("/aspsps")) hint = tr(" The application in the panel is inactive: link accounts via “Activate by linking accounts”.", " Aplikacja w panelu jest nieaktywna: połącz rachunki przez „Activate by linking accounts”.");
         else if (status == 403) hint = tr(" No access: the application is inactive or the account is not linked in the panel.", " Brak dostępu: aplikacja nieaktywna albo rachunek nie jest połączony w panelu.");
-        else if (status == 422 && path.equals("/auth")) hint = tr(" The redirect URL is not added in the panel, or the bank rejected the consent parameters.", " Adres powrotu nie jest dodany w panelu albo bank odrzucił parametry zgody.");
+        else if (status == 422 && path.equals("/auth")) hint = tr(" The return address (Redirect URL) is not added in the panel, or the bank rejected the consent parameters.", " Adres powrotu nie jest dodany w panelu albo bank odrzucił parametry zgody.");
         else if (status == 429) hint = tr(" The bank limited downloads (often about 4 background downloads a day). Try again in a few hours; background download once a day or only on demand leaves the limit for your own downloads.", " Bank ograniczył liczbę pobrań (często ok. 4 pobrania w tle na dobę). Spróbuj za kilka godzin; pobieranie w tle raz na dobę albo tylko na żądanie zostawia limit na Twoje pobrania.");
-        return "Enable Banking: HTTP " + status + "." + hint + tr(" Not retried automatically.", " Nie ponawiano automatycznie.");
+        // What happened first; the number is for a report ("HTTP 429" is also what BankSync looks for).
+        if (hint.isEmpty()) hint = status >= 500 ? tr("The bank or Enable Banking has a failure. Try again later.", "Awaria po stronie banku albo Enable Banking. Spróbuj później.")
+            : tr("Enable Banking refused the request.", "Enable Banking odrzucił zapytanie.");
+        return hint.trim() + tr(" Not retried automatically.", " Nie ponawiano automatycznie.") + " (HTTP " + status + ")";
     }
 
     // ---------------------------------------------------------------- consent
@@ -137,7 +140,7 @@ public final class EnableBankingCore {
         try {
             uri = new URI(address == null ? "" : address.trim());
         } catch (Exception invalid) {
-            throw new BankException(tr("Invalid redirect URL.", "Nieprawidłowy adres powrotu."));
+            throw new BankException(tr("Invalid return address.", "Nieprawidłowy adres powrotu."));
         }
         URI page = URI.create(REDIRECT_PAGE);
         boolean local = ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) && "127.0.0.1".equals(uri.getHost())
@@ -147,18 +150,18 @@ public final class EnableBankingCore {
         boolean app = APP_SCHEME.equals(uri.getScheme()) && "callback".equals(uri.getHost())
             && (uri.getPath() == null || uri.getPath().isEmpty() || "/".equals(uri.getPath()));
         if (!(local || relay || app) || uri.getUserInfo() != null || now - started > MANUAL_WINDOW_SECONDS || now < started) {
-            throw new BankException(tr("Invalid or expired redirect URL. Start the consent again.", "Nieprawidłowy lub wygasły adres powrotu. Rozpocznij zgodę ponownie."));
+            throw new BankException(tr("Invalid or expired return address. Start the consent again.", "Nieprawidłowy lub wygasły adres powrotu. Rozpocznij zgodę ponownie."));
         }
         Map<String, List<String>> query = query(uri.getRawQuery());
         List<String> state = query.get("state");
         if (state == null || state.size() != 1 || !MessageDigest.isEqual(
             state.get(0).getBytes(StandardCharsets.UTF_8), expectedState.getBytes(StandardCharsets.UTF_8))) {
-            throw new BankException(tr("The redirect URL does not match the consent that was started.", "Adres powrotu nie pasuje do rozpoczętej zgody."));
+            throw new BankException(tr("The return address does not match the consent that was started.", "Adres powrotu nie pasuje do rozpoczętej zgody."));
         }
         if (query.containsKey("error")) throw new BankException(tr("The bank did not grant consent.", "Bank nie udzielił zgody."));
         List<String> code = query.get("code");
         if (code == null || code.size() != 1 || code.get(0).isEmpty() || code.get(0).length() > 4096) {
-            throw new BankException(tr("No unambiguous authorization code.", "Brak jednoznacznego kodu autoryzacji."));
+            throw new BankException(tr("The pasted address has no valid authorization code. Start the consent again.", "We wklejonym adresie nie ma poprawnego kodu autoryzacji. Rozpocznij zgodę ponownie."));
         }
         return code.get(0);
     }
@@ -176,7 +179,7 @@ public final class EnableBankingCore {
                 result.get(key).add(value);
             }
         } catch (Exception invalid) {
-            throw new BankException(tr("Invalid redirect URL.", "Nieprawidłowy adres powrotu."));
+            throw new BankException(tr("Invalid return address.", "Nieprawidłowy adres powrotu."));
         }
         return result;
     }
@@ -202,16 +205,29 @@ public final class EnableBankingCore {
                 result.add((Map<String, Object>) item);
             }
             Object next = page.get("continuation_key");
-            if (next == null || "".equals(next)) return result;
+            if (next == null || "".equals(next)) return dated(result);
             if (!(next instanceof String) || !seen.add((String) next)) {
-                throw new BankException(tr("Looping pagination; partial result not shown.", "Zapętlona paginacja; nie pokazano częściowego wyniku."));
+                throw new BankException(tr("The bank kept sending the same page of transactions, so nothing is shown. Try again later.", "Bank przysyłał w kółko tę samą stronę operacji, więc nic nie pokazano. Spróbuj później."));
             }
             continuation = (String) next;
         }
-        throw new BankException(tr("Page limit exceeded; partial result not shown.", "Przekroczono limit stron; nie pokazano częściowego wyniku."));
+        throw new BankException(tr("The bank sent too many pages of transactions, so nothing is shown.", "Bank przysłał zbyt wiele stron operacji, więc nic nie pokazano."));
     }
 
-    /** Same rules as normalize() in tools/enable_banking.py: anything ambiguous stops the whole preview. */
+    /**
+     * Without lines that are not booked and have no date at all: there is nothing to show or enter yet, and they come
+     * back with a date. A booked line without a date stays and stops the bank, as every other incomplete one.
+     */
+    private static List<Map<String, Object>> dated(List<Map<String, Object>> transactions) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map<String, Object> tx : transactions) {
+            boolean waiting = tx.get("status") instanceof String && !"BOOK".equals(tx.get("status"));
+            if (!waiting || tx.get("booking_date") != null || tx.get("transaction_date") != null || tx.get("value_date") != null) result.add(tx);
+        }
+        return result;
+    }
+
+    /** Anything ambiguous in a line stops that bank: nothing is guessed. */
     @SuppressWarnings("unchecked")
     public static BankRow normalize(Map<String, Object> tx, String accountHash) throws BankException {
         try {
@@ -227,9 +243,9 @@ public final class EnableBankingCore {
                 throw new IllegalArgumentException();
             }
             BigDecimal signed = ("DBIT".equals(direction) ? number.negate() : number);
-            // Pending lines of some banks have no booking date yet: use the transaction or value date then.
+            // Lines that are not booked (pending, held, cancelled) often have no booking date: the transaction or value date then.
             Object date = tx.get("booking_date");
-            if (date == null && "PDNG".equals(status)) date = tx.get("transaction_date") != null ? tx.get("transaction_date") : tx.get("value_date");
+            if (date == null && !"BOOK".equals(status)) date = tx.get("transaction_date") != null ? tx.get("transaction_date") : tx.get("value_date");
             String booked = (String) date;
             if (booked == null || !booked.matches("\\d{4}-\\d{2}-\\d{2}")) throw new IllegalArgumentException();
             Object party = tx.get("DBIT".equals(direction) ? "creditor" : "debtor");
@@ -267,7 +283,7 @@ public final class EnableBankingCore {
         } catch (BankException known) {
             throw known;
         } catch (Exception invalid) {
-            throw new BankException(tr("A transaction has incomplete or ambiguous data; preview stopped.", "Operacja ma niepełne lub niejednoznaczne dane; podgląd zatrzymany."));
+            throw new BankException(tr("The bank sent a transaction with incomplete data, so nothing from it is shown.", "Bank podał operację z niepełnymi danymi, więc nic z niego nie pokazano."));
         }
     }
 

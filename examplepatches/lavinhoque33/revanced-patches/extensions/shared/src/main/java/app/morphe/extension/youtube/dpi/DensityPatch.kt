@@ -11,6 +11,7 @@
  * - Nicolas (https://github.com/andronedev)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -125,6 +126,16 @@ object DensityPatch {
         })
     }
 
+    /**
+     * Injection point. Called first by onConfigurationChanged of the main activity, which handles changes such
+     * as resizing its window itself, without being created or resumed again. Android gives the resources the
+     * system density again with some of these changes.
+     */
+    @JvmStatic
+    fun onActivityConfigurationChanged(activity: Activity) {
+        forceDensity(activity)
+    }
+
     private fun getSavedDpi(): Int {
         try {
             val dpiValue = Settings.CUSTOM_DPI.get()
@@ -139,6 +150,9 @@ object DensityPatch {
 
     private fun forceDensity(activity: Activity) {
         if (targetDpi <= 0) return
+        // Android can give the application resources the system density again without a callback, and parts
+        // of the app, such as the layout of the videos of a channel, read the density from them.
+        applyTo(activity.application.resources)
         applyTo(activity.resources)
         val base: Context? = activity.baseContext
         if (base != null && base.resources !== activity.resources) {

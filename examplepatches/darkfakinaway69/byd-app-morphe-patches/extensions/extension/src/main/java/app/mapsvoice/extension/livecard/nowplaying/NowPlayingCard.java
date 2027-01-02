@@ -318,6 +318,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return 2 * third(full) + dp(SPLIT_GAP_DP);
     }
 
+    /** One card at two thirds of [full]: the music never gets less than it shows (its title and cover were cut off; owner, 2027-01-01). */
+    private int twoThirdsCard(int full) {
+        return car ? twoThirds(full) : Math.max(twoThirds(full), Math.min(full, minExpandedHeight()));
+    }
+
     // A song without lyrics (owner, 2026-12-27): the music card is at most a third, its larger sizes would be mostly empty.
     // The chosen size is kept, for the next song that has them and for Car info. With lyrics turned off nothing changes.
 
@@ -413,7 +418,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         } else if (splitOn()) {
             splitRegions(expandedH);
             expandedH = Math.max(1, musicH);
-        } else if (sizeHere() == TWO_THIRDS) expandedH = twoThirds(expandedH);
+        } else if (sizeHere() == TWO_THIRDS) expandedH = twoThirdsCard(expandedH);
         if (bp != null && bp.height != expandedH) {
             bp.height = expandedH;
             expandedCard.setLayoutParams(bp);
@@ -966,7 +971,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      */
     private static final float[] DOCK_SPRING = {1f, 420f};
     /** Closed: the same circle as Maps' settings and speaker buttons (size, colour, shadow), read from Maps. */
-    private int closedColor = 0xFF1F1F1F;
+    private static final int TAB_DARK = 0xFF2D2F33, TAB_LIGHT = 0xFFF8F8F8;
+    private int closedColor = TAB_DARK;
     private float closedElevation;
     private long lookedAt;
 
@@ -1404,6 +1410,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         closedCover = new ImageView(context);
         closedCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         closedCover.setClipToOutline(true);
+        closedCover.setBackgroundColor(0xFF4A5056);   // behind the note of a song without a cover: white on the light tab
         closedCover.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
@@ -2022,7 +2029,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                     battery >= 0 ? battery + "%" : t("unknown"), fuel >= 0 ? fuel + "%" : t("unknown")));
         } else closedContent.setContentDescription(t("Open the music card"));
         // On the bar's colour: dark by day, light at night.
-        int ink = closedColor == 0xFFE3E3E3 ? 0xFF1F1F1F : Color.WHITE;
+        int ink = closedColor == TAB_LIGHT ? 0xFF1F1F1F : Color.WHITE;
         closedBattery.setTextColor(ink);
         closedFuel.setTextColor(ink);
         if (closedPlayIcon != null) closedPlayIcon.setColor(ink);
@@ -2749,6 +2756,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         setTranslationY(morphBox.top);
 
         appDots.hideNow();
+        morphing = false;   // the one before is over: its last frame would put the card at rest in the middle of this one
         morphSpring.snapTo(0f);
         morphing = true;
         morphT = 0f;
@@ -2994,8 +3002,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /**
-     * The bars' colour: near black by day, light grey at night, so they show on the map. At most twice a second
-     * unless [now].
+     * The closed tab is light by day and dark at night, as the car (owner, 2027-01-01: it was the other way round). The thin bar
+     * beside the open card: near black by day, light grey at night, so it shows on the map. At most twice a second unless [now].
      */
     private void mapsLook(boolean now) {
         long time = SystemClock.uptimeMillis();
@@ -3004,9 +3012,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         boolean night = (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        closedColor = night ? 0xFFE3E3E3 : 0xFF1F1F1F;
+        int tab = night ? TAB_DARK : TAB_LIGHT;
+        boolean other = tab != closedColor;
+        closedColor = tab;
         closedElevation = dp(2);
-        pullBar.setColor(closedColor);
+        pullBar.setColor(night ? 0xFFE3E3E3 : 0xFF1F1F1F);
+        if (other) showClosedContent();   // its icons and figures in the other ink
         if (closed && !morphing) setElevation(restElevation() + dp(10) * Math.max(0f, liftV));
         applyBackground();
     }
@@ -3255,7 +3266,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (portrait()) return portraitHeight();
         if (splitOn()) return fullHeight();
         if (isThird()) return thirdHeight();
-        if (sizeHere() == TWO_THIRDS) return twoThirds(fullHeight());
+        if (sizeHere() == TWO_THIRDS) return twoThirdsCard(fullHeight());
         return fullHeight();
     }
 
@@ -4557,6 +4568,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         main.removeCallbacks(lookLater);
         lookingLater = false;
         centreAt = time;
+        fits(time);
         positionBar();
         trackCentre();
         liftMaps();
@@ -4566,6 +4578,29 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lookedH = getHeight();
         lookedClosed = closed;
         lookedShown = getVisibility();
+    }
+
+    private long fitsAt;
+
+    /**
+     * The card at rest shows the contents that belong to its size. The large one's were seen in a small card, cut off at the top,
+     * after a pause (owner, 2027-01-01): whatever leaves it like that, it is put right here, at most once a second.
+     */
+    private void fits(long time) {
+        if (closed || car || dragging || time - fitsAt < 1000 || getVisibility() != VISIBLE || getHeight() == 0 || splitOn()) return;
+        if (morphing) {
+            if (morphSpring.running()) return;
+            fitsAt = time;
+            Log.i("MapsNowPlaying", "card: the change of size hung, finished");
+            post(this::finishMorph);
+            return;
+        }
+        boolean small = isThird(), large = expandedCard.getVisibility() == VISIBLE;
+        if (small != large && small == (thirdCard.getVisibility() == VISIBLE)
+                && (small || getHeight() >= Math.min(fullHeight(), minExpandedHeight()))) return;
+        fitsAt = time;
+        Log.i("MapsNowPlaying", "card: contents of another size (" + getHeight() + " px, " + (large ? "large" : "small") + "), put right");
+        post(this::applySize);
     }
 
     /** Nothing of the card moves, and it is as it was at the last look. */

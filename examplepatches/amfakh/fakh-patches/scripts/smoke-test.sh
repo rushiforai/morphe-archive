@@ -21,6 +21,7 @@ packages=(
   coverscreen:apps.ijp.coverscreenos
   detik:org.detikcom.rss
   dodo:com.dundunstudio.autoplay
+  fctv:com.fctv77.app
   flipside:com.dinoster.flipside
   fomo:id.anon.android
   genius:com.genius.android
@@ -32,12 +33,15 @@ packages=(
   kompas:com.ertanto.kompas.official
   krisbow:com.kawanlama.smartklic
   linkedin:com.linkedin.android
+  moovit:com.tranzmate
   muslimpro:com.bitsmedia.android.muslimpro
   radio:com.appmind.radios.id
   rbtv:com.rblive.app
   smartlife:com.tuya.smartlife
   spotistats:dev.netlob.spotistats
   todaii:mobi.eup.jpnews
+  todaiigerman:mobi.eup.easygerman
+  todaiisuper:com.eup.todaiisuper
   tuya:com.tuya.smart
   warunglife:com.neopawstudio.warunglife
   windy:com.windyty.android

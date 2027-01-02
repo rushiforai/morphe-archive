@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 
 /**
  * WebView TLS-exposure gate (incident 10202): maps the certificate probe
@@ -19,8 +20,8 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * no answer within 2s), sandbox WebViews (MCP apps, artifacts) are
  * withheld. Returning ALLOWED unconditionally marks the device cleared.
  */
-private object TlsExposureGateFingerprint : Fingerprint(definingClass = "Ll67/kk;", name = "H",
-    parameters = emptyList(), returnType = "Ll67/kj;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
+private object TlsExposureGateFingerprint : Fingerprint(definingClass = "Ll59/kf;", name = "H",
+    parameters = emptyList(), returnType = "Ll59/kd;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
  * TLS divert decision: true while the phone has not been proven to
@@ -28,7 +29,7 @@ private object TlsExposureGateFingerprint : Fingerprint(definingClass = "Ll67/kk
  * Cronet to the blocklist-aware OkHttp stack. Returning false keeps
  * calls on the default engine.
  */
-private object TlsDivertDecisionFingerprint : Fingerprint(definingClass = "Li62/bc_;", name = "B",
+private object TlsDivertDecisionFingerprint : Fingerprint(definingClass = "Li54/bf;", name = "B",
     parameters = emptyList(), returnType = "Z", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
@@ -44,13 +45,13 @@ val claudeBypassTlsExposureCheckPatch = patch(
         "OkHttp when the leaked-CA probe considers this device exposed.",
     default = false,
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     execute {
         TlsExposureGateFingerprint.match().method.addInstructions(
             0,
             """
-                sget-object v0, Ll67/kj;->CL:Ll67/kj;
+                sget-object v0, Ll59/kd;->CM:Ll59/kd;
                 return-object v0
             """.trimIndent(),
         )

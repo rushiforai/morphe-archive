@@ -24,6 +24,7 @@ body:
       options:
         - 1.1.1.1
         - Azota Student
+        - Chess DNA
         - Claude
         - EZVIZ
         - G Navigation
@@ -46,7 +47,9 @@ body:
         - VTVGo
         - W3Schools
         - WeDJ
+        - WiFi Map
         - WiFi Master
+        - Zalo
     validations:
       required: true
   - type: input

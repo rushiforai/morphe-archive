@@ -31,10 +31,12 @@ internal object HomeToolbarStateToStringFingerprint : Fingerprint(
 )
 
 /**
- * SessionStore.F(): the account's PremiumStatus tier, read from the session's premium_status
- * field. Every tier check in the app (c() = "has any premium tier", x() = isAtLeastGold, and
- * any screen that reads the tier directly) goes through this one default method, which
- * SharedPreferencesSessionStore does not override.
+ * SessionStore.G() in 4.10.42 (F() until 4.10.40): the account's PremiumStatus tier, read from
+ * the session's premium_status field. Every tier check in the app (k() = basic, q() =
+ * isAtLeastGold, and any screen that reads the tier directly) goes through this one default
+ * method, which SharedPreferencesSessionStore does not override. 4.10.42 added a Flow wrapper
+ * (F()) for updates; the synchronous getter moved to G(), and this fingerprint matches it by
+ * return type alone.
  */
 internal object SessionStoreGetPremiumStatusFingerprint : Fingerprint(
     definingClass = "Lcom/chess/net/v1/users/SessionStore;",

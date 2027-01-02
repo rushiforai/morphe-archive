@@ -46,7 +46,8 @@ final class HostPages {
         }
         if (truecaller && on(context, "app.loki.menu.aftercall")) pages.add(calls(context));
         if (truecaller && on(context, "app.loki.menu.tctabs")) pages.add(truecallerTabs(context));
-        if (photos && (on(context, "app.loki.menu.photosai") || on(context, "app.loki.menu.photospromos"))) {
+        if (photos && (on(context, "app.loki.menu.photosai") || on(context, "app.loki.menu.photospromos")
+                || on(context, "app.loki.menu.photoseditor"))) {
             pages.add(photosInterface(context));
         }
         if (photos && on(context, "app.loki.menu.cleanshare")) pages.add(photosSharing(context));
@@ -423,12 +424,27 @@ final class HostPages {
         return page;
     }
 
-    /** Google Photos: what is hidden. Each switch shows only when its patch is in this install. */
+    /** Google Photos: the interface switches. Each shows only when its patch is in this install. */
     private static SettingsActivity.Page photosInterface(Context context) {
         SettingsActivity.Page page = new SettingsActivity.Page("Interface", IconDrawable.PHONE_NAV);
+        if (on(context, "app.loki.menu.photoseditor")) {
+            page.toggle("Editor files on mobile data", "Magic Eraser, Unblur, Touch Up and Move need about 300 MB, "
+                    + "downloaded once. Off: only on Wi-Fi. On: also on mobile data, starting now.",
+                    new SettingsActivity.Toggle() {
+                public boolean get() {
+                    return LokiSwitches.imoOff(app.loki.extension.PhotosModels.MOBILE);
+                }
+
+                public void set(boolean on) {
+                    LokiSwitches.set(context, app.loki.extension.PhotosModels.MOBILE, on);
+                    if (on) app.loki.extension.PhotosModels.allowedMobileData();
+                }
+            }, false);
+        }
         if (on(context, "app.loki.menu.photosai")) {
-            page.toggle("Hide AI", "Hides Ask Photos, Gemini, Help me edit, Magic Editor, Remix and the other "
-                    + "generative tools. Restart Photos after changing.", new SettingsActivity.Toggle() {
+            page.toggle("Hide AI", "Hides Ask Photos, Gemini, Help me edit, Remix and the other generative tools. "
+                    + (on(context, "app.loki.menu.photoseditor") ? "Magic Eraser and Move stay. " : "")
+                    + "Restart Photos after changing.", new SettingsActivity.Toggle() {
                 public boolean get() {
                     return LokiSwitches.hideAi();
                 }

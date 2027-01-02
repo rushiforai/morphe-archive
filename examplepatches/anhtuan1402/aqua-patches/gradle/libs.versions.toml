@@ -1,10 +1,10 @@
 [versions]
-morphe-patcher = "2.9.0"
+morphe-patcher = "2.9.2"
 #noinspection GradleDependency
 smali = "a68ae1212f"
 gson = "2.15.0"
 animalsniffer = "2.0.1"
-gummy-bears = "0.16.0"
+gummy-bears = "0.17.0"
 hidden-api-bypass = "4.3"
 
 [libraries]

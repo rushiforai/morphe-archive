@@ -19,14 +19,18 @@ val keplerAutoSemesterPatch = rawResourcePatch(
             throw PatchException("assets/index.android.bundle not found in APK")
         }
 
-        // Known offsets for the 3 identical 544-byte onGetSemesterList async generators in v4.2.1:
+        // Known offsets for the identical 544-byte onGetSemesterList async generators in v4.2.1:
         // #19054 DonemSonuNotlariScreen (selectedSemester env slot = 6)
-        // #19046 DonemIciNotlariScreen (selectedSemester env slot = 5)
-        // #19039 SiniflarimScreen (selectedSemester env slot = 6)
+        // #19046 DonemIciNotlariScreen  (selectedSemester env slot = 5)
+        // #19039 SiniflarimScreen       (selectedSemester env slot = 6)
+        // #19064 FinalTakvimiScreen     (selectedSemester env slot = 8)
+        // #19070 YoklamaScreen          (selectedSemester env slot = 6)
         val targets = listOf(
             0x00460953 to 6.toByte(),
             0x0045ffe3 to 5.toByte(),
-            0x0045f7ec to 6.toByte()
+            0x0045f7ec to 6.toByte(),
+            0x004611c0 to 8.toByte(),
+            0x004618fe to 6.toByte()
         )
 
         val expectedCall2 = byteArrayOf(0x6E, 0x0D, 0x0E, 0x0F, 0x0D)

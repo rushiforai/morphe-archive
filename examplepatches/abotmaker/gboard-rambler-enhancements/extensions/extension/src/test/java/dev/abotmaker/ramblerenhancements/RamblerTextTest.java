@@ -99,9 +99,9 @@ public final class RamblerTextTest {
         assertTrue("English must always be supported", tags.contains("en"));
         assertTrue("zh-Hant bundle should be supported", tags.contains("zh-Hant"));
 
-        assertEquals("介面語言", RamblerText.getInLanguage(R.string.rambler_ui_language_title, "zh-Hant"));
-        assertEquals("介面語言", RamblerText.getInLanguage(R.string.rambler_ui_language_title, "zh-TW"));
-        assertEquals("介面語言", RamblerText.getInLanguage(R.string.rambler_ui_language_title, "zh-HK"));
+        assertEquals("這些設定的語言", RamblerText.getInLanguage(R.string.rambler_ui_language_title, "zh-Hant"));
+        assertEquals("這些設定的語言", RamblerText.getInLanguage(R.string.rambler_ui_language_title, "zh-TW"));
+        assertEquals("這些設定的語言", RamblerText.getInLanguage(R.string.rambler_ui_language_title, "zh-HK"));
 
         // Key omitted from partial zh-Hant translation falls back to English automatically.
         assertEquals(
@@ -162,7 +162,7 @@ public final class RamblerTextTest {
         assertTrue(RamblerEnhancementsSettings.writeUiLanguage(app, "zh-Hant"));
         assertEquals("zh-Hant", RamblerEnhancementsSettings.readUiLanguage(app));
         assertEquals("zh-Hant", RamblerText.resolveLanguageTag(app));
-        assertEquals("介面語言", RamblerText.get(app, R.string.rambler_ui_language_title));
+        assertEquals("這些設定的語言", RamblerText.get(app, R.string.rambler_ui_language_title));
 
         // Export backup while set to zh-Hant, switch back to system, then import and verify restoration
         String json = RamblerBackupManager.exportJson(app);
@@ -222,7 +222,7 @@ public final class RamblerTextTest {
         assertNotNull(zhLangRow);
         assertTrue(
                 "Hub UI language row should display Traditional Chinese title",
-                containsText(zhLangRow, "介面語言"));
+                containsText(zhLangRow, "這些設定的語言"));
         zhCtrl.pause().stop().destroy();
     }
 

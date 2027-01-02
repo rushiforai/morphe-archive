@@ -20,6 +20,7 @@ object Constants {
             AppTarget(
                 version = "26.12.07.1",
                 minSdk = 21,
+                description = "Mobile app",
             ),
         ),
     )

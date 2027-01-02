@@ -69,6 +69,21 @@ final class PlusSettingsBackup {
         }
         // Account mask → YNAB account, per budget (hashed); the list of seen notifications is not exported.
         group("notification_accounts", "cb-merchant-names").prefixes.put("notification_account:", PlusSettingsBackup::validateMask);
+        // Kept only on the phone, by budget folder: the same budget on a new phone gets them back.
+        group("budget_goals", "cb-plus-budget-goals").prefixes.put("", (key, value) ->
+            require(validKey(key) && value instanceof String && ((String) value).matches("[MR][1-9][0-9]{0,14}")));
+        group("transaction_filters", "cb-plus-transaction-filters").prefixes.put("", PlusSettingsBackup::validateFilters);
+        Group choices = group("budget_choices", "cb-budget-choices");
+        choices.prefixes.put("balance-only-negative:", (key, value) -> { require(validKey(key) && value instanceof Boolean); });
+        for (String prefix : new String[]{"balance-excluded:", "zero-excluded:", "quick-excluded:", "folded-groups:"}) {
+            choices.prefixes.put(prefix, (key, value) -> { require(validKey(key)); validateIds(value); });
+        }
+        Group bank = group("bank_options", "cb-enable-banking").bool("import_pending").bool("auto_save");
+        bank.fields.put("sync_interval", value -> {
+            boolean known = false;
+            for (int minutes : BankSync.INTERVALS) known |= Integer.valueOf(minutes).equals(value);
+            require(known);
+        });
     }
 
     static void pick(Activity activity, int request) {
@@ -95,10 +110,10 @@ final class PlusSettingsBackup {
                         if (activity.isFinishing() || activity.isDestroyed()) return;
                         new PlusTheme.Alert(activity)
                             .setTitle(tr("Import Plus settings?", "Zaimportować ustawienia Plus?"))
-                            .setMessage(tr("The file will replace the Plus settings it contains, including the account and payee rules. "
-                                    + "Notification profiles and account masks from the file are added or updated; others stay.",
-                                "Plik zastąpi zapisane w nim ustawienia Plus, w tym reguły kont i płatników. "
-                                    + "Profile powiadomień i maski rachunków z pliku zostaną dodane lub zaktualizowane, pozostałe zostają."))
+                            .setMessage(tr("The file will replace the Plus settings it contains, including the account and payee rules, category goals and saved filters. "
+                                    + "Notification profiles and bank account numbers from the file are added or updated; others stay.",
+                                "Plik zastąpi zapisane w nim ustawienia Plus, w tym reguły kont i płatników, cele kategorii i zapisane filtry. "
+                                    + "Profile powiadomień i numery rachunków z pliku zostaną dodane lub zaktualizowane, pozostałe zostają."))
                             .setNegativeButton(tr("Cancel", "Anuluj"), null)
                             .setPositiveButton(tr("Import", "Importuj"), (dialog, which) -> {
                                 try {
@@ -236,7 +251,9 @@ final class PlusSettingsBackup {
                 result.put(key, value == null ? JSONObject.NULL : value);
             }
             for (Map.Entry<String, ?> entry : new java.util.TreeMap<>(all).entrySet()) {
-                if (prefixOf(entry.getKey()) != null && entry.getValue() != null) result.put(entry.getKey(), entry.getValue());
+                Object value = entry.getValue();
+                if (value instanceof java.util.Set) value = new JSONArray((java.util.Set<?>) value);
+                if (prefixOf(entry.getKey()) != null && value != null) result.put(entry.getKey(), value);
             }
             return result;
         }
@@ -268,6 +285,7 @@ final class PlusSettingsBackup {
                 if (value == JSONObject.NULL) editor.remove(key);
                 else if (value instanceof Boolean) editor.putBoolean(key, (Boolean) value);
                 else if (value instanceof String) editor.putString(key, (String) value);
+                else if (value instanceof Integer) editor.putInt(key, (Integer) value);
                 else if (value instanceof JSONArray) {
                     TreeSet<String> items = new TreeSet<>();
                     JSONArray list = (JSONArray) value;
@@ -285,6 +303,27 @@ final class PlusSettingsBackup {
         for (int i = 0; i < list.length(); i++) {
             require(list.get(i) instanceof String && list.getString(i).matches("[A-Za-z0-9-]{1,64}"));
         }
+    }
+
+    private static boolean validKey(String key) {
+        return !key.isEmpty() && key.length() <= 1000;
+    }
+
+    /** Category and group ids: a GUID, or a fixed one like "MasterCategory/__Hidden__". */
+    private static void validateIds(Object value) throws Exception {
+        require(value instanceof JSONArray);
+        JSONArray list = (JSONArray) value;
+        for (int i = 0; i < list.length(); i++) {
+            require(list.get(i) instanceof String && list.getString(i).matches("[A-Za-z0-9_/:.-]{1,100}"));
+        }
+    }
+
+    /** Named filters of one budget: {name: filter}. */
+    private static void validateFilters(String budget, Object value) throws Exception {
+        require(validKey(budget) && value instanceof String);
+        JSONObject filters = new JSONObject((String) value);
+        java.util.Iterator<String> names = filters.keys();
+        while (names.hasNext()) TransactionFilter.decode(filters.getJSONObject(names.next()));
     }
 
     private static void validateDeviceList(Object value) throws Exception {

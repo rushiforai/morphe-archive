@@ -92,6 +92,9 @@ public final class GboardSecondToolbarRuntime {
     private static volatile int cachedIconTintUiMode = -1;
     private static volatile Integer lastValidLiquidGlassScrim;
     private static volatile int lastValidLiquidGlassUiMode = -1;
+    private static volatile Integer lastValidFrostedScrim;
+    private static volatile int lastValidFrostedUiMode = -1;
+    private static volatile Integer lastLoggedFrostedScrim;
     private static long sessionGeneration;
     private static WeakReference<InputMethodService> activeService = new WeakReference<>(null);
     private static WeakReference<EditorInfo> activeEditor = new WeakReference<>(null);
@@ -541,7 +544,8 @@ public final class GboardSecondToolbarRuntime {
         }
         try {
             host.maybeSyncCatalog(service);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logError("maybeSyncCatalog failed", failure);
         }
         if (nextState.buttons.isEmpty()) {
             return previousState;
@@ -632,6 +636,7 @@ public final class GboardSecondToolbarRuntime {
         if (headerHolder == null) {
             return;
         }
+        final boolean[] pendingSync = new boolean[] {false};
         View.OnLayoutChangeListener listener = (v, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> runSafely(() -> {
             int newW = right - left;
@@ -641,22 +646,33 @@ public final class GboardSecondToolbarRuntime {
             if ((newW == oldW && newH == oldH) || newW <= 0) {
                 return;
             }
-            if (!isSessionStillValid(service, editor, expectedGeneration)
-                    || bar.getParent() == null) {
-                detachHeaderLayoutObserver();
+            if (pendingSync[0]) {
                 return;
             }
-            ToolbarState current = currentActiveState();
-            if (needsButtonRefresh(current)) {
-                ToolbarState refreshed = refreshMountedToolbarIfChanged(
-                        service, editor, expectedGeneration);
-                if (refreshed != null) {
-                    current = refreshed;
+            Handler handler = mainHandler();
+            if (handler == null) {
+                return;
+            }
+            pendingSync[0] = true;
+            handler.post(() -> runSafely(() -> {
+                pendingSync[0] = false;
+                if (!isSessionStillValid(service, editor, expectedGeneration)
+                        || bar.getParent() == null) {
+                    detachHeaderLayoutObserver();
+                    return;
                 }
-            }
-            if (bar.getParent() != null) {
-                syncHeaderAppearance(bar, v, current != null ? current : state);
-            }
+                ToolbarState current = currentActiveState();
+                if (needsButtonRefresh(current)) {
+                    ToolbarState refreshed = refreshMountedToolbarIfChanged(
+                            service, editor, expectedGeneration);
+                    if (refreshed != null) {
+                        current = refreshed;
+                    }
+                }
+                if (bar.getParent() != null) {
+                    syncHeaderAppearance(bar, v, current != null ? current : state);
+                }
+            }));
         });
         headerHolder.addOnLayoutChangeListener(listener);
         synchronized (LOCK) {
@@ -677,7 +693,8 @@ public final class GboardSecondToolbarRuntime {
         if (holder != null && listener != null) {
             try {
                 holder.removeOnLayoutChangeListener(listener);
-            } catch (Throwable ignored) {
+            } catch (Throwable failure) {
+                logError("removeOnLayoutChangeListener failed", failure);
             }
         }
     }
@@ -1160,15 +1177,21 @@ public final class GboardSecondToolbarRuntime {
 
     private static void syncFrostedGlassSurface(
             View surfaceView, View toolbarView, View headerHolder, Context ctx) {
-        Drawable source = findTaggedAreaBackground(headerHolder, HEADER_AREA_TAG_MARKER, 0);
+        int uiMode = ctx != null
+                ? (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                : -1;
+        int customAlpha = GboardFrostedGlassSettingsRuntime.customOpacityPercent();
+        Drawable source = unwrapThemeBackground(
+                findTaggedAreaBackground(headerHolder, HEADER_AREA_TAG_MARKER, 0));
         if (source == null) {
             ViewParent parent = toolbarView.getParent();
             if (parent instanceof View parentView) {
-                source = findTaggedAreaBackground(parentView, BODY_AREA_TAG_MARKER, 0);
+                source = unwrapThemeBackground(
+                        findTaggedAreaBackground(parentView, BODY_AREA_TAG_MARKER, 0));
             }
         }
         if (source == null) {
-            source = headerHolder.getBackground();
+            source = unwrapThemeBackground(headerHolder.getBackground());
         }
         Integer rgbSource = null;
         int sourceAlpha = -1;
@@ -1186,33 +1209,85 @@ public final class GboardSecondToolbarRuntime {
             }
         }
         Drawable currentBg = surfaceView.getBackground();
-        if (rgbSource == null) {
-            // Transient frame during typing/layout swap: keep the last-good tinted background
-            // instead of clearing to null (prevents black or raw untinted strip flashes).
-            if (currentBg == null && ctx != null) {
-                int fallbackAlpha = GboardFrostedGlassSettingsRuntime.customOpacityPercent();
-                if (fallbackAlpha < 0) {
-                    fallbackAlpha = isNightMode(ctx) ? 0xA8 : 0xCC;
-                }
-                int fallbackRgb = isNightMode(ctx) ? 0x1F2428 : 0xEEF1F6;
-                surfaceView.setBackground(new ColorDrawable((fallbackAlpha << 24) | fallbackRgb));
+        // In theme-transparency mode (customAlpha < 0), ignore transient fully/nearly transparent
+        // frames (e.g. alpha=0 during dialog/IME open) so the backdrop never turns into a hole.
+        boolean sampleUsable = rgbSource != null && (customAlpha >= 0 || sourceAlpha >= 0x20);
+        int targetColor;
+        if (sampleUsable) {
+            int alpha = customAlpha >= 0
+                    ? customAlpha
+                    : (sourceAlpha >= 0 ? sourceAlpha : Color.alpha(rgbSource.intValue()));
+            alpha = Math.max(0, Math.min(255, alpha));
+            targetColor = (alpha << 24) | (rgbSource.intValue() & 0x00FFFFFF);
+            if (alpha >= 0x20) {
+                lastValidFrostedScrim = targetColor;
+                lastValidFrostedUiMode = uiMode;
             }
+        } else if (lastValidFrostedScrim != null && lastValidFrostedUiMode == uiMode) {
+            int cachedRgb = lastValidFrostedScrim.intValue() & 0x00FFFFFF;
+            int alpha = customAlpha >= 0
+                    ? Math.max(0, Math.min(255, customAlpha))
+                    : Color.alpha(lastValidFrostedScrim.intValue());
+            targetColor = (alpha << 24) | cachedRgb;
+        } else if (currentBg instanceof ColorDrawable existing
+                && (customAlpha >= 0 || Color.alpha(existing.getColor()) >= 0x20)) {
+            if (customAlpha < 0) {
+                return;
+            }
+            int alpha = Math.max(0, Math.min(255, customAlpha));
+            targetColor = (alpha << 24) | (existing.getColor() & 0x00FFFFFF);
+        } else if (ctx != null) {
+            int fallbackAlpha = customAlpha >= 0
+                    ? Math.max(0, Math.min(255, customAlpha))
+                    : (isNightMode(ctx) ? 0xA8 : 0xCC);
+            int fallbackRgb = isNightMode(ctx) ? 0x1F2428 : 0xEEF1F6;
+            targetColor = (fallbackAlpha << 24) | fallbackRgb;
+        } else {
             return;
         }
-        int alpha = GboardFrostedGlassSettingsRuntime.customOpacityPercent();
-        if (alpha < 0) {
-            alpha = sourceAlpha >= 0 ? sourceAlpha : Color.alpha(rgbSource.intValue());
-        }
-        alpha = Math.max(0, Math.min(255, alpha));
-        int targetColor = (alpha << 24) | (rgbSource.intValue() & 0x00FFFFFF);
+        boolean changed = false;
         if (currentBg instanceof ColorDrawable existing) {
             if (existing.getColor() != targetColor) {
                 existing.setColor(targetColor);
                 surfaceView.invalidate();
+                changed = true;
             }
         } else {
             surfaceView.setBackground(new ColorDrawable(targetColor));
+            changed = true;
         }
+        if (changed && dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.isEnabled()
+                && (lastLoggedFrostedScrim == null || lastLoggedFrostedScrim.intValue() != targetColor)) {
+            lastLoggedFrostedScrim = targetColor;
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                    "SecondToolbar",
+                    "frostedScrim color=#" + Integer.toHexString(targetColor)
+                            + " src=" + (source == null ? "fallback" : source.getClass().getSimpleName()));
+        }
+    }
+
+    private static Drawable unwrapThemeBackground(Drawable drawable) {
+        Drawable current = drawable;
+        for (int depth = 0; depth < 8 && current != null; depth++) {
+            if (current instanceof RippleDrawable) {
+                return null;
+            }
+            String name = current.getClass().getName();
+            if (name.contains("GboardKeyEffectsBackgroundDrawable")) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                        && current instanceof android.graphics.drawable.DrawableWrapper wrapper) {
+                    current = wrapper.getDrawable();
+                    continue;
+                }
+                return null;
+            }
+            if (name.contains("GboardLiquidGlassKeyDrawable")
+                    || name.contains("FrostedGlass")) {
+                return null;
+            }
+            return current;
+        }
+        return null;
     }
 
     private static Drawable findTaggedAreaBackground(View current, String tagMarker, int depth) {
@@ -2290,14 +2365,34 @@ public final class GboardSecondToolbarRuntime {
                 }
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 host.triggerButton(service, button.token);
-            } catch (Throwable ignored) {
+            } catch (Throwable failure) {
+                logError("triggerButton failed", failure);
             }
         });
 
         container.setOnLongClickListener(view -> {
             try {
+                if (dev.jason.gboardpatches.extension.accesspoint.GboardTtsAccessPointContribution.TOKEN_READ_ALOUD
+                        .equals(button.token)) {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    dev.jason.gboardpatches.extension.accesspoint.GboardTtsAccessPointContribution
+                            .openQuickMenu(context);
+                    return true;
+                }
+                if (dev.jason.gboardpatches.extension.accesspoint.GboardGigaAmAccessPointContribution.TOKEN
+                        .equals(button.token)) {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    android.content.Intent quickIntent = new android.content.Intent();
+                    quickIntent.setClassName(context.getPackageName(),
+                            "dev.electroundead.gboardvoice.VoiceSettingsActivity");
+                    quickIntent.putExtra("quick_menu", true);
+                    quickIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(quickIntent);
+                    return true;
+                }
                 Toast.makeText(context, button.label, Toast.LENGTH_SHORT).show();
-            } catch (Throwable ignored) {
+            } catch (Throwable failure) {
+                logError("show button tooltip toast failed", failure);
             }
             return true;
         });
@@ -2406,8 +2501,14 @@ public final class GboardSecondToolbarRuntime {
     private static void runSafely(Runnable action) {
         try {
             action.run();
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logError("runSafely failed", failure);
         }
+    }
+
+    private static void logError(String message, Throwable failure) {
+        dev.jason.gboardpatches.extension.diagnostics.GboardLogManager
+                .logError("SecondToolbar", message, failure);
     }
 
     private static int dp(Context context, int value) {

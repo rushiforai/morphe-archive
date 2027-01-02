@@ -46,6 +46,7 @@ private val MAPS = SupportedMaps("26.49.01.1032234246", 1068917329)
 
 private class TestTools(override val runner: TestRunner) : PatchTools {
     var damaged = false
+    override fun revision() = if (damaged) throw IOException("damaged") else "r2"
     override fun supported() = if (damaged) throw IOException("damaged") else listOf(MAPS)
     override fun problemOf(file: File, info: ApkInfo, supported: List<SupportedMaps>) = MapsInput.problemOf(info, supported)
 }
@@ -96,6 +97,22 @@ class PatchFlowTest {
 
     private fun file(name: String, text: String) = PickedFile(name, text.length.toLong()) { text.byteInputStream() }
     private fun output() = context.filesDir.resolve("patched.apk").apply { writeText("apk") }
+
+    @Test fun `a Maps with other patches than those in this app is to be patched again`() = runTest {
+        assertEquals(false, process().state.value.outdated, "nothing installed")
+        // Before 2.1.0 there was no mark.
+        for ((mark, outdated) in listOf(null to true, "r1" to true, "r2" to false)) {
+            phone.maps = app.copy(patches = mark)
+            assertEquals(outdated, process().state.value.outdated, "$mark")
+        }
+        val flow = process()
+        phone.maps = app.copy(patches = "r1")
+        flow.refresh(); advanceUntilIdle()
+        assertEquals(true, flow.state.value.outdated)
+        // Nothing can be patched with patches that cannot be read.
+        tools.damaged = true
+        assertEquals(false, process().state.value.outdated)
+    }
 
     @Test fun `a chosen file is kept for the next process`() = runTest {
         val first = Job()

@@ -6,6 +6,8 @@ A personal [Morphe](https://morphe.software/) patch bundle covering several Andr
   <img src="assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
+[Getting started](#-getting-started) · [Supported patches](#-supported-patches) · [Report a problem or request a patch](#-report-a-problem-or-request-a-patch)
+
 > This is an unofficial community project. It is not affiliated with or endorsed by Morphe, or by any of the app developers below, or by Google.
 
 ## 🩹 Patches
@@ -33,7 +35,7 @@ A personal [Morphe](https://morphe.software/) patch bundle covering several Andr
 
 ## 🚀 Getting started
 
-You need [Morphe Manager](https://morphe.software/) (on your phone) or Morphe Desktop (on your computer), plus the original APK of the app you want to patch (a supported version — see the table below).
+You need [Morphe Manager](https://morphe.software/) (on your phone) or Morphe Desktop (on your computer), plus the original APK of the app you want to patch (a [supported version](#-supported-versions)).
 
 1. **Add this patch source** using the button above, or in Morphe Manager add `https://gitlab.com/slyakot/slyakot-patches` as a patch source. You can also download the `.mpp` bundle from the [latest release](https://gitlab.com/slyakot/slyakot-patches/-/releases) and import it manually.
 2. **Select your app's APK** in Morphe and enable the patches listed for that app below. The official **Clone app** patch is optional — enable it if you want the patched build installed alongside the original app instead of replacing it.
@@ -43,9 +45,10 @@ Notes that apply to every app:
 
 - Morphe accepts `.apk`, `.xapk`, `.apks` and `.apkm` files as input. A `.apk+` bundle is not recognised directly; repack its `base.apk` and splits into an `.xapk` first.
 - A patched APK is signed with a different key than the Play Store build, so it will not install over the original app. Uninstall the original first — or use **Clone app** to keep both. To update a patched install later, patch with the same signing key (Morphe Manager reuses its key automatically).
-- Only use supported app versions (table below). A newer app version may not be patchable yet until the patches are updated.
+- Only use [supported app versions](#-supported-versions). A newer app version may not be patchable yet until the patches are updated.
 
-With Morphe Desktop, the same applies from the command line, for example:
+<details>
+<summary><b>Morphe Desktop command line example</b></summary>
 
 ```bash
 java -jar morphe-desktop.jar patch \
@@ -54,9 +57,14 @@ java -jar morphe-desktop.jar patch \
   Unolingo_1.9.8.apk
 ```
 
+</details>
+
 ## 📱 Supported patches
 
-### CBC Gem: Movies, TV & Live (`ca.cbc.android.cbctv`)
+Tap an app to see its patches.
+
+<details>
+<summary><b>CBC Gem: Movies, TV &amp; Live</b> (<code>ca.cbc.android.cbctv</code>)</summary>
 
 Supported versions: `11.56.0.253300`
 
@@ -100,7 +108,10 @@ Open **My Gem**, tap the settings gear, then **Patch settings**. On Android TV, 
 offers has its own switch, so there is nothing to type. Changes apply straight away. The page
 appears with either `Custom skip lengths` or `Clean up the home screen`.
 
-### Child Growth Tracker (`com.abqappsource.childgrowthtracker`)
+</details>
+
+<details>
+<summary><b>Child Growth Tracker</b> (<code>com.abqappsource.childgrowthtracker</code>)</summary>
 
 Supported versions: `A.2026.12.15`, `A.2026.11.12`, `A.2026.11.07`
 
@@ -116,7 +127,10 @@ Supported versions: `A.2026.12.15`, `A.2026.11.12`, `A.2026.11.07`
   4. If MicroG is not offered, enable its Google ID provider under Android Settings → Passwords & accounts → Preferred services, then reopen the app.
   5. Fallback: **Sign in with Email** (with “Forgot password” if your account was created with Google) works without MicroG.
 
-### Codewords (`net.lrstudios.codewords`)
+</details>
+
+<details>
+<summary><b>Codewords</b> (<code>net.lrstudios.codewords</code>)</summary>
 
 Supported versions: `4.12`
 
@@ -124,7 +138,10 @@ Supported versions: `4.12`
 - **`Remove ads`** — removes the main-screen and puzzle-list banners, full-screen interstitials between games, and app-open ads, by making the app report the "Remove Ads" purchase as owned.
 - **`True black OLED`** — adds a **True Black OLED** theme to Settings → Theme: the dark Nightlife theme with pure-black (`#000000`) window, puzzle and letter-pad backgrounds for OLED screens. Select it in Settings → Theme to turn it on (applies immediately, like the built-in themes); pick any other theme to turn it off. Off by default until selected.
 
-### LogicGames family (`com.andreasabbatini.*`)
+</details>
+
+<details>
+<summary><b>LogicGames family</b> (<code>com.andreasabbatini.*</code>)</summary>
 
 The same twelve patches apply to all seven apps:
 
@@ -149,7 +166,10 @@ The same twelve patches apply to all seven apps:
 - **`Compact board layout`** (opt-in) — closes the empty space between the puzzle and controls while keeping quick input available. Includes **Remove ads**.
 - **`Hide timer and move counter`** (opt-in) — starts with both counters hidden. **Settings → Counters** overrides this default without repatching. Hints stay visible and the game continues tracking time and moves.
 
-### The Weather Network (`com.pelmorex.WeatherEyeAndroid`)
+</details>
+
+<details>
+<summary><b>The Weather Network</b> (<code>com.pelmorex.WeatherEyeAndroid</code>)</summary>
 
 Supported versions: `7.18.1.11215`, `8.0.0.12544`
 
@@ -169,7 +189,10 @@ Supported versions: `7.18.1.11215`, `8.0.0.12544`
 
 > ℹ️ 8.0 ships arm64-v8a native libraries only; use the arm64-v8a APKPure `.xapk`. x86_64 emulators need arm64 translation and an ABI workaround to load it.
 
-### TuneIn Radio: Music & Sports (`tunein.player`)
+</details>
+
+<details>
+<summary><b>TuneIn Radio: Music &amp; Sports</b> (<code>tunein.player</code>)</summary>
 
 Supported versions: `43.0.1`, `40.0`
 
@@ -186,7 +209,10 @@ Supported versions: `43.0.1`, `40.0`
 
 > ℹ️ **About 43.0.1 and PairIP.** TuneIn 43.0.1 ships wrapped in PairIP, which normally stops a re-signed APK from starting. The bundle's internal PairIP handling neutralises TuneIn's startup/license checks, restores the 1,495 hidden strings, reconstructs application initialisation and replaces the virtualised wrappers, so a re-signed 43.0.1 starts and runs normally. `43.0.1` and `40.0` are the supported versions; later 41+ releases are not tested. TuneIn's servers may still refuse older clients, and premium streams that the servers verify (e.g. some commercial-free sports/audiobook streams) may be refused regardless.
 
-### Unolingo (`com.equazi.unolingo`)
+</details>
+
+<details>
+<summary><b>Unolingo</b> (<code>com.equazi.unolingo</code>)</summary>
 
 Supported versions: `1.9.8`
 
@@ -209,9 +235,14 @@ Optional patches
 - **`Backup and restore progress`** — use **Settings → Export progress** to save a JSON file with puzzle history and replays. **Restore progress** replaces progress for the puzzles in that file after confirmation. Other puzzles are kept. Export before uninstalling or changing signing keys.
 - **`Skip introductory screens`** — skips release announcements and automatic tutorials while keeping Info available.
 
+</details>
+
 ## 📋 Supported versions
 
 Patches are matched to specific app versions (an app update can rename the code a patch relies on), so each app lists every version that has been tested:
+
+<details>
+<summary><b>Show versions, version codes and APK types</b></summary>
 
 | App | Supported versions (version code) | Input |
 | --- | --- | --- |
@@ -231,12 +262,26 @@ Patches are matched to specific app versions (an app update can rename the code 
 
 All Child Growth Tracker bundles sampled carry the developer signature `6052F40276DBF50187AA2413E01BDABC5CAD43A4` (`CN=Tyler Voskuilen, O=ABQ App Source`). LogicGames 1.2.4.2 carries `CC20E9E74030AC7A72A9483E531E77271DDBAC6B` (`CN=Andrea Sabbatini`). CBC Gem 11.56.0.253300 carries `A5BB3D1602F847D0937AA32D409536FB5B5D7899` (`CN=CBC Mobile, OU=DP, O=MOT, L=Toronto, ST=ON, C=CA`).
 
+</details>
+
 ## ⚠️ Notes and limitations
 
 - These patches change the app's local behaviour only. Features that a developer's server verifies (for example cloud-sync entitlements, some premium streams, or Play Integrity / Firebase App Check) may still be limited or fail on a re-signed or cloned build.
 - Google Play Billing purchases cannot complete in patched builds; the patches do not need them.
 - Please don't redistribute patched APKs — share this patch bundle/source instead.
 - Only use this where it is legal for you and consistent with each app's terms.
+
+## 🐛 Report a problem or request a patch
+
+Search the [existing issues](https://gitlab.com/slyakot/slyakot-patches/-/work_items) first, then open a new one with the template that fits. You need a free GitLab account.
+
+- **[Report a bug](https://gitlab.com/slyakot/slyakot-patches/-/work_items/new?description_template=Bug%20report)**: a patch fails to apply, or the patched app misbehaves.
+- **[Request a patch](https://gitlab.com/slyakot/slyakot-patches/-/work_items/new?description_template=Patch%20request)**: a new patch or option for a supported app.
+- **[Request an app](https://gitlab.com/slyakot/slyakot-patches/-/work_items/new?description_template=App%20request)**: patches for an app that is not listed here.
+
+For bugs, include the app version, the patch bundle version, your Android version and the Morphe log if patching failed. Issues are public, so remove personal details from logs and screenshots, and do not attach APK files.
+
+New versions of supported apps are checked for daily, so you do not need to report them.
 
 ## 🧑‍💻 Maintainers
 

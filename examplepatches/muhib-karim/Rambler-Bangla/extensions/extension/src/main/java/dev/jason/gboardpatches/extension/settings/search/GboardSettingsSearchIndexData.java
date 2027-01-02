@@ -451,6 +451,14 @@ final class GboardSettingsSearchIndexData {
             {66, R.string.gboard_flag_store_replacement_choose_title, 0, 0},
             {67, R.string.gboard_patches_app_updates_title, R.string.gboard_patches_app_updates_summary, 1},
             {68, R.string.gboard_patches_help_feedback_title, R.string.gboard_patches_help_feedback_summary, 1},
+            {68, R.string.gboard_patches_help_feedback_report_bug_title, R.string.gboard_patches_help_feedback_report_bug_summary, 0},
+            {68, R.string.gboard_patches_help_feedback_report_voice_title, R.string.gboard_patches_help_feedback_report_voice_summary, 0},
+            {68, R.string.gboard_patches_help_feedback_request_feature_title, R.string.gboard_patches_help_feedback_request_feature_summary, 0},
+            {68, R.string.gboard_patches_help_feedback_browse_issues_title, R.string.gboard_patches_help_feedback_browse_issues_summary, 0},
+            {68, R.string.gboard_patches_help_feedback_include_logs_title, R.string.gboard_patches_help_feedback_include_logs_summary, 0},
+            {68, R.string.gboard_patches_help_feedback_preview_logs_title, R.string.gboard_patches_help_feedback_preview_logs_summary, 0},
+            {68, R.string.gboard_patches_help_feedback_copy_logs_title, R.string.gboard_patches_help_feedback_copy_logs_summary, 0},
+            {68, R.string.gboard_patches_help_feedback_export_logs_title, R.string.gboard_patches_help_feedback_export_logs_summary, 0},
             {69, R.string.gboard_patches_developer_options_title, R.string.gboard_patches_developer_options_summary, 1},
     };
 }

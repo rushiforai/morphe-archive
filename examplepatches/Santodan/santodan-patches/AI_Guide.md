@@ -928,8 +928,8 @@ reviewed DEX contract and focused scheduler/guard verification tasks.
 **2026.52.0** and is verified by `verifyRedditHiddenActivity`. The three patches below also target
 package `com.reddit.frontpage`:
 
-1. **Reddit - Content filters (Experimental)** adds keyword and per-community flair
-   filtering under **Morphe > Filters**. It installs the home-flair support patch as a
+1. **Reddit - Content filters (Experimental)** adds global and per-community keyword
+   filtering and per-community flair filtering under **Morphe > Filters**. It installs the home-flair support patch as a
    dependency because reliable flair filtering requires native flair data in the feed.
    Targets **2026.52.0** only (2026.47.0 support was replaced, not kept).
 2. **Reddit - Show flairs in home feed (Experimental)** restores native post-flair
@@ -978,7 +978,15 @@ These patches still check the exact version themselves. Checked combinations on 
 
 Keyword rules must also run in `filterFeedElements`: home-feed elements have no `Link` model,
 so the body is only known after hydration. Title-only copies (`PostInfo.complete == false`) do
-not count as hydrated and must not overwrite a cached body.
+not count as hydrated and must not overwrite a cached body. Global rules stay in
+`redditplusplus_filter_keywords`; community rules are `community::regex` lines in
+`redditplusplus_filter_community_keywords`. Resolve the post's community before matching.
+
+An opened post must never be filtered. `RedditLinkRepository$fetchLinkFromRemote$2` (used when a
+notification opens a post that is not cached) takes the first entry of `Listing.getChildren()` and
+fails on an empty list, so `filterListing` keeps a listing with one entry. The detail screens reuse
+the feed-element processor with feed types `PDP`, `FBP` and `FBP_MEDIA`; `filterFeedElements` keeps
+the first post there and remembers it, so the card filters do not hide it afterwards. `verifyRedditFilterScope` checks both rules and the keyword scopes offline.
 
 Post-detail hydration coalesces requests arriving within 25 ms into batches of up to
 50 IDs. Both the native query and public by-ID fallback request multiple posts together.

@@ -1,5 +1,8 @@
 package app.morphe.patches
 
+import app.morphe.patches.googlephotos.misc.flags.isDedupKeyFeatureLabel
+import app.morphe.patches.googlephotos.misc.flags.resolveTrashFeaturesField
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
@@ -522,5 +525,29 @@ class BytecodeAndGmsTests {
             ),
         )
         assertFalse(ReturnVoidSafety.isParameterSafeAt(wideClobbered, 1, 1))
+    }
+
+
+    @Test
+    fun `trash features come from the public field of the move-to-trash provider`() {
+        val public = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+        val private = AccessFlags.PRIVATE.value or AccessFlags.STATIC.value
+        fun field(name: String, type: String, flags: Int) = ImmutableField("Lpwm;", name, type, flags, null, null, null)
+        fun provider(vararg fields: ImmutableField) = ImmutableClassDef(
+            "Lpwm;", AccessFlags.PUBLIC.value, "Ljava/lang/Object;", listOf("Lbokd;"), null, null, fields.toList(), null,
+        )
+        // Photos 8.4.0: the provider's own requests c and d are private parts of a.
+        val current = provider(field("c", "Lzir;", private), field("b", "Lajhn;", public), field("a", "Lzir;", public))
+
+        assertEquals("Lpwm;" to "a", resolveTrashFeaturesField(current, "Lzir;"))
+        assertNull(resolveTrashFeaturesField(provider(field("c", "Lzir;", private)), "Lzir;"))
+        assertNull(resolveTrashFeaturesField(current, ""))
+        assertNull(resolveTrashFeaturesField(null, "Lzir;"))
+    }
+
+    @Test
+    fun `cached dedup key feature is not taken for the dedup key feature`() {
+        assertFalse(isDedupKeyFeatureLabel("CachedDedupKeyFeature(dedupKey="))
+        assertTrue(isDedupKeyFeatureLabel("DedupKeyFeature {dedupKey: "))
     }
 }

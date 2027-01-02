@@ -380,7 +380,8 @@ val gmsCoreSupportPatch = patch(
         }
         // endregion
 
-        // region Android 14+ CallStyle foreground-service/notification crash guard.
+        // region Android 14+ CallStyle foreground-service/notification crash guard
+        // and GServices android_id query interceptor (fixes multi-device SIP ID collisions).
         // Prevents CallForegroundService crashes when detaching ongoing CallStyle notifications
         // without a fullScreenIntent (e.g. -4300 on ONGOING_CALL_V2) or updating them outside FGS.
         val superMap = HashMap<String, String?>()
@@ -396,13 +397,25 @@ val gmsCoreSupportPatch = patch(
             "Landroid/telecom/InCallService;",
             "Landroid/service/chooser/ChooserTargetService;",
         )
+        val contentResolverRoot = "Landroid/content/ContentResolver;"
+        val providerClientRoot = "Landroid/content/ContentProviderClient;"
         val serviceClasses = HashSet<String>(frameworkServiceRoots)
+        val contentResolverClasses = hashSetOf(contentResolverRoot)
+        val providerClientClasses = hashSetOf(providerClientRoot)
         superMap.keys.forEach { type ->
             var cur: String? = type
             var steps = 0
             while (cur != null && steps < 32) {
                 if (cur in frameworkServiceRoots) {
                     serviceClasses.add(type)
+                    break
+                }
+                if (cur == contentResolverRoot) {
+                    contentResolverClasses.add(type)
+                    break
+                }
+                if (cur == providerClientRoot) {
+                    providerClientClasses.add(type)
                     break
                 }
                 cur = superMap[cur]
@@ -416,9 +429,10 @@ val gmsCoreSupportPatch = patch(
                 val isServiceOverride = classDef.type in serviceClasses &&
                     !AccessFlags.STATIC.isSet(method.accessFlags) &&
                     (method.name == "startForeground" || method.name == "stopForeground")
-                if (isServiceOverride) {
-                    return@forEach
-                }
+                val isQueryOverride = (classDef.type in contentResolverClasses ||
+                    classDef.type in providerClientClasses) &&
+                    !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    method.name == "query"
                 val instructions = method.implementation?.instructions?.toList() ?: return@forEach
                 val replacements = mutableListOf<Pair<Int, String>>()
                 instructions.forEachIndexed { idx, insn ->
@@ -427,10 +441,13 @@ val gmsCoreSupportPatch = patch(
                     }
                     val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
                         ?: return@forEachIndexed
-                    if (ref.returnType != "V") return@forEachIndexed
                     val params = ref.parameterTypes.joinToString("")
+                    var targetClass = CALL_STYLE_GUARD
                     val targetMethod = when {
-                        ref.definingClass == "Landroid/app/NotificationManager;" && ref.name == "notify" ->
+                        !isServiceOverride &&
+                            ref.returnType == "V" &&
+                            ref.definingClass == "Landroid/app/NotificationManager;" &&
+                            ref.name == "notify" ->
                             when (params) {
                                 "ILandroid/app/Notification;" ->
                                     "notify(Landroid/app/NotificationManager;ILandroid/app/Notification;)V"
@@ -438,7 +455,9 @@ val gmsCoreSupportPatch = patch(
                                     "notify(Landroid/app/NotificationManager;Ljava/lang/String;ILandroid/app/Notification;)V"
                                 else -> null
                             }
-                        ref.definingClass in serviceClasses ->
+                        !isServiceOverride &&
+                            ref.returnType == "V" &&
+                            ref.definingClass in serviceClasses ->
                             when {
                                 ref.name == "startForeground" && params == "ILandroid/app/Notification;" ->
                                     "startForeground(Landroid/app/Service;ILandroid/app/Notification;)V"
@@ -450,6 +469,36 @@ val gmsCoreSupportPatch = patch(
                                     "stopForeground(Landroid/app/Service;Z)V"
                                 else -> null
                             }
+                        !isQueryOverride &&
+                            ref.returnType == "Landroid/database/Cursor;" &&
+                            ref.name == "query" &&
+                            ref.definingClass in contentResolverClasses -> {
+                            targetClass = MICROG_SUPPORT
+                            when (params) {
+                                "Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;" ->
+                                    "queryContentResolver(Landroid/content/ContentResolver;Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;"
+                                "Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Landroid/os/CancellationSignal;" ->
+                                    "queryContentResolver(Landroid/content/ContentResolver;Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/database/Cursor;"
+                                "Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/CancellationSignal;" ->
+                                    "queryContentResolver(Landroid/content/ContentResolver;Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/CancellationSignal;)Landroid/database/Cursor;"
+                                else -> null
+                            }
+                        }
+                        !isQueryOverride &&
+                            ref.returnType == "Landroid/database/Cursor;" &&
+                            ref.name == "query" &&
+                            ref.definingClass in providerClientClasses -> {
+                            targetClass = MICROG_SUPPORT
+                            when (params) {
+                                "Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;" ->
+                                    "queryProviderClient(Landroid/content/ContentProviderClient;Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;"
+                                "Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Landroid/os/CancellationSignal;" ->
+                                    "queryProviderClient(Landroid/content/ContentProviderClient;Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/database/Cursor;"
+                                "Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/CancellationSignal;" ->
+                                    "queryProviderClient(Landroid/content/ContentProviderClient;Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/CancellationSignal;)Landroid/database/Cursor;"
+                                else -> null
+                            }
+                        }
                         else -> null
                     } ?: return@forEachIndexed
                     val smali = when (insn) {
@@ -461,11 +510,11 @@ val gmsCoreSupportPatch = patch(
                                 insn.registerF,
                                 insn.registerG,
                             ).take(insn.registerCount).joinToString(", ") { "v$it" }
-                            "invoke-static { $regs }, $CALL_STYLE_GUARD->$targetMethod"
+                            "invoke-static { $regs }, $targetClass->$targetMethod"
                         }
                         is RegisterRangeInstruction -> {
                             val endReg = insn.startRegister + insn.registerCount - 1
-                            "invoke-static/range { v${insn.startRegister} .. v$endReg }, $CALL_STYLE_GUARD->$targetMethod"
+                            "invoke-static/range { v${insn.startRegister} .. v$endReg }, $targetClass->$targetMethod"
                         }
                         else -> return@forEachIndexed
                     }

@@ -23,15 +23,16 @@ final class AlertProfile {
     static final String[] BODIES = {"any", "text", "bigText", "textLines", "subText"};
     static final String SLOT = "{value}";
     static final String REST = "{rest}";
-    private static final Pattern MASK = Pattern.compile("([0-9]{2})?\\h*(?:\\.{2,}|…|•{2,}|\\*{2,})\\h*([0-9]{4})");
+    private static final Pattern MASK = Pattern.compile("([0-9]{2})?\\h*(?:\\.{2,}|…|•+|\\*+)\\h*([0-9]{4})");
     private static final Pattern MARKS = Pattern.compile("[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]");
     private static final Pattern LABEL = Pattern.compile("^[\\p{L}][\\p{L}\\p{M} 0-9-]{0,60}[:：].*");
     /**
      * Profile features this app reads, for the catalog's "variants": 1 = first catalog release (1.0.5),
-     * 2 = bankMatch.remittancePayeeStrip. Older apps reject unknown keys, so a catalog entry keeps a file they read
+     * 2 = bankMatch.remittancePayeeStrip,
+     * 3 = an account masked with a single "*" or "•" (Erste: "z konta *1234"; 1.0.7 reads it as "?"). Older apps reject unknown keys, so a catalog entry keeps a file they read
      * and lists newer files with the format they need.
      */
-    static final int FORMAT = 2;
+    static final int FORMAT = 3;
     static final String[] BANK_FIELDS = {"bank","purchaseCodes","genericPayees","blockedTransferCodes","typeLabels","remittancePayeeCodes","remittancePayeeStrip"};
     final JSONObject data;
     final String source;
@@ -219,6 +220,10 @@ final class AlertProfile {
         return all.size() == 1 ? all.get(0) : null;
     }
 
+    /** Why the last readAll read nothing, in English, for the receipt ("" when it read a payment). */
+    String skipped = "";
+    static final String NO_RULE = "no rule for this title";
+
     /**
      * Every payment the notification holds. One notification may hold two (a loan instalment: interest and capital
      * on separate lines); each is read by its own rule and becomes its own entry. Readings of the same payment (the
@@ -226,14 +231,21 @@ final class AlertProfile {
      * otherwise nothing is read. One rule reading two different amounts, or more than MAX_PAYMENTS payments, is also
      * a broken layout: nothing is read. An exclusion word of any matching rule drops the whole notification.
      */
-    /** Why the last readAll read nothing, in English, for the receipt ("" when it read a payment). */
-    String skipped = "";
-    static final String NO_RULE = "no rule for this title";
-
     java.util.List<Hit> readAll(String[] titles, String[] bodies) throws JSONException {
+        noteMissing = false;
+        java.util.List<Hit> found = readAll(titles, bodies, false);
+        // A rule that reads the amount and the payee, but its note line is not there ("Tytuł: …" left out by the bank): the
+        // payment counts, the note is an extra. Only when no rule fits whole, so what was read before is read the same.
+        return found.isEmpty() && noteMissing ? readAll(titles, bodies, true) : found;
+    }
+
+    private boolean noteMissing;
+
+    private java.util.List<Hit> readAll(String[] titles, String[] bodies, boolean withoutNote) throws JSONException {
         java.util.List<Hit> found = new java.util.ArrayList<>();
         java.util.List<Hit> none = new java.util.ArrayList<>();
         String missing = null;
+        int nearest = -1;
         for (int i = 0; i < rules.length(); i++) {
             JSONObject r = rules.getJSONObject(i);
             for (String title : titles) {
@@ -253,9 +265,16 @@ final class AlertProfile {
                     String kind = r.optString("body","any");
                     if (!"any".equals(kind) && !BODIES[k + 1].equals(kind)) continue;
                     if (bodies[k].isEmpty() || bodies[k].length() > 16384) continue;
-                    Hit hit = parse(r, clean(title), clean(bodies[k]));
+                    Hit hit = parse(r, clean(title), clean(bodies[k]), withoutNote);
                     if (hit == null) {
-                        if (missing == null) missing = "rule " + (i + 1) + " found no " + lacking(r, clean(bodies[k]));
+                        if (!withoutNote && parse(r, clean(title), clean(bodies[k]), true) != null) noteMissing = true;
+                        // The reason of the rule that came nearest to reading it, not of the first one with that title.
+                        String lacks = lacking(r, clean(bodies[k]));
+                        int near = lacks.startsWith("amount") ? 0 : lacks.startsWith("payment") ? 1 : lacks.equals("payee") ? 2 : 3;
+                        if (near > nearest) {
+                            nearest = near;
+                            missing = "rule " + (i + 1) + " found no " + lacks;
+                        }
                         continue;
                     }
                     hit.rule = i;
@@ -313,7 +332,7 @@ final class AlertProfile {
         return (mask.group(1) == null ? "" : mask.group(1)) + ".." + mask.group(2);
     }
 
-    private static Hit parse(JSONObject r, String title, String body) throws JSONException {
+    private static Hit parse(JSONObject r, String title, String body, boolean withoutNote) throws JSONException {
         String[] lines = body.split("\\n");
         String raw = amountField(lines,r.getString("amount"));
         if (raw == null || raw.length() > 100) return null;
@@ -334,8 +353,11 @@ final class AlertProfile {
         h.account = maskedAccount(account);
         h.memo = field(lines,r.optString("memo"),true);
         h.date = field(lines,r.optString("date"),false);
-        if (h.memo == null || h.date == null || h.memo.length() > 512 || h.date.length() > 80) return null;
-        if (!r.optString("memo").isEmpty() && h.memo.isEmpty()) return null;
+        if (h.date == null || h.date.length() > 80) return null;
+        if (h.memo == null || h.memo.length() > 512 || !r.optString("memo").isEmpty() && h.memo.isEmpty()) {
+            if (!withoutNote) return null;
+            h.memo = "";
+        }
         return h;
     }
 }

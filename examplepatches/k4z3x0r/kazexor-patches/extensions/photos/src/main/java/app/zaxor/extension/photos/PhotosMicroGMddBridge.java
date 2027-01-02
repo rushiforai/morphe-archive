@@ -99,8 +99,7 @@ public final class PhotosMicroGMddBridge {
     static boolean isPhotosPhenotypeUri(String authority, String lastPathSegment) {
         if (authority == null || lastPathSegment == null) return false;
         if (!"com.google.android.gms.phenotype".equals(authority)
-                && !(PhotosMicroGNotice.MICROG_RE_PACKAGE + ".phenotype").equals(authority)
-                && !(PhotosMicroGNotice.MICROG_ALT_PACKAGE + ".phenotype").equals(authority)) return false;
+                && !(PhotosMicroGNotice.MICROG_RE_PACKAGE + ".phenotype").equals(authority)) return false;
         return PHOTOS_PHENOTYPE_PKG.equals(lastPathSegment)
                 || lastPathSegment.startsWith(PHOTOS_PHENOTYPE_PKG + "#");
     }

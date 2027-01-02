@@ -1,5 +1,5 @@
 {
-  "version": "v1.77.0",
+  "version": "v1.78.0",
   "patches": [
     {
       "name": "Add to queue",
@@ -7,7 +7,6 @@
       "use": true,
       "dependencies": [
         "ResourcePatch",
-        "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
@@ -1214,7 +1213,7 @@
     {
       "name": "Custom font",
       "description": "Adds an option to show the app with a custom TTF or OTF font file instead of YouTube Sans.",
-      "use": false,
+      "use": true,
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -2241,6 +2240,25 @@
       "options": []
     },
     {
+      "name": "Glass refresh indicator",
+      "description": "Adds an option to blur the feed behind the pull-to-refresh circle. Requires Android 12 or later.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Glass thumbnail badges",
       "description": "Adds an option to draw the badges on the thumbnails of feed videos as frosted glass.",
       "use": true,
@@ -2256,6 +2274,23 @@
           "21.39.525",
           "21.13.164",
           "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Glass top bar",
+      "description": "Adds options to blur the Home feed behind the top bar. Requires YouTube 21.49 and Android 12 or later.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128"
         ]
       },
       "options": []
@@ -2756,6 +2791,7 @@
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch",
+        "BytecodePatch",
         "ResourcePatch",
         "ResourcePatch",
         "ResourcePatch"
@@ -2981,6 +3017,47 @@
       "options": []
     },
     {
+      "name": "Ignore audio focus",
+      "description": "Adds an option to play alongside other apps that play or record sound.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.50.51",
+          "9.45.51",
+          "9.40.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Ignore audio focus",
+      "description": "Adds an option to play alongside other apps that play or record sound.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Jam queue sharing",
       "description": "Shares the host queue and playback controls through an authenticated Jam bridge. Mounted Music requires RVX Runtime and the official Jam Layer app.",
       "use": true,
@@ -3119,7 +3196,7 @@
     {
       "name": "Network proxy",
       "description": "Adds options to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices.",
-      "use": false,
+      "use": true,
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch",
@@ -3141,7 +3218,7 @@
     {
       "name": "Network proxy",
       "description": "Adds options to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices.",
-      "use": false,
+      "use": true,
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch",
@@ -4150,7 +4227,7 @@
     {
       "name": "Settings assistant",
       "description": "Adds optional on-device AI to settings search using Gemini Nano or a downloadable model.",
-      "use": false,
+      "use": true,
       "dependencies": [
         "ResourcePatch",
         "BytecodePatch"
@@ -4171,7 +4248,7 @@
     {
       "name": "Settings assistant",
       "description": "Adds optional on-device AI to settings search using Gemini Nano or a downloadable model.",
-      "use": false,
+      "use": true,
       "dependencies": [
         "ResourcePatch",
         "BytecodePatch"
@@ -4413,6 +4490,26 @@
         "BytecodePatch",
         "BytecodePatch",
         "ResourcePatch",
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Shorts duration",
+      "description": "Adds an option to show the duration of Shorts on their thumbnails in feeds.",
+      "use": true,
+      "dependencies": [
         "BytecodePatch",
         "ResourcePatch",
         "BytecodePatch"
@@ -5036,6 +5133,8 @@
         "ResourcePatch",
         "ResourcePatch",
         "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",

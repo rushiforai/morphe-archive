@@ -3,7 +3,7 @@ package app.ckzombies.patches.nativelib
 internal object NativeEdits {
     const val LIBRARY = "libandroidplatformjni.so"
 
-    /** sha256 of Glu's original v7a ABI. Anything else is refused. */
+    /** sha256 of Glu's untouched v7a library. Anything else is refused. */
     val STOCK_SHA256: Map<String, String> = mapOf(
         "armeabi-v7a" to "c5957845b85e8bde873c6c476bb1729e0ba4b32c8ce920bcb7fd7f92819be6f8",
     )

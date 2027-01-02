@@ -16,6 +16,7 @@ import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -133,7 +134,8 @@ public final class PhotosViewerGesturesController {
         }
         try {
             int sys = Settings.System.getInt(activity.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128);
-            return clamp(sys / 255f, 0.02f, 1.0f);
+            float maxScale = sys > 255 ? 4095f : 255f;
+            return clamp(sys / maxScale, 0.02f, 1.0f);
         } catch (Throwable ignored) {
             return 0.5f;
         }
@@ -193,6 +195,23 @@ public final class PhotosViewerGesturesController {
             return delegate.dispatchTouchEvent(ev);
         }
 
+        private void cancelDelegateGesture(MotionEvent source) {
+            MotionEvent cancel = null;
+            try {
+                if (source != null) {
+                    cancel = MotionEvent.obtain(source);
+                    cancel.setAction(MotionEvent.ACTION_CANCEL);
+                } else {
+                    long now = SystemClock.uptimeMillis();
+                    cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, downX, downY, 0);
+                }
+                delegate.dispatchTouchEvent(cancel);
+            } catch (Throwable ignored) {
+            } finally {
+                if (cancel != null) cancel.recycle();
+            }
+        }
+
         private boolean handleGestureTouch(Activity activity, MotionEvent ev) {
             boolean swipeEnabled = PhotosSettings.isFeatureActive(PhotosPatchFeature.VIEWER_SWIPE_GESTURES);
             boolean hold2xEnabled = PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)
@@ -211,7 +230,7 @@ public final class PhotosViewerGesturesController {
                 int width = dm.widthPixels;
                 int height = dm.heightPixels;
                 if (width <= 0 || height <= 0) return false;
-                float topBottomGuard = 56f * dm.density;
+                float topBottomGuard = 84f * dm.density;
                 float touchSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
 
                 switch (action) {
@@ -233,6 +252,7 @@ public final class PhotosViewerGesturesController {
                                 if (tracking && activeMode == MODE_NONE
                                         && PhotosVideoPlaybackController.beginTemporaryHoldBoost(2.0f)) {
                                     activeMode = MODE_HOLD_SPEED;
+                                    cancelDelegateGesture(null);
                                     PhotosHooks.recordHit("viewer_hold_2x_speed");
                                     showHud(activity, "⚡ 2.0×");
                                 }
@@ -261,6 +281,7 @@ public final class PhotosViewerGesturesController {
                                     activeMode = MODE_BRIGHTNESS;
                                     startBrightness = resolveCurrentBrightness(activity);
                                     downY = ev.getRawY();
+                                    cancelDelegateGesture(ev);
                                     PhotosHooks.recordHit("viewer_swipe_brightness");
                                 } else if (startEdge > 0) {
                                     AudioManager am = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
@@ -272,6 +293,7 @@ public final class PhotosViewerGesturesController {
                                     startVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC);
                                     maxVolume = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
                                     downY = ev.getRawY();
+                                    cancelDelegateGesture(ev);
                                     PhotosHooks.recordHit("viewer_swipe_volume");
                                 }
                             } else {

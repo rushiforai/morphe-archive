@@ -31,6 +31,12 @@ public final class ManagerSettings {
     public static final String SPEED_CAMERAS = "speed_cameras";
     public static final String TECH_ENFORCEMENT = "tech_enforcement";
     public static final String SPEEDING_SOUND = "speeding_sound";
+    public static final String CRUISE_CAR = "cruise_car";
+    public static final String CRUISE_PHONE = "cruise_phone";
+    public static final String CRUISE_PHONE_ALERTS = "cruise_phone_alerts";
+    public static final String ROAD_REPORTS = "road_reports";
+    public static final String ALERT_SOUND = "alert_sound";
+    public static final String SPEEDING_TIMES = "speeding_times";
     private static final long FIRST_READ_MS = 400;
 
     static volatile Map<String, String> values;
@@ -51,9 +57,43 @@ public final class ManagerSettings {
         return "true".equals(get(context, TECH_ENFORCEMENT));
     }
 
+    /** Whether to warn on Android Auto without a destination as well. */
+    public static boolean cruiseInCar(Context context) {
+        return "true".equals(get(context, CRUISE_CAR));
+    }
+
+    /** Whether the phone's map shows the points when there is no navigation. */
+    public static boolean cruiseOnPhone(Context context) {
+        return "true".equals(get(context, CRUISE_PHONE));
+    }
+
+    /** Whether the phone warns as well while its map is open and there is no navigation. */
+    public static boolean cruiseAlertsOnPhone(Context context) {
+        return "true".equals(get(context, CRUISE_PHONE_ALERTS));
+    }
+
+    /** Whether points can be reported while driving. */
+    public static boolean roadReports(Context context) {
+        return "true".equals(get(context, ROAD_REPORTS));
+    }
+
     /** For how many ms the tone for going too fast sounds, see {@link Speeding}. */
     static long speedingSound(Context context) {
         return Speeding.lasting(get(context, SPEEDING_SOUND));
+    }
+
+    /** Whether alerts are tones, and whether they are spoken; tones unless the manager says otherwise. */
+    static boolean tones(Context context) { return !"voice".equals(get(context, ALERT_SOUND)); }
+
+    static boolean voice(Context context) {
+        String sound = get(context, ALERT_SOUND);
+        return "voice".equals(sound) || "both".equals(sound);
+    }
+
+    /** How often it is said that one is too fast, or 0. The tone for that has a setting of its own. */
+    static int speedingTimes(Context context) {
+        String times = get(context, SPEEDING_TIMES);
+        return times != null && times.matches("[0-3]") ? times.charAt(0) - '0' : 2;
     }
 
     /** The value of [key], or null. The first call of the process may wait briefly for the manager. */

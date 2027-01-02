@@ -1,6 +1,6 @@
 # PC Express patches for Morphe
 
-Patches for the PC Express grocery app, for use with Morphe. The bundle has 14 patches that are on by default, plus one debug patch that is off by default.
+Patches intended for the PC Express grocery app for use with Morphe. The bundle contains 14 patches that are enabled by default, with one debug patch that is disabled by default.
 
 ## Compatible app
 
@@ -8,13 +8,13 @@ Patches for the PC Express grocery app, for use with Morphe. The bundle has 14 p
 | --- | --- | --- | --- |
 | PC Express | pc.express.grocery.pickup | 26.9.11 | 580 |
 
-Only this version is supported. The patches find their targets by shape in the app's code, so another version will most likely fail to patch or patch wrongly.
+The current version is the only one compatible with this patch. The patches are located and applied to the code based on their shape, so any other version would most likely lead to the patch failing completely or being applied incorrectly.
 
 ## Patches
 
 On by default:
 
-- Catalogue cache: product pages, searches, category pages and the home page seen in the last 5 minutes open from memory and refresh in the background. Cart, checkout, account and order requests are never cached.
+- Catalogue cache: only product pages, searches, category pages and the home page seen in the last 5 minutes are kept open from memory and refreshed in the background. Cart, checkout, account and order requests are never cached.
 - Compile after install: on a rooted phone (the app needs root access in your root manager), the app asks Android once after each install or update to compile it ahead of time, so a sideloaded APK does not stay slow. Does nothing without root.
 - Dark mode: a dark theme that follows the system dark setting, for the older view screens and the Compose screens (search results, cart, Home sections, product pages), with a visible search field.
 - Dark product photos: in dark mode, product photos lose their white background and sit on the dark tile; other photos are dimmed on a rounded card. Also a deeper brand red for white-on-red buttons.
@@ -22,12 +22,12 @@ On by default:
 - Hide home promos: Home keeps the Pickup/Delivery header, My Shop and your account blocks (order status, points, time slot, alerts, lists); ad slots are removed.
 - Hide sponsored listings: removes sponsored products, sponsored brand banners and sponsored carousels, so the grids close up without empty slots.
 - Keep scroll position: after Back, the page and product grids return to where you were.
-- Mod settings: adds a Mod settings screen to the side menu with a switch for each feature, and extra hides (Related Items, Bestsellers and Recently Viewed on product pages, disclaimers, the Browse and Deals tabs).
+- Mod settings: Adds a Mod settings screen to the side menu, showing a toggle for each feature, and additional hides (Related Items, Bestsellers and Recently Viewed on product pages, disclaimers, the Browse and Deals tabs).
 - Outside reviews: adds star ratings to tiles that have none, a rating row on product pages, and a sheet with the histogram, star filter and review texts.
 - Remove barcode scanning from search: removes the barcode icon in the search bar and the "Scan Product Barcode" row under the empty search field.
 - Substitutions follow order switch: items you add follow your last "Allow substitutions for this order" choice, so the switch no longer turns itself back on.
 - Safe delivery tip: the tip screen keeps your chosen amount when the cart refreshes, remembers the last saved tip as the next preselection and warns if the server saved a different amount.
-- Zero sugar tag: adds " · Zero Sugar" or " · Diet" to titles of products that are zero sugar or diet but do not say so in their title.
+- Zero sugar tag: adds " · Zero Sugar" or " · Diet" to the titles of products that are zero sugar or diet but do not mention it in their title.
 
 Off by default:
 
@@ -86,7 +86,7 @@ The Outside reviews patch shows ratings and review texts from the public mirror 
 
 ### How a product is matched to the index
 
-Both titles are normalised (lower case, no accents or punctuation, "Dr." is "Dr", split compounds are joined so "Take Alongs" is "TakeAlongs", sizes, counts, parenthesised parts and generic words like "frozen", "original" and "pizza" are dropped). The brand must match, or the entry has no brand and its first word is a brand word of the index that also appears in the product title (OREO listed under another brand). Every distinctive word of the index entry must appear in the product title; words only the product title has ("Thin Crust", "Whole Grain Breakfast Cereal") are ignored, unless one names a variety (Honey, Double, Pepperoni). Entries with more matched words win, then more reviews. Entries of the same product are merged into one weighted rating and one review list. The rule has unit tests in `extension/tools/MatchTest.java`, run against the bundled index.
+Both titles are normalized (all letters are in lower case, all accents and punctuation are removed, "Dr." is replaced by Dr, all split compounds are joined so "Take Alongs" is TakeAlongs, sizes and counts are dropped, parenthesized parts are dropped, generic words like frozen, original and pizza are dropped). The brand must either match, or the entry must have no brand, but its first word must be one of the brand words of the index, and is present in the product title (OREO listed under another brand). Every distinctive word in the index entry must be found within the product title; words that only the product title has ("Thin Crust", "Whole Grain Breakfast Cereal") are ignored, unless they are naming a variety, in which case they must match (Honey, Double, Pepperoni). The more words matched the better, then the more reviews. Entries for the same product are merged into one weighted rating and one review list. The rule itself has corresponding unit tests in `extension/tools/MatchTest.java`, which are ran against the bundled index.
 
 ## Building
 
@@ -94,10 +94,10 @@ The patches are plain Kotlin classes compiled against the patcher classes inside
 
 ## Changes
 
-- 1.2.0: reviews now come from one file per product matched by the exact product code, combining Loblaw, Shoppers Drug Mart, London Drugs, CVS, Target and ChickAdvisor reviews; French reviews are shown in English; swiping down on the review sheet closes it with a quick flick; star counts no longer count ChickAdvisor twice.
-- 1.1.0: faster Home and search (tile ratings no longer hold up the page), product pages and searches cached for a few minutes, the product page no longer waits for sponsored carousels, the substitutions switch keeps your choice, all Costco and Walmart reviews load as you scroll the review sheet, and rooted phones compile the app after install.
+- 1.2.0: Reviews are now collected from a single file for each product, identified by their product code, from multiple sources such as Loblaw, Shoppers Drug Mart, London Drugs, CVS, Target, and ChickAdvisor. French language reviews are shown in English. Swiping down on the reviews page closes it quickly, and ChickAdvisor reviews are no longer counted twice.
+- 1.1.0: Home and search are quicker (tile reviews don't slow down the page anymore), the product pages and searches are cached for a few minutes, the product page doesn't wait on sponsored carousels anymore, the substitutions toggle remembers your choice, all Costco and Walmart reviews load as you scroll through the review page and all rooted phones compile the app after install.
 - 1.0.2: the search field is a visible rounded field with a border in dark mode, on the search page and on the results page; the review sheet header shows the same rating and count as the product page row, and the note about ratings without a star breakdown is gone.
-- 1.0.1: the star index matcher takes index entries whose words are all in the product title (PC titles are longer than the community site's), so more products get a rating; entries of the same product are merged; the Dark mode patch needs no `javax.imageio` any more, so patching works inside Morphe Manager; review files that are still being extended are fetched again after an hour.
+- 1.0.1: The star index matcher now assigns ratings to more products by taking index entries whose terms all exist within the product title (since PC titles are longer than the community site titles); however, the entries of the same product are merged; the Dark mode patch no longer requires any `javax.imageio`, so patching works inside Morphe Manager; review files that are still being extended are fetched again after an hour.
 - 1.0.0: first release.
 
 ## License

@@ -71,6 +71,7 @@ internal const val DICTATION_SOUNDS_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerDictationSounds;"
 internal const val TOOLBAR_ACCESS_POINT_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerToolbarAccessPoint;"
+internal const val MIC_ICON_TYPE = "Ldev/abotmaker/ramblerenhancements/RamblerMicIcon;"
 internal const val SPACEBAR_TRIGGER_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerSpacebarTrigger;"
 internal const val LEARNED_FIXES_TRACKER_TYPE =
@@ -98,6 +99,7 @@ internal enum class RamblerFeature {
     APP_CONTEXT,
     PRODUCTIVITY_TOOLS,
     WRITING_TOOLS,
+    LOCAL_TINYASR,
 }
 
 internal class RamblerPatchRunState {
@@ -128,6 +130,10 @@ internal class RamblerPatchRunState {
     var appStartupTargets: AppStartupTargets? = null
     var writingToolsTargets: WritingToolsTargets? = null
     var agenticCtorHooked: Boolean = false
+    var localMicButtonHooked: Boolean = false
+    var micIconTargets: MicIconTargets? = null
+    var voiceKeyboardHooked: Boolean = false
+    var voiceKeyboardLaunchHooked: Boolean = false
     var basePack: RamblerBasePack = RamblerBasePack.NONE
 }
 
@@ -290,7 +296,10 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
             }
         }
 
-        if (RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures) {
+        // Offline dictation also needs to know when the keyboard closes, to stop listening.
+        if (RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures ||
+            RamblerFeature.LOCAL_TINYASR in state.selectedFeatures
+        ) {
             RamblerDynamicResolver.resolveImeLifecycleTargets(this)?.let { ime ->
                 state.imeLifecycleTargets = ime
                 installImeLifecycleHooks(ime)
@@ -340,6 +349,35 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
                 state.pauseResumeHooked =
                     state.rotationGraceHooked && closeButton?.rightAnchorIdGetter != null
                 installSpacebarTriggerHooks(agenticForSpacebar, spacebarTargets, closeButton != null)
+                if (RamblerFeature.LOCAL_TINYASR in state.selectedFeatures) {
+                    state.localMicButtonHooked =
+                        installLocalMicButtonHook(agenticForSpacebar.extensionClass, spacebarTargets)
+                    if (state.localMicButtonHooked) {
+                        state.micIconTargets = RamblerDynamicResolver.resolveMicIconTargets(this)
+                            ?.also { micTargets ->
+                                installMicIconHook(micTargets)
+                                installKeyboardViewHolderMicSwipeHook(this)
+                            }
+                        if (state.micIconTargets == null) {
+                            System.err.println("[RamblerMicIcon] Hook skipped: mic button not found")
+                        }
+                    }
+                }
+            }
+        }
+
+        if (RamblerFeature.LOCAL_TINYASR in state.selectedFeatures) {
+            val voiceKeyboard = RamblerDynamicResolver.resolveVoiceKeyboardTargets(this)
+            voiceKeyboard?.let(::installVoiceKeyboardHook)
+            state.voiceKeyboardHooked = voiceKeyboard != null
+            val launches = RamblerDynamicResolver.resolveVoiceKeyboardLaunches(this)
+            launches.forEach(::installVoiceKeyboardLaunchHook)
+            state.voiceKeyboardLaunchHooked = launches.isNotEmpty()
+            if (voiceKeyboard == null || launches.isEmpty()) {
+                System.err.println(
+                    "[RamblerVoiceKeyboard] Hook skipped: start=${voiceKeyboard != null} " +
+                        "launches=${launches.size}",
+                )
             }
         }
 
@@ -379,6 +417,10 @@ internal fun installCommitPipelineHook(targets: CommitPipelineTargets) {
     val textReg = targets.textRegister
     targets.targetMethod.addInstructions(
         targets.insertIndex,
+        // A range call reaches any register, and this one is usually above v15.
+        targets.appendedRegister?.let {
+            "invoke-static/range {v$it .. v$it}, $TEXT_PIPELINE_TYPE->noteCommitKind(I)V\n"
+        }.orEmpty() +
         """
         invoke-static {v$pcnReg, v$textReg}, $TEXT_PIPELINE_TYPE->processCommitText(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
         move-result-object v$textReg
@@ -907,6 +949,166 @@ internal fun installAgenticCtorStartupHook(targets: AgenticExtensionTargets) {
     )
 }
 
+/**
+ * Lets a dictation run on the phone where Gboard would start Rambler, as the mic button does.
+ * Without it the mic button keeps using Rambler, and the settings say so.
+ */
+internal fun installLocalMicButtonHook(
+    agenticClass: MutableClass,
+    targets: SpacebarTriggerTargets,
+): Boolean {
+    val trigger = agenticClass.methods.singleOrNull {
+        it.name == targets.agenticTriggerMethod && it.parameterTypes.isEmpty() && it.returnType == "Z"
+    }
+    val impl = trigger?.implementation
+    val firstInsn = impl?.instructions?.firstOrNull()
+    if (impl == null || firstInsn == null || impl.registerCount < 2) {
+        System.err.println("[RamblerLocalMicButton] Hook skipped: no usable start method")
+        return false
+    }
+    val invoke = if (impl.registerCount <= 16) {
+        "invoke-static {p0}, $SPACEBAR_TRIGGER_TYPE->maybeStartLocalDictation(Ljava/lang/Object;)Z"
+    } else {
+        "invoke-static/range {p0 .. p0}, $SPACEBAR_TRIGGER_TYPE->maybeStartLocalDictation(Ljava/lang/Object;)Z"
+    }
+    trigger.addInstructionsWithLabels(
+        0,
+        """
+        $invoke
+        move-result v0
+        if-eqz v0, :rambler_cloud_dictation
+        const/4 v0, 0x1
+        return v0
+        """.trimIndent(),
+        ExternalLabel("rambler_cloud_dictation", firstInsn),
+    )
+    return true
+}
+
+/** Asks the extension before Gboard listens, so it can keep Google's voice keyboard from opening. */
+internal fun installVoiceKeyboardHook(targets: VoiceKeyboardTargets) {
+    val ctx = "v${targets.contextRegister}"
+    val type = "v${targets.typeRegister}"
+    val next = targets.startMethod.implementation!!.instructions.elementAt(targets.insertIndex)
+    targets.startMethod.addInstructionsWithLabels(
+        targets.insertIndex,
+        """
+        iget-object $ctx, v${targets.handlerRegister}, ${targets.contextField}
+        invoke-static {$ctx, v${targets.paramsRegister}}, ${targets.typeMethod}
+        move-result-object $type
+        invoke-static {$ctx, $type}, $SPACEBAR_TRIGGER_TYPE->maybeReplaceVoiceKeyboard(Landroid/content/Context;Ljava/lang/Object;)Z
+        move-result $ctx
+        if-eqz $ctx, :rambler_gboard_listens
+        const/4 $ctx, 0x1
+        return $ctx
+        """.trimIndent(),
+        ExternalLabel("rambler_gboard_listens", next),
+    )
+    // Goes in second: it sits before the first one and would move it.
+    targets.startMethod.addInstructions(
+        targets.callIndex,
+        "invoke-static {v${targets.dataRegister}}, " +
+            "$SPACEBAR_TRIGGER_TYPE->onVoiceStartRequested(Ljava/lang/Object;)V",
+    )
+}
+
+/** Skips opening Google's voice keyboard, as if it had opened, when the phone dictates instead. */
+internal fun installVoiceKeyboardLaunchHook(launch: VoiceKeyboardLaunch) {
+    val instructions = launch.method.implementation!!.instructions
+    val open = instructions.elementAt(launch.callIndex)
+    val opened = instructions.elementAt(launch.callIndex + 2)
+    val register = "v${launch.contextRegister}"
+    launch.method.addInstructionsWithLabels(
+        launch.callIndex,
+        """
+        invoke-static {$register}, $SPACEBAR_TRIGGER_TYPE->voiceKeyboardContext(Landroid/content/Context;)Landroid/content/Context;
+        move-result-object $register
+        if-nez $register, :rambler_open_voice_keyboard
+        const/4 $register, 0x1
+        goto :rambler_voice_keyboard_opened
+        """.trimIndent(),
+        ExternalLabel("rambler_open_voice_keyboard", open),
+        ExternalLabel("rambler_voice_keyboard_opened", opened),
+    )
+}
+
+/** Tells the extension each time the mic is put on the toolbar, so its icon can show the engine. */
+internal fun installMicIconHook(targets: MicIconTargets) {
+    targets.shownMethod.addInstructions(
+        targets.insertIndex,
+        "invoke-static {v${targets.viewRegister}, v${targets.providerRegister}}, " +
+            "$MIC_ICON_TYPE->onMicShown(Landroid/view/View;Ljava/lang/Object;)V",
+    )
+}
+
+/**
+ * Wraps {@code KeyboardViewHolder.dispatchTouchEvent} above both Gboard's toolbar and GboardWu's
+ * {@code Swipe Down to Dismiss Keyboard} hook so vertical swipes starting on the Rambler mic key
+ * switch dictation mode without minimizing the keyboard or triggering recording, while swipes
+ * anywhere else on the toolbar pass through untouched.
+ */
+internal fun installKeyboardViewHolderMicSwipeHook(context: BytecodePatchContext) {
+    val holderDef = context.classDefByOrNull(
+        "Lcom/google/android/libraries/inputmethod/keyboard/impl/KeyboardViewHolder;",
+    ) ?: return
+    val holderClass = context.mutableClassDefBy(holderDef.type)
+    val helperName = "morpheRamblerStockHeaderTouch"
+    if (holderClass.methods.any { it.name == helperName }) return
+
+    val dispatchTouch = holderClass.methods.singleOrNull { m ->
+        m.name == "dispatchTouchEvent" &&
+            m.returnType == "Z" &&
+            m.parameterTypes.map { it.toString() } == listOf("Landroid/view/MotionEvent;")
+    } ?: return
+    val dispatchImpl = dispatchTouch.implementation ?: return
+
+    val touchParams = listOf(
+        ImmutableMethodParameter("Landroid/view/MotionEvent;", emptySet(), null),
+    )
+    val touchAccess = dispatchTouch.accessFlags
+    val touchAnnotations = dispatchTouch.annotations
+    val touchHiddenApi = dispatchTouch.hiddenApiRestrictions
+
+    holderClass.methods.remove(dispatchTouch)
+
+    val renamedDispatch = ImmutableMethod(
+        holderClass.type,
+        helperName,
+        touchParams,
+        "Z",
+        AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
+        emptySet(),
+        emptySet(),
+        dispatchImpl,
+    ).toMutable()
+    holderClass.methods.add(renamedDispatch)
+
+    val wrapper = ImmutableMethod(
+        holderClass.type,
+        "dispatchTouchEvent",
+        touchParams,
+        "Z",
+        touchAccess,
+        touchAnnotations,
+        touchHiddenApi,
+        MutableMethodImplementation(3),
+    ).toMutable()
+    wrapper.addInstructionsWithLabels(
+        0,
+        """
+        invoke-static {p0, p1}, $MIC_ICON_TYPE->dispatchTouchEvent(Landroid/view/View;Landroid/view/MotionEvent;)Z
+        move-result v0
+        if-eqz v0, :stock_header_touch
+        return v0
+        :stock_header_touch
+        invoke-direct {p0, p1}, ${holderClass.type}->$helperName(Landroid/view/MotionEvent;)Z
+        move-result v0
+        return v0
+        """.trimIndent(),
+    )
+    holderClass.methods.add(wrapper)
+}
+
 internal fun installSpacebarTriggerHooks(
     agenticTargets: AgenticExtensionTargets,
     targets: SpacebarTriggerTargets,
@@ -1161,6 +1363,12 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putBool("FEATURE_ROTATION_GRACE", state.rotationGraceHooked)
     putBool("FEATURE_LIVE_PREVIEW", state.livePreviewHooked)
     putBool("FEATURE_WRITING_TOOLS", RamblerFeature.WRITING_TOOLS in state.selectedFeatures)
+    putBool("FEATURE_LOCAL_TINYASR", RamblerFeature.LOCAL_TINYASR in state.selectedFeatures)
+    putBool("LOCAL_MIC_BUTTON_HOOKED", state.localMicButtonHooked)
+    putBool("VOICE_KEYBOARD_HOOKED", state.voiceKeyboardHooked)
+    putBool("VOICE_KEYBOARD_LAUNCH_HOOKED", state.voiceKeyboardLaunchHooked)
+    putBool("MIC_ICON_HOOKED", state.micIconTargets != null)
+    putStr("MIC_KEY_FLAGS_FIELD", state.micIconTargets?.flagsField.orEmpty())
 
     // Named in the in-app problem report so "it does not show up" can be diagnosed.
     val unresolved = listOf(
@@ -1178,6 +1386,7 @@ internal fun rewriteDynamicConfigClinitOnClass(
         "minimize" to state.accessoryModeTargets,
         "keyboard-lifecycle" to state.imeLifecycleTargets,
         "ai-write" to state.writingToolsTargets,
+        "ai-rewrite-answer" to state.writingToolsTargets?.byokBindings?.responseClass?.ifEmpty { null },
     ).filter { it.second == null }.joinToString(" ") { it.first }
     putStr("DEFAULTED_BINDINGS", unresolved)
     putStr("BASE_PACK", state.basePack.wireName)
@@ -1483,6 +1692,9 @@ internal object RamblerResourceStateStore {
         byContext.remove(context) ?: emptySet()
 }
 
+/** "Share usage statistics" and "Improve for everyone". */
+internal val SHARING_KEYS = listOf("enable_user_metrics", "user_enable_federated_training")
+
 internal val ramblerSharedSettingsResourcePatch = resourcePatch(
     description = "Register standalone Rambler Enhancements settings Activity and inject exhaustive Rambler voice typing & Voice typing settings controls.",
 ) {
@@ -1509,6 +1721,8 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
                 allowOwnAiServer(manifestDoc)
             }
         }
+
+        turnOffSharingByDefault(this)
 
         // 2. Write crisp Material vector icons for injected preference rows
         writeRamblerPreferenceDrawables(this)
@@ -1551,6 +1765,65 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
             )
         }
     }
+}
+
+/**
+ * New installs don't send Google usage statistics or help train its models until someone turns
+ * that on in Gboard's Privacy settings. Gboard only uses these defaults while nobody has chosen,
+ * so choices stay. Resource names differ between versions, so the settings are found by their key.
+ */
+private fun turnOffSharingByDefault(context: ResourcePatchContext) {
+    val (strings, arrays, bools) = listOf("strings", "arrays", "bools").map { "res/values/$it.xml" }
+    val names = if (listOf(strings, arrays, bools).all { context.get(it).isFile }) {
+        val keys = context.document(strings).use { stringNames(it, SHARING_KEYS) }
+        context.document(arrays).use { doc -> keys.mapValues { defaultOfSetting(doc, it.value) } }
+    } else {
+        emptyMap()
+    }
+    for (key in SHARING_KEYS) {
+        val changed = names[key]?.let { name ->
+            context.document(bools).use { turnOffBool(it, name) }
+        } ?: false
+        if (!changed) logger.warning("\"$key\" keeps Gboard's default: it was not found in this version.")
+    }
+}
+
+/** The resource name of each of these string [values], as far as they exist. */
+internal fun stringNames(strings: Document, values: List<String>): Map<String, String> =
+    strings.documentElement.childElements("string")
+        .filter { it.textContent in values }
+        .associate { it.textContent to it.getAttribute("name") }
+
+/**
+ * The bool that Gboard's tables of defaults (key, value, key, value, ...) have for a setting.
+ * Null if other settings use the same bool, because changing it would change those too.
+ */
+internal fun defaultOfSetting(arrays: Document, keyName: String): String? {
+    val pairs = arrays.documentElement.childElements()
+        .map { array -> array.childElements("item").map { it.textContent.trim() } }
+        .flatMap { it.zipWithNext() }
+        .filter { (key, value) -> key.startsWith("@string/") && value.startsWith("@bool/") }
+    val bool = pairs.firstOrNull { it.first == "@string/$keyName" }?.second ?: return null
+    return bool.removePrefix("@bool/").takeIf {
+        pairs.all { (key, value) -> value != bool || key == "@string/$keyName" }
+    }
+}
+
+internal fun turnOffBool(bools: Document, name: String): Boolean {
+    val bool = bools.documentElement.childElements().firstOrNull { it.getAttribute("name") == name }
+        ?: return false
+    bool.textContent = "false"
+    return true
+}
+
+/** The XML file that a `<meta-data>` entry in the manifest points to. */
+internal fun metaDataXmlPath(manifest: Document, name: String): String? {
+    val entries = manifest.getElementsByTagName("meta-data")
+    return (0 until entries.length).map { entries.item(it) as Element }
+        .firstOrNull { it.androidAttr("name") == name }
+        ?.androidAttr("resource")
+        ?.takeIf { it.startsWith("@xml/") }
+        ?.let { "res/xml/${it.removePrefix("@xml/")}.xml" }
 }
 
 private fun ramblerFeatureSelectionResourcePatch(

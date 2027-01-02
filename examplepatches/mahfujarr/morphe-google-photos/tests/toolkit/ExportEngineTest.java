@@ -20,6 +20,7 @@ import app.morphe.extension.shared.patches.toolkit.NativeToolkitDialog;
 import app.morphe.extension.shared.patches.toolkit.StorageScanner;
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.AccountInfo;
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem;
+import app.morphe.extension.shared.patches.toolkit.ToolkitBatchPlanner;
 import app.morphe.extension.shared.requests.MediaExport;
 import app.morphe.extension.shared.settings.PhotosPalette;
 import app.morphe.extension.shared.settings.PhotosPalette.PaletteRole;
@@ -740,6 +741,148 @@ public final class ExportEngineTest {
                             && "dk_job_wait".equals(StorageScanner.trashedItems.get(0).dedupKey)
                             && ctx.getJobScheduler().scheduled.isEmpty(),
                     "SafeOffloadJobService verification pass must trash verified item and cancel job");
+
+            // Scenario 17: a copy smaller than 90% of the original never lets the original be trashed
+            StorageScanner.reset();
+            ROUTES.clear();
+            engine.clearSession();
+            MediaItem shortItem = remoteItem("dk_short", "SHORT.jpg", 65_536L, 65_536L, "image/jpeg");
+            enqueueRoute("dk_short", (url, auth, range) ->
+                    new MockHttpConnection(200, freeJpeg, freeJpeg.length, null));
+            StorageScanner.verifiedReuploadDedupKeys.add("dk_short");
+            engine.prepareNewSession(acc, Collections.singletonList(shortItem), true);
+            SessionSnapshot snap17 = engine.executeBlocking();
+            boolean shortPending = engine.verifyPendingSafeOffloadOnce();
+            engine.getLedger().state = SessionState.PAUSED;
+            engine.prepareResumeSession();
+            engine.executeBlocking();
+            checkAll(snap17.state == SessionState.COMPLETED && snap17.doneCount == 1 && !shortPending
+                            && StorageScanner.trashedItems.isEmpty(),
+                    "Background and resume passes must not trash an original whose copy is too small");
+
+            StorageScanner.reset();
+            engine.prepareOffloadFolderSession(acc, Collections.singletonMap(shortItem, offloadFile.getAbsolutePath()));
+            StorageScanner.verifiedReuploadDedupKeys.add("dk_short");
+            engine.executeBlocking();
+            checkAll(StorageScanner.trashedItems.isEmpty(),
+                    "Offload Folder must not trash an original whose local file is too small");
+
+            // Scenario 18: cancel and pause stop trashing, also after the run and in the background job
+            for (boolean cancel : new boolean[]{true, false}) {
+                String label = cancel ? "cancelSession()" : "pauseSession()";
+                StorageScanner.reset();
+                ROUTES.clear();
+                engine.clearSession();
+                MediaItem first = remoteItem("dk_stop_a", "STOP_A.jpg", 32_768L, 32_768L, "image/jpeg");
+                MediaItem second = remoteItem("dk_stop_b", "STOP_B.jpg", 32_768L, 32_768L, "image/jpeg");
+                engine.prepareNewSession(acc, Arrays.asList(first, second), true);
+                Entry published = engine.getLedger().getAllEntriesCopy().get(0);
+                published.status = ItemStatus.PUBLISHED;
+                published.publishedUri = offloadFile.getAbsolutePath();
+                published.bytesDownloaded = freeJpeg.length;
+                enqueueRoute("dk_stop_b", (url, auth, range) -> {
+                    if (cancel) engine.cancelSession();
+                    else engine.pauseSession("User paused");
+                    return new MockHttpConnection(200, freeJpeg, freeJpeg.length, null);
+                });
+                StorageScanner.verifiedReuploadDedupKeys.addAll(Arrays.asList("dk_stop_a", "dk_stop_b"));
+                engine.executeBlocking();
+                checkAll(!engine.verifyPendingSafeOffloadOnce() && StorageScanner.trashedItems.isEmpty()
+                                && ctx.getJobScheduler().scheduled.isEmpty(),
+                        label + " mid-run must stop trashing and the background job");
+            }
+            enqueueRoute("dk_stop_b", (url, auth, range) ->
+                    new MockHttpConnection(200, freeJpeg, freeJpeg.length, null));
+            engine.prepareResumeSession();
+            engine.executeBlocking();
+            checkAll(StorageScanner.trashedItems.size() == 2,
+                    "Resuming a paused Safe Offload must finish it, trashed " + StorageScanner.trashedItems.size());
+
+            StorageScanner.reset();
+            ROUTES.clear();
+            enqueueRoute("/wait", (url, auth, range) ->
+                    new MockHttpConnection(200, freeJpeg, freeJpeg.length, null));
+            engine.prepareNewSession(acc, Collections.singletonList(waitItem), true);
+            engine.executeBlocking();
+            engine.cancelSession();
+            StorageScanner.verifiedReuploadDedupKeys.add("dk_job_wait");
+            checkAll(!engine.verifyPendingSafeOffloadOnce() && StorageScanner.trashedItems.isEmpty()
+                            && ctx.getJobScheduler().scheduled.isEmpty(),
+                    "cancelSession() after the run must stop the background job");
+
+            // The stop arrives while the pass is looking up uploaded copies
+            for (boolean cancel : new boolean[]{true, false}) {
+                StorageScanner.reset();
+                engine.clearSession();
+                engine.prepareOffloadFolderSession(acc,
+                        Collections.singletonMap(offloadItem, offloadFile.getAbsolutePath()));
+                StorageScanner.verifiedReuploadDedupKeys.add("dk_offload_folder");
+                StorageScanner.duringVerification = () -> {
+                    if (cancel) engine.cancelSession();
+                    else engine.pauseSession("User paused");
+                };
+                engine.executeBlocking();
+                checkAll(StorageScanner.trashedItems.isEmpty() && ctx.getJobScheduler().scheduled.isEmpty(),
+                        (cancel ? "cancelSession()" : "pauseSession()") + " during verification must stop trashing");
+            }
+
+            // An original queued for the trash stays when its copy is gone by the time of the request
+            StorageScanner.reset();
+            engine.clearSession();
+            java.util.Map<MediaItem, String> queuedItems = new java.util.LinkedHashMap<>();
+            queuedItems.put(remoteItem("dk_stale", "STALE.jpg", 32_768L, 32_768L, "image/jpeg"),
+                    offloadFile.getAbsolutePath());
+            queuedItems.put(remoteItem("dk_fresh", "FRESH.jpg", 32_768L, 32_768L, "image/jpeg"),
+                    offloadFile.getAbsolutePath());
+            engine.prepareOffloadFolderSession(acc, queuedItems);
+            StorageScanner.verifiedReuploadDedupKeys.addAll(Arrays.asList("dk_stale", "dk_fresh"));
+            StorageScanner.failTrashAction = true;
+            engine.executeBlocking();
+            StorageScanner.failTrashAction = false;
+            StorageScanner.verifiedReuploadDedupKeys.remove("dk_stale");
+            boolean stalePending = engine.verifyPendingSafeOffloadOnce();
+            checkAll(stalePending && StorageScanner.trashedItems.size() == 1
+                            && "dk_fresh".equals(StorageScanner.trashedItems.get(0).dedupKey)
+                            && ctx.getJobScheduler().scheduled.containsKey(SafeOffloadJobService.JOB_ID),
+                    "A retried trash request must leave out an original whose copy is gone");
+            StorageScanner.verifiedReuploadDedupKeys.add("dk_stale");
+            checkAll(!engine.verifyPendingSafeOffloadOnce() && StorageScanner.trashedItems.size() == 2,
+                    "An original left out of the trash must go once its copy is confirmed again");
+
+            // A pause resumed before the run has ended must not lose already published items
+            StorageScanner.reset();
+            ROUTES.clear();
+            engine.clearSession();
+            engine.prepareNewSession(acc, Arrays.asList(
+                    remoteItem("dk_quick_a", "QUICK_A.jpg", 32_768L, 32_768L, "image/jpeg"),
+                    remoteItem("dk_quick_b", "QUICK_B.jpg", 32_768L, 32_768L, "image/jpeg")), true);
+            Entry quick = engine.getLedger().getAllEntriesCopy().get(0);
+            quick.status = ItemStatus.PUBLISHED;
+            quick.publishedUri = offloadFile.getAbsolutePath();
+            quick.bytesDownloaded = freeJpeg.length;
+            enqueueRoute("dk_quick_b", (url, auth, range) -> {
+                engine.pauseSession("User paused");
+                engine.prepareResumeSession();
+                return new MockHttpConnection(200, freeJpeg, freeJpeg.length, null);
+            });
+            StorageScanner.verifiedReuploadDedupKeys.addAll(Arrays.asList("dk_quick_a", "dk_quick_b"));
+            engine.executeBlocking();
+            if (engine.getLedger().state == SessionState.PAUSED) {
+                engine.prepareResumeSession();
+                engine.executeBlocking();
+            }
+            checkAll(StorageScanner.trashedItems.size() == 2,
+                    "Quick pause and resume must not strand published items, trashed "
+                            + StorageScanner.trashedItems.size());
+
+            // Scenario 19: only a complete upload confirms a copy
+            String fullQuery = ToolkitBatchPlanner.confirmedCopyQuery(col -> true);
+            checkAll(fullQuery.contains(" AND upload_status = 100 ")
+                            && fullQuery.contains("trash_timestamp = 0") && fullQuery.contains("quota_charged_bytes = 0"),
+                    "Copy confirmation must require a complete, untrashed, quota-free upload: " + fullQuery);
+            checkAll("SELECT 1 FROM remote_media WHERE dedup_key = ? AND state = 0 LIMIT 1"
+                            .equals(ToolkitBatchPlanner.confirmedCopyQuery(col -> false)),
+                    "Copy confirmation must not reference columns the database does not have");
 
             engine.clearSession();
         } finally {

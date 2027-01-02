@@ -35,7 +35,7 @@ final class CameraPlace {
     final boolean speed;
     final int limit;
     /** The limits of the fast and of the slow lane where they differ, or 0. */
-    private final int fast, slow;
+    final int fast, slow;
     /** Of which this is the start, or null: a zone whose length is not known is a place like any other. */
     final RouteZones.Match zone;
     /** Whether this is where [zone] ends: a mark on the map and nothing else, with no camera to warn of. */
@@ -67,7 +67,7 @@ final class CameraPlace {
         this.slow = slow;
     }
 
-    private static boolean measures(Camera c) { return c.kinds.contains("speed") || c.kinds.contains("average"); }
+    static boolean measures(Camera c) { return c.kinds.contains("speed") || c.kinds.contains("average"); }
 
     private Set<String> kinds() {
         Set<String> kinds = new LinkedHashSet<>();
@@ -111,15 +111,19 @@ final class CameraPlace {
     String spoken(boolean chinese) { return title(chinese, true); }
 
     private String title(boolean chinese, boolean spoken) {
-        if (end) return chinese ? "區間測速終點" : "End of the average speed check";
-        String title;
-        switch (kind) {
-            case ZONE: title = chinese ? "區間測速" : "Average speed check"; break;
-            case SPEED: title = chinese ? "測速照相" : "Speed camera"; break;
-            default: title = enforcement(chinese);
-        }
-        return title + limits(chinese, spoken);
+        return end ? chinese ? "區間測速終點" : "End of the average speed check" : name(chinese) + limits(chinese, spoken);
     }
+
+    /** What it is, and the limits there or "", for where each has a line of its own. */
+    String name(boolean chinese) {
+        switch (kind) {
+            case ZONE: return chinese ? "區間測速" : "Average speed check";
+            case SPEED: return chinese ? "測速照相" : "Speed camera";
+            default: return enforcement(chinese);
+        }
+    }
+
+    String limited(boolean chinese) { return limits(chinese, false).trim(); }
 
     private String enforcement(boolean chinese) {
         Set<String> kinds = kinds();
@@ -134,6 +138,18 @@ final class CameraPlace {
         if (kinds.contains("red") && named.size() == 1) return "科技執法 闖紅燈照相";
         if (kinds.contains("red") && speed && named.size() == 2) return "科技執法 闖紅燈測速照相";
         return "科技執法 " + named.get(0) + (named.size() > 1 ? "等 " + named.size() + " 項" : "");
+    }
+
+    /** The one thing people are caught for here besides their speed, or "" when it is none or several. */
+    String caught(boolean chinese) {
+        Set<String> kinds = kinds();
+        String only = "";
+        for (String[] name : NAMES) {
+            if (!kinds.contains(name[0]) || name[0].equals("speed")) continue;
+            if (!only.isEmpty()) return "";
+            only = name[chinese ? 1 : 2];
+        }
+        return only;
     }
 
     /** Whose data it is, as its licence asks for. */
@@ -182,7 +198,10 @@ final class CameraPlace {
         return out;
     }
 
-    private boolean at(RouteCameras.Pass p) { return Math.abs(p.metres - metres) <= SpeedCameraAlerter.TECH_SAME_PLACE_M; }
+    private boolean at(RouteCameras.Pass p) {
+        Camera first = cameras.isEmpty() ? p.camera : cameras.get(0);
+        return SpeedCameraAlerter.onePlace(first, p.camera, Math.abs(p.metres - metres));
+    }
 
     /** Every camera in order along the route, those of a place together. */
     static List<CameraPlace> of(List<RouteCameras.Pass> cameras, List<RouteCameras.Pass> tech) {
@@ -192,7 +211,7 @@ final class CameraPlace {
             for (RouteCameras.Pass p : list) {
                 List<RouteCameras.Pass> here = null;
                 for (List<RouteCameras.Pass> place : places) {
-                    if (Math.abs(place.get(0).metres - p.metres) <= SpeedCameraAlerter.TECH_SAME_PLACE_M) {
+                    if (SpeedCameraAlerter.onePlace(place.get(0).camera, p.camera, Math.abs(place.get(0).metres - p.metres))) {
                         here = place;
                         break;
                     }

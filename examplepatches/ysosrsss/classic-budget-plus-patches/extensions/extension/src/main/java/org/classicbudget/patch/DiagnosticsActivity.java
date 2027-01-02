@@ -20,7 +20,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
-public final class DiagnosticsActivity extends Activity {
+public final class DiagnosticsActivity extends PlusScreen {
     private static final int SAVE_REPORT = 1;
     private static final int SAVE_FULL_LOG = 2;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -47,13 +47,13 @@ public final class DiagnosticsActivity extends Activity {
         page.addView(card, PlusUi.cardParams(this));
         card.addView(help);
         dropboxTls = new TextView(this);
-        dropboxTls.setContentDescription("diagnostics-dropbox-tls");
+        PlusUi.id(dropboxTls, "diagnostics-dropbox-tls");
         card.addView(dropboxTls);
         status = new TextView(this);
         status.setPadding(0, PlusUi.dp(this, 6), 0, 0);
         card.addView(status);
         recording = PlusUi.button(this, "", true, () -> { });
-        recording.setContentDescription("diagnostics-recording");
+        PlusUi.id(recording, "diagnostics-recording");
         recording.setOnClickListener(view -> {
             if (PlusDiagnostics.active(this)) PlusDiagnostics.stop(this);
             else PlusDiagnostics.begin(this);
@@ -62,19 +62,19 @@ public final class DiagnosticsActivity extends Activity {
         page.addView(recording, PlusUi.buttonParams(this));
         export = PlusUi.button(this, "", false, () -> { });
         export.setText(tr("Export short recording…", "Eksportuj krótkie nagranie…"));
-        export.setContentDescription("diagnostics-export");
+        PlusUi.id(export, "diagnostics-export");
         export.setOnClickListener(view -> destination(SAVE_REPORT, "YNAB-Plus-diagnostics.txt"));
         page.addView(export, PlusUi.buttonParams(this));
         TextView fullHelp = new TextView(this);
-        fullHelp.setText(tr("The full app log works independently of recording and contains the available entries from the current app process. It may include budget or location data.",
-            "Pełny log działa niezależnie od nagrania i zawiera dostępne wpisy bieżącego procesu aplikacji. Może zawierać dane budżetu lub lokalizacji."));
+        fullHelp.setText(tr("The full app log works independently of recording and contains the app's own entries still kept by the phone, also from before a crash or a restart. It may include budget or location data.",
+            "Pełny log działa niezależnie od nagrania i zawiera wpisy aplikacji, które telefon jeszcze pamięta, także sprzed awarii lub ponownego uruchomienia. Może zawierać dane budżetu lub lokalizacji."));
         fullHelp.setTextSize(13);
         fullHelp.setTextColor(PlusUi.secondary(this));
         fullHelp.setPadding(PlusUi.dp(this, 4), PlusUi.dp(this, 18), PlusUi.dp(this, 4), 0);
         page.addView(fullHelp);
         Button full = PlusUi.button(this, "", false, () -> { });
         full.setText(tr("Export full app log…", "Eksportuj pełny log aplikacji…"));
-        full.setContentDescription("diagnostics-full-export");
+        PlusUi.id(full, "diagnostics-full-export");
         full.setOnClickListener(view -> destination(SAVE_FULL_LOG, "YNAB-Plus-full-log.txt"));
         page.addView(full, PlusUi.buttonParams(this));
         ScrollView scroll = new ScrollView(this);
@@ -140,22 +140,37 @@ public final class DiagnosticsActivity extends Activity {
         }
     }
 
+    /**
+     * Android gives an app only its own lines, those of its earlier processes included: after a crash the reason is in
+     * the process that is gone. The crash buffer keeps it longest.
+     */
     private static String fullLog() throws IOException {
-        String pid = Integer.toString(Process.myPid());
-        Pattern ownLine = Pattern.compile("^\\d{2}-\\d{2}\\s+\\S+\\s+" + pid + "\\s+\\d+\\s+.*$");
-        java.lang.Process logcat = new ProcessBuilder("logcat", "-t", "600", "-v", "threadtime")
+        String header = "YNAB Plus full app log · this process: " + Process.myPid() + "\n";
+        String crashes = logcat("crash", 400, 64 * 1024), main = logcat("main", 3000, 512 * 1024);
+        return header + "\n== Crashes\n" + (crashes.isEmpty() ? "None in the phone's log.\n" : crashes)
+            + "\n== Log\n" + (main.isEmpty() ? "No log entries available for this app.\n" : main);
+    }
+
+    /** The newest lines of one buffer, at most {@code limit} characters. */
+    private static String logcat(String buffer, int lines, int limit) throws IOException {
+        java.lang.Process logcat = new ProcessBuilder("logcat", "-b", buffer, "-t", Integer.toString(lines), "-v", "threadtime")
             .redirectErrorStream(true).start();
-        String header = "YNAB Plus full app log · current process\n";
-        StringBuilder result = new StringBuilder(header);
+        Pattern entry = Pattern.compile("^\\d{2}-\\d{2}\\s+\\S+\\s+\\d+\\s+\\d+\\s+.*$");
+        java.util.ArrayDeque<String> kept = new java.util.ArrayDeque<>();
+        int size = 0;
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(logcat.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
-            while ((line = reader.readLine()) != null && result.length() < 256 * 1024) {
-                if (ownLine.matcher(line).matches()) result.append(line).append('\n');
+            while ((line = reader.readLine()) != null) {
+                if (!entry.matcher(line).matches()) continue;
+                kept.add(line);
+                size += line.length() + 1;
+                while (size > limit) size -= kept.remove().length() + 1;
             }
         } finally {
             logcat.destroy();
         }
-        if (result.length() == header.length()) result.append("No log entries available for this process.\n");
+        StringBuilder result = new StringBuilder();
+        for (String line : kept) result.append(line).append('\n');
         return result.toString();
     }
 

@@ -71,6 +71,15 @@ class VersionKeyTests(unittest.TestCase):
     def test_extra_numeric_segment_is_newer(self) -> None:
         self.assertGreater(cav.compare_versions("2.8.1", "2.8"), 0)
 
+    def test_dot_r_revision_sorts_above_base_release(self) -> None:
+        self.assertGreater(cav.compare_versions("26.12.02.r1", "26.12.02"), 0)
+        self.assertLess(cav.compare_versions("26.12.02", "26.12.02.r1"), 0)
+        self.assertGreater(cav.compare_versions("26.12.02.r2", "26.12.02.r1"), 0)
+        self.assertEqual(cav.compare_versions("26.12.02.r1", "26.12.02.r1"), 0)
+        self.assertEqual(cav.newest(["26.12.02", "26.12.02.r1"]), "26.12.02.r1")
+        # Pre-release hyphen suffixes keep sorting below their base release.
+        self.assertLess(cav.compare_versions("1.0-rc1", "1.0"), 0)
+
     def test_empty_version_sorts_lowest(self) -> None:
         self.assertEqual(cav.newest([]), "")
         self.assertLess(cav.version_key(""), cav.version_key("0.0.1"))

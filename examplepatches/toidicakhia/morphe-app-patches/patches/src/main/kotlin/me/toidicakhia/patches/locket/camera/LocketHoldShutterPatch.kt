@@ -32,7 +32,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import me.toidicakhia.patches.util.referenceStringAt
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import me.toidicakhia.patches.locket.*
@@ -106,17 +106,16 @@ val locketHoldShutterPatch = patch(
 
         ShutterGestureFingerprint.matchSingle().method.apply {
             val body = instructions.toList()
-            fun reference(i: Int) = (body[i] as? ReferenceInstruction)?.reference?.toString()
-            val mode = body.indices.first { reference(it) == "Lwm2;->o:Z" }
-            val photoAwait = body.indices.first { reference(it) == "Lpf7;->Q(Lndf;JLif1;)Ljava/lang/Object;" }
-            val pair = body.indices.single { reference(it) == "Lkotlin/Pair;->b:Ljava/lang/Object;" }
+            val mode = body.indices.first { body.referenceStringAt(it) == "Lwm2;->o:Z" }
+            val photoAwait = body.indices.first { body.referenceStringAt(it) == "Lpf7;->Q(Lndf;JLif1;)Ljava/lang/Object;" }
+            val pair = body.indices.single { body.referenceStringAt(it) == "Lkotlin/Pair;->b:Ljava/lang/Object;" }
             val timeout = (body[pair - 1] as BuilderOffsetInstruction).target.location.index
             val photoRelease = photoAwait + 4
             // The coroutine's immediate and resumed returns converge at the photo release guard.
             // In the timeout branch v3 holds the press interaction and v9/v4 are the cleanup flags.
             val readyCheck = timeout + 4
             if (body[mode + 1].opcode != Opcode.IF_NEZ || body[photoRelease].opcode != Opcode.IF_EQZ ||
-                body[pair + 1].opcode != Opcode.CHECK_CAST || reference(readyCheck) != "Lwm2;->c:Z" ||
+                body[pair + 1].opcode != Opcode.CHECK_CAST || body.referenceStringAt(readyCheck) != "Lwm2;->c:Z" ||
                 body[readyCheck + 1].opcode != Opcode.IF_EQZ) {
                 throw PatchException("Unrecognized Photo shutter coroutine layout.")
             }

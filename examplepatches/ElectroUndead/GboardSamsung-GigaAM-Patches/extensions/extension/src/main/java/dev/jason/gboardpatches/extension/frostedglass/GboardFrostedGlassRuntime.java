@@ -113,8 +113,9 @@ public final class GboardFrostedGlassRuntime {
             ensureHiddenApiAccess();
             if (canUseBackgroundBlur(service)) scheduleApply(window, service);
             else prepareBeforeDraw(window, service);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Lifecycle entry points must fail closed and never crash the IME.
+            logError("onWindowAttached failed", failure);
         }
     }
 
@@ -140,8 +141,9 @@ public final class GboardFrostedGlassRuntime {
             ensureHiddenApiAccess();
             if (canUseBackgroundBlur(context)) scheduleApply(window, context);
             else prepareBeforeDraw(window, context);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Lifecycle entry points must fail closed and never crash the IME.
+            logError("afterConfigureWindow failed", failure);
         }
     }
 
@@ -166,8 +168,9 @@ public final class GboardFrostedGlassRuntime {
             ensureHiddenApiAccess();
             if (canUseBackgroundBlur(service)) scheduleApply(window, service);
             else prepareBeforeDraw(window, service);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Lifecycle entry points must fail closed and never crash the IME.
+            logError("onWindowShown failed", failure);
         }
     }
 
@@ -242,6 +245,7 @@ public final class GboardFrostedGlassRuntime {
             state.hideRestoreHost.removeCallbacks(state.hideRestore);
         }
         state.hideRestore = null;
+        state.hideRestoreHost = null;
     }
 
     /** A show during the hide animation keeps the existing glass; no restore/reapply flash. */
@@ -253,18 +257,32 @@ public final class GboardFrostedGlassRuntime {
     }
 
     private static void detachObservers(State state) {
-        if (state.preDrawTree != null && state.preDrawTree.isAlive())
-            state.preDrawTree.removeOnPreDrawListener(state.preDrawObserver);
-        if (state.observedDecor != null && state.preDrawObserver != null) {
-            ViewTreeObserver currentTree = state.observedDecor.getViewTreeObserver();
-            if (currentTree.isAlive()) currentTree.removeOnPreDrawListener(state.preDrawObserver);
-        }
-        if (state.decorLayoutObserverInstalled && state.observedDecor != null)
-            state.observedDecor.removeOnLayoutChangeListener(state.decorLayoutObserver);
+        ViewTreeObserver preDrawTree = state.preDrawTree;
+        ViewTreeObserver.OnPreDrawListener preDrawObserver = state.preDrawObserver;
+        View observedDecor = state.observedDecor;
+        boolean decorLayoutObserverInstalled = state.decorLayoutObserverInstalled;
+        View.OnLayoutChangeListener decorLayoutObserver = state.decorLayoutObserver;
+
         state.preDrawTree = null;
         state.preDrawObserver = null;
         state.decorLayoutObserverInstalled = false;
         state.decorLayoutObserver = null;
+        state.observedDecor = null;
+
+        if (preDrawObserver != null && preDrawTree != null && preDrawTree.isAlive()) {
+            cleanupStep(() -> preDrawTree.removeOnPreDrawListener(preDrawObserver));
+        }
+        if (preDrawObserver != null && observedDecor != null) {
+            cleanupStep(() -> {
+                ViewTreeObserver currentTree = observedDecor.getViewTreeObserver();
+                if (currentTree != null && currentTree.isAlive()) {
+                    currentTree.removeOnPreDrawListener(preDrawObserver);
+                }
+            });
+        }
+        if (decorLayoutObserverInstalled && observedDecor != null && decorLayoutObserver != null) {
+            cleanupStep(() -> observedDecor.removeOnLayoutChangeListener(decorLayoutObserver));
+        }
     }
 
     static boolean isUserUnlocked(Context context) {
@@ -279,8 +297,9 @@ public final class GboardFrostedGlassRuntime {
         }
         try {
             verifyAndApply(window, context, state);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Delayed theme reapplication must remain fail closed.
+            logError("reapplyAfterLayout failed", failure);
         }
     }
 
@@ -385,8 +404,9 @@ public final class GboardFrostedGlassRuntime {
                     installPreDrawObserver(window, context, view, state);
                 }
                 if (!state.ready) scheduleFallback(view, window, context, state, generation);
-            } catch (Throwable ignored) {
+            } catch (Throwable failure) {
                 // OEM/old-platform observer failures must not escape a layout traversal.
+                logError("decorLayoutObserver failed", failure);
                 cleanupStep(() -> disable(window));
             }
         };
@@ -405,7 +425,7 @@ public final class GboardFrostedGlassRuntime {
     private static void installPreDrawObserver(Window window, Context context,
             View decor, State state) {
         ViewTreeObserver tree = decor.getViewTreeObserver();
-        if (state.preDrawTree == tree) return;
+        if (state.preDrawTree == tree && state.preDrawObserver != null && tree.isAlive()) return;
         if (state.preDrawTree != null && state.preDrawTree.isAlive()) {
             state.preDrawTree.removeOnPreDrawListener(state.preDrawObserver);
         }
@@ -422,7 +442,8 @@ public final class GboardFrostedGlassRuntime {
                         scheduleBlurCommitRedraw(window, decor, state);
                     }
                 }
-            } catch (Throwable ignored) {
+            } catch (Throwable failure) {
+                logError("preDrawObserver failed", failure);
                 cleanupStep(() -> disable(window));
             }
             // Never delay showing a keyboard while waiting for an OEM compositor.
@@ -461,7 +482,8 @@ public final class GboardFrostedGlassRuntime {
                 return;
             }
             prepareBeforeDraw(window, context);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logError("scheduleApply failed", failure);
             disable(window);
         }
     }
@@ -548,7 +570,8 @@ public final class GboardFrostedGlassRuntime {
             applyWindowBlur(window, root, shape, radiusPx, customOpacity, state);
             reconcileWindowStrip(window, root, customOpacity, state);
             state.ready = true;
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logError("applyUnlocked failed", failure);
             disable(window);
         }
     }
@@ -775,7 +798,14 @@ public final class GboardFrostedGlassRuntime {
                 : null;
         if (!java.util.Objects.equals(reason, state.navReason)) {
             state.navReason = reason;
-            Log.i(TAG, reason == null ? "navigation admitted" : "navigation kept stock: " + reason);
+            String navMessage = reason == null
+                    ? (NavigationSurface.isOemBottomBar(state.navInput)
+                            ? "navigation admitted (OEM bottom bar: " + state.navInput.getClass().getName()
+                                    + " " + state.navInput.getWidth() + "x" + state.navInput.getHeight() + ")"
+                            : "navigation admitted")
+                    : "navigation kept stock: " + reason;
+            Log.i(TAG, navMessage);
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log("Blur", navMessage);
         }
     }
 
@@ -1375,7 +1405,13 @@ public final class GboardFrostedGlassRuntime {
         if (background == null) return;
         SurfaceAlpha saved = state.originalSurfaceAlphas.get(background);
         if (saved == null) {
-            saved = new SurfaceAlpha(background.getAlpha());
+            int initialAlpha = background.getAlpha();
+            Object rawTag = view.getTag();
+            if (initialAlpha == 0 && rawTag instanceof String tag
+                    && tag.startsWith("gboard-second-toolbar-surface")) {
+                return;
+            }
+            saved = new SurfaceAlpha(initialAlpha);
             state.originalSurfaceAlphas.put(background, saved);
         }
         int alpha = customOpacity >= 0 ? customOpacity : saved.original;
@@ -1765,8 +1801,17 @@ public final class GboardFrostedGlassRuntime {
     }
 
     private static void cleanupStep(Runnable step) {
-        try { step.run(); }
-        catch (Throwable ignored) { /* Cleanup must not escape a draw or lifecycle callback. */ }
+        try {
+            step.run();
+        } catch (Throwable failure) {
+            /* Cleanup must not escape a draw or lifecycle callback. */
+            logError("cleanupStep failed", failure);
+        }
+    }
+
+    private static void logError(String message, Throwable failure) {
+        dev.jason.gboardpatches.extension.diagnostics.GboardLogManager
+                .logError("FrostedGlass", message, failure);
     }
 
     private static void ensureHiddenApiAccess() {
@@ -1807,10 +1852,22 @@ public final class GboardFrostedGlassRuntime {
         }
     }
 
-    /** InputView.onDraw in the admitted target paints only its nav padding. */
+    /**
+     * Navigation bar glass surface.
+     * Supports both stock InputView nav-padding strips (overlay mode) and OEM sibling bottom bars
+     * injected below InputArea such as HyperOS CN / MIUI MiuiBottomView (background mode so the
+     * bar's globe/clipboard controls remain visible and interactive on top of the blur).
+     */
     private static final class NavigationSurface {
+        private static final String INPUT_VIEW_CLASS =
+                "com.google.android.libraries.inputmethod.inputview.InputView";
+        private static final int[] SIBLING_LOCATION = new int[2];
+
         private View input;
+        private boolean backgroundMode;
         private boolean originalWillNotDraw;
+        private Drawable originalBackground;
+        private final Map<View, Drawable> suppressedChildBackgrounds = new IdentityHashMap<>();
         private Drawable source;
         private Drawable tint;
         private Drawable blur;
@@ -1822,6 +1879,10 @@ public final class GboardFrostedGlassRuntime {
         private int radius;
         private android.content.res.ColorStateList color;
         private int[] drawableState;
+
+        static boolean isOemBottomBar(View target) {
+            return target != null && !INPUT_VIEW_CLASS.equals(target.getClass().getName());
+        }
 
         static boolean supportsTint(Drawable theme) {
             return theme != null && theme.getConstantState() != null
@@ -1836,11 +1897,17 @@ public final class GboardFrostedGlassRuntime {
                     clear();
                     return false;
                 }
+                boolean useBackground = isOemBottomBar(target);
                 android.content.res.ColorStateList nextColor = theme instanceof GradientDrawable g
                         ? g.getColor() : null;
-                nextBounds.set(0, target.getHeight() - target.getPaddingBottom(),
-                        target.getWidth(), target.getHeight());
-                if (input != target || source != theme || movedToAnotherWindow(target, windowToken)) {
+                if (useBackground) {
+                    nextBounds.set(0, 0, target.getWidth(), target.getHeight());
+                } else {
+                    nextBounds.set(0, target.getHeight() - target.getPaddingBottom(),
+                            target.getWidth(), target.getHeight());
+                }
+                if (input != target || source != theme || backgroundMode != useBackground
+                        || movedToAnotherWindow(target, windowToken)) {
                     clear();
                     Drawable nextTint = theme.getConstantState().newDrawable().mutate();
                     if (nextTint instanceof GradientDrawable g) {
@@ -1851,8 +1918,8 @@ public final class GboardFrostedGlassRuntime {
                             radiusPx, GboardFrostedGlassShape.rectangle(nextBounds));
                     if (nextBlur == null) return false;
                     input = target;
+                    backgroundMode = useBackground;
                     windowToken = target.getWindowToken();
-                    originalWillNotDraw = target.willNotDraw();
                     source = theme;
                     tint = nextTint;
                     blur = nextBlur;
@@ -1865,11 +1932,28 @@ public final class GboardFrostedGlassRuntime {
                     surface.setBounds(nextBounds);
                     bounds.set(nextBounds);
                     radius = radiusPx;
-                    target.getOverlay().add(surface);
+                    if (useBackground) {
+                        originalBackground = target.getBackground();
+                        target.setBackground(surface);
+                        suppressOpaqueFullSizeChildren(target);
+                    } else {
+                        originalWillNotDraw = target.willNotDraw();
+                        target.getOverlay().add(surface);
+                    }
                 }
-                // InputView.a() can re-enable its stock opaque nav paint after a
-                // palette/inset refresh. Reassert ownership before each glass draw.
-                if (!target.willNotDraw()) target.setWillNotDraw(true);
+                if (useBackground) {
+                    // OEM bottom bar controllers (e.g. MIUI/HyperOS InputMethodBottomManager)
+                    // may re-apply an opaque background on input/theme updates; reassert glass.
+                    if (target.getBackground() != surface) {
+                        originalBackground = target.getBackground();
+                        target.setBackground(surface);
+                    }
+                    suppressOpaqueFullSizeChildren(target);
+                } else {
+                    // InputView.a() can re-enable its stock opaque nav paint after a
+                    // palette/inset refresh. Reassert ownership before each glass draw.
+                    if (!target.willNotDraw()) target.setWillNotDraw(true);
+                }
                 if (theme instanceof GradientDrawable && !java.util.Objects.equals(color, nextColor)) {
                     ((GradientDrawable) tint).setColor(nextColor);
                     color = nextColor;
@@ -1906,6 +1990,34 @@ public final class GboardFrostedGlassRuntime {
             }
         }
 
+        private void suppressOpaqueFullSizeChildren(View bar) {
+            if (!(bar instanceof android.view.ViewGroup group)) return;
+            suppressOpaqueFullSizeChildren(group, bar.getWidth(), bar.getHeight(), 0);
+        }
+
+        private void suppressOpaqueFullSizeChildren(android.view.ViewGroup group,
+                int barWidth, int barHeight, int depth) {
+            if (depth >= 3 || barWidth <= 0 || barHeight <= 0) return;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE
+                        || !(child instanceof android.view.ViewGroup childGroup)
+                        || child.isClickable()) {
+                    continue;
+                }
+                if (child.getWidth() >= barWidth - 4 && child.getHeight() >= barHeight - 4) {
+                    Drawable bg = child.getBackground();
+                    if (bg != null && bg != surface && bg.getAlpha() > 0) {
+                        if (!suppressedChildBackgrounds.containsKey(child)) {
+                            suppressedChildBackgrounds.put(child, bg);
+                        }
+                        child.setBackground(null);
+                    }
+                    suppressOpaqueFullSizeChildren(childGroup, barWidth, barHeight, depth + 1);
+                }
+            }
+        }
+
         /** Why the last {@link #navigationInput} call returned null (UI thread only). */
         static String rejectReason;
 
@@ -1922,9 +2034,14 @@ public final class GboardFrostedGlassRuntime {
             }
             android.view.ViewParent parent = root.getParent();
             while (parent instanceof View view) {
-                if (view.getClass().getName().equals(
-                        "com.google.android.libraries.inputmethod.inputview.InputView")) {
+                if (INPUT_VIEW_CLASS.equals(view.getClass().getName())) {
                     int padding = view.getPaddingBottom();
+                    if (padding == 0 && view.getBackground() == null) {
+                        View oemBar = findOemBottomBar(view, root, rootLocation, inputLocation);
+                        if (oemBar != null) {
+                            return oemBar;
+                        }
+                    }
                     if (padding <= 0 || padding >= view.getHeight() || view.getBackground() != null) {
                         rejectReason = "InputView padding=" + padding + " height=" + view.getHeight()
                                 + " background=" + (view.getBackground() != null);
@@ -1970,6 +2087,64 @@ public final class GboardFrostedGlassRuntime {
             return null;
         }
 
+        /**
+         * Finds an OEM bottom bar (such as MIUI / HyperOS CN's MiuiBottomView) injected as a
+         * sibling below android.R.id.inputArea inside InputMethodService's root LinearLayout.
+         */
+        private static View findOemBottomBar(View inputView, View root,
+                int[] rootLocation, int[] inputLocation) {
+            if (root.getWidth() <= 0 || root.getHeight() <= 0 || inputView.getHeight() <= 0) {
+                return null;
+            }
+            root.getLocationInWindow(rootLocation);
+            inputView.getLocationInWindow(inputLocation);
+            int left = rootLocation[0] - inputLocation[0];
+            if (left < 0 || left + root.getWidth() > inputView.getWidth()) {
+                return null;
+            }
+            if (rootLocation[1] - inputLocation[1] + root.getHeight() != inputView.getHeight()) {
+                return null;
+            }
+            int rootBottom = rootLocation[1] + root.getHeight();
+            int maxBarHeight = Math.max(1, inputView.getHeight() / 3);
+            View branch = inputView;
+            for (int depth = 0; depth < 4 && branch != null; depth++) {
+                if (!(branch.getParent() instanceof android.view.ViewGroup container)) {
+                    break;
+                }
+                if (container.getClass().getName().contains("DecorView")) {
+                    break;
+                }
+                for (int i = 0; i < container.getChildCount(); i++) {
+                    View child = container.getChildAt(i);
+                    if (child == branch || child.getVisibility() != View.VISIBLE) {
+                        continue;
+                    }
+                    int childId = child.getId();
+                    if (childId == android.R.id.navigationBarBackground
+                            || childId == android.R.id.statusBarBackground) {
+                        continue;
+                    }
+                    int w = child.getWidth();
+                    int h = child.getHeight();
+                    if (w != root.getWidth() || h <= 0 || h > maxBarHeight) {
+                        continue;
+                    }
+                    child.getLocationInWindow(SIBLING_LOCATION);
+                    if (SIBLING_LOCATION[0] == rootLocation[0]
+                            && Math.abs(SIBLING_LOCATION[1] - rootBottom) <= 2) {
+                        return child;
+                    }
+                }
+                if (branch.getId() == android.R.id.inputArea
+                        || container.getId() == android.R.id.content) {
+                    break;
+                }
+                branch = container;
+            }
+            return null;
+        }
+
         /** True when a docked keyboard's strip is the system-drawn Window navigation color. */
         static boolean usesWindowStrip(View root) {
             if (Build.VERSION.SDK_INT >= STOCK_STRIP_SDK || root == null
@@ -1978,8 +2153,7 @@ public final class GboardFrostedGlassRuntime {
             }
             android.view.ViewParent parent = root.getParent();
             while (parent instanceof View view) {
-                if (view.getClass().getName().equals(
-                        "com.google.android.libraries.inputmethod.inputview.InputView")) {
+                if (INPUT_VIEW_CLASS.equals(view.getClass().getName())) {
                     return view.getPaddingBottom() == 0;
                 }
                 parent = view.getParent();
@@ -1989,23 +2163,48 @@ public final class GboardFrostedGlassRuntime {
 
         void clear() {
             View target = input;
+            boolean wasBackgroundMode = backgroundMode;
             LayerDrawable oldSurface = surface;
             Drawable oldBlur = blur;
+            Drawable restoreBg = originalBackground;
             boolean restoreWillNotDraw = originalWillNotDraw;
             input = null;
+            backgroundMode = false;
             windowToken = null;
             source = null;
             tint = null;
             blur = null;
             surface = null;
+            originalBackground = null;
             color = null;
             drawableState = null;
             if (target != null) {
-                cleanupStep(() -> {
-                    if (oldSurface != null) target.getOverlay().remove(oldSurface);
-                });
-                cleanupStep(() -> target.setWillNotDraw(restoreWillNotDraw));
-                cleanupStep(target::invalidate);
+                if (wasBackgroundMode) {
+                    cleanupStep(() -> {
+                        if (target.getBackground() == oldSurface) {
+                            target.setBackground(restoreBg);
+                        }
+                    });
+                    for (Map.Entry<View, Drawable> entry : suppressedChildBackgrounds.entrySet()) {
+                        View child = entry.getKey();
+                        Drawable origChildBg = entry.getValue();
+                        cleanupStep(() -> {
+                            if (child.getBackground() == null) {
+                                child.setBackground(origChildBg);
+                            }
+                        });
+                    }
+                    suppressedChildBackgrounds.clear();
+                    cleanupStep(target::invalidate);
+                } else {
+                    cleanupStep(() -> {
+                        if (oldSurface != null) target.getOverlay().remove(oldSurface);
+                    });
+                    cleanupStep(() -> target.setWillNotDraw(restoreWillNotDraw));
+                    cleanupStep(target::invalidate);
+                }
+            } else {
+                suppressedChildBackgrounds.clear();
             }
             if (oldBlur != null) cleanupStep(() -> oldBlur.setVisible(false, false));
         }

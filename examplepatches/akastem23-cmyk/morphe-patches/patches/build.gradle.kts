@@ -1,16 +1,17 @@
-group = "app.rushiranpise.morphe-patches"
+group = "app.akastem23.morphe-patches"
 
 patches {
     about {
-        name = "Doom's Morphe Patches"
-        description = "New mask, same task. All patches answer to Doom."
-        source = "https://github.com/rushiranpise/morphe-patches"
-        author = "rushiranpise"
-        contact = "https://github.com/rushiranpise"
-        website = "https://morphe.software/add-source?github=rushiranpise/morphe-patches"
+        name = "Akash Babu's Morphe Patches"
+        description = "1Tap Cleaner, AccuWeather, AdGuard, AmoledPix, Amazon, Server Auditor, Telegram, Canva, PlayIt, Proton VPN — based on Doom's Morphe Patches."
+        source = "https://github.com/akastem23-cmyk/morphe-patches"
+        author = "Akash Babu"
+        contact = "https://github.com/akastem23-cmyk"
+        website = "https://morphe.software/add-source?github=akastem23-cmyk/morphe-patches"
         license = "GPLv3"
     }
 }
+
 
 kotlin {
     compilerOptions {

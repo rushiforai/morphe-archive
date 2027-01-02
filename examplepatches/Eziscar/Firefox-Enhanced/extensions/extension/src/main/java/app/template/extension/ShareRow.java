@@ -30,8 +30,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** The current page with share and copy buttons, while the address bar is being edited. */
 public final class ShareRow {
@@ -66,8 +64,16 @@ public final class ShareRow {
         if (content == null) return;
         View row = content.findViewWithTag(TAG);
         if (editing && !wasEditing) {
-            String[] page = page();
-            if (page != null) row = show(activity, content, page[0], page[1]);
+            // Read the tabs off the main thread, so the search page opens without a stall.
+            new Thread(() -> {
+                String[] page = page();
+                if (page == null) return;
+                content.post(() -> {
+                    if (!wasEditing || content.findViewWithTag(TAG) != null) return;
+                    View made = show(activity, content, page[0], page[1]);
+                    place(activity, activity.getWindow().getDecorView(), content, made);
+                });
+            }).start();
         } else if (!editing && row != null) {
             dismiss(content, row);
             row = null;
@@ -268,27 +274,17 @@ public final class ShareRow {
         row.addView(view, new LinearLayout.LayoutParams((int) (48 * dp), (int) (48 * dp)));
     }
 
-    /**
-     * Address and title of the open tab, or null. Read from the printed form of Firefox's
-     * browser state, whose names stay the same while its class names change every build.
-     */
+    /** Address and title of the open tab, or null. */
     static String[] page() {
         try {
-            if (state == null) {
-                android.util.Log.w("FirefoxMods", "No browser state seen yet");
-                return null;
+            for (Tabs.Tab tab : Tabs.visible()) {
+                if (tab.selected && tab.url.startsWith("http")) {
+                    return new String[] {tab.url, tab.title};
+                }
             }
-            String all = state.toString();
-            Matcher selected = Pattern.compile("selectedTabId=([\\w-]+)").matcher(all);
-            if (!selected.find()) return null;
-            Matcher tab = Pattern.compile("\\(id=" + Pattern.quote(selected.group(1))
-                    + ", content=ContentState\\(url=(.*?), private=\\w+, title=(.*?), \\w+=",
-                    Pattern.DOTALL).matcher(all);
-            if (!tab.find() || !tab.group(1).startsWith("http")) return null;
-            return new String[] {tab.group(1), tab.group(2)};
         } catch (Exception e) {
             android.util.Log.w("FirefoxMods", "Could not read the open page", e);
-            return null;
         }
+        return null;
     }
 }

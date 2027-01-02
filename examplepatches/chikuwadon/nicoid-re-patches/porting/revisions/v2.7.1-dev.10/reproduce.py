@@ -72,10 +72,10 @@ def current_pins():
     pins.pin_material=pin_material
     return pins
 base2.material_pins=current_pins
-def raw(parent,cache,work,out):
+def raw(parent,cache,work,out,*,source_ownership=None):
     base9._active_cache=cache;base7._active_cache=cache;base6._active_cache=cache
     try:
-        owners,members=base4.raw(parent,cache,work,out);validate_revision(owners,members);return owners,members
+        owners,members=base4.raw(parent,cache,work,out,source_ownership=source_ownership);validate_revision(owners,members);return owners,members
     finally:base9._active_cache=None;base7._active_cache=None;base6._active_cache=None
 def verify_members(parent,candidate,expected):return base4.verify_members(parent,candidate,expected)
 def build(parent,cache,out,initial=False):

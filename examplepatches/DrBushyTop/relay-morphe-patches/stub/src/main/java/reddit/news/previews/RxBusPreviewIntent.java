@@ -11,6 +11,10 @@ public class RxBusPreviewIntent {
     }
 
     public static class Media {
+        public Media(String id, java.util.ArrayList<?> media, boolean fromListing) {
+            throw new UnsupportedOperationException();
+        }
+
         public Media(String url) {
             throw new UnsupportedOperationException();
         }

@@ -649,6 +649,9 @@ public final class MapsX0RSettingsActivity extends Activity {
                     ZaxorMapsPrefs.TTS_SYSTEM_ENGINE,
                     on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_TTS_SYSTEM_ENGINE, on));
         }
+        addActionRow(box, t("Đọc tên trạm xe buýt (Transit Voice TTS)", "Transit Bus-Stop Voice Announcements"),
+                transitVoiceLabel(ZaxorMapsPrefs.TRANSIT_VOICE_MODE),
+                this::showTransitVoiceDialog);
         if (ZaxorMapsPrefs.virtualLocationPatched()) {
             addActionRow(box, t("GPS Ảo & Làm nhiễu tọa độ bảo mật (Virtual GPS)", "Virtual GPS Mask & Location Privacy Jitter"),
                     virtualLocationLabel(),
@@ -1442,6 +1445,30 @@ public final class MapsX0RSettingsActivity extends Activity {
             case MapsAudioRouting.CHANNEL_STOCK: return t("Mặc định Google Maps (Stock)", "Google Maps Stock");
             default: return t("Tự động BYD DiLink / Mặc định", "Auto (BYD DiLink / Stock)");
         }
+    }
+
+    private String transitVoiceLabel(int mode) {
+        switch (mode) {
+            case 1: return t("Báo trước 1 trạm cuối", "1 stop before destination");
+            case 2: return t("Báo trước 2 trạm cuối", "2 stops before destination");
+            case 3: return t("Đọc tất cả các trạm", "Announce ALL bus stops");
+            default: return t("Tắt", "Off");
+        }
+    }
+
+    private void showTransitVoiceDialog() {
+        String[] lbls = {
+                transitVoiceLabel(0),
+                transitVoiceLabel(1),
+                transitVoiceLabel(2),
+                transitVoiceLabel(3),
+        };
+        int cur = (ZaxorMapsPrefs.TRANSIT_VOICE_MODE >= 0 && ZaxorMapsPrefs.TRANSIT_VOICE_MODE <= 3)
+                ? ZaxorMapsPrefs.TRANSIT_VOICE_MODE : 0;
+        showSingleChoiceDialog(t("Đọc tên trạm xe buýt (Transit TTS)", "Transit Bus-Stop Voice"), lbls, cur, w -> {
+            ZaxorMapsPrefs.setInt(this, ZaxorMapsPrefs.KEY_TRANSIT_VOICE_MODE, w);
+            recreate();
+        });
     }
 
     private void showAudioChannelDialog() {

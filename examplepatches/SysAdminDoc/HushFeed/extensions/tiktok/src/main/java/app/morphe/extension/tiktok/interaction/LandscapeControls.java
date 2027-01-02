@@ -195,8 +195,15 @@ public final class LandscapeControls {
             if (did != null) return did;
             // That assem only exists when TikTok's landscape experiment turns it on, and on the S22
             // it was off, so nothing ever registered (#732). The page's cell runs the controls then.
-            Object cell = currentCell(activity);
+            List<Object> pages = pageCells(activity);
+            Object cell = pages.isEmpty() ? null : pages.get(0);
             String own = cell == null ? null : clear ? hide(cell) : showControls(cell);
+            // The next video is bound already and its controls with it, so they slid in on the
+            // first swipe after Clear display was turned on (#732).
+            for (int i = 1; i < pages.size(); i++) {
+                if (clear) hide(pages.get(i));
+                else showControls(pages.get(i));
+            }
             if (own != null) return own;
             return "no landscape cell for the current video (" + here + " clean-mode cells, none showing it; "
                     + (cell == null ? "no cell for the current page" : "no controls in " + cell.getClass().getName()) + ")";
@@ -275,38 +282,48 @@ public final class LandscapeControls {
     private static final float SHOWN = 0.99f;
 
     /**
-     * Called first thing in the landscape cell's controls reset (48.4.2 LandscapeVideoViewCell
+     * Called last thing in the landscape cell's controls reset (48.4.2 LandscapeVideoViewCell
      * LLLFF), which binding, selecting and leaving a video all run and which shows the controls
-     * again. With Clear display on they go again once that pass is done, so the next video comes
-     * up clean (#732).
+     * again. With Clear display on they go again inside that same call: a posted hide waits behind
+     * the swipe's animation, so the details flashed on every new video (#732). TikTok adds the
+     * controls a little later for some accounts, and a cell with none yet gets one more look.
      */
     public static void controlsReset(Object cell) {
         if (cell == null || !Settings.FULL_SCREEN_CLEAR.get()) return;
-        Utils.runOnMainThread(() -> {
-            if (!Settings.FULL_SCREEN_CLEAR.get()) return;
-            try {
-                String did = hide(cell);
-                if (did != null) Logger.printDebug(() -> "Landscape Clear display kept: " + did);
-            } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-                HookStatus.threw(FAMILY, "keep landscape controls clear", failure);
-            }
+        Utils.runOnMainThreadNowOrLater(() -> {
+            if (!keepClear(cell)) Utils.runOnMainThread(() -> keepClear(cell));
         });
     }
 
+    /** False when the cell has no controls to hide yet. */
+    private static boolean keepClear(Object cell) {
+        if (!Settings.FULL_SCREEN_CLEAR.get()) return true;
+        try {
+            String did = hide(cell);
+            if (did == null) return false;
+            Logger.printDebug(() -> "Landscape Clear display kept: " + did);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            HookStatus.threw(FAMILY, "keep landscape controls clear", failure);
+        }
+        return true;
+    }
+
     /**
-     * The cell of the page filling the landscape pager. TikTok's pager adapter (48.4.2 07ls) reads
-     * a page's cell through its one static method that takes just the page view (LJJLIIIIJ, which
-     * reads the page's tag), so it's found by that shape.
+     * The cells of the landscape pager's loaded pages, the page filling the pager first, or none
+     * when no single page does. TikTok's pager adapter (48.4.2 07ls) reads a page's cell through
+     * its one static method that takes just the page view (LJJLIIIIJ, which reads the page's tag),
+     * so it's found by that shape.
      */
-    private static Object currentCell(Activity activity) throws ReflectiveOperationException {
+    private static List<Object> pageCells(Activity activity) throws ReflectiveOperationException {
+        List<Object> cells = new ArrayList<>();
         List<View> pagers = new ArrayList<>();
         FullScreenNextVideos.findPagers(activity.findViewById(android.R.id.content), pagers);
-        if (pagers.size() != 1 || !(pagers.get(0) instanceof ViewGroup pager)) return null;
+        if (pagers.size() != 1 || !(pagers.get(0) instanceof ViewGroup pager)) return cells;
         View page = null;
         for (int i = 0; i < pager.getChildCount(); i++) {
             View child = pager.getChildAt(i);
             if (!currentPage(child)) continue;
-            if (page != null) return null;
+            if (page != null) return cells;
             page = child;
         }
         Object adapter = page == null ? null : Reflect.invoke(pager, "getAdapter");
@@ -319,10 +336,17 @@ public final class LandscapeControls {
                         || gives.isPrimitive() || gives.isArray() || platform(gives.getName())) continue;
                 method.setAccessible(true);
                 Object cell = method.invoke(null, page);
-                if (cell != null && controlViews(cell) != null) return cell;
+                if (cell == null || controlViews(cell) == null) continue;
+                cells.add(cell);
+                for (int i = 0; i < pager.getChildCount(); i++) {
+                    View child = pager.getChildAt(i);
+                    Object other = child == page ? null : method.invoke(null, child);
+                    if (other != null && other.getClass() == cell.getClass()) cells.add(other);
+                }
+                return cells;
             }
         }
-        return null;
+        return cells;
     }
 
     /**

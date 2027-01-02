@@ -105,7 +105,7 @@ public final class EnableBankingClient {
 
     public String environment() throws Exception {
         Object env = request("GET", "/application", null, null).get("environment");
-        return env instanceof String ? (String) env : "niepodane";
+        return env instanceof String ? (String) env : tr("not given", "niepodane");
     }
 
     @SuppressWarnings("unchecked")
@@ -119,7 +119,7 @@ public final class EnableBankingClient {
 
     public String startAuth(String bank, String country, String state, int days, String redirect) throws Exception {
         if (!EnableBankingCore.REDIRECTS.contains(redirect)) {
-            throw new EnableBankingCore.BankException(tr("Unsupported redirect URL.", "Nieobsługiwany adres powrotu."));
+            throw new EnableBankingCore.BankException(tr("Unsupported return address.", "Nieobsługiwany adres powrotu."));
         }
         if (days < 1 || days > 180) throw new EnableBankingCore.BankException(tr("Consent validity: 1 to 180 days.", "Ważność zgody: od 1 do 180 dni."));
         Map<String, Object> access = new LinkedHashMap<>();
@@ -135,7 +135,7 @@ public final class EnableBankingClient {
         body.put("state", state);
         body.put("redirect_url", redirect);
         body.put("psu_type", "personal");
-        body.put("language", "pl");
+        body.put("language", PlusLang.polish() ? "pl" : "en");
         return EnableBankingCore.checkConsentUrl(request("POST", "/auth", null, body).get("url"));
     }
 

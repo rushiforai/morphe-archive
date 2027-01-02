@@ -14,9 +14,11 @@ final class VoiceCorrectionsProto {
 
     private static final int MUSE_STATS_FEATURE_FIELD = 23;
     private static final int MUSE_STATS_CONFIG_FIELD = 8;
+    private static final int VOICE_CORRECTION_BUDGET_FIELD = 7;
     private static final int MIN_OCCURRENCE_FIELD = 8;
     private static final int LEARNED_WORD_BUDGET_FIELD = 16;
     private static final int WORD_LIMIT_FIELD = 17;
+    private static final int DEFAULT_VOICE_CORRECTION_BUDGET = 50;
     private static final int DEFAULT_MIN_OCCURRENCE = 3;
     private static final int DEFAULT_LEARNED_WORD_BUDGET = 20;
     private static final int WORD_LIMIT = 500;
@@ -29,10 +31,10 @@ final class VoiceCorrectionsProto {
     private VoiceCorrectionsProto() {
     }
 
-    /** Adds MUSE_STATS to a non-empty cache feature list that lacks it. */
+    /** Adds MUSE_STATS to a cache feature list that lacks it (including empty defaults). */
     static byte[] withMuseStatsFeature(byte[] features) {
-        if (features == null || features.length == 0) {
-            return features;
+        if (features == null) {
+            return null;
         }
         int offset = 0;
         while (offset < features.length) {
@@ -55,8 +57,9 @@ final class VoiceCorrectionsProto {
 
     /**
      * Gives the MuseStats config a word limit when it has none. A missing config is
-     * added with Gboard's own defaults for the other two values; an existing one is
-     * merged (protobuf singular-field semantics) by appending only the limit.
+     * added with Gboard's own defaults for the other values plus a non-zero voice
+     * correction budget; an existing one is merged (protobuf singular-field semantics)
+     * by appending only the limit.
      */
     static byte[] withMuseStatsWordLimit(byte[] params) {
         if (params == null) {
@@ -86,6 +89,7 @@ final class VoiceCorrectionsProto {
         }
         ByteArrayOutputStream config = new ByteArrayOutputStream();
         if (!hasConfig) {
+            writeVarintField(config, VOICE_CORRECTION_BUDGET_FIELD, DEFAULT_VOICE_CORRECTION_BUDGET);
             writeVarintField(config, MIN_OCCURRENCE_FIELD, DEFAULT_MIN_OCCURRENCE);
             writeVarintField(config, LEARNED_WORD_BUDGET_FIELD, DEFAULT_LEARNED_WORD_BUDGET);
         }
@@ -169,15 +173,17 @@ final class VoiceCorrectionsProto {
             long tag = 0;
             int shift = 0;
             int pos = offset;
+            boolean tagDone = false;
             while (pos < bytes.length && shift < 35) {
                 int b = bytes[pos++] & 0xFF;
                 tag |= (long) (b & 0x7F) << shift;
                 shift += 7;
                 if ((b & 0x80) == 0) {
+                    tagDone = true;
                     break;
                 }
             }
-            if (pos >= bytes.length || shift >= 35) {
+            if (!tagDone || pos > bytes.length) {
                 return null;
             }
             int number = (int) (tag >>> 3);
@@ -189,15 +195,17 @@ final class VoiceCorrectionsProto {
                 case WIRE_VARINT: {
                     long value = 0;
                     int s = 0;
-                    while (pos < bytes.length && s < 35) {
+                    boolean done = false;
+                    while (pos < bytes.length && s < 70) {
                         int b = bytes[pos++] & 0xFF;
                         value |= (long) (b & 0x7F) << s;
                         s += 7;
                         if ((b & 0x80) == 0) {
+                            done = true;
                             break;
                         }
                     }
-                    if (pos > bytes.length || s >= 35) {
+                    if (!done) {
                         return null;
                     }
                     return new Field(number, wireType, (int) value, pos, pos);
@@ -210,15 +218,17 @@ final class VoiceCorrectionsProto {
                 case WIRE_LENGTH: {
                     long length = 0;
                     int s = 0;
+                    boolean done = false;
                     while (pos < bytes.length && s < 35) {
                         int b = bytes[pos++] & 0xFF;
                         length |= (long) (b & 0x7F) << s;
                         s += 7;
                         if ((b & 0x80) == 0) {
+                            done = true;
                             break;
                         }
                     }
-                    if (s >= 35 || length < 0 || pos + length > bytes.length) {
+                    if (!done || length < 0 || pos + length > bytes.length) {
                         return null;
                     }
                     return new Field(number, wireType, 0, pos, (int) (pos + length));

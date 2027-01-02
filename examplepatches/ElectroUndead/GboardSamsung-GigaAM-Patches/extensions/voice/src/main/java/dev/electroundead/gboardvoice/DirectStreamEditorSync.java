@@ -57,13 +57,12 @@ final class DirectStreamEditorSync {
         if (deleteCount > 0) {
             String expectedSuffix = committed.substring(lcp);
             if (actualBeforeCursor == null || !actualBeforeCursor.endsWith(expectedSuffix)) {
-                // Cursor was moved or editor altered text: never delete unrelated characters.
+                // Cursor moved, editor altered text, or transient IPC lag: never delete unrelated
+                // characters and never append a partial mid-word suffix onto mismatched text.
                 if (actualBeforeCursor != null && actualBeforeCursor.endsWith(target)) {
                     committed = target;
-                    return new EditPlan(0, "", committed);
                 }
-                committed = target;
-                return new EditPlan(0, append, committed);
+                return new EditPlan(0, "", committed);
             }
         }
         committed = target;

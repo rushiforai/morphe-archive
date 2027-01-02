@@ -14,7 +14,7 @@ https://github.com/Santodan/santodan-patches
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v0.25.0](https://github.com/Santodan/santodan-patches/releases/tag/v0.25.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;62 patches total
+> **[v0.26.0](https://github.com/Santodan/santodan-patches/releases/tag/v0.26.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;62 patches total
 <details>
 <summary>📦 Car Scanner ELM OBD2&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -278,8 +278,8 @@ The premium patch also prevents subscription refreshes from resetting the notifi
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Reddit - Content filters (Experimental)](#reddit-content-filters-experimental) | Adds keyword and per-community flair filters under Morphe > Filters. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically. |  |
-| [Reddit - Content filters (Experimental, any version)](#reddit-content-filters-experimental-any-version) | Adds keyword and per-community flair filters under Morphe > Filters on any Reddit release whose code is recognized; otherwise it stops without changes. Use instead of the version-specific patch, not together with it. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically. |  |
+| [Reddit - Content filters (Experimental)](#reddit-content-filters-experimental) | Adds global and per-community keyword filters and per-community flair filters under Morphe > Filters. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically. |  |
+| [Reddit - Content filters (Experimental, any version)](#reddit-content-filters-experimental-any-version) | Adds global and per-community keyword filters and per-community flair filters under Morphe > Filters on any Reddit release whose code is recognized; otherwise it stops without changes. Use instead of the version-specific patch, not together with it. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically. |  |
 | [Reddit - Show comments from users who blocked you](#reddit-show-comments-from-users-who-blocked-you) | Experimental. When a comment looks deleted, it is looked up again as a logged-out visitor. If it is still there, its author and text are shown with a "Blocked you" label, either right away or after tapping a button (a setting). You still cannot reply to that user. Loads them from reddit.com without your login, using the public embed page or a hidden browser. Controlled by Morphe > Feed (Layout before Morphe Patches 2.6.0). |  |
 | [Reddit - Show flairs in home feed (Experimental)](#reddit-show-flairs-in-home-feed-experimental) | Shows native post flair badges below titles in the home feed, including cached and joined-community posts. Controlled by Morphe > Feed (Layout before Morphe Patches 2.6.0). |  |
 | [Reddit - Show flairs in home feed (Experimental, any version)](#reddit-show-flairs-in-home-feed-experimental-any-version) | Shows native post flair badges below titles in the home feed on any Reddit release whose code is recognized; otherwise it stops without changes. Use instead of the version-specific patch, not together with it. Controlled by Morphe > Feed (Layout before Morphe Patches 2.6.0). |  |

@@ -34,6 +34,7 @@ import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Thumbnail
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoThumbnail;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoWithContextData;
 import app.morphe.extension.youtube.patches.CommandRouterPatch;
+import app.morphe.extension.youtube.patches.feed.FeedEngagementCountsPatch;
 import app.morphe.extension.youtube.patches.feed.NativeFeedMetadata;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.LocalQueuePatch;
@@ -105,16 +106,18 @@ public final class ThumbnailQueuePatch {
 
     /** Marks the final stock or converted layout without touching commands, badges or action rows. */
     public static byte[] markCard(byte[] bytes) {
-        if (!isEnabled() || bytes == null || !VIDEO_ELEMENTS.matches(bytes)) {
+        boolean queueEnabled = isEnabled();
+        if ((!queueEnabled && !FeedEngagementCountsPatch.ENABLED) || bytes == null || !VIDEO_ELEMENTS.matches(bytes)) {
             return bytes;
         }
 
-        Queue selected = queue(false);
-        return markCard(bytes, selected != Queue.UNAVAILABLE, mayUseStockQueue(selected));
+        Queue selected = queueEnabled ? queue(false) : Queue.UNAVAILABLE;
+        return markCard(bytes, selected != Queue.UNAVAILABLE, queueEnabled && mayUseStockQueue(selected));
     }
 
     static byte[] markCard(byte[] bytes, boolean queueAvailable, boolean checkStockQueue) {
-        if (bytes == null || (!queueAvailable && !checkStockQueue)) {
+        boolean ratings = FeedEngagementCountsPatch.ENABLED && Settings.RYD_ENABLED.get();
+        if (bytes == null || (!queueAvailable && !checkStockQueue && !ratings)) {
             return bytes;
         }
 
@@ -128,14 +131,14 @@ public final class ThumbnailQueuePatch {
             }
 
             var model = component.getModel();
-            ComponentType updated;
+            boolean queue = queueAvailable || checkStockQueue;
+            ComponentType updated = component;
             if (model.hasVideoWithContextModel()
                     && (uri.startsWith(CLASSIC) || uri.startsWith(CLASSIC_WITHOUT_ATTACHMENT))) {
-                updated = markClassic(component, queueAvailable, checkStockQueue);
+                if (queue) updated = markClassic(component, queueAvailable, checkStockQueue);
+                if (ratings && updated == component) updated = markClassicVideo(component);
             } else if (model.hasLockupModel() && uri.startsWith(LOCKUP)) {
-                updated = markLockup(component, queueAvailable, checkStockQueue);
-            } else {
-                return bytes;
+                updated = markLockup(component, queueAvailable, checkStockQueue, ratings);
             }
             return updated == component ? bytes : element.toBuilder()
                     .setType(type.toBuilder().setComponentType(updated)).build().toByteArray();
@@ -232,21 +235,37 @@ public final class ThumbnailQueuePatch {
                         data.toBuilder().setAccessibilityText(marked)))).build();
     }
 
-    private static ComponentType markLockup(ComponentType component, boolean queueAvailable, boolean checkStockQueue) {
+    private static ComponentType markClassicVideo(ComponentType component) throws InvalidProtocolBufferException {
+        var model = component.getModel();
+        var classic = model.getVideoWithContextModel();
+        var data = classic.getData();
+        String label = data.getAccessibilityText();
+        if (hasBinding(label) || data.getCollectionStack() != 0) return component;
+        String id = videoId(component);
+        if (id == null) return component;
+
+        return component.toBuilder().setModel(model.toBuilder().setVideoWithContextModel(classic.toBuilder()
+                .setData(data.toBuilder().setAccessibilityText(boundLabel(label, id, QUEUE_NONE))))).build();
+    }
+
+    private static ComponentType markLockup(ComponentType component, boolean queueAvailable,
+                                            boolean checkStockQueue, boolean ratings) {
         var model = component.getModel();
         var lockup = model.getLockupModel();
         var holder = lockup.getViewModel();
         var video = holder.getLockupViewModel();
         var image = video.getContentImage();
-        if (image.hasCollectionThumbnailViewModel()
-                || hasNativeQueueButton(image.getThumbnailViewModel().getOverlaysList())) {
-            return component;
-        }
+        if (image.hasCollectionThumbnailViewModel()) return component;
 
         var renderer = video.getRendererContext();
         var accessibility = renderer.getAccessibilityContext();
         String label = accessibility.getLabel();
-        String marked = markLockupLabel(video, label, queueAvailable, checkStockQueue);
+        String marked = label;
+        if ((queueAvailable || checkStockQueue)
+                && !hasNativeQueueButton(image.getThumbnailViewModel().getOverlaysList())) {
+            marked = markLockupLabel(video, label, queueAvailable, checkStockQueue);
+        }
+        if (ratings && marked == label) marked = markVideoLabel(video, label);
         return marked == label ? component : component.toBuilder().setModel(
                 model.toBuilder().setLockupModel(lockup.toBuilder().setViewModel(
                         holder.toBuilder().setLockupViewModel(video.toBuilder().setRendererContext(
@@ -269,14 +288,15 @@ public final class ThumbnailQueuePatch {
                 Logger.printDebug(() -> "Invalid queue menu on a converted card: " + ex.getMessage());
             }
         }
-        return marked == label && drawsNativeCards() ? markVideoLabel(source, label) : marked;
+        return marked == label && (drawsNativeCards() || FeedEngagementCountsPatch.ENABLED)
+                ? markVideoLabel(source, label) : marked;
     }
 
     /** Binds the label of a video card to its video, without a queue button. */
     static String markVideoLabel(LockupViewModel video, String label) {
         String videoId = video.getContentId();
         if (video.getContentType() != VIDEO_CONTENT_TYPE || video.getContentImage().hasCollectionThumbnailViewModel()
-                || label.isEmpty() || hasBinding(label) || !VIDEO_ID.matcher(videoId).matches()) {
+                || hasBinding(label) || !VIDEO_ID.matcher(videoId).matches()) {
             return label;
         }
         return boundLabel(label, videoId, QUEUE_NONE);
@@ -392,8 +412,10 @@ public final class ThumbnailQueuePatch {
     }
 
     static boolean hasBinding(@Nullable CharSequence label) {
-        return label != null && label.length() > BINDING_LENGTH && label.charAt(0) == MARKER
-                && label.charAt(BINDING_LENGTH - 1) == MARKER;
+        // Only an identity-only binding can stand alone. Queue actions still need a spoken label.
+        return label != null && label.length() >= BINDING_LENGTH && label.charAt(0) == MARKER
+                && label.charAt(BINDING_LENGTH - 1) == MARKER
+                && (label.length() > BINDING_LENGTH || label.charAt(1) == MARKER_DIGITS.charAt(QUEUE_NONE));
     }
 
     /** @return The queue button of the card, or null if the card has none. */
@@ -409,7 +431,7 @@ public final class ThumbnailQueuePatch {
 
     /** @return The video the label of a card is bound to, also of a card without a queue button, or null. */
     @Nullable
-    static String boundVideoId(@Nullable CharSequence label) {
+    public static String boundVideoId(@Nullable CharSequence label) {
         if (!hasBinding(label)) {
             return null;
         }

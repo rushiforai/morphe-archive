@@ -5,11 +5,20 @@
 package me.toidicakhia.extension.locket.displaytime;
 
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.util.Locale;
 import me.toidicakhia.extension.shared.reflect.Reflect;
 
 /** One native history-byline capture argument; no model, upload, clock, or network operation. */
 public final class PostCaptureTimeBridge {
     private PostCaptureTimeBridge() {}
+
+    public static String formatDetailed(Instant capture) {
+        return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                .withLocale(Locale.getDefault()).withZone(ZoneId.systemDefault()).format(capture);
+    }
 
     public static int captureTimeRevision() {
         return PostCaptureTimeSettings.captureTimeRevision();

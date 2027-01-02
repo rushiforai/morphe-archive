@@ -81,7 +81,6 @@ node_modules/
 .agents/skills/*
 !.agents/skills/apk-lab/
 !.agents/skills/morphe-patches/
-!.agents/skills/privacy-insights/
 .claude
 plans/
 
@@ -94,9 +93,6 @@ patches/src/main/resources/fonts/
 .apk-lab-migration/
 /apk/
 /analysis/
-
-# Insights research is intended to be versioned.
-!/insights/
 docs/benchmarks/apk-lab/*.local.json
 .dev.vars*
 .venv/

@@ -129,6 +129,99 @@ internal fun backgroundPlaybackConstructorFingerprint(transitionState: FieldRefe
     )
 )
 
+// The complete stop also resets the player's playing flag. Only reuse the two service cleanup calls.
+internal object BackgroundServiceCleanupFingerprint : Fingerprint(
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IPUT, definingClass = "this", type = "I"),
+        methodCall(
+            opcode = Opcode.INVOKE_DIRECT, definingClass = "this", returnType = "V",
+            location = MatchAfterImmediately()
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL, definingClass = "this", returnType = "V",
+            parameters = listOf(), location = MatchAfterImmediately()
+        )
+    )
+)
+
+internal fun unbindServiceFingerprint(name: String) = Fingerprint(
+    name = name,
+    parameters = listOf(),
+    returnType = "V",
+    filters = listOf(
+        methodCall(definingClass = "Landroid/content/Context;", name = "stopService"),
+        methodCall(definingClass = "Landroid/content/Context;", name = "unbindService")
+    )
+)
+
+internal fun pictureInPictureChangedFingerprint(parameters: List<String>) = Fingerprint(
+    definingClass = YOUTUBE_MAIN_ACTIVITY_CLASS_TYPE,
+    name = "onPictureInPictureModeChanged",
+    returnType = "V",
+    parameters = parameters
+)
+
+internal fun backgroundServiceConnectedFingerprint(visibility: FieldReference) = Fingerprint(
+    name = "onServiceConnected",
+    parameters = listOf("Landroid/content/ComponentName;", "Landroid/os/IBinder;"),
+    returnType = "V",
+    filters = listOf(
+        string("onServiceConnected called for player service, but the service shouldn't be started."),
+        fieldAccess(opcode = Opcode.IGET_BOOLEAN, reference = visibility)
+    )
+)
+
+internal fun alternatePromotionFingerprint(
+    transition: FieldReference,
+    visibility: FieldReference,
+    eligibility: MethodReference
+) = Fingerprint(
+    parameters = listOf(),
+    returnType = "V",
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET, reference = transition),
+        opcode(Opcode.CONST_4, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_NE, location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IGET_BOOLEAN, reference = visibility),
+        methodCall(reference = eligibility)
+    )
+)
+
+internal fun serviceActionFingerprint(action: String) = Fingerprint(
+    filters = listOf(string("com.google.android.libraries.youtube.player.background.service.$action"))
+)
+
+internal object MainActivityOnResumeFingerprint : Fingerprint(
+    definingClass = YOUTUBE_MAIN_ACTIVITY_CLASS_TYPE,
+    name = "onResume",
+    returnType = "V",
+    parameters = listOf()
+)
+
+internal object MediaSessionActiveCheckFingerprint : Fingerprint(
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this"),
+        methodCall(returnType = "Z", parameters = listOf()),
+        string("MediaSession setActive(true)")
+    )
+)
+
+internal object MediaSessionConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_DIRECT, definingClass = "Ljava/lang/Object;", name = "<init>")
+    )
+)
+
+internal object MediaSessionOwnerChangedFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        string("MediaSession owner changed: %s -> %s"),
+        fieldAccess(opcode = Opcode.IPUT_OBJECT, type = "Ljava/lang/Object;")
+    )
+)
+
 internal object MainActivityOnPauseFingerprint : Fingerprint(
     definingClass = YOUTUBE_MAIN_ACTIVITY_CLASS_TYPE,
     name = "onPause",

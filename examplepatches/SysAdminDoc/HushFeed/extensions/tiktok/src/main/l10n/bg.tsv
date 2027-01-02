@@ -137,7 +137,7 @@ A few seconds	Няколко секунди
 Couldn't read a field value. Check and try again.	Стойност на поле не се чете. Провери и опитай пак.
 A good place to stop, if you want one.	Добро място да спреш, ако искаш.
 A green square in the top corner while TikTok has the camera open, and an orange diamond while it records sound. They go when the access ends.	Зелен квадрат в горния ъгъл, докато TikTok държи камерата отворена, и оранжев ромб, докато записва звук. Изчезват, когато достъпът приключи.
-Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	Въведи име на уебсайт, което да се използва вместо tiktok.com във връзките, които споделяш или копираш, например vxtiktok.com. Остави празно, за да споделяш собствените връзки на TikTok. Променят се само връзките на TikTok и само името на уебсайта.
+Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. A path after the name is kept, like example.com/tiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	Въведи име на уебсайт, което да се използва вместо tiktok.com във връзките, които споделяш или копираш, например vxtiktok.com. Пътят след името се запазва, например example.com/tiktok.com. Остави празно, за да споделяш собствените връзки на TikTok. Променят се само връзките на TikTok и само името на уебсайта.
 A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.	Малък етикет в лентата показва оставащите минути или видеа от днешния лимит, според това кое е по-близо до изчерпване.
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.	Докосване на „Начало“ или на раздела „За вас“, докато „За вас“ е отворен, вече не го презарежда. Видеото, на което си, остава.
 A video you paused stays paused when you come back to the app or close a picture from the comments instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	Видео, което си спрял на пауза, остава на пауза, когато се върнеш в приложението или затвориш снимка от коментарите, вместо да започне отново. Видео, което си оставил да върви, тръгва както обикновено. Работи на Android 10 и по-нови.
@@ -2299,7 +2299,7 @@ Conversations	Разговори
 About	Информация
 Your settings	Твоите настройки
 Report a problem	Съобщи за проблем
-Opens a GitHub report with your versions and settings filled in. Add what happened.	Отваря доклад в GitHub с попълнени версии и настройки. Добави какво се е случило.
+Saves a diagnostic report and opens a GitHub form with your versions and settings filled in. Add what happened and attach the file.	Запазва диагностичен доклад и отваря формуляр в GitHub с попълнени версии и настройки. Добави какво се е случило и прикачи файла.
 No app on this phone opens web links	На този телефон няма приложение, което отваря уеб линкове
 # context: toast after a long press hides the Quick setups card from the settings home page; the page name is the one holding the row that brings it back
 # context: row on the Backup and restore page; shows or hides the Quick setups card on the settings home page
@@ -2390,11 +2390,9 @@ Hide profile views	Скриване на прегледите на профил�
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	Скрива бутона за прегледите на профила горе в профила ти. Настройката ти за история на прегледите на профила не се променя.
 Hide Add friends	Скриване на „Добави приятели“
 Hide the Add friends button at the top of your profile. The menu button stays where it is.	Скрива бутона „Добави приятели“ горе в профила ти. Бутонът за менюто остава на мястото си.
-Hide Balance in the profile menu	Скриване на „Баланс“ в менюто на профила
 Hide coin purchases	Скриване на покупките на монети
 Hide coin purchases closed this page	Затворено от „Скриване на покупките на монети“
 Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are.	Затваря страницата „Вземи монети“ на TikTok и листовете с пакети монети още при отварянето им, така че не се показват пакети или цени. Монетите, подаръците и „Баланс“ остават както са.
-Hide Balance from the menu your profile's top right button opens. Your coins and gifts stay as they are.	Скрива „Баланс“ от менюто, което отваря бутонът горе вдясно в профила ти. Монетите и подаръците ти остават както са.
 See-through status bar	Прозрачна лента на състоянието
 Let the video reach the top of the screen, with the clock and status icons over it. Works on the main feed and on videos you open from search, a profile or your Liked and Favorites. The tabs at the top stay where they are.	Позволява на видеото да стига до горния край на екрана, с часовника и иконите за състояние върху него. Работи в основната лента и във видеата, които отваряш от търсенето, от профил или от „Харесани“ и „Любими“. Разделите горе остават на мястото си.
 Glass lens on the current tab	Стъклена леща върху текущия раздел
@@ -2455,8 +2453,6 @@ Long-press Profile for Watch history	Дълго натискане на „Пр�
 Press and hold the Profile tab to open your Watch history. A tap on Profile works as before. If holding Profile switches accounts for you, this takes that press, and the name at the top of your profile still switches accounts.	Натисни и задръж раздела „Профил“, за да отвориш историята на гледане. Докосването на „Профил“ работи както преди. Ако задържането на „Профил“ сменя акаунтите ти, това поема натискането, а името горе в профила ти пак сменя акаунтите.
 Open the comments at full height	Отваряне на коментарите на цяла височина
 Opens the comment sheet at the full height of the screen instead of part way up. Drag it down to close it, as before.	Отваря панела с коментари на цялата височина на екрана, а не до средата. Плъзни го надолу, за да го затвориш, както преди.
-Hide the TikTok Minis icons in the profile menu	Скриване на иконите на TikTok Minis в менюто на профила
-Keep the TikTok Minis entry in the menu your profile's top right button opens, and hide the row of app icons under it so the menu is shorter.	Оставя елемента TikTok Minis в менюто, което отваря бутонът горе вдясно в профила ти, и скрива реда с икони на приложения под него, за да е менюто по-кратко.
 Turn off the swipe to the side menu	Изключване на плъзгането към страничното меню
 Swiping right on the For You feed no longer opens TikTok's side menu, with Your orders, TikTok Minis and more.	Плъзгането надясно в лентата „За вас“ вече не отваря страничното меню на TikTok с „Твоите поръчки“, TikTok Minis и други.
 Sort loaded videos on profile grids	Подреждане на заредените видеа в мрежите на профилите
@@ -5169,3 +5165,93 @@ Colors the icons and names in the bottom bar. The create button keeps its look.	
 Colors the played part of the progress bar and its handle, from the next video on.	Оцветява изгледаната част от лентата за напредък и плъзгача ѝ, от следващото видео нататък.
 One color for every commenter's name. Goes before Color commenter names.	Един цвят за имената на всички коментиращи. Има предимство пред Оцветяване на имената на коментиращите.
 Colors the words of comments and replies. Links and @names keep their own color.	Оцветява думите в коментарите и отговорите. Връзките и @имената запазват своя цвят.
+Skip flashing-lights warnings too	Прескачане и на предупрежденията за мигащи светлини
+With the switch above on, TikTok's warning about flashing lights still shows. Turn this on to skip it as well. Flashing lights can set off seizures in people with photosensitive epilepsy.	Когато превключвателят по-горе е включен, предупреждението на TikTok за мигащи светлини пак се показва. Включи това, за да прескачаш и него. Мигащите светлини могат да предизвикат припадъци при хора с фоточувствителна епилепсия.
+Report saved to %1$s. Attach it to the GitHub form.	Докладът е в %1$s. Прикачи го в GitHub.
+Likes count	Брой харесвания
+Match suggested searches too	Проверка и на предложените търсения
+Also hide videos whose suggested search matches a blocked caption word. That's the search TikTok offers under a video or above its comments, and it often says part 2 when the caption doesn't.	Скрива и видеата, чието предложено търсене съдържа блокирана дума от описанията. Това е търсенето, което TikTok предлага под видеото или над коментарите му, и в него често пише част 2, когато в описанието го няма.
+Suggested search words	Думи в предложеното търсене
+Hide rows in the profile menu	Скриване на редове в менюто на профила
+Pick the rows to take out of the menu your profile's top right button opens. Settings and privacy always stays, and nothing in your account changes.	Изберете редовете, които да махнете от менюто, отваряно от горния десен бутон на профила ви. Настройки и поверителност винаги остава и нищо в акаунта ви не се променя.
+TikTok Studio	TikTok Studio
+TikTok Minis	TikTok Minis
+TikTok GO	TikTok GO
+Business Suite	Business Suite
+Seller Center	Център за продавачи
+TikTok Minis icons only	Само иконите на TikTok Minis
+Your QR code	Вашият QR код
+Your orders	Вашите поръчки
+Showcase	Витрина
+Promote	Популяризиране
+Leads	Потенциални клиенти
+LIVE events and subscriptions	LIVE събития и абонаменти
+Supporting	Подкрепяни
+Purchased content	Закупено съдържание
+Creation credits	Кредити за създаване
+Transparency	Прозрачност
+Keep the whole picture	Запазване на цялата картина
+Show a tall video at its own size from the top edge of the screen, with the spare strip under it, instead of growing it until the sides are cut off. Needs See-through status bar or Hide the status bar. Fill the screen with the video wins when both are on.	Показва високо видео в собствения му размер от горния ръб на екрана, с излишната ивица под него, вместо да го уголемява, докато страните се отрежат. Изисква Прозрачна лента на състоянието или Скриване на лентата на състоянието. Ако е включено и Запълване на екрана с видеото, важи то.
+Find the switch causing this	Намиране на превключвателя, който причинява това
+Restarts TikTok a few times with some of your switches off and asks if the problem is gone, until it knows which one it is. Your settings stay saved. Ghost mode can be off while it looks.	Рестартира TikTok няколко пъти с част от превключвателите ви изключени и пита дали проблемът е изчезнал, докато разбере кой е. Настройките ви остават запазени. Режим призрак може да е изключен, докато търси.
+Try %1$d of about %2$d. Tap to answer or stop.	Тече опит %1$d от около %2$d. Докоснете, за да отговорите или спрете.
+Is the problem gone?	Изчезна ли проблемът?
+Try %1$d of about %2$d. Some of your switches are off for now. Look where the problem was, then answer.	Опит %1$d от около %2$d. Част от превключвателите ви са изключени засега. Вижте там, където беше проблемът, и отговорете.
+TikTok closed. Your switches are back on.	TikTok се затвори. Всичко пак е включено.
+Search stopped. Your switches are back on.	Търсенето спря. Всичко пак е включено.
+No switch is on, so there's nothing to look through	Няма включен превключвател, така че няма какво да се търси
+It isn't one of your switches	Не е някой от вашите превключватели
+The problem stayed with your switches off.	Проблемът остана и при изключени превключватели.
+Found it	Намерен е
+The problem went away with this off:	Проблемът изчезна, когато това беше изключено:
+The problem only went away with all of these off:	Проблемът изчезна само когато всички тези бяха изключени:
+Turn it off	Изключване
+Turn them off	Изключване на всички
+%1$s hour	%1$s час
+%1$s hours	%1$s часа
+New posts skip the minimums	Новите публикации прескачат минимумите
+Hours. A post younger than this stays even when it has fewer views, likes, comments, favorites or shares than your ranges ask for. Too many still hides it. Zero turns this off.	Часове. Публикация, по-нова от това, остава дори с по-малко гледания, харесвания, коментари, запазвания или споделяния, отколкото искат диапазоните ви. Ако са твърде много, пак се скрива. Нула изключва това.
+Times in comments jump there	Часовете в коментарите водят дотам
+Tap a time someone wrote in a comment, like 0:42, and the video moves to that moment with the comments still open. A time past the video's end stays plain text.	Докоснете време, което някой е написал в коментар, например 0:42, и видеото отива на този момент, а коментарите остават отворени. Време след края на видеото си остава обикновен текст.
+Remember a speed for each creator	Запомняне на скорост за всеки създател
+A speed you pick on someone's video comes back on their next one. Everyone else's start at 1x, or at your default. While this is on, Remember the last speed does nothing.	Скоростта, която избереш за видео на някого, се връща при следващото му видео. Видеата на всички останали започват с 1x или със скоростта ти по подразбиране. Докато това е включено, „Запомняне на последната скорост“ не прави нищо.
+Clear creator speeds	Изчистване на скоростите на създателите
+No creator has a speed of their own yet	Още никой създател няма своя скорост
+Creators with a speed of their own: %1$d	Създатели със своя скорост: %1$d
+Creator speeds cleared	Скоростите на създателите са изчистени
+Always	Винаги
+1 day	1 ден
+1 week	1 седмица
+1 month	1 месец
+How long it stays	Колко време остава
+How long it stays: %1$s	Колко време остава: %1$s
+New entries stay: %1$s	Новите записи остават: %1$s
+Rules that end	Правила с край
+No rule has an end yet. Pick one when you add a blocked word, creator or sound.	Още никое правило няма край. Избери го, когато добавяш блокирана дума, създател или звук.
+Still on: %1$d. Ended: %2$d.	Още действат: %1$d. Приключили: %2$d.
+Ended: %1$d. Turn them on again under Rules that end.	Приключили: %1$d. Включи ги отново в „Правила с край“.
+Ends %1$s	Приключва: %1$s
+Ended %1$s	Приключи: %1$s
+Turn on again	Включи отново
+Turn on %1$s again	Включи отново %1$s
+Change	Промени
+Change when %1$s ends	Промени кога приключва %1$s
+Mark as seen	Отбележи като видяна
+Marked as seen	Отбелязана като видяна
+Couldn't mark it as seen. Try again.	Неуспешно отбелязване като видяна. Опитай пак.
+Fading blur at the top and bottom	Преливащо размиване горе и долу
+Blur the video behind the clock, the top tabs and the bottom bar, and let the blur melt into the clear picture. Turn on See-through status bar and a see-through bottom bar too, so the video runs on under them. Photos aren't blurred. Needs Android 12 or newer and uses more battery.	Размива видеото зад часовника, горните раздели и долната лента, а размиването прелива в ясната картина. Включи и „Прозрачна лента на състоянието“ и прозрачна долна лента, за да продължава видеото под тях. Снимките не се размиват. Изисква Android 12 или по-нов и харчи повече батерия.
+Show who liked a video on it	Показване на видеото кой го е харесал
+Puts a "Liked by" line with their names above the creator's name, on videos you posted or reposted. Tap it for the whole list. The names come from your notifications as the Activity page loads them, and stay on this phone after you've read them.	Поставя ред „Харесано от“ с имената над името на автора, върху видеа, които сте публикували или публикували повторно. Докоснете го за целия списък. Имената идват от известията ви, когато страницата „Активност“ ги зареди, и остават на този телефон, след като ги прочетете.
+Clear the kept likes	Изчистване на запазените харесвания
+Forgets everyone kept so far, on every video.	Забравя всички запазени досега, за всяко видео.
+No likes are kept	Няма запазени харесвания
+Kept likes cleared	Запазените харесвания са изчистени
+Liked by %1$s	Харесано от %1$s
+Liked by %1$s and %2$d more	Харесано от %1$s и още %2$d
+Liked by %1$s and %2$s	Харесано от %1$s и %2$s
+Liked by %1$s, %2$s and %3$d more	Харесано от %1$s, %2$s и още %3$d
+Liked by	Харесано от
+People TikTok didn't name: %1$d	Хора, които TikTok не назова: %1$d
+Keep the story row closed on Following	Редът с истории в „Следвате“ да стои затворен
+The row of LIVE and story circles across the top of the Following feed no longer opens by itself. Tap the Stories button there to open it.	Редът с кръгчета за LIVE и истории вече не се отваря сам. Докоснете бутона за истории най-горе в „Следвате“, за да го отворите.

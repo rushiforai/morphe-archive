@@ -51,7 +51,7 @@ private const val BOOLEAN_SUPPLIER = "Ljava/util/function/BooleanSupplier;"
 @Suppress("unused")
 val photosHideAiPatch = bytecodePatch(
     name = "Hide AI (Google Photos)",
-    description = "Hides Ask Photos, Gemini, Help me edit, Magic Editor, Remix and the other generative tools.",
+    description = "Hides Ask Photos, Gemini, Help me edit, Remix and the other generative tools.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)

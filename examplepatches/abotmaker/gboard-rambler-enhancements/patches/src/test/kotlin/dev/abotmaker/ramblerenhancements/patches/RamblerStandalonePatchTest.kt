@@ -97,6 +97,67 @@ class RamblerStandalonePatchTest {
     }
 
     @Test
+    fun findsTheFileWithTheSpellCheckersName() {
+        assertEquals("res/xml/spelling.xml", metaDataXmlPath(parse(GBOARD_META_DATA), SPELL_CHECKER_META_DATA))
+        assertEquals(null, metaDataXmlPath(parse(MANIFEST), SPELL_CHECKER_META_DATA))
+    }
+
+    @Test
+    fun gboardWusOwnNameIsRecognised() {
+        val manifest = parse(MANIFEST)
+        assertFalse(hasGboardWuName(manifest))
+        manifest.only("application").setAndroidAttr("label", "@string/gboard_patches_app_display_name")
+        assertTrue(hasGboardWuName(manifest))
+    }
+
+    @Test
+    fun onlySharingWithGoogleIsOffByDefault() {
+        val strings = parse(
+            """
+            <resources>
+                <string name="s1">enable_user_metrics</string>
+                <string name="s2">user_enable_federated_training</string>
+                <string name="s3">show_suggestions</string>
+            </resources>
+            """,
+        )
+        val names = stringNames(strings, SHARING_KEYS)
+        assertEquals(mapOf(SHARING_KEYS[0] to "s1", SHARING_KEYS[1] to "s2"), names)
+
+        val arrays = parse(
+            """
+            <resources>
+                <array name="a"><item>@string/s3</item><item>@bool/b3</item><item>@string/s1</item><item>@bool/b1</item></array>
+                <array name="b"><item>@string/s1</item><item>@bool/b1</item></array>
+                <array name="c"><item>@string/s2</item><item>@bool/b2</item></array>
+            </resources>
+            """,
+        )
+        assertEquals("b1", defaultOfSetting(arrays, "s1"))
+        assertEquals("b2", defaultOfSetting(arrays, "s2"))
+
+        val bools = parse(
+            """<resources><bool name="b1">true</bool><bool name="b2">true</bool><bool name="b3">true</bool></resources>""",
+        )
+        assertTrue(turnOffBool(bools, "b1"))
+        assertEquals(listOf("false", "true", "true"), bools.all("bool").map { it.textContent })
+    }
+
+    @Test
+    fun aDefaultThatOtherSettingsUseTooStaysAsItIs() {
+        val arrays = parse(
+            """
+            <resources>
+                <array name="a"><item>@string/s1</item><item>@bool/yes</item><item>@string/s3</item><item>@bool/yes</item></array>
+            </resources>
+            """,
+        )
+        assertEquals(null, defaultOfSetting(arrays, "s1"))
+        assertEquals(null, defaultOfSetting(arrays, "unknown"))
+        assertFalse(turnOffBool(parse("""<resources><bool name="a">true</bool></resources>"""), "b"))
+    }
+
+    @Test
     fun gboardWusSettingsRowFollowsTheNewId() {
         val screen = parse(
             """<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
@@ -215,6 +276,16 @@ class RamblerStandalonePatchTest {
         .parse(InputSource(StringReader(xml.trim())))
 
     private companion object {
+        const val GBOARD_META_DATA = """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <application>
+                    <meta-data android:name="other" android:resource="@xml/other"/>
+                    <service>
+                        <meta-data android:name="android.view.textservice.scs" android:resource="@xml/spelling"/>
+                    </service>
+                </application>
+            </manifest>
+            """
         const val MANIFEST = """
             <manifest xmlns:android="http://schemas.android.com/apk/res/android"
                 package="com.google.android.inputmethod.latin" android:requiredSplitTypes="base__abi">

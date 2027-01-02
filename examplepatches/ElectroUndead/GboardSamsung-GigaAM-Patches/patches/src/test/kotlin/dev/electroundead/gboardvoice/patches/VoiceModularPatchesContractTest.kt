@@ -22,18 +22,24 @@ class VoiceModularPatchesContractTest {
         assertEquals(OfflineEngineSelection.NONE, OfflineEngineSelection.fromOptionOrNull("none"))
         assertNull(OfflineEngineSelection.fromOptionOrNull("invalid"))
 
-        assertEquals(7, OfflineEngineSelection.ALL.libraries.size)
+        assertEquals(13, OfflineEngineSelection.ALL.libraries.size)
+        assertTrue("libsilero_ort_jni.so" in OfflineEngineSelection.ALL.libraries)
+        assertTrue("libespeak_jni.so" in OfflineEngineSelection.ALL.libraries)
+        assertTrue("libonnxruntime.so" in OfflineEngineSelection.ALL.libraries)
         assertTrue(OfflineEngineSelection.ALL.hasGigaAm)
         assertTrue(OfflineEngineSelection.ALL.hasTinyAsr)
 
-        assertEquals(6, OfflineEngineSelection.GIGAAM.libraries.size)
+        assertEquals(12, OfflineEngineSelection.GIGAAM.libraries.size)
         assertTrue("libgboard_transcribe.so" in OfflineEngineSelection.GIGAAM.libraries)
         assertTrue("libc++_shared.so" in OfflineEngineSelection.GIGAAM.libraries)
+        assertTrue("libsilero_ort_jni.so" in OfflineEngineSelection.GIGAAM.libraries)
         assertFalse("libgboard_tinyasr.so" in OfflineEngineSelection.GIGAAM.libraries)
         assertTrue(OfflineEngineSelection.GIGAAM.hasGigaAm)
         assertFalse(OfflineEngineSelection.GIGAAM.hasTinyAsr)
 
-        assertEquals(listOf("libgboard_tinyasr.so"), OfflineEngineSelection.TINYASR.libraries)
+        assertEquals(7, OfflineEngineSelection.TINYASR.libraries.size)
+        assertTrue("libgboard_tinyasr.so" in OfflineEngineSelection.TINYASR.libraries)
+        assertTrue("libsilero_ort_jni.so" in OfflineEngineSelection.TINYASR.libraries)
         assertFalse(OfflineEngineSelection.TINYASR.hasGigaAm)
         assertTrue(OfflineEngineSelection.TINYASR.hasTinyAsr)
 

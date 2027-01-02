@@ -11,6 +11,9 @@ find "$shim_dir" -name '*.java' > "$test_classes/sources.list"
 cat >> "$test_classes/sources.list" <<EOF
 $src_dir/patches/flags/PhotoFlagsRegistry.java
 $src_dir/patches/PhenotypeSeedData.java
+$src_dir/patches/PendingModelCatalog.java
+$src_dir/patches/MddManifests.java
+$repo_dir/tests/toolkit/PendingModelCatalogTest.java
 $src_dir/patches/DeviceSpoofHelper.java
 $repo_dir/extensions/shared/library/src/main/java/app/morphe/extension/gphotos/usbscanner/UsbScannerConfig.java
 $src_dir/settings/PhotosPalette.java
@@ -18,6 +21,7 @@ $src_dir/requests/ExportSafety.java
 $src_dir/requests/TrustedGoogleMedia.java
 $src_dir/requests/MediaExport.java
 $src_dir/patches/toolkit/DedupBreaker.java
+$src_dir/patches/toolkit/ReflectionCache.java
 $src_dir/patches/toolkit/ToolkitBindings.java
 $src_dir/patches/toolkit/LocalOriginalStaging.java
 $src_dir/patches/toolkit/LibraryCarry.java
@@ -44,3 +48,4 @@ java -cp "$test_classes" ExportLedgerTest
 java -cp "$test_classes" ExportEngineTest
 java -cp "$test_classes" GovernorAndSimilarityTest
 java -cp "$test_classes" UsbAndSpoofTest
+java -cp "$test_classes" app.morphe.extension.shared.patches.PendingModelCatalogTest "$test_classes"

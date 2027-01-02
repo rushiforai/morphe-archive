@@ -29,7 +29,11 @@ import {
   runAgentCommand,
   stripMentions,
 } from "./agent.ts";
-import { parseMentionCommand, runMentionCommand } from "./mention-commands.ts";
+import {
+  parseMentionCommand,
+  runMentionCommand,
+  videoMention,
+} from "./mention-commands.ts";
 import { loadConfig } from "./config.ts";
 import { doomAction, doomIsOver } from "./doom-controls.ts";
 import {
@@ -573,6 +577,7 @@ type Runtime = {
   held?: MediaMessage[];
   /** Audio presence reported while the session is still starting. */
   heldPresence?: MediaMessage[];
+  initialShares?: number;
   /** Its media host stopped; see mediaHostLost. */
   hostLost?: boolean;
   /** Its coordinator is still starting or resuming. */
@@ -1184,6 +1189,7 @@ async function joinsSettled(channelId: string, callId?: string) {
 }
 
 type JoinHuddleOptions = {
+  videoUrl?: string;
   callId?: string;
   inviteFreeWilly?: Record<string, unknown>;
   restored?: SavedSession;
@@ -1460,7 +1466,11 @@ async function joinHuddle(
       },
       restored ? "Restoring huddle session" : "Joining huddle",
     );
-    if (!restored && !config.excludedUserIds.has(inviterUserId)) {
+    if (
+      !restored &&
+      !options.videoUrl &&
+      !config.excludedUserIds.has(inviterUserId)
+    ) {
       const pick = pickOpening(
         { tracks: catalog, recommendations, store, botUserId },
         channelId,
@@ -1670,8 +1680,13 @@ async function joinHuddle(
         restored,
         scrobbling,
         scheduleCanvasUpdate,
-        (sessionId, participantIds) => {
-          scheduleEndCleanup(sessionId);
+        (sessionId, participantIds, singleVideo) => {
+          if (singleVideo) {
+            store.expireSession(sessionId);
+            background("remove_media_files", removeMediaFiles(sessionId), {
+              sessionId,
+            });
+          } else scheduleEndCleanup(sessionId);
           if (joined.companionChannelId)
             companions.endSession(
               sessionId,
@@ -1691,6 +1706,7 @@ async function joinHuddle(
             .length,
         jellyfin,
         wrappedCleanup,
+        options.videoUrl,
       );
     if (!reattached) {
       try {
@@ -1731,6 +1747,10 @@ async function joinHuddle(
     const coordinator = (runtime.coordinator =
       earlyPlayer ?? createCoordinator());
     inFlightJoins.delete(inFlight);
+    if (runtime.initialShares !== undefined)
+      coordinator.mediaEvent("content_shares", {
+        count: runtime.initialShares,
+      });
     if (opening) coordinator.holdOpening(opening);
     coordinator.autoJoined = autoJoined;
     coordinator.rejoinHuddle = huddleRejoiner(coordinator.id);
@@ -1822,7 +1842,11 @@ async function joinHuddle(
     const blocked = store.channelBlock(channelId);
     if (blocked) await coordinator.channelBlocked(blocked.blockedBy);
     playerReady.resolve(!blocked);
-    return { sessionId: coordinator.id, huddleId: joined.huddleId };
+    return {
+      sessionId: coordinator.id,
+      huddleId: joined.huddleId,
+      videoStarted: coordinator.videoStarted,
+    };
   } catch (err) {
     if (earlyPlayer)
       background(
@@ -2167,10 +2191,13 @@ async function mediaHostLost(runtime: Runtime) {
       sessionId: coordinator.id,
       mediaSessionId: runtime.bootstrap.sessionId,
     },
-    "The media host stopped; restoring the session once it is back",
+    coordinator.singleVideo
+      ? "The media host stopped during one-off playback"
+      : "The media host stopped; restoring the session once it is back",
   );
   const suspended = await coordinator.suspendForRestart(
     Date.now() + hostedResumeTtlMs,
+    { hostLost: true },
   );
   if (runtimes.get(runtime.bootstrap.sessionId) === runtime)
     runtimes.delete(runtime.bootstrap.sessionId);
@@ -2646,6 +2673,7 @@ async function joinMentionedHuddle(
     import("./slack-huddle.ts").HuddleEvent,
     { type: "ThreadActivity" }
   >,
+  videoUrl?: string,
 ) {
   const notify = (text: string, blocks?: unknown[]) =>
     slackApp.ephemeral(
@@ -2668,8 +2696,13 @@ async function joinMentionedHuddle(
     joiningChannels.has(event.channelId) ||
     joiningCalls.has(room.callId) ||
     runtimeForCall(room.callId)
-  )
-    return true;
+  ) {
+    if (!videoUrl) return true;
+    await notify(
+      "I’m already joining. Send the link again once the player is ready.",
+    );
+    return false;
+  }
   if (!huddleHasParticipant(room, event.userId)) {
     log.info(
       {
@@ -2686,6 +2719,7 @@ async function joinMentionedHuddle(
   const result = await joinHuddle(event.channelId, event.userId, {
     callId: room.callId,
     source: "mention",
+    videoUrl,
   });
   if ("refused" in result) {
     const notice = await refusalNotice(
@@ -2697,7 +2731,7 @@ async function joinMentionedHuddle(
     await notify(notice.text, notice.blocks);
     return false;
   }
-  return true;
+  return result.videoStarted ?? true;
 }
 
 // Joins a huddle as it starts in a channel whose managers turned on auto
@@ -3060,6 +3094,12 @@ function handleMediaMessage(runtime: Runtime, message: MediaMessage) {
       runtime.joiningPlayer?.postInitialPlayer();
     return;
   }
+  // Chime can announce existing shares before the coordinator is attached.
+  if (ownSession && message.type === "content_shares" && !runtime.coordinator) {
+    runtime.initialShares =
+      Number((message.details as { count?: number })?.count) || 0;
+    return;
+  }
   // Client mods' messages say nothing about the media connection.
   if (message.type === "data_message") {
     if (ownSession) runtime.coordinator?.dataMessage(message.details);
@@ -3338,8 +3378,13 @@ function handleHuddleEvent(event: HuddleEvent) {
         "mention_action_failed",
         "Could not handle huddle mention",
       );
+      const video = videoMention(
+        command,
+        coordinator,
+        config.excludedUserIds.has(event.userId),
+      );
       if (!coordinator) {
-        void joinMentionedHuddle(event)
+        void joinMentionedHuddle(event, video?.url)
           .then((joined) => settleMention(joined))
           .catch(actionFailed);
       } else if (bare) {
@@ -3397,6 +3442,15 @@ function handleHuddleEvent(event: HuddleEvent) {
           .repost()
           .then(() => settleMention(true))
           .catch(actionFailed);
+      } else if (video?.restricted) {
+        settleMention(false);
+        void mentionEphemeral(
+          event.channelId,
+          event.userId,
+          "Choose Continue as session on the player to use the queue and other controls.",
+          event.threadTs,
+          coordinator.room.companionChannelId,
+        ).catch(actionFailed);
       } else if (command) {
         // A command runs straight away, with no AI call.
         void runMentionCommand(coordinator, event.userId, command, {
@@ -3669,13 +3723,10 @@ async function shutdownSteps() {
       // again once it is back.
       // Media whose host went is restored by rejoining instead.
       const detach = runtime.media.hosted && runtime.media.connected;
-      // The host keeps what the media says from now on for the next app.
-      if (detach) runtime.media.hold();
-      const suspended = await coordinator.suspendForRestart(
-        resumeUntil,
-        detach,
-      );
-      if (!detach) return;
+      const suspended = await coordinator.suspendForRestart(resumeUntil, {
+        hold: detach ? () => runtime.media.hold() : undefined,
+      });
+      if (!detach || coordinator.singleVideo) return;
       if (suspended) await runtime.media.detach();
       else await runtime.media.close();
     }),

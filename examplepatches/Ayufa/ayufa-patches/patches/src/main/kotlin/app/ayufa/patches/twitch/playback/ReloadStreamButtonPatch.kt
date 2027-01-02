@@ -58,7 +58,7 @@ internal object VodPlayerOverlaySettingsFingerprint : Fingerprint(
 @Suppress("unused")
 val reloadStreamButtonPatch = bytecodePatch(
     name = "Show reload stream button",
-    description = "Adds a visible reload button beside the player's speaker (mute/unmute) button to refresh live streams and VODs with one tap.",
+    description = "Adds a reload button next to the mute button to refresh live streams and VODs with one tap.",
     default = true,
 ) {
     category("Twitch")

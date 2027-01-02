@@ -24,12 +24,15 @@ final class BankImportStore {
     private static String tr(String en, String pl) { return PlusLang.tr(en, pl); }
     static final String C = "com.youneedabudget.ynab.core.";
     static final String INCOME_GUID = "Category/__ImmediateIncome__";
+    static final String NEXT_INCOME_GUID = "Category/__DeferredIncome__";
     private static final String REVIEW_CATEGORY = "c.deleted=0 AND COALESCE(c.guid,'')!='Category/__Split__'"
         + " AND (c.masterCategoryId IS NULL OR (m.deleted=0 AND m.name!='__Hidden__'"
         + " AND COALESCE(m.guid,'')!='MasterCategory/__Hidden__'))";
     /** core.backend.r action: 0 = DELETE, 1 = SAVE (packed-switch in r.a(); the form saves with 1). */
     static final int SAVE = 1;
     static final int DELETE = 0;
+    /** How long after a purchase the same amount coming back is still suggested as its refund. */
+    private static final int REFUND_DAYS = 180;
 
     final Context context;
     final Object budget;   // core.backend.j of the open budget
@@ -93,7 +96,7 @@ final class BankImportStore {
         synchronized (map) {
             for (Object b : map.values()) {
                 if (selected.getName().equals(no(b, "j"))) {
-                    if (current != null) throw new EnableBankingCore.BankException(tr("The open budget is ambiguous.", "Niejednoznaczny otwarty budżet."));
+                    if (current != null) throw new EnableBankingCore.BankException(tr("Two budgets are open. Close and reopen the app.", "Otwarte są dwa budżety. Zamknij i otwórz aplikację."));
                     current = b;
                 }
             }
@@ -173,6 +176,11 @@ final class BankImportStore {
         return out;
     }
 
+    /** The payee's name as this budget already has it (a bank's capitals would make a second payee), else the given name. */
+    String knownPayee(String name) {
+        return SamePayee.name(db, name);
+    }
+
     List<Category> categories() {
         List<Category> out = new ArrayList<>();
         String sql = "SELECT c._id, c.name, m.name FROM categoryTable c JOIN masterCategoryTable m ON m._id = c.masterCategoryId"
@@ -187,27 +195,38 @@ final class BankImportStore {
                 out.add(k);
             }
         }
-        long income = incomeCategory();
-        if (income > 0) {
+        int first = 0;
+        for (long income : new long[] {incomeCategory(), nextIncomeCategory()}) {
+            if (income <= 0) continue;
             Category k = new Category();
             k.id = income;
-            k.name = tr("Income for this month", "Dochód w tym miesiącu");
+            k.name = categoryName(income);
             k.group = tr("Income", "Dochód");
-            out.add(0, k);
+            out.add(first++, k);
         }
         return out;
     }
 
     long incomeCategory() {
-        try (Cursor c = db.rawQuery("SELECT _id FROM categoryTable WHERE guid = ? AND deleted = 0", new String[] {INCOME_GUID})) {
+        return special(INCOME_GUID);
+    }
+
+    /** "Income for next month": suggested only to a payee whose previous inflow was entered so. */
+    private long nextIncomeCategory() {
+        return special(NEXT_INCOME_GUID);
+    }
+
+    private long special(String guid) {
+        try (Cursor c = db.rawQuery("SELECT _id FROM categoryTable WHERE guid = ? AND deleted = 0", new String[] {guid})) {
             return c.moveToFirst() ? c.getLong(0) : 0;
         }
     }
 
     String categoryName(long id) {
-        if (id == incomeCategory()) return tr("Income for this month", "Dochód w tym miesiącu");
+        if (id == incomeCategory()) return tr("Income for this month", "Dochód na ten miesiąc");
+        if (id == nextIncomeCategory()) return tr("Income for next month", "Dochód na następny miesiąc");
         try (Cursor c = db.rawQuery("SELECT name FROM categoryTable WHERE _id = ?", new String[] {Long.toString(id)})) {
-            return c.moveToFirst() ? c.getString(0) : "?";
+            return c.moveToFirst() ? ReportTable.localized(c.getString(0)) : "?";
         }
     }
 
@@ -240,25 +259,75 @@ final class BankImportStore {
         return category == null && account == null ? null : new String[] {category, account};
     }
 
-    /** Payee rule first, then the category last used with this payee (the Plus/original suggestion). */
-    long suggestCategory(String payee, boolean inflow) {
+    /**
+     * Payee rule first, then the category last used with this payee (the Plus/original suggestion). Money coming in is
+     * income only from a payee this budget has never paid: the exact amount spent there lately is a refund and gets the
+     * category of that purchase, then counts the previous inflow, and another amount from a shop waits for the person (0).
+     * {@code units} is signed.
+     */
+    long suggestCategory(String payee, long units, String date) {
+        boolean inflow = units > 0;
+        if (payee == null || payee.isEmpty()) return inflow ? incomeCategory() : 0;
+        long[] usual = usualCategory(payee);
+        if (usual[1] == 1) return usual[0];
         if (inflow) {
-            long income = incomeCategory();
-            if (income > 0) return income;
+            long purchase = refundedCategory(payee, units, date);
+            if (purchase > 0) return purchase;
+            long before = previousCategory(payee, true);
+            return before > 0 ? before : knownFromSpending(payee) ? 0 : incomeCategory();
         }
-        if (payee == null || payee.isEmpty()) return 0;
+        // The last entry may be a salary or a refund booked as income: a purchase takes the last purchase.
+        if (usual[0] > 0 && (usual[0] == incomeCategory() || usual[0] == nextIncomeCategory())) return previousCategory(payee, false);
+        return usual[0];
+    }
+
+    /** The first choice of the category list for this payee, also when suggestCategory leaves the line for the person. */
+    long likelyCategory(String payee, long units, String date) {
+        long suggested = suggestCategory(payee, units, date);
+        return suggested > 0 || payee == null || payee.isEmpty() ? suggested : usualCategory(payee)[0];
+    }
+
+    /** {category of the payee's rule or of its last entry (0 = none), 1 when it comes from a rule}. */
+    private long[] usualCategory(String payee) {
         try (Cursor c = db.rawQuery(categoryQuery(), new String[] {payee})) {
             if (c.moveToFirst() && !c.isNull(0)) {
                 long id = c.getLong(0);
-                try (Cursor k = db.rawQuery("SELECT 1 FROM categoryTable WHERE _id = ? AND deleted = 0 AND COALESCE(guid,'') != 'Category/__Split__'",
-                    new String[] {Long.toString(id)})) {
-                    if (k.moveToFirst()) return id;
+                int rule = c.getColumnIndex("cb_remember");
+                try (Cursor k = db.rawQuery("SELECT 1 FROM categoryTable c LEFT JOIN masterCategoryTable m ON m._id=c.masterCategoryId"
+                    + " WHERE c._id=? AND " + REVIEW_CATEGORY, new String[] {Long.toString(id)})) {
+                    if (k.moveToFirst()) return new long[] {id, rule >= 0 && c.getInt(rule) == 1 ? 1 : 0};
                 }
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException malformed) {
             // A malformed rule must not stop the import; the user picks the category.
+            skipped("import category", malformed);
         }
-        return 0;
+        return new long[] {0, 0};
+    }
+
+    // CROSS JOIN: SQLite then finds the payee first and looks only at its entries (one card asked for all 10,000 of them).
+    private static final String PLAIN = " FROM payeeTable p CROSS JOIN txnTable t ON t.payeeId=p._id"
+        + " WHERE p.name=?1 COLLATE NOCASE AND p.deleted=0 AND t.deleted=0 AND t.parentId IS NULL"
+        + " AND t.targAccountId IS NULL AND COALESCE(t.transferGuid,'')=''";
+
+    /** Category of the newest plain entry of this payee in the given direction; 0 = none. */
+    private long previousCategory(String payee, boolean inflow) {
+        String sql = "SELECT c._id" + PLAIN.replace(" WHERE ", " JOIN categoryTable c ON c._id=t.categoryId"
+            + " LEFT JOIN masterCategoryTable m ON m._id=c.masterCategoryId WHERE ")
+            + " AND t.amount" + (inflow ? ">0" : "<0") + (inflow ? "" : " AND COALESCE(c.guid,'') NOT IN ('" + INCOME_GUID + "','" + NEXT_INCOME_GUID + "')")
+            + " AND " + REVIEW_CATEGORY + " ORDER BY t.date DESC,t._id DESC LIMIT 1";
+        try (Cursor c = db.rawQuery(sql, new String[] {payee})) {
+            return c.moveToFirst() ? c.getLong(0) : 0;
+        } catch (RuntimeException unreadable) {
+            skipped("previous category", unreadable);
+            return 0;
+        }
+    }
+
+    private boolean knownFromSpending(String payee) {
+        try (Cursor c = db.rawQuery("SELECT 1" + PLAIN + " AND t.amount<0 LIMIT 1", new String[] {payee})) {
+            return c.moveToFirst();
+        }
     }
 
     private static String categoryQuery() {
@@ -270,8 +339,14 @@ final class BankImportStore {
         }
     }
 
-    /** Reuse the owner's rule, then their previous accepted choice for the same kind of transaction. */
-    long notificationCategory(String payee, Account account, boolean inflow) {
+    /**
+     * Reuse the owner's rule. An inflow of exactly the amount spent at this payee lately is taken for a refund and gets
+     * the category of that purchase. Then the previous choice for the same direction, whatever the account and also when
+     * it was never accepted in YNAB for Windows: most entries stay unaccepted, and leaving them out lost a third of the
+     * right suggestions (measured on a real budget, 24.12).
+     * {@code units} is the amount without a sign.
+     */
+    long notificationCategory(String payee, Account account, boolean inflow, long units, String date) {
         if (account == null || !account.onBudget || payee.isEmpty()) return 0;
         try (Cursor c = db.rawQuery(categoryQuery(), new String[] {payee})) {
             int rule = c.getColumnIndex("cb_remember");
@@ -283,20 +358,40 @@ final class BankImportStore {
                     if (category.moveToFirst()) return id;
                 }
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException malformed) {
             // A malformed payee rule still leaves the ordinary review path available.
+            skipped("category rule", malformed);
         }
-        String sql = "SELECT c._id FROM txnTable t JOIN payeeTable p ON p._id=t.payeeId"
+        if (inflow) {
+            long purchase = refundedCategory(payee, units, date);
+            if (purchase > 0) return purchase;
+        }
+        return previousCategory(payee, inflow);
+    }
+
+    /** Category of the newest purchase from this payee for the same amount, up to REFUND_DAYS before the refund; 0 = none. */
+    private long refundedCategory(String payee, long units, String date) {
+        if (units <= 0 || date == null || date.length() < 10) return 0;
+        String day = date.substring(0, 10);
+        String sql = "SELECT c._id FROM payeeTable p CROSS JOIN txnTable t ON t.payeeId=p._id"
+            + " JOIN accountTable a ON a._id=t.accountId"
             + " JOIN categoryTable c ON c._id=t.categoryId LEFT JOIN masterCategoryTable m ON m._id=c.masterCategoryId"
-            + " WHERE p.name=?1 COLLATE NOCASE AND p.deleted=0 AND t.accountId=?2 AND t.accepted=1 AND t.deleted=0"
-            + " AND t.amount!=0 AND (t.amount>0)=CAST(?3 AS INTEGER) AND t.parentId IS NULL"
+            // Also a purchase not yet accepted in YNAB for Windows: entries saved here stay that way until it is opened.
+            + " WHERE p.name=?1 COLLATE NOCASE AND p.deleted=0 AND a.onBudget=1 AND t.deleted=0"
+            + " AND t.amount=-CAST(?2 AS INTEGER) AND substr(t.date,1,10) BETWEEN ?3 AND ?4 AND t.parentId IS NULL"
             + " AND t.targAccountId IS NULL AND COALESCE(t.transferGuid,'')='' AND " + REVIEW_CATEGORY
             + " ORDER BY t.date DESC,t._id DESC LIMIT 1";
-        try (Cursor c = db.rawQuery(sql, new String[] {payee, Long.toString(account.id), inflow ? "1" : "0"})) {
+        try (Cursor c = db.rawQuery(sql, new String[] {payee, Long.toString(units), shift(day, -REFUND_DAYS), day})) {
             return c.moveToFirst() ? c.getLong(0) : 0;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException unreadable) {
+            skipped("refund category", unreadable);
             return 0;
         }
+    }
+
+    /** A suggestion left out because of an error. Only the kind of error: its text could hold names or amounts. */
+    static void skipped(String what, Throwable failure) {
+        android.util.Log.w("ClassicBudgetPlus", "skipped: " + what + " " + failure.getClass().getSimpleName());
     }
 
     /** Working balance of the account (all live top-level rows), in budget units. */
@@ -343,17 +438,20 @@ final class BankImportStore {
     /**
      * "Wyrównaj do banku": one cleared "Manual Balance Adjustment" for the remaining difference, like YNAB's own
      * reconciliation (payee by its fixed name, income of this month on budget accounts), through the original saver.
+     * {@code expected}: the account's balance that the difference was counted from. Any other balance now means that an
+     * entry arrived since (a sync, a notification), and the adjustment would add a mistake instead of removing one.
      */
-    void adjustToBank(long accountId, long amount, String memo) throws Exception {
+    void adjustToBank(long accountId, long expected, long amount, String memo) throws Exception {
         if (!writable()) throw new EnableBankingCore.BankException(tr("Writing is enabled only in TEST/COPY budgets. ", "Zapis jest włączony tylko w budżetach TEST/COPY. ")
-            + tr("For a real budget, tick “Write to the real budget”.", "Dla prawdziwego budżetu zaznacz „Zapisuj do prawdziwego budżetu”."));
+            + tr("For a real budget, tick “Save to the real budget”.", "Dla prawdziwego budżetu zaznacz „Zapisuj do prawdziwego budżetu”."));
         if (amount == 0) return;
+        if (balance(accountId) != expected) throw changedSinceReview();
         Object state = Class.forName(C + "app.a.b").newInstance();
         call(state, "b", new Class<?>[] {long.class}, accountId);
         call(state, "b", new Class<?>[] {String.class}, "Manual Balance Adjustment");
         if (onBudget(accountId)) {
             long income = incomeCategory();
-            if (income <= 0) throw new EnableBankingCore.BankException(tr("The budget has no income category for the current month.", "Brak kategorii przychodu bieżącego miesiąca w budżecie."));
+            if (income <= 0) throw new EnableBankingCore.BankException(tr("The budget has no category “Income for this month”.", "W budżecie nie ma kategorii „Dochód na ten miesiąc”."));
             call(state, "c", new Class<?>[] {long.class}, income);
         }
         call(state, "e", new Class<?>[] {long.class}, amount);
@@ -379,6 +477,11 @@ final class BankImportStore {
         queueSync();
     }
 
+    static EnableBankingCore.BankException changedSinceReview() {
+        return new EnableBankingCore.BankException(tr("The account's balance in YNAB has changed since this comparison. Nothing was saved: refresh from the bank and check again.",
+            "Saldo konta w YNAB zmieniło się od tego porównania. Nic nie zapisano: odśwież z banku i sprawdź jeszcze raz."));
+    }
+
     /** Entries of every other visible account in the period (for a purchase typed into the wrong account). */
     List<BankImportCore.Existing> otherAccounts(long exceptId, String from, String to) {
         List<BankImportCore.Existing> out = new ArrayList<>();
@@ -401,6 +504,13 @@ final class BankImportStore {
             new String[] {Long.toString(accountId)})) {
             return c.moveToFirst() && !c.isNull(0) ? c.getString(0) : null;
         }
+    }
+
+    /** The entry as the register has it now, after it was opened in the form; null when it is gone from the account. */
+    BankImportCore.Existing current(long accountId, long id) {
+        List<BankImportCore.Existing> found = new ArrayList<>();
+        readExisting(found, " AND t.deleted=0 AND t._id=?", new String[] {Long.toString(accountId), Long.toString(id)});
+        return found.isEmpty() ? null : found.get(0);
     }
 
     /** Explicit lookup also includes transfers beyond the automatic booking window. */
@@ -547,7 +657,7 @@ final class BankImportStore {
      */
     Result save(List<Write> writes) throws Exception {
         if (!writable()) throw new EnableBankingCore.BankException(tr("Writing is enabled only in TEST/COPY budgets. ", "Zapis jest włączony tylko w budżetach TEST/COPY. ")
-            + tr("For a real budget, tick “Write to the real budget”.", "Dla prawdziwego budżetu zaznacz „Zapisuj do prawdziwego budżetu”."));
+            + tr("For a real budget, tick “Save to the real budget”.", "Dla prawdziwego budżetu zaznacz „Zapisuj do prawdziwego budżetu”."));
         Class<?> adapterClass = Class.forName(C + "c.f");
         Set<Long> matches = new java.util.HashSet<>();
         Set<Long> schedules = new java.util.HashSet<>();
@@ -591,14 +701,14 @@ final class BankImportStore {
                 }
             }
             if (newLine && w.categoryId <= 0 && categoryRequired) {
-                throw new EnableBankingCore.BankException(tr("Choose a category for: ", "Wybierz kategorię dla: ") + w.decision.row.date + " " + w.decision.row.amount);
+                throw new EnableBankingCore.BankException(tr("Choose a category for: ", "Wybierz kategorię dla: ") + PlusUi.day(w.decision.row.date) + " " + w.decision.row.amount);
             }
         }
         Result result = new Result();
         java.util.Set<Object> categories = new java.util.HashSet<>();
         try {
             for (Write w : writes) {
-                String label = w.decision.row.date + " " + w.decision.row.amount + " " + w.payee;
+                String label = PlusUi.day(w.decision.row.date) + " " + w.decision.row.amount + " " + w.payee;
                 try {
                     Set<?> touched = saveOne(w);
                     result.saved.add(w.decision);
@@ -615,14 +725,12 @@ final class BankImportStore {
                             result.moved++;
                         } catch (Exception kept) {
                             result.failed.add(label + tr(" — saved, but the entry in “", " — zapisano, ale wpis w „") + w.moveFrom.accountName + tr("” remained: ", "” został: ")
-                                + String.valueOf(kept.getMessage()).replaceAll("\\.+$", "") + tr(". Delete it manually.", ". Usuń go ręcznie."));
+                                + String.valueOf(refusal(kept) == null ? kept.getMessage() : refusal(kept)).replaceAll("\\.+$", "") + tr(". Delete it manually.", ". Usuń go ręcznie."));
                         }
                     }
                 } catch (Exception rejected) {
-                    // Messages of the original saver (core.backend.r$a) are its own fixed English texts.
-                    String why = rejected instanceof EnableBankingCore.BankException || rejected.getClass().getName().startsWith(C)
-                        ? String.valueOf(rejected.getMessage()) : rejected.getClass().getSimpleName();
-                    result.failed.add(label + " — " + why);
+                    String why = rejected instanceof EnableBankingCore.BankException ? String.valueOf(rejected.getMessage()) : refusal(rejected);
+                    result.failed.add(label + " — " + (why == null ? rejected.getClass().getSimpleName() : why));
                 }
             }
         } finally {
@@ -637,6 +745,17 @@ final class BankImportStore {
         return result;
     }
 
+    /** Why the original saver (core.backend.r$a) refused an entry; its own texts are fixed and English. Null for any other failure. */
+    static String refusal(Throwable rejected) {
+        if (!rejected.getClass().getName().startsWith(C)) return null;
+        String text = String.valueOf(rejected.getMessage());
+        if (text.equals("No category specified"))
+            return tr("No category in YNAB. Choose one there first.", "Brak kategorii w YNAB. Najpierw ją tam wybierz.");
+        if (text.equals("Amount not fully assigned to categories"))
+            return tr("The parts of this split do not add up to the amount. Correct the split in YNAB first.", "Części tego podziału nie dają całej kwoty. Najpierw popraw podział w YNAB.");
+        return text;
+    }
+
     /**
      * A manual entry the bank has not confirmed, changed from the "W YNAB, ale nie w banku" list: deleted
      * (newAmount null) or given another amount. Plain uncleared one-account entries only, through the original
@@ -644,7 +763,7 @@ final class BankImportStore {
      */
     void fixUnconfirmed(long accountId, long id, long expected, Long newAmount) throws Exception {
         if (!writable()) throw new EnableBankingCore.BankException(tr("Writing is enabled only in TEST/COPY budgets. ", "Zapis jest włączony tylko w budżetach TEST/COPY. ")
-            + tr("For a real budget, tick “Write to the real budget”.", "Dla prawdziwego budżetu zaznacz „Zapisuj do prawdziwego budżetu”."));
+            + tr("For a real budget, tick “Save to the real budget”.", "Dla prawdziwego budżetu zaznacz „Zapisuj do prawdziwego budżetu”."));
         Set<?> touched;
         db.beginTransaction();
         try {
@@ -766,7 +885,8 @@ final class BankImportStore {
             }
             call(state, "d", new Class<?>[] {String.class}, memo);
             call(state, "e", new Class<?>[] {long.class}, w.decision.amount);
-            call(state, "a", new Class<?>[] {int.class}, 1);
+            // As below: reconciled meanwhile (the user counts what the bank only holds) stays reconciled.
+            if (((Integer) no(state, "d")) == 0) call(state, "a", new Class<?>[] {int.class}, 1);
         } else if (w.matchId > 0) {
             state = load(w.matchId);
             // A group: the entry holds the sum of all its bank lines.
@@ -936,7 +1056,7 @@ final class BankImportStore {
             if (c.moveToFirst()) throw new EnableBankingCore.BankException(tr("This schedule occurrence is already in the register.", "To wystąpienie zlecenia jest już w rejestrze."));
         }
         if (amount != s.amount && !s.simple()) {
-            throw new EnableBankingCore.BankException(tr("The amount differs from the schedule (transfer or split): add it as new or fix the schedule.", "Kwota różni się od zlecenia (przelew lub podział): dodaj jako nową albo popraw zlecenie."));
+            throw new EnableBankingCore.BankException(tr("The amount differs from the schedule (transfer or split): add it as new or fix the schedule.", "Kwota różni się od zlecenia (transfer lub podział): dodaj jako nową albo popraw zlecenie."));
         }
         Class<?> adapterClass = Class.forName(C + "c.f");
         Class<?> dateClass = Class.forName("a.a.a");
@@ -1011,9 +1131,27 @@ final class BankImportStore {
             Class<?> reason = Class.forName(C + "cloud.o$a");
             Class.forName(C + "cloud.o").getMethod("a", Context.class, Class.forName(C + "cloud.g"), reason)
                 .invoke(null, context, budget, reason.getField("a").get(null));
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Saved locally; the original overview sends it when the budget screen is opened.
+            skipped("sync request", failure);
         }
+    }
+
+    /** The phone's calendar day of a moment, as BankImportStore.today gives it for now. */
+    static String localDay(long time) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(time);
+        return String.format(Locale.ROOT, "%04d-%02d-%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1,
+            c.get(java.util.Calendar.DAY_OF_MONTH));
+    }
+
+    static String shift(String date, int days) {
+        java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"), Locale.ROOT);
+        c.clear();
+        c.set(Integer.parseInt(date.substring(0, 4)), Integer.parseInt(date.substring(5, 7)) - 1, Integer.parseInt(date.substring(8, 10)));
+        c.add(java.util.Calendar.DAY_OF_YEAR, days);
+        return String.format(Locale.ROOT, "%04d-%02d-%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1,
+            c.get(java.util.Calendar.DAY_OF_MONTH));
     }
 
     static String today(int minusDays) {

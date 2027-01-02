@@ -859,6 +859,14 @@ public final class LocketHooks {
         return false;
     }
 
+    public static long resolveUnsendWindowMs(long stockMs) {
+        if (LocketSettings.isActive(LocketPatchFeature.RECALL_VAULT)) {
+            AuroraHookHealth.recordHookHit("locket_unsend_anytime");
+            return 315_360_000_000L;
+        }
+        return stockMs;
+    }
+
     public static int captionCharLimit() {
         return LocketSettings.isActive(LocketPatchFeature.LONG_CAPTIONS) ? 1000 : 200;
     }

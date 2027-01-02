@@ -193,28 +193,75 @@ public final class InstagramRuntime {
         }
         InstagramFeedAndUiApexEngine.applySurfaceTheme(activity);
         InstagramFontManager.applyToActivity(activity);
-        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.REFRESH_120HZ)
-                && !InstagramFeedAndUiApexEngine.isLowBatteryEcoTriggered(activity)) {
-            applyHighRefreshRate(activity, w);
+        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.REFRESH_120HZ)) {
+            int targetHz = InstagramFeedAndUiApexEngine.isLowBatteryEcoTriggered(activity)
+                    ? 60
+                    : InstagramSettings.getTargetRefreshHz();
+            applyTargetRefreshRate(activity, w, targetHz);
+        } else {
+            resetRefreshRate(w);
         }
     }
 
-    private static void applyHighRefreshRate(Activity activity, Window w) {
+    public static void applyRefreshRateNow(Activity activity) {
+        if (activity == null) return;
+        Window w = activity.getWindow();
+        if (w == null) return;
+        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.REFRESH_120HZ)) {
+            int targetHz = InstagramFeedAndUiApexEngine.isLowBatteryEcoTriggered(activity)
+                    ? 60
+                    : InstagramSettings.getTargetRefreshHz();
+            applyTargetRefreshRate(activity, w, targetHz);
+        } else {
+            resetRefreshRate(w);
+        }
+    }
+
+    private static void resetRefreshRate(Window w) {
+        try {
+            WindowManager.LayoutParams lp = w.getAttributes();
+            if (lp != null && lp.preferredDisplayModeId != 0) {
+                lp.preferredDisplayModeId = 0;
+                w.setAttributes(lp);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyTargetRefreshRate(Activity activity, Window w, int targetHz) {
         try {
             Display d = Build.VERSION.SDK_INT >= 30
                     ? activity.getDisplay()
                     : activity.getWindowManager().getDefaultDisplay();
             if (d == null) return;
-            Display.Mode best = null;
-            for (Display.Mode m : d.getSupportedModes()) {
-                if (best == null || m.getRefreshRate() > best.getRefreshRate()) {
-                    best = m;
+            Display.Mode[] modes = d.getSupportedModes();
+            if (modes == null || modes.length == 0) return;
+            Display.Mode chosen = null;
+            if (targetHz <= 0) {
+                for (Display.Mode m : modes) {
+                    if (chosen == null || m.getRefreshRate() > chosen.getRefreshRate()) {
+                        chosen = m;
+                    }
+                }
+                if (chosen != null && chosen.getRefreshRate() < 90f) {
+                    chosen = null;
+                }
+            } else {
+                float bestDiff = Float.MAX_VALUE;
+                for (Display.Mode m : modes) {
+                    float diff = Math.abs(m.getRefreshRate() - targetHz);
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        chosen = m;
+                    }
                 }
             }
-            if (best != null && best.getRefreshRate() >= 90f) {
+            if (chosen != null) {
                 WindowManager.LayoutParams lp = w.getAttributes();
-                lp.preferredDisplayModeId = best.getModeId();
-                w.setAttributes(lp);
+                if (lp != null && lp.preferredDisplayModeId != chosen.getModeId()) {
+                    lp.preferredDisplayModeId = chosen.getModeId();
+                    w.setAttributes(lp);
+                }
             }
         } catch (Throwable ignored) {
         }

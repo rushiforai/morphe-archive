@@ -101,6 +101,7 @@ public final class Sketches {
         toggle("hide_inserted_cards", FeedSketches::hideInsertedCards);
         toggle("hide_homepage_coin", FeedSketches::hideFloatingPromotions);
         toggle("hide_sensitive_warnings", FeedSketches::skipContentWarnings);
+        toggle("skip_flashing_lights_warnings", FeedSketches::skipContentWarnings);
         toggle("hide_unverified_notices", FeedSketches::hideUnverifiedNotices);
         toggle("hide_check_your_sources", FeedSketches::hideCheckYourSources);
         toggle("automatic_clear_display", FeedSketches::clearDisplay);
@@ -141,8 +142,11 @@ public final class Sketches {
         toggle("fit_video_to_screen", FeedSketches::fitVideo);
         toggle("fill_video_to_screen", FeedSketches::fillVideo);
         toggle("center_tall_videos", FeedSketches::centerTallVideos);
+        toggle("keep_whole_picture", FeedSketches::keepWholePicture);
         toggle("shift_wide_videos", FeedSketches::shiftWideVideos);
         toggle("wide_video_backdrop", FeedSketches::wideVideoBackdrop);
+        toggle("fading_blur", FeedSketches::fadingBlur);
+        toggle("video_likes", FeedSketches::likedBy);
         toggle("hold_speed_slide", FeedSketches::holdSpeedSlide);
         // Comments.
         toggle("comment_translate_button", PageSketches::commentTranslateButton);

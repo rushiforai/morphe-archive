@@ -13,8 +13,6 @@ import app.morphe.patcher.InstructionLocation.MatchFirst
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.util.getReference
-import app.morphe.util.indexOfFirstInstruction
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -213,47 +211,17 @@ internal object PaintUnitOwnerTouchFingerprint : Fingerprint(
 internal const val NODE_TREE_PROCESSOR_CLASS =
     "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;"
 
-private const val ELEMENTS_RETAINED_STATE_CLASS =
-    "Lcom/google/android/libraries/multiplatform/elements/ElementsRetainedState;"
-
-/**
- * Passes an element to a RenderNext node tree processor, which draws it in its root view.
- */
-internal object NodeTreeProcessorSetElementFingerprint : Fingerprint(
-    definingClass = NODE_TREE_PROCESSOR_CLASS,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+// Both measured routes also contain the dimensions-free alternative. Include the standalone workers:
+// the public byte setters only enqueue them, and one worker constructs its own parsed message.
+internal object NodeTreeProcessorCommitFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("[B", ELEMENTS_RETAINED_STATE_CLASS)
-)
-
-/**
- * Passes an element and the width of the list to a RenderNext node tree processor.
- */
-internal object NodeTreeProcessorSetMeasuredElementFingerprint : Fingerprint(
-    definingClass = NODE_TREE_PROCESSOR_CLASS,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "V",
-    parameters = listOf("[B", "I", "I", ELEMENTS_RETAINED_STATE_CLASS)
-)
-
-/**
- * Passes an element that is already parsed to the native code of a RenderNext node tree processor,
- * such as the items of a horizontal shelf. Matches the methods with and without the size of the list.
- */
-internal object NodeTreeProcessorSetParsedElementFingerprint : Fingerprint(
-    definingClass = NODE_TREE_PROCESSOR_CLASS,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "V",
-    custom = { method, _ ->
-        // The parsed element is passed as the pointers of the message and of its arena, and not as bytes.
-        method.indexOfFirstInstruction {
-            val reference = getReference<MethodReference>()
-            reference?.definingClass == NODE_TREE_PROCESSOR_CLASS
-                    && reference.name.startsWith("jniSetElement")
-                    && reference.parameterTypes.size >= 4
-                    && reference.parameterTypes.take(4).all { it == "J" }
-        } >= 0
-    }
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC_RANGE,
+            definingClass = NODE_TREE_PROCESSOR_CLASS,
+            name = "jniSetElement"
+        )
+    )
 )
 
 /**

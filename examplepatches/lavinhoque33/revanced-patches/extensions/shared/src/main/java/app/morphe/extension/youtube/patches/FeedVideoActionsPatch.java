@@ -189,6 +189,8 @@ public final class FeedVideoActionsPatch {
     private static int gestureMode = GESTURE_NONE;
     @Nullable
     private static ThumbnailQueueButton pressedQueueButton;
+    @Nullable
+    private static String pressedVideoId;
     private static float downX, downY;
     private static float downRawX, downRawY;
     /** Position of the video on the screen when touched, to notice that the feed has moved. */
@@ -1180,6 +1182,7 @@ public final class FeedVideoActionsPatch {
 
         if (WATCH_LATER_BUTTON && card.isBadgeHit(host, downX, downY)) {
             gestureMode = GESTURE_BADGE;
+            pressedVideoId = findCardVideoId(host);
             card.badge.setPressed(true);
             // Tapping and holding the button opens the Save to playlist panel.
             handler.postDelayed(badgeLongPressRunnable, BADGE_LONG_PRESS_TIMEOUT_MS);
@@ -1260,6 +1263,7 @@ public final class FeedVideoActionsPatch {
         handler.removeCallbacks(longPressRunnable);
         handler.removeCallbacks(badgeLongPressRunnable);
         releaseQueueButton();
+        pressedVideoId = null;
         gestureMode = GESTURE_NONE;
         gestureHostRef = new WeakReference<>(null);
     }
@@ -1394,14 +1398,13 @@ public final class FeedVideoActionsPatch {
     @Nullable
     private static String findCardVideoId(ViewGroup host) {
         if (!(host instanceof ComponentHost litho)) return NativeFeedCard.id(host);
-        String id = FeedVideoCardsPatch.findVideoId(litho);
-        return id != null && VIDEO_ID_PATTERN.matcher(id).matches()
-                ? id : FeedVideoCardsPatch.findVideoIdByDescription(litho);
+        String id = FeedVideoCardsPatch.findVideoIdForAction(litho);
+        return id != null && VIDEO_ID_PATTERN.matcher(id).matches() ? id : null;
     }
 
     private static void runVideoCommand(ViewGroup host, boolean saveToPlaylist) {
         String videoId = findCardVideoId(host);
-        if (videoId == null) {
+        if (videoId == null || !videoId.equals(pressedVideoId)) {
             Logger.printDebug(() -> "Video of the card not found");
             Utils.showToastShort(VIDEO_ID_NOT_FOUND.toString());
             return;

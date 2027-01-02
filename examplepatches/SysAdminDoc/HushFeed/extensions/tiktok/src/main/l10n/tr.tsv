@@ -130,7 +130,7 @@ A few seconds	Birkaç saniye
 Couldn't read a field value. Check and try again.	Alan değeri okunamadı. Kontrol edip tekrar dene.
 A good place to stop, if you want one.	İstersen, durmak için iyi bir an.
 A green square in the top corner while TikTok has the camera open, and an orange diamond while it records sound. They go when the access ends.	TikTok kamerayı açık tuttuğu sürece üst köşede yeşil bir kare, ses kaydederken turuncu bir eşkenar dörtgen görünür. Erişim bitince kaybolurlar.
-Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	Paylaştığın veya kopyaladığın bağlantılarda tiktok.com yerine kullanılacak bir site adı yaz, örneğin vxtiktok.com. TikTok'un kendi bağlantılarını paylaşmak için boş bırak. Yalnızca TikTok bağlantıları ve yalnızca site adı değişir.
+Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. A path after the name is kept, like example.com/tiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	Paylaştığın veya kopyaladığın bağlantılarda tiktok.com yerine kullanılacak bir site adı yaz, örneğin vxtiktok.com. Addan sonraki yol korunur, örneğin example.com/tiktok.com. TikTok'un kendi bağlantılarını paylaşmak için boş bırak. Yalnızca TikTok bağlantıları ve yalnızca site adı değişir.
 A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.	Akıştaki küçük bir etiket, bugünkü bütçenden kalan dakikayı veya video sayısını gösterir, hangisi bitmeye daha yakınsa onu.
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.	Senin İçin açıkken Ana Sayfa'ya ya da Senin İçin sekmesine dokunmak artık akışı yenilemez. İzlediğin video yerinde kalır.
 A video you paused stays paused when you come back to the app or close a picture from the comments instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	Duraklattığın bir video, uygulamaya döndüğünde veya yorumlardan açtığın bir resmi kapattığında yeniden başlamak yerine duraklatılmış kalır. Oynarken bıraktığın bir video her zamanki gibi başlar. Android 10 ve sonrasında çalışır.
@@ -2296,7 +2296,7 @@ Conversations	Sohbetler
 About	Hakkında
 Your settings	Ayarların
 Report a problem	Sorun bildir
-Opens a GitHub report with your versions and settings filled in. Add what happened.	Sürümlerin ve ayarların önceden doldurulmuş bir GitHub raporu açar. Ne olduğunu ekle.
+Saves a diagnostic report and opens a GitHub form with your versions and settings filled in. Add what happened and attach the file.	Bir tanılama raporu kaydeder ve sürümlerin ile ayarların önceden doldurulmuş bir GitHub formu açar. Ne olduğunu ekle ve dosyayı iliştir.
 No app on this phone opens web links	Bu telefonda web bağlantılarını açan uygulama yok
 # context: toast after a long press hides the Quick setups card from the settings home page; the page name is the one holding the row that brings it back
 # context: row on the Backup and restore page; shows or hides the Quick setups card on the settings home page
@@ -2387,11 +2387,9 @@ Hide profile views	Profil görüntülemelerini gizle
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	Profilinin üstündeki profil görüntülemeleri düğmesini gizle. Profil görüntüleme geçmişi ayarın değişmez.
 Hide Add friends	Arkadaş ekle'yi gizle
 Hide the Add friends button at the top of your profile. The menu button stays where it is.	Profilinin üstündeki Arkadaş ekle düğmesini gizle. Menü düğmesi yerinde kalır.
-Hide Balance in the profile menu	Profil menüsünde Bakiye'yi gizle
 Hide coin purchases	Jeton satın almalarını gizle
 Hide coin purchases closed this page	“Jeton satın almalarını gizle” bu sayfayı kapattı
 Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are.	TikTok'un Jeton Al sayfasını ve jeton paketi pencerelerini açılır açılmaz kapatır, böylece hiçbir jeton paketi veya fiyat görünmez. Jetonların, hediyelerin ve Bakiye olduğu gibi kalır.
-Hide Balance from the menu your profile's top right button opens. Your coins and gifts stay as they are.	Profilinin sağ üstündeki düğmenin açtığı menüden Bakiye'yi gizle. Jetonların ve hediyelerin olduğu gibi kalır.
 See-through status bar	Şeffaf durum çubuğu
 Let the video reach the top of the screen, with the clock and status icons over it. Works on the main feed and on videos you open from search, a profile or your Liked and Favorites. The tabs at the top stay where they are.	Videonun ekranın üstüne kadar uzanmasını sağlar, saat ve durum simgeleri videonun üzerinde görünür. Ana akışta ve aramadan, bir profilden ya da Beğenilenler ve Favoriler'inden açtığın videolarda çalışır. Üstteki sekmeler yerinde kalır.
 Glass lens on the current tab	Geçerli sekmede cam mercek
@@ -2452,8 +2450,6 @@ Long-press Profile for Watch history	İzleme geçmişi için Profil'e basılı t
 Press and hold the Profile tab to open your Watch history. A tap on Profile works as before. If holding Profile switches accounts for you, this takes that press, and the name at the top of your profile still switches accounts.	İzleme geçmişini açmak için Profil sekmesine basılı tut. Profil'e dokunmak eskisi gibi çalışır. Profil'e basılı tutmak sende hesap değiştiriyorsa, bu seçenek o hareketi alır ve profilinin üstündeki ad yine hesap değiştirir.
 Open the comments at full height	Yorumları tam yükseklikte aç
 Opens the comment sheet at the full height of the screen instead of part way up. Drag it down to close it, as before.	Yorumları ekranın bir kısmı yerine tam yüksekliğinde açar. Kapatmak için eskisi gibi aşağı kaydır.
-Hide the TikTok Minis icons in the profile menu	Profil menüsündeki TikTok Minis simgelerini gizle
-Keep the TikTok Minis entry in the menu your profile's top right button opens, and hide the row of app icons under it so the menu is shorter.	TikTok Minis girdisi, profilinin sağ üstündeki düğmenin açtığı menüde kalır. Altındaki uygulama simgeleri satırı gizlenir, menü kısalır.
 Turn off the swipe to the side menu	Yan menüye kaydırmayı kapat
 Swiping right on the For You feed no longer opens TikTok's side menu, with Your orders, TikTok Minis and more.	Senin İçin akışında sağa kaydırmak artık TikTok'un yan menüsünü açmaz. Menüde Siparişlerin, TikTok Minis ve daha fazlası var.
 Sort loaded videos on profile grids	Profil ızgaralarında yüklenen videoları sırala
@@ -5166,3 +5162,93 @@ Colors the icons and names in the bottom bar. The create button keeps its look.	
 Colors the played part of the progress bar and its handle, from the next video on.	İlerleme çubuğunun oynatılan kısmını ve tutamacını bir sonraki videodan itibaren renklendirir.
 One color for every commenter's name. Goes before Color commenter names.	Tüm yorum yapanların adı için tek renk. Yorum yapanların adlarını renklendir ayarından önce gelir.
 Colors the words of comments and replies. Links and @names keep their own color.	Yorum ve yanıtlardaki sözcükleri renklendirir. Bağlantılar ve @adlar kendi rengini korur.
+Skip flashing-lights warnings too	Yanıp sönen ışık uyarılarını da atla
+With the switch above on, TikTok's warning about flashing lights still shows. Turn this on to skip it as well. Flashing lights can set off seizures in people with photosensitive epilepsy.	Yukarıdaki anahtar açıkken TikTok'un yanıp sönen ışık uyarısı yine gösterilir. Onu da atlamak için bunu aç. Yanıp sönen ışıklar, ışığa duyarlı epilepsisi olan kişilerde nöbete yol açabilir.
+Report saved to %1$s. Attach it to the GitHub form.	Rapor şuraya kaydedildi: %1$s. GitHub formuna iliştir.
+Likes count	Beğeni sayısı
+Match suggested searches too	Önerilen aramaları da kontrol et
+Also hide videos whose suggested search matches a blocked caption word. That's the search TikTok offers under a video or above its comments, and it often says part 2 when the caption doesn't.	Önerilen araması engellenen bir açıklama kelimesiyle eşleşen videoları da gizler. Bu, TikTok'un bir videonun altında veya yorumlarının üstünde önerdiği aramadır ve açıklamada yazmasa bile çoğu zaman 2. bölüm der.
+Suggested search words	Önerilen arama kelimeleri
+Hide rows in the profile menu	Profil menüsündeki satırları gizle
+Pick the rows to take out of the menu your profile's top right button opens. Settings and privacy always stays, and nothing in your account changes.	Profilinin sağ üstündeki düğmenin açtığı menüden çıkarılacak satırları seç. Ayarlar ve gizlilik her zaman kalır ve hesabında hiçbir şey değişmez.
+TikTok Studio	TikTok Studio
+TikTok Minis	TikTok Minis
+TikTok GO	TikTok GO
+Business Suite	Business Suite
+Seller Center	Satıcı Merkezi
+TikTok Minis icons only	Yalnızca TikTok Minis simgeleri
+Your QR code	QR kodun
+Your orders	Siparişlerin
+Showcase	Vitrin
+Promote	Öne çıkar
+Leads	Potansiyel müşteriler
+LIVE events and subscriptions	LIVE etkinlikleri ve abonelikleri
+Supporting	Desteklediklerin
+Purchased content	Satın alınan içerikler
+Creation credits	Oluşturma kredileri
+Transparency	Şeffaflık
+Keep the whole picture	Görüntünün tamamını koru
+Show a tall video at its own size from the top edge of the screen, with the spare strip under it, instead of growing it until the sides are cut off. Needs See-through status bar or Hide the status bar. Fill the screen with the video wins when both are on.	Uzun bir videoyu, yanları kesilene kadar büyütmek yerine ekranın üst kenarından başlayarak kendi boyutunda gösterir; artan şerit altında kalır. Şeffaf durum çubuğu ya da Durum çubuğunu gizle gerekir. Ekranı videoyla doldur da açıksa o geçerli olur.
+Find the switch causing this	Buna neden olan anahtarı bul
+Restarts TikTok a few times with some of your switches off and asks if the problem is gone, until it knows which one it is. Your settings stay saved. Ghost mode can be off while it looks.	TikTok'u birkaç kez bazı anahtarların kapalıyken yeniden başlatır ve hangisi olduğunu bulana kadar sorunun geçip geçmediğini sorar. Ayarların kayıtlı kalır. Arama sırasında Hayalet modu kapalı olabilir.
+Try %1$d of about %2$d. Tap to answer or stop.	Yaklaşık %2$d denemeden %1$d. deneme sürüyor. Yanıtlamak veya durdurmak için dokun.
+Is the problem gone?	Sorun geçti mi?
+Try %1$d of about %2$d. Some of your switches are off for now. Look where the problem was, then answer.	Yaklaşık %2$d denemeden %1$d. deneme. Bazı anahtarların şimdilik kapalı. Sorunun olduğu yere bak, sonra yanıtla.
+TikTok closed. Your switches are back on.	TikTok kapandı. Anahtarların yeniden açık.
+Search stopped. Your switches are back on.	Arama durdu. Anahtarların yeniden açık.
+No switch is on, so there's nothing to look through	Hiçbir anahtar açık değil, bu yüzden aranacak bir şey yok
+It isn't one of your switches	Anahtarlarından biri değil
+The problem stayed with your switches off.	Anahtarların kapalıyken de sorun sürdü.
+Found it	Bulundu
+The problem went away with this off:	Bu kapalıyken sorun geçti:
+The problem only went away with all of these off:	Sorun yalnızca bunların hepsi kapalıyken geçti:
+Turn it off	Kapat
+Turn them off	Hepsini kapat
+%1$s hour	%1$s saat
+%1$s hours	%1$s saat
+New posts skip the minimums	Yeni gönderiler alt sınırlara takılmaz
+Hours. A post younger than this stays even when it has fewer views, likes, comments, favorites or shares than your ranges ask for. Too many still hides it. Zero turns this off.	Saat. Bundan yeni bir gönderi, aralıklarının istediğinden az görüntüleme, beğeni, yorum, favori veya paylaşım alsa da kalır. Çok fazlaysa yine gizlenir. Sıfır bunu kapatır.
+Times in comments jump there	Yorumlardaki süreler oraya atlar
+Tap a time someone wrote in a comment, like 0:42, and the video moves to that moment with the comments still open. A time past the video's end stays plain text.	Birinin yorumda yazdığı bir süreye, örneğin 0:42, dokun; yorumlar açık kalırken video o ana gider. Videonun sonunu geçen bir süre düz metin olarak kalır.
+Remember a speed for each creator	Her içerik üreticisi için bir hız hatırla
+A speed you pick on someone's video comes back on their next one. Everyone else's start at 1x, or at your default. While this is on, Remember the last speed does nothing.	Birinin videosunda seçtiğin hız, o kişinin sonraki videosunda geri gelir. Diğer herkesin videoları 1x hızında ya da varsayılan hızında başlar. Bu açıkken "Son hızı hatırla" bir şey yapmaz.
+Clear creator speeds	İçerik üreticisi hızlarını temizle
+No creator has a speed of their own yet	Henüz kendi hızı olan içerik üreticisi yok
+Creators with a speed of their own: %1$d	Kendi hızı olan içerik üreticileri: %1$d
+Creator speeds cleared	İçerik üreticisi hızları temizlendi
+Always	Her zaman
+1 day	1 gün
+1 week	1 hafta
+1 month	1 ay
+How long it stays	Ne kadar kalır
+How long it stays: %1$s	Ne kadar kalır: %1$s
+New entries stay: %1$s	Yeni girişler kalır: %1$s
+Rules that end	Süresi dolan kurallar
+No rule has an end yet. Pick one when you add a blocked word, creator or sound.	Henüz süresi olan bir kural yok. Engellenen bir kelime, içerik üreticisi ya da ses eklerken süre seç.
+Still on: %1$d. Ended: %2$d.	Hâlâ açık: %1$d. Süresi dolan: %2$d.
+Ended: %1$d. Turn them on again under Rules that end.	Süresi dolan: %1$d. Bunları "Süresi dolan kurallar" altında yeniden aç.
+Ends %1$s	Bitiş: %1$s
+Ended %1$s	Süresi doldu: %1$s
+Turn on again	Yeniden aç
+Turn on %1$s again	%1$s: yeniden aç
+Change	Değiştir
+Change when %1$s ends	%1$s ne zaman bitsin, değiştir
+Mark as seen	Görüldü olarak işaretle
+Marked as seen	Görüldü olarak işaretlendi
+Couldn't mark it as seen. Try again.	Görüldü olarak işaretlenemedi. Tekrar dene.
+Fading blur at the top and bottom	Üstte ve altta yumuşakça kaybolan bulanıklık
+Blur the video behind the clock, the top tabs and the bottom bar, and let the blur melt into the clear picture. Turn on See-through status bar and a see-through bottom bar too, so the video runs on under them. Photos aren't blurred. Needs Android 12 or newer and uses more battery.	Saatin, üstteki sekmelerin ve alt çubuğun arkasındaki videoyu bulanıklaştırır, bulanıklık da net görüntüye karışır. Videonun altlarında devam etmesi için Şeffaf durum çubuğu ile şeffaf bir alt çubuğu da açın. Fotoğraflar bulanıklaşmaz. Android 12 veya sonrası gerekir ve daha fazla pil harcar.
+Show who liked a video on it	Videoyu kimin beğendiğini üzerinde göster
+Puts a "Liked by" line with their names above the creator's name, on videos you posted or reposted. Tap it for the whole list. The names come from your notifications as the Activity page loads them, and stay on this phone after you've read them.	Paylaştığın veya yeniden gönderdiğin videolarda, içerik üreticisinin adının üstüne adlarla birlikte "Beğenenler" satırı koyar. Tüm liste için ona dokun. Adlar, Etkinlik sayfası bildirimlerini yüklediğinde oradan gelir ve sen okuduktan sonra da bu telefonda kalır.
+Clear the kept likes	Saklanan beğenileri temizle
+Forgets everyone kept so far, on every video.	Şimdiye kadar saklanan herkesi, tüm videolarda unutur.
+No likes are kept	Saklanan beğeni yok
+Kept likes cleared	Saklanan beğeniler temizlendi
+Liked by %1$s	Beğenen: %1$s
+Liked by %1$s and %2$d more	Beğenenler: %1$s ve %2$d kişi daha
+Liked by %1$s and %2$s	Beğenenler: %1$s ve %2$s
+Liked by %1$s, %2$s and %3$d more	Beğenenler: %1$s, %2$s ve %3$d kişi daha
+Liked by	Beğenenler
+People TikTok didn't name: %1$d	TikTok'un adını vermediği kişiler: %1$d
+Keep the story row closed on Following	Takip Edilenler'de hikaye satırını kapalı tut
+The row of LIVE and story circles across the top of the Following feed no longer opens by itself. Tap the Stories button there to open it.	LIVE ve hikaye dairelerinin satırı artık kendiliğinden açılmaz. Açmak için Takip Edilenler'in üstündeki Hikayeler düğmesine dokunun.

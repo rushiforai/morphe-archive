@@ -4,34 +4,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import app.morphe.patcher.util.proxy.mutableTypes.MutableField
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import me.toidicakhia.patches.shared.Constants.T2S_COMPATIBILITY
+import me.toidicakhia.patches.util.addPublicInstanceField
 
 private const val T2S_TTS_INIT_HELPER = "Lme/toidicakhia/extension/t2s/T2sTtsInit;"
 private const val TTS_CALLBACK_FIELD = "t2sTtsCallback"
-
-private fun MutableClass.addPublicInstanceField(name: String, type: String) {
-    if (fields.any { it.name == name }) return
-    val field = MutableField(
-        ImmutableField(
-            this.type,
-            name,
-            type,
-            AccessFlags.PUBLIC.value,
-            null,
-            emptySet(),
-            emptySet(),
-        ),
-    )
-    fields.add(field)
-    if (instanceFields.none { it.name == name }) {
-        instanceFields.add(field)
-    }
-}
 
 /**
  * Stops T2S from staying in its initializing state forever.

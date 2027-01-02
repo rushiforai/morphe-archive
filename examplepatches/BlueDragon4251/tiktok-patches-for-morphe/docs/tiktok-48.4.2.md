@@ -1,6 +1,12 @@
 # TikTok 48.4.2 test plan and evidence
 
-BlueIT 1.5.0 supports the **global single APK** for TikTok 48.4.2 and 46.7.3. Split packages, TikTok Lite and other regional variants have not been tested.
+BlueIT 1.5.1 supports the **global single APK** for TikTok 48.4.2 and 46.7.3. Split packages, TikTok Lite and other regional variants have not been tested.
+
+## BlueIT 1.5.1
+
+[Run 53010235232](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/actions/runs/53010235232) tested 1.5.1-dev.12. All ten jobs passed. The three emulator configurations each passed 38 function checks, 27 flag checks and six tool checks. The API 35 upgrade test covered 46.7.3 to 48.4.2.
+
+On a Galaxy A56 running TikTok 48.4.2, Morphe installed the candidate with 43 BlueIT patches and one Morphe patch without warnings. We checked watch history on first open, after scrolling and on two return visits. Across 198 recorded frames, the grid showed no inverted covers or white loading flash. The date filter stayed dark and its Apply button remained visible. Repost bubbles and the repost list were also checked on the same device during the 1.5.1 test cycle.
 
 ## BlueIT 1.5.0
 

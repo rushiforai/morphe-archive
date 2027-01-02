@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T20:19:02",
-  "description": "## [1.167.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.167.0...v1.167.1) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **zalo,netflix:** fix HighlightChats row binding/menu ([#445](https://github.com/k4z3x0r/kazexor-patches/issues/445)) and HidePauseAds ClassCastException ([#444](https://github.com/k4z3x0r/kazexor-patches/issues/444)) ([37c5928](https://github.com/k4z3x0r/kazexor-patches/commit/37c592897a4cea6a45d790a727d063ee18e80b58))\n* **zalo:** keep chat header auto-collapse smooth after opening conversation menu ([#452](https://github.com/k4z3x0r/kazexor-patches/issues/452)) ([faced01](https://github.com/k4z3x0r/kazexor-patches/commit/faced0188e34a1acaf6d682ac05da1b3a0195d25))\n\n\n### Nguồn mã của bản phát hành / Release credits\n\n[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.167.1/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.167.1/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.167.1/NOTICE)",
-  "download_url": "https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.167.1/patches-1.167.1.mpp",
+  "created_at": "2027-01-02T03:37:52",
+  "description": "## [1.170.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.169.0...v1.170.0) (2027-01-02)\n\n### ✨ New Features\n\n* **locket:** unsend anytime, compact DPI, Vietnamese captions, draft & birthday tracker ([5f71740](https://github.com/k4z3x0r/kazexor-patches/commit/5f7174092f66a77fe99c1f4e0655c7cda5d23373))\n* **zalo:** add Disable root detection toggle & hook ([#451](https://github.com/k4z3x0r/kazexor-patches/issues/451)+) ([f7b1d9b](https://github.com/k4z3x0r/kazexor-patches/commit/f7b1d9b186bc5f8b3a6457ff309a1181e9bd50cb))\n\n\n### Nguồn mã của bản phát hành / Release credits\n\n[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.170.0/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.170.0/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.170.0/NOTICE)",
+  "download_url": "https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.170.0/patches-1.170.0.mpp",
   "signature_download_url": "",
-  "version": "1.167.1"
+  "version": "1.170.0"
 }

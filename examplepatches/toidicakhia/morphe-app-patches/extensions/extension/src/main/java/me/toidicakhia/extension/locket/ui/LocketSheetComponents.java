@@ -492,9 +492,11 @@ public final class LocketSheetComponents {
         private Runnable lazyContentBuilder;
         private boolean contentInflated = true;
         private String currentSummary;
+        private final boolean inline;
 
         public OptionGroupViews(LocketTheme theme, View summaryTrigger, TextView summaryLabel, ImageView chevronIcon,
-                LinearLayout trayContainer, String initialSummary) {
+                LinearLayout trayContainer, String initialSummary, boolean inline) {
+            this.inline = inline;
             this.theme = theme;
             this.summaryTrigger = summaryTrigger;
             this.summaryLabel = summaryLabel;
@@ -532,7 +534,8 @@ public final class LocketSheetComponents {
                 String localizedSummary = LocketStrings.t(currentSummary);
                 String state = LocketStrings.t(expanded ? "locket.expanded" : "locket.collapsed");
                 summaryTrigger.setContentDescription(
-                        LocketStrings.t("locket.options_s_s", localizedSummary, state));
+                        inline ? LocketStrings.t("locket.inline_summary_state", localizedSummary, state)
+                                : LocketStrings.t("locket.options_s_s", localizedSummary, state));
             }
         }
 
@@ -594,7 +597,7 @@ public final class LocketSheetComponents {
             updateTriggerContentDescription();
 
             LinearLayout.LayoutParams triggerLp = (LinearLayout.LayoutParams) summaryTrigger.getLayoutParams();
-            triggerLp.bottomMargin = theme.dp(expanded ? 6 : 12);
+            triggerLp.bottomMargin = inline ? 0 : theme.dp(expanded ? 6 : 12);
             summaryTrigger.setLayoutParams(triggerLp);
 
             boolean runAnim = animate && ValueAnimator.areAnimatorsEnabled();
@@ -1534,18 +1537,26 @@ public final class LocketSheetComponents {
      * beneath its parent feature row.
      */
     public OptionGroupViews addCollapsibleOptionGroup(LinearLayout card, String initialSummaryText) {
+        return addOptionGroup(card, initialSummaryText, false);
+    }
+
+    public OptionGroupViews addInlineOptionGroup(LinearLayout card, String summaryText) {
+        return addOptionGroup(card, summaryText, true);
+    }
+
+    private OptionGroupViews addOptionGroup(LinearLayout card, String initialSummaryText, boolean inline) {
         LinearLayout trigger = new LinearLayout(theme.context);
         trigger.setOrientation(LinearLayout.HORIZONTAL);
         trigger.setGravity(Gravity.CENTER_VERTICAL);
         trigger.setMinimumHeight(theme.dp(48));
         trigger.setPadding(theme.dp(11), theme.dp(11), theme.dp(10), theme.dp(11));
-        trigger.setBackground(theme.buildSummaryStripBackground());
+        if (!inline) trigger.setBackground(theme.buildSummaryStripBackground());
         trigger.setForeground(theme.buildRowRipple());
         LinearLayout.LayoutParams triggerLp =
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        triggerLp.leftMargin = theme.dp(64);
+        triggerLp.leftMargin = theme.dp(inline ? 14 : 64);
         triggerLp.rightMargin = theme.dp(14);
-        triggerLp.bottomMargin = theme.dp(12);
+        triggerLp.bottomMargin = inline ? 0 : theme.dp(12);
         trigger.setLayoutParams(triggerLp);
 
         TextView summaryLabel = new TextView(theme.context);
@@ -1553,8 +1564,10 @@ public final class LocketSheetComponents {
         summaryLabel.setTextColor(LocketTheme.COLOR_WHITE_60);
         summaryLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         summaryLabel.setTypeface(theme.fontMedium);
-        summaryLabel.setSingleLine(true);
-        summaryLabel.setEllipsize(TextUtils.TruncateAt.END);
+        if (!inline) {
+            summaryLabel.setSingleLine(true);
+            summaryLabel.setEllipsize(TextUtils.TruncateAt.END);
+        }
         summaryLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         trigger.addView(summaryLabel);
 
@@ -1570,7 +1583,7 @@ public final class LocketSheetComponents {
 
         LinearLayout tray = new LinearLayout(theme.context);
         tray.setOrientation(LinearLayout.VERTICAL);
-        tray.setBackground(theme.buildSubCardBackground());
+        if (!inline) tray.setBackground(theme.buildSubCardBackground());
         tray.setVisibility(View.GONE);
         LinearLayout.LayoutParams trayLp =
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1581,7 +1594,7 @@ public final class LocketSheetComponents {
         card.addView(tray);
 
         final OptionGroupViews group =
-                new OptionGroupViews(theme, trigger, summaryLabel, chevron, tray, initialSummaryText);
+                new OptionGroupViews(theme, trigger, summaryLabel, chevron, tray, initialSummaryText, inline);
         trigger.setOnClickListener(v -> group.toggleExpanded());
         return group;
     }

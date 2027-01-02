@@ -562,14 +562,13 @@ private val photosMicrogVariantOption = stringOption(
     key = "microgVariant",
     default = "morphe_gms",
     values = mapOf(
-        "Legacy ReVanced GmsCore (fallback)" to "microg_re",
-        "MicroG-RE 8.0+ (app.morphe.android.gms)" to "morphe_gms",
+        "Morphe MicroG (app.morphe.android.gms)" to "morphe_gms",
         "Original MicroG ROM (Signature-Spoofing ROMs)" to "original_microg",
     ),
     title = "MicroG runtime variant",
-    description = "Choose MicroG-RE 8.0+ (app.morphe.android.gms) or legacy ReVanced (app.revanced.android.gms) for non-root phones, or Original MicroG on signature-spoofing custom ROMs.",
+    description = "Choose Morphe MicroG (app.morphe.android.gms) for non-root phones, or Original MicroG on signature-spoofing custom ROMs.",
     required = true,
-) { it in setOf("microg_re", "morphe_gms", "original_microg") }
+) { it in setOf("morphe_gms", "original_microg") }
 
 @Suppress("unused")
 val photosGmsCoreSupportPatch = patch(

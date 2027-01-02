@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patches.shared.Type
 import com.android.tools.smali.dexlib2.AccessFlags
 
+@Deprecated("")
 object NexgTvApplication {
     override fun toString() = "Lcom/digivive/nexgtv/application/NexgTvApplication;"
 
@@ -12,7 +13,7 @@ object NexgTvApplication {
             definingClass = NexgTvApplication.toString(),
             name = "onCreate",
             accessFlags = listOf(AccessFlags.PUBLIC),
-            returnType = Type.void,
+            returnType = Type.VOID,
             parameters = emptyList(),
         )
 }

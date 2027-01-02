@@ -2082,7 +2082,9 @@ public final class GboardLiquidGlassRuntime {
         boolean secondToolbarBtn = v.getParent() instanceof ViewGroup parentGroup
                 && "gboard-second-toolbar-buttons".equals(parentGroup.getTag());
         boolean clip = !secondToolbarBtn && hasSemanticToken(v, CLIPBOARD_ITEM_TAG);
-        boolean trashBtn = !secondToolbarBtn && !clip && "gboard_patches_clipboard_clear_all_btn".equals(v.getTag());
+        boolean trashBtn = !secondToolbarBtn && !clip
+                && ("gboard_patches_clipboard_clear_all_btn".equals(v.getTag())
+                        || "gboard_patches_clipboard_search_btn".equals(v.getTag()));
         boolean emojiTab = !secondToolbarBtn && !clip && !trashBtn && isEmojiCategoryTab(v);
         boolean chip = !secondToolbarBtn && !clip && !trashBtn && !emojiTab && (hasSemanticToken(v, ".bg-chip-item-suggestion")
                 || hasSemanticToken(v, ".bg-chip-item-suggestion-widget")

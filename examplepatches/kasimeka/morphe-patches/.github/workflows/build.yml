@@ -33,7 +33,7 @@ jobs:
       - name: Build & Verify Patches
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: nix develop -c gradle :patches:test :patches:buildAndroid :extensions:shared:library:lintDebug generatePatchesList -Pgpr.user=${{ github.actor }} -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
+        run: nix develop -c gradle :patches:test :patches:buildAndroid :extensions:shared:library:testDebugUnitTest :extensions:shared:library:lintDebug generatePatchesList -Pgpr.user=${{ github.actor }} -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload MPP Artifact
         uses: actions/upload-artifact@v4

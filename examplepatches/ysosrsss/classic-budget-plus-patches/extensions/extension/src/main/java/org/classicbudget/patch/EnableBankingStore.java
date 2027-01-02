@@ -83,8 +83,12 @@ final class EnableBankingStore {
 
     static String certificatePem() throws Exception {
         Certificate certificate = keyStore().getCertificate(ALIAS);
-        if (certificate == null) throw new EnableBankingCore.BankException("Brak klucza na tym telefonie.");
+        if (certificate == null) throw noKey();
         return EnableBankingCore.pem("CERTIFICATE", certificate.getEncoded());
+    }
+
+    private static EnableBankingCore.BankException noKey() {
+        return new EnableBankingCore.BankException(PlusLang.tr("There is no key on this phone.", "Brak klucza na tym telefonie."));
     }
 
     static void deleteKey() throws Exception {
@@ -93,7 +97,7 @@ final class EnableBankingStore {
 
     static EnableBankingCore.Signer signer() throws Exception {
         final PrivateKey key = (PrivateKey) keyStore().getKey(ALIAS, null);
-        if (key == null) throw new EnableBankingCore.BankException("Brak klucza na tym telefonie.");
+        if (key == null) throw noKey();
         return message -> {
             Signature signature = Signature.getInstance("SHA256withRSA");
             signature.initSign(key);
@@ -114,7 +118,8 @@ final class EnableBankingStore {
 
     static EnableBankingClient client(Context context) throws Exception {
         String id = appId(context);
-        if (id.isEmpty()) throw new EnableBankingCore.BankException("Najpierw wpisz identyfikator aplikacji z panelu.");
+        if (id.isEmpty()) throw new EnableBankingCore.BankException(PlusLang.tr("First enter the application ID from the Enable Banking panel.",
+            "Najpierw wpisz identyfikator aplikacji z panelu."));
         return new EnableBankingClient(id, signer());
     }
 

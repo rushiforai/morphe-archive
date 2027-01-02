@@ -975,6 +975,14 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                         "Hide the row of LIVE and story circles across the top of the Following feed, and the pill that counts them. For You is left as it is.",
                         Settings.HIDE_FOLLOWING_LIVE_ROW
                 ));
+                if (SettingsStatus.followingRowClosedEnabled) {
+                    addPreference(new TogglePreference(
+                            context,
+                            "Keep the story row closed on Following",
+                            "The row of LIVE and story circles across the top of the Following feed no longer opens by itself. Tap the Stories button there to open it.",
+                            Settings.KEEP_FOLLOWING_ROW_CLOSED
+                    ));
+                }
                 addPreference(new TogglePreference(context, "Hide the story count on Following",
                         "Hide just the story count at the top of the Following feed. The circles stay visible.",
                         Settings.HIDE_FOLLOWING_STORY_COUNT));
@@ -1165,6 +1173,14 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Plays videos that TikTok covers with a content warning without asking you "
                             + "to tap through first.",
                     Settings.HIDE_SENSITIVE_WARNINGS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Skip flashing-lights warnings too",
+                    "With the switch above on, TikTok's warning about flashing lights still shows. "
+                            + "Turn this on to skip it as well. Flashing lights can set off seizures "
+                            + "in people with photosensitive epilepsy.",
+                    Settings.SKIP_FLASHING_LIGHTS_WARNINGS
             ));
             // Left out with its hook on a build where the risk model getter wasn't found.
             if (SettingsStatus.unverifiedNoticesEnabled) {
@@ -1406,6 +1422,18 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Shade behind the status bar",
                     "A soft dark fade behind the clock and status icons, so they stay easy to read over a bright video. Needs See-through status bar.",
                     Settings.STATUS_BAR_SHADE
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Fading blur at the top and bottom",
+                    "Blur the video behind the clock, the top tabs and the bottom bar, and let the blur melt into the clear picture. Turn on See-through status bar and a see-through bottom bar too, so the video runs on under them. Photos aren't blurred. Needs Android 12 or newer and uses more battery.",
+                    Settings.FADING_BLUR
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Keep the whole picture",
+                    "Show a tall video at its own size from the top edge of the screen, with the spare strip under it, instead of growing it until the sides are cut off. Needs See-through status bar or Hide the status bar. Fill the screen with the video wins when both are on.",
+                    Settings.KEEP_WHOLE_PICTURE
             ));
             addPreference(new ChoicePreference(context, "Burn-in guard", Settings.BURN_IN_GUARD,
                     new String[]{"Off", "Dim when idle", "Dim when idle and shift"},

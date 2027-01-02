@@ -66,6 +66,15 @@ body:
         3. Observe ...
     validations:
       required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Anonymous diagnostic logs (optional)
+      description: Automatically pre-filled when reporting from **Settings → Help & feedback** inside Rambler Bangla. Contains version, device/OS, enabled patch toggles, recent crashes, and redacted warnings only — never typed text or personal data.
+      placeholder: Optional — open Settings → Help & feedback → Report a bug in Rambler Bangla to auto-fill anonymous logs in one tap.
+      render: text
+    validations:
+      required: false
   - type: checkboxes
     id: privacy
     attributes:

@@ -1,8 +1,11 @@
 package app.template.extension;
 
+import android.app.ActivityManager;
 import android.app.Application;
+import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -26,6 +29,8 @@ public final class FreshStart {
         }
         watch(app);
         if (!on(app, "fenix_preferences") && !on(app, name + "_preferences")) return;
+        // Android closing Firefox in the background is not the person starting over.
+        if (closedBySystem(app)) return;
         // With no tabs left, show the homepage instead of going back to an empty browser.
         app.getSharedPreferences("fenix_preferences", Context.MODE_PRIVATE).edit()
                 .putBoolean("pref_key_return_to_browser", false).apply();
@@ -33,6 +38,22 @@ public final class FreshStart {
         for (String suffix : new String[] {"", ".bak", ".new"}) {
             new File(app.getFilesDir(), session + suffix).delete();
         }
+    }
+
+    private static boolean closedBySystem(Application app) {
+        if (Build.VERSION.SDK_INT < 30) return false;
+        ActivityManager manager = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
+        for (ApplicationExitInfo exit
+                : manager.getHistoricalProcessExitReasons(app.getPackageName(), 0, 16)) {
+            // Newest first; Firefox's helper processes are listed too.
+            if (!app.getPackageName().equals(exit.getProcessName())) continue;
+            int why = exit.getReason();
+            return why == ApplicationExitInfo.REASON_LOW_MEMORY
+                    || why == ApplicationExitInfo.REASON_SIGNALED
+                    || why == ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE
+                    || why == ApplicationExitInfo.REASON_OTHER;
+        }
+        return false;
     }
 
     /** Makes our choice and Firefox's three behave as one radio group. */

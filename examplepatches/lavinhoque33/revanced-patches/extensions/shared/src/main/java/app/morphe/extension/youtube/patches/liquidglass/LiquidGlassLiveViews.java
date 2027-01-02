@@ -12,8 +12,10 @@ package app.morphe.extension.youtube.patches.liquidglass;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.RenderNode;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.SurfaceView;
@@ -25,6 +27,8 @@ import android.view.ViewParent;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -35,13 +39,91 @@ import app.morphe.extension.shared.utils.Utils;
  * Finds the views behind the glass, and draws them from their {@link RenderNode}s, so they stay up to date in the glass
  * by themselves.
  */
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-final class LiquidGlassLiveViews {
+@RequiresApi(Build.VERSION_CODES.S)
+public final class LiquidGlassLiveViews {
+    /** Draw a copy, never the actual surface, which would move playback into the backdrop. */
+    public interface SurfaceDrawer {
+        void drawSurface(Canvas canvas, View view);
+        int stateHash();
+    }
+
+    private static int recordingDepth;
+
+    public static boolean isRecording() {
+        return recordingDepth != 0;
+    }
 
     private static final Rect CLIP_BOUNDS = new Rect();
     private static final float[] MATRIX_VALUES = new float[9];
 
-    private LiquidGlassLiveViews() {
+    /**
+     * A group that contains a video or the refresh circle cannot be drawn from its own display list.
+     * Keep its background live independently so an in-place change need not rebuild the child tree.
+     */
+    private static final class Background {
+        private final RenderNode layer = new RenderNode("GlassBackground");
+        private WeakReference<View> holder = new WeakReference<>(null);
+        private int color;
+        private int boundsHash;
+
+        void record(View view) {
+            if (holder.get() != view) holder = new WeakReference<>(view);
+            Drawable background = view.getBackground();
+            if (background == null || view.getWidth() == 0 || view.getHeight() == 0) {
+                layer.discardDisplayList();
+                return;
+            }
+
+            boundsHash = background.getBounds().hashCode();
+            if (background instanceof ColorDrawable fill) color = fill.getColor();
+            layer.setPosition(0, 0, view.getWidth(), view.getHeight());
+            RecordingCanvas canvas = layer.beginRecording();
+            try {
+                background.draw(canvas);
+            } finally {
+                layer.endRecording();
+            }
+        }
+
+        void refresh() {
+            View view = holder.get();
+            if (view == null) return;
+            Drawable background = view.getBackground();
+            if (background == null || !layer.hasDisplayList()
+                    || view.getWidth() != layer.getWidth() || view.getHeight() != layer.getHeight()
+                    || boundsHash != background.getBounds().hashCode()
+                    || (background instanceof ColorDrawable fill && fill.getColor() != color)
+                    || (view.isAttachedToWindow() && view.isDirty())) {
+                record(view);
+            }
+        }
+    }
+
+    // Each retained capture owns its nodes. Reuse them in drawing order on the next recording.
+    private final List<Background> backgrounds = new ArrayList<>();
+    private int used;
+
+    void drawBackground(Canvas canvas, View view) {
+        if (used == backgrounds.size()) backgrounds.add(new Background());
+        Background background = backgrounds.get(used++);
+        background.record(view);
+        canvas.drawRenderNode(background.layer);
+    }
+
+    void finishRecording() {
+        while (backgrounds.size() > used) {
+            backgrounds.remove(backgrounds.size() - 1).layer.discardDisplayList();
+        }
+        used = 0;
+    }
+
+    public void refreshBackgrounds() {
+        for (int i = 0; i < backgrounds.size(); i++) backgrounds.get(i).refresh();
+    }
+
+    public void clear() {
+        used = 0;
+        finishRecording();
     }
 
     private static boolean isSurfaceView(View view) {
@@ -66,14 +148,13 @@ final class LiquidGlassLiveViews {
      * Draws the background of a group on a canvas that is already moved by the scroll of the group, as in
      * View#updateDisplayListIfDirty, and clips the canvas for the children of the group.
      */
-    private static void drawBackgroundAndClip(Canvas canvas, ViewGroup group) {
+    private void drawBackgroundAndClip(Canvas canvas, ViewGroup group) {
         final int scrollX = group.getScrollX();
         final int scrollY = group.getScrollY();
-        Drawable background = group.getBackground();
-        if (background != null) {
+        if (group.getBackground() != null) {
             // The background does not scroll, as in View#drawBackground.
             canvas.translate(scrollX, scrollY);
-            background.draw(canvas);
+            drawBackground(canvas, group);
             canvas.translate(-scrollX, -scrollY);
         }
         if (group.getClipToPadding()) {
@@ -111,12 +192,35 @@ final class LiquidGlassLiveViews {
      *
      * @param canvas A canvas that starts where the parent of the view starts, moved by the scroll of the parent.
      */
-    static void draw(Canvas canvas, View view) {
-        drawChild(canvas, view, !(view.getParent() instanceof ViewGroup parent) || parent.getClipChildren());
+    public void draw(Canvas canvas, View view) {
+        try {
+            draw(canvas, view, null);
+        } finally {
+            finishRecording();
+        }
     }
 
-    private static void drawChild(Canvas canvas, View view, boolean clip) {
-        if (!isDrawn(view)) return;
+    void draw(Canvas canvas, View view, @Nullable SurfaceDrawer surfaces) {
+        recordingDepth++;
+        try {
+            boolean clip = !(view.getParent() instanceof ViewGroup parent) || parent.getClipChildren();
+            drawChild(canvas, view, clip, surfaces);
+        } finally {
+            recordingDepth--;
+        }
+    }
+
+    private void drawChild(Canvas canvas, View view, boolean clip, @Nullable SurfaceDrawer surfaces) {
+        if (view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0) return;
+        if (isSurfaceView(view)) {
+            if (surfaces != null) {
+                final int save = canvas.save();
+                moveToChild(canvas, view, clip);
+                surfaces.drawSurface(canvas, view);
+                canvas.restoreToCount(save);
+            }
+            return;
+        }
         if (!(view instanceof ViewGroup group) || !holdsSurfaceView(group)) {
             RenderNodeDrawer.draw(canvas, view);
             return;
@@ -128,7 +232,7 @@ final class LiquidGlassLiveViews {
         drawBackgroundAndClip(canvas, group);
         final boolean clipChildren = group.getClipChildren();
         for (int i = 0, count = group.getChildCount(); i < count; i++) {
-            drawChild(canvas, group.getChildAt(i), clipChildren);
+            drawChild(canvas, group.getChildAt(i), clipChildren, surfaces);
         }
         canvas.restoreToCount(saveCount);
     }
@@ -164,7 +268,7 @@ final class LiquidGlassLiveViews {
      *
      * @return The hash, or 0 if nothing is copied.
      */
-    static int liveStateHash(View view) {
+    public static int liveStateHash(View view) {
         if (!(view instanceof ViewGroup group)) return 0;
 
         boolean holdsSurfaceView = false;
@@ -199,11 +303,23 @@ final class LiquidGlassLiveViews {
      *
      * @param excluded A view that is left out, or null. Of a view that holds it, only what is drawn before it is added.
      */
-    static void collectViewsBehind(View target, @Nullable View excluded, List<View> out) {
+    static void collectViewsBehind(View target, @Nullable View excluded, boolean insidePage, List<View> out) {
         View child = target;
         for (ViewParent parent = target.getParent(); parent instanceof ViewGroup group; parent = group.getParent()) {
             // The views before this group are drawn before the views already found.
-            addShownChildren(group, group.indexOfChild(child), excluded, out, 0);
+            final int end = group.indexOfChild(child);
+            if (insidePage && child == target) {
+                // SwipeRefreshLayout adds its circle first but draws it after the feed.
+                int index = 0;
+                for (int position = 0, count = group.getChildCount(); position < count; position++) {
+                    final int drawn = group.getChildDrawingOrder(position);
+                    if (drawn == end) break;
+                    index = addShownChildren(group, drawn, drawn + 1, excluded, out, index);
+                }
+            } else {
+                addShownChildren(group, 0, end, excluded, out, 0);
+            }
+            if (insidePage && group.getBackground() != null) out.add(0, group);
             child = group;
         }
     }
@@ -213,8 +329,9 @@ final class LiquidGlassLiveViews {
      * @param index Where the children are added.
      * @return The index after the added children.
      */
-    private static int addShownChildren(ViewGroup group, int end, @Nullable View excluded, List<View> out, int index) {
-        for (int i = 0; i < end; i++) {
+    private static int addShownChildren(ViewGroup group, int start, int end, @Nullable View excluded,
+                                        List<View> out, int index) {
+        for (int i = start; i < end; i++) {
             View view = group.getChildAt(i);
             if (view.getVisibility() != View.VISIBLE || view.getWidth() <= 0 || view.getHeight() <= 0
                     || view.getAlpha() <= 0) {
@@ -223,7 +340,7 @@ final class LiquidGlassLiveViews {
             if (!ViewParents.isInside(excluded, view)) {
                 out.add(index++, view);
             } else if (view != excluded && view instanceof ViewGroup holder) {
-                index = addShownChildren(holder, indexOfBranch(holder, excluded), excluded, out, index);
+                index = addShownChildren(holder, 0, indexOfBranch(holder, excluded), excluded, out, index);
             }
         }
         return index;

@@ -1,14 +1,27 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.patches.all.misc.connectivity.wifi.spoof
 
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.all.misc.transformation.IMethodCall
 import app.morphe.patches.all.misc.transformation.filterMapInstruction35c
-import app.morphe.patches.all.misc.transformation.transformInstructionsPatch
+import app.morphe.patches.all.misc.transformation.transformInstructions
+import app.morphe.util.Utils.printWarn
+import java.util.Collections
+import java.util.WeakHashMap
 
 internal const val EXTENSION_CLASS_DESCRIPTOR_PREFIX =
     "Lapp/morphe/extension/all/connectivity/wifi/spoof/SpoofWifiPatch"
 
 internal const val EXTENSION_CLASS_DESCRIPTOR = "$EXTENSION_CLASS_DESCRIPTOR_PREFIX;"
+
+internal val spoofWifiExtensionPatch = bytecodePatch {
+    extendWith("extensions/all/connectivity/wifi/spoof/spoof-wifi.mpe")
+}
+
+/** Patching runs that include the in-app option, whose switch must stay in control of every call. */
+internal val wifiSpoofingOptionRuns: MutableSet<BytecodePatchContext> =
+    Collections.newSetFromMap(WeakHashMap())
 
 @Suppress("unused")
 val spoofWifiPatch = bytecodePatch(
@@ -16,34 +29,43 @@ val spoofWifiPatch = bytecodePatch(
     description = "Spoofs an existing Wi-Fi connection.",
     default = false,
 ) {
-    extendWith("extensions/all/connectivity/wifi/spoof/spoof-wifi.mpe")
+    dependsOn(spoofWifiExtensionPatch)
 
-    dependsOn(
-        transformInstructionsPatch(
-            filterMap = { classDef, _, instruction, instructionIndex ->
-                filterMapInstruction35c<MethodCall>(
-                    EXTENSION_CLASS_DESCRIPTOR_PREFIX,
-                    classDef,
-                    instruction,
-                    instructionIndex,
-                )
-            },
-            transform = { method, entry ->
-                val (methodType, instruction, instructionIndex) = entry
-                methodType.replaceInvokeVirtualWithExtension(
-                    EXTENSION_CLASS_DESCRIPTOR,
-                    method,
-                    instruction,
-                    instructionIndex,
-                )
-            },
-        ),
-    )
+    // Runs after every patch has executed, so it is known whether the in-app option is included.
+    finalize {
+        if (this in wifiSpoofingOptionRuns) {
+            printWarn("\"Spoof Wi-Fi connection\" is skipped. The in-app \"Wi-Fi spoofing option\" replaces it.")
+        } else {
+            // Relaxing requests belongs to the in-app option only.
+            replaceConnectivityCalls { it != MethodCall.BuildNetworkRequest }
+        }
+    }
 }
+
+internal fun BytecodePatchContext.replaceConnectivityCalls(includes: (MethodCall) -> Boolean) =
+    transformInstructions(
+        filterMap = { classDef, _, instruction, instructionIndex ->
+            filterMapInstruction35c<MethodCall>(
+                EXTENSION_CLASS_DESCRIPTOR_PREFIX,
+                classDef,
+                instruction,
+                instructionIndex,
+            )?.takeIf { includes(it.first as MethodCall) }
+        },
+        transform = { method, entry ->
+            val (methodType, instruction, instructionIndex) = entry
+            methodType.replaceInvokeVirtualWithExtension(
+                EXTENSION_CLASS_DESCRIPTOR,
+                method,
+                instruction,
+                instructionIndex,
+            )
+        },
+    )
 
 // Information about method calls we want to replace
 @Suppress("unused")
-private enum class MethodCall(
+internal enum class MethodCall(
     override val definedClassName: String,
     override val methodName: String,
     override val methodParams: Array<String>,
@@ -231,5 +253,11 @@ private enum class MethodCall(
         "unregisterNetworkCallback",
         arrayOf("Landroid/app/PendingIntent;"),
         "V",
+    ),
+    BuildNetworkRequest(
+        "Landroid/net/NetworkRequest\$Builder;",
+        "build",
+        arrayOf(),
+        "Landroid/net/NetworkRequest;",
     ),
 }

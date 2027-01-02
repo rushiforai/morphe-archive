@@ -1,3 +1,13 @@
+## [2.4.0](https://github.com/AJcubes/morphe-patches/compare/v2.3.1...v2.4.0) (2027-01-01)
+
+### ✨ New Features
+
+* android debuggable patch (Universal) ([65c2e11](https://github.com/AJcubes/morphe-patches/commit/65c2e11274dc8e640d3fc72e522bd21ec8fff3df))
+
+### 🐛 Bug Fixes
+
+* default = false in android debuggable patch (Universal) ([ca5b55a](https://github.com/AJcubes/morphe-patches/commit/ca5b55a663e39f70caf52016373f30e95156b069))
+
 ## [2.3.1](https://github.com/AJcubes/morphe-patches/compare/v2.3.0...v2.3.1) (2027-01-01)
 
 ### 🐛 Bug Fixes

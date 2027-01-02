@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.*
 
 import me.toidicakhia.patches.claude.network.forceInternalFlag
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 
 /**
  * This build ships the full internal-settings screens (GrowthBook override
@@ -31,7 +32,7 @@ val claudeEnableInternalSettingsPatch = patch(
         "Server-backed tools may still require an employee account.",
     default = false,
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     execute {
         forceInternalFlag(delegateField = "Q", label = "bubble")

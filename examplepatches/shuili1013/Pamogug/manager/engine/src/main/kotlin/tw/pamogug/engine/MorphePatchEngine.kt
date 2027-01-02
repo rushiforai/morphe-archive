@@ -79,7 +79,7 @@ class MorphePatchEngine(
                 fileWorkspacePath = request.workDir.resolve("workspace"),
             )
             Patcher(config).use { patcher ->
-                patcher += selected
+                patcher += selected + markPatch(revisionOf(request.bundle))
                 var done = 0
                 runBlocking {
                     patcher { patch ->

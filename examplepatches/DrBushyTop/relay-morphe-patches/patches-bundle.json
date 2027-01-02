@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-31T19:50:52",
-  "description": "## [1.12.1](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.12.0...v1.12.1) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* Find the original video thread when Reddit search returns only crossposts ([62c088c](https://github.com/DrBushyTop/relay-morphe-patches/commit/62c088c82e539ed8e1d8e28ddbc8a2149fc1b017))",
-  "download_url": "https://github.com/DrBushyTop/relay-morphe-patches/releases/download/v1.12.1/patches-1.12.1.mpp",
+  "created_at": "2027-01-02T00:08:09",
+  "description": "## [1.14.0](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.13.0...v1.14.0) (2027-01-02)\n\n### ✨ New Features\n\n* Combine link and media fixes and open shared galleries, GIFs, threads, searches and profile tabs in Relay ([8580a7b](https://github.com/DrBushyTop/relay-morphe-patches/commit/8580a7baeea4638a39035a2e7e80544ebc757e83))",
+  "download_url": "https://github.com/DrBushyTop/relay-morphe-patches/releases/download/v1.14.0/patches-1.14.0.mpp",
   "signature_download_url": "",
-  "version": "1.12.1",
+  "version": "1.14.0",
   "public_key": "L6q99dkI2NH59BTq6YYWEr53+KkD/TJcco2eg7AmZ80="
 }

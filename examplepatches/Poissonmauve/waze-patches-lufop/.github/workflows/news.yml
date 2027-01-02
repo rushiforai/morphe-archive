@@ -1,0 +1,28 @@
+name: News
+
+# Once a week, lists what is new at the projects we build on (lufop/news.py). Claude reads the log on Monday.
+
+on:
+  schedule:
+    - cron: '23 8 * * 1'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'How many days back'
+        default: '8'
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DAYS: ${{ inputs.days || '8' }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 lufop/news.py "$DAYS"

@@ -17,7 +17,13 @@ if [[ -z "${TINYASR_DIR}" || ! -f "${TINYASR_DIR}/Cargo.toml" ]]; then
   exit 1
 fi
 
-TOOLCHAIN="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+HOST_OS="$(uname -s)"
+if [[ "${HOST_OS}" == "Darwin" ]]; then
+  PREBUILT_HOST="darwin-x86_64"
+else
+  PREBUILT_HOST="linux-x86_64"
+fi
+TOOLCHAIN="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/${PREBUILT_HOST}/bin"
 CC="${TOOLCHAIN}/aarch64-linux-android${API_LEVEL}-clang"
 STRIP="${TOOLCHAIN}/llvm-strip"
 

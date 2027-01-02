@@ -177,16 +177,16 @@ internal val drawerRowPatch = bytecodePatch {
         // A version whose drawer is built differently (6.8.x, or a future one) only loses this row: the menu still
         // opens from the long-press shortcut, and the patches that depend on the menu must still apply.
         val builder = findMethod { it.isDrawerBuilder() }?.first ?: run {
-            println("WARNING: Doc Scanner drawer: no row builder found, the Loki Patches row is skipped")
+            java.util.logging.Logger.getLogger("Loki").warning("Doc Scanner drawer: no row builder found, the Loki Patches row is skipped")
             return@execute
         }
         val shape = builder.rowShape() ?: run {
-            println("WARNING: Doc Scanner drawer: the About us block is not where it was, the row is skipped")
+            java.util.logging.Logger.getLogger("Loki").warning("Doc Scanner drawer: the About us block is not where it was, the row is skipped")
             return@execute
         }
         // Found before anything is added, so a row is never left in the drawer that a tap could not open.
         val click = findMethod { it.isDrawerClick() }?.first ?: run {
-            println("WARNING: Doc Scanner drawer: no click dispatcher found, the row is skipped")
+            java.util.logging.Logger.getLogger("Loki").warning("Doc Scanner drawer: no click dispatcher found, the row is skipped")
             return@execute
         }
 

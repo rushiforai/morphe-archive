@@ -1,3 +1,15 @@
+## [2.5.1](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.5.0...v2.5.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **maps:** No crash on the search bar or a place while the globe is there ([acada81](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/acada818ed68b209ae1054a3b4dff40dc7a96341))
+
+## [2.5.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.4.0...v2.5.0) (2027-01-01)
+
+### ✨ New Features
+
+* **maps:** Globe when zoomed out ([8bee279](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/8bee279889bbcf80e19cabfe14f397ae379dd0cd))
+
 ## [2.4.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.3.0...v2.4.0) (2026-12-31)
 
 ### ✨ New Features

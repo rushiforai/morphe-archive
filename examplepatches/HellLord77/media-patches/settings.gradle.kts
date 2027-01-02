@@ -12,7 +12,6 @@ pluginManagement {
                 password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
             }
         }
-        maven { url = uri("https://jitpack.io") }
     }
 }
 
@@ -30,5 +29,3 @@ settings {
         proguardFiles(rootProject.projectDir.resolve("extensions/proguard-rules.pro").toString())
     }
 }
-
-include(":patches:stub")

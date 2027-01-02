@@ -3,12 +3,9 @@ package org.classicbudget.patch;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +17,8 @@ final class NotificationRules {
     private static String tr(String en, String pl) { return PlusLang.tr(en, pl); }
     private NotificationRules() { }
 
+    private interface Attempt { boolean succeeds(); }
+
     static boolean validMask(String mask) {
         return mask != null && !mask.isEmpty() && !mask.equals("?") && mask.equals(AlertProfile.maskedAccount(mask));
     }
@@ -28,117 +27,118 @@ final class NotificationRules {
         return "notification_account:" + source + ":" + EnableBankingCore.sha256Hex(store.key) + ":";
     }
 
+    /** The notification's account in the keys of the assignments: its ending, "@" without a number, null when it cannot be assigned. */
+    private static String ending(MerchantNames.Seen entry) {
+        if (entry.source.isEmpty()) return null;
+        if (entry.accountMask.isEmpty()) return "@";
+        return validMask(entry.accountMask) ? entry.accountMask : null;
+    }
+
     static BankImportStore.Account account(BankImportStore store, MerchantNames.Seen entry) throws Exception {
-        if (entry.source.isEmpty() || (!entry.accountMask.isEmpty() && !validMask(entry.accountMask))) return null;
-        String suffix = entry.accountMask.isEmpty() ? "@" : entry.accountMask;
-        String guid = MerchantStore.prefs(store.context).getString(accountPrefix(store,entry.source) + suffix,"");
+        String ending = ending(entry);
+        if (ending == null) return null;
+        String guid = MerchantStore.prefs(store.context).getString(accountPrefix(store, entry.source) + ending, "");
         return guid.isEmpty() ? null : store.account(guid);
     }
 
-    static void editReceipt(Activity activity, MerchantNames.Seen entry) {
+    /**
+     * "Account and payee…": which YNAB account the notification's bank account is and which payee its name becomes, for
+     * this entry and the next ones. [saved] runs when it was only remembered, without opening the form.
+     */
+    static void editReceipt(Activity activity, MerchantNames.Seen entry, Runnable saved) {
         try {
-            edit(activity, BankImportStore.open(activity), entry.accountMask, entry, null);
+            edit(activity, BankImportStore.open(activity), entry, saved);
         } catch (Exception failure) {
             message(activity, failure.getMessage());
         }
     }
 
-    private static void edit(Activity activity, BankImportStore store, String mask,
-                             MerchantNames.Seen entry, Runnable reopen) {
-        LinearLayout form = new LinearLayout(activity);
-        form.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(20 * activity.getResources().getDisplayMetrics().density);
-        form.setPadding(pad, pad / 2, pad, pad / 2);
-        List<String> guids = new ArrayList<>();
-        Spinner target = new Spinner(activity);
-        boolean hasMask = !entry.source.isEmpty() && validMask(mask);
-        if (hasMask) {
-            label(form, tr("Account ", "Rachunek ") + mask + tr(" → YNAB account", " → konto YNAB"));
-            String current;
+    private static void edit(Activity activity, BankImportStore store, MerchantNames.Seen entry, Runnable saved) throws Exception {
+        String ending = ending(entry);
+        PayeeRules.Rule current = PayeeRules.find(entry.name, RuleDialog.load(activity));
+        LinearLayout body = PlusUi.dialogBody(activity);
+
+        String[] account = {""};
+        if (ending != null) {
+            List<String> guids = new ArrayList<>();
+            List<String> names = new ArrayList<>();
+            guids.add("");
+            names.add(tr("Choose each time", "Wybieraj ręcznie"));
+            for (BankImportStore.Account a : store.accounts()) {
+                if (a.guid == null || a.guid.isEmpty()) continue;
+                guids.add(a.guid);
+                names.add(a.name);
+            }
+            int chosen = Math.max(0, guids.indexOf(MerchantStore.prefs(activity).getString(accountPrefix(store, entry.source) + ending, "")));
+            account[0] = guids.get(chosen);
+            TextView[] shown = new TextView[1];
+            String label = entry.accountMask.isEmpty() ? tr("Notifications without an account number are for", "Powiadomienia bez numeru rachunku dotyczą konta")
+                : tr("Bank account ", "Rachunek ") + ending + tr(" is the account", " to konto");
+            shown[0] = PlusUi.choiceField(body, label, names.get(chosen), () ->
+                new PlusTheme.Plain(activity).setTitle(tr("YNAB account", "Konto YNAB"))
+                    .setSingleChoiceItems(names.toArray(new String[0]), guids.indexOf(account[0]), (d, which) -> {
+                        account[0] = guids.get(which);
+                        shown[0].setText(names.get(which));
+                        d.dismiss();
+                    }).setNegativeButton(tr("Cancel", "Anuluj"), null).show());
+        } else {
+            TextView later = new TextView(activity);
+            later.setText(tr("You will choose the account in the transaction form.", "Konto wybierzesz w formularzu transakcji."));
+            later.setTextColor(PlusUi.secondary(activity));
+            body.addView(later);
+        }
+
+        String[] payee = {null};
+        TextView[] shownPayee = new TextView[1];
+        // Asked for only once there is a payee to use: the rule matches every name containing this text ("Biedronka"
+        // for "Biedronka 11" and "Biedronka 12"), as in the bank import, so one rule covers all shops of a chain.
+        LinearLayout containing = new LinearLayout(activity);
+        containing.setOrientation(LinearLayout.VERTICAL);
+        TextView[] next = new TextView[1];
+        shownPayee[0] = PlusUi.choiceField(body, tr("Replace “", "„") + entry.name + tr("” with", "” zamieniaj na"),
+            current == null ? tr("Choose a payee…", "Wybierz płatnika…") : current.payee, () -> RuleDialog.pickPayee(activity, name -> {
+                payee[0] = name;
+                shownPayee[0].setText(name);
+                containing.setVisibility(View.VISIBLE);
+                RuleDialog.chain(activity, next[0], name);
+            }, true));
+        body.addView(containing);
+        containing.setVisibility(current == null ? View.GONE : View.VISIBLE);
+        EditText pattern = PlusUi.textField(containing, tr("and every name containing", "oraz każdą nazwę, która zawiera"),
+            current != null ? current.pattern : PayeeRules.suggest(entry.name));
+        next[0] = RuleDialog.chain(activity, body);
+        RuleDialog.chain(activity, next[0], current == null ? null : current.payee);
+
+        AlertDialog[] self = new AlertDialog[1];
+        // False keeps the window open, with the reason shown.
+        Attempt remember = () -> {
             try {
-                current = MerchantStore.prefs(activity).getString(accountPrefix(store,entry.source) + mask, "");
+                String text = pattern.getText().toString().trim();
+                // A changed text alone also saves: same payee, new text (the old, longer text would still win).
+                boolean newText = current != null && !PayeeRules.normalize(text).equals(PayeeRules.normalize(current.pattern));
+                String chosen = payee[0] == null && newText ? current.payee : payee[0];
+                save(activity, store, account[0], entry, chosen, text, newText ? current.pattern : null);
+                self[0].dismiss();
+                return true;
             } catch (Exception failure) {
                 message(activity, failure.getMessage());
-                return;
+                return false;
             }
-            List<String> names = new ArrayList<>();
-            names.add(tr("Choose each time", "Wybieraj ręcznie"));
-            guids.add("");
-            for (BankImportStore.Account account : store.accounts()) {
-                if (account.guid == null || account.guid.isEmpty()) continue;
-                names.add(account.name);
-                guids.add(account.guid);
-            }
-            ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_spinner_item, names);
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            target.setAdapter(adapter);
-            target.setSelection(Math.max(0, guids.indexOf(current)));
-            target.setContentDescription("notification-rule-account");
-            form.addView(target);
-        } else {
-            label(form, tr("You will choose the account in the transaction form.", "Konto wybierzesz w formularzu transakcji."));
-        }
-
-        Button payee = PlusUi.style(new Button(activity), false);
-        EditText pattern = new EditText(activity);
-        final TextView[] next = new TextView[1];
-        PayeeRules.Rule current = entry == null ? null : PayeeRules.find(entry.name, RuleDialog.load(activity));
-        if (entry != null) {
-            label(form, tr("Name in the notification: ", "Nazwa z powiadomienia: ") + entry.name);
-            // As in the bank import: the rule matches every name containing this text ("Biedronka" for
-            // "Biedronka 11" and "Biedronka 12"), so one rule covers all shops of a chain.
-            label(form, tr("Remember for every name containing:", "Zapamiętaj dla każdej nazwy zawierającej:"));
-            pattern.setText(current != null ? current.pattern : PayeeRules.suggest(entry.name));
-            pattern.setSingleLine(true);
-            pattern.setHint(tr("Text from the name", "Tekst z nazwy"));
-            pattern.setContentDescription("notification-rule-pattern");
-            form.addView(pattern);
-            payee.setText(current == null ? tr("Choose a YNAB payee…", "Wybierz płatnika YNAB…") : current.payee);
-            payee.setAllCaps(false);
-            payee.setContentDescription("notification-rule-payee");
-            payee.setOnClickListener(v -> RuleDialog.pickPayee(activity, name -> {
-                payee.setTag(name);
-                payee.setText(name);
-                RuleDialog.chain(activity, next[0], name);
-            }));
-            form.addView(payee);
-            // As in the other rule windows: a top-up of another own account becomes a transfer, not a payee.
-            Button transfer = PlusUi.style(new Button(activity), false);
-            transfer.setAllCaps(false);
-            transfer.setText(tr("Transfer to an account…", "Transfer na konto…"));
-            transfer.setContentDescription("notification-rule-transfer");
-            transfer.setOnClickListener(v -> RuleDialog.pickAccount(activity, name -> {
-                payee.setTag(PayeeRules.TRANSFER + name);
-                payee.setText(PayeeRules.TRANSFER + name);
-                RuleDialog.chain(activity, next[0], PayeeRules.TRANSFER + name);
-            }));
-            form.addView(transfer);
-            next[0] = RuleDialog.chain(activity, form);
-            RuleDialog.chain(activity, next[0], current == null ? null : current.payee);
-        }
-        ScrollView scroll = new ScrollView(activity);
-        scroll.addView(form);
-        String openLabel = entry != null && entry.inflow ? tr("Save and open the inflow", "Zapisz i otwórz wpływ") : tr("Save and open the expense", "Zapisz i otwórz wydatek");
-        new AlertDialog.Builder(activity).setTitle(entry == null ? tr("Account from the notification", "Konto z powiadomienia") : tr("Account and payee", "Konto i płatnik"))
-            .setView(scroll).setNegativeButton(tr("Cancel", "Anuluj"), null)
-            .setPositiveButton(entry == null ? tr("Save", "Zapisz") : openLabel, (dialog, button) -> {
-                try {
-                    String guid = hasMask ? guids.get(target.getSelectedItemPosition()) : "";
-                    String chosen = (String) payee.getTag();
-                    String text = pattern.getText().toString().trim();
-                    // A changed text alone also saves: same payee, new text (the old, longer text would still win).
-                    boolean newText = current != null && !PayeeRules.normalize(text).equals(PayeeRules.normalize(current.pattern));
-                    if (chosen == null && newText) chosen = current.payee;
-                    save(activity, store, mask, guid, entry, chosen, text, newText ? current.pattern : null);
-                    if (entry != null) NotificationEntry.show(activity, entry);
-                    else if (reopen != null) reopen.run();
-                } catch (Exception failure) {
-                    message(activity, failure.getMessage());
-                }
-            }).show();
+        };
+        LinearLayout.LayoutParams main = PlusUi.buttonParams(activity);
+        main.topMargin = PlusUi.dp(activity, 16);
+        body.addView(PlusUi.button(activity, entry.inflow ? tr("Remember and add the inflow…", "Zapamiętaj i dodaj wpływ…")
+            : tr("Remember and add the expense…", "Zapamiętaj i dodaj wydatek…"), true, () -> {
+                if (remember.succeeds()) NotificationEntry.show(activity, entry);
+            }), main);
+        body.addView(PlusUi.textAction(activity, tr("Only remember", "Tylko zapamiętaj"), () -> {
+            if (remember.succeeds()) saved.run();
+        }), new LinearLayout.LayoutParams(-1, -2));
+        self[0] = PlusUi.dialog(activity, tr("Account and payee", "Konto i płatnik"),
+            tr("Also remembered for the next notifications.", "Zapamięta się też dla następnych powiadomień."), body);
     }
 
-    private static void save(Activity activity, BankImportStore original, String mask, String guid,
+    private static void save(Activity activity, BankImportStore original, String guid,
                              MerchantNames.Seen entry, String payee, String pattern, String replaced) throws Exception {
         BankImportStore store = BankImportStore.open(activity);
         if (original.budget != store.budget || !original.key.equals(store.key)) {
@@ -152,8 +152,9 @@ final class NotificationRules {
             if (problem == null) problem = RuleDialog.transferProblem(activity, payee);
             if (problem != null) throw new EnableBankingCore.BankException(problem);
         }
-        if (!entry.source.isEmpty() && validMask(mask)) {
-            String key = accountPrefix(store,entry.source) + mask;
+        String ending = ending(entry);
+        if (ending != null) {
+            String key = accountPrefix(store, entry.source) + ending;
             SharedPreferences.Editor change = MerchantStore.prefs(activity).edit();
             if (guid.isEmpty()) change.remove(key);
             else change.putString(key, guid);
@@ -166,16 +167,8 @@ final class NotificationRules {
         }
     }
 
-    private static void label(LinearLayout form, String text) {
-        TextView view = new TextView(form.getContext());
-        view.setText(text);
-        int space = Math.round(8 * view.getResources().getDisplayMetrics().density);
-        view.setPadding(0, space, 0, space);
-        form.addView(view);
-    }
-
     private static void message(Activity activity, String detail) {
-        new AlertDialog.Builder(activity).setMessage(detail == null ? tr("Could not open the assignments.", "Nie udało się otworzyć przypisań.") : detail)
+        new PlusTheme.Plain(activity).setMessage(detail == null ? tr("Could not open the assignments.", "Nie udało się otworzyć przypisań.") : detail)
             .setPositiveButton("OK", null).show();
     }
 }

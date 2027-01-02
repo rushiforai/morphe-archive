@@ -14,8 +14,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
@@ -38,6 +40,8 @@ public final class VoiceRuntime {
     private static final long STREAM_PARTIAL_INTERVAL_MS = 1200L;
     private static final long STREAM_MAX_PARTIAL_INTERVAL_MS = 3500L;
     private static final int STREAM_MIN_NEW_SAMPLES = SAMPLE_RATE / 2; // 0.5 s
+    private static final int TINYASR_LID_MAX_SAMPLES = 25600; // ~1.6 s max initial probe buffer
+    private static final int TINYASR_COALESCE_MAX_SAMPLES = 16000; // ~1.0 s max coalesced push if WORKER lags
 
     private static volatile Context sAppContext;
     private static volatile WeakReference<InputMethodService> sImsRef = new WeakReference<>(null);
@@ -69,10 +73,16 @@ public final class VoiceRuntime {
     private static volatile boolean sComposingNeedsSpace = false;
     private static volatile String sModalCommittedPrefix = "";
     private static volatile String sModalCurrentPartial = "";
+    private static volatile String sDetectedTinyAsrLang = "";
+    private static volatile String sUndoText = "";
+    private static volatile boolean sUndoModal = false;
+    private static volatile long sUndoAtMs = 0L;
     private static StreamingTranscriptBuffer sWorkerStreamBuffer; // WORKER thread only
     private static long sWorkerStreamSessionId = -1L; // WORKER thread only
     private static TinyAsrNative.LiveSession sWorkerTinySession; // WORKER thread only
     private static long sWorkerTinySessionId = -1L; // WORKER thread only
+    private static String sWorkerTinySessionLang = null; // WORKER thread only
+    private static String sWorkerTinySessionAsrPath = null; // WORKER thread only
 
     private VoiceRuntime() {}
 
@@ -110,7 +120,11 @@ public final class VoiceRuntime {
             InputMethodService ims = (InputMethodService) imsObj;
             sImsRef = new WeakReference<>(ims);
             seedAppContext(ims);
-            preloadModelIfNeeded(ims.getApplicationContext());
+            if (sRecording.get()) {
+                VoiceDictationOverlay.reattachIfActive(ims);
+            } else {
+                preloadModelIfNeeded(ims.getApplicationContext());
+            }
         }
     }
 
@@ -135,15 +149,26 @@ public final class VoiceRuntime {
                 }
             });
         } else if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
-            final File asr = TinyAsrModelManager.resolveActiveModelFile(ctx);
             final File vad = TinyAsrModelManager.resolveVadFile(ctx);
-            if (asr == null || vad == null) return;
-            if (TinyAsrNative.isModelLoaded(asr, vad, threads)) return;
+            if (vad == null) return;
+            final java.util.List<TinyAsrModelManager.ModelPack> readyPacks = TinyAsrModelManager.listReadyPacks(ctx);
+            if (readyPacks.isEmpty()) return;
+            final java.util.List<File> toPreload = new java.util.ArrayList<>(TinyAsrNative.MAX_CACHED_MODELS);
+            for (TinyAsrModelManager.ModelPack p : readyPacks) {
+                if (toPreload.size() >= TinyAsrNative.MAX_CACHED_MODELS) break;
+                File f = TinyAsrModelManager.resolvePackModelFile(ctx, p.id);
+                if (f != null && !TinyAsrNative.isModelLoaded(f, vad, threads)) {
+                    toPreload.add(f);
+                }
+            }
+            if (toPreload.isEmpty()) return;
             if (!sPreloadQueued.compareAndSet(false, true)) return;
             WORKER.execute(() -> {
                 try {
-                    if (!TinyAsrNative.isModelLoaded(asr, vad, threads)) {
-                        TinyAsrNative.preload(asr, vad, threads);
+                    for (File asr : toPreload) {
+                        if (!TinyAsrNative.isModelLoaded(asr, vad, threads)) {
+                            TinyAsrNative.preload(asr, vad, threads);
+                        }
                     }
                 } catch (Throwable t) {
                     Log.w(TAG, "TinyASR preload failed", t);
@@ -200,6 +225,20 @@ public final class VoiceRuntime {
         if (ims != null) {
             VoiceDictationOverlay.setPaused(ims, nowPaused, sElapsedMs);
         }
+    }
+
+    public static void setPausedFromOverlay(boolean paused) {
+        if (!sRecording.get()) return;
+        if (sPaused.get() == paused) return;
+        sPaused.set(paused);
+        InputMethodService ims = sImsRef.get();
+        if (ims != null) {
+            VoiceDictationOverlay.setPaused(ims, paused, sElapsedMs);
+        }
+    }
+
+    public static long getElapsedMs() {
+        return sElapsedMs;
     }
 
     public static void stopDictationFromOverlay() {
@@ -404,6 +443,18 @@ public final class VoiceRuntime {
         try {
             requestPhraseBufferReset();
             if (clearAllField) {
+                String prevModal = buildModalDisplayText();
+                String prevEditor = "";
+                InputConnection ic = ims.getCurrentInputConnection();
+                if (ic != null) {
+                    try {
+                        ic.finishComposingText();
+                        ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
+                        if (et != null && et.text != null) {
+                            prevEditor = et.text.toString();
+                        }
+                    } catch (Throwable ignored) {}
+                }
                 sModalCommittedPrefix = "";
                 sModalCurrentPartial = "";
                 sDirectSync.reset();
@@ -411,22 +462,33 @@ public final class VoiceRuntime {
                 sSessionCommittedChars.set(0);
                 sComposingNeedsSpace = false;
                 VoiceDictationOverlay.updateTranscript(ims, "");
-                InputConnection ic = ims.getCurrentInputConnection();
                 if (ic != null) {
                     ic.finishComposingText();
                     ic.performContextMenuAction(android.R.id.selectAll);
                     ic.commitText("", 1);
                 }
-                VoiceDictationOverlay.setStatus(ims, "Поле очищено");
+                String saved = !prevEditor.isEmpty() ? prevEditor : prevModal;
+                if (!saved.isEmpty()) {
+                    sUndoText = saved;
+                    sUndoModal = prevEditor.isEmpty();
+                    sUndoAtMs = System.currentTimeMillis();
+                    VoiceDictationOverlay.showUndoStatus(ims, "Поле очищено");
+                } else {
+                    VoiceDictationOverlay.setStatus(ims, "Поле очищено");
+                }
                 return;
             }
             if (!sDirectEditorInsert) {
-                boolean hadModal = !buildModalDisplayText().isEmpty();
+                String prevModal = buildModalDisplayText();
+                boolean hadModal = !prevModal.isEmpty();
                 sModalCommittedPrefix = "";
                 sModalCurrentPartial = "";
                 VoiceDictationOverlay.updateTranscript(ims, "");
                 if (hadModal) {
-                    VoiceDictationOverlay.setStatus(ims, "Надиктованное удалено");
+                    sUndoText = prevModal;
+                    sUndoModal = true;
+                    sUndoAtMs = System.currentTimeMillis();
+                    VoiceDictationOverlay.showUndoStatus(ims, "Надиктованное удалено");
                     return;
                 }
             }
@@ -439,14 +501,18 @@ public final class VoiceRuntime {
             int dictated = sSessionCommittedChars.getAndSet(0);
             int totalToDelete = activeLen + dictated;
             boolean deletedAny = false;
+            String captured = "";
             ic.beginBatchEdit();
             try {
                 ic.finishComposingText();
                 CharSequence sel = ic.getSelectedText(0);
                 if (sel != null && sel.length() > 0) {
+                    captured = sel.toString();
                     ic.commitText("", 1);
                     deletedAny = true;
                 } else if (totalToDelete > 0) {
+                    CharSequence before = ic.getTextBeforeCursor(Math.min(totalToDelete, 4000), 0);
+                    if (before != null) captured = before.toString();
                     ic.deleteSurroundingText(totalToDelete, 0);
                     deletedAny = true;
                 }
@@ -455,12 +521,46 @@ public final class VoiceRuntime {
             }
             if (deletedAny) {
                 VoiceDictationOverlay.updateTranscript(ims, "");
-            }
-            if (deletedAny) {
-                VoiceDictationOverlay.setStatus(ims, "Надиктованное удалено");
+                if (!captured.isEmpty()) {
+                    sUndoText = captured;
+                    sUndoModal = false;
+                    sUndoAtMs = System.currentTimeMillis();
+                    VoiceDictationOverlay.showUndoStatus(ims, "Надиктованное удалено");
+                } else {
+                    VoiceDictationOverlay.setStatus(ims, "Надиктованное удалено");
+                }
             } else {
                 toast(ims, "Нечего стирать — удержите «Стереть» для очистки всего поля");
             }
+        } catch (Throwable ignored) {}
+    }
+
+    public static void undoLastClearFromOverlay() {
+        InputMethodService ims = sImsRef.get();
+        if (ims == null) return;
+        String text = sUndoText;
+        long ageMs = System.currentTimeMillis() - sUndoAtMs;
+        if (text == null || text.isEmpty() || ageMs > 15000L) {
+            sUndoText = "";
+            return;
+        }
+        sUndoText = "";
+        try {
+            requestPhraseBufferReset();
+            if (sUndoModal || !sDirectEditorInsert) {
+                sModalCommittedPrefix = text;
+                sModalCurrentPartial = "";
+                VoiceDictationOverlay.updateTranscript(ims, text);
+            } else {
+                InputConnection ic = ims.getCurrentInputConnection();
+                if (ic != null) {
+                    ic.finishComposingText();
+                    ic.commitText(text, 1);
+                    sSessionCommittedChars.addAndGet(text.length());
+                }
+                VoiceDictationOverlay.updateTranscript(ims, text);
+            }
+            VoiceDictationOverlay.setStatus(ims, "Текст возвращён");
         } catch (Throwable ignored) {}
     }
 
@@ -483,6 +583,212 @@ public final class VoiceRuntime {
             ic.commitText("\n", 1);
             sSessionCommittedChars.addAndGet(1);
         } catch (Throwable ignored) {}
+    }
+
+    public static void pasteFromOverlay() {
+        InputMethodService ims = sImsRef.get();
+        if (ims == null) return;
+        try {
+            ClipboardManager cm = (ClipboardManager) ims.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) {
+                VoiceDictationOverlay.setStatus(ims, "Буфер пуст");
+                return;
+            }
+            ClipData clip = cm.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) {
+                VoiceDictationOverlay.setStatus(ims, "Буфер пуст");
+                return;
+            }
+            CharSequence raw = clip.getItemAt(0).coerceToText(ims);
+            String text = raw == null ? "" : raw.toString();
+            if (text.isEmpty()) {
+                VoiceDictationOverlay.setStatus(ims, "Буфер пуст");
+                return;
+            }
+            requestPhraseBufferReset();
+            if (!sDirectEditorInsert) {
+                sModalCommittedPrefix = joinModalText(buildModalDisplayText(), text);
+                sModalCurrentPartial = "";
+                VoiceDictationOverlay.updateTranscript(ims, sModalCommittedPrefix);
+                VoiceDictationOverlay.setStatus(ims, "Вставлено");
+                return;
+            }
+            InputConnection ic = ims.getCurrentInputConnection();
+            if (ic == null) return;
+            promoteActiveDirectPhrase();
+            ic.beginBatchEdit();
+            try {
+                ic.finishComposingText();
+                ic.commitText(text, 1);
+            } finally {
+                ic.endBatchEdit();
+            }
+            sSessionCommittedChars.addAndGet(text.length());
+            VoiceDictationOverlay.setStatus(ims, "Вставлено");
+        } catch (Throwable ignored) {}
+    }
+
+    public static void insertPunctuationFromOverlay(String punct) {
+        InputMethodService ims = sImsRef.get();
+        if (ims == null || punct == null || punct.isEmpty()) return;
+        String token = punct.trim();
+        if (token.isEmpty()) return;
+        String suffix = token + " ";
+        try {
+            requestPhraseBufferReset();
+            if (!sDirectEditorInsert) {
+                String current = buildModalDisplayText();
+                while (current.endsWith(" ")) {
+                    current = current.substring(0, current.length() - 1);
+                }
+                sModalCommittedPrefix = current + suffix;
+                sModalCurrentPartial = "";
+                VoiceDictationOverlay.updateTranscript(ims, sModalCommittedPrefix);
+                return;
+            }
+            InputConnection ic = ims.getCurrentInputConnection();
+            if (ic == null) return;
+            promoteActiveDirectPhrase();
+            ic.beginBatchEdit();
+            try {
+                ic.finishComposingText();
+                CharSequence before = ic.getTextBeforeCursor(2, 0);
+                if (before != null && before.length() > 0 && before.charAt(before.length() - 1) == ' ') {
+                    ic.deleteSurroundingText(1, 0);
+                    int cur = sSessionCommittedChars.get();
+                    sSessionCommittedChars.set(Math.max(0, cur - 1));
+                }
+                ic.commitText(suffix, 1);
+            } finally {
+                ic.endBatchEdit();
+            }
+            sSessionCommittedChars.addAndGet(suffix.length());
+        } catch (Throwable ignored) {}
+    }
+
+    public static void sendEditorActionFromOverlay() {
+        InputMethodService ims = sImsRef.get();
+        if (ims == null) return;
+        try {
+            String modalText = !sDirectEditorInsert ? buildModalDisplayText().trim() : "";
+            if (!sDirectEditorInsert && modalText.isEmpty() && sRecording.get()
+                    && !VoiceSettings.isStreamMode(ims)) {
+                // Non-stream modal recording with un-transcribed audio: transcribe instead of dropping audio.
+                stopDictationFromOverlay();
+                return;
+            }
+            InputConnection ic = ims.getCurrentInputConnection();
+            if (ic != null) {
+                if (sDirectEditorInsert) {
+                    promoteActiveDirectPhrase();
+                }
+                ic.finishComposingText();
+                if (!modalText.isEmpty()) {
+                    ic.commitText(modalText, 1);
+                    VoiceSettings.addHistoryEntry(ims, modalText);
+                }
+            }
+            sChunkEpoch.incrementAndGet();
+            sModalCommittedPrefix = "";
+            sModalCurrentPartial = "";
+            if (sRecording.get()) {
+                stopAndTranscribe(true, "overlay_send");
+            }
+            VoiceDictationOverlay.dismiss(ims);
+            if (ic != null) {
+                EditorInfo info = ims.getCurrentInputEditorInfo();
+                int action = info != null ? (info.imeOptions & EditorInfo.IME_MASK_ACTION) : EditorInfo.IME_ACTION_NONE;
+                boolean handled = false;
+                if (action == EditorInfo.IME_ACTION_SEND
+                        || action == EditorInfo.IME_ACTION_SEARCH
+                        || action == EditorInfo.IME_ACTION_GO
+                        || action == EditorInfo.IME_ACTION_DONE
+                        || action == EditorInfo.IME_ACTION_NEXT) {
+                    handled = ic.performEditorAction(action);
+                }
+                if (!handled) {
+                    ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+                    ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static String[][] getLanguageChoicesForOverlay(Context ctx) {
+        if (ctx == null) return new String[0][0];
+        String provider = VoiceSettings.getProvider(ctx);
+        if (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider)
+                && VoiceSettings.isMultilingualVariant(VoiceSettings.getModelVariant(ctx))) {
+            String[][] out = new String[VoiceModelManager.MULTILINGUAL_LANGUAGES.length][3];
+            for (int i = 0; i < VoiceModelManager.MULTILINGUAL_LANGUAGES.length; i++) {
+                String code = VoiceModelManager.MULTILINGUAL_LANGUAGES[i][0];
+                String label = VoiceModelManager.MULTILINGUAL_LANGUAGES[i][1];
+                String shortCode = VoiceSettings.GIGAAM_MULTI_LANG_AUTO.equals(code) ? "Авто" : code.toUpperCase();
+                out[i] = new String[]{code, shortCode, label};
+            }
+            return out;
+        }
+        if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
+            String[][] langOpts = TinyAsrModelManager.collectReadyLanguageOptions(ctx);
+            String[][] out = new String[langOpts.length + 2][3];
+            out[0] = new String[]{
+                    VoiceSettings.TINYASR_LANG_AUTO_VOICE,
+                    "Авто·голос",
+                    "Авто (по голосу · TinyLID)"
+            };
+            out[1] = new String[]{
+                    VoiceSettings.TINYASR_LANG_AUTO_LAYOUT,
+                    "Авто·раскл.",
+                    "Авто (по раскладке)"
+            };
+            for (int i = 0; i < langOpts.length; i++) {
+                String code = langOpts[i][0];
+                String label = langOpts[i][1];
+                out[i + 2] = new String[]{code, code.toUpperCase(java.util.Locale.US), label};
+            }
+            return out;
+        }
+        return new String[0][0];
+    }
+
+    public static String getCurrentLanguageCodeForOverlay(Context ctx) {
+        if (ctx == null) return "";
+        String provider = VoiceSettings.getProvider(ctx);
+        if (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider)
+                && VoiceSettings.isMultilingualVariant(VoiceSettings.getModelVariant(ctx))) {
+            String eff = VoiceModelManager.resolveMultilingualEffectiveLanguage(ctx);
+            return eff.isEmpty() ? "авто" : eff;
+        }
+        if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
+            return VoiceSettings.getTinyAsrLanguage(ctx);
+        }
+        return "";
+    }
+
+    public static void setLanguageFromOverlay(String langCode) {
+        Context ctx = getAppContext();
+        if (ctx == null || langCode == null || langCode.isEmpty()) return;
+        String provider = VoiceSettings.getProvider(ctx);
+        InputMethodService ims = sImsRef.get();
+        if (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider)
+                && VoiceSettings.isMultilingualVariant(VoiceSettings.getModelVariant(ctx))) {
+            VoiceSettings.setGigaAmMultiLanguage(ctx, langCode);
+            if (ims != null) {
+                VoiceDictationOverlay.refreshLiveHeader(ims);
+                VoiceDictationOverlay.setStatus(ims, "Язык: " + VoiceModelManager.getMultilingualLanguageLabel(langCode));
+            }
+        } else if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
+            VoiceSettings.setTinyAsrLanguage(ctx, langCode);
+            sDetectedTinyAsrLang = "";
+            if (sRecording.get()) {
+                promoteActiveDirectPhrase();
+                requestPhraseBufferReset();
+            }
+            if (ims != null) {
+                VoiceDictationOverlay.refreshLiveHeader(ims);
+                VoiceDictationOverlay.setStatus(ims, "Язык TinyASR: " + VoiceSettings.formatTinyAsrLangFull(langCode));
+            }
+        }
     }
 
     public static void deleteLastWordFromOverlay() {
@@ -606,16 +912,21 @@ public final class VoiceRuntime {
         return x >= 0 && x < key.getWidth() && y >= 0 && y < key.getHeight();
     }
 
+    private static final int TILE_NONE = 0;
+    private static final int TILE_GIGAAM = 1;
+    private static final int TILE_TTS = 2;
+
     private static final android.os.Handler sGigaTileHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private static volatile boolean sGigaTileLongPressConsumed = false;
-    private static volatile boolean sGigaTileTracking = false;
+    private static volatile int sTrackedTileKind = TILE_NONE;
     private static volatile boolean sGigaTileDispatchingCancel = false;
     private static float sGigaTileDownX = 0f;
     private static float sGigaTileDownY = 0f;
     private static java.lang.ref.WeakReference<View> sGigaTileHostRef = new java.lang.ref.WeakReference<>(null);
     private static final Runnable sGigaTileLongPressTask = () -> {
-        if (!sGigaTileTracking) return;
-        sGigaTileTracking = false;
+        int kind = sTrackedTileKind;
+        if (kind == TILE_NONE) return;
+        sTrackedTileKind = TILE_NONE;
         sGigaTileLongPressConsumed = true;
         View host = sGigaTileHostRef.get();
         if (host != null) {
@@ -631,7 +942,11 @@ public final class VoiceRuntime {
                     cancel.recycle();
                 }
             } catch (Throwable ignored) {}
-            openQuickMenu(host.getContext());
+            if (kind == TILE_TTS) {
+                dev.electroundead.gboardvoice.tts.TtsBridge.showQuickMenuFromAccessPoint(host.getContext());
+            } else {
+                openQuickMenu(host.getContext());
+            }
         }
     };
 
@@ -645,34 +960,42 @@ public final class VoiceRuntime {
         } catch (Throwable ignored) {}
     }
 
-    private static boolean hitsGigaTile(View root, MotionEvent event) {
-        if (root == null || event == null) return false;
+    private static int hitToolbarTileKind(View root, MotionEvent event) {
+        if (root == null || event == null) return TILE_NONE;
         int[] rootLoc = new int[2];
         root.getLocationOnScreen(rootLoc);
         float rx = rootLoc[0] + event.getX();
         float ry = rootLoc[1] + event.getY();
-        return findGigaTileAt(root, rx, ry);
+        return findToolbarTileKindAt(root, rx, ry);
     }
 
-    private static boolean findGigaTileAt(View v, float rx, float ry) {
-        if (v == null || v.getVisibility() != View.VISIBLE) return false;
+    private static int matchTileLabel(CharSequence text) {
+        if (text == null) return TILE_NONE;
+        if ("GigaAM".contentEquals(text)) return TILE_GIGAAM;
+        if ("Озвучка".contentEquals(text) || "Read aloud".contentEquals(text)) return TILE_TTS;
+        return TILE_NONE;
+    }
+
+    private static int findToolbarTileKindAt(View v, float rx, float ry) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return TILE_NONE;
         int[] loc = new int[2];
         v.getLocationOnScreen(loc);
         if (rx < loc[0] || rx > loc[0] + v.getWidth() || ry < loc[1] || ry > loc[1] + v.getHeight()) {
-            return false;
+            return TILE_NONE;
         }
-        CharSequence cd = v.getContentDescription();
-        if (cd != null && "GigaAM".contentEquals(cd)) return true;
+        int kind = matchTileLabel(v.getContentDescription());
+        if (kind != TILE_NONE) return kind;
         if (v instanceof android.widget.TextView tv) {
-            CharSequence t = tv.getText();
-            if (t != null && "GigaAM".contentEquals(t)) return true;
+            kind = matchTileLabel(tv.getText());
+            if (kind != TILE_NONE) return kind;
         }
         if (v instanceof android.view.ViewGroup vg) {
             for (int i = vg.getChildCount() - 1; i >= 0; i--) {
-                if (findGigaTileAt(vg.getChildAt(i), rx, ry)) return true;
+                kind = findToolbarTileKindAt(vg.getChildAt(i), rx, ry);
+                if (kind != TILE_NONE) return kind;
             }
         }
-        return false;
+        return TILE_NONE;
     }
 
     public static boolean onSoftKeyboardTouch(View view, MotionEvent event) {
@@ -695,25 +1018,26 @@ public final class VoiceRuntime {
             if (action == MotionEvent.ACTION_DOWN) {
                 sGigaTileLongPressConsumed = false;
                 sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
-                if (hitsGigaTile(view, event)) {
-                    sGigaTileTracking = true;
+                int hitKind = hitToolbarTileKind(view, event);
+                if (hitKind != TILE_NONE) {
+                    sTrackedTileKind = hitKind;
                     sGigaTileDownX = event.getX();
                     sGigaTileDownY = event.getY();
                     sGigaTileHostRef = new java.lang.ref.WeakReference<>(view);
                     sGigaTileHandler.postDelayed(sGigaTileLongPressTask, 500L);
                 } else {
-                    sGigaTileTracking = false;
+                    sTrackedTileKind = TILE_NONE;
                 }
-            } else if (action == MotionEvent.ACTION_MOVE && sGigaTileTracking) {
+            } else if (action == MotionEvent.ACTION_MOVE && sTrackedTileKind != TILE_NONE) {
                 int slop = android.view.ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
                 float dx = event.getX() - sGigaTileDownX;
                 float dy = event.getY() - sGigaTileDownY;
                 if (dx * dx + dy * dy > slop * slop) {
-                    sGigaTileTracking = false;
+                    sTrackedTileKind = TILE_NONE;
                     sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
                 }
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                sGigaTileTracking = false;
+                sTrackedTileKind = TILE_NONE;
                 sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
                 if (sGigaTileLongPressConsumed) {
                     sGigaTileLongPressConsumed = false;
@@ -806,6 +1130,8 @@ public final class VoiceRuntime {
         sComposingNeedsSpace = false;
         sModalCommittedPrefix = "";
         sModalCurrentPartial = "";
+        sDetectedTinyAsrLang = "";
+        sUndoText = "";
 
         final long sessionId = sSessionSeq.incrementAndGet();
         sRecordStartedAt = System.currentTimeMillis();
@@ -816,6 +1142,13 @@ public final class VoiceRuntime {
         final InputMethodService activeIms = sImsRef.get();
         if (activeIms != null) {
             VoiceDictationOverlay.show(activeIms, streamMode, localStreamSupported, directEditorInsert, pushToTalk);
+            if (VoiceSettings.PROVIDER_TINYASR.equals(provider)
+                    && (VoiceSettings.isTinyAsrAutoVoice(ctx) || VoiceSettings.isTinyAsrAutoLayout(ctx))) {
+                String mismatchHint = TinyAsrModelManager.buildLayoutMismatchHint(ctx);
+                if (mismatchHint != null) {
+                    VoiceDictationOverlay.setStatus(activeIms, mismatchHint);
+                }
+            }
         } else {
             toast(ctx, "Слушаю… (нажмите ещё раз для вставки)");
         }
@@ -891,7 +1224,13 @@ public final class VoiceRuntime {
         long lastPartialAt = 0L;
         int lastPartialSamples = 0;
         int tinyPushedSamples = 0;
+        boolean tinyLidPending = isTinyAsr
+                && VoiceSettings.isTinyAsrAutoVoice(ctx)
+                && TinyAsrModelManager.isLidReady(ctx);
+        boolean lidSpeechStarted = false;
+        long lidWaitStartAt = SystemClock.elapsedRealtime();
         final AtomicBoolean partialQueued = new AtomicBoolean(false);
+        final AtomicInteger tinyQueuedPushes = new AtomicInteger(0);
         final AtomicLong adaptiveIntervalMs = new AtomicLong(STREAM_PARTIAL_INTERVAL_MS);
 
         try {
@@ -906,7 +1245,13 @@ public final class VoiceRuntime {
                     totalSamples = 0;
                     lastPartialSamples = 0;
                     tinyPushedSamples = 0;
+                    tinyLidPending = isTinyAsr
+                            && VoiceSettings.isTinyAsrAutoVoice(ctx)
+                            && TinyAsrModelManager.isLidReady(ctx);
+                    lidSpeechStarted = false;
+                    lidWaitStartAt = SystemClock.elapsedRealtime();
                     speechGate.reset();
+                    lastTinyPreview[0] = "";
                     lastPartialAt = 0L;
                     WORKER.execute(() -> {
                         if (localStreamEnabled && isTinyAsr) {
@@ -920,15 +1265,20 @@ public final class VoiceRuntime {
                     releaseRecorder(recorder);
                     recorder = null;
                     if (totalSamples >= SAMPLE_RATE / 5) {
-                        final float[] pausePcm = flattenPcm(chunks, totalSamples);
+                        final List<short[]> pauseChunks = new ArrayList<>(chunks);
+                        final int pauseTotalSamples = totalSamples;
                         final float pausePeakAbs = speechGate.getSessionPeakAbs();
-                        StreamSpeechGate.applyGainInPlace(pausePcm, pausePeakAbs, maxMicGain, minGainPeak, targetMicPeak);
                         final int pushedBeforePause = tinyPushedSamples;
                         final int pauseEpoch = sChunkEpoch.incrementAndGet();
                         chunks.clear();
                         totalSamples = 0;
                         lastPartialSamples = 0;
                         tinyPushedSamples = 0;
+                        tinyLidPending = isTinyAsr
+                                && VoiceSettings.isTinyAsrAutoVoice(ctx)
+                                && TinyAsrModelManager.isLidReady(ctx);
+                        lidSpeechStarted = false;
+                        lidWaitStartAt = SystemClock.elapsedRealtime();
                         speechGate.reset();
                         lastTinyPreview[0] = "";
                         lastPartialAt = 0L;
@@ -948,19 +1298,26 @@ public final class VoiceRuntime {
                                     TinyAsrNative.LiveSession session = sWorkerTinySessionId == sessionId ? sWorkerTinySession : null;
                                     if (session != null) {
                                         try {
-                                            int rem = pausePcm.length - pushedBeforePause;
-                                            if (rem > 0) {
-                                                session.push(pausePcm, pushedBeforePause, rem);
+                                            if (pauseTotalSamples > pushedBeforePause) {
+                                                float[] tail = flattenPcmRange(pauseChunks, pushedBeforePause, pauseTotalSamples);
+                                                StreamSpeechGate.applyGainInPlace(tail, pausePeakAbs, maxMicGain, minGainPeak, targetMicPeak);
+                                                session.push(tail, 0, tail.length);
                                             }
                                             rawText = session.finish();
                                         } finally {
                                             sWorkerTinySession = null;
                                             sWorkerTinySessionId = -1L;
+                                            sWorkerTinySessionLang = null;
+                                            sWorkerTinySessionAsrPath = null;
                                         }
                                     } else {
+                                        float[] pausePcm = flattenPcm(pauseChunks, pauseTotalSamples);
+                                        StreamSpeechGate.applyGainInPlace(pausePcm, pausePeakAbs, maxMicGain, minGainPeak, targetMicPeak);
                                         rawText = transcribeWithTinyAsrLocal(ctx, pausePcm);
                                     }
                                 } else if (localStreamEnabled) {
+                                    float[] pausePcm = flattenPcm(pauseChunks, pauseTotalSamples);
+                                    StreamSpeechGate.applyGainInPlace(pausePcm, pausePeakAbs, maxMicGain, minGainPeak, targetMicPeak);
                                     StreamingTranscriptBuffer streamBuf = getOrCreateStreamBuffer(sessionId);
                                     rawText = streamBuf.decodeFull(
                                             pausePcm,
@@ -969,6 +1326,8 @@ public final class VoiceRuntime {
                                             null);
                                     clearStreamBuffer(sessionId);
                                 } else {
+                                    float[] pausePcm = flattenPcm(pauseChunks, pauseTotalSamples);
+                                    StreamSpeechGate.applyGainInPlace(pausePcm, pausePeakAbs, maxMicGain, minGainPeak, targetMicPeak);
                                     rawText = transcribeWithConfiguredProvider(ctx, pausePcm);
                                 }
                                 String flushed = deduplicatePhrase(rawText);
@@ -1019,6 +1378,7 @@ public final class VoiceRuntime {
                         }
                     }
                     lastTickAt = SystemClock.elapsedRealtime();
+                    lidWaitStartAt = lastTickAt;
                     continue;
                 }
                 if (recorder == null) {
@@ -1056,13 +1416,37 @@ public final class VoiceRuntime {
 
                     if (localStreamEnabled && isTinyAsr) {
                         int pendingSamples = totalSamples - tinyPushedSamples;
-                        if (!partialQueued.get() && pendingSamples >= 4000) {
+                        // Decouple TinyLID speech trigger from high RMS noise-gate settings (TinyLID
+                        // runs neural Silero VAD internally) and enforce a hard wait deadline so
+                        // Auto-Voice mode can never stall or drop quiet speech.
+                        if (!lidSpeechStarted && TinyAsrNative.isLidSpeechEnergy(rms, speechGate.getNoiseFloor())) {
+                            lidSpeechStarted = true;
+                        }
+                        long lidWaitedMs = Math.max(0L, now - lidWaitStartAt);
+                        if (tinyLidPending && !lidSpeechStarted && !speechSeen
+                                && lidWaitedMs < TinyAsrNative.LID_MAX_WAIT_MS
+                                && pendingSamples > TINYASR_LID_MAX_SAMPLES) {
+                            tinyPushedSamples = Math.max(0, totalSamples - 8000);
+                            pendingSamples = totalSamples - tinyPushedSamples;
+                        }
+                        boolean readyToPush;
+                        if (tinyLidPending) {
+                            readyToPush = TinyAsrNative.shouldFlushLidProbe(
+                                    lidSpeechStarted || speechSeen, pendingSamples, lidWaitedMs);
+                        } else {
+                            // Coalesce into a larger chunk when WORKER is busy so pushes never pile up
+                            boolean queueBusy = tinyQueuedPushes.get() >= 2;
+                            readyToPush = pendingSamples >= (queueBusy ? TINYASR_COALESCE_MAX_SAMPLES : 4000);
+                        }
+                        if (readyToPush) {
+                            final boolean runLidNow = tinyLidPending;
+                            if (runLidNow) tinyLidPending = false;
                             final float[] delta = flattenPcmRange(chunks, tinyPushedSamples, totalSamples);
                             final float deltaPeakAbs = speechGate.getSessionPeakAbs();
                             StreamSpeechGate.applyGainInPlace(delta, deltaPeakAbs, maxMicGain, minGainPeak, targetMicPeak);
                             tinyPushedSamples = totalSamples;
                             final int epoch = sChunkEpoch.get();
-                            partialQueued.set(true);
+                            tinyQueuedPushes.incrementAndGet();
                             WORKER.execute(() -> {
                                 try {
                                     if (!sRecording.get() || sDiscard.get()
@@ -1070,7 +1454,8 @@ public final class VoiceRuntime {
                                             || sChunkEpoch.get() != epoch) {
                                         return;
                                     }
-                                    TinyAsrNative.LiveSession session = getOrCreateTinySession(ctx, sessionId);
+                                    String exactLang = runLidNow ? detectTinyAsrVoiceLang(ctx, delta) : null;
+                                    TinyAsrNative.LiveSession session = getOrCreateTinySession(ctx, sessionId, exactLang);
                                     String preview = session.push(delta, 0, delta.length);
                                     if (sRecording.get() && !sDiscard.get()
                                             && sSessionSeq.get() == sessionId
@@ -1085,7 +1470,7 @@ public final class VoiceRuntime {
                                 } catch (Throwable t) {
                                     Log.w(TAG, "[s=" + sessionId + "] TinyASR stream push failed", t);
                                 } finally {
-                                    partialQueued.set(false);
+                                    tinyQueuedPushes.decrementAndGet();
                                 }
                             });
                         }
@@ -1149,6 +1534,10 @@ public final class VoiceRuntime {
                             }
                         });
                     }
+                } else if (read < 0) {
+                    Log.w(TAG, "[s=" + sessionId + "] AudioRecord read error=" + read + " — stopping gracefully");
+                    sStopReason = "audio_interrupted";
+                    break;
                 } else {
                     lastTickAt = now;
                 }
@@ -1175,11 +1564,15 @@ public final class VoiceRuntime {
             Log.i(TAG, "[s=" + sessionId + "] aborted reason=" + stopReason
                     + " discard=" + sDiscard.get() + " dur=" + formatSec(totalSamples)
                     + "s peakRms=" + Math.round(sessionPeakRms));
+            final String rescuedPartial = buildModalDisplayText().trim();
             WORKER.execute(() -> {
                 if (localStreamEnabled && isTinyAsr) {
                     closeTinySession(sessionId);
                 }
                 if (!sDiscard.get() && sSessionSeq.get() == sessionId) {
+                    if (!rescuedPartial.isEmpty() && "window_hidden".equals(stopReason)) {
+                        VoiceSettings.addHistoryEntry(ctx, rescuedPartial);
+                    }
                     if (directEditorInsert) {
                         MAIN.post(() -> {
                             if (sSessionCommittedChars.get() > 0 || sActiveComposingLen.get() > 0) {
@@ -1203,9 +1596,9 @@ public final class VoiceRuntime {
         }
 
         final int pushedBeforeFinish = tinyPushedSamples;
-        final float[] finalPcm = flattenPcm(chunks, totalSamples);
-        final float appliedFinalGain = StreamSpeechGate.applyGainInPlace(
-                finalPcm, speechGate.getSessionPeakAbs(), maxMicGain, minGainPeak, targetMicPeak);
+        final List<short[]> finalChunks = chunks;
+        final int finalTotalSamples = totalSamples;
+        final float finalPeakAbs = speechGate.getSessionPeakAbs();
         WORKER.execute(() -> {
             try {
                 if (sDiscard.get() || sSessionSeq.get() != sessionId) {
@@ -1215,23 +1608,34 @@ public final class VoiceRuntime {
                 long t0 = System.currentTimeMillis();
                 String rawText;
                 int chunkCount = 0;
+                float appliedFinalGain = 1.0f;
                 if (localStreamEnabled && isTinyAsr) {
                     TinyAsrNative.LiveSession session = sWorkerTinySessionId == sessionId ? sWorkerTinySession : null;
                     if (session != null) {
                         try {
-                            int remaining = finalPcm.length - pushedBeforeFinish;
-                            if (remaining > 0) {
-                                session.push(finalPcm, pushedBeforeFinish, remaining);
+                            if (finalTotalSamples > pushedBeforeFinish) {
+                                float[] tail = flattenPcmRange(finalChunks, pushedBeforeFinish, finalTotalSamples);
+                                appliedFinalGain = StreamSpeechGate.applyGainInPlace(
+                                        tail, finalPeakAbs, maxMicGain, minGainPeak, targetMicPeak);
+                                session.push(tail, 0, tail.length);
                             }
                             rawText = session.finish();
                         } finally {
                             sWorkerTinySession = null;
                             sWorkerTinySessionId = -1L;
+                            sWorkerTinySessionLang = null;
+                            sWorkerTinySessionAsrPath = null;
                         }
                     } else {
+                        float[] finalPcm = flattenPcm(finalChunks, finalTotalSamples);
+                        appliedFinalGain = StreamSpeechGate.applyGainInPlace(
+                                finalPcm, finalPeakAbs, maxMicGain, minGainPeak, targetMicPeak);
                         rawText = transcribeWithTinyAsrLocal(ctx, finalPcm);
                     }
                 } else if (localStreamEnabled) {
+                    float[] finalPcm = flattenPcm(finalChunks, finalTotalSamples);
+                    appliedFinalGain = StreamSpeechGate.applyGainInPlace(
+                            finalPcm, finalPeakAbs, maxMicGain, minGainPeak, targetMicPeak);
                     StreamingTranscriptBuffer streamBuf = getOrCreateStreamBuffer(sessionId);
                     rawText = streamBuf.decodeFull(
                             finalPcm,
@@ -1246,13 +1650,16 @@ public final class VoiceRuntime {
                     chunkCount = streamBuf.getChunkCount();
                     clearStreamBuffer(sessionId);
                 } else {
+                    float[] finalPcm = flattenPcm(finalChunks, finalTotalSamples);
+                    appliedFinalGain = StreamSpeechGate.applyGainInPlace(
+                            finalPcm, finalPeakAbs, maxMicGain, minGainPeak, targetMicPeak);
                     rawText = transcribeWithConfiguredProvider(ctx, finalPcm);
                 }
                 String text = deduplicatePhrase(rawText);
                 long ms = System.currentTimeMillis() - t0;
                 Log.i(TAG, "[s=" + sessionId + "] final mode=" + (localStreamEnabled ? "stream" : "modal")
                         + " reason=" + stopReason
-                        + " dur=" + formatSec(finalPcm.length) + "s"
+                        + " dur=" + formatSec(finalTotalSamples) + "s"
                         + " peakRms=" + Math.round(sessionPeakRms) + " sens=" + micSensitivity + " gain=" + String.format(java.util.Locale.US, "%.1fx", appliedFinalGain)
                         + " chunks=" + chunkCount
                         + " rawChars=" + (rawText == null ? 0 : rawText.length())
@@ -1314,23 +1721,80 @@ public final class VoiceRuntime {
         return pcm;
     }
 
-    private static TinyAsrNative.LiveSession getOrCreateTinySession(Context ctx, long sessionId) {
-        if (sWorkerTinySession != null && sWorkerTinySessionId == sessionId) {
+    public static String getDetectedTinyAsrLang() {
+        return sDetectedTinyAsrLang;
+    }
+
+    private static String detectTinyAsrVoiceLang(Context ctx, float[] pcm) {
+        String fallback = TinyAsrModelManager.resolveEffectiveLanguage(ctx);
+        File lid = TinyAsrModelManager.resolveLidFile(ctx);
+        if (lid == null || pcm == null || pcm.length < 3200) {
+            return fallback;
+        }
+        File vad = TinyAsrModelManager.resolveVadFile(ctx);
+        String[] candidates = TinyAsrModelManager.collectLidCandidates(ctx);
+        TinyAsrNative.LidResult res = TinyAsrNative.detectLanguage(
+                lid, vad, pcm, candidates, VoiceSettings.getThreads(ctx));
+        if (res != null && TinyAsrModelManager.shouldAcceptLidResult(res.lang, res.probability)) {
+            TinyAsrModelManager.ResolvedPackLang resolved =
+                    TinyAsrModelManager.resolveModelForLanguage(ctx, res.lang);
+            String picked = resolved.lang;
+            Log.i(TAG, "TinyLID detected lang=" + res.lang + " p=" + res.probability
+                    + " -> " + picked + " (pack=" + resolved.pack.id + ")");
+            if (picked != null && !picked.equalsIgnoreCase(sDetectedTinyAsrLang)) {
+                sDetectedTinyAsrLang = picked;
+                InputMethodService ims = sImsRef.get();
+                if (ims != null) {
+                    VoiceDictationOverlay.refreshLiveHeader(ims);
+                }
+            }
+            return picked;
+        }
+        if (res != null && !res.lang.isEmpty()) {
+            Log.i(TAG, "TinyLID low confidence lang=" + res.lang + " p=" + res.probability + " -> fallback=" + fallback);
+        } else {
+            Log.i(TAG, "TinyLID no speech/empty -> fallback=" + fallback);
+        }
+        return fallback;
+    }
+
+    private static TinyAsrNative.LiveSession getOrCreateTinySession(
+            Context ctx, long sessionId, String exactLangOverride) {
+        String lang;
+        if (exactLangOverride != null && !exactLangOverride.isEmpty()) {
+            lang = exactLangOverride;
+        } else if (VoiceSettings.isTinyAsrAutoVoice(ctx)
+                && sDetectedTinyAsrLang != null && !sDetectedTinyAsrLang.isEmpty()) {
+            lang = sDetectedTinyAsrLang;
+        } else {
+            lang = TinyAsrModelManager.resolveEffectiveLanguage(ctx);
+        }
+        TinyAsrModelManager.ResolvedPackLang target = TinyAsrModelManager.resolveModelForLanguage(ctx, lang);
+        File asr = target.modelFile;
+        File vad = TinyAsrModelManager.resolveVadFile(ctx);
+        if (asr == null || vad == null) {
+            throw new IllegalStateException("Модель TinyASR не скачана");
+        }
+        String asrPath = asr.getAbsolutePath();
+        if (sWorkerTinySession != null
+                && sWorkerTinySessionId == sessionId
+                && target.lang.equalsIgnoreCase(sWorkerTinySessionLang)
+                && asrPath.equals(sWorkerTinySessionAsrPath)) {
             return sWorkerTinySession;
         }
         if (sWorkerTinySession != null) {
             sWorkerTinySession.close();
             sWorkerTinySession = null;
             sWorkerTinySessionId = -1L;
+            sWorkerTinySessionLang = null;
+            sWorkerTinySessionAsrPath = null;
         }
-        File asr = TinyAsrModelManager.resolveActiveModelFile(ctx);
-        File vad = TinyAsrModelManager.resolveVadFile(ctx);
-        if (asr == null || vad == null) {
-            throw new IllegalStateException("Модель TinyASR не скачана");
-        }
-        String lang = TinyAsrModelManager.resolveEffectiveLanguage(ctx);
-        sWorkerTinySession = TinyAsrNative.openLiveSession(asr, vad, lang, VoiceSettings.getThreads(ctx));
+        sWorkerTinySession = TinyAsrNative.openLiveSession(asr, vad, target.lang, VoiceSettings.getThreads(ctx));
         sWorkerTinySessionId = sessionId;
+        sWorkerTinySessionLang = target.lang;
+        sWorkerTinySessionAsrPath = asrPath;
+        Log.i(TAG, "[s=" + sessionId + "] Opened TinyASR live session lang=" + target.lang
+                + " pack=" + target.pack.id);
         return sWorkerTinySession;
     }
 
@@ -1339,6 +1803,8 @@ public final class VoiceRuntime {
             sWorkerTinySession.close();
             sWorkerTinySession = null;
             sWorkerTinySessionId = -1L;
+            sWorkerTinySessionLang = null;
+            sWorkerTinySessionAsrPath = null;
         }
     }
 
@@ -1373,13 +1839,16 @@ public final class VoiceRuntime {
     }
 
     private static String transcribeWithTinyAsrLocal(Context ctx, float[] pcm) {
-        File asr = TinyAsrModelManager.resolveActiveModelFile(ctx);
         File vad = TinyAsrModelManager.resolveVadFile(ctx);
-        if (asr == null || vad == null) {
+        String lang = (VoiceSettings.isTinyAsrAutoVoice(ctx) && TinyAsrModelManager.isLidReady(ctx))
+                ? detectTinyAsrVoiceLang(ctx, pcm)
+                : TinyAsrModelManager.resolveEffectiveLanguage(ctx);
+        TinyAsrModelManager.ResolvedPackLang target = TinyAsrModelManager.resolveModelForLanguage(ctx, lang);
+        if (target.modelFile == null || vad == null) {
             throw new IllegalStateException("Модель TinyASR не скачана");
         }
-        String lang = TinyAsrModelManager.resolveEffectiveLanguage(ctx);
-        return TinyAsrNative.transcribeFile(asr, vad, pcm, lang, VoiceSettings.getThreads(ctx));
+        Log.i(TAG, "Transcribe TinyASR file lang=" + target.lang + " pack=" + target.pack.id);
+        return TinyAsrNative.transcribeFile(target.modelFile, vad, pcm, target.lang, VoiceSettings.getThreads(ctx));
     }
 
     private static String formatSec(int samples) {
@@ -1480,6 +1949,7 @@ public final class VoiceRuntime {
             }
             sComposingNeedsSpace = needSpace;
         }
+        ic.finishComposingText();
         String target = sComposingNeedsSpace ? (" " + trimmed) : trimmed;
         int probeLen = Math.max(sDirectSync.getCommittedLength(), target.length()) + 4;
         CharSequence actualBefore = ic.getTextBeforeCursor(Math.min(probeLen, 512), 0);
@@ -1490,7 +1960,6 @@ public final class VoiceRuntime {
         }
         ic.beginBatchEdit();
         try {
-            ic.finishComposingText();
             if (plan.deleteChars > 0) {
                 ic.deleteSurroundingText(plan.deleteChars, 0);
             }

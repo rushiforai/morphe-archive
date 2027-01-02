@@ -65,7 +65,7 @@ import me.toidicakhia.patches.httpmock.HttpMockPayloadWorkspace.lock
 private const val HARDENING_DIR = "assets/aiaso_hardening/"
 internal const val VIP_CONFIG_CLASS = "Lcom/mock/sample/respository/model/VipConfigModel;"
 private const val AD_MOB_MANAGER_CLASS = "Lcom/mock/sample/ads/AdMobManager;"
-private const val MORE_PAGE_CLASS = "Lo/qe7;"
+private const val MORE_PAGE_CLASS = "Lo/te7;"
 private const val EXTRA_PANEL_HELPER_CLASS = "Lcom/mock/sample/extra/ExtraPanelAction;"
 private const val EXTRA_SETTINGS_CLASS = "Lme/toidicakhia/extension/httpmock/HttpMockExtraSettings;"
 private const val EXTRA_ENTRY_CLASS = "Lme/toidicakhia/extension/httpmock/HttpMockExtraEntry;"
@@ -627,7 +627,7 @@ private fun extraPanelHookMethod(classDef: ClassDef, method: Method,
     val implementation = method.implementation ?: return null
 
     if (classDef.type == MORE_PAGE_CLASS && method.name == "D0" &&
-        method.parameterTypes == listOf("Lo/ms7;") && method.returnType == "V") {
+        method.parameterTypes == listOf("Lo/ps7;") && method.returnType == "V") {
         val mutable = MutableMethodImplementation(implementation)
         val instructions = mutable.getInstructions()
         var targetIndex = -1
@@ -692,10 +692,10 @@ private fun extraPanelActionClass(): ImmutableClassDef {
     )
 
     val rowFactory = ImmutableMethodReference(
-        "Lo/n85;",
-        "a",
-        listOf("Ljava/lang/String;", "Lo/k63;", "Lo/bg4;", "I"),
         "Lo/p85;",
+        "a",
+        listOf("Ljava/lang/String;", "Lo/m63;", "Lo/dg4;", "I"),
+        "Lo/r85;",
     )
     val integerValueOf = ImmutableMethodReference(
         "Ljava/lang/Integer;",
@@ -703,7 +703,7 @@ private fun extraPanelActionClass(): ImmutableClassDef {
         listOf("I"),
         "Ljava/lang/Integer;",
     )
-    val rowIconField = ImmutableFieldReference("Lo/p85;", "e", "Ljava/lang/Integer;")
+    val rowIconField = ImmutableFieldReference("Lo/r85;", "e", "Ljava/lang/Integer;")
     val listAdd = ImmutableMethodReference(
         "Ljava/util/ArrayList;",
         "add",
@@ -777,7 +777,7 @@ private fun extraPanelActionClass(): ImmutableClassDef {
         EXTRA_PANEL_HELPER_CLASS,
         AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
         "Ljava/lang/Object;",
-        listOf("Lo/k63;"),
+        listOf("Lo/m63;"),
         "ExtraPanelAction.java",
         emptySet(),
         emptyList<ImmutableField>(),
@@ -924,7 +924,7 @@ internal object HttpMockPayloadWorkspace {
 }
 
 /**
- * Internal workspace patch for HTTP Sniffer 3.1.2's aiaso hardening: the real
+ * Internal workspace patch for HTTP Sniffer 3.1.3's aiaso hardening: the real
  * dex files are AES-GCM encrypted in `assets/aiaso_hardening/payload.bin`
  * (a zip of classes.dex, classes2.dex and classes3.dex; see
  * `com.aiaso.hardening.RuntimeLoader` in the stub dex and the per-dex

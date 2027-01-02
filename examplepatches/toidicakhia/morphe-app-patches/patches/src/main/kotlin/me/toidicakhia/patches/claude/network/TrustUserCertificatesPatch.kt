@@ -7,6 +7,7 @@ package me.toidicakhia.patches.claude.network
 import app.morphe.patcher.patch.*
 
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 import me.toidicakhia.patches.util.addUserTrustAnchors
 
 private const val PATCH = "Trust user certificates"
@@ -34,7 +35,7 @@ val claudeTrustUserCertificatesPatch = patch(
         "still bypasses the proxy, enable the Force OkHttp engine patch as well.",
     default = false,
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     execute {
         document(NETWORK_SECURITY_CONFIG).use { config ->

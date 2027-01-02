@@ -6,6 +6,7 @@ import app.morphe.patcher.resource.CpuArchitecture
 import app.morphe.patches.shared.Constants.NATIVE_LIBRARY_DIRECTORY
 import kotlin.properties.Delegates
 
+@Deprecated("")
 var cpuArchitectures: List<CpuArchitecture> by Delegates.notNull()
     private set
 

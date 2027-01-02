@@ -1,8 +1,8 @@
-"""Tests of pick.py, changelog.py, health.py and circuit.py. Run: python3 -m unittest discover lufop/test"""
+"""Tests of pick.py, changelog.py, health.py, circuit.py and watch.py. Run: python3 -m unittest discover lufop/test"""
 import datetime, pathlib, subprocess, sys, tempfile, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
-import changelog, circuit, health, pick
+import changelog, circuit, health, news, pick, watch
 
 D = pick.DAY
 
@@ -125,6 +125,62 @@ class Circuit(unittest.TestCase):
     def test_there_and_back(self):
         self.assertFalse(circuit.turns_back(self.LINE))
         self.assertTrue(circuit.turns_back(self.LINE + self.LINE[::-1]))
+
+
+class Watch(unittest.TestCase):
+    NOW = datetime.datetime(2027, 1, 10, 12, tzinfo=datetime.timezone.utc)
+
+    def ago(self, hours):
+        return (self.NOW - hours * watch.HOUR).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def test_workflow_that_stopped(self):
+        runs = [{"conclusion": "failure", "created_at": self.ago(1)}, {"conclusion": "success", "created_at": self.ago(13)}]
+        self.assertEqual(list(watch.stopped("build.yml", runs, self.NOW)), [])
+        self.assertEqual(len(list(watch.stopped("build.yml", runs[:1], self.NOW))), 1)
+        self.assertEqual(len(list(watch.stopped("build.yml", [], self.NOW))), 1)
+
+    def test_issues(self):
+        def issue(title, hours, who="github-actions[bot]"):
+            return {"number": 1, "title": title, "created_at": self.ago(hours), "user": {"login": who}}
+        down = "Source de radars en panne / camera source down"
+        self.assertEqual(len(list(watch.issues([issue(down, 6)], self.NOW))), 1)
+        self.assertEqual(list(watch.issues([issue(down, 1), issue(down, 6, "someone"), issue("idea", 6)], self.NOW)), [])
+
+    def test_titles_are_those_of_the_workflows(self):
+        folder = pathlib.Path(__file__).parent.parent.parent / ".github/workflows"
+        text = "".join(f.read_text(encoding="utf-8") for f in folder.glob("*.yml"))
+        for title in watch.ISSUES:
+            self.assertIn('"' + title, text)
+
+    def test_another_version_of_the_app(self):
+        self.assertEqual(list(watch.other_app("Waze", {"5.30.0.0"}, {"5.30.0.0"})), [])
+        self.assertEqual(list(watch.other_app("Waze", set(), {"5.30.0.0"})), [])
+        self.assertEqual(len(list(watch.other_app("Waze", {"5.31.0.0"}, {"5.30.0.0"}))), 1)
+
+    def test_said_once_per_problem(self):
+        def last(hours, *problems):
+            return {"completed_at": self.ago(hours), "conclusion": "failure" if problems else "success",
+                    "output": {"summary": "\n".join("- " + p for p in problems or ("nothing",))}}
+        for problems, check, say in (([], None, ""), ([], last(1), ""), ([], last(1, "a"), "success"), (["a"], None, "failure"),
+                                     (["a"], last(1), "failure"), (["a"], last(1, "a"), ""), (["a"], last(1, "a", "b"), ""),
+                                     (["a", "b"], last(1, "a"), "failure"), (["a"], last(1, "a longer one"), "failure"),
+                                     (["a"], last(73, "a"), "failure")):
+            self.assertEqual(watch.to_say(problems, check, self.NOW), say, (problems, check))
+
+
+class News(unittest.TestCase):
+    def test_only_what_is_new_and_from_people(self):
+        def by(login, kind="User", **more):
+            return {"user": {"login": login, "type": kind}, "body": "a\n##[b", **more}
+        since, old, new = "2027-01-01T00:00:00Z", "2026-12-31T00:00:00Z", "2027-01-02T00:00:00Z"
+        found = list(news.lines(
+            [{"tag_name": "v2", "published_at": new, "body": "x" * 999}, {"tag_name": "v1", "published_at": old, "body": ""}],
+            [{"author": None, "commit": {"message": "feat: one\n\nmore"}}, {"author": {"type": "Bot"}, "commit": {"message": "no"}}],
+            [by("a", number=1, state="open", title="t", created_at=new), by("a", number=2, state="open", title="t", created_at=old),
+             by("me", number=3, state="open", title="t", created_at=new)],
+            [by("b", issue_url="x/issues/2"), by("b", "Bot", issue_url="x/issues/2")], since, ["me"]))
+        self.assertEqual(found, ["Release v2: " + "x" * 700 + "…", "Commit: feat: one", "New issue #1 (open): t: a [b",
+                                 "Comment on #2 by b: a [b"])
 
 
 if __name__ == "__main__":

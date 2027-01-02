@@ -4,9 +4,13 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
@@ -20,6 +24,7 @@ import android.text.TextPaint;
 import android.text.style.CharacterStyle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -37,12 +42,16 @@ final class FeedOverlayContrast {
 
     private static final Map<View, Watch> WATCHED = new WeakHashMap<>();
     private static final Map<View, Dimmed> DIMMED = new WeakHashMap<>();
+    private static final Map<ViewGroup, Repost> REPOSTS = new WeakHashMap<>();
+    private static final Map<ViewGroup, Bubble> BUBBLES = new WeakHashMap<>();
 
     private FeedOverlayContrast() { }
 
     static void friends(ViewGroup header) {
-        // Only the header gets a scrim, never the avatars or full-screen pager.
-        Shade.apply(header, 1);
+        // The native row starts after a left margin. A shade on the row leaves
+        // a hard step across the video. The title shadow and search outline
+        // already provide contrast independently of the moving picture.
+        Shade.apply(header, CLEAR);
     }
 
     static void beforeDraw(ViewGroup pager) {
@@ -55,9 +64,14 @@ final class FeedOverlayContrast {
 
     // DetailActivity uses the same feed cells for offline videos but has no home pager.
     static void refresh(ViewGroup pager) {
-        if ("default".equals(ThemeStateStore.currentPreset(pager.getContext()))) {
+        String preset = ThemeStateStore.currentPreset(pager.getContext());
+        if ("default".equals(preset)) {
             for (Watch watch : WATCHED.values()) watch.remove();
             WATCHED.clear();
+            for (Repost repost : REPOSTS.values()) repost.restore();
+            REPOSTS.clear();
+            for (Bubble bubble : BUBBLES.values()) bubble.remove();
+            BUBBLES.clear();
             for (Map.Entry<View, Dimmed> entry : DIMMED.entrySet()) {
                 View v = entry.getKey();
                 if (v != null) entry.getValue().restore(v);
@@ -84,7 +98,7 @@ final class FeedOverlayContrast {
             }
             return;
         }
-        apply(pager, 0, 0);
+        apply(pager, 0, 0, preset);
     }
 
     private static boolean homePager(ViewGroup pager) {
@@ -154,7 +168,7 @@ final class FeedOverlayContrast {
         return parentRole;
     }
 
-    private static void apply(ViewGroup group, int parentRole, int depth) {
+    private static void apply(ViewGroup group, int parentRole, int depth, String preset) {
         if (depth > 80) return;
         for (int i = 0; i < group.getChildCount(); i++) {
             View view = group.getChildAt(i);
@@ -180,16 +194,32 @@ final class FeedOverlayContrast {
                 role = LABEL;
                 Shade.apply(view, 0);
             }
-            // Only the repost label gets a backing. Its avatar and reshare
-            // button are independent controls inside the same animated row.
-            if (parentRole == VIDEO && id == View.NO_ID && view instanceof TextView
-                    && "03Im".equals(group.getClass().getSimpleName())
-                    && group.getParent() instanceof View && "0OKY".equals(group.getParent().getClass().getSimpleName())
+            // After closing comments the repost prompt has a different hierarchy:
+            // its text and inline arrows are the only contents of a padded shell.
+            if (parentRole == VIDEO && id == 0x7f0a9389 && view instanceof TextView
+                    && group.getId() == 0x7f0a97e0 && group.getChildCount() == 1
+                    && group.getParent() instanceof ViewGroup) {
+                ViewGroup prompt = (ViewGroup) group.getParent();
+                if (prompt.getId() == 0x7f0a9c93 && "X.09vA".equals(prompt.getClass().getName())) {
+                    Repost.apply(prompt, view, preset);
+                }
+            }
+            // The expanded repost draws the speech bubble and circular button on
+            // the two containers, not on their anonymous text and image children.
+            if (parentRole == VIDEO && (view instanceof TextView || view instanceof ImageView)
+                    && group.getParent() instanceof View && "X.0OKY".equals(group.getParent().getClass().getName())
                     && group.getParent().getParent() instanceof View
                     && group.getParent().getParent().getParent() instanceof View
                     && ((View) group.getParent().getParent().getParent()).getId() == 0x7f0a6b5e) {
-                role = LABEL;
-                Shade.apply(view, 0);
+                String part = group.getClass().getName();
+                if ("X.03Im".equals(part) && view instanceof TextView) {
+                    // The compact variant uses this slot for text; expanded uses an avatar.
+                    role = LABEL;
+                    Shade.apply(view, 0);
+                } else if (("X.0OKf".equals(part) && "com.bytedance.tux.input.TuxTextView".equals(view.getClass().getName()))
+                        || ("X.03K9".equals(part) && view.getClass() == ImageView.class)) {
+                    Bubble.apply(group, view, preset);
+                }
             }
             if (role == TABS && id == 0x7f0a6d86 && view instanceof ViewGroup) {
                 clearFeedHeader((ViewGroup) view);
@@ -218,7 +248,7 @@ final class FeedOverlayContrast {
                     && view.getHeight() > 0 && view.getHeight() < group.getHeight() / 2) Shade.apply(view, 2);
             if (view instanceof ViewGroup) {
                 if (id != 0x7f0a2d2e && id != 0x7f0a29c6 && !ThemeNativeTargets.isOwned(view)) {
-                    apply((ViewGroup) view, role, depth + 1);
+                    apply((ViewGroup) view, role, depth + 1, preset);
                 }
             } else if (view instanceof TextView && (role == LABEL ||
                     // TUX assigns android.R.id.text1 to all four titles on 48.4.2.
@@ -298,6 +328,195 @@ final class FeedOverlayContrast {
         }
     }
 
+    // Both expanded shapes draw their own white surface and can already own a
+    // hardware or software layer. Draw over the native paint, then replay just
+    // the current label or arrow. No change to layout, click targets or avatars.
+    static final class Bubble extends Drawable implements View.OnAttachStateChangeListener {
+        private final WeakReference<ViewGroup> shape;
+        private final WeakReference<View> glyph;
+        private final String preset;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path body = new Path();
+        private int rowHeight;
+
+        private Bubble(ViewGroup host, View child, String preset) {
+            shape = new WeakReference<>(host);
+            glyph = new WeakReference<>(child);
+            this.preset = preset;
+            fill.setColor(ThemeEngine.surfaceColor(host.getContext()) | Color.BLACK);
+            ink.setColorFilter(new PorterDuffColorFilter(
+                    ThemeEngine.textColor(host.getContext()) | Color.BLACK, PorterDuff.Mode.SRC_IN));
+        }
+
+        static void apply(ViewGroup host, View child, String preset) {
+            Bubble previous = BUBBLES.get(host);
+            boolean single = host.getChildCount() == 1 && host.getChildAt(0) == child;
+            if (previous != null && (!single || previous.glyph.get() != child || !previous.preset.equals(preset))) {
+                BUBBLES.remove(host);
+                previous.remove();
+                previous = null;
+            }
+            if (!single || !(host.getParent() instanceof View) || !host.isAttachedToWindow()) return;
+            int height = ((View) host.getParent()).getHeight();
+            if (previous == null) {
+                previous = new Bubble(host, child, preset);
+                host.getOverlay().add(previous);
+                host.addOnAttachStateChangeListener(previous);
+                child.addOnAttachStateChangeListener(previous);
+                BUBBLES.put(host, previous);
+            }
+            if (height != previous.rowHeight) {
+                previous.rowHeight = height;
+                previous.rebuild();
+                previous.invalidateSelf();
+            }
+            previous.setBounds(0, 0, host.getWidth(), host.getHeight());
+        }
+
+        // The text and arrow hosts include a transparent margin on the A56.
+        // Derive the inset from the measured row, allowing one dp for the stroke.
+        static float inset(int height, int rowHeight) {
+            return Math.max(0f, (height - rowHeight) / 2f - rowHeight / 28f);
+        }
+
+        @Override protected void onBoundsChange(Rect bounds) { rebuild(); }
+
+        private void rebuild() {
+            body.rewind();
+            Rect b = getBounds();
+            if (rowHeight <= 0 || b.isEmpty()) return;
+            float t = inset(b.height(), rowHeight);
+            float bottom = b.height() - t;
+            if (glyph.get() instanceof ImageView) {
+                body.addOval(0, t, b.width(), bottom, Path.Direction.CW);
+                return;
+            }
+            float r = (bottom - t) / 2f;
+            body.addRoundRect(t, t, b.width() - t, bottom, r, r, Path.Direction.CW);
+            // Same winding as the pill so the small curved tail joins it seamlessly.
+            body.moveTo(t + .2f*r, bottom - .60f*r);
+            body.lineTo(t + r, bottom);
+            body.cubicTo(t + .45f*r, bottom, t - .08f*r, bottom + .12f*r, t - .07f*r, bottom - .03f*r);
+            body.cubicTo(t - .05f*r, bottom - .18f*r, t + .37f*r, bottom - .14f*r, t + .2f*r, bottom - .60f*r);
+            body.close();
+        }
+
+        @Override public void draw(Canvas canvas) {
+            View child = glyph.get();
+            ViewGroup host = shape.get();
+            if (host == null || child == null || child.getParent() != host || host.getChildCount() != 1
+                    || child.getVisibility() != View.VISIBLE || child.getWidth() == 0
+                    || child.getHeight() == 0 || body.isEmpty()) return;
+            canvas.drawPath(body, fill);
+            int saved = canvas.saveLayer(child.getLeft(), child.getTop(), child.getRight(), child.getBottom(), ink);
+            try {
+                canvas.translate(child.getLeft(), child.getTop());
+                child.draw(canvas);
+            } finally {
+                canvas.restoreToCount(saved);
+            }
+        }
+
+        @Override public void setAlpha(int alpha) { fill.setAlpha(alpha); ink.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(ColorFilter filter) { fill.setColorFilter(filter); invalidateSelf(); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+
+        void remove() {
+            ViewGroup host = shape.get();
+            View child = glyph.get();
+            if (host != null) {
+                host.removeOnAttachStateChangeListener(this);
+                host.getOverlay().remove(this);
+            }
+            if (child != null) child.removeOnAttachStateChangeListener(this);
+        }
+
+        @Override public void onViewAttachedToWindow(View view) { }
+        @Override public void onViewDetachedFromWindow(View view) {
+            BUBBLES.remove(shape.get());
+            remove();
+        }
+    }
+
+    // The compact post-comment prompt uses a padded shell with an inline
+    // arrow. Preserve that native shape and separate its glyphs from the fill.
+    static final class Repost implements View.OnAttachStateChangeListener {
+        private final WeakReference<ViewGroup> shape;
+        private final WeakReference<View> glyph;
+        private final String preset;
+
+        private Repost(ViewGroup shape, View glyph, String preset) {
+            this.shape = new WeakReference<>(shape);
+            this.glyph = new WeakReference<>(glyph);
+            this.preset = preset;
+        }
+
+        static void apply(ViewGroup shape, View glyph, String preset) {
+            View child = glyph.getParent() instanceof View ? (View) glyph.getParent() : null;
+            boolean single = shape.getChildCount() == 1 && shape.getChildAt(0) == child;
+            Repost prior = REPOSTS.get(shape);
+            if (prior != null) {
+                if (prior.glyph.get() == glyph && prior.preset.equals(preset) && single
+                        && shape.getLayerType() == View.LAYER_TYPE_HARDWARE
+                        && glyph.getLayerType() == View.LAYER_TYPE_HARDWARE) return;
+                REPOSTS.remove(shape);
+                prior.restore();
+            }
+            if (!single || !shape.isHardwareAccelerated()
+                    || shape.getLayerType() != View.LAYER_TYPE_NONE || glyph.getLayerType() != View.LAYER_TYPE_NONE) return;
+            int surface = ThemeEngine.surfaceColor(shape.getContext());
+            int ink = ThemeEngine.textColor(shape.getContext());
+            Paint outer = new Paint();
+            outer.setColorFilter(new ColorMatrixColorFilter(palette(surface, ink)));
+            Paint inner = new Paint();
+            inner.setColorFilter(new PorterDuffColorFilter(Color.CYAN, PorterDuff.Mode.SRC_IN));
+            Repost pair = new Repost(shape, glyph, preset);
+            try {
+                shape.setLayerType(View.LAYER_TYPE_HARDWARE, outer);
+                glyph.setLayerType(View.LAYER_TYPE_HARDWARE, inner);
+                shape.addOnAttachStateChangeListener(pair);
+                glyph.addOnAttachStateChangeListener(pair);
+                REPOSTS.put(shape, pair);
+            } catch (RuntimeException ignored) {
+                pair.restore();
+            }
+        }
+
+        // B - R is zero for neutral pixels, 255 for cyan and interpolates
+        // smoothly on antialiased glyph edges. Transparent margins stay clear.
+        static float[] palette(int surface, int ink) {
+            float[] matrix = new float[20];
+            for (int i = 0; i < 3; i++) {
+                int shift = 16 - i * 8;
+                int base = (surface >>> shift) & 255;
+                float delta = (((ink >>> shift) & 255) - base) / 255f;
+                matrix[i * 5] = -delta;
+                matrix[i * 5 + 2] = delta;
+                matrix[i * 5 + 4] = base;
+            }
+            matrix[18] = 3f;
+            return matrix;
+        }
+
+        private void release(View view) {
+            if (view == null) return;
+            view.removeOnAttachStateChangeListener(this);
+            if (view.getLayerType() == View.LAYER_TYPE_HARDWARE) view.setLayerType(View.LAYER_TYPE_NONE, null);
+        }
+
+        private void restore() {
+            release(glyph.get());
+            release(shape.get());
+        }
+
+        @Override public void onViewAttachedToWindow(View view) { }
+        @Override public void onViewDetachedFromWindow(View view) {
+            REPOSTS.remove(shape.get());
+            restore();
+        }
+    }
+
     // Only rescan the three confirmed overlay subtrees at draw time. Never walk the
     // decor from a listener: the same window can contain comments and other sheets.
     private static final class Watch implements ViewTreeObserver.OnPreDrawListener,
@@ -322,12 +541,13 @@ final class FeedOverlayContrast {
             try {
                 ViewGroup view = ref.get();
                 if (view == null || !view.isShown()) return true;
-                if ("default".equals(ThemeStateStore.currentPreset(view.getContext()))) {
+                String preset = ThemeStateStore.currentPreset(view.getContext());
+                if ("default".equals(preset)) {
                     refresh(view);
                 } else {
                     if (role == TABS) clearFeedHeader(view);
                     if (role == ACTIONS) Shade.apply(view, 3);
-                    apply(view, role, 0);
+                    apply(view, role, 0, preset);
                 }
             } catch (Throwable ignored) { }
             return true;
@@ -427,10 +647,6 @@ final class FeedOverlayContrast {
                 fill = new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         new int[]{0x00000000, 0x85000000, 0xBB000000});
-            } else if (type == 1) {
-                fill = new android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        new int[]{0x99000000, 0xb8000000, 0xb3000000, 0x53000000});
             } else {
                 GradientDrawable label = new GradientDrawable();
                 label.setColor(0xa6000000);

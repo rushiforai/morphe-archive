@@ -38,7 +38,7 @@ reviews:
     - Fail with an actionable PatchException that names the class/method/resource and the likely
       fix — never a bare cast error or silent skip.
     - Patches stay small: a hook plus a few instructions. Any logic, state or UI belongs in the
-      extension module (extensions/chesscom, extensions/imdb, extensions/notesnook), not in smali.
+      extension module (extensions/chesscom, extensions/imdb, extensions/notesnook, extensions/yahoofinance), not in smali.
     - Do not make classes mutable just to read them: mutableClassDefBy inside classDefForEach
       converts and recompiles every class in the app (multi-GB memory blowups on large targets).
       Scan first, collect matches, and convert only classes that get a hook.

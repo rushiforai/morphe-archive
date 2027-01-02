@@ -3,6 +3,7 @@ package org.classicbudget.patch;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import app.classicbudget.extension.SyncGate;
 import java.io.File;
 import java.math.BigDecimal;
 import java.util.Arrays;
@@ -36,18 +37,24 @@ final class ConflictResolution {
     }
 
     static int unresolved(Context context, String id, JSONObject records) throws Exception {
+        return unresolved(context, id, records, BudgetFile.AT_ONCE);
+    }
+
+    static int unresolved(Context context, String id, JSONObject records, long patience) throws Exception {
         if (records.length() == 0) return 0;
-        try (SQLiteDatabase db = read(context, id)) {
+        return BudgetFile.read(context.getDatabasePath(id), patience, db -> {
             int unresolved = 0;
             for (Iterator<String> keys = records.keys(); keys.hasNext();) {
                 String key = keys.next();
-                if (resolvedVersion(db, key) != null) continue;
-                JSONObject record = records.getJSONObject(key);
-                if (settledLater(db, record) || changedSince(db, record) || sameScheduledEntry(db, record)) continue;
-                unresolved++;
+                if (!settled(db, key, records.getJSONObject(key))) unresolved++;
             }
             return unresolved;
-        }
+        });
+    }
+
+    /** Nothing is left to decide: chosen in Plus, settled by a later change, or the same scheduled entry twice. */
+    static boolean settled(SQLiteDatabase db, String key, JSONObject record) {
+        return resolvedVersion(db, key) != null || settledLater(db, record) || changedSince(db, record) || sameScheduledEntry(db, record);
     }
 
     /**
@@ -72,6 +79,7 @@ final class ConflictResolution {
                 return c.getInt(1) != 0;
             }
         } catch (Exception unreadable) {
+            BudgetFile.unlessBusy(unreadable);
             // An unreadable record stays visible: the review screen reports it.
             return false;
         }
@@ -119,6 +127,7 @@ final class ConflictResolution {
             verifyReference(db, "payeeTable", local, incoming, "payeeId", "payeeId");
             return sameCategory(db, categoryId(local), incoming.isNull("categoryId") ? null : incoming.getString("categoryId"));
         } catch (Exception different) {
+            BudgetFile.unlessBusy(different);
             // An unreadable record or any reference that does not match keeps the conflict for review.
             return false;
         }
@@ -143,13 +152,9 @@ final class ConflictResolution {
                     && !current.equals(incoming.optString("entityVersion"));
             }
         } catch (Exception unreadable) {
+            BudgetFile.unlessBusy(unreadable);
             return false;
         }
-    }
-
-    static SQLiteDatabase read(Context context, String id) {
-        File file = context.getDatabasePath(id);
-        return SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
     }
 
     static String resolvedVersion(SQLiteDatabase db, String key) {
@@ -166,6 +171,7 @@ final class ConflictResolution {
         try {
             return validate(db, key, payload);
         } catch (Exception unsupported) {
+            BudgetFile.unlessBusy(unsupported);
             return null;
         }
     }
@@ -269,7 +275,7 @@ final class ConflictResolution {
             + "JOIN masterCategoryTable m ON m._id=c.masterCategoryId WHERE " + column
             + "=? AND c.deleted=0 AND m.deleted=0", new String[]{value})) {
             require(c.moveToFirst() && c.getLong(0) > 0 && c.getString(1).matches(CATEGORY_GUID));
-            Category result = new Category(c.getLong(0), c.getString(3) + " / " + c.getString(2));
+            Category result = new Category(c.getLong(0), ReportTable.localized(c.getString(3)) + " / " + ReportTable.localized(c.getString(2)));
             require(!c.moveToNext());
             return result;
         }
@@ -337,13 +343,20 @@ final class ConflictResolution {
                 throw new IllegalStateException(failure);
             }
         };
+        Map<Long, String> before = SyncGate.rows(store.db);
         try {
             BudgetStore.call(store.adapter, "a", new Class<?>[]{Runnable.class}, update);
         } catch (Exception failure) {
             throw problem[0] == null ? failure : problem[0];
         }
-        // The SQLite transaction has committed. Notification or network failure cannot undo the choice.
-        try { BudgetStore.no(store.adapter, "d"); } catch (Exception ignored) { }
+        // The SQLite transaction has committed. A failure of what follows (balances, notification, network) cannot undo the choice.
+        // The original keeps the balances of the categories in their table: up to 1.0.8-dev.6 they stayed as before the choice.
+        try {
+            SyncGate.recompute(store.adapter, SyncGate.changed(before, SyncGate.rows(store.db)));
+        } catch (Exception failure) {
+            DavProvider.diagnostic(failure);
+            try { BudgetStore.no(store.adapter, "d"); } catch (Exception ignored) { }
+        }
         SyncHealth.prefs(context).edit().putLong(id + ":conflictChanged", System.currentTimeMillis()).apply();
         return store.syncNow();
     }

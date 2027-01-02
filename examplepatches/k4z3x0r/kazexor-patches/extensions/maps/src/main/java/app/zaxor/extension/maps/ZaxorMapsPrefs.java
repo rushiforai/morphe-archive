@@ -43,6 +43,7 @@ public final class ZaxorMapsPrefs {
     public static final String KEY_NAV_AUDIO_CHANNEL = "nav_audio_channel";
     public static final String KEY_TTS_ENHANCEMENT = "tts_enhancement";
     public static final String KEY_TTS_SYSTEM_ENGINE = "tts_system_engine";
+    public static final String KEY_TRANSIT_VOICE_MODE = "transit_voice_mode";
     public static final String KEY_BLOCK_UPDATES = "block_updates";
     public static final String KEY_SPOOF_INSTALLER = "spoof_installer";
     public static final String KEY_VIRTUAL_LOC_MODE = "virtual_loc_mode";
@@ -280,6 +281,7 @@ public final class ZaxorMapsPrefs {
     public static volatile int NAV_AUDIO_CHANNEL = 0;
     public static volatile boolean TTS_ENHANCEMENT = true;
     public static volatile boolean TTS_SYSTEM_ENGINE = false;
+    public static volatile int TRANSIT_VOICE_MODE = 0;
     public static volatile boolean BLOCK_UPDATES = true;
     public static volatile boolean SPOOF_INSTALLER = true;
     public static volatile int VIRTUAL_LOC_MODE = 0;
@@ -540,6 +542,7 @@ public final class ZaxorMapsPrefs {
         m.put(KEY_NAV_AUDIO_CHANNEL, PrefType.INT);
         m.put(KEY_TTS_ENHANCEMENT, PrefType.BOOL);
         m.put(KEY_TTS_SYSTEM_ENGINE, PrefType.BOOL);
+        m.put(KEY_TRANSIT_VOICE_MODE, PrefType.INT);
         m.put(KEY_BLOCK_UPDATES, PrefType.BOOL);
         m.put(KEY_SPOOF_INSTALLER, PrefType.BOOL);
         m.put(KEY_VIRTUAL_LOC_JITTER_M, PrefType.INT);
@@ -711,6 +714,8 @@ public final class ZaxorMapsPrefs {
                     : MapsAudioRouting.CHANNEL_STOCK;
             TTS_ENHANCEMENT = ttsEnhancePatched() && safeBool(p, KEY_TTS_ENHANCEMENT, true);
             TTS_SYSTEM_ENGINE = ttsEnhancePatched() && safeBool(p, KEY_TTS_SYSTEM_ENGINE, false);
+            int rawTransitMode = safeInt(p, KEY_TRANSIT_VOICE_MODE, 0);
+            TRANSIT_VOICE_MODE = (rawTransitMode >= 0 && rawTransitMode <= 3) ? rawTransitMode : 0;
             BLOCK_UPDATES = updateBypassPatched() && safeBool(p, KEY_BLOCK_UPDATES, true);
             SPOOF_INSTALLER = installerSpoofPatched() && safeBool(p, KEY_SPOOF_INSTALLER, true);
             VIRTUAL_LOC_MODE = virtualLocationPatched()

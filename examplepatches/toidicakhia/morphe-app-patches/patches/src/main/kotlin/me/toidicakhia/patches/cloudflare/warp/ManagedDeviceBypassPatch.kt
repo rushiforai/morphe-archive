@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.*
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
+import me.toidicakhia.patches.util.requireLocalRegisters
 
 private const val PATCH = "Managed device posture bypass"
 private const val POLICY_MANAGER = "Lcom/cloudflare/app/domain/emm/TunnelEnablePolicyManager;"

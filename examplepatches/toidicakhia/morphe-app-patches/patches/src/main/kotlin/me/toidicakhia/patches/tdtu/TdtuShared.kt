@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import me.toidicakhia.patches.util.parameterRegisterCount
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
@@ -315,13 +316,6 @@ internal fun findMethodOnClass(
     "Could not find $name(${params.joinToString("")})$returnType in ${classDef.type}.",
 )
 
-private fun parameterRegisterCount(method: MutableMethod): Int {
-    val explicit = method.parameterTypes.sumOf { type ->
-        if (type == "J" || type == "D") 2 else 1
-    }
-    return explicit + if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
-}
-
 private fun instructionWritesRegister(insn: Instruction, targetReg: Int): Boolean {
     if (insn !is OneRegisterInstruction) return false
     return (insn.opcode.setsRegister() && insn.registerA == targetReg) ||
@@ -453,7 +447,7 @@ internal fun hookSharedPrefsGetAll(method: MutableMethod) {
     }
     val impl = method.implementation
         ?: throw PatchException("SharedPreferences getAll method ${method.definingClass}->${method.name} has no implementation.")
-    val p1Register = impl.registerCount - parameterRegisterCount(method) + 1
+    val p1Register = impl.registerCount - method.parameterRegisterCount() + 1
     val instructions = method.instructions.toList()
     val returnIndices = instructions
         .mapIndexedNotNull { idx, insn -> if (insn.opcode == Opcode.RETURN_OBJECT) idx else null }

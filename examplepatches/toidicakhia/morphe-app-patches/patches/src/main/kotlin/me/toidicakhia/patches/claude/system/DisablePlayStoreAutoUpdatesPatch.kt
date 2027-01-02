@@ -5,6 +5,7 @@
 package me.toidicakhia.patches.claude.system
 
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 import me.toidicakhia.patches.shared.disablePlayStoreUpdatesPatch
 
 /**
@@ -22,7 +23,7 @@ val claudeDisablePlayStoreUpdatesPatch = disablePlayStoreUpdatesPatch(
         "never overwrites patched Claude, while returning the genuine versionCode " +
         "inside the app. Applied at APK build time (not runtime-toggleable).",
     default = false,
-    compatibilities = listOf(CLAUDE_COMPATIBILITY),
+    compatibilities = listOf(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY),
     packageName = "com.anthropic.claude",
     mainActivityType = "Lcom/anthropic/claude/mainactivity/MainActivity;",
     helperMethodPrefix = "claude",

@@ -4,10 +4,11 @@ Patches that improve swiping between posts and add sorting to the Following feed
 
 ## ❓ About
 
-- **Fix swiping between Popular posts**: with ads hidden, posts opened from Popular could not be swiped to the next post.
+- **Fix swiping between Popular posts**: with ads hidden, posts opened from Popular could not be swiped to the next post. It also fixes swiping in any feed getting stuck next to a page where every post is hidden, such as when viewed posts are hidden.
 - **Keep swiping between posts**: swiping stopped after the first few posts in every feed, even with more posts loaded.
 - **Load more posts while swiping**: swiping ended at the last post the feed had loaded. The feed now loads its next page when swiping gets near that post, the same way as when scrolling.
 - **Preload comments of the next post**: comments took about a second to load after each swipe. The next post now loads its comments while the current one is shown.
+- **Fix feed stuck on loading**: when hidden posts left nothing to show, such as after a refresh with viewed posts hidden, the feed stayed at "Loading". It now loads more pages until there are enough posts.
 - **Following feed sort options**: adds Hot, Top and Rising to the sort menu of the Following feed, which only has Best and New. Top has a time range: past hour, 24 hours, week, month, year or all time.
 
 Tested with Reddit 2026.40.0 and Morphe Patches 2.8.0. Other Reddit versions may not work.
@@ -30,11 +31,11 @@ If something does not work, [open an issue](https://github.com/mmukhil/reddit-fe
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.1.0](https://github.com/mmukhil/reddit-feed-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.1](https://github.com/mmukhil/reddit-feed-patches/releases/tag/v1.1.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Reddit**](PATCHES.md#reddit-comredditfrontpage) | 5 | `2026.40.0` | [`com.reddit.frontpage`](https://play.google.com/store/apps/details?id=com.reddit.frontpage) |
+| 1 | [**Reddit**](PATCHES.md#reddit-comredditfrontpage) | 6 | `2026.40.0` | [`com.reddit.frontpage`](https://play.google.com/store/apps/details?id=com.reddit.frontpage) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

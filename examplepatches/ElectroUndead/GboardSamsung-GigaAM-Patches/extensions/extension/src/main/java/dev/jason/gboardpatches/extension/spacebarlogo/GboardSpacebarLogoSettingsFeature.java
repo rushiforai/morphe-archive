@@ -186,6 +186,24 @@ public final class GboardSpacebarLogoSettingsFeature
                     textOrFallback(R.string.gboard_patches_spacebar_logo_size_title, "Icon size"),
                     textOrFallback(R.string.gboard_patches_spacebar_logo_size_summary, ""), sizePercent + "%", true,
                     () -> runSafely("choose spacebar image size", () -> showSizeDialog(host, hostContext, sizePercent))));
+            rows.add(new GboardPatchesSettingsContract.ActionRow(
+                    textOrFallback(R.string.gboard_patches_reset_section_title, "Reset to defaults"),
+                    textOrFallback(R.string.gboard_patches_reset_section_summary, ""),
+                    true, false, () -> dev.jason.gboardpatches.extension.settings
+                            .GboardPatchesResetManager.showResetConfirmDialog(
+                                    host,
+                                    textOrFallback(R.string.gboard_patches_reset_section_confirm_title, "Reset settings?"),
+                                    textOrFallback(R.string.gboard_patches_reset_section_confirm_message, ""),
+                                    textOrFallback(R.string.gboard_patches_reset_confirm_action, "Reset"),
+                                    textOrFallback(R.string.gboard_patches_reset_cancel_action, "Cancel"),
+                                    () -> runSafely("reset spacebar logo", () -> {
+                                        dev.jason.gboardpatches.extension.settings
+                                                .GboardPatchesResetManager.resetSpacebarLogo(hostContext);
+                                        GboardPatchesSettingsContract.refresh(host);
+                                        GboardPatchesSettingsContract.showMessage(host,
+                                                textOrFallback(R.string.gboard_patches_reset_section_done,
+                                                        "Settings reset to defaults"));
+                                    }))));
             return new GboardPatchesSettingsContract.Screen(
                     entryTitle, headerBadge, entryTitle, "", Collections.emptyList(),
                     Collections.singletonList(new GboardPatchesSettingsContract.Section(sectionAppearance, rows)),

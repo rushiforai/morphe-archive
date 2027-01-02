@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.os.Build;
 
+import java.io.File;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import java.util.Collections;
 import java.util.List;
 
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.SwitchSearch;
 
 /**
  * The GitHub bug report Report a problem opens, with what a reporter is always asked for already
@@ -56,6 +58,8 @@ public final class ProblemReport {
         final String androidRelease;
         final int sdk;
         final List<String> switchesOn;
+        /** What the last search for the switch behind a problem found, or null. */
+        String switchSearch;
 
         public Facts(String hushVersion, String appVersionName, long appVersionCode,
                 String manufacturer, String model, String androidRelease, int sdk,
@@ -87,8 +91,10 @@ public final class ProblemReport {
         } catch (Exception unreadable) {
             // The name Utils read is still worth reporting without its code.
         }
-        return new Facts(Utils.getPatchesReleaseVersion(), appVersion, code, Build.MANUFACTURER,
+        Facts facts = new Facts(Utils.getPatchesReleaseVersion(), appVersion, code, Build.MANUFACTURER,
                 Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, switchesOn);
+        facts.switchSearch = SwitchSearch.lastResult(context);
+        return facts;
     }
 
     /**
@@ -130,12 +136,25 @@ public final class ProblemReport {
      * text, and a body at its cap made a link GitHub refused.
      */
     public static String url(Facts facts) {
+        return url(facts, null);
+    }
+
+    /**
+     * The link with the saved diagnostic report named in the box that asks for it. GitHub takes no
+     * file through a link, so the line says which one to attach, and a report sent without it
+     * still tells us the file is there to ask for. A phone before Android 10 keeps the report in
+     * TikTok's own folder, and only the file's name goes in.
+     *
+     * @param savedTo where the report went, or null when there's none
+     */
+    public static String url(Facts facts, String savedTo) {
         String start = NEW_ISSUE_URL
                 + "?template=" + encode(TEMPLATE)
                 + "&title=" + encode(TITLE)
                 + "&versions=" + encode(versions(facts))
                 + "&device=" + encode(device(facts))
-                + "&additional_context=";
+                + (savedTo == null ? "" : "&diagnostic_report=" + encode(attach(savedTo)))
+                + "&additional_context=" + encode(searched(facts));
         int fits = 0;
         int tooLong = BODY_LIMIT - head(facts).length() - tail().length() + 1;
         while (tooLong - fits > 1) {
@@ -146,13 +165,25 @@ public final class ProblemReport {
         return start + encode(switches(facts, fits));
     }
 
+    static String attach(String savedTo) {
+        File file = new File(savedTo);
+        boolean whole = savedTo.startsWith("/") || file.isAbsolute();
+        return "Attach this file here: " + (whole ? file.getName() : savedTo);
+    }
+
     /** How long {@code link} is once GitHub's sign-in page has wrapped it. */
     static int signInLength(String link) {
         return SIGN_IN.length() + encode(link).length();
     }
 
     private static String head(Facts facts) {
-        return "Hushfeed and TikTok: " + versions(facts) + "\n" + "Phone: " + device(facts) + "\n\n";
+        return "Hushfeed and TikTok: " + versions(facts) + "\n" + "Phone: " + device(facts) + "\n\n"
+                + searched(facts);
+    }
+
+    /** The line above the switches that says which one a search found, or nothing without one. */
+    private static String searched(Facts facts) {
+        return facts.switchSearch == null ? "" : facts.switchSearch + "\n\n";
     }
 
     private static String tail() {

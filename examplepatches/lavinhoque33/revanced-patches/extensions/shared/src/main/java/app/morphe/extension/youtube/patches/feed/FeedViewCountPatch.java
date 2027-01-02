@@ -444,9 +444,15 @@ public final class FeedViewCountPatch {
         return text;
     }
 
+    @Nullable
+    static String subtitleViewCount(String text) {
+        ParsedViewCount match = findViewCount(text, Locale.getDefault());
+        return match == null ? null : match.count;
+    }
+
     static SpannableString attachOriginalViewCount(SpannableString text) {
-        ParsedViewCount match = findViewCount(text.toString(), Locale.getDefault());
-        return match == null ? text : withSpan(text, new ViewCountSpan(match.count, false));
+        String count = subtitleViewCount(text.toString());
+        return count == null ? text : withSpan(text, new ViewCountSpan(count, false));
     }
 
     @Nullable
@@ -817,7 +823,7 @@ public final class FeedViewCountPatch {
      * @param videoId The video of the card, or null if the host is not a video card
      *                or its video is not known.
      */
-    public static void onCardLaidOut(ComponentHost host, @Nullable String videoId) {
+    public static void onCardLaidOut(ComponentHost host, @Nullable String videoId, boolean modelBound) {
         if (!ENABLED) {
             return;
         }
@@ -828,14 +834,13 @@ public final class FeedViewCountPatch {
         // so it is shown on any card shaped like a video with a duration.
         // Cards of a grid, such as in landscape, are narrower than the screen and their video is not known.
         final boolean checkCard = videoId != null
-                || (FeedVideoCardsPatch.isVideoShaped(host, MIN_GRID_CARD_WIDTH_OF_SCREEN)
+                || (!modelBound && FeedVideoCardsPatch.isVideoShaped(host, MIN_GRID_CARD_WIDTH_OF_SCREEN)
                 && !FeedVideoCardsPatch.isPlaylistCard(host)
                 && !FeedVideoCardsPatch.hasHorizontalList(host));
         if (checkCard && !FeedVideoCardsPatch.isInDialog(host)) {
             CardInfo info = new CardInfo(getTextsTop(host));
             findCardInfo(host, host, info, new Rect());
             if (videoId != null || info.hasDuration) {
-                viewCount = info.viewCount;
                 duration = info.duration;
                 thumbnail = info.thumbnail;
                 if (duration == null && thumbnail == null) {
@@ -844,7 +849,19 @@ public final class FeedViewCountPatch {
                         thumbnail = new Rect(0, 0, host.getWidth(), squareBottom);
                     }
                 }
-                if (viewCount == null) {
+                // The previous video's subtitle and its span may outlive a model rebind.
+                // Never pair those values with the new video's rating.
+                if (modelBound) {
+                    // A confirmed byline belongs to the video even when its timer says LIVE.
+                    if (duration != null || thumbnail != null) {
+                        var original = NativeFeedMetadata.lithoCount(videoId);
+                        viewCount = original != null ? original.confirmed()
+                                : findElementViewCount(videoId, info, duration, thumbnail, false);
+                    }
+                } else {
+                    viewCount = info.viewCount;
+                }
+                if (!modelBound && viewCount == null) {
                     final int textsTop = duration != null
                             ? duration.bottom
                             : thumbnail != null ? thumbnail.bottom : -1;
@@ -854,7 +871,7 @@ public final class FeedViewCountPatch {
                     }
                     viewCount = findViewCountInTexts(info.texts);
                     if (viewCount == null) {
-                        viewCount = findElementViewCount(videoId, info, duration, thumbnail);
+                        viewCount = findElementViewCount(videoId, info, duration, thumbnail, HIDE_SUBTITLE_VIEWS);
                     }
                 }
                 final String id = videoId == null ? "unknown" : videoId;
@@ -869,8 +886,10 @@ public final class FeedViewCountPatch {
             }
         }
 
-        setViewCountPending(host, viewCount == null && videoId != null && isEnteringFromBottom(host)
-                && !FeedVideoCardsPatch.isInDialog(host));
+        // Only the text-based path can gain a count when the subtitle scrolls into view.
+        // A missing or conflicting model count must not hide the adjacent ratings row.
+        setViewCountPending(host, !modelBound && viewCount == null && videoId != null
+                && isEnteringFromBottom(host) && !FeedVideoCardsPatch.isInDialog(host));
         bindBadge(host, viewCount, duration, thumbnail);
     }
 
@@ -906,20 +925,20 @@ public final class FeedViewCountPatch {
      */
     @Nullable
     private static String findElementViewCount(@Nullable String videoId, CardInfo info,
-                                               @Nullable Rect duration, @Nullable Rect thumbnail) {
+                                               @Nullable Rect duration, @Nullable Rect thumbnail, boolean useOriginal) {
         if (videoId == null || !info.hasDuration || (duration == null && thumbnail == null)
                 || (info.durationText != null && !FeedVideoCardsPatch.isDurationText(info.durationText))) {
             return null;
         }
-        return elementBadgeCount(videoId, HIDE_SUBTITLE_VIEWS);
+        return elementBadgeCount(videoId, useOriginal);
     }
 
     @Nullable
-    static String elementBadgeCount(String videoId, boolean hideViews) {
+    static String elementBadgeCount(String videoId, boolean useOriginal) {
         // NativeFeedMetadata runs before the Litho element analyzer, which sees only the remaining parts.
-        if (hideViews) {
-            String original = NativeFeedMetadata.count(videoId);
-            if (original != null) return original;
+        if (useOriginal) {
+            var original = NativeFeedMetadata.lithoCount(videoId);
+            if (original != null) return original.confirmed();
         }
 
         return shortenViewCount(FeedElementViewCounts.get(videoId));

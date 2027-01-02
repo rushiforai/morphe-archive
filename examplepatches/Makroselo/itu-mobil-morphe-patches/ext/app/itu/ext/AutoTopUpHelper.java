@@ -25,6 +25,7 @@ import android.security.keystore.KeyProperties;
 import android.text.InputType;
 import android.util.Base64;
 import android.util.TypedValue;
+import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.MotionEvent;
@@ -47,8 +48,11 @@ import android.widget.Toast;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 import javax.crypto.Cipher;
@@ -80,10 +84,27 @@ public final class AutoTopUpHelper {
     private static final String DRAWER_SUB_TAG = "itu_portal_sub_list";
     private static final String ADD_SC_SUB_TAG = "itu_add_sc_sub_list";
     private static final String HOME_PINNED_TAG = "itu_home_pinned_list";
+    private static final String FINAL_ADD_BTN_TAG = "itu_final_add_all_btn";
     private static final int[] MULTIPLIERS = new int[]{1, 2, 10, 14};
     private static final long PENDING_TTL_MS = 60000L;
     private static final long AUTO_LOGIN_COOLDOWN_MS = 8000L;
     private static final Locale TR_LOCALE = Locale.forLanguageTag("tr");
+    private static final Set<String> ADD_SC_LABELS = new HashSet<String>(Arrays.asList(
+            "itü webpage", "itu webpage", "itü web sayfası",
+            "itü portal", "itu portal",
+            "cafeteria", "yemekhane",
+            "shuttle", "ring",
+            "kepler öbs", "ninova",
+            "radyo", "emergency", "acil durum",
+            "weather forecast", "hava durumu",
+            "maps", "haritalar",
+            "library", "kütüphane",
+            "webmail", "notifications", "bildirimler",
+            "pharmacy", "eczane",
+            "prospective student", "aday öğrenci",
+            "services", "hizmetler",
+            "profile", "profil"
+    ));
 
     private static volatile String pendingAmount = null;
     private static volatile long pendingTimeMs = 0L;
@@ -487,10 +508,14 @@ public final class AutoTopUpHelper {
         return u;
     }
 
-    private static int dialogTheme(Context ctx) {
+    static int dialogTheme(Context ctx) {
         return isDarkMode(ctx)
                 ? android.R.style.Theme_DeviceDefault_Dialog_Alert
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+    }
+
+    private static Context dialogContext(Context ctx) {
+        return new ContextThemeWrapper(ctx, dialogTheme(ctx));
     }
 
     public static void promptAddShortcut(final Context uiCtx, final String suggestedTitle, final String url) {
@@ -498,30 +523,34 @@ public final class AutoTopUpHelper {
         try {
             final boolean isEn = "en".equals(getLang());
             boolean dlgDark = isDarkMode(uiCtx);
+            Context dlgCtx = dialogContext(uiCtx);
             int lblColor = Color.parseColor(dlgDark ? "#D1D5DB" : "#444444");
+            int inputColor = Color.parseColor(dlgDark ? "#F9FAFB" : "#111827");
             int subColor = Color.parseColor(dlgDark ? "#9CA3AF" : "#6B7280");
-            LinearLayout layout = new LinearLayout(uiCtx);
+            LinearLayout layout = new LinearLayout(dlgCtx);
             layout.setOrientation(LinearLayout.VERTICAL);
             int pad = dp(uiCtx, 20);
             layout.setPadding(pad, dp(uiCtx, 12), pad, dp(uiCtx, 4));
 
-            TextView lbl = new TextView(uiCtx);
+            TextView lbl = new TextView(dlgCtx);
             lbl.setText(isEn ? "Shortcut name (under İTÜ Portal)" : "Kısayol adı (İTÜ Portal altında)");
             lbl.setTextColor(lblColor);
             lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             layout.addView(lbl);
 
-            final EditText etName = new EditText(uiCtx);
+            final EditText etName = new EditText(dlgCtx);
             String defName = (suggestedTitle != null && !suggestedTitle.trim().isEmpty())
                     ? suggestedTitle.trim()
                     : (isEn ? "Portal Shortcut" : "Portal Kısayolu");
             if (defName.length() > 36) defName = defName.substring(0, 36).trim();
             final String fallbackName = defName;
+            etName.setTextColor(inputColor);
+            etName.setHintTextColor(subColor);
             etName.setText(fallbackName);
             etName.setSelection(fallbackName.length());
             layout.addView(etName);
 
-            TextView tvUrl = new TextView(uiCtx);
+            TextView tvUrl = new TextView(dlgCtx);
             tvUrl.setText(url);
             tvUrl.setTextColor(subColor);
             tvUrl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
@@ -810,25 +839,30 @@ public final class AutoTopUpHelper {
         try {
             final boolean isEn = "en".equals(getLang());
             boolean dlgDark = isDarkMode(uiCtx);
+            Context dlgCtx = dialogContext(uiCtx);
             int lblColor = Color.parseColor(dlgDark ? "#D1D5DB" : "#444444");
+            int inputColor = Color.parseColor(dlgDark ? "#F9FAFB" : "#111827");
+            int hintColor = Color.parseColor(dlgDark ? "#9CA3AF" : "#6B7280");
             int textColor = Color.parseColor(dlgDark ? "#F3F4F6" : "#333333");
-            LinearLayout layout = new LinearLayout(uiCtx);
+            LinearLayout layout = new LinearLayout(dlgCtx);
             layout.setOrientation(LinearLayout.VERTICAL);
             int pad = dp(uiCtx, 20);
             layout.setPadding(pad, dp(uiCtx, 12), pad, dp(uiCtx, 4));
 
-            TextView lblTh = new TextView(uiCtx);
+            TextView lblTh = new TextView(dlgCtx);
             lblTh.setText(isEn ? "Threshold (₺)" : "Alt Sınır (₺)");
             lblTh.setTextColor(lblColor);
             lblTh.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             layout.addView(lblTh);
 
-            final EditText etTh = new EditText(uiCtx);
+            final EditText etTh = new EditText(dlgCtx);
             etTh.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            etTh.setTextColor(inputColor);
+            etTh.setHintTextColor(hintColor);
             etTh.setText(getThreshold(uiCtx));
             layout.addView(etTh);
 
-            TextView lblTg = new TextView(uiCtx);
+            TextView lblTg = new TextView(dlgCtx);
             lblTg.setText(isEn ? "Target (₺)" : "Tamamlanacak (₺)");
             lblTg.setTextColor(lblColor);
             lblTg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -837,12 +871,14 @@ public final class AutoTopUpHelper {
             l2.topMargin = dp(uiCtx, 10);
             layout.addView(lblTg, l2);
 
-            final EditText etTg = new EditText(uiCtx);
+            final EditText etTg = new EditText(dlgCtx);
             etTg.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            etTg.setTextColor(inputColor);
+            etTg.setHintTextColor(hintColor);
             etTg.setText(getTarget(uiCtx));
             layout.addView(etTg);
 
-            TextView lblMp = new TextView(uiCtx);
+            TextView lblMp = new TextView(dlgCtx);
             lblMp.setText(isEn ? "Unit Meal Price (₺)" : "Birim Yemek Fiyatı (₺)");
             lblMp.setTextColor(lblColor);
             lblMp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -851,17 +887,19 @@ public final class AutoTopUpHelper {
             l3.topMargin = dp(uiCtx, 10);
             layout.addView(lblMp, l3);
 
-            LinearLayout mpRow = new LinearLayout(uiCtx);
+            LinearLayout mpRow = new LinearLayout(dlgCtx);
             mpRow.setOrientation(LinearLayout.HORIZONTAL);
             mpRow.setGravity(Gravity.CENTER_VERTICAL);
 
-            final EditText etMp = new EditText(uiCtx);
+            final EditText etMp = new EditText(dlgCtx);
             etMp.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            etMp.setTextColor(inputColor);
+            etMp.setHintTextColor(hintColor);
             etMp.setText(getMealPrice(uiCtx));
             mpRow.addView(etMp, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            Button btnAuto = new Button(uiCtx);
+            Button btnAuto = new Button(dlgCtx);
             btnAuto.setText(isEn ? "Auto" : "Oto");
             btnAuto.setAllCaps(false);
             btnAuto.setTextColor(Color.WHITE);
@@ -894,7 +932,7 @@ public final class AutoTopUpHelper {
             mpRow.addView(btnAuto, alp);
             layout.addView(mpRow);
 
-            final CheckBox cbNotify = new CheckBox(uiCtx);
+            final CheckBox cbNotify = new CheckBox(dlgCtx);
             cbNotify.setText(isEn
                     ? "Notify when balance drops below threshold"
                     : "Bakiye alt sınırın altına düşünce bildirim gönder");
@@ -1327,6 +1365,10 @@ public final class AutoTopUpHelper {
         TextView eventsLabel;
         int eventsOrder = -1;
         TextView settingsLabel;
+        TextView finalScreenTitle;
+        TextView finalFirstCrnLabel;
+        TextView finalDateLabel;
+        int finalDateOrder = -1;
         int webViewOrder = -1;
         int drawerOrder = -1;
         boolean hasNativeLogin;
@@ -1360,6 +1402,10 @@ public final class AutoTopUpHelper {
             eventsLabel = null;
             eventsOrder = -1;
             settingsLabel = null;
+            finalScreenTitle = null;
+            finalFirstCrnLabel = null;
+            finalDateLabel = null;
+            finalDateOrder = -1;
             webViewOrder = -1;
             drawerOrder = -1;
             hasNativeLogin = false;
@@ -1408,6 +1454,12 @@ public final class AutoTopUpHelper {
         private int lastHomePinnedH = 0;
         private int lastHomePinnedTop = -1;
         private int lastHomePinnedW = -1;
+        private Button finalAddAllBtn;
+        private ViewGroup finalAddAllParent;
+        private String lastFinalBtnKey = "";
+        private int lastFinalBtnH = 0;
+        private int lastFinalBtnTop = -1;
+        private int lastFinalBtnW = -1;
         private ViewGroup lastBarParent;
         private Drawable origBarBg;
         private int lastBarState = -1;
@@ -1426,10 +1478,20 @@ public final class AutoTopUpHelper {
         private int idleTicks = 0;
         private int lastScreenMode = -1;
         private double lastBalance = -1.0;
+        private double lastEqBal = Double.NaN;
+        private Boolean lastEqDark = null;
         private long suppressUntilMs = 0L;
         private long logoutPromptSeenMs = 0L;
         private boolean wasLoggedIn = false;
         private final WeakHashMap<View, Integer> origHeights = new WeakHashMap<View, Integer>();
+
+        private final Runnable updateRunnable = new Runnable() {
+            @Override
+            public void run() {
+                updatePending = false;
+                updateNow();
+            }
+        };
 
         private final Runnable ticker = new Runnable() {
             @Override
@@ -1442,7 +1504,7 @@ public final class AutoTopUpHelper {
                     updateNow();
                     idleTicks++;
                 }
-                long delay = idleTicks > 6 ? 600L : 250L;
+                long delay = idleTicks > 15 ? 1500L : (idleTicks > 6 ? 600L : 250L);
                 content.postDelayed(this, delay);
             }
         };
@@ -1467,13 +1529,7 @@ public final class AutoTopUpHelper {
         void scheduleUpdate() {
             if (updatePending) return;
             updatePending = true;
-            content.post(new Runnable() {
-                @Override
-                public void run() {
-                    updatePending = false;
-                    updateNow();
-                }
-            });
+            content.post(updateRunnable);
         }
 
         private void triggerTapOn(final TextView target, double amount) {
@@ -1785,6 +1841,8 @@ public final class AutoTopUpHelper {
                     appliedLang = "";
                     appliedDark = null;
                     appliedMealPrice = -1;
+                    lastEqBal = Double.NaN;
+                    lastEqDark = null;
                     lastCardWidth = -1;
                     lastCardH = -1;
                     ensureCardIn(targetParent);
@@ -1873,7 +1931,8 @@ public final class AutoTopUpHelper {
 
         private void updateEqButtons(double curBal) {
             int mp = getMealPriceInt(activity);
-            if (mp != appliedMealPrice) {
+            boolean mpChanged = mp != appliedMealPrice;
+            if (mpChanged) {
                 appliedMealPrice = mp;
                 if (addButtons != null) {
                     for (int i = 0; i < MULTIPLIERS.length; i++) {
@@ -1888,6 +1947,11 @@ public final class AutoTopUpHelper {
             }
             if (eqButtons == null) return;
             boolean dark = isDarkMode(activity);
+            if (!mpChanged && lastEqDark != null && lastEqDark == dark && Double.compare(lastEqBal, curBal) == 0) {
+                return;
+            }
+            lastEqBal = curBal;
+            lastEqDark = dark;
             int green = Color.parseColor(dark ? "#15803D" : "#28A745");
             int grey = Color.parseColor(dark ? "#374151" : "#ADB5BD");
             int disabledText = dark ? Color.parseColor("#9CA3AF") : Color.WHITE;
@@ -2041,8 +2105,307 @@ public final class AutoTopUpHelper {
                 } else if (drawerSubList != null && drawerSubList.getVisibility() != View.GONE) {
                     drawerSubList.setVisibility(View.GONE);
                 }
+
+                boolean onFinalSchedule = res.finalDateLabel != null
+                        && res.finalDateOrder > res.webViewOrder
+                        && res.finalDateOrder > res.drawerOrder
+                        && !onHome && !onProfile && !onAddScScreen;
+                if (onFinalSchedule) {
+                    CharSequence fdCs = res.finalDateLabel.getText();
+                    String lowFd = fdCs != null ? fdCs.toString().trim().toLowerCase(TR_LOCALE) : "";
+                    if (lowFd.contains("exam date")) detectedLang = "en";
+                    else if (lowFd.contains("final tarihi")) detectedLang = "tr";
+                    updateFinalScheduleButton(res);
+                } else if (finalAddAllBtn != null && finalAddAllBtn.getVisibility() != View.GONE) {
+                    finalAddAllBtn.setVisibility(View.GONE);
+                }
             } catch (Throwable t) {
                 android.util.Log.w("ITU_PROF", "updateNow error", t);
+            }
+        }
+
+        private void collectVisibleTexts(View v, List<String> out) {
+            if (v == null || v.getVisibility() != View.VISIBLE) return;
+            Object tag = v.getTag();
+            if (FINAL_ADD_BTN_TAG.equals(tag) || OVERLAY_TAG.equals(tag) || HOME_BTN_TAG.equals(tag)
+                    || DRAWER_SUB_TAG.equals(tag) || ADD_SC_SUB_TAG.equals(tag) || HOME_PINNED_TAG.equals(tag)) return;
+            if (v instanceof TextView) {
+                CharSequence cs = ((TextView) v).getText();
+                if (cs != null) {
+                    String t = cs.toString().trim();
+                    if (!t.isEmpty()) out.add(t);
+                }
+                return;
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) v;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    collectVisibleTexts(vg.getChildAt(i), out);
+                }
+            }
+        }
+
+        private List<CalendarDialogHelper.FinalExamItem> parseFinalExamsFromScreen(ViewGroup root) {
+            List<String> texts = new ArrayList<String>();
+            collectVisibleTexts(root, texts);
+            List<CalendarDialogHelper.FinalExamItem> out = new ArrayList<CalendarDialogHelper.FinalExamItem>();
+            int n = texts.size();
+            for (int i = 0; i < n; i++) {
+                String low = texts.get(i).toLowerCase(TR_LOCALE);
+                if (!low.equals("crn")) continue;
+                String crn = (i + 1 < n) ? texts.get(i + 1) : "";
+                String courseName = "";
+                String courseCode = "";
+                String dateRaw = "";
+                StringBuilder locSb = new StringBuilder();
+                int j = i + 2;
+                while (j < n) {
+                    String cur = texts.get(j);
+                    String cl = cur.toLowerCase(TR_LOCALE);
+                    if (cl.equals("crn")) break;
+                    if (cl.equals("course name") || cl.equals("ders adı")) {
+                        if (j + 1 < n) courseName = texts.get(++j);
+                    } else if (cl.equals("course code") || cl.equals("ders kodu")) {
+                        if (j + 1 < n) courseCode = texts.get(++j);
+                    } else if (cl.equals("final exam date") || cl.equals("final tarihi")) {
+                        if (j + 1 < n) dateRaw = texts.get(++j);
+                    } else if (cl.equals("final exam place") || cl.equals("final yeri")) {
+                        j++;
+                        while (j < n) {
+                            String lTxt = texts.get(j);
+                            String ll = lTxt.toLowerCase(TR_LOCALE);
+                            if (ll.equals("crn") || ll.equals("course name") || ll.equals("ders adı")
+                                    || ll.equals("course code") || ll.equals("ders kodu")
+                                    || ll.equals("final exam date") || ll.equals("final tarihi")) {
+                                break;
+                            }
+                            if (locSb.length() > 0) locSb.append(", ");
+                            locSb.append(lTxt);
+                            j++;
+                        }
+                        break;
+                    }
+                    j++;
+                }
+                if (!courseCode.isEmpty() || !courseName.isEmpty()) {
+                    long[] range = CalendarDialogHelper.parseFinalDateRange(dateRaw);
+                    out.add(new CalendarDialogHelper.FinalExamItem(
+                            crn, courseName, courseCode, dateRaw, locSb.toString(), range[0], range[1]));
+                }
+                i = Math.max(i, j - 1);
+            }
+            return out;
+        }
+
+        private ViewGroup findLowestCommonAncestor(View a, View b) {
+            if (a == null || b == null) return null;
+            java.util.HashSet<View> ancestors = new java.util.HashSet<View>();
+            View cur = a;
+            while (cur != null) {
+                ancestors.add(cur);
+                if (cur == content) break;
+                cur = (cur.getParent() instanceof View) ? (View) cur.getParent() : null;
+            }
+            cur = b;
+            while (cur != null) {
+                if (cur instanceof ViewGroup && ancestors.contains(cur)) {
+                    return (ViewGroup) cur;
+                }
+                if (cur == content) break;
+                cur = (cur.getParent() instanceof View) ? (View) cur.getParent() : null;
+            }
+            return null;
+        }
+
+        private void updateFinalScheduleButton(ScanResult res) {
+            TextView anchorTv = res.finalDateLabel;
+            if (anchorTv == null) return;
+
+            ViewGroup listContainer = findLowestCommonAncestor(res.finalScreenTitle, anchorTv);
+            if (listContainer == null || listContainer == content) {
+                // Fallback: walk up to the ScrollView content child, then step down if needed
+                View cur = anchorTv;
+                int g = 0;
+                while (cur.getParent() instanceof ViewGroup && g < 10) {
+                    ViewGroup p = (ViewGroup) cur.getParent();
+                    if (p == content) break;
+                    if (p.getClass().getSimpleName().contains("Scroll")) {
+                        if (cur instanceof ViewGroup) listContainer = (ViewGroup) cur;
+                        break;
+                    }
+                    cur = p;
+                    g++;
+                }
+            }
+            if (listContainer == null) return;
+
+            // Find the direct child of listContainer containing the first CRN (top of Exam Card 1)
+            View crnAnchor = res.finalFirstCrnLabel != null ? res.finalFirstCrnLabel : anchorTv;
+            View firstCrnChild = crnAnchor;
+            while (firstCrnChild.getParent() instanceof View && firstCrnChild.getParent() != listContainer) {
+                firstCrnChild = (View) firstCrnChild.getParent();
+            }
+            if (firstCrnChild.getParent() != listContainer) return;
+
+            int listW = listContainer.getWidth();
+            if (listW <= 0) return;
+
+            // Find Picker 2 (semester dropdown right above Exam Card 1) and Exam Card 1's top border box
+            int crnTop = firstCrnChild.getTop();
+            int insertTop = crnTop;
+            int btnLeft = -1;
+            int btnW = -1;
+            View outerCardBg = null;
+            int childCount = listContainer.getChildCount();
+            int pickerBottom = -1;
+            for (int i = 0; i < childCount; i++) {
+                View ch = listContainer.getChildAt(i);
+                if (ch == finalAddAllBtn) continue;
+                int ct = ch.getTop();
+                int cb = ch.getBottom();
+                int cw = ch.getWidth();
+                int chH = ch.getHeight();
+                // Outer card background box spans from above the title down past the exam cards
+                if (ct < crnTop - dp(activity, 80) && cb > crnTop + dp(activity, 60) && cw > listW * 0.8) {
+                    outerCardBg = ch;
+                    continue;
+                }
+                // Picker rows sit above CRN with height ~40-75dp and width > 70%
+                if (cb <= crnTop && chH >= dp(activity, 32) && chH <= dp(activity, 85) && cw > listW * 0.7) {
+                    if (cb > pickerBottom) {
+                        pickerBottom = cb;
+                        btnLeft = ch.getLeft();
+                        btnW = cw;
+                    }
+                }
+                // Exam Card 1's own border box starts just above CRN (within 40dp) and extends below CRN
+                if (ct >= (pickerBottom > 0 ? pickerBottom - dp(activity, 4) : crnTop - dp(activity, 40))
+                        && ct <= crnTop && cb > crnTop + dp(activity, 40) && cw > listW * 0.7) {
+                    if (ct < insertTop) {
+                        insertTop = ct;
+                        if (btnLeft < 0) {
+                            btnLeft = ch.getLeft();
+                            btnW = cw;
+                        }
+                    }
+                }
+            }
+
+            if (finalAddAllBtn == null) {
+                finalAddAllBtn = new Button(activity);
+                finalAddAllBtn.setTag(FINAL_ADD_BTN_TAG);
+                finalAddAllBtn.setAllCaps(false);
+                finalAddAllBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                finalAddAllBtn.setTypeface(finalAddAllBtn.getTypeface(), Typeface.BOLD);
+                finalAddAllBtn.setMinHeight(0);
+                finalAddAllBtn.setMinimumHeight(0);
+                finalAddAllBtn.setStateListAnimator(null);
+                finalAddAllBtn.setPadding(dp(activity, 14), dp(activity, 10), dp(activity, 14), dp(activity, 10));
+                finalAddAllBtn.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        ViewGroup scanRoot = finalAddAllParent != null ? finalAddAllParent : content;
+                        List<CalendarDialogHelper.FinalExamItem> exams = parseFinalExamsFromScreen(scanRoot);
+                        CalendarDialogHelper.openFinalExamsDialog(activity, exams);
+                    }
+                });
+            }
+            if (finalAddAllParent != listContainer) {
+                if (finalAddAllBtn.getParent() instanceof ViewGroup) {
+                    try {
+                        ((ViewGroup) finalAddAllBtn.getParent()).removeView(finalAddAllBtn);
+                    } catch (Throwable ignored) {}
+                }
+                if (finalAddAllBtn.getParent() != null) {
+                    finalAddAllBtn = null;
+                    finalAddAllParent = null;
+                    lastFinalBtnKey = "";
+                    updateFinalScheduleButton(res);
+                    return;
+                }
+                listContainer.addView(finalAddAllBtn, new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                finalAddAllParent = listContainer;
+                lastFinalBtnKey = "";
+            }
+
+            boolean isEn = "en".equals(getLang());
+            boolean dark = isDarkMode(activity);
+            String key = (isEn ? "en|" : "tr|") + (dark ? "d" : "l");
+            boolean rebuilt = false;
+            if (!key.equals(lastFinalBtnKey)) {
+                lastFinalBtnKey = key;
+                rebuilt = true;
+                finalAddAllBtn.setText(isEn ? "+ Add All Dates to Calendar" : "+ Tüm Tarihleri Takvime Ekle");
+                finalAddAllBtn.setTextColor(Color.WHITE);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(Color.parseColor(dark ? "#2563EB" : "#002855"));
+                bg.setCornerRadius(dp(activity, 6));
+                finalAddAllBtn.setBackground(bg);
+            }
+
+            if (btnLeft < 0 || btnW <= dp(activity, 120)) {
+                int padH = dp(activity, 28);
+                btnLeft = padH;
+                btnW = Math.max(dp(activity, 140), listW - padH * 2);
+            }
+            int btnTop = (pickerBottom > 0) ? (pickerBottom + dp(activity, 2)) : insertTop;
+
+            if (rebuilt || lastFinalBtnW != btnW || lastFinalBtnH <= 0 || finalAddAllBtn.getVisibility() != View.VISIBLE) {
+                finalAddAllBtn.measure(
+                        View.MeasureSpec.makeMeasureSpec(btnW, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                lastFinalBtnH = finalAddAllBtn.getMeasuredHeight();
+                lastFinalBtnW = btnW;
+                lastFinalBtnTop = btnTop;
+                finalAddAllBtn.layout(btnLeft, btnTop, btnLeft + btnW, btnTop + lastFinalBtnH);
+            } else if (lastFinalBtnTop != btnTop) {
+                lastFinalBtnTop = btnTop;
+                finalAddAllBtn.layout(btnLeft, btnTop, btnLeft + btnW, btnTop + lastFinalBtnH);
+            }
+            finalAddAllBtn.setTranslationX(0f);
+            finalAddAllBtn.setTranslationY(0f);
+            if (finalAddAllBtn.getVisibility() != View.VISIBLE) {
+                finalAddAllBtn.setVisibility(View.VISIBLE);
+                finalAddAllBtn.bringToFront();
+            }
+
+            int desiredCardTop = btnTop + lastFinalBtnH + dp(activity, 12);
+            int shiftPx = Math.max(lastFinalBtnH + dp(activity, 12), desiredCardTop - insertTop);
+            listContainer.setClipChildren(false);
+            for (int i = 0; i < childCount; i++) {
+                View ch = listContainer.getChildAt(i);
+                if (ch == finalAddAllBtn || ch == outerCardBg) continue;
+                if (ch.getTop() >= insertTop - dp(activity, 2)) {
+                    if (Math.abs(ch.getTranslationY() - shiftPx) > 1f) {
+                        ch.setTranslationY(shiftPx);
+                    }
+                } else if (ch.getTranslationY() != 0f) {
+                    ch.setTranslationY(0f);
+                }
+            }
+            if (outerCardBg != null) {
+                extendCardBottom(outerCardBg, shiftPx);
+            }
+            extendCardBottom(listContainer, shiftPx);
+            View up = listContainer;
+            for (int k = 0; k < 5; k++) {
+                if (!(up.getParent() instanceof ViewGroup)) break;
+                ViewGroup p = (ViewGroup) up.getParent();
+                if (p == content) break;
+                if (up instanceof ViewGroup) {
+                    ((ViewGroup) up).setClipChildren(false);
+                    ((ViewGroup) up).setClipToPadding(false);
+                }
+                if (p.getClass().getSimpleName().contains("Scroll")) {
+                    if (up.getPaddingBottom() != shiftPx) {
+                        up.setPadding(up.getPaddingLeft(), up.getPaddingTop(), up.getPaddingRight(), shiftPx);
+                    }
+                    extendCardBottom(up, shiftPx);
+                    break;
+                }
+                extendCardBottom(up, shiftPx);
+                up = p;
             }
         }
 
@@ -2971,7 +3334,7 @@ public final class AutoTopUpHelper {
             if (v == null || v.getVisibility() != View.VISIBLE) return;
             Object tag = v.getTag();
             if (OVERLAY_TAG.equals(tag) || HOME_BTN_TAG.equals(tag) || DRAWER_SUB_TAG.equals(tag)
-                    || ADD_SC_SUB_TAG.equals(tag) || HOME_PINNED_TAG.equals(tag)) return;
+                    || ADD_SC_SUB_TAG.equals(tag) || HOME_PINNED_TAG.equals(tag) || FINAL_ADD_BTN_TAG.equals(tag)) return;
             if (v.getAlpha() <= 0.1f) return;
             if (v.getWidth() <= 0 || v.getHeight() <= 0) return;
 
@@ -2989,7 +3352,7 @@ public final class AutoTopUpHelper {
 
             if (v instanceof TextView) {
                 CharSequence cs = ((TextView) v).getText();
-                if (cs != null) {
+                if (cs != null && cs.length() > 0 && cs.length() <= 160) {
                     String t = cs.toString().trim();
                     if (!t.isEmpty()) {
                         v.getLocationInWindow(res.tmpLoc);
@@ -3010,6 +3373,13 @@ public final class AutoTopUpHelper {
                                 res.hasHomeMarker = true;
                             } else if (low.equals("select theme") || low.equals("tema seç") || low.equals("tema seçimi") || low.equals("select language") || low.equals("dil seç")) {
                                 res.settingsLabel = (TextView) v;
+                            } else if (res.finalScreenTitle == null && (low.equals("final exams schedule") || low.equals("final exam schedule") || low.equals("final takvimi") || low.equals("final sınav takvimi"))) {
+                                res.finalScreenTitle = (TextView) v;
+                            } else if (res.finalScreenTitle != null && res.finalFirstCrnLabel == null && low.equals("crn")) {
+                                res.finalFirstCrnLabel = (TextView) v;
+                            } else if (res.finalDateLabel == null && (low.equals("final exam date") || low.equals("final tarihi"))) {
+                                res.finalDateLabel = (TextView) v;
+                                res.finalDateOrder = myOrder;
                             } else if (low.contains("you can add shortcut") || low.contains("buradan kısayol ekleyebilirsiniz") || low.contains("please login to display")) {
                                 res.hasHomeMarker = true;
                             } else if (low.equals("logout") || low.equals("oturumu kapat") || low.equals("oturum kapat") || low.equals("çıkış yap") || low.equals("çıkış") || low.equals("cikis yap")) {
@@ -3022,20 +3392,7 @@ public final class AutoTopUpHelper {
                             } else if (low.equals("add shortcut") || low.equals("kısayol ekle")) {
                                 res.addShortcutCardLabel = (TextView) v;
                                 res.addShortcutCardOrder = myOrder;
-                            } else if (low.equals("itü webpage") || low.equals("itu webpage") || low.equals("itü web sayfası")
-                                    || low.equals("itü portal") || low.equals("itu portal")
-                                    || low.equals("cafeteria") || low.equals("yemekhane")
-                                    || low.equals("shuttle") || low.equals("ring")
-                                    || low.equals("kepler öbs") || low.equals("ninova")
-                                    || low.equals("radyo") || low.equals("emergency") || low.equals("acil durum")
-                                    || low.equals("weather forecast") || low.equals("hava durumu")
-                                    || low.equals("maps") || low.equals("haritalar")
-                                    || low.equals("library") || low.equals("kütüphane")
-                                    || low.equals("webmail") || low.equals("notifications") || low.equals("bildirimler")
-                                    || low.equals("pharmacy") || low.equals("eczane")
-                                    || low.equals("prospective student") || low.equals("aday öğrenci")
-                                    || low.equals("services") || low.equals("hizmetler")
-                                    || low.equals("profile") || low.equals("profil")) {
+                            } else if (ADD_SC_LABELS.contains(low)) {
                                 int relY = res.tmpLoc[1] - contentLoc[1];
                                 if (relY >= 0 && relY < (int) (res.contentHeight * 0.85f)) {
                                     res.addScItemCount++;

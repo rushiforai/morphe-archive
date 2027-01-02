@@ -138,6 +138,7 @@ TMP_DIRS = {
     "sparkle": "sparkle_tv",
     "symfonium": "symfonium",
     "trakt": "trakt",
+    "yahoofinance": "yahoofinance",
 }
 
 # Uptodown's Solid Explorer bundles include the on-demand modules (FTP, pCloud, S3, WebFS).

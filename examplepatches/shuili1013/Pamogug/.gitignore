@@ -7,3 +7,4 @@ tools/
 **/build/
 __pycache__/
 local.properties
+.kotlin/

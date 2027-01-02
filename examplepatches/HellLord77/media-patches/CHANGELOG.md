@@ -1,3 +1,51 @@
+## [1.8.0](https://github.com/HellLord77/media-patches/compare/v1.7.1...v1.8.0) (2027-01-01)
+
+### ✨ New Features
+
+* **Platform8:** Disable forced update ([0243107](https://github.com/HellLord77/media-patches/commit/024310735e5a1ee6d0c970043112f316a4a926e2))
+
+### 🐛 Bug Fixes
+
+* **Chorki:** restore content access ([08a8dfe](https://github.com/HellLord77/media-patches/commit/08a8dfe9204f4936498bbf5c77183f91ec5acf8d))
+* patches now fully compatible with android api ([ef85965](https://github.com/HellLord77/media-patches/commit/ef859650dfdb3c4e7e52fd82b18df1d61b8e63e2)), closes [#33](https://github.com/HellLord77/media-patches/issues/33)
+
+### 🚀 Updated App Support
+
+* **Bongo:** update to latest version ([01f1279](https://github.com/HellLord77/media-patches/commit/01f127960393205f527f42d38937690e4db319c4))
+* **Chorki:** port patches to latest version ([08c3f32](https://github.com/HellLord77/media-patches/commit/08c3f32fb7aef38c604d00afbda3e0274ded262a))
+* **Docubay:** update to latest version ([bc062ea](https://github.com/HellLord77/media-patches/commit/bc062ea19ba94fec40f980a9183ed12d0f67d81b))
+* **EPIC ON:** update to latest version ([bcd0ce9](https://github.com/HellLord77/media-patches/commit/bcd0ce9f552a1dabd64450e76ba2297ec2274a85))
+* **IScreen:** update to latest version ([fe6d2d6](https://github.com/HellLord77/media-patches/commit/fe6d2d6b780f75d30b642647a702dfcc56e28d3d))
+
+## [1.8.0-dev.1](https://github.com/HellLord77/media-patches/compare/v1.7.2-dev.2...v1.8.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* **Platform8:** Disable forced update ([0243107](https://github.com/HellLord77/media-patches/commit/024310735e5a1ee6d0c970043112f316a4a926e2))
+
+### 🐛 Bug Fixes
+
+* patches now fully compatible with android api ([ef85965](https://github.com/HellLord77/media-patches/commit/ef859650dfdb3c4e7e52fd82b18df1d61b8e63e2)), closes [#33](https://github.com/HellLord77/media-patches/issues/33)
+
+### 🚀 Updated App Support
+
+* **Chorki:** port patches to latest version ([08c3f32](https://github.com/HellLord77/media-patches/commit/08c3f32fb7aef38c604d00afbda3e0274ded262a))
+
+## [1.7.2-dev.2](https://github.com/HellLord77/media-patches/compare/v1.7.2-dev.1...v1.7.2-dev.2) (2026-12-31)
+
+### 🚀 Updated App Support
+
+* **Bongo:** update to latest version ([01f1279](https://github.com/HellLord77/media-patches/commit/01f127960393205f527f42d38937690e4db319c4))
+* **Docubay:** update to latest version ([bc062ea](https://github.com/HellLord77/media-patches/commit/bc062ea19ba94fec40f980a9183ed12d0f67d81b))
+* **EPIC ON:** update to latest version ([bcd0ce9](https://github.com/HellLord77/media-patches/commit/bcd0ce9f552a1dabd64450e76ba2297ec2274a85))
+* **IScreen:** update to latest version ([fe6d2d6](https://github.com/HellLord77/media-patches/commit/fe6d2d6b780f75d30b642647a702dfcc56e28d3d))
+
+## [1.7.2-dev.1](https://github.com/HellLord77/media-patches/compare/v1.7.1...v1.7.2-dev.1) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Chorki:** restore content access ([08a8dfe](https://github.com/HellLord77/media-patches/commit/08a8dfe9204f4936498bbf5c77183f91ec5acf8d))
+
 ## [1.7.1](https://github.com/HellLord77/media-patches/compare/v1.7.0...v1.7.1) (2026-12-25)
 
 ### 🐛 Bug Fixes

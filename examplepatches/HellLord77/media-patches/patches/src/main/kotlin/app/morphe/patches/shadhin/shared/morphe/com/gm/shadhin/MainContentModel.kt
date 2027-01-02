@@ -12,7 +12,7 @@ object MainContentModel {
             definingClass = MainContentModel.toString(),
             name = "isPaid",
             accessFlags = listOf(AccessFlags.PUBLIC),
-            returnType = Type.boolean,
+            returnType = Type.BOOLEAN,
             parameters = emptyList(),
         )
 }

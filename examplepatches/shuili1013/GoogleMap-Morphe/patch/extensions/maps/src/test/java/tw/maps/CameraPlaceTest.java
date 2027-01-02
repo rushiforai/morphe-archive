@@ -94,4 +94,20 @@ public class CameraPlaceTest {
         assertFalse(all.get(0).wanted(true, false));
         assertEquals(CameraPlace.Kind.ZONE, all.get(3).kind);
     }
+
+    private static List<CameraPlace> cameraAnd(int metres, String kinds) {
+        String row = "臺北市,中正區,甲路,警察局,分局," + RouteCamerasTest.at(0, 1000) + ",南北雙向,60\r\n";
+        return CameraPlace.of(ROUTE.passes(SpeedCameraDataTest.parse(row)), ROUTE.passes(RouteCamerasTest.data(RouteCamerasTest.row(0, metres, -1, 180, kinds, "甲路"))));
+    }
+
+    /** The speed camera on 市民大道 and the junction with 中山北路 97 m on. */
+    @Test public void theNextJunctionIsAPlaceOfItsOwn() {
+        List<CameraPlace> two = cameraAnd(1097, "red pedestrian");
+        assertEquals(2, two.size());
+        assertEquals("測速照相 速限 60 km/h", plain(two.get(0).title(true)));
+        assertEquals(CameraPlace.Kind.ENFORCEMENT, two.get(1).kind);
+        assertEquals("before it as well", 2, cameraAnd(903, "red").size());
+        assertEquals("the same junction", 1, cameraAnd(1067, "red").size());
+        assertEquals("the same camera in the other list", 1, cameraAnd(1097, "red speed").size());
+    }
 }

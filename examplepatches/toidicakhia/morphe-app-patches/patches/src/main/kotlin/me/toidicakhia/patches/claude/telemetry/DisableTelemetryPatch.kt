@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 
 /**
  * Sentry options callback installed by Claude's manual Sentry init
@@ -21,7 +22,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * before any transport is installed; the current-hub options object
  * stays valid for the callers that tweak it afterwards.
  */
-private object SentryOptionsCallbackFingerprint : Fingerprint(definingClass = "Lj58/bx;", name = "J",
+private object SentryOptionsCallbackFingerprint : Fingerprint(definingClass = "Lj50/c0;", name = "B",
     parameters = listOf("Lio/sentry/android/core/SentryAndroidOptions;"),
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
@@ -33,8 +34,8 @@ private object SentryOptionsCallbackFingerprint : Fingerprint(definingClass = "L
  * uploaded to the Datadog intake.
  */
 private object DatadogRumEnableFingerprint : Fingerprint(
-    definingClass = "Lh02/d;",
-    name = "B2",
+    definingClass = "Lg94/c;",
+    name = "B1",
     parameters = listOf(
         "Ljava/lang/String;",
         "Ljava/util/Map;",
@@ -52,11 +53,11 @@ private object DatadogRumEnableFingerprint : Fingerprint(
  * for events (analytics, GrowthBook exposures) to go.
  */
 private object EventQueueInitFingerprint : Fingerprint(
-    definingClass = "Li79/bj;",
+    definingClass = "Li71/bj;",
     name = "R",
     parameters = listOf(
         "Ljava/util/List;",
-        "Lg86/c;",
+        "Lg78/c;",
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
@@ -74,7 +75,7 @@ val claudeDisableTelemetryPatch = patch(
         "internal event queue (analytics and feature-flag exposure logging).",
     default = false,
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     execute {
         SentryOptionsCallbackFingerprint.match().method.addInstructions(

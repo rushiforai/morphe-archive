@@ -6,7 +6,7 @@ import java.util.*;
 import com.youneedabudget.ynab.core.cloud.z;
 import com.youneedabudget.ynab.core.backend.i;
 
-/** Experimental shared-folder reader. No shared writes or registration yet. */
+/** Reads budgets of a shared folder. Writing and registration are in SafWriteAccessor. */
 public final class LocalReadAccessor implements z {
  public static final String BUDGET="/Synthetic Budget TEST~C0DEC0DE.ynab4";
  /** Readable budgets; the synthetic one by default, a writer may add the budgets of its folder's yroot. */

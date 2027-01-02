@@ -65,6 +65,7 @@ final class GboardClipboardRuntimeSupport {
 
     private volatile Context applicationContext;
     private volatile Field clipboardKeyboardContextField;
+    private volatile WeakReference<Object> activeAdapterRef = new WeakReference<>(null);
 
     private final Map<ClassLoader, ReflectionHandles> handlesByLoader =
             Collections.synchronizedMap(new WeakHashMap<ClassLoader, ReflectionHandles>());
@@ -76,6 +77,45 @@ final class GboardClipboardRuntimeSupport {
             Collections.synchronizedMap(new WeakHashMap<TextView, Integer>());
     final Map<Object, OrderIndexRefreshState> orderIndexRefreshStateByAdapter =
             Collections.synchronizedMap(new WeakHashMap<Object, OrderIndexRefreshState>());
+    final Map<TextView, BoundClipInfo> boundClipByTextView =
+            Collections.synchronizedMap(new WeakHashMap<TextView, BoundClipInfo>());
+
+    static final class BoundClipInfo {
+        final long clipId;
+        final boolean pinned;
+
+        BoundClipInfo(long clipId, boolean pinned) {
+            this.clipId = clipId;
+            this.pinned = pinned;
+        }
+    }
+
+    void setActiveAdapter(Object adapter) {
+        if (adapter != null) {
+            activeAdapterRef = new WeakReference<>(adapter);
+        }
+    }
+
+    Object activeAdapter() {
+        WeakReference<Object> ref = activeAdapterRef;
+        return ref == null ? null : ref.get();
+    }
+
+    void recordBoundClip(TextView textView, long clipId, boolean pinned) {
+        if (textView != null) {
+            boundClipByTextView.put(textView, new BoundClipInfo(clipId, pinned));
+        }
+    }
+
+    void clearBoundClip(TextView textView) {
+        if (textView != null) {
+            boundClipByTextView.remove(textView);
+        }
+    }
+
+    BoundClipInfo boundClipInfo(TextView textView) {
+        return textView == null ? null : boundClipByTextView.get(textView);
+    }
 
     final AtomicInteger loaderInvocationCount = new AtomicInteger(0);
     final AtomicInteger pruneInvocationCount = new AtomicInteger(0);

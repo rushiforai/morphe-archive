@@ -13,10 +13,11 @@ import tw.pamogug.manager.health.LinkTarget
 import tw.pamogug.manager.health.LocationAccess
 import tw.pamogug.manager.health.Message
 import tw.pamogug.manager.microg.MICROG
-import tw.pamogug.manager.microg.MICROG_8
+import tw.pamogug.manager.microg.MICROG_7
 import tw.pamogug.manager.microg.Microg
 import tw.pamogug.manager.microg.installable
 import tw.pamogug.manager.microg.microgOf
+import tw.pamogug.manager.microg.needed
 import tw.pamogug.manager.health.Status
 import tw.pamogug.manager.health.checks
 import tw.pamogug.manager.health.holds
@@ -95,6 +96,11 @@ class HealthTest {
     )
 
     private fun status(facts: HealthFacts, title: Int) = checks(facts).single { it.title == title }.status
+
+    @Test fun `a Maps with the patches of an earlier version is to be patched again`() {
+        val check = checks(good.copy(outdated = true)).single { it.title == R.string.check_maps }
+        assertEquals(Status.WARNING to Fix.PATCH, check.status to check.fix)
+    }
 
     @Test fun `all green needs no fix`() {
         assertEquals(7, checks(good).size)
@@ -201,7 +207,8 @@ class HealthTest {
     @Test fun `each state of MicroG`() {
         fun microg(found: Microg) = status(good.copy(microg = found), R.string.check_microg)
         val app = app(MICROG.packageName)
-        assertEquals(Status.OK, microg(Microg.Version8(app)))
+        assertEquals(Status.OK, microg(Microg.Older(app)))
+        assertEquals(Status.WARNING, microg(Microg.Both(app, app)))
         assertEquals(Status.WARNING, microg(Microg.Outdated(app)))
         assertEquals(Status.WARNING, microg(Microg.Foreign(app)))
         assertEquals(Status.PROBLEM, microg(Microg.Disabled(app)))
@@ -215,30 +222,42 @@ class HealthTest {
 }
 
 class MicrogTest {
-    private val ours = AppRecord(MICROG.packageName, MICROG.versionName, MICROG.versionCode, setOf(MICROG.signer))
-    private val eight = AppRecord(MICROG_8, "8.0", 1, setOf("morphe"))
+    private val official = AppRecord(MICROG.packageName, MICROG.versionName, MICROG.versionCode, setOf(MICROG.signer))
+    private val seven = AppRecord(MICROG_7, "7.3.0", 1, setOf("anybody"))
 
-    @Test fun `ours is judged by its version code`() {
-        assertEquals(Microg.Current(ours), microgOf(ours, null))
-        val newer = ours.copy(versionCode = MICROG.versionCode + 1)
-        assertEquals(Microg.Current(newer), microgOf(newer, null))
-        val older = ours.copy(versionCode = MICROG.versionCode - 1)
-        assertEquals(Microg.Outdated(older), microgOf(older, null))
+    @Test fun `the official one is judged by its version code`() {
+        assertEquals(Microg.Current(official), microgOf(null, official))
+        val newer = official.copy(versionCode = MICROG.versionCode + 1)
+        assertEquals(Microg.Current(newer), microgOf(null, newer))
+        val older = official.copy(versionCode = MICROG.versionCode - 1)
+        assertEquals(Microg.Outdated(older), microgOf(null, older))
+        assertTrue(microgOf(null, older).installable && microgOf(null, older).needed)
     }
 
     @Test fun `another signer is never updated, whatever its version`() {
         for (code in listOf(1, MICROG.versionCode, MICROG.versionCode + 1)) {
-            val foreign = ours.copy(versionCode = code, signers = setOf("other"))
-            assertEquals(Microg.Foreign(foreign), microgOf(foreign, eight))
-            assertEquals(false, microgOf(foreign, eight).installable)
+            val foreign = official.copy(versionCode = code, signers = setOf("other"))
+            for (beside in listOf(null, seven)) {
+                assertEquals(Microg.Foreign(foreign), microgOf(beside, foreign))
+                assertFalse(microgOf(beside, foreign).installable)
+            }
         }
     }
 
-    @Test fun `MicroG 8 counts as installed, and a disabled one does not hide it`() {
-        assertEquals(Microg.Version8(eight), microgOf(null, eight))
-        assertEquals(Microg.Version8(eight), microgOf(ours.copy(enabled = false), eight))
-        assertEquals(false, microgOf(null, eight).installable)
-        assertEquals(Microg.Disabled(eight.copy(enabled = false)), microgOf(null, eight.copy(enabled = false)))
-        assertEquals(true, microgOf(null, null).installable)
+    @Test fun `the older package goes on working, and the official one can come beside it`() {
+        assertEquals(Microg.Older(seven), microgOf(seven, null))
+        assertTrue(microgOf(seven, null).installable)
+        assertFalse(microgOf(seven, null).needed)
+        assertEquals(Microg.Both(official, seven), microgOf(seven, official))
+        assertFalse(microgOf(seven, official).installable)
+    }
+
+    @Test fun `a disabled one does not hide the other`() {
+        val off = official.copy(enabled = false)
+        assertEquals(Microg.Current(official), microgOf(seven.copy(enabled = false), official))
+        assertEquals(Microg.Older(seven), microgOf(seven, off))
+        assertEquals(Microg.Disabled(off), microgOf(null, off))
+        assertEquals(Microg.Disabled(seven.copy(enabled = false)), microgOf(seven.copy(enabled = false), null))
+        assertTrue(microgOf(null, null).installable && microgOf(null, null).needed)
     }
 }

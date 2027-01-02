@@ -1,6 +1,7 @@
 package tw.pamogug.manager.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -48,6 +49,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tw.pamogug.manager.Graph
 import tw.pamogug.manager.R
 import tw.pamogug.manager.health.Status
+import tw.pamogug.manager.map.MapScreen
+import tw.pamogug.manager.report.ReportScreen
 
 enum class Screen(@param:StringRes val title: Int?) {
     HOME(null),
@@ -60,6 +63,8 @@ enum class Screen(@param:StringRes val title: Int?) {
     ABOUT(R.string.about_title),
     LICENCE(R.string.about_licence_title),
     NOTICE(R.string.about_notice_title),
+    MAP(R.string.map_title),
+    REPORT(R.string.report_title),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,12 +95,14 @@ fun ManagerUi(graph: Graph, opened: Boolean, onOpened: () -> Unit) {
             }
         }
         BackHandler(path.size > 1, back)
+        // The arrow at the top goes the same way, also where a screen has steps of its own.
+        val system = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
             topBar = {
                 TopAppBar(
-                    title = { path.last().title?.let { Text(stringResource(it), Modifier.semantics { heading() }) } },
-                    navigationIcon = { if (path.size > 1) BarButton(R.drawable.ic_back, stringResource(R.string.back), onClick = back) },
+                    title = { (if (path.last() == Screen.REPORT) graph.reports.title else path.last().title)?.let { Text(stringResource(it), Modifier.semantics { heading() }) } },
+                    navigationIcon = { if (path.size > 1) BarButton(R.drawable.ic_back, stringResource(R.string.back), onClick = { system?.onBackPressed() }) },
                     actions = {
                         when (path.last()) {
                             Screen.HOME -> {
@@ -132,11 +139,13 @@ fun ManagerUi(graph: Graph, opened: Boolean, onOpened: () -> Unit) {
                         Screen.RUN -> RunScreen(graph.flow, graph.installer, open)
                         Screen.HEALTH -> HealthScreen(checks, graph, onLinksChanged = { linksChanged++ }, onPatch = { open(Screen.FILE) }, onInstall = { open(Screen.RUN) }, hasOutput = state.output != null)
                         Screen.LOG -> LogScreen(graph.flow)
-                        Screen.SETTINGS -> SettingsScreen(graph.settings, graph.appearance, graph.points, open)
+                        Screen.SETTINGS -> SettingsScreen(graph.settings, graph.appearance, graph.points, graph.reports.open, open)
                         Screen.KEYS -> KeysScreen(graph.keys)
                         Screen.ABOUT -> AboutScreen(open)
                         Screen.LICENCE -> DocumentScreen("LICENSE", reflow = true)
                         Screen.NOTICE -> DocumentScreen("NOTICE", reflow = false)
+                        Screen.MAP -> MapScreen(graph, open)
+                        Screen.REPORT -> ReportScreen(graph.reports, back)
                     }
                 }
             }

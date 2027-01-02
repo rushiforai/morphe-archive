@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -36,7 +37,12 @@ private const val HIDES_EDGE_HELPER = "aquaHidesEdge"
 private const val HIDES_EDGE_SIG = "$FEED_UNIT_EDGE->$HIDES_EDGE_HELPER($FEED_UNIT_EDGE)Z"
 private const val POOL_NO_AD = "-WVCDF-NO-AD"
 private const val FB_SHORTS_POOL = "FBShortsSponsoredPool."
-private const val SHOULD_HIDE_ADS = "$FB_FEED->shouldHideAds()Z"
+private const val HIDE_FEED_ADS = "$FB_FEED->shouldHideFeedAds()Z"
+private const val HIDE_PROFILE_ADS = "$FB_FEED->shouldHideProfileAds()Z"
+private const val HIDE_STORY_ADS = "$FB_FEED->shouldHideStoryAds()Z"
+private const val HIDE_REELS_ADS = "$FB_FEED->shouldHideReelsAds()Z"
+private const val HIDE_WATCH_ADS = "$FB_FEED->shouldHideWatchAds()Z"
+private const val HIDE_BREAK_ADS = "$FB_FEED->shouldHideBreakAds()Z"
 
 internal object FbAddNewEdgeToCollectionFingerprint : Fingerprint(
     name = "addNewEdgeToCollection",
@@ -202,9 +208,9 @@ internal fun ensureFacebookFeedEdgeFilterHook() {
     )
 }
 
-private fun MutableMethod.skipAdWhenEnabled(result: String = "const/4 v0, 0x0\nreturn-object v0") {
+private fun MutableMethod.skipAdWhenEnabled(gate: String, result: String = "const/4 v0, 0x0\nreturn-object v0") {
     if (implementation?.instructions?.any {
-            (it as? ReferenceInstruction)?.reference?.toString() == SHOULD_HIDE_ADS
+            (it as? ReferenceInstruction)?.reference?.toString() == gate
         } == true
     ) return
     if (localRegisterCount() < 1) {
@@ -214,7 +220,7 @@ private fun MutableMethod.skipAdWhenEnabled(result: String = "const/4 v0, 0x0\nr
     addInstructions(
         0,
         """
-            invoke-static {}, $SHOULD_HIDE_ADS
+            invoke-static {}, $gate
             move-result v0
             if-eqz v0, :pool_keep
             $result
@@ -236,6 +242,11 @@ private fun hookReelsAndVideoAdPools() {
             val pools = classDefByStrings(marker, StringComparisonType.EQUALS)
                 .filterNot { it.type.startsWith("Lapp/aqua/") }.toList()
             if (pools.isEmpty()) println("Aqua Facebook: no pool for $marker")
+            val gate = when (marker) {
+                FB_SHORTS_POOL, "FBShortsPromotionPool" -> HIDE_REELS_ADS
+                "FriendlyFeedSponsoredPool" -> HIDE_FEED_ADS
+                else -> HIDE_WATCH_ADS
+            }
             var matched = 0
             for (pool in pools) {
                 val candidates = mutableClassDefBy(pool.type).methods.filter { m ->
@@ -256,7 +267,7 @@ private fun hookReelsAndVideoAdPools() {
                             videoMethods.any { it.returnType == m.returnType })
                 }
                 for (target in targets) {
-                    target.skipAdWhenEnabled()
+                    target.skipAdWhenEnabled(gate)
                     matched++
                 }
             }
@@ -293,7 +304,7 @@ private fun hookStoryAndVideoBreaks() {
                             params.first() != session || !params[1].startsWith("L") ||
                             params.last() != immutableList || method.returnType != immutableList
                         ) continue
-                        method.skipAdWhenEnabled("return-object p3")
+                        method.skipAdWhenEnabled(HIDE_STORY_ADS, "return-object p3")
                     }
                     parser -> {
                         // The disk reader and all three network callbacks explicitly
@@ -301,7 +312,7 @@ private fun hookStoryAndVideoBreaks() {
                         if (params.size != 4 || params.last() != session ||
                             classDefByOrNull(method.returnType)?.superclass != "Lcom/facebook/stories/model/StoryBucket;"
                         ) continue
-                        method.skipAdWhenEnabled()
+                        method.skipAdWhenEnabled(HIDE_STORY_ADS)
                     }
                     else -> {
                         if (method.returnType != "V") continue
@@ -310,7 +321,7 @@ private fun hookStoryAndVideoBreaks() {
                         if (marker == cachedFetch &&
                             params != listOf(immutableList, "Ljava/lang/Boolean;", "Ljava/lang/Boolean;", "I")
                         ) continue
-                        method.skipAdWhenEnabled("return-void")
+                        method.skipAdWhenEnabled(if (marker == adBreak) HIDE_BREAK_ADS else HIDE_STORY_ADS, "return-void")
                     }
                 }
                 matched++
@@ -320,10 +331,75 @@ private fun hookStoryAndVideoBreaks() {
     }
 }
 
+// Profile timelines render units directly, without the home feed edge collector.
+// Match the getter that selects Facebook's sponsored vs ordinary timeline key.
+private fun hookProfileTimelineAds() {
+    val marker = "sponsored_timeline_stories_test_key"
+    val story = "Lcom/facebook/graphql/model/GraphQLStory;"
+    val fanHub = "Lcom/facebook/graphql/model/GraphQLFanHubReelsUnitFeedObject;"
+    for (owner in classDefByStrings(marker, StringComparisonType.EQUALS).toList()) {
+        val render = mutableClassDefBy(owner.type).methods.singleOrNull {
+            it.name == "render" && it.parameterTypes.size == 1 && it.returnType.startsWith("L")
+        } ?: continue
+        val code = render.implementation?.instructions?.toList() ?: continue
+        fun ref(i: Int) = (code.getOrNull(i) as? ReferenceInstruction)?.reference?.toString()
+        val ordinary = code.indices.singleOrNull { ref(it) == "timeline_stories_test_key" } ?: continue
+        if (ordinary < 3 || code[ordinary - 1].opcode != Opcode.IF_NEZ ||
+            code[ordinary - 2].opcode != Opcode.MOVE_RESULT_OBJECT ||
+            code[ordinary - 3].opcode !in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
+        ) continue
+        val getter = ref(ordinary - 3) ?: continue
+        if (!getter.startsWith("$story->") || !getter.contains("()L")) continue
+
+        // Match the first unit dispatch, not the nested FanHub renderer. Reuse
+        // the null component exit after the invalid-story reporter. The type
+        // test overwrites its destination on every path that keeps the unit.
+        val i = code.indices.singleOrNull {
+            it >= 2 && it + 15 < code.size && code[it].opcode == Opcode.INSTANCE_OF &&
+                ref(it) == fanHub && code[it - 2].opcode == Opcode.IGET_OBJECT &&
+                code[it + 3].opcode == Opcode.CONST_4 && code[it + 4].opcode == Opcode.IF_NEZ &&
+                code[it + 6].opcode == Opcode.INVOKE_STATIC && code[it + 7].opcode == Opcode.MOVE_OBJECT &&
+                code[it + 14].opcode == Opcode.IF_NEZ && code[it + 15].opcode == Opcode.RETURN_OBJECT
+        } ?: continue
+        val test = code[i] as TwoRegisterInstruction
+        val scratch = test.registerA
+        val unit = test.registerB
+        val empty = (code[i + 3] as OneRegisterInstruction).registerA
+        val copy = code[i + 7] as TwoRegisterInstruction
+        if (setOf(scratch, unit, empty).size != 3 ||
+            (code[i - 2] as OneRegisterInstruction).registerA != unit ||
+            copy.registerB != empty || (code[i + 14] as OneRegisterInstruction).registerA != empty ||
+            (code[i + 15] as OneRegisterInstruction).registerA != copy.registerA
+        ) continue
+        render.addInstructions(
+            i,
+            """
+                instance-of v$scratch, v$unit, $story
+                if-eqz v$scratch, :resume_profile
+                invoke-static {}, $HIDE_PROFILE_ADS
+                move-result v$scratch
+                if-eqz v$scratch, :resume_profile
+                move-object v$scratch, v$unit
+                check-cast v$scratch, $story
+                invoke-virtual {v$scratch}, $getter
+                move-result-object v$scratch
+                if-eqz v$scratch, :resume_profile
+                const/4 v$empty, 0x0
+                goto/16 :empty_profile
+            """.trimIndent(),
+            ExternalLabel("resume_profile", render.getInstruction(i)),
+            ExternalLabel("empty_profile", render.getInstruction(i + 7)),
+        )
+        println("Aqua Facebook: profile timeline filter installed in ${owner.type}")
+        return
+    }
+    println("Aqua Facebook: profile timeline layout not recognized")
+}
+
 @Suppress("unused")
 val facebookHideAdsPatch = patch(
     name = "Hide Facebook ads, suggestions & Reels",
-    description = "Filters Sponsored posts (including outlined 583+ batch feed funnel), Story interstitials, Reels/Watch video ad pools and ad breaks, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings.",
+    description = "Filters sponsored posts in News Feed and profile timelines, Story interstitials, Reels/Watch video ad pools and ad breaks, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_FACEBOOK)
@@ -334,5 +410,6 @@ val facebookHideAdsPatch = patch(
         ensureFacebookFeedEdgeFilterHook()
         hookReelsAndVideoAdPools()
         hookStoryAndVideoBreaks()
+        hookProfileTimelineAds()
     }
 }

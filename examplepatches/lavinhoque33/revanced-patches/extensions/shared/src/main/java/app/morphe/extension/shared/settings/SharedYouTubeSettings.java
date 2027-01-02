@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.extension.shared.settings;
 
 import static java.lang.Boolean.FALSE;
@@ -102,6 +103,14 @@ public class SharedYouTubeSettings extends BaseSettings {
     public static final BooleanSetting CUSTOM_BRANDING_APPLY_TO_RVX_SETTINGS = new BooleanSetting(
             "morphe_custom_branding_apply_to_rvx_settings",
             !"original".equals(CustomBrandingPatch.getDefaultIconStyle()), true);
+
+    public static final BooleanSetting IGNORE_AUDIO_FOCUS = new BooleanSetting(
+            "morphe_ignore_audio_focus", FALSE, true, PatchStatus.IgnoreAudioFocus(),
+            "morphe_ignore_audio_focus_dialog", PatchStatus::IgnoreAudioFocus);
+
+    // Previously saved preferences must not disable the native interruption options in a build without the patch.
+    protected static final Setting.Availability USE_AUDIO_FOCUS =
+            PatchStatus.IgnoreAudioFocus() ? parentInverted(IGNORE_AUDIO_FOCUS) : null;
 
     public static final BooleanSetting SKIP_SILENCE = new BooleanSetting("morphe_skip_silence", FALSE, true);
     public static final EnumSetting<MinimumPause> SKIP_SILENCE_MINIMUM_PAUSE = new EnumSetting<>("morphe_skip_silence_minimum_pause", MinimumPause.MS_700, true, parent(SKIP_SILENCE));

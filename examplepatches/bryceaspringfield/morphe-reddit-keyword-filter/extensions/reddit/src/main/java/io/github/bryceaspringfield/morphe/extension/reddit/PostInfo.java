@@ -399,6 +399,7 @@ final class PostInfo {
 
     private void readLink(Object link, int depth) {
         isPost = true;
+        if (depth == 0 && id.isEmpty()) id = string(link, "getKindWithId");
         addLine(title, string(link, "getTitle"));
         addLine(title, string(link, "getTranslatedTitle"));
         addLine(body, string(link, "getSelftext"));

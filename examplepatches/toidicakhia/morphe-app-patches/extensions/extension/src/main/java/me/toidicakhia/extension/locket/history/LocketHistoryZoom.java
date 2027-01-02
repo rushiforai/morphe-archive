@@ -18,10 +18,11 @@
  */
 package me.toidicakhia.extension.locket.history;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.WeakHashMap;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Adds pan/translation tracking to Locket's History card photo zoom so pinching zooms and drags
@@ -40,11 +41,11 @@ public final class LocketHistoryZoom {
     private static final WeakHashMap<Object, PanState> BY_ANIMATED_ZOOM = new WeakHashMap<>();
 
     private static volatile boolean reflectionInitialized;
-    private static Method mutableStateOfMethod;
-    private static Field panOffsetField;
-    private static Field scopeSizeField;
-    private static Method setTranslationXMethod;
-    private static Method setTranslationYMethod;
+    private static ReflectMethod mutableStateOfMethod;
+    private static ReflectField panOffsetField;
+    private static ReflectField scopeSizeField;
+    private static ReflectMethod setTranslationXMethod;
+    private static ReflectMethod setTranslationYMethod;
 
     private LocketHistoryZoom() {}
 
@@ -228,7 +229,7 @@ public final class LocketHistoryZoom {
         out[1] = ty;
     }
 
-    private static void ensureReflection() throws ReflectiveOperationException {
+    private static void ensureReflection() {
         if (reflectionInitialized) {
             return;
         }
@@ -236,22 +237,18 @@ public final class LocketHistoryZoom {
             if (reflectionInitialized) {
                 return;
             }
-            Class<?> offsetClass = Class.forName("asa");
-            panOffsetField = offsetClass.getDeclaredField("a");
-            panOffsetField.setAccessible(true);
+            Class<?> offsetClass = Reflect.loadClass("asa");
+            panOffsetField = Reflect.declaredField(offsetClass, "a");
 
-            Class<?> scopeClass = Class.forName("k4d");
-            scopeSizeField = scopeClass.getDeclaredField("E0");
-            scopeSizeField.setAccessible(true);
-            setTranslationXMethod = scopeClass.getMethod("B", float.class);
-            setTranslationYMethod = scopeClass.getMethod("C", float.class);
+            Class<?> scopeClass = Reflect.loadClass("k4d");
+            scopeSizeField = Reflect.declaredField(scopeClass, "E0");
+            setTranslationXMethod = Reflect.method(scopeClass, "B", float.class);
+            setTranslationYMethod = Reflect.method(scopeClass, "C", float.class);
 
-            try {
-                Class<?> snapshotStateFactory = Class.forName("sq7");
-                mutableStateOfMethod = snapshotStateFactory.getMethod("M", Object.class);
-            } catch (Throwable ignored) {
-                mutableStateOfMethod = null;
-            }
+            Class<?> snapshotStateFactory = Reflect.findClass("sq7");
+            mutableStateOfMethod = snapshotStateFactory == null
+                    ? null
+                    : Reflect.findMethod(snapshotStateFactory, "M", Object.class);
             reflectionInitialized = true;
         }
     }
@@ -270,8 +267,7 @@ public final class LocketHistoryZoom {
             return;
         }
         try {
-            Method getValue = composeState.getClass().getMethod("getValue");
-            getValue.invoke(composeState);
+            Reflect.method(composeState.getClass(), "getValue").invoke(composeState);
         } catch (Throwable ignored) {
         }
     }
@@ -281,16 +277,15 @@ public final class LocketHistoryZoom {
             return;
         }
         try {
-            Method setValue = composeState.getClass().getMethod("setValue", Object.class);
-            setValue.invoke(composeState, packFloats(x, y));
+            Reflect.method(composeState.getClass(), "setValue", Object.class)
+                    .invoke(composeState, packFloats(x, y));
         } catch (Throwable ignored) {
         }
     }
 
     private static float readStateFloat(Object state, float fallback) {
         try {
-            Method getValue = state.getClass().getMethod("getValue");
-            Object val = getValue.invoke(state);
+            Object val = Reflect.method(state.getClass(), "getValue").invoke(state);
             return val instanceof Number ? ((Number) val).floatValue() : fallback;
         } catch (Throwable ignored) {
             return fallback;

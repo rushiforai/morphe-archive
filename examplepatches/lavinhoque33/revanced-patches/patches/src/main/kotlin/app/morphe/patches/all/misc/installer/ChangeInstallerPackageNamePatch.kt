@@ -1,16 +1,25 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.patches.all.misc.installer
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.all.misc.transformation.IMethodCall
 import app.morphe.patches.all.misc.transformation.filterMapInstruction35c
-import app.morphe.patches.all.misc.transformation.transformInstructionsPatch
+import app.morphe.patches.all.misc.transformation.transformInstructions
+import app.morphe.util.Utils.printWarn
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import java.util.Collections
+import java.util.WeakHashMap
 
 private const val GOOGLE_PLAY_STORE_PACKAGE = "com.android.vending"
 private const val PACKAGE_INSTALLER_PACKAGE_SOURCE_STORE = 2
+
+/** Patching runs that include the in-app option, whose switch must stay in control of every query. */
+internal val installerPackageNameOptionRuns: MutableSet<BytecodePatchContext> =
+    Collections.newSetFromMap(WeakHashMap())
 
 /**
  * Replaces both legacy and modern package-manager installer-source results with Google Play.
@@ -22,12 +31,22 @@ private const val PACKAGE_INSTALLER_PACKAGE_SOURCE_STORE = 2
 @Suppress("unused")
 val changeInstallerPackageNamePatch = bytecodePatch(
     name = "Change installer package name",
-    description = "Spoof the installer package name to make it appear that the app was installed from the Google Play Store.",
+    description = "Spoof the installer package name to make it appear that the app was installed from the " +
+            "Google Play Store.",
     default = false,
 ) {
-    dependsOn(
+    // Runs after every patch has executed, so it is known whether the in-app option is included.
+    finalize {
+        if (this in installerPackageNameOptionRuns) {
+            printWarn(
+                "\"Change installer package name\" is skipped. " +
+                        "The in-app \"Installer package name option\" replaces it."
+            )
+            return@finalize
+        }
+
         // Replace both legacy and modern installer-source queries in the target app.
-        transformInstructionsPatch(
+        transformInstructions(
             filterMap = { classDef, _, instruction, instructionIndex ->
                 filterMapInstruction35c<MethodCall>(
                     "Lapp/morphe/extension",
@@ -66,13 +85,13 @@ val changeInstallerPackageNamePatch = bytecodePatch(
                     )
                 }
             },
-        ),
-    )
+        )
+    }
 }
 
 // Information about method calls we want to replace
 @Suppress("unused")
-private enum class MethodCall(
+internal enum class MethodCall(
     override val definedClassName: String,
     override val methodName: String,
     override val methodParams: Array<String>,

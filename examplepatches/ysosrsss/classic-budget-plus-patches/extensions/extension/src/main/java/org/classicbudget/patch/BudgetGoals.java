@@ -86,23 +86,26 @@ final class BudgetGoals {
         fixed.setText(tr("Set aside each month", "Odłóż co miesiąc"));
         RadioButton refill = new RadioButton(activity);
         refill.setId(android.view.View.generateViewId());
-        refill.setText(tr("Refill using the opening balance", "Uzupełnij do kwoty, uwzględniając saldo z poprzedniego miesiąca"));
+        refill.setText(tr("Refill up to this amount, counting what is left from last month", "Uzupełnij do kwoty, uwzględniając saldo z poprzedniego miesiąca"));
         modes.addView(fixed);
         modes.addView(refill);
         modes.check(stored != null && stored.refill ? refill.getId() : fixed.getId());
         layout.addView(modes);
         EditText amount = BudgetCellActions.amount(activity, "budget-goal-amount", stored == null ? null : stored.amount);
         amount.setHint(tr("Target amount", "Kwota celu"));
+        amount.setTextColor(BudgetUi.text(activity));
+        for (RadioButton choice : new RadioButton[]{fixed, refill}) choice.setTextColor(BudgetUi.text(activity));
         layout.addView(amount);
         AlertDialog.Builder builder = new PlusTheme.Alert(activity).setTitle(row.name + " · " + tr("Goal", "Cel"))
             .setView(layout).setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(tr("Save", "Zapisz"), null);
         if (stored != null) builder.setNeutralButton(tr("Remove goal", "Usuń cel"), (d, i) ->
             prefs.edit().remove(key(row)).apply());
-        AlertDialog dialog = builder.show();
+        AlertDialog dialog = PlusUi.typing(builder.create(), amount);
+        dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
-                long cents = BudgetActivity.parse(amount.getText().toString());
+                long cents = activity.parse(amount.getText().toString());
                 if (cents <= 0) throw new NumberFormatException();
                 String mode = modes.getCheckedRadioButtonId() == refill.getId() ? "R" : "M";
                 prefs.edit().putString(key(row), mode + cents).apply();

@@ -948,12 +948,36 @@ public enum NetflixPatchFeature {
         return prefKey != null;
     }
 
+    /** Flags options that alter client/playback/device checks and carry higher account-risk. */
+    public boolean isHighRisk() {
+        switch (this) {
+            case BYPASS_TAMPER:
+            case HIDE_DEVICE_IDS:
+            case UNLOCK_CODECS_HDR:
+            case UNLOCK_CATALOG_LANGUAGES:
+            case REMOVE_BITRATE_CAP:
+            case BYPASS_FORCED_UPDATE:
+            case HOUSEHOLD_PROMPT_GUARD:
+            case BLOCK_TELEMETRY:
+            case EXPERIMENTS_FLAG_LAB:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public String title() {
-        return app.zaxor.aurora.AuroraI18n.localize(NetflixSettings.getLanguage(), titleEn, titleVi);
+        String base = app.zaxor.aurora.AuroraI18n.localize(NetflixSettings.getLanguage(), titleEn, titleVi);
+        return isHighRisk() ? (base + " ⚠️") : base;
     }
 
     public String desc() {
-        return app.zaxor.aurora.AuroraI18n.localize(NetflixSettings.getLanguage(), descEn, descVi);
+        String base = app.zaxor.aurora.AuroraI18n.localize(NetflixSettings.getLanguage(), descEn, descVi);
+        if (!isHighRisk()) return base;
+        String warn = NetflixI18n.t(
+                "\n⚠️ Tùy chọn rủi ro cao: can thiệp kiểm tra client/tài khoản, cân nhắc trước khi bật.",
+                "\n⚠️ Higher-risk option: modifies client/playback checks and may carry account risk.");
+        return base + warn;
     }
 
     /** Exact behavioral explanation when this Netflix feature is turned ON. */

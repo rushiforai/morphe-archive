@@ -10,10 +10,12 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -92,6 +94,8 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_typing_baseline_wpm";
     public static final String PREF_KEY_TOOLBAR_BUTTON_ENABLED =
             "pref_rambler_toolbar_button_enabled";
+    public static final String PREF_KEY_SWAP_TOOLBAR_MIC_MENU =
+            "pref_rambler_swap_toolbar_mic_menu";
     public static final String PREF_KEY_SPACEBAR_LONG_PRESS_RAMBLER =
             "pref_rambler_spacebar_long_press_rambler";
     public static final String PREF_KEY_SPACEBAR_LONG_PRESS_MODE =
@@ -143,10 +147,39 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_auto_sync_contacts";
     public static final String PREF_KEY_UI_LANGUAGE = "pref_rambler_ui_language";
     public static final String UI_LANGUAGE_SYSTEM = "system";
+    public static final String PREF_KEY_UI_ACCENT_COLOR = "pref_rambler_ui_accent_color";
+    public static final String UI_ACCENT_SYSTEM = "system";
+    public static final String UI_ACCENT_BLUE = "blue";
+    public static final String UI_ACCENT_TEAL = "teal";
+    public static final String UI_ACCENT_EMERALD = "emerald";
+    public static final String UI_ACCENT_VIOLET = "violet";
+    public static final String UI_ACCENT_ROSE = "rose";
+    public static final String UI_ACCENT_AMBER = "amber";
+    public static final String UI_ACCENT_MONOCHROME = "monochrome";
     public static final String PREF_KEY_SEEDED_CONTACTS =
             "pref_rambler_contacts_seeded_names";
     public static final String PREF_KEY_LAST_NATIVE_BIASING_OVERRIDE =
             "pref_rambler_last_native_biasing_override";
+    public static final String PREF_KEY_VOICE_ENGINE =
+            "pref_rambler_voice_engine";
+    public static final String VOICE_ENGINE_RAMBLER = "rambler";
+    public static final String VOICE_ENGINE_AUTO = "auto";
+    public static final String VOICE_ENGINE_LOCAL = "local";
+    public static final String PREF_KEY_LOCAL_ASR_LANGUAGE =
+            "pref_rambler_local_asr_language";
+    public static final String LOCAL_ASR_LANG_AUTO = "auto";
+    /** The languages to switch between while dictating offline. Empty with only one. */
+    public static final String PREF_KEY_LOCAL_ASR_LANGUAGES =
+            "pref_rambler_local_asr_languages";
+    /** The keyboard's language when the spoken one was last chosen. */
+    public static final String PREF_KEY_LOCAL_ASR_LANGUAGE_KEYBOARD =
+            "pref_rambler_local_asr_language_keyboard";
+    public static final String PREF_KEY_LOCAL_ASR_SUGGEST_LANGUAGE =
+            "pref_rambler_local_asr_suggest_language";
+    public static final String PREF_KEY_LOCAL_ASR_PARAGRAPHS =
+            "pref_rambler_local_asr_paragraphs";
+    public static final String PREF_KEY_LOCAL_ASR_MIC_SWIPE =
+            "pref_rambler_local_asr_mic_swipe";
 
     private static final String[] LIVE_TOGGLE_KEYS = {
             PREF_KEY_USE_DICTIONARY_WORDS,
@@ -184,7 +217,7 @@ public final class RamblerEnhancementsSettings {
     public static final int MAX_CUSTOM_SESSION_SECONDS = 3600;
     public static final boolean DEFAULT_STRIP_TRAILING_PERIOD = false;
     public static final boolean DEFAULT_VOICE_SEND_ENABLED = false;
-    public static final String DEFAULT_VOICE_SEND_TRIGGERS = "hit send, send it";
+    public static final String DEFAULT_VOICE_SEND_TRIGGERS = "hit send, send it, send message";
     public static final boolean DEFAULT_VOICE_SEARCH_ENABLED = false;
     public static final String DEFAULT_VOICE_SEARCH_TRIGGERS = "hit search, search it";
     public static final boolean DEFAULT_SEARCH_STRIP_TRAILING_PERIOD = true;
@@ -1072,6 +1105,60 @@ public final class RamblerEnhancementsSettings {
         return prefs.edit().putString(PREF_KEY_UI_LANGUAGE, normalized).commit();
     }
 
+    public static String normalizeUiAccentColor(String value) {
+        if (value == null) {
+            return UI_ACCENT_SYSTEM;
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            return UI_ACCENT_SYSTEM;
+        }
+        String lower = trimmed.toLowerCase(java.util.Locale.ROOT);
+        if (UI_ACCENT_SYSTEM.equals(lower)
+                || UI_ACCENT_BLUE.equals(lower)
+                || UI_ACCENT_TEAL.equals(lower)
+                || UI_ACCENT_EMERALD.equals(lower)
+                || UI_ACCENT_VIOLET.equals(lower)
+                || UI_ACCENT_ROSE.equals(lower)
+                || UI_ACCENT_AMBER.equals(lower)
+                || UI_ACCENT_MONOCHROME.equals(lower)) {
+            return lower;
+        }
+        String hex = trimmed.startsWith("#") ? trimmed.substring(1) : trimmed;
+        if (hex.length() == 6) {
+            for (int i = 0; i < 6; i++) {
+                char c = hex.charAt(i);
+                boolean ok = (c >= '0' && c <= '9')
+                        || (c >= 'a' && c <= 'f')
+                        || (c >= 'A' && c <= 'F');
+                if (!ok) {
+                    return UI_ACCENT_SYSTEM;
+                }
+            }
+            return "#" + hex.toUpperCase(java.util.Locale.ROOT);
+        }
+        return UI_ACCENT_SYSTEM;
+    }
+
+    public static String readUiAccentColor(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return UI_ACCENT_SYSTEM;
+        }
+        return normalizeUiAccentColor(
+                prefs.getString(PREF_KEY_UI_ACCENT_COLOR, UI_ACCENT_SYSTEM));
+    }
+
+    public static boolean writeUiAccentColor(Context context, String value) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return false;
+        }
+        return prefs.edit()
+                .putString(PREF_KEY_UI_ACCENT_COLOR, normalizeUiAccentColor(value))
+                .commit();
+    }
+
     public static boolean writeVoiceSendEnabled(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_VOICE_SEND_ENABLED, enabled);
     }
@@ -1124,6 +1211,14 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean writeToolbarButtonEnabled(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_TOOLBAR_BUTTON_ENABLED, enabled);
+    }
+
+    public static boolean readSwapToolbarMicMenu(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_SWAP_TOOLBAR_MIC_MENU, false);
+    }
+
+    public static boolean writeSwapToolbarMicMenu(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_SWAP_TOOLBAR_MIC_MENU, enabled);
     }
 
     public static boolean writeSpacebarLongPressRamblerEnabled(Context context, boolean enabled) {
@@ -1296,6 +1391,83 @@ public final class RamblerEnhancementsSettings {
             logWarningSafely("Failed to persist typing baseline WPM", err);
             return false;
         }
+    }
+
+    public static String normalizeVoiceEngine(String value) {
+        if (VOICE_ENGINE_LOCAL.equals(value) || VOICE_ENGINE_AUTO.equals(value)) {
+            return value;
+        }
+        return VOICE_ENGINE_RAMBLER;
+    }
+
+    public static String readVoiceEngine(Context context) {
+        return normalizeVoiceEngine(
+                readDedicatedString(context, PREF_KEY_VOICE_ENGINE, VOICE_ENGINE_RAMBLER));
+    }
+
+    public static boolean writeVoiceEngine(Context context, String engine) {
+        return writeDedicatedString(
+                context, PREF_KEY_VOICE_ENGINE, normalizeVoiceEngine(engine));
+    }
+
+    public static String readLocalAsrLanguage(Context context) {
+        String raw = readDedicatedString(context, PREF_KEY_LOCAL_ASR_LANGUAGE, LOCAL_ASR_LANG_AUTO);
+        return (raw == null || raw.trim().isEmpty()) ? LOCAL_ASR_LANG_AUTO : raw.trim();
+    }
+
+    public static boolean writeLocalAsrLanguage(Context context, String languageCode) {
+        String clean = (languageCode == null || languageCode.trim().isEmpty())
+                ? LOCAL_ASR_LANG_AUTO
+                : languageCode.trim();
+        return writeDedicatedString(context, PREF_KEY_LOCAL_ASR_LANGUAGE, clean);
+    }
+
+    public static List<String> readLocalAsrLanguages(Context context) {
+        LinkedHashSet<String> codes = new LinkedHashSet<String>();
+        for (String code : readDedicatedString(
+                context, PREF_KEY_LOCAL_ASR_LANGUAGES, "").split(",")) {
+            if (!code.trim().isEmpty()) {
+                codes.add(code.trim());
+            }
+        }
+        return new ArrayList<String>(codes);
+    }
+
+    public static boolean writeLocalAsrLanguages(Context context, Collection<String> codes) {
+        return writeDedicatedString(
+                context, PREF_KEY_LOCAL_ASR_LANGUAGES, String.join(",", codes));
+    }
+
+    public static String readLocalAsrLanguageKeyboard(Context context) {
+        return readDedicatedString(context, PREF_KEY_LOCAL_ASR_LANGUAGE_KEYBOARD, "");
+    }
+
+    public static boolean writeLocalAsrLanguageKeyboard(Context context, String languageTag) {
+        return writeDedicatedString(context, PREF_KEY_LOCAL_ASR_LANGUAGE_KEYBOARD, languageTag);
+    }
+
+    public static boolean readLocalAsrSuggestLanguage(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_LOCAL_ASR_SUGGEST_LANGUAGE, false);
+    }
+
+    public static boolean writeLocalAsrSuggestLanguage(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_LOCAL_ASR_SUGGEST_LANGUAGE, enabled);
+    }
+
+    public static boolean readLocalAsrParagraphs(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_LOCAL_ASR_PARAGRAPHS, true);
+    }
+
+    public static boolean writeLocalAsrParagraphs(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_LOCAL_ASR_PARAGRAPHS, enabled);
+    }
+
+    public static boolean readLocalAsrMicSwipeEnabled(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_LOCAL_ASR_MIC_SWIPE, true);
+    }
+
+    public static boolean writeLocalAsrMicSwipeEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_LOCAL_ASR_MIC_SWIPE, enabled);
     }
 
     private static boolean readDedicatedBoolean(Context context, String key, boolean fallback) {

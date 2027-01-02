@@ -226,12 +226,7 @@ public final class MarkAsWatchedFlyoutButton {
             return false;
         }
 
-        String cardVideoId = FeedVideoCardsPatch.findVideoId(root);
-        if (cardVideoId == null) {
-            // The texts of the card are not drawn, but its description is.
-            cardVideoId = FeedVideoCardsPatch.findVideoIdByDescription(root);
-        }
-        return videoId.equals(cardVideoId);
+        return videoId.equals(FeedVideoCardsPatch.findVideoIdForAction(root));
     }
 
     /**

@@ -6,8 +6,10 @@ package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -138,6 +140,33 @@ internal val blockBackgroundTrackersPatch = patch {
             patchIntKeys(match.method, listOf(SYNC_DAILY_LOG_KEY))
             registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, match.method)
         }
+        RootDetectionFingerprint.matchAll(0..2).forEach { match ->
+            val m = match.method
+            val firstInsn = m.implementation!!.instructions.first()
+            m.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $ZAXOR_EXTRAS->isRootDetectionDisabled()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_root_orig
+                    const/4 v0, 0x0
+                    return v0
+                """.trimIndent(),
+                ExternalLabel("zaxor_root_orig", firstInsn),
+            )
+            registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, m)
+        }
         attachZaxorSettings("attachBlockBackgroundTrackers")
     }
 }
+
+private object RootDetectionFingerprint : Fingerprint(
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = emptyList(),
+    filters = listOf(
+        string("test-keys"),
+        string("/system/app/Superuser.apk"),
+        string("/system/xbin/which"),
+    ),
+)

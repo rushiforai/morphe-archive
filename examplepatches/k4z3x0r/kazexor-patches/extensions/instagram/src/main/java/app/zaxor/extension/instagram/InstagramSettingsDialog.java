@@ -271,6 +271,35 @@ public final class InstagramSettingsDialog {
                 }));
         heroFlow.addView(langPill);
 
+        final TextView refreshPill = makePill(
+                activity,
+                formatRefreshPillLabel(vi),
+                0xFF0F766E,
+                Color.WHITE,
+                dp);
+        refreshPill.setMinimumHeight(Math.round(44 * dp));
+        refreshPill.setOnClickListener(v -> {
+            final String[] labels = vi
+                    ? new String[]{"Mặc định hệ thống (Tắt)", "60 Hz (Tiết kiệm pin)", "90 Hz (Cân bằng)", "120 Hz (Mượt mà)", "Tự động tối đa (Max Hz)"}
+                    : new String[]{"System Default (Off)", "60 Hz (Battery Saver)", "90 Hz (Balanced)", "120 Hz (Smooth)", "Auto Max (Highest)"};
+            final int[] targets = new int[]{-1, 60, 90, 120, 0};
+            new AlertDialog.Builder(activity)
+                    .setTitle(vi ? "Tần số quét màn hình" : "Screen Refresh Rate")
+                    .setItems(labels, (d2, which) -> {
+                        int val = targets[which];
+                        if (val < 0) {
+                            InstagramSettings.setFeatureEnabled(InstagramPatchFeature.REFRESH_120HZ, false);
+                        } else {
+                            InstagramSettings.setFeatureEnabled(InstagramPatchFeature.REFRESH_120HZ, true);
+                            InstagramSettings.setTargetRefreshHz(val);
+                        }
+                        InstagramRuntime.applyRefreshRateNow(activity);
+                        refreshPill.setText(formatRefreshPillLabel(vi));
+                    })
+                    .show();
+        });
+        heroFlow.addView(refreshPill);
+
         heroCard.addView(heroFlow);
 
         // 3) Live Glass Search Bar
@@ -640,6 +669,17 @@ public final class InstagramSettingsDialog {
 
         tile.setOnClickListener(v -> onClick.run());
         return tile;
+    }
+
+    private static String formatRefreshPillLabel(boolean vi) {
+        if (!InstagramSettings.isFeatureActive(InstagramPatchFeature.REFRESH_120HZ)) {
+            return vi ? "Tần số quét: Hệ thống" : "Refresh: System";
+        }
+        int hz = InstagramSettings.getTargetRefreshHz();
+        if (hz == 0) {
+            return vi ? "Tần số quét: Tối đa" : "Refresh: Auto Max";
+        }
+        return (vi ? "Tần số quét: " : "Refresh: ") + hz + "Hz";
     }
 
     private static TextView makePill(Context ctx, String text, int bgColor, int textColor, float dp) {

@@ -9,7 +9,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 public final class GboardCursorMagnifierSettings {
     public static final String PREF_KEY_ENABLED = "pref_cursor_magnifier_enabled";
-    public static final boolean DEFAULT_ENABLED = true;
+    public static final boolean DEFAULT_ENABLED = false;
 
     public static final String PREF_KEY_CENTER_LOCK = "pref_cursor_magnifier_center_lock";
     public static final boolean DEFAULT_CENTER_LOCK = false;
@@ -28,6 +28,12 @@ public final class GboardCursorMagnifierSettings {
     private static volatile long cachedPositionAtMs = -1L;
 
     private GboardCursorMagnifierSettings() {
+    }
+
+    public static void invalidateCache() {
+        cachedAtMs = -1L;
+        cachedCenterAtMs = -1L;
+        cachedPositionAtMs = -1L;
     }
 
     public static boolean isEnabled(Context context) {

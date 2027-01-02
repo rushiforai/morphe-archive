@@ -114,8 +114,12 @@ public final class ScreenTweaks {
         boolean hasHidden = false;
         for (int i = 0; i < buttons.getChildCount(); i++) {
             View button = buttons.getChildAt(i);
-            if (MORE_TAG.equals(button.getTag())) {
+            Object tag = button.getTag();
+            if (MORE_TAG.equals(tag)) {
                 more = button;
+                continue;
+            }
+            if (tag instanceof String && (((String) tag).startsWith("zaxor") || ((String) tag).startsWith("aurora"))) {
                 continue;
             }
             if (folded && button.getVisibility() == View.VISIBLE) {

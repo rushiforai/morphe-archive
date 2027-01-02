@@ -30,6 +30,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import app.morphe.extension.vk.im.ImPrivacyFilter;
+import app.morphe.extension.vk.layout.BlurFilter;
 import app.morphe.extension.vk.layout.NavigationFilter;
 import app.morphe.extension.vk.video.VideoQualityHelper;
 
@@ -127,10 +128,69 @@ public class VkZenSettingsActivity extends Activity {
         // Messages & Privacy Section
         content.addView(createImPrivacyCard());
 
+        // Section divider matching VK 10.3 settings
+        content.addView(createSectionDivider());
+
+        // Interface & Blur Section
+        content.addView(createBlurControlCard());
+
         scrollView.addView(content);
         root.addView(scrollView);
 
         setContentView(root);
+    }
+
+    private View createBlurControlCard() {
+        LinearLayout card = createCardLayout();
+
+        TextView title = new TextView(this);
+        title.setText("Интерфейс и блюр");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(colorTextPrimary);
+        card.addView(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("Помогает повысить FPS на экранах 120 Гц:");
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        subtitle.setTextColor(colorTextSecondary);
+        LinearLayout.LayoutParams lpSub = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpSub.setMargins(0, dp(4), 0, dp(10));
+        subtitle.setLayoutParams(lpSub);
+        card.addView(subtitle);
+
+        card.addView(createPrivacyToggleRow(
+                "Убрать блюр под меню и шторками",
+                "Отключает размытие фона (BACKDROP / MODAL), верхняя и нижняя панели остаются с блюром",
+                BlurFilter.isDisableModalBlurEnabled(),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        BlurFilter.setDisableModalBlurEnabled(VkZenSettingsActivity.this, isChecked);
+                        Toast.makeText(VkZenSettingsActivity.this,
+                                isChecked ? "Блюр под меню отключён" : "Блюр под меню включён",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }
+        ));
+
+        card.addView(createPrivacyToggleRow(
+                "Облегчённый блюр (даунскейл 2x)",
+                "Снижает разрешение буфера блюра для меньшей нагрузки на GPU",
+                BlurFilter.isBlurDownscaleEnabled(),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        BlurFilter.setBlurDownscaleEnabled(VkZenSettingsActivity.this, isChecked);
+                        Toast.makeText(VkZenSettingsActivity.this,
+                                isChecked ? "Даунскейл блюра 2x включён" : "Даунскейл блюра выключен",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }
+        ));
+
+        return card;
     }
 
     private View createImPrivacyCard() {

@@ -367,9 +367,17 @@ constructor(
 
     private fun commit(batch: List<Entry>): Boolean {
         // Photos' database is read right before the trash, so an original or a copy deleted by hand
-        // settles its item instead; a batch it could not be read for goes back to the queue.
+        // settles its item instead; an item it could not be read for goes back to the queue.
         val seen = gateway.observe(batch.map(Entry::target))
-        batch.forEach { entry -> seen[entry.target()]?.let(entry::observed) }
+        batch.forEach { entry ->
+            val now = seen[entry.target()]
+            if (now != null) {
+                entry.observed(now)
+            } else if (entry.kind() == Kind.CLEARED) {
+                // Cleared by an earlier reading, which says nothing about the copy now.
+                entry.trashRejected()
+            }
+        }
         // A trash an earlier run sent and never saw applied is sent again once observed.
         batch.filter { it.kind() == Kind.TRASHING }.forEach(Entry::trashUnconfirmed)
         carry(batch.filter { it.kind() == Kind.CARRYING })
@@ -387,6 +395,7 @@ constructor(
                     sent(cleared, gateway.trash(cleared.map { it.item }))
                 }
                 else -> {
+                    cleared.forEach(Entry::trashRejected)
                     requeue(cleared)
                     false
                 }

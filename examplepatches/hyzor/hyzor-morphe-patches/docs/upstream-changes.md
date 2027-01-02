@@ -60,6 +60,9 @@ Details and the upstream merge map: [release-workflow.md](release-workflow.md).
 - **Gradle cache**: `setup-gradle` replaced `setup-java`'s cache, which we had added earlier. That
   cache's key includes `gradle.properties`, where every release bumps the version, so each release
   started cold and Maven Central answered with `429 Too Many Requests`.
+- **Maven Central mirror**: `settings.gradle.kts` downloads from Google's mirror of Central first, also
+  ahead of the Gradle plugin portal, which redirects many files to Central. Central itself stays as the
+  last fallback, for releases the mirror doesn't have yet.
 - **Longer retries**: Gradle tries 6 times over about 30 seconds instead of 3 times over about 3.
   These settings in `gradle.properties` are Gradle internals, so recheck them on a Gradle upgrade.
   The wrapper download also gets 3 retries.

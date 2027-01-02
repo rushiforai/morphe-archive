@@ -34,7 +34,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
-private const val MICROG_GMS_PKG = "app.revanced.android.gms"
 private const val MORPHE_GMS_PKG = "app.morphe.android.gms"
 private const val EXPECTED_ACCOUNT_TYPE_REWRITES = 9
 
@@ -124,7 +123,7 @@ internal val driveMicroGManifest = patch {
         document("AndroidManifest.xml").use { doc ->
             val appEl = doc.getElementsByTagName("application").item(0) as Element
             val queriesEl = doc.manifestQueries()
-            for (providerPkg in listOf(MICROG_GMS_PKG, MORPHE_GMS_PKG)) {
+            for (providerPkg in listOf(MORPHE_GMS_PKG)) {
                 val exists = (0 until queriesEl.childNodes.length).any { idx ->
                     val el = queriesEl.childNodes.item(idx) as? Element
                     el?.tagName == "package" && el.getAttribute("android:name") == providerPkg
@@ -138,8 +137,6 @@ internal val driveMicroGManifest = patch {
             val spoofEntries = linkedMapOf(
                 "$MORPHE_GMS_PKG.SPOOFED_PACKAGE_NAME" to "com.zing.zalo",
                 "$MORPHE_GMS_PKG.SPOOFED_PACKAGE_SIGNATURE" to STOCK_ZALO_CERT_HEX,
-                "$MICROG_GMS_PKG.SPOOFED_PACKAGE_NAME" to "com.zing.zalo",
-                "$MICROG_GMS_PKG.SPOOFED_PACKAGE_SIGNATURE" to STOCK_ZALO_CERT_HEX,
             )
             for ((metaKey, metaVal) in spoofEntries) {
                 val existing = (0 until appEl.childNodes.length)

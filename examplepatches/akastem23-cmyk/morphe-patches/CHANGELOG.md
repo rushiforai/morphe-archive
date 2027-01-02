@@ -1,3 +1,42 @@
+## [1.0.5](https://github.com/akastem23-cmyk/morphe-patches/compare/v1.0.4...v1.0.5) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **accpro:** bypass turbo switch gate in hnf.onCheckedChanged ([534df58](https://github.com/akastem23-cmyk/morphe-patches/commit/534df581c9332c003a6e7918434c77b82203681f))
+* **accpro:** bypass turbo switch gate in hnf.onCheckedChanged ([3c7233c](https://github.com/akastem23-cmyk/morphe-patches/commit/3c7233c98fd84c06958911bd8f65d45dfe25f249))
+
+## [1.0.4](https://github.com/akastem23-cmyk/morphe-patches/compare/v1.0.3...v1.0.4) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **accpro:** revert crashlytics change ([dfaf164](https://github.com/akastem23-cmyk/morphe-patches/commit/dfaf1642985acda616c8720bb88fc85469b83424))
+
+## [1.0.3](https://github.com/akastem23-cmyk/morphe-patches/compare/v1.0.2...v1.0.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **accpro:** revert crashlytics change ([615cf7b](https://github.com/akastem23-cmyk/morphe-patches/commit/615cf7b2b8cc74bde5639f9e4c6d4dd9eeda8438))
+
+## [1.0.2](https://github.com/akastem23-cmyk/morphe-patches/compare/v1.0.1...v1.0.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* add new bundle logo ([42026c2](https://github.com/akastem23-cmyk/morphe-patches/commit/42026c2e81f3a1ef07175cc28cadf6320502225e))
+* fix group line in build.gradle.kts ([8a44b88](https://github.com/akastem23-cmyk/morphe-patches/commit/8a44b88de8cdfbd0da109fd2c72ae47217a963ad))
+* new bundle logo ([9a9e0a7](https://github.com/akastem23-cmyk/morphe-patches/commit/9a9e0a7b67141bf874af1cdd9f90a8b113cae6a5))
+
+## [1.0.1](https://github.com/akastem23-cmyk/morphe-patches/compare/v1.0.0...v1.0.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **accpro:** disable crashlytics collection ([2975b10](https://github.com/akastem23-cmyk/morphe-patches/commit/2975b10ffb49ce535498aacf1d3519f2ad2c45ad))
+
+## 1.0.0 (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* keep only selected app patches ([1b3c17b](https://github.com/akastem23-cmyk/morphe-patches/commit/1b3c17b4a71c0d4f6548a1010edd4ae0d31d9b98))
+
 ## [1.25.0](https://github.com/rushiforai/morphe-patches/compare/v1.24.0...v1.25.0) (2026-12-28)
 
 ### 🐛 Bug Fixes

@@ -54,7 +54,7 @@ val modernAndroidPatch = bytecodePatch(
     description = "Android 14 and newer refuse to install apps built for very old Android versions " +
         "(INSTALL_FAILED_DEPRECATED_SDK_VERSION). This raises the app's target to Android 7 (SDK 24) and " +
         "makes the two places that would then need runtime permissions safe: the phone ID is optional and " +
-        "payee locations are skipped unless location access is granted. The licences screen in Settings no longer " +
+        "payee locations are skipped unless location access is granted. The licenses screen in Settings no longer " +
         "closes the app (Android 7 and newer refuse its file:// address).",
     default = true,
 ) {

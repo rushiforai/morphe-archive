@@ -1,3 +1,9 @@
+# [1.0.15](https://github.com/binolus/bino-morphe-patch/releases/tag/v1.0.15) (2027-01-01)
+
+### Features
+
+* **Yoga for Weight Loss:** support version 1.10.9 in addition to 1.10.8.
+
 # [1.0.14](https://github.com/binolus/bino-morphe-patch/releases/tag/v1.0.14) (2026-12-28)
 
 ### Bug Fixes

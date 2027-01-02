@@ -5,7 +5,6 @@
 
 package app.chatgpt.patches.shared
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -76,40 +75,55 @@ internal fun BytecodePatchContext.hideComposables(switch: String, vararg composa
             ExternalLabel("loki_keep", method.getInstruction(0)),
         )
     }
-    println("chatgpt composables: hidden: " + hits.joinToString { it.first.tag })
+    java.util.logging.Logger.getLogger("Loki").info("chatgpt composables: hidden: " + hits.joinToString { it.first.tag })
     if (hits.isEmpty()) throw PatchException("ChatGPT: none of the composables were found (${missing.joinToString()})")
     if (missing.isNotEmpty()) {
-        println("chatgpt composables: not in this build: " + missing.joinToString())
+        java.util.logging.Logger.getLogger("Loki").warning("chatgpt composables: not in this build: " + missing.joinToString())
     }
 }
 
 /*
  * Many newer screens are Valdi components, and the host asks one static function, `isAvailable(name, default,
  * composer)`, before it draws each of them; when it answers false the host draws nothing. The function is found
- * through a known caller: the trial pop-up asks it about "PromoTrialIntroSheet".
+ * through its known callers. There are several because ChatGPT moves screens between releases: 1.2026.363 no longer
+ * asks about the trial pop-up this way.
  */
 private const val STRING = "Ljava/lang/String;"
 
-/** The invoke-static right after `const-string "PromoTrialIntroSheet"`, if it is `(String, boolean, composer) -> boolean`. */
-private fun gateCall(method: com.android.tools.smali.dexlib2.iface.Method): MethodReference? {
-    val code = method.implementation?.instructions?.toList() ?: return null
-    val at = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "PromoTrialIntroSheet" }
-    if (at < 0) return null
-    return (at + 1 until minOf(at + 4, code.size)).firstNotNullOfOrNull { index ->
-        val ref = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
-        ref?.takeIf {
-            code[index].opcode == Opcode.INVOKE_STATIC && it.returnType == "Z" && it.parameterTypes.size == 3 &&
-                it.parameterTypes[0].toString() == STRING && it.parameterTypes[1].toString() == "Z"
+private val VALDI_ANCHORS = setOf(
+    "PromoTrialIntroSheet",
+    "NoPaymentTrialBottomSheetContent",
+    "NoPaymentTrialExpiryBottomSheet",
+    "UpsellProgressButton",
+    "FollowUpFloatingActionButton",
+    "WorkModelUpsellBottomSheet",
+    "NoPaymentTrialStartedBottomSheet",
+)
+
+/** Each `(String, boolean, composer) -> boolean` called right after one of the [VALDI_ANCHORS] is loaded. */
+private fun gateCalls(method: Method): List<MethodReference> {
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.filter { at ->
+        ((code[at] as? ReferenceInstruction)?.reference as? StringReference)?.string in VALDI_ANCHORS
+    }.mapNotNull { at ->
+        (at + 1 until minOf(at + 4, code.size)).firstNotNullOfOrNull { index ->
+            val ref = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.takeIf {
+                code[index].opcode == Opcode.INVOKE_STATIC && it.returnType == "Z" && it.parameterTypes.size == 3 &&
+                    it.parameterTypes[0].toString() == STRING && it.parameterTypes[1].toString() == "Z"
+            }
         }
     }
 }
 
-private val valdiGateCaller = Fingerprint(
-    strings = listOf("PromoTrialIntroSheet"),
-    custom = { method, _ -> gateCall(method) != null },
-)
-
-private fun BytecodePatchContext.valdiGate() = gateCall(valdiGateCaller.method)!!.let { gate ->
+private fun BytecodePatchContext.valdiGate() = run {
+    val calls = mutableListOf<MethodReference>()
+    classDefForEach { def ->
+        if (!def.type.startsWith("Lapp/")) def.methods.forEach { calls += gateCalls(it) }
+    }
+    val gates = calls.groupBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
+    val gate = gates.values.singleOrNull()?.first()
+        ?: throw PatchException("ChatGPT: Valdi check not found (${gates.keys.joinToString()})")
     mutableClassDefBy(gate.definingClass).methods.first { method ->
         method.name == gate.name && method.returnType == "Z" &&
             method.parameterTypes.map { it.toString() } == gate.parameterTypes.map { it.toString() }

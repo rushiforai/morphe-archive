@@ -10,6 +10,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 
 /**
  * Sift device-properties model (`AndroidDeviceProperties`). The
@@ -28,7 +29,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * are cleaned below.
  */
 private object SiftDevicePropertiesInitFingerprint : Fingerprint(
-    definingClass = "Lk27/c;",
+    definingClass = "Lk19/c;",
     name = "<init>",
     parameters = listOf(
         "Ljava/lang/String;",
@@ -48,7 +49,7 @@ private object SiftDevicePropertiesInitFingerprint : Fingerprint(
 
 private fun cleanPropertiesSmali(owner: String): String =
     """
-        sget-object v0, Lq32/b8;->CH:Lq32/b8;
+        sget-object v0, Lq14/b7;->CJ:Lq14/b7;
         iput-object v0, p0, $owner->N:Ljava/util/List;
         iput-object v0, p0, $owner->P:Ljava/util/List;
         iput-object v0, p0, $owner->Q:Ljava/util/List;
@@ -64,7 +65,7 @@ val claudeFakeCleanSiftSignalsPatch = patch(
         "evidence, release build tags) while keeping the real device identity in Sift events.",
     default = false,
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     execute {
         val propertiesMatch = SiftDevicePropertiesInitFingerprint.match()

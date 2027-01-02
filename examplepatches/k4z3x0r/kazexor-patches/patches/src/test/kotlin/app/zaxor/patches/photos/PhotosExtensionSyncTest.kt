@@ -176,7 +176,7 @@ class PhotosExtensionSyncTest {
             RegexOption.DOT_MATCHES_ALL,
         )
         val javaFeatureIds = enumEntryRegex.findAll(featureJava).map { it.groupValues[1] }.toSet()
-        assertEquals(60, javaFeatureIds.size, "Expected 60 enum entries in PhotosPatchFeature.java.")
+        assertEquals(61, javaFeatureIds.size, "Expected 61 enum entries in PhotosPatchFeature.java.")
 
         val kotlinFeatureIds = setOf(
             // Clean, AI, Promos & Navigation (7)
@@ -217,6 +217,7 @@ class PhotosExtensionSyncTest {
             PhotosFeatureId.BIOMETRIC_APP_LOCK,
             PhotosFeatureId.PRIVACY_RECENTS_SHIELD,
             PhotosFeatureId.SAFE_DELETE_CLOUD_GUARD,
+            PhotosFeatureId.SKIP_TRASH_CONFIRMATION,
             PhotosFeatureId.CACHE_DIAGNOSTICS_CLEANER,
             // MicroG & System (8)
             PhotosFeatureId.FLOATING_SETTINGS_PILL,
@@ -252,7 +253,7 @@ class PhotosExtensionSyncTest {
             .joinToString("\n") { it.readText() }
         val markRegex = Regex("""markPhotosFeatureApplied\(PhotosFeatureId\.([A-Z0-9_]+)\)""")
         val markedConsts = markRegex.findAll(combinedKotlin).map { it.groupValues[1] }.toSet()
-        assertEquals(60, markedConsts.size, "All 60 feature IDs must be marked via markPhotosFeatureApplied(...).")
+        assertEquals(61, markedConsts.size, "All 61 feature IDs must be marked via markPhotosFeatureApplied(...).")
     }
 
     @Test

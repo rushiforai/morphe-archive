@@ -161,9 +161,21 @@ public class SpeedCameraAlerterTest {
         assertEquals(Sound.ENFORCEMENT, driveTech(null, here, LAT, LNG, 0, 90).get(0).sound);
         String on = here.replace("24.791965", "24.793565");
         assertEquals("200 m on", 2, driveTech(camera, on, LAT, LNG, 0, 90).size());
+        String junction = here.replace("24.791965", "24.792441");
+        assertEquals("the next junction, 97 m on", 2, driveTech(camera, junction, LAT, LNG, 0, 50).size());
+        assertEquals("the same camera in the other list", 1, driveTech(camera, junction.replace("lane", "red speed"), LAT, LNG, 0, 50).size());
         alerter = new SpeedCameraAlerter();
         assertEquals("a camera of the other direction covers nothing", Sound.ENFORCEMENT,
                 driveTech(SpeedCameraDataTest.parse(FREEWAY.replace("往北", "往南")), here, LAT, LNG, 0, 90).get(0).sound);
+    }
+
+    @Test public void nothingOfTheRoadBeneath() {
+        tech = SpeedCameraDataTest.parseTech(TAIPEI);
+        String id = tech.near(25.050497, 121.508167).get(0).id;
+        alerter.elsewhere = id::equals;
+        assertEquals(0, drive(null, 25.050497, 121.508167, 90, 50, 1500, 500, 5, null).size());
+        alerter.elsewhere = other -> false;
+        assertEquals(1, drive(null, 25.050497, 121.508167, 90, 50, 1500, 500, 5, null).size());
     }
 
     @Test public void neverTwoSoundsAtOnce() {

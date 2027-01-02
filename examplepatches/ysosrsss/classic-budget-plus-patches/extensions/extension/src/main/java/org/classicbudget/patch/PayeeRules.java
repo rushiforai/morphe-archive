@@ -15,7 +15,8 @@ import java.util.Set;
  * (payeeTable holds only name/active), so the rules live in the add-on's own preferences.
  */
 public final class PayeeRules {
-    public static final int MAX = 200;
+    /** As many as a settings file may bring (PlusSettingsBackup). */
+    public static final int MAX = 500;
     /** Shorter patterns match too much ("A", "SA"); the person can still type a longer one. */
     public static final int MIN_PATTERN = 3;
 
@@ -158,7 +159,7 @@ public final class PayeeRules {
         return EnableBankingCore.Json.write(items);
     }
 
-    /** Malformed storage is dropped as a whole, never partially trusted. */
+    /** A rule that is not valid (or repeats another) is left out; the others stay. An import refuses such a file. */
     public static List<Rule> decode(String text) {
         List<Rule> out = new ArrayList<>();
         if (text == null || text.isEmpty()) return out;
@@ -167,13 +168,13 @@ public final class PayeeRules {
             if (!(parsed instanceof List)) return out;
             Set<String> seen = new HashSet<>();
             for (Object item : (List<?>) parsed) {
-                if (!(item instanceof Map)) return new ArrayList<>();
+                if (!(item instanceof Map)) continue;
                 Map<?, ?> m = (Map<?, ?>) item;
                 Object pattern = m.get("pattern");
                 Object payee = m.get("payee");
                 if (!(pattern instanceof String) || !(payee instanceof String) || !valid((String) pattern, (String) payee)
                     || !seen.add(normalize((String) pattern))) {
-                    return new ArrayList<>();
+                    continue;
                 }
                 Object account = m.get("account");
                 out.add(new Rule((String) pattern, (String) payee, account instanceof String ? (String) account : null));

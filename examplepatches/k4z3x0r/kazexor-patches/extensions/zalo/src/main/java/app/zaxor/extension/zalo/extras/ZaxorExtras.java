@@ -1300,4 +1300,12 @@ public final class ZaxorExtras {
         if (originalMs <= 0L || clamped <= 0) return originalMs;
         return clamped * 1000L;
     }
+
+    /** Returns true when root/jailbreak detection should report non-rooted. */
+    public static boolean isRootDetectionDisabled() {
+        Context context = ZaloEnv.appContext(Patch.BLOCK_BACKGROUND_TRACKERS);
+        return context != null
+                && !ZaxorPrefs.isMasterPaused(context)
+                && ZaxorPrefs.bool(context, ZaxorPrefs.DISABLE_ROOT_DETECTION, true);
+    }
 }

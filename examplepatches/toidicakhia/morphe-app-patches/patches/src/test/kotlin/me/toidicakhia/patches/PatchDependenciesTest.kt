@@ -98,7 +98,6 @@ import me.toidicakhia.patches.wifikey.wifiKeyRemoveAdsPatch
 import me.toidicakhia.patches.wifikey.wifiKeySavePasswordToSystemPatch
 import me.toidicakhia.patches.wifikey.wifiKeySignatureCheckPatch
 import me.toidicakhia.patches.wifikey.wifiKeySkipHotSplashPatch
-import me.toidicakhia.patches.wifikey.wifiKeySkipRegionCheckPatch
 import me.toidicakhia.patches.wifikey.wifiKeySkipReviewPromptsPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofDeviceIdentifiersPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofFirebaseCertPatch
@@ -187,7 +186,7 @@ class PatchDependenciesTest {
             wifiKeyDisableDaemonPatch, wifiKeyDisablePushNotificationsPatch, wifiKeyDisableUpdateCheckPatch,
             wifiKeyFollowSystemDarkModePatch, wifiKeyHardenExportedComponentsPatch, wifiKeyHideRootStatusPatch,
             wifiKeySavePasswordToSystemPatch,
-            wifiKeySkipHotSplashPatch, wifiKeySkipRegionCheckPatch, wifiKeySkipReviewPromptsPatch,
+            wifiKeySkipHotSplashPatch, wifiKeySkipReviewPromptsPatch,
             wifiKeySpoofDeviceIdentifiersPatch).forEach { patch ->
             assertTrue(wifiKeySignatureCheckPatch in patch.dependencies,
                 "Expected ${patch.name} to depend on wifiKeySignatureCheckPatch")

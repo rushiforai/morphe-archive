@@ -1,18 +1,24 @@
 package app.classicbudget.patches.compat
 
 import app.classicbudget.patches.shared.Constants.COMPATIBILITY_YNAB_CLASSIC
+import app.classicbudget.patches.shared.markSentPatch
+import app.classicbudget.patches.shared.quickBalancesPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val SPLIT_FRAGMENT = "Lcom/youneedabudget/ynab/app/edit/q;"
 private const val SPLIT_ROW = "Lcom/youneedabudget/ynab/core/app/a/d;"
 private const val BUDGET_LIST_CALLBACK = "Lcom/youneedabudget/ynab/app/f\$1;"
+/** date4j DateTimeFormatter, the date library inside the original app. */
+private const val DATE_FORMATTER = "La/a/b;"
 private const val BUDGET = "Lcom/youneedabudget/ynab/core/backend/j;"
 
 /**
@@ -25,15 +31,22 @@ private const val BUDGET = "Lcom/youneedabudget/ynab/core/backend/j;"
  * 2. BudgetDataListFragment's budget listener is called with no budget when the budget closes while a screen starts
  *    (OverviewActivity.onStart): the account list then read the budget's locale and the app stopped
  *    (BudgetCursorAdapter.java:38). With no budget there is nothing to list, so the call is ignored.
+ *
+ * And one wrong word: the title of the first screen shows the budget and the month, but in Polish the month came
+ * inflected as in a full date ("grudnia 2026"). The month name alone needs the pattern LLLL instead of MMMM.
  */
 @Suppress("unused")
 val crashFixesPatch = bytecodePatch(
     name = "Original app crash fixes",
     description = "Fixes two crashes of the original app: the amount keypad of a split transaction when no split " +
-        "line has the focus, and the account list when the budget closes while a screen opens.",
+        "line has the focus, and the account list when the budget closes while a screen opens. Also shows the month " +
+        "in the title in its basic form (Polish: grudzień 2026) and sends an entry again when it was changed while " +
+        "being sent (the original app never sent the newer version). Balances after a sync are calculated " +
+        "much faster on large budgets.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YNAB_CLASSIC)
+    dependsOn(markSentPatch, quickBalancesPatch)
 
     execute {
         // 1. Split keypad.
@@ -63,5 +76,17 @@ val crashFixesPatch = bytecodePatch(
             if-nez p1, :cb_budget_open
             return-void
         """, ExternalLabel("cb_budget_open", listener.getInstruction(0)))
+
+        // 3. Month name standing alone (the formatter's only list of full month names, used only by the title).
+        val months = mutableClassDefBy(DATE_FORMATTER).methods.single {
+            it.name == "d" && it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/Integer;") &&
+                it.returnType == "Ljava/lang/String;"
+        }
+        val pattern = months.implementation!!.instructions.withIndex().single {
+            it.value.opcode == Opcode.CONST_STRING &&
+                ((it.value as ReferenceInstruction).reference as StringReference).string == "MMMM"
+        }
+        months.replaceInstruction(pattern.index,
+            "const-string v${(pattern.value as OneRegisterInstruction).registerA}, \"LLLL\"")
     }
 }

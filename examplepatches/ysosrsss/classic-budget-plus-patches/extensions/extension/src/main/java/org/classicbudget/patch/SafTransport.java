@@ -10,8 +10,7 @@ import java.security.MessageDigest;
 import java.util.*;
 
 /**
- * DRAFT (2026-11-09, compile-checked only, no runtime test): publication
- * protocol for a SAF folder synchronized by Syncthing. See
+ * Publication protocol for a SAF folder synchronized by Syncthing. See
  * docs/PROJEKT_ZAPISU_SAF.md. Never trusts the requested name: every create
  * and rename is followed by reading the provider's actual display name.
  */
@@ -20,7 +19,7 @@ public final class SafTransport {
     public static final class Uncertain extends IOException { Uncertain(String m, Throwable c) { super(m, c); } }
 
     static final String STAGING_PREFIX = ".cbtmp-", OLD_PREFIX = ".cbold-";
-    static final int MAX_BYTES = 4 * 1024 * 1024;          // writes (diffs/devices are small)
+    static final int MAX_BYTES = WritePolicy.MAX_BYTES;    // writes: change sets and registrations
     static final int MAX_READ_BYTES = 64 * 1024 * 1024;    // reads: as WebDAV GET; real Budget.yfull > 4 MB
     final ContentResolver resolver; final Uri tree;
 

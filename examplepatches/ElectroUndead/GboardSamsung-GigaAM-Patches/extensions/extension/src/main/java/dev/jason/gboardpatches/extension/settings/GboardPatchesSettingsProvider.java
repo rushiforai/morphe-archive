@@ -18,6 +18,8 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
             "get_symbol_footer_order_settings";
     public static final String BUNDLE_KEY_SYMBOL_FOOTER_ORDER =
             "symbol_footer_order";
+    public static final String BUNDLE_KEY_SYMBOL_FOOTER_HIDDEN =
+            "symbol_footer_hidden";
     public static final String AUTHORITY_SUFFIX = ".gboard_patches";
 
     @Override
@@ -32,6 +34,11 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
                     .installCrashHandler(getContext());
             dev.jason.gboardpatches.extension.diagnostics.GboardLogManager
                     .isEnabled(getContext());
+        } catch (Throwable ignored) {
+            // Never block provider startup.
+        }
+        try {
+            GboardPatchesResetManager.ensureV428DefaultsMigrated(getContext());
         } catch (Throwable ignored) {
             // Never block provider startup.
         }
@@ -50,11 +57,19 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
                         new ArrayList<String>(
                                 GboardSymbolFooterOrderSettings.readSymbolFooterOrder(
                                         getContext()));
-                Log.i(TAG, "Provider returning " + LOG_LABEL + ": " + configuredOrder);
+                ArrayList<String> hiddenTabs =
+                        new ArrayList<String>(
+                                GboardSymbolFooterOrderSettings.readHiddenTabs(
+                                        getContext()));
+                Log.i(TAG, "Provider returning " + LOG_LABEL + ": order=" + configuredOrder
+                        + ", hidden=" + hiddenTabs);
                 Bundle result = new Bundle();
                 result.putStringArrayList(
                         BUNDLE_KEY_SYMBOL_FOOTER_ORDER,
                         configuredOrder);
+                result.putStringArrayList(
+                        BUNDLE_KEY_SYMBOL_FOOTER_HIDDEN,
+                        hiddenTabs);
                 return result;
             } catch (Throwable throwable) {
                 Log.w(TAG, "Provider failed to read " + LOG_LABEL, throwable);

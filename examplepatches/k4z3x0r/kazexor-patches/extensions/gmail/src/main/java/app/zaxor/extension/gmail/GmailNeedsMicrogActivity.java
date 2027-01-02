@@ -61,8 +61,8 @@ public final class GmailNeedsMicrogActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle(GmailI18n.t("Morphe MicroG is not installed", "Chưa cài đặt Morphe MicroG"))
                 .setMessage(GmailI18n.t(
-                        "Gmail X0R (Morphe MicroG mode) requires Morphe MicroG to sign in and manage accounts. Install it, then reopen Gmail X0R.",
-                        "Gmail X0R (chế độ Morphe MicroG) cần Morphe MicroG để đăng nhập và quản lý tài khoản. Hãy cài đặt rồi mở lại Gmail X0R."
+                        "Gmail X0R (Morphe MicroG mode) requires the latest Morphe MicroG to sign in and manage accounts. Install or update it at https://morphe.software/microg, then reopen Gmail X0R.",
+                        "Gmail X0R (chế độ Morphe MicroG) cần Morphe MicroG bản mới nhất để đăng nhập và quản lý tài khoản. Hãy cài đặt hoặc cập nhật tại https://morphe.software/microg rồi mở lại Gmail X0R."
                 ))
                 .setPositiveButton(GmailI18n.t("Get Morphe MicroG", "Tải Morphe MicroG"), (d, w) -> {
                     try {

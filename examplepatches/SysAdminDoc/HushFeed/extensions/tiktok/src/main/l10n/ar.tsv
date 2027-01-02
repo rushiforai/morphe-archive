@@ -185,7 +185,7 @@ A few seconds	بضع ثوان
 Couldn't read a field value. Check and try again.	تعذرت قراءة قيمة حقل. تحقق وحاول مرة أخرى.
 A good place to stop, if you want one.	مكان جيد للتوقف، إذا أردت ذلك.
 A green square in the top corner while TikTok has the camera open, and an orange diamond while it records sound. They go when the access ends.	مربع أخضر في الزاوية العلوية أثناء فتح TikTok للكاميرا، ومعين برتقالي أثناء تسجيله الصوت. يختفيان عند انتهاء الوصول.
-Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	اكتب اسم موقع ويب لاستخدامه بدلاً من tiktok.com في الروابط التي تشاركها أو تنسخها، مثل vxtiktok.com. اتركه فارغًا لمشاركة روابط TikTok نفسها. تتغير روابط TikTok فقط، ويتغير اسم الموقع فقط.
+Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. A path after the name is kept, like example.com/tiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	اكتب اسم موقع ويب لاستخدامه بدلاً من tiktok.com في الروابط التي تشاركها أو تنسخها، مثل vxtiktok.com. يُحتفظ بأي مسار بعد الاسم، مثل example.com/tiktok.com. اتركه فارغًا لمشاركة روابط TikTok نفسها. تتغير روابط TikTok فقط، ويتغير اسم الموقع فقط.
 A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.	تعرض تسمية صغيرة في الخلاصة الدقائق أو مقاطع الفيديو المتبقية من ميزانية اليوم، أيهما أقرب إلى النفاد.
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.	النقر على الرئيسية أو على تبويب لك عندما يكون تبويب لك معروضاً لم يعد يعيد تحميله. يبقى الفيديو الذي تشاهده.
 A video you paused stays paused when you come back to the app or close a picture from the comments instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	الفيديو الذي أوقفته مؤقتا يبقى موقوفا مؤقتا عند عودتك إلى التطبيق أو إغلاقك صورة من التعليقات بدلا من البدء من جديد. الفيديو الذي تركته قيد التشغيل يبدأ كالمعتاد. يعمل هذا على Android 10 والأحدث.
@@ -2527,7 +2527,7 @@ Conversations	المحادثات
 About	حول
 Your settings	إعداداتك
 Report a problem	الإبلاغ عن مشكلة
-Opens a GitHub report with your versions and settings filled in. Add what happened.	يفتح تقرير GitHub مع تعبئة إصداراتك وإعداداتك. أضف ما حدث.
+Saves a diagnostic report and opens a GitHub form with your versions and settings filled in. Add what happened and attach the file.	يحفظ تقريرًا تشخيصيًا ويفتح نموذج GitHub مع تعبئة إصداراتك وإعداداتك. أضف ما حدث وأرفق الملف.
 No app on this phone opens web links	لا يوجد تطبيق على هذا الهاتف يفتح روابط الويب
 # context: toast after a long press hides the Quick setups card from the settings home page; the page name is the one holding the row that brings it back
 # context: row on the Backup and restore page; shows or hides the Quick setups card on the settings home page
@@ -2630,11 +2630,9 @@ Hide profile views	إخفاء مشاهدات الملف الشخصي
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	أخف زر مشاهدات الملف الشخصي في أعلى ملفك الشخصي. لا يتغير إعداد سجل مشاهدات الملف الشخصي.
 Hide Add friends	إخفاء «إضافة الأصدقاء»
 Hide the Add friends button at the top of your profile. The menu button stays where it is.	أخف زر إضافة الأصدقاء أعلى ملفك الشخصي. يبقى زر القائمة في مكانه.
-Hide Balance in the profile menu	إخفاء «الرصيد» في قائمة الملف الشخصي
 Hide coin purchases	إخفاء شراء العملات
 Hide coin purchases closed this page	أغلق «إخفاء شراء العملات» هذه الصفحة
 Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are.	أغلق صفحة «الحصول على العملات» في TikTok وأوراق باقات العملات فور فتحها، فلا تظهر أي باقات أو أسعار للعملات. عملاتك وهداياك والرصيد تبقى كما هي.
-Hide Balance from the menu your profile's top right button opens. Your coins and gifts stay as they are.	أخف الرصيد من القائمة التي يفتحها الزر أعلى يمين ملفك الشخصي. عملاتك وهداياك تبقى كما هي.
 See-through status bar	شريط حالة شفاف
 Let the video reach the top of the screen, with the clock and status icons over it. Works on the main feed and on videos you open from search, a profile or your Liked and Favorites. The tabs at the top stay where they are.	يتيح للفيديو أن يصل إلى أعلى الشاشة، مع ظهور الساعة وأيقونات الحالة فوقه. يعمل في الخلاصة الرئيسية وفي الفيديوهات التي تفتحها من البحث أو من ملف شخصي أو من الإعجابات والمفضلة. تبقى علامات التبويب في الأعلى مكانها.
 Glass lens on the current tab	عدسة زجاجية على التبويب الحالي
@@ -2695,8 +2693,6 @@ Long-press Profile for Watch history	اضغط باستمرار على «المل
 Press and hold the Profile tab to open your Watch history. A tap on Profile works as before. If holding Profile switches accounts for you, this takes that press, and the name at the top of your profile still switches accounts.	اضغط باستمرار على تبويب «الملف الشخصي» لفتح سجل المشاهدة. النقر على «الملف الشخصي» يعمل كما كان. إذا كان الضغط المطول على «الملف الشخصي» يبدّل الحسابات لديك، فإن هذه الميزة تأخذ تلك الضغطة، والاسم أعلى ملفك الشخصي ما زال يبدّل الحسابات.
 Open the comments at full height	فتح التعليقات بكامل الارتفاع
 Opens the comment sheet at the full height of the screen instead of part way up. Drag it down to close it, as before.	يفتح لوحة التعليقات بكامل ارتفاع الشاشة بدلا من جزء منها. اسحبها لأسفل لإغلاقها، كما في السابق.
-Hide the TikTok Minis icons in the profile menu	إخفاء أيقونات TikTok Minis في قائمة الملف الشخصي
-Keep the TikTok Minis entry in the menu your profile's top right button opens, and hide the row of app icons under it so the menu is shorter.	يحتفظ بإدخال TikTok Minis في القائمة التي يفتحها الزر أعلى يمين ملفك الشخصي، ويخفي صف أيقونات التطبيقات تحته لتصبح القائمة أقصر.
 Turn off the swipe to the side menu	إيقاف السحب إلى القائمة الجانبية
 Swiping right on the For You feed no longer opens TikTok's side menu, with Your orders, TikTok Minis and more.	لم يعد التمرير إلى اليمين في خلاصة لك يفتح القائمة الجانبية لـ TikTok، مع طلباتك وTikTok Minis والمزيد.
 Sort loaded videos on profile grids	فرز الفيديوهات المحملة في شبكات الملف الشخصي
@@ -5517,3 +5513,97 @@ Colors the icons and names in the bottom bar. The create button keeps its look.	
 Colors the played part of the progress bar and its handle, from the next video on.	يلوّن الجزء الذي تم تشغيله من شريط التقدم ومقبضه، بدءًا من الفيديو التالي.
 One color for every commenter's name. Goes before Color commenter names.	لون واحد لأسماء كل المعلقين. يسبق «تلوين أسماء المعلقين».
 Colors the words of comments and replies. Links and @names keep their own color.	يلوّن كلمات التعليقات والردود. تحتفظ الروابط وأسماء @ بألوانها.
+Skip flashing-lights warnings too	تخطي تحذيرات الأضواء الوامضة أيضًا
+With the switch above on, TikTok's warning about flashing lights still shows. Turn this on to skip it as well. Flashing lights can set off seizures in people with photosensitive epilepsy.	مع تشغيل المفتاح أعلاه، يظل تحذير TikTok من الأضواء الوامضة ظاهرًا. شغّل هذا لتخطيه أيضًا. قد تسبب الأضواء الوامضة نوبات لدى المصابين بالصرع الحساس للضوء.
+Report saved to %1$s. Attach it to the GitHub form.	تم حفظ التقرير في %1$s. أرفقه بنموذج GitHub.
+Likes count	عدد الإعجابات
+Match suggested searches too	مطابقة عمليات البحث المقترحة أيضًا
+Also hide videos whose suggested search matches a blocked caption word. That's the search TikTok offers under a video or above its comments, and it often says part 2 when the caption doesn't.	إخفاء الفيديوهات التي يطابق بحثها المقترح كلمة محظورة من كلمات الوصف أيضًا. هذا هو البحث الذي يعرضه TikTok أسفل الفيديو أو فوق تعليقاته، وكثيرًا ما يذكر الجزء 2 عندما لا يذكره الوصف.
+Suggested search words	كلمات البحث المقترح
+Hide rows in the profile menu	إخفاء صفوف من قائمة الملف الشخصي
+Pick the rows to take out of the menu your profile's top right button opens. Settings and privacy always stays, and nothing in your account changes.	اختر الصفوف التي تريد إزالتها من القائمة التي يفتحها الزر العلوي الأيمن في ملفك الشخصي. يبقى صف الإعدادات والخصوصية دائمًا، ولا يتغير أي شيء في حسابك.
+TikTok Studio	TikTok Studio
+TikTok Minis	TikTok Minis
+TikTok GO	TikTok GO
+Business Suite	Business Suite
+Seller Center	مركز البائع
+TikTok Minis icons only	أيقونات TikTok Minis فقط
+Your QR code	رمز QR الخاص بك
+Your orders	طلباتك
+Showcase	واجهة العرض
+Promote	الترويج
+Leads	العملاء المحتملون
+LIVE events and subscriptions	فعاليات LIVE والاشتراكات
+Supporting	من تدعمهم
+Purchased content	المحتوى المشترى
+Creation credits	أرصدة الإنشاء
+Transparency	الشفافية
+Keep the whole picture	عرض الصورة كاملة
+Show a tall video at its own size from the top edge of the screen, with the spare strip under it, instead of growing it until the sides are cut off. Needs See-through status bar or Hide the status bar. Fill the screen with the video wins when both are on.	اعرض الفيديو الطويل بحجمه الأصلي من الحافة العلوية للشاشة مع بقاء الشريط الزائد أسفله، بدلًا من تكبيره حتى تُقص جوانبه. يحتاج إلى شريط حالة شفاف أو إخفاء شريط الحالة. إذا كان املأ الشاشة بالفيديو مفعّلًا أيضًا فهو الذي يُطبَّق.
+Find the switch causing this	البحث عن المفتاح المسبب للمشكلة
+Restarts TikTok a few times with some of your switches off and asks if the problem is gone, until it knows which one it is. Your settings stay saved. Ghost mode can be off while it looks.	يعيد تشغيل TikTok عدة مرات مع إيقاف بعض مفاتيحك ويسألك هل اختفت المشكلة، حتى يعرف المفتاح المسبب. تبقى إعداداتك محفوظة. قد يتوقف وضع الشبح أثناء البحث.
+Try %1$d of about %2$d. Tap to answer or stop.	المحاولة %1$d من حوالي %2$d جارية. اضغط للإجابة أو الإيقاف.
+Is the problem gone?	هل اختفت المشكلة؟
+Try %1$d of about %2$d. Some of your switches are off for now. Look where the problem was, then answer.	المحاولة %1$d من حوالي %2$d. بعض مفاتيحك متوقفة الآن. انظر حيث كانت المشكلة ثم أجب.
+TikTok closed. Your switches are back on.	أُغلق TikTok. عادت مفاتيحك إلى العمل.
+Search stopped. Your switches are back on.	توقف البحث. عادت مفاتيحك إلى العمل.
+No switch is on, so there's nothing to look through	لا يوجد مفتاح قيد التشغيل، فلا شيء للبحث فيه
+It isn't one of your switches	ليس أحد مفاتيحك
+The problem stayed with your switches off.	بقيت المشكلة مع إيقاف مفاتيحك.
+Found it	تم العثور عليه
+The problem went away with this off:	اختفت المشكلة عند إيقاف هذا:
+The problem only went away with all of these off:	لم تختفِ المشكلة إلا عند إيقاف كل هذه:
+Turn it off	إيقافه
+Turn them off	إيقافها
+%1$s hour	%1$s ساعة
+%1$s hours	%1$s ساعة
+%1$s hours|zero	%1$s ساعة
+%1$s hours|two	%1$s ساعتان
+%1$s hours|few	%1$s ساعات
+%1$s hours|many	%1$s ساعة
+New posts skip the minimums	المنشورات الجديدة تتخطى الحدود الدنيا
+Hours. A post younger than this stays even when it has fewer views, likes, comments, favorites or shares than your ranges ask for. Too many still hides it. Zero turns this off.	بالساعات. يبقى المنشور الأحدث من هذه المدة حتى لو كانت مشاهداته أو إعجاباته أو تعليقاته أو مرات حفظه أو مشاركاته أقل مما تطلبه نطاقاتك. ويظل يُخفى إذا تجاوز الحد الأقصى. الصفر يوقف هذا.
+Times in comments jump there	الأوقات في التعليقات تنقلك إليها
+Tap a time someone wrote in a comment, like 0:42, and the video moves to that moment with the comments still open. A time past the video's end stays plain text.	اضغط على وقت كتبه أحدهم في تعليق، مثل 0:42، فينتقل الفيديو إلى تلك اللحظة وتبقى التعليقات مفتوحة. الوقت الذي يتجاوز نهاية الفيديو يبقى نصًا عاديًا.
+Remember a speed for each creator	تذكر سرعة لكل منشئ
+A speed you pick on someone's video comes back on their next one. Everyone else's start at 1x, or at your default. While this is on, Remember the last speed does nothing.	السرعة التي تختارها في فيديو لشخص ما تعود في فيديوهه التالي. تبدأ فيديوهات الآخرين بسرعة 1x أو بسرعتك الافتراضية. أثناء تشغيل هذا الخيار، لا يعمل "تذكر آخر سرعة".
+Clear creator speeds	مسح سرعات المنشئين
+No creator has a speed of their own yet	لا يوجد منشئ له سرعة خاصة به بعد
+Creators with a speed of their own: %1$d	المنشئون الذين لهم سرعة خاصة: %1$d
+Creator speeds cleared	تم مسح سرعات المنشئين
+Always	دائمًا
+1 day	يوم واحد
+1 week	أسبوع واحد
+1 month	شهر واحد
+How long it stays	مدة البقاء
+How long it stays: %1$s	مدة البقاء: %1$s
+New entries stay: %1$s	مدة بقاء الإدخالات الجديدة: %1$s
+Rules that end	قواعد تنتهي
+No rule has an end yet. Pick one when you add a blocked word, creator or sound.	لا توجد قاعدة لها نهاية بعد. اختر واحدة عند إضافة كلمة أو منشئ أو صوت محظور.
+Still on: %1$d. Ended: %2$d.	ما زالت تعمل: %1$d. انتهت: %2$d.
+Ended: %1$d. Turn them on again under Rules that end.	انتهت: %1$d. أعد تشغيلها من "قواعد تنتهي".
+Ends %1$s	تنتهي في %1$s
+Ended %1$s	انتهت في %1$s
+Turn on again	تشغيل مجددًا
+Turn on %1$s again	تشغيل %1$s مجددًا
+Change	تغيير
+Change when %1$s ends	تغيير موعد انتهاء %1$s
+Mark as seen	وضع علامة كمُشاهَد
+Marked as seen	تم وضع علامة كمُشاهَد
+Couldn't mark it as seen. Try again.	تعذّر وضع علامة كمُشاهَد. حاول مرة أخرى.
+Fading blur at the top and bottom	تمويه متلاشٍ في الأعلى والأسفل
+Blur the video behind the clock, the top tabs and the bottom bar, and let the blur melt into the clear picture. Turn on See-through status bar and a see-through bottom bar too, so the video runs on under them. Photos aren't blurred. Needs Android 12 or newer and uses more battery.	يموّه الفيديو خلف الساعة والتبويبات العلوية والشريط السفلي، ويتلاشى التمويه تدريجيًا في الصورة الواضحة. شغّل أيضًا "شريط حالة شفاف" وشريطًا سفليًا شفافًا ليمتد الفيديو تحتهما. لا يتم تمويه الصور. يتطلب Android 12 أو أحدث ويستهلك بطارية أكثر.
+Show who liked a video on it	إظهار من أعجبه الفيديو عليه
+Puts a "Liked by" line with their names above the creator's name, on videos you posted or reposted. Tap it for the whole list. The names come from your notifications as the Activity page loads them, and stay on this phone after you've read them.	يضع سطر "أعجب" بأسمائهم فوق اسم صانع المحتوى، على الفيديوهات التي نشرتها أو أعدت نشرها. اضغط عليه لرؤية القائمة كاملة. تأتي الأسماء من إشعاراتك عندما تحمّلها صفحة النشاط، وتبقى على هذا الهاتف بعد قراءتها.
+Clear the kept likes	مسح الإعجابات المحفوظة
+Forgets everyone kept so far, on every video.	ينسى كل من حُفظ حتى الآن، على كل الفيديوهات.
+No likes are kept	لا توجد إعجابات محفوظة
+Kept likes cleared	تم مسح الإعجابات المحفوظة
+Liked by %1$s	أعجب %1$s
+Liked by %1$s and %2$d more	أعجب %1$s و%2$d غيره
+Liked by %1$s and %2$s	أعجب %1$s و%2$s
+Liked by %1$s, %2$s and %3$d more	أعجب %1$s و%2$s و%3$d غيرهما
+Liked by	أعجب
+People TikTok didn't name: %1$d	أشخاص لم يذكر TikTok أسماءهم: %1$d
+Keep the story row closed on Following	إبقاء صف القصص مغلقًا في «أتابعه»
+The row of LIVE and story circles across the top of the Following feed no longer opens by itself. Tap the Stories button there to open it.	لن يفتح صف دوائر LIVE والقصص من تلقاء نفسه. اضغط على زر القصص أعلى «أتابعه» لفتحه.

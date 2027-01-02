@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
@@ -54,6 +55,9 @@ internal const val DEFAULT_APP_ID = "dev.jason.com.google.android.inputmethod.la
 internal const val APP_NAME_AND_ID_PATCH_NAME = "App Name & ID"
 internal const val APP_NAME_RESOURCE = "rambler_enh_app_display_name"
 
+/** Points to the file with the name Android lists this keyboard's spell checker under. */
+internal const val SPELL_CHECKER_META_DATA = "android.view.textservice.scs"
+
 /** Tells the extension that GboardWu is there, but these patches set the app name and ID. */
 internal const val FILLS_IN_FOR_GBOARDWU_META_DATA =
     "dev.abotmaker.ramblerenhancements.fills_in_for_gboardwu"
@@ -94,7 +98,7 @@ internal class RamblerStandaloneState {
     }
 }
 
-private val logger = Logger.getLogger("Rambler Enhancements")
+internal val logger = Logger.getLogger("Rambler Enhancements")
 
 private val ramblerAppIdentityResourcePatch = resourcePatch(
     description = "Renames the app when no other pack does.",
@@ -105,6 +109,12 @@ private val ramblerAppIdentityResourcePatch = resourcePatch(
     finalize {
         val state = RamblerStandaloneState.of(packageMetadata)
         if (!state.appNameAndIdSelected) return@finalize
+
+        val (spellCheckerXml, namedByGboardWu) = document("AndroidManifest.xml").use {
+            metaDataXmlPath(it, SPELL_CHECKER_META_DATA) to hasGboardWuName(it)
+        }
+        // GboardWu leaves Google's name on its spell checker.
+        if (namedByGboardWu) nameSpellChecker(this, spellCheckerXml, GBOARDWU_APP_NAME_LABEL)
 
         document("AndroidManifest.xml").use { manifest ->
             if (!setsAppIdentity(state.basePack, manifest, state.appId)) {
@@ -125,6 +135,7 @@ private val ramblerAppIdentityResourcePatch = resourcePatch(
         document("res/values/strings.xml").use { strings ->
             ensureString(strings, APP_NAME_RESOURCE, quoteAndroidString(state.appName))
         }
+        nameSpellChecker(this, spellCheckerXml, "@string/$APP_NAME_RESOURCE")
         if (state.basePack == RamblerBasePack.GBOARDWU) {
             // GboardWu's own row in Gboard's settings already leads to ours.
             for (path in GBOARD_HOME_SETTINGS_XMLS) {
@@ -212,8 +223,7 @@ internal fun setsAppIdentity(basePack: RamblerBasePack?, manifest: Document, req
     if (manifest.documentElement.getAttribute("package") != GBOARD_PACKAGE) return false
     if (basePack == RamblerBasePack.STANDALONE) return true
     if (basePack != RamblerBasePack.GBOARDWU || requestedId == GBOARD_PACKAGE) return false
-    val label = manifest.documentElement.childElements("application").firstOrNull()?.androidAttr("label")
-    return label != GBOARDWU_APP_NAME_LABEL
+    return !hasGboardWuName(manifest)
 }
 
 private fun markFillingInForGboardWu(manifest: Document) {
@@ -452,6 +462,20 @@ internal fun setAppName(manifest: Document) {
         ?: throw PatchException("AndroidManifest.xml is missing <application>")
     application.setAndroidAttr("label", "@string/$APP_NAME_RESOURCE")
 }
+
+/** Without this, Android's list of spell checkers shows the same name for this keyboard and Google's. */
+internal fun nameSpellChecker(context: ResourcePatchContext, xmlPath: String?, label: String) {
+    if (xmlPath == null || !context.get(xmlPath).isFile) {
+        logger.warning("The spell checker keeps Google's name: its settings file was not found.")
+        return
+    }
+    context.document(xmlPath).use { it.documentElement.setAndroidAttr("label", label) }
+}
+
+/** Whether GboardWu's "Package Rename" named the app. */
+internal fun hasGboardWuName(manifest: Document): Boolean =
+    manifest.documentElement.childElements("application").firstOrNull()
+        ?.androidAttr("label") == GBOARDWU_APP_NAME_LABEL
 
 /** Without quotes Android would drop apostrophes and repeated spaces. */
 internal fun quoteAndroidString(value: String): String =

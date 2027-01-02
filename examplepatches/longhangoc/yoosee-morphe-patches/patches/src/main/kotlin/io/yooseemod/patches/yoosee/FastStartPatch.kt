@@ -20,7 +20,7 @@ private val AD_STARTUP_METADATA = setOf(
 @Suppress("unused")
 val fastStartPatch = patch(
     name = "Yoosee Fast Start",
-    description = "Removes ad/tracking startup providers from AndroidManifest.xml, skips ad SDK initialization on launch, and removes the forced 500ms splash screen delay for faster startup and lower RAM usage.",
+    description = "Removes ad/tracking startup providers from AndroidManifest.xml, skips ad SDK initialization on launch when all ads including rewarded ones are blocked, and removes the forced 500ms splash screen delay for faster startup and lower RAM usage.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_YOOSEE)

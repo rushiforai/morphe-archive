@@ -38,6 +38,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -1428,4 +1429,35 @@ private fun installGoldExtraHooks(
             """.trimIndent(),
         )
     }
+}
+
+private val unsendWindowFingerprint = Fingerprint(
+    returnType = "Z",
+    custom = { method, _ ->
+        val body = method.implementation?.instructions
+        method.parameterTypes.size == 2 &&
+            method.parameterTypes[1].toString() == TEXT &&
+            body != null &&
+            body.any { it.calls("Ljava/lang/System;", "currentTimeMillis") } &&
+            body.any { it.calls("Lkotlin/jvm/internal/Intrinsics;", "b") } &&
+            body.any { (it as? WideLiteralInstruction)?.wideLiteral == 86400000L }
+    },
+)
+
+/** Extends the 24-hour chat unsend window so any own message remains unsendable. */
+internal fun BytecodePatchContext.installUnsendWindowHook() {
+    val method = unsendWindowFingerprint.methodOrNull ?: return
+    val body = method.instructions.toList()
+    if (body.any { it.calls(HOOKS_CLASS, "resolveUnsendWindowMs") }) return
+    val idx = body.indexOfFirst { (it as? WideLiteralInstruction)?.wideLiteral == 86400000L }
+    if (idx < 0) return
+    val reg = (body[idx] as? OneRegisterInstruction)?.registerA ?: return
+    if (reg > 14) return
+    method.addInstructions(
+        idx + 1,
+        """
+            invoke-static {v$reg, v${reg + 1}}, $HOOKS_CLASS->resolveUnsendWindowMs(J)J
+            move-result-wide v$reg
+        """.trimIndent(),
+    )
 }

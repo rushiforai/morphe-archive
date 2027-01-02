@@ -17,9 +17,11 @@ import android.view.KeyEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Maps' side of the "Live card: Now playing": the media controllers of the music apps. With several, the card follows the
@@ -51,6 +53,8 @@ final class Player {
      * Reinstalling or updating the app (patching it) asks again straight away.
      */
     private static final long REFUSED_MAX_MS = 10 * 60_000;
+    /** An app that refused starts playing: asked again after this. */
+    private static final long AWAKE_MS = 1_000;
     /** An app that doesn't answer a button within this doesn't listen to Maps: it gets a media key instead. */
     private static final long ANSWER_MS = 1_500;
 
@@ -62,6 +66,18 @@ final class Player {
     }
 
     private final Map<String, Refusal> refusals = new HashMap<>();
+
+    /**
+     * The apps that played since Maps started. Only they get a card, also while paused (owner, 2027-01-01: a player that was only
+     * left paused, like the radio after a drive, opened the card whenever Maps started).
+     */
+    private final Set<String> heard = new HashSet<>();
+    /**
+     * The car's radio has a card only while it plays: the card isn't there to start the radio (owner, 2027-01-01). It stays this
+     * long after the last sound, because Media Center also stops for a moment while it changes the station.
+     */
+    private static final long RADIO_MS = 4_000;
+    private final Runnable radioOver = () -> changed(null);
 
     private final Context context;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -101,11 +117,14 @@ final class Player {
         Bundle extras;
         /** When it last started playing. */
         long playingSince;
+        /** It is the car's radio, and when it was last heard playing. */
+        boolean radio;
+        long radioAt;
 
         final MediaController.Callback callback = new MediaController.Callback() {
             @Override
             public void onMetadataChanged(MediaMetadata m) {
-                metadata = m;
+                song(Link.this, m);
                 changes++;
                 changed(Link.this);
             }
@@ -113,9 +132,17 @@ final class Player {
             @Override
             public void onPlaybackStateChanged(PlaybackState s) {
                 boolean was = isPlaying(state);
-                state = s;
+                state(Link.this, s);
                 changes++;
-                if (!was && isPlaying(s)) playingSince = SystemClock.uptimeMillis();
+                if (!was && isPlaying(s)) {
+                    playingSince = SystemClock.uptimeMillis();
+                    Refusal no = refusals.get(pkg);
+                    if (!connected && no != null && wanted) {   // ready by now: may let Maps in after all
+                        no.nextAt = 0;
+                        main.removeCallbacks(retry);
+                        main.postDelayed(retry, AWAKE_MS);
+                    }
+                }
                 changed(Link.this);
             }
 
@@ -146,7 +173,7 @@ final class Player {
     void addListener(Listener l) {
         if (!listeners.contains(l)) listeners.add(l);
         Link a = active;
-        l.onPlayerChanged(a == null ? null : a.metadata, a == null ? null : a.state, a == null ? null : a.extras);
+        l.onPlayerChanged(a == null ? null : a.metadata, a == null ? null : shownState(a), a == null ? null : a.extras);
     }
 
     void removeListener(Listener l) {
@@ -204,8 +231,9 @@ final class Player {
             Link link = link(service.getPackageName());
             link.service = service;
             if (link.browser != null) continue;
-            if (waitingAfterRefusal(link.pkg, sees)) {
-                missing |= !sees;
+            boolean once = sees && !isPlaying(link.state);
+            if (waitingAfterRefusal(link.pkg, once)) {
+                missing |= !once;
                 continue;
             }
             if (!open(link)) missing = true;
@@ -275,7 +303,11 @@ final class Player {
         for (MediaController c : players) {
             String pkg = c.getPackageName();
             if (pkg == null || pkg.equals(context.getPackageName()) || !mayShow(pkg)) continue;
+            Link now = links.get(pkg);
+            // The player followed already stays, unless another one of the app has more to show.
+            boolean followed = now != null && now.controller != null && now.controller.getSessionToken().equals(c.getSessionToken());
             MediaController other = best.get(pkg);
+            if (followed && other != null && rank(c) == rank(other)) other = null;
             if (other == null || rank(c) > rank(other)) best.put(pkg, c);
         }
         for (Map.Entry<String, MediaController> e : best.entrySet()) {
@@ -306,8 +338,8 @@ final class Player {
         }
         link.controller = controller;
         controller.registerCallback(link.callback, main);
-        link.metadata = controller.getMetadata();
-        link.state = controller.getPlaybackState();
+        song(link, controller.getMetadata());
+        state(link, controller.getPlaybackState());
         link.extras = controller.getExtras();
         if (isPlaying(link.state)) link.playingSince = SystemClock.uptimeMillis();
         changed(link);
@@ -342,9 +374,10 @@ final class Player {
                     link.browser = null;
                     long wait = refused(link.pkg);
                     boolean sees = sessions != null;
-                    Log.i(NowPlaying.TAG, link.pkg + " isn't patched with \"Live card: Now playing support\""
-                            + (sees ? "" : "; asking again in " + (wait / 1000) + " s"));
-                    if (!sees) later();
+                    boolean again = !sees || isPlaying(link.state);
+                    Log.i(NowPlaying.TAG, link.pkg + " doesn't let Maps in (not patched with \"Live card: Now playing support\", "
+                            + "or not ready yet)" + (again ? "; asking again in " + (wait / 1000) + " s" : ""));
+                    if (again) later();
                 }
 
                 @Override
@@ -400,8 +433,9 @@ final class Player {
     }
 
     /**
-     * True while [pkg] refused lately and isn't due to be asked again (unless it was reinstalled or updated); with
-     * notification access ([once]) it isn't asked again.
+     * True while [pkg] refused lately and isn't due to be asked again (unless it was reinstalled or updated). With
+     * notification access an app that isn't playing isn't asked again ([once]): that would wake it. One that plays is: a patched
+     * Spotify also refuses while it is still starting, and was then left without lyrics until Maps started again.
      */
     private boolean waitingAfterRefusal(String pkg, boolean once) {
         Refusal r = refusals.get(pkg);
@@ -440,6 +474,8 @@ final class Player {
         link.metadata = null;
         link.state = null;
         link.extras = null;
+        link.radio = false;
+        link.radioAt = 0;
         changed(link);
     }
 
@@ -452,12 +488,38 @@ final class Player {
         link.controller = null;
     }
 
+    /** The link's song is now [m]. The radio empties its station's name at times, also while it plays: the last one stays. */
+    private static void song(Link link, MediaMetadata m) {
+        if (title(m) == null && link.radio && !RadioStation.isMusic(m)) return;
+        link.metadata = m;
+        link.radio = RadioStation.of(link.pkg, title(m), m) != null;
+        if (link.radio && isPlaying(link.state)) link.radioAt = SystemClock.uptimeMillis();
+    }
+
+    private void state(Link link, PlaybackState s) {
+        if (link.radio && (isPlaying(link.state) || isPlaying(s))) link.radioAt = SystemClock.uptimeMillis();
+        link.state = s;
+        if (isPlaying(s)) heard.add(link.pkg);
+    }
+
+    /** It may have the card: it has a song, and plays or played since Maps started ({@link #heard}); the radio: {@link #RADIO_MS}. */
+    private boolean shows(Link l) {
+        if (title(l.metadata) == null) return false;
+        if (isPlaying(l.state)) return true;
+        return l.radio ? radioLeft(l) > 0 : heard.contains(l.pkg);
+    }
+
+    /** How long the radio, silent now, keeps its card. */
+    private static long radioLeft(Link l) {
+        return l.radioAt == 0 ? 0 : l.radioAt + RADIO_MS - SystemClock.uptimeMillis();
+    }
+
     /** A music app's song or state changed: the card follows the one playing, and is told if that changed. */
     private void changed(Link link) {
         Link before = active;
         Link best = null;
         for (Link l : links.values()) {
-            if (isPlaying(l.state) && title(l.metadata) != null && (best == null || l.playingSince > best.playingSince)) {
+            if (isPlaying(l.state) && shows(l) && (best == null || l.playingSince > best.playingSince)) {
                 best = l;
             }
         }
@@ -468,16 +530,20 @@ final class Player {
         } else {
             chosen = null;
         }
-        if (best == null && active != null && title(active.metadata) != null) best = active;   // paused: stays
+        if (best == null && active != null && shows(active)) best = active;   // paused: stays
         if (best == null) {
             for (Link l : links.values()) {
-                if (title(l.metadata) != null) {
+                if (shows(l)) {
                     best = l;
                     break;
                 }
             }
         }
         active = best;
+        main.removeCallbacks(radioOver);
+        for (Link l : links.values()) {
+            if (l.radio && !isPlaying(l.state) && radioLeft(l) > 0) main.postDelayed(radioOver, radioLeft(l) + 20);
+        }
         if (active != before && active != null && before != null) {
             Log.i(NowPlaying.TAG, "following " + active.pkg);
         }
@@ -488,8 +554,9 @@ final class Player {
     }
 
     /** A song is playing or paused in this app (stopped or none: no). */
-    private static boolean hasSong(Link l) {
-        if (title(l.metadata) == null || l.state == null) return false;
+    private boolean hasSong(Link l) {
+        if (!shows(l) || l.state == null) return false;
+        if (l.radio) return true;
         int st = l.state.getState();
         return st != PlaybackState.STATE_NONE && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
     }
@@ -528,10 +595,17 @@ final class Player {
         return true;
     }
 
+    /** The radio between two stations is paused, whatever it says: the card stays as it is. */
+    private static PlaybackState shownState(Link l) {
+        if (!l.radio || isPlaying(l.state)) return l.state;
+        PlaybackState.Builder b = l.state == null ? new PlaybackState.Builder() : new PlaybackState.Builder(l.state);
+        return b.setState(PlaybackState.STATE_PAUSED, 0, 0f).build();
+    }
+
     private void notifyListeners() {
         Link a = active;
         MediaMetadata m = a == null ? null : a.metadata;
-        PlaybackState s = a == null ? null : a.state;
+        PlaybackState s = a == null ? null : shownState(a);
         Bundle e = a == null ? null : a.extras;
         for (Listener l : new ArrayList<>(listeners)) {
             try {
@@ -559,8 +633,8 @@ final class Player {
                 String pkg = null;
                 for (Link l : links.values()) {
                     if (l.controller != null && app.equals(MusicApps.of(l.pkg))) {
-                        pkg = l.pkg;
-                        break;
+                        if (pkg == null || isPlaying(l.state)) pkg = l.pkg;
+                        if (isPlaying(l.state)) break;
                     }
                 }
                 if (pkg == null) {

@@ -31,14 +31,14 @@ import androidx.annotation.RequiresApi;
 
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 
 import dev.hyzor.extension.chesscom.Utils;
+import dev.hyzor.extension.chesscom.misc.Network;
 import dev.hyzor.extension.chesscom.theme.Accent;
 
 /**
@@ -203,30 +203,18 @@ public final class LichessActivity extends Activity {
     /** The imported game's page, or the analysis board with the PGN when the import fails. */
     private static String importGame(String pgn) {
         try {
-            HttpURLConnection connection = (HttpURLConnection) new URL("https://lichess.org/api/import").openConnection();
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(10_000);
-            connection.setReadTimeout(20_000);
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-            connection.setRequestProperty("Accept", "application/json");
-            try (OutputStream out = connection.getOutputStream()) {
-                out.write(("pgn=" + URLEncoder.encode(pgn, "UTF-8")).getBytes("UTF-8"));
-            }
-            try {
-                if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {
-                    try (InputStream in = connection.getInputStream()) {
-                        ByteArrayOutputStream body = new ByteArrayOutputStream();
-                        byte[] buffer = new byte[8192];
-                        for (int read; (read = in.read(buffer)) != -1; ) body.write(buffer, 0, read);
-                        String url = new JSONObject(body.toString("UTF-8")).optString("url", null);
-                        if (url != null && url.startsWith("https://lichess.org/")) return url;
-                    }
-                } else {
-                    Utils.log("Lichess import answered " + connection.getResponseCode());
-                }
-            } finally {
-                connection.disconnect();
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Content-Type", "application/x-www-form-urlencoded");
+            headers.put("Accept", "application/json");
+            byte[] body = ("pgn=" + URLEncoder.encode(pgn, "UTF-8")).getBytes(StandardCharsets.UTF_8);
+            Network.Reply reply = Network.request(
+                "https://lichess.org/api/import", "POST", headers, body, 10_000, 20_000);
+            if (reply.code == HttpURLConnection.HTTP_OK) {
+                String url = new JSONObject(new String(reply.body, StandardCharsets.UTF_8))
+                    .optString("url", null);
+                if (url != null && url.startsWith("https://lichess.org/")) return url;
+            } else {
+                Utils.log("Lichess import answered " + reply.code);
             }
         } catch (Throwable throwable) {
             Utils.logError("Lichess import failed", throwable);

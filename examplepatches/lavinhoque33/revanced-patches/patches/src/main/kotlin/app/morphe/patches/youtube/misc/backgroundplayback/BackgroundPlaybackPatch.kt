@@ -9,6 +9,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.misc.backgroundplayback
@@ -33,6 +34,8 @@ import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.shared.mapping.resourceMappingPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.Constants.MISC_PATH
+import app.morphe.patches.youtube.utils.extension.Constants.SHARED_PATH
+import app.morphe.patches.youtube.utils.fix.mediasession.installBackgroundNotificationHooks
 import app.morphe.patches.youtube.utils.patch.PatchList.REMOVE_BACKGROUND_PLAYBACK_RESTRICTIONS
 import app.morphe.patches.youtube.utils.playertype.playerTypeHookPatch
 import app.morphe.patches.youtube.utils.playservice.is_19_34_or_greater
@@ -306,12 +309,24 @@ val backgroundPlaybackPatch = bytecodePatch(
 
         // region add settings
 
+        if (installBackgroundNotificationHooks()) {
+            addPreference(arrayOf("SETTINGS: MEDIA_NOTIFICATION_ONLY_IN_BACKGROUND"))
+        } else {
+            printWarn("Media notification only in background unavailable: missing playback or media session hooks.")
+        }
+
+        // VideoInformation marks the controller bridge as supported only after installing native pause.
+        val pauseSupport = mutableClassDefBy("$SHARED_PATH/VideoInformation;").methods
+            .single { it.name == "isPauseVideoSupported" }
+            .implementation?.instructions?.firstOrNull() as? NarrowLiteralInstruction
+        if (pauseSupport?.narrowLiteral == 1) {
+            addPreference(arrayOf("SETTINGS: AUTO_PAUSE_ON_SCREEN_LOCK"))
+        } else {
+            printWarn("Auto pause on screen lock unavailable: YouTube's pause controller was not found.")
+        }
+
         addPreference(
-            arrayOf(
-                "PREFERENCE_SCREEN: SHORTS",
-                "SETTINGS: DISABLE_SHORTS_BACKGROUND_PLAYBACK",
-                "SETTINGS: AUTO_PAUSE_ON_SCREEN_LOCK"
-            ),
+            arrayOf("PREFERENCE_SCREEN: SHORTS", "SETTINGS: DISABLE_SHORTS_BACKGROUND_PLAYBACK"),
             REMOVE_BACKGROUND_PLAYBACK_RESTRICTIONS
         )
 

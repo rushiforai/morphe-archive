@@ -20,6 +20,17 @@ object Constants {
         ),
     )
 
+    /** The patch also changes native code (libgoogle3.so, arm64-v8a only), so another version needs a check first. */
+    val COMPATIBILITY_MAPS = Compatibility(
+        name = "Google Maps",
+        packageName = "com.google.android.apps.maps",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x34A853,
+        targets = listOf(
+            AppTarget(version = "26.47.00.1022347503"),
+        ),
+    )
+
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore",
         packageName = "com.sofascore.results",

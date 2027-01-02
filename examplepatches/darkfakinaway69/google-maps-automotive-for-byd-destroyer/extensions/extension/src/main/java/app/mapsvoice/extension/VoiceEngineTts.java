@@ -54,8 +54,9 @@ public class VoiceEngineTts extends TextToSpeech {
 
     @Override
     public int synthesizeToFile(CharSequence text, Bundle params, File file, String utteranceId) {
+        VoiceEngine.onMaking(utteranceId);
         int result = super.synthesizeToFile(text, params, file, utteranceId);
-        VoiceEngine.onPrompt(result);
+        VoiceEngine.onPrompt(utteranceId, result);
         return result;
     }
 

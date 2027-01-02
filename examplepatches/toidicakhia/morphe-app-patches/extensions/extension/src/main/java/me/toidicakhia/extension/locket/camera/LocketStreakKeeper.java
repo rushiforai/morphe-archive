@@ -53,7 +53,7 @@ public final class LocketStreakKeeper {
 
     private static final String TAG = "LocketStreakKeeper";
     /** Leaves the launch alone and lets the streak and the upload queue load first. */
-    private static final long START_DELAY_MS = 20_000L;
+    private static final long START_DELAY_MS = 3_000L;
     private static final int SIZE = 720;
     private static final String SENT = "sent";
 
@@ -74,9 +74,8 @@ public final class LocketStreakKeeper {
 
     /** Hook: MainActivity.onResume, for a process that lives on into the next day. */
     public static void onResume() {
-        if (repository != null) {
-            schedule();
-        }
+        attempted = null;
+        if (repository != null) schedule();
     }
 
     /** Hook: the streak Locket got from its server: number of days and the last day that counted. */
@@ -84,7 +83,16 @@ public final class LocketStreakKeeper {
         if (lastDay instanceof LocalDate) {
             streakDays = days;
             streakDate = (LocalDate) lastDay;
+            Context context = LocketPreferences.getAppContext();
+            if (context != null && streakDate.equals(LocalDate.now())) LocketStreakReminder.markLit(context);
+            if (repository != null) schedule();
         }
+    }
+
+    /** Last streak count observed from the server, or 0 when it has not loaded yet. */
+    public static long currentStreakDays() {
+        Long days = streakDays;
+        return days == null ? 0L : days;
     }
 
     private static synchronized void schedule() {
@@ -99,9 +107,6 @@ public final class LocketStreakKeeper {
     private static void run() {
         File draftDir = null;
         try {
-            synchronized (LocketStreakKeeper.class) {
-                scheduled = false;
-            }
             Context context = LocketPreferences.getAppContext();
             Object repo = repository;
             String uid = LocketUsernameLookup.signedInUid();
@@ -122,11 +127,18 @@ public final class LocketStreakKeeper {
             File drafts = new File(context.getFilesDir(), "drafts");
             draftDir = new File(drafts, blankId);
             Object draft = blankDraft(drafts, draftDir, draftId);
+            save(blankId);
             send(repo, draft);
             LocketLogger.i(TAG, "Blank photo handed to the upload queue");
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Not sent; tried again at the next launch", error);
+            save(null);
             LocketDraftReflect.deleteTreeQuietly(draftDir);
+            attempted = null;
+        } finally {
+            synchronized (LocketStreakKeeper.class) {
+                scheduled = false;
+            }
         }
     }
 
@@ -138,7 +150,7 @@ public final class LocketStreakKeeper {
         if (state != null && state.startsWith(uid + "|" + today + "|")) {
             return false;
         }
-        return days == null || lastDay == null || (days > 0 && lastDay.equals(today.minusDays(1)));
+        return days != null && lastDay != null && days > 0 && lastDay.equals(today.minusDays(1));
     }
 
     static String queuedId(String state, String uid, LocalDate today) {
@@ -173,7 +185,7 @@ public final class LocketStreakKeeper {
     private static void send(Object repo, Object draft) throws Exception {
         Object selection = Reflect.constructor(Reflect.loadClass("r4e"), List.class, boolean.class, Reflect.loadClass("j67"), Integer.class)
                 .newInstance(Collections.singletonList(LocketPrivateUpload.ONLY_ME), false, null, 0);
-        ReflectConstructor constructor = Reflect.constructor(Reflect.loadClass("dm"), repo.getClass(), draft.getClass(),
+        ReflectConstructor constructor = Reflect.constructor(Reflect.loadClass("dm"), Reflect.loadClass("rm"), Reflect.loadClass("sb9"),
                 Reflect.loadClass("qd2"), selection.getClass(), Reflect.loadClass("em3"));
         Object work = constructor.newInstance(repo, draft, null, selection, null);
         Object scope = LocketDraftReflect.readField(LocketDraftReflect.readField(repo, "b"), "b");
@@ -214,6 +226,10 @@ public final class LocketStreakKeeper {
             boolean published = Boolean.TRUE.equals(outcome);
             boolean today = LocalDate.now().equals(
                     Instant.ofEpochMilli(capturedAt).atZone(ZoneId.systemDefault()).toLocalDate());
+            if (published && today) {
+                Context context = LocketPreferences.getAppContext();
+                if (context != null) LocketStreakReminder.markLit(context);
+            }
             if (LocketSettings.STREAK_KEEPER.isActive() && (blank || (published && today))) {
                 // An unknown outcome may have reached the server, so it is not sent a second time.
                 boolean failed = Boolean.FALSE.equals(outcome) && !"OUTCOME_UNKNOWN".equals(stage);

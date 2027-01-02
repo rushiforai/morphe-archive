@@ -52,10 +52,10 @@ public final class LinkSanitizer {
     public String sanitizeUrl(String url) {
         if (url == null) return null;
 
+        int fragmentStart = url.indexOf('#');
         int queryStart = url.indexOf('?');
-        if (queryStart < 0) return url;
-
-        int fragmentStart = url.indexOf('#', queryStart);
+        // A '?' inside the fragment is not the start of a query.
+        if (queryStart < 0 || (fragmentStart >= 0 && fragmentStart < queryStart)) return url;
         if (fragmentStart < 0) fragmentStart = url.length();
 
         StringBuilder query = new StringBuilder();

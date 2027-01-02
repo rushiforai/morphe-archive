@@ -33,7 +33,7 @@ Right now it has patches for these apps:
   Stockfish and Lichess reviews are still in beta. Stockfish also shows its best moves on finished games and the
   analysis boards. Lichess's puzzles play offline in chess.com's own puzzle screen: a mix, one theme, your weak spots,
   the ones you missed, or a streak of ever harder ones. After a solved puzzle the next one can come by itself. Google
-  sign-in goes through MicroG-RE, since Google refuses patched apps. Every bot can be played, Play Coach has no daily
+  sign-in goes through MicroG, since Google refuses patched apps. Every bot can be played, Play Coach has no daily
   limit and content the app itself keeps for Premium opens up. No ads, ad tracker, rating prompts or Premium upsells,
   and a clone option installs it next to the real app. You turn it all on and off under More, Noam's Patches.
 - Block Blast 11.2.5: Classic trays are dealt by the iOS version's own game code, which runs inside the app, and
@@ -43,29 +43,30 @@ Right now it has patches for these apps:
 - Gboard 18.5.4 (arm64, Android 12L and up; 18.8.4 as an experimental version): cut off from Google. It has no
   internet permission and never talks to Play services or other Google apps. It still types like the original: the
   settings Google's servers send that one are built in, so there's an Undo button after autocorrect and emojis that
-  fit the whole sentence. Its switches for sharing usage statistics with Google start off, and it collects nothing for
-  them. Voice typing runs on the phone with Whisper and the translate panel uses on-device models and can detect the
-  language you type in. If you'd rather, the mic can switch you over to Google's offline voice typing (Speech Services
-  by Google) or the FUTO Voice Input app, once you turn on their keyboard in Android's settings. GIFs come back from
-  sources you pick (GIPHY and KLIPY with your own free key, nekos.best, Wikimedia Commons and Openverse) through a
-  small helper app, the only part that goes online, and your own stickers and GIFs can go next to them with no
-  internet at all. The helper can also get a few things from Google, each off until you turn it on: the dictionaries
-  of every language but English, for word suggestions, autocorrect and emoji search (Chinese, Japanese and Korean
-  don't type properly without them), with a bigger one for American English and the models of Smart Compose, Grammar
-  check and those sentence emojis, which run on the phone; the handwriting models for writing with a stylus in text
-  fields; Emoji Kitchen with its page for mixing two emojis; and Gboard's landscape and gradient themes. A switch
-  keeps Gboard in incognito mode everywhere, with its clipboard still working. The clipboard can also keep items
-  longer than Gboard's 1 hour, up to forever, show more than its 5 latest copies, put pinned items first and be
-  cleared in one tap. The language key can work right after typing, where Gboard ignores it for a moment, a swipe on
-  the space bar can change the language instead of moving the cursor, and each app can keep its own language. A
-  calculator can answer a sum when you type = after it. There are switches for a lot of small things too: quotes or
-  brackets that go around the text you selected, volume keys that move the cursor, toolbar buttons like copy, paste
-  and incognito, a swipe down that closes the keyboard, a black dark mode and a row of your favorite emojis in every
-  app. Emojis newer than your phone come with the keyboard, the original gets them from Play services. The font on its
-  keys, Google Sans, comes with it too, and you can use a font file of your own instead. Everything the keyboard keeps
-  can be backed up to one file and restored. Right-to-left languages only change the letters on the keys. The space
-  bar's row can be made shorter, so the keyboard takes less of the screen. It installs next to the normal Gboard and
-  its switches are under No-Google in Gboard's settings, where a search finds any setting, Gboard's own too.
+  fit the whole sentence. Its switches for sharing usage statistics with Google start off, and it collects nothing
+  for them. Voice typing runs on the phone with Whisper and the translate panel uses on-device models and can detect
+  the language you type in. If you'd rather, the mic can switch you over to Google's offline voice typing (Speech
+  Services by Google), the FUTO Voice Input app or any other voice keyboard, once you turn on their keyboard in
+  Android's settings. GIFs come back from sources you pick (GIPHY and KLIPY with your own free key, nekos.best,
+  Wikimedia Commons and Openverse) through a small helper app, the only part that goes online, and your own stickers
+  and GIFs can go next to them with no internet at all. The helper can also get a few things from Google, each off
+  until you turn it on: the dictionaries of every language but English, for word suggestions, autocorrect and emoji
+  search (Chinese, Japanese and Korean don't type properly without them), with a bigger one for American English and
+  the models of Smart Compose, Grammar check and those sentence emojis, which run on the phone; the handwriting
+  models for writing with a stylus in text fields; Emoji Kitchen with its page for mixing two emojis; and Gboard's
+  landscape and gradient themes. A switch keeps Gboard in incognito mode everywhere, with its clipboard still
+  working. The clipboard can also keep items longer than Gboard's 1 hour, up to forever, show more than its 5 latest
+  copies, put pinned items first and be cleared in one tap. The language key can work right after typing, where
+  Gboard ignores it for a moment, a swipe on the space bar can change the language instead of moving the cursor, and
+  each app can keep its own language. A calculator can answer a sum when you type = after it. There are switches for
+  a lot of small things too: quotes or brackets that go around the text you selected, volume keys that move the
+  cursor, toolbar buttons like copy, paste and incognito, a swipe down that closes the keyboard, a black dark mode
+  and a row of your favorite emojis in every app. Emojis newer than your phone come with the keyboard, the original
+  gets them from Play services. The font on its keys, Google Sans, comes with it too, and you can use a font file of
+  your own instead. Everything the keyboard keeps can be backed up to one file and restored. Right-to-left languages
+  only change the letters on the keys. The space bar's row can be made shorter, so the keyboard takes less of the
+  screen. It installs next to the normal Gboard and its switches are under No-Google in Gboard's settings, where a
+  search finds any setting, Gboard's own too.
 - Geocaching 10.26.0: Premium-only features work on a Basic account, each as its own switch: map filters,
   statistics from your own finds, log templates, lists, experimental features and sorting your finds and hides,
   and the upgrade badges are gone. Caches the app locks behind Premium open too: they load from geocaching.com the
@@ -87,8 +88,8 @@ Right now it has patches for these apps:
   there, and share your location only while Bump is open. Friends' stickers can show in the corner instead of over the
   whole screen, and you can send many at once. Songs friends share can show without connecting Spotify, Hebrew and
   Arabic read the right way in chat, and Bump Club's look can be unlocked on your phone only. No ad for Bump Club, no
-  analytics or trackers, and Bump doesn't lock you out to make you update. You turn most of it on under Noam's Patches
-  in Bump's settings.
+  analytics or trackers, and Bump doesn't lock you out to make you update. You turn most of it on under Noam's Patches,
+  in Bump's settings or by holding Bump's icon on your home screen.
 
 There's also one patch for any app: Disable Play Store updates keeps the Play Store from updating the patched app. It's
 off by default, and going back to the normal app afterwards means uninstalling first. It doesn't work for root mounts.
@@ -116,10 +117,11 @@ Google once you turn on their switches there (a button on that page restarts Gbo
 and GIFs go through the helper app, which the keyboard installs or updates for you when it needs it (Android asks you
 to confirm).
 
-To use Google voice typing (Speech Services by Google) or the [FUTO Voice Input](https://voiceinput.futo.tech/)
-app instead of Whisper, turn on its keyboard in Android's keyboard settings and pick it as the voice typing Engine
-in No-Google settings. The mic key then opens it where the keyboard was, and closing it brings Gboard back. Until
-its keyboard is on, the mic keeps using Whisper. Both are separate apps with their own internet access, and
+To use another app instead of Whisper, like Google voice typing (Speech Services by Google), [FUTO Voice
+Input](https://voiceinput.futo.tech/) or [Marmalade STT](https://github.com/maxwhipw/marmalade-stt-android), turn on
+its keyboard in Android's keyboard settings and pick it as the voice typing Engine in No-Google settings. Each
+language can have its own. The mic key then opens it where the keyboard was, and closing it brings Gboard back. Until
+its keyboard is on, the mic keeps using Whisper. They are separate apps, most with their own internet access, and
 nothing of theirs comes with the patches.
 
 ## Building it

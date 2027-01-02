@@ -27,8 +27,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class ReflectTest {
@@ -344,5 +350,62 @@ class ReflectTest {
         IllegalStateException error =
                 assertThrows(IllegalStateException.class, () -> proxy.call("boom"));
         assertEquals("delegate failure", error.getMessage());
+    }
+
+    @Test
+    void productionSourcesUseSharedReflectToolkit() throws IOException {
+        Path root = Files.isDirectory(Paths.get("src/main/java"))
+                ? Paths.get("src/main/java")
+                : Paths.get("extensions/extension/src/main/java");
+        List<String> forbidden = List.of(
+                "Class.forName(",
+                ".getDeclaredField(",
+                ".getDeclaredMethod(",
+                ".getDeclaredConstructor(",
+                ".setAccessible(",
+                "Proxy.newProxyInstance(",
+                "InvocationHandler");
+        List<String> violations = new ArrayList<>();
+        try (Stream<Path> paths = Files.walk(root)) {
+            for (Path path : paths.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String normalized = root.relativize(path).toString().replace('\\', '/');
+                if (normalized.startsWith("me/toidicakhia/extension/shared/reflect/")) {
+                    continue;
+                }
+                String code = stripComments(Files.readString(path, StandardCharsets.UTF_8));
+                for (String token : forbidden) {
+                    if (code.contains(token)) {
+                        violations.add(normalized + " contains " + token);
+                    }
+                }
+            }
+        }
+        assertTrue(violations.isEmpty(),
+                "Use me.toidicakhia.extension.shared.reflect instead of raw reflection: " + violations);
+    }
+
+    private static String stripComments(String source) {
+        StringBuilder out = new StringBuilder(source.length());
+        int n = source.length();
+        int i = 0;
+        while (i < n) {
+            char c = source.charAt(i);
+            if (c == '/' && i + 1 < n && source.charAt(i + 1) == '/') {
+                i += 2;
+                while (i < n && source.charAt(i) != '\n') {
+                    i++;
+                }
+            } else if (c == '/' && i + 1 < n && source.charAt(i + 1) == '*') {
+                i += 2;
+                while (i + 1 < n && !(source.charAt(i) == '*' && source.charAt(i + 1) == '/')) {
+                    i++;
+                }
+                i += 2;
+            } else {
+                out.append(c);
+                i++;
+            }
+        }
+        return out.toString();
     }
 }

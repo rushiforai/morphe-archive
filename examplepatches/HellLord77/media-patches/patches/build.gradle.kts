@@ -29,13 +29,13 @@ patches {
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 
 dependencies {
+    implementation(libs.morphe.patches.library)
+
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
 
     // Android API level 26 is the minimum API the patches are compiled for (see buildAndroid).
     signature(libs.android.api.signature) { artifact { type = "signature" } }
-
-    implementation(libs.morphe.patches.library)
 }
 
 animalsniffer {
@@ -80,16 +80,9 @@ tasks {
                 D8.run(
                     D8Command
                         .builder()
-                        .addProgramResourceProvider(
-                            ArchiveResourceProvider.fromArchive(
-                                patchesPath,
-                                true,
-                            ),
-                        ).addClasspathFiles(
-                            classpath.files
-                                .filter { it.exists() }
-                                .map { it.toPath() },
-                        ).setMode(CompilationMode.DEBUG)
+                        .addProgramResourceProvider(ArchiveResourceProvider.fromArchive(patchesPath, true))
+                        .addClasspathFiles(classpath.files.filter { it.exists() }.map { it.toPath() })
+                        .setMode(CompilationMode.DEBUG)
                         .setMinApiLevel(26)
                         .setOutput(outputPath, OutputMode.ClassFile)
                         .build(),
@@ -116,10 +109,8 @@ tasks {
             animalsnifferClasspath = configurations["animalsniffer"]
             // Only used to show source lines in the report.
             sourcesDirs = sourceSets["main"].allSource.sourceDirectories
-            reports.text.outputLocation =
-                layout.buildDirectory.file("reports/animalsniffer/patches.text")
-            reports.csv.outputLocation =
-                layout.buildDirectory.file("reports/animalsniffer/patches.csv")
+            reports.text.outputLocation = layout.buildDirectory.file("reports/animalsniffer/patches.text")
+            reports.csv.outputLocation = layout.buildDirectory.file("reports/animalsniffer/patches.csv")
         }
 
     check {
@@ -134,9 +125,5 @@ tasks {
     // Used by gradle-semantic-release-plugin.
     publish {
         dependsOn("generatePatchesList")
-    }
-
-    checkAndroidApi {
-        ignoreFailures = true // FIXME
     }
 }

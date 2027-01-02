@@ -1,0 +1,350 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.4.0",
+  "patches": [
+    {
+      "name": "Android 11 compatibility",
+      "description": "Lowers minSdkVersion to Android 11 (API 30) and shims Android 12-14 (API 31-34) framework calls so Google Antigravity runs on Android 11, 12, and 13 devices.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.antigravity",
+          "name": "Google Antigravity",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1E1E2E",
+          "signatures": [
+            "618fbe3ba053b7bc58d8b0e9899af7074af6f8a4005b4980d91d8ea842813215"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.18.1048586977",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 30,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Browser Features Bridge",
+      "description": "Integrates web-only tools (github.dev, Actions/CI, Insights, Network, Repo Settings, DeepWiki, Star History, Blame, clone, ZIP, raw URL) natively into Repository and File overflow menus, and enhances GitHub's built-in WebView with Catppuccin Mocha / system24 CSS and desktop UA toggle.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E1E2E",
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Catppuccin Mocha Theme",
+      "description": "Applies the Catppuccin Mocha color palette to GitHub Mobile's dark theme XML resources with configurable accent color.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E1E2E",
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "accentColor",
+          "title": "Accent color",
+          "description": "Hex color (#RRGGBB) used for links and primary purple/accent highlights.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#cba6f7",
+          "values": {
+            "Mauve": "#cba6f7",
+            "Lavender": "#b4befe",
+            "Pink": "#f5c2e7",
+            "Blue": "#89b4fa",
+            "Teal": "#94e2d5"
+          }
+        },
+        {
+          "key": "amoledCrust",
+          "title": "AMOLED pure black background",
+          "description": "Uses #000000 instead of Catppuccin Mocha Crust (#11111b) for primary backgrounds.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "system24SharpCorners",
+          "title": "system24 sharp corners (0dp)",
+          "description": "Flattens card, button, chip, and dialog corner radii to 0dp for the system24 aesthetic.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG support",
+      "description": "Routes Google Play Services and Google account auth calls in Google Antigravity to Morphe MicroG (8.0.2+ recommended for GoogleAuthAangService) with package signature spoofing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.antigravity",
+          "name": "Google Antigravity",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1E1E2E",
+          "signatures": [
+            "618fbe3ba053b7bc58d8b0e9899af7074af6f8a4005b4980d91d8ea842813215"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.18.1048586977",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 30,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "MicroG / GmsCore vendor",
+          "description": "Package prefix of the installed GmsCore fork (app.morphe for Morphe MicroG 8.0+).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "Morphe MicroG (8.0+)": "app.morphe",
+            "ReVanced GmsCore": "app.revanced"
+          }
+        },
+        {
+          "key": "packageName",
+          "title": "Target package name",
+          "description": "Package name for the patched app (must start with app.morphe. for Morphe MicroG or match the original package name).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe.android.apps.antigravity",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remove tracking permissions",
+      "description": "Removes advertising ID, AdServices attribution, and Play install referrer permissions from AndroidManifest.xml and lets you disable GitHub's internal analytics and crash reporting from Settings -> Roa's Patches.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E1E2E",
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "TUI Quick Dock",
+      "description": "Optional floating [gh+] quick dock overlay (disabled by default; all features are natively integrated into GitHub's Explore, Repository/File menus, and Settings).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E1E2E",
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trending & Discovery Feed",
+      "description": "Integrates a daily/weekly/monthly multi-source trending feed (GitHub Trending, OSS Insight, GitHub Search, Hacker News) with live filtering directly inside GitHub's Explore -> Trending screen (trending+ | native | web hub).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E1E2E",
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock developer settings shortcut",
+      "description": "Adds shortcuts inside Settings -> Roa's Patches to launch GitHub's hidden DeveloperSettingsActivity, TestingSettingsActivity, Copilot overrides, and Mocked API responses.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E1E2E",
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

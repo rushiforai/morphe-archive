@@ -26,7 +26,7 @@ private const val MATERIAL_THEME_CLASS = "Landroidx/compose/material3/MaterialTh
  * which is where the dark palette is substituted.
  */
 private val wifiKeyComposeThemeLambdaFingerprint = Fingerprint(
-    definingClass = "Landroidx/compose/foundation/layout/l;",
+    definingClass = "Landroidx/compose/foundation/layout/m;",
     name = "invoke",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",

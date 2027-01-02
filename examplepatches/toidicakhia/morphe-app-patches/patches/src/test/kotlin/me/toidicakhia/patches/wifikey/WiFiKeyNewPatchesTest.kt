@@ -11,7 +11,6 @@ class WiFiKeyNewPatchesTest {
     private val privacyAndUxPatches = listOf(
         wifiKeyDisableUpdateCheckPatch,
         wifiKeySkipReviewPromptsPatch,
-        wifiKeySkipRegionCheckPatch,
         wifiKeySkipHotSplashPatch,
         wifiKeySpoofDeviceIdentifiersPatch,
         wifiKeyBlockAppListUploadPatch,
@@ -24,6 +23,22 @@ class WiFiKeyNewPatchesTest {
         wifiKeyHardenExportedComponentsPatch,
         wifiKeySavePasswordToSystemPatch,
     )
+
+    @Test
+    fun `compatibility targets WiFi Master 5_6_11 XAPK`() {
+        val compat = me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
+        assertEquals("WiFi Master", compat.name)
+        assertEquals("com.halo.wifikey.wifilocating", compat.packageName)
+        assertEquals(app.morphe.patcher.patch.ApkFileType.XAPK, compat.apkFileType)
+        assertEquals(
+            setOf("5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"),
+            compat.signatures,
+        )
+        val target = compat.targets.single()
+        assertEquals("5.6.11", target.version)
+        assertTrue(assertNotNull(target.versionCodes).values.all { it == 2612311 })
+        assertEquals(23, target.minSdk)
+    }
 
     @Test
     fun `new WiFi Master patches target the app and depend on the signature check`() {
@@ -44,8 +59,7 @@ class WiFiKeyNewPatchesTest {
         listOf(
             wifiKeyDisableUpdateCheckPatch,
             wifiKeySkipReviewPromptsPatch,
-            wifiKeySkipRegionCheckPatch,
-            wifiKeySkipHotSplashPatch,
+                wifiKeySkipHotSplashPatch,
             wifiKeySpoofDeviceIdentifiersPatch,
             wifiKeyBlockAppListUploadPatch,
             wifiKeyHideRootStatusPatch,
@@ -121,6 +135,31 @@ class WiFiKeyNewPatchesTest {
             assertNotNull(zip.getEntry("AndroidManifest.xml"), "Shim must contain AndroidManifest.xml")
             assertNotNull(zip.getEntry("META-INF/BNDLTOOL.RSA"), "Shim must contain the original certificate block")
         }
+    }
+
+    @Test
+    fun `save password patch queues background offers until an activity resumes`() {
+        val relative = "extension/src/main/java/me/toidicakhia/extension/wifikey/WiFiKeyPasswordSaver.java"
+        val file = listOf(
+            java.io.File("../extensions/$relative"),
+            java.io.File("extensions/$relative"),
+        ).firstOrNull { it.isFile }
+        assertNotNull(file, "Missing WiFiKeyPasswordSaver.java extension")
+        val source = file.readText()
+        listOf(
+            "registerActivityLifecycleCallbacks",
+            "onActivityResumed",
+            "WiFiKeyPasswordSaverApi30.openAddNetworkScreen(",
+            "wifikey_system_saved_credentials_v2",
+        ).forEach { needle ->
+            assertTrue(source.contains(needle), "WiFiKeyPasswordSaver.java is missing $needle")
+        }
+        assertFalse(source.contains("getRunningAppProcesses"),
+            "Process importance must not gate background activity starts (Android BAL blocks them)")
+        assertTrue(
+            wifiKeySavePasswordToSystemPatch.description.orEmpty().contains("next time the app is in the foreground"),
+            "Patch description must mention queued background offers"
+        )
     }
 
     @Test

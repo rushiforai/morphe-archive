@@ -21,7 +21,9 @@ import android.widget.EditText;
 
 import java.util.Locale;
 
+import dev.jason.gboardpatches.extension.diagnostics.GboardLogManager;
 import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarCursorSender;
+import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarGestureState;
 import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarKeyHitTester;
 import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarLanguageNavigator;
 import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntime;
@@ -62,6 +64,11 @@ public final class GboardShiftCaseRuntime {
 
     public static boolean onHolderTouch(View holder, MotionEvent event) {
         if (Boolean.TRUE.equals(REPLAYING.get()) || holder == null || event == null) {
+            return false;
+        }
+        if (dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
+                .isActive()) {
+            resetTracking();
             return false;
         }
         Context context = holder.getContext();
@@ -165,7 +172,7 @@ public final class GboardShiftCaseRuntime {
         }
     }
 
-    static boolean isShiftSoftKeyView(View softKeyView) {
+    public static boolean isShiftSoftKeyView(View softKeyView) {
         if (softKeyView == null) {
             return false;
         }
@@ -383,18 +390,109 @@ public final class GboardShiftCaseRuntime {
         if (transformed == null || transformed.equals(bounds.word)) {
             return false;
         }
+        ReplacementPlan plan = buildReplacementPlan(bounds, transformed);
+        int origCursor = -1;
+        if (plan.deleteAfter > 0) {
+            try {
+                ExtractedText extracted = ic.getExtractedText(new ExtractedTextRequest(), 0);
+                if (extracted != null
+                        && extracted.startOffset >= 0
+                        && extracted.selectionStart >= 0
+                        && extracted.selectionStart == extracted.selectionEnd) {
+                    origCursor = extracted.startOffset + extracted.selectionStart;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        boolean restoredWithSelection = false;
         ic.beginBatchEdit();
         try {
             ic.finishComposingText();
-            ic.deleteSurroundingText(bounds.leftLen, bounds.rightLen);
-            ic.commitText(transformed, 1);
-            if (bounds.rightLen > 0) {
-                GboardSpacebarCursorSender.sendHorizontalSteps(ic, -bounds.rightLen);
+            ic.deleteSurroundingText(plan.deleteBefore, plan.deleteAfter);
+            ic.commitText(plan.commitText, 1);
+            if (plan.deleteAfter > 0 && origCursor >= 0) {
+                int targetCursor = Math.max(0, origCursor - bounds.leftLen + plan.targetLeftOffset);
+                restoredWithSelection = ic.setSelection(targetCursor, targetCursor);
             }
         } finally {
             ic.endBatchEdit();
         }
+        if (plan.deleteAfter > 0 && !restoredWithSelection && plan.stepsBackCodePoints > 0) {
+            moveCursorLeftInChunks(ic, plan.stepsBackCodePoints);
+        }
+        if (GboardLogManager.isEnabled()) {
+            GboardLogManager.log(
+                    "ShiftCase",
+                    "apply mode=" + mode
+                            + " left=" + bounds.leftLen
+                            + " right=" + bounds.rightLen
+                            + " delB=" + plan.deleteBefore
+                            + " delA=" + plan.deleteAfter
+                            + " origCursor=" + origCursor
+                            + " selRestored=" + restoredWithSelection
+                            + " stepsBack=" + plan.stepsBackCodePoints);
+        }
         return true;
+    }
+
+    public static final class ReplacementPlan {
+        public final int deleteBefore;
+        public final int deleteAfter;
+        public final String commitText;
+        public final int targetLeftOffset;
+        public final int stepsBackCodePoints;
+
+        public ReplacementPlan(
+                int deleteBefore,
+                int deleteAfter,
+                String commitText,
+                int targetLeftOffset,
+                int stepsBackCodePoints) {
+            this.deleteBefore = deleteBefore;
+            this.deleteAfter = deleteAfter;
+            this.commitText = commitText;
+            this.targetLeftOffset = targetLeftOffset;
+            this.stepsBackCodePoints = stepsBackCodePoints;
+        }
+    }
+
+    public static ReplacementPlan buildReplacementPlan(WordBounds bounds, String transformed) {
+        String right = bounds.rightLen > 0 ? bounds.word.substring(bounds.leftLen) : "";
+        if (transformed.length() >= right.length()
+                && transformed.regionMatches(
+                        transformed.length() - right.length(), right, 0, right.length())) {
+            String commitLeft = transformed.substring(0, transformed.length() - right.length());
+            return new ReplacementPlan(bounds.leftLen, 0, commitLeft, commitLeft.length(), 0);
+        }
+        int targetLeftOffset = Math.min(transformed.length(), bounds.leftLen);
+        int stepsBack = countCodePoints(transformed, targetLeftOffset, transformed.length());
+        return new ReplacementPlan(
+                bounds.leftLen, bounds.rightLen, transformed, targetLeftOffset, stepsBack);
+    }
+
+    private static int countCodePoints(String text, int start, int end) {
+        if (text == null || start >= end) {
+            return 0;
+        }
+        int count = 0;
+        int i = Math.max(0, start);
+        int limit = Math.min(text.length(), end);
+        while (i < limit) {
+            i += Character.charCount(text.codePointAt(i));
+            count++;
+        }
+        return count;
+    }
+
+    private static void moveCursorLeftInChunks(InputConnection ic, int totalSteps) {
+        int remaining = totalSteps;
+        while (remaining > 0) {
+            int chunk = Math.min(remaining, GboardSpacebarGestureState.MAX_DPAD_STEPS_PER_MOVE);
+            if (!GboardSpacebarCursorSender.sendHorizontalSteps(ic, -chunk)) {
+                break;
+            }
+            remaining -= chunk;
+        }
     }
 
     public static WordBounds extractWordAroundCursor(CharSequence before, CharSequence after) {

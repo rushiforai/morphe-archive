@@ -232,6 +232,12 @@ public final class XFilter extends Filter {
         return components <= 1;
     }
 
+    static boolean onHome() {
+        if (PlayerType.getCurrent().isMaximizedOrFullscreen() || NavigationBar.isSearchBarActive() || BrowsePage.isChannel()) return false;
+        NavigationBar.NavigationButton b = NavigationBar.NavigationButton.getSelectedNavigationButton();
+        return b == null || b == NavigationBar.NavigationButton.HOME;
+    }
+
     private static boolean homeOrRelated(ContextInterface contextInterface) {
         if (PlayerType.getCurrent().isMaximizedOrFullscreen()) return true;
         if (NavigationBar.isSearchBarActive()) return false;

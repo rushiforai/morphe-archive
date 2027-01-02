@@ -290,9 +290,6 @@ public final class WiFiKeyExtraActivity extends Activity {
         addToggleRow(content, "Skip Rating & In-App Review Prompts",
                 "Suppresses Play Store rating and in-app review prompts",
                 WiFiKeyExtraSettings.SKIP_REVIEW_PROMPTS);
-        addToggleRow(content, "Skip Region Check",
-                "Skips the region probe and China restriction dialog",
-                WiFiKeyExtraSettings.SKIP_REGION_CHECK);
         addToggleRow(content, "Skip Foreground Splash Screen",
                 "Skips the ad splash shown when returning to the app",
                 WiFiKeyExtraSettings.SKIP_HOT_SPLASH);

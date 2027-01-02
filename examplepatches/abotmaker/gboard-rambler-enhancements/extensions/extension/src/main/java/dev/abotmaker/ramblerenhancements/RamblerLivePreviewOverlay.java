@@ -157,7 +157,16 @@ final class RamblerLivePreviewOverlay {
             }
         }
         String ruleLabel = null;
-        if (RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS && !pkg.isEmpty()) {
+        boolean localActive = RamblerTinyAsrRuntime.isActive();
+        // Offline, the app's style only reaches the text through an AI action that changes it.
+        boolean applyRuleForLocal = localActive
+                && RamblerEnhancementsSettings.readByokApplyAppRulesEnabled(context)
+                && (translateLabel != null
+                        || RamblerEnhancementsSettings.readCustomPostPromptsEnabled(context))
+                && RamblerWritingToolsByokClient.readConfig(context).isReady();
+        if (RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
+                && !pkg.isEmpty()
+                && (!localActive || applyRuleForLocal)) {
             try {
                 java.util.Set<String> disabled = RamblerCustomInstructionRules.readDisabledApps(context);
                 if (!disabled.contains(pkg)) {

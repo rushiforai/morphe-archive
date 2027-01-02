@@ -97,7 +97,8 @@ internal fun arrangeYouTubeSettings(root: Element) {
     appearance.setAttribute(TITLE_ATTRIBUTE, "@string/revanced_settings_screen_appearance")
     general?.movePreferencesTo(
         appearance,
-        LIQUID_GLASS, "morphe_glass_menus_screen", "revanced_enable_gradient_loading_screen",
+        LIQUID_GLASS, "morphe_top_bar_glass_screen", "morphe_refresh_indicator_glass",
+        "morphe_glass_menus_screen", "revanced_enable_gradient_loading_screen",
         "revanced_hide_visual_spacer",
         "${SETTINGS_SCREEN_PREFIX}snack_bar", "revanced_settings_disable_bold_icons", "revanced_font_source",
         "revanced_custom_font_file", "revanced_custom_font_reset", "morphe_force_animations",

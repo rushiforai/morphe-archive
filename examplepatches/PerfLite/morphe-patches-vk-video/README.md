@@ -21,7 +21,7 @@
 
 | Файл | Описание | Ссылка |
 |---|---|---|
-| `patches-1.2.0.mpp` | Бандл патчей Morphe для «VK Видео» | [Скачать](https://github.com/PerfLite/morphe-patches-vk-video/releases/download/v1.2.0/patches-1.2.0.mpp) |
+| `patches-1.2.1.mpp` | Бандл патчей Morphe для «VK Видео» | [Скачать](https://github.com/PerfLite/morphe-patches-vk-video/releases/download/v1.2.1/patches-1.2.1.mpp) |
 
 > Старые версии и список изменений: [Релизы](https://github.com/PerfLite/morphe-patches-vk-video/releases)
 
@@ -40,6 +40,9 @@
 - **Обход защит и проверок подписи**: Отключение проверки оригинальной подписи, нативных проверок целостности в `libvkcore.so` и `libvkmedia.so`, детектов root/отладки и ограничений окружения.
 - **Отключение телеметрии**: Полная блокировка MyTracker и трекеров аналитики.
 - **Обход детекта VPN**: Снятие ограничений на воспроизведение при подключении через VPN/прокси.
+- **Управление блюром (2 отдельных патча, выключены по умолчанию)**:
+  - `Disable modal blur` — отключает тяжёлый блюр фона под меню и шторками (`BACKDROP`/`MODAL`), оставляя блюр в верхней и нижней панелях.
+  - `Blur downscale (2x)` — повышает даунскейл блюра до 2× для снижения нагрузки на GPU и более плавной прокрутки 120 Гц.
 - **Клонирование приложения**: Пакет переименован в `com.vk.vkvideo.morphe` для параллельной установки рядом с оригинальным VK Видео.
 - **Свои цвета иконки**: Перекраска фона и знака адаптивной иконки лаунчера, чтобы клон отличался от оригинала.
 
@@ -52,7 +55,7 @@ https://github.com/PerfLite/morphe-patches-vk-video
 ```
 
 Либо вручную:
-1. Скачайте `patches-1.2.0.mpp` со страницы [Релизы](https://github.com/PerfLite/morphe-patches-vk-video/releases/latest).
+1. Скачайте `patches-1.2.1.mpp` со страницы [Релизы](https://github.com/PerfLite/morphe-patches-vk-video/releases/latest).
 2. Импортируйте файл бандла в Morphe Manager.
 3. Выберите исходный APK «VK Видео» (проверено на версиях 2.4 и 1.168) и запустите сборку.
 

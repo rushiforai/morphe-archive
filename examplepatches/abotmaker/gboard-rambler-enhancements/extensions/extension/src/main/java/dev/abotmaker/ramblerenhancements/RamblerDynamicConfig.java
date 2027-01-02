@@ -24,6 +24,17 @@ public final class RamblerDynamicConfig {
     public static boolean FEATURE_WRITING_TOOLS = false;
     public static boolean FEATURE_PAUSE_RESUME = false;
     public static boolean FEATURE_LIVE_PREVIEW = false;
+    public static boolean FEATURE_LOCAL_TINYASR = false;
+    /** The mic button follows the voice setting too, not just the space bar. */
+    public static boolean LOCAL_MIC_BUTTON_HOOKED = false;
+    /** Offline dictation is asked before Gboard opens Google's separate voice keyboard. */
+    public static boolean VOICE_KEYBOARD_HOOKED = false;
+    /** The same, for the places that open it without trying to listen first. */
+    public static boolean VOICE_KEYBOARD_LAUNCH_HOOKED = false;
+    /** The mic button's icon can show which voice setting is on. */
+    public static boolean MIC_ICON_HOOKED = false;
+    /** Which kind of mic Gboard's voice button shows (fhq.h in Gboard 18.8.3). */
+    public static String MIC_KEY_FLAGS_FIELD = "";
 
     // Patch targets that could not be fingerprinted and fell back to defaults or stayed off
     public static String DEFAULTED_BINDINGS = "";

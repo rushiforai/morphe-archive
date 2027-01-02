@@ -119,6 +119,7 @@ public final class LocketRuntime {
     // Lifecycle and settings callbacks run on the main thread. Never retain a Window in its value.
     private static final WeakHashMap<Window, WindowOverrides> WINDOWS = new WeakHashMap<>();
     private static final WeakHashMap<Resources, OverrideValue<Float>> FONTS = new WeakHashMap<>();
+    private static final WeakHashMap<Resources, OverrideValue<Integer>> DENSITIES = new WeakHashMap<>();
 
     private static final class OverrideValue<T> {
         private T original;
@@ -243,6 +244,9 @@ public final class LocketRuntime {
             int newStatus = state.status.update(status, color);
             if (navigation != newNavigation) window.setNavigationBarColor(newNavigation);
             if (status != newStatus) window.setStatusBarColor(newStatus);
+            if (LocketSettings.isActive(LocketPatchFeature.AMOLED_THEME)) {
+                window.getDecorView().setBackgroundColor(Color.BLACK);
+            }
         } catch (RuntimeException ignored) {
             // System bar appearance can be controlled by the platform.
         }
@@ -270,13 +274,19 @@ public final class LocketRuntime {
 
     private static void applyFontScale(Resources resources) {
         try {
-            Float scale = LocketSettings.isActive(LocketPatchFeature.CUSTOM_FONT)
-                    ? LocketSettings.getFontScalePct() / 100f : null;
+            boolean fontActive = LocketSettings.isActive(LocketPatchFeature.CUSTOM_FONT);
+            Float scale = fontActive ? LocketSettings.getFontScalePct() / 100f : null;
+            int densityPct = fontActive ? LocketSettings.getCompactDensityPct() : 100;
             OverrideValue<Float> state = FONTS.computeIfAbsent(resources, ignored -> new OverrideValue<>());
+            OverrideValue<Integer> densityState = DENSITIES.computeIfAbsent(resources, ignored -> new OverrideValue<>());
             Configuration cfg = new Configuration(resources.getConfiguration());
             float requested = state.update(cfg.fontScale, scale);
-            if (Float.compare(cfg.fontScale, requested) != 0) {
+            Integer targetDensity = (fontActive && densityPct != 100 && cfg.densityDpi > 0)
+                    ? Math.max(120, Math.round(cfg.densityDpi * (densityPct / 100f))) : null;
+            int requestedDensity = densityState.update(cfg.densityDpi, targetDensity);
+            if (Float.compare(cfg.fontScale, requested) != 0 || cfg.densityDpi != requestedDensity) {
                 cfg.fontScale = requested;
+                cfg.densityDpi = requestedDensity;
                 resources.updateConfiguration(cfg, resources.getDisplayMetrics());
             }
         } catch (RuntimeException ignored) {

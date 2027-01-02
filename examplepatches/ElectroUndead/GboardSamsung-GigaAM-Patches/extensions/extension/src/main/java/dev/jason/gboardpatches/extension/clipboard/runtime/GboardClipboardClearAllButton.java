@@ -22,7 +22,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.CheckBox;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -30,17 +29,23 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.lang.reflect.Field;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.view.animation.AccelerateInterpolator;
+
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Injects a native-styled trash button into Gboard's Clipboard header.
- * Deletes every clipboard item (all item_types, including pinned and special), leaving the panel empty.
+ * Injects a native-styled "Clear all unpinned" trash button into Gboard's Clipboard header.
+ * Deletes strictly unpinned items (item_type = 0), preserving all pinned items (item_type = 1).
  */
 final class GboardClipboardClearAllButton {
     static final String BUTTON_TAG = "gboard_patches_clipboard_clear_all_btn";
@@ -88,14 +93,14 @@ final class GboardClipboardClearAllButton {
                     }
                     attachButton(headerContainer, button);
                 }
-                button.setOnClickListener(v -> clearAllItems(context, recycler, support));
+                button.setOnClickListener(v -> clearUnpinnedItems(context, recycler, support));
                 ViewGroup headerScope = findHeaderScope(headerContainer, root, recycler);
                 updateButtonVisibility(button, headerContainer, headerScope, recycler);
                 installSelectionWatcher(button, headerContainer, headerScope, recycler);
                 return;
             }
             ImageButton button = createButton(context, iconColor,
-                    () -> clearAllItems(context, recycler, support));
+                    () -> clearUnpinnedItems(context, recycler, support));
             applySiblingChipStyle(headerContainer, button, iconColor);
             attachButton(headerContainer, button);
             ViewGroup headerScope = findHeaderScope(headerContainer, root, recycler);
@@ -106,14 +111,14 @@ final class GboardClipboardClearAllButton {
         }
     }
 
-    static void clearAllItems(
+    static void clearUnpinnedItems(
             Context context,
             View recycler,
             GboardClipboardRuntimeSupport support) {
         if (context == null || support == null) {
             return;
         }
-        support.runSafely("clear all clipboard items", () -> {
+        support.runSafely("clear unpinned clipboard items", () -> {
             ClassLoader classLoader = recycler != null
                     ? recycler.getClass().getClassLoader()
                     : context.getClassLoader();
@@ -123,68 +128,23 @@ final class GboardClipboardClearAllButton {
             if (clipboardUri == null) {
                 return;
             }
-            List<Long> allIds = queryAllIds(context, clipboardUri, support);
-            if (allIds.isEmpty()) {
+            List<Long> unpinnedIds = queryUnpinnedIds(context, clipboardUri, support);
+            if (unpinnedIds.isEmpty()) {
                 showToast(context, isRussian(context)
-                        ? "Буфер обмена уже пуст"
-                        : "Clipboard is already empty");
+                        ? "Нет незакреплённых записей"
+                        : "No unpinned items to clear");
                 return;
             }
-            Runnable performDeleteAndRefresh = () -> support.runSafely("commit clipboard clear", () -> {
-                if (recycler instanceof ViewGroup vg) {
-                    resetChildrenAnimationState(vg);
-                }
-                handles.deleteClipsMethod.invoke(null, context, allIds);
-                refreshRecyclerAdapter(recycler, handles, context, clipboardUri);
-                int count = allIds.size();
-                showToast(context, isRussian(context)
-                        ? "Очищено записей: " + count
-                        : "Cleared " + count + " item" + (count == 1 ? "" : "s"));
-            });
-            if (recycler instanceof ViewGroup vg && vg.getChildCount() > 0 && recycler.isAttachedToWindow()) {
-                animateClearChildren(vg, performDeleteAndRefresh);
-            } else {
-                performDeleteAndRefresh.run();
-            }
+            handles.deleteClipsMethod.invoke(null, context, unpinnedIds);
+            animateAndRefreshRecyclerAdapter(context, recycler, handles, support, unpinnedIds);
+            int count = unpinnedIds.size();
+            showToast(context, isRussian(context)
+                    ? "Очищено записей: " + count
+                    : "Cleared " + count + " unpinned item" + (count == 1 ? "" : "s"));
         });
     }
 
-    private static void animateClearChildren(ViewGroup recycler, Runnable onComplete) {
-        DecelerateInterpolator interpolator = new DecelerateInterpolator();
-        int count = recycler.getChildCount();
-        for (int i = 0; i < count; i++) {
-            View child = recycler.getChildAt(i);
-            if (child == null || child.getVisibility() != View.VISIBLE) {
-                continue;
-            }
-            long stagger = Math.min(i * 18L, 90L);
-            child.animate()
-                    .alpha(0f)
-                    .scaleX(0.86f)
-                    .scaleY(0.86f)
-                    .translationY(-14f)
-                    .setStartDelay(stagger)
-                    .setDuration(190L)
-                    .setInterpolator(interpolator)
-                    .start();
-        }
-        recycler.postDelayed(onComplete, 260L);
-    }
-
-    private static void resetChildrenAnimationState(ViewGroup recycler) {
-        for (int i = 0; i < recycler.getChildCount(); i++) {
-            View child = recycler.getChildAt(i);
-            if (child != null) {
-                child.animate().cancel();
-                child.setAlpha(1f);
-                child.setScaleX(1f);
-                child.setScaleY(1f);
-                child.setTranslationY(0f);
-            }
-        }
-    }
-
-    static List<Long> queryAllIds(
+    static List<Long> queryUnpinnedIds(
             Context context,
             Uri clipboardUri,
             GboardClipboardRuntimeSupport support) {
@@ -195,8 +155,8 @@ final class GboardClipboardClearAllButton {
                     context,
                     clipboardUri,
                     new String[] { "_id" },
-                    "1=1",
-                    null,
+                    "item_type = ?",
+                    new String[] { "0" },
                     null);
             if (cursor != null && !cursor.isClosed()) {
                 int idColumn = cursor.getColumnIndex("_id");
@@ -212,95 +172,282 @@ final class GboardClipboardClearAllButton {
         return ids;
     }
 
-    private static void refreshRecyclerAdapter(
+    static void animateAndRefreshRecyclerAdapter(
+            Context context,
             View recycler,
             GboardClipboardRuntimeSupport.ReflectionHandles handles,
-            Context context,
-            Uri clipboardUri) {
-        if (context != null && clipboardUri != null) {
-            try {
-                context.getContentResolver().notifyChange(clipboardUri, null);
-            } catch (Throwable ignored) {
-                // Best-effort ContentObserver notification.
-            }
-        }
+            GboardClipboardRuntimeSupport support,
+            List<Long> deletedIds) {
         if (recycler == null || handles == null) {
             return;
         }
         try {
-            Object adapter;
-            try {
-                // RecyclerView.mAdapter is exposed as field "k" in this Gboard build.
-                Field adapterField = recycler.getClass().getField("k");
-                adapter = adapterField.get(recycler);
-            } catch (NoSuchFieldException missingShortField) {
-                Method getAdapter = recycler.getClass().getMethod("getAdapter");
-                adapter = getAdapter.invoke(recycler);
-            }
-            if (adapter == null || !handles.adapterItemsField.getDeclaringClass().isInstance(adapter)) {
+            Object adapter = resolveClipboardAdapter(recycler, handles, support);
+            if (adapter == null) {
+                dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                        "Clipboard", "clearAll: adapter not found for " + recycler.getClass().getName());
                 return;
             }
-            try {
-                Object itemsObject = handles.adapterItemsField.get(adapter);
-                if (itemsObject instanceof List<?> rawItems) {
-                    @SuppressWarnings("unchecked")
-                    List<Object> items = (List<Object>) rawItems;
-                    items.clear();
-                    items.add(handles.recentHeader);
-                    items.add(handles.pinnedHeader);
-                    items.add(handles.specialHeader);
+            Set<Long> deletedIdSet = deletedIds == null
+                    ? new HashSet<>()
+                    : new HashSet<>(deletedIds);
+            List<View> animatedViews = collectVisibleUnpinnedCardViews(
+                    recycler, support, deletedIdSet);
+            if (animatedViews.isEmpty() || !recycler.isAttachedToWindow()) {
+                int removed = pruneDeletedItemsFromAdapter(adapter, handles, support, deletedIdSet);
+                recycler.invalidate();
+                dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                        "Clipboard", "clearAll immediate pruned=" + removed + " animated=0");
+                return;
+            }
+            AtomicBoolean committed = new AtomicBoolean(false);
+            Runnable commitCleanup = () -> {
+                if (!committed.compareAndSet(false, true)) {
+                    return;
                 }
-            } catch (Throwable ignored) {
-                // Fall through to the stock update helpers below.
-            }
-            try {
-                // M(true) recomputes section counts and header visibility.
-                adapter.getClass().getMethod("M", boolean.class).invoke(adapter, true);
-            } catch (Throwable ignored) {
-                try {
-                    handles.adapterRefreshMethod.invoke(adapter);
-                } catch (Throwable ignoredAgain) {
-                    // Best-effort section count update.
+                for (View v : animatedViews) {
+                    v.animate().cancel();
+                    v.setAlpha(1f);
+                    v.setScaleX(1f);
+                    v.setScaleY(1f);
+                    v.setTranslationY(0f);
                 }
-            }
-            try {
-                // H() flips the empty-state view on.
-                adapter.getClass().getMethod("H").invoke(adapter);
-            } catch (Throwable ignored) {
-                // Best-effort empty-state toggle.
-            }
-            boolean notified = false;
-            try {
-                // gO() is RecyclerView.Adapter.notifyDataSetChanged() in this build.
-                adapter.getClass().getMethod("gO").invoke(adapter);
-                notified = true;
-            } catch (Throwable ignored) {
                 try {
-                    adapter.getClass().getMethod("notifyDataSetChanged").invoke(adapter);
-                    notified = true;
-                } catch (Throwable ignoredAgain) {
-                    // Fall through to layout invalidation.
-                }
-            }
-            if (!notified && handles.adapterRefreshMethod != null) {
-                try {
-                    handles.adapterRefreshMethod.invoke(adapter);
+                    int removed = pruneDeletedItemsFromAdapter(adapter, handles, support, deletedIdSet);
+                    recycler.invalidate();
+                    dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                            "Clipboard", "clearAll animated=" + animatedViews.size() + " pruned=" + removed);
                 } catch (Throwable ignored) {
+                    // Best-effort immediate UI refresh.
+                }
+            };
+            float liftPx = -dpToPx(context, 10);
+            AccelerateInterpolator interpolator = new AccelerateInterpolator(1.4f);
+            int lastIndex = animatedViews.size() - 1;
+            for (int i = 0; i < animatedViews.size(); i++) {
+                View card = animatedViews.get(i);
+                long delayMs = Math.min(i * 18L, 90L);
+                android.view.ViewPropertyAnimator anim = card.animate()
+                        .alpha(0f)
+                        .scaleX(0.86f)
+                        .scaleY(0.86f)
+                        .translationY(liftPx)
+                        .setStartDelay(delayMs)
+                        .setDuration(180L)
+                        .setInterpolator(interpolator);
+                if (i == lastIndex) {
+                    anim.setListener(new AnimatorListenerAdapter() {
+                        @Override
+                        public void onAnimationEnd(Animator animation) {
+                            card.animate().setListener(null);
+                            commitCleanup.run();
+                        }
+
+                        @Override
+                        public void onAnimationCancel(Animator animation) {
+                            card.animate().setListener(null);
+                            commitCleanup.run();
+                        }
+                    });
+                }
+                anim.start();
+            }
+        } catch (Throwable failure) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                    "Clipboard", "clearAll UI refresh failed", failure);
+        }
+    }
+
+    static Object resolveClipboardAdapter(
+            View recycler,
+            GboardClipboardRuntimeSupport.ReflectionHandles handles,
+            GboardClipboardRuntimeSupport support) {
+        Class<?> adapterClass = handles.adapterItemsField != null
+                ? handles.adapterItemsField.getDeclaringClass()
+                : (handles.adapterRefreshMethod != null
+                        ? handles.adapterRefreshMethod.getDeclaringClass()
+                        : null);
+        if (support != null) {
+            Object tracked = support.activeAdapter();
+            if (tracked != null && (adapterClass == null || adapterClass.isInstance(tracked))) {
+                return tracked;
+            }
+        }
+        if (recycler != null && adapterClass != null) {
+            for (Class<?> cls = recycler.getClass(); cls != null && cls != Object.class;
+                    cls = cls.getSuperclass()) {
+                for (java.lang.reflect.Field field : cls.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                        continue;
+                    }
+                    try {
+                        field.setAccessible(true);
+                        Object value = field.get(recycler);
+                        if (value != null && adapterClass.isInstance(value)) {
+                            return value;
+                        }
+                    } catch (Throwable ignored) {
+                        // Continue scanning superclass fields.
+                    }
                 }
             }
-            recycler.invalidate();
-            recycler.requestLayout();
-        } catch (Throwable ignored) {
-            // Best-effort immediate UI refresh; ContentObserver also updates stock list.
         }
+        if (recycler != null) {
+            try {
+                Method getAdapter = recycler.getClass().getMethod("getAdapter");
+                return getAdapter.invoke(recycler);
+            } catch (Throwable ignored) {
+                // Obfuscated RecyclerView does not expose getAdapter by name.
+            }
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    static int pruneDeletedItemsFromAdapter(
+            Object adapter,
+            GboardClipboardRuntimeSupport.ReflectionHandles handles,
+            GboardClipboardRuntimeSupport support,
+            Set<Long> deletedIdSet) throws Throwable {
+        if (adapter == null || handles == null) {
+            return 0;
+        }
+        int removed = 0;
+        if (handles.adapterItemsField != null
+                && handles.adapterItemsField.getDeclaringClass().isInstance(adapter)) {
+            List<Object> items = (List<Object>) handles.adapterItemsField.get(adapter);
+            if (items != null && !items.isEmpty()) {
+                for (int i = items.size() - 1; i >= 0; i--) {
+                    Object item = items.get(i);
+                    if (isDeletedUnpinnedItem(item, handles, support, deletedIdSet)) {
+                        items.remove(i);
+                        removed++;
+                        if (handles.adapterNotifyItemRemovedMethod != null
+                                && handles.adapterNotifyItemRemovedMethod.getDeclaringClass().isInstance(adapter)) {
+                            try {
+                                handles.adapterNotifyItemRemovedMethod.invoke(adapter, i);
+                            } catch (Throwable ignored) {
+                                // Fall through to full refresh below.
+                            }
+                        }
+                    }
+                }
+                if (handles.adapterRecentCountField != null
+                        && handles.adapterRecentCountField.getDeclaringClass().isInstance(adapter)) {
+                    int remainingRecent = countRemainingRecentItems(items, handles, support);
+                    handles.adapterRecentCountField.setInt(adapter, remainingRecent);
+                }
+            }
+        }
+        if (handles.adapterRefreshMethod != null
+                && handles.adapterRefreshMethod.getDeclaringClass().isInstance(adapter)) {
+            handles.adapterRefreshMethod.invoke(adapter);
+        }
+        return removed;
+    }
+
+    private static List<View> collectVisibleUnpinnedCardViews(
+            View recycler,
+            GboardClipboardRuntimeSupport support,
+            Set<Long> deletedIdSet) {
+        List<View> result = new ArrayList<>();
+        if (!(recycler instanceof ViewGroup group) || support == null) {
+            return result;
+        }
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child != null && child.getVisibility() == View.VISIBLE
+                    && containsDeletedUnpinnedBoundClip(child, support, deletedIdSet)) {
+                result.add(child);
+            }
+        }
+        return result;
+    }
+
+    private static boolean containsDeletedUnpinnedBoundClip(
+            View view,
+            GboardClipboardRuntimeSupport support,
+            Set<Long> deletedIdSet) {
+        if (view instanceof TextView tv) {
+            GboardClipboardRuntimeSupport.BoundClipInfo info = support.boundClipInfo(tv);
+            if (info != null && !info.pinned
+                    && (deletedIdSet.isEmpty() || deletedIdSet.contains(info.clipId))) {
+                return true;
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (containsDeletedUnpinnedBoundClip(group.getChildAt(i), support, deletedIdSet)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isDeletedUnpinnedItem(
+            Object item,
+            GboardClipboardRuntimeSupport.ReflectionHandles handles,
+            GboardClipboardRuntimeSupport support,
+            Set<Long> deletedIdSet) {
+        if (item == null
+                || item == handles.recentHeader
+                || item == handles.pinnedHeader
+                || item == handles.specialHeader) {
+            return false;
+        }
+        try {
+            if (support.isPinned(handles, item)) {
+                return false;
+            }
+            long id = support.clipId(handles, item);
+            if (deletedIdSet.contains(id)) {
+                return true;
+            }
+            return deletedIdSet.isEmpty() && support.clipItemType(handles, item) == 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static int countRemainingRecentItems(
+            List<Object> items,
+            GboardClipboardRuntimeSupport.ReflectionHandles handles,
+            GboardClipboardRuntimeSupport support) {
+        int count = 0;
+        boolean inRecentSection = false;
+        for (int i = 0; i < items.size(); i++) {
+            Object item = items.get(i);
+            if (item == handles.recentHeader) {
+                inRecentSection = true;
+                continue;
+            }
+            if (item == handles.pinnedHeader || item == handles.specialHeader) {
+                if (inRecentSection) {
+                    break;
+                }
+                continue;
+            }
+            if (!inRecentSection) {
+                continue;
+            }
+            try {
+                if (!support.isPinned(handles, item)) {
+                    count++;
+                }
+            } catch (Throwable ignored) {
+                // Skip non-clip entries.
+            }
+        }
+        return count;
     }
 
     private static ImageButton createButton(Context context, int iconColor, Runnable onClick) {
         ImageButton button = new ImageButton(context);
         button.setTag(BUTTON_TAG);
         button.setContentDescription(isRussian(context)
-                ? "Очистить буфер обмена полностью"
-                : "Clear clipboard completely");
+                ? "Очистить незакреплённые записи"
+                : "Clear unpinned clipboard items");
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         int padPx = dpToPx(context, ICON_PADDING_DP);
         button.setPadding(padPx, padPx, padPx, padPx);
@@ -318,7 +465,7 @@ final class GboardClipboardClearAllButton {
         return button;
     }
 
-    private static void applySiblingChipStyle(
+    static void applySiblingChipStyle(
             ViewGroup headerContainer, ImageButton button, int iconColor) {
         Context context = headerContainer.getContext();
         if (GboardToolbarRoundChipsRuntime.isToolbarChipsEnabled(context)) {
@@ -341,7 +488,7 @@ final class GboardClipboardClearAllButton {
     private static Drawable findSiblingChipBackground(ViewGroup headerContainer) {
         for (int i = headerContainer.getChildCount() - 1; i >= 0; i--) {
             View child = headerContainer.getChildAt(i);
-            if (child == null || BUTTON_TAG.equals(child.getTag())
+            if (child == null || isOwnInjectedButton(child)
                     || child.getVisibility() != View.VISIBLE) {
                 continue;
             }
@@ -379,7 +526,7 @@ final class GboardClipboardClearAllButton {
     private static View findReferenceSibling(ViewGroup headerContainer) {
         for (int i = headerContainer.getChildCount() - 1; i >= 0; i--) {
             View child = headerContainer.getChildAt(i);
-            if (child != null && !BUTTON_TAG.equals(child.getTag())
+            if (child != null && !isOwnInjectedButton(child)
                     && child.getVisibility() == View.VISIBLE && child.isClickable()) {
                 return child;
             }
@@ -387,7 +534,7 @@ final class GboardClipboardClearAllButton {
         return null;
     }
 
-    private static void attachButton(ViewGroup headerContainer, ImageButton button) {
+    static void attachButton(ViewGroup headerContainer, ImageButton button) {
         int sizePx = dpToPx(headerContainer.getContext(), BUTTON_SIZE_DP);
         View sibling = findReferenceSibling(headerContainer);
         if (sibling != null) {
@@ -457,7 +604,7 @@ final class GboardClipboardClearAllButton {
         return checkBoxRoot != null && hasVisibleSelectionCheckBox(checkBoxRoot);
     }
 
-    private static ViewGroup findHeaderScope(
+    static ViewGroup findHeaderScope(
             ViewGroup headerContainer, ViewGroup fallbackRoot, View recycler) {
         if (headerContainer == null) {
             return fallbackRoot;
@@ -491,7 +638,9 @@ final class GboardClipboardClearAllButton {
             return false;
         }
         Object tag = view.getTag();
-        return BUTTON_TAG.equals(tag) || GboardClipboardBackspaceButton.BUTTON_TAG.equals(tag);
+        return BUTTON_TAG.equals(tag)
+                || GboardClipboardSearchButton.BUTTON_TAG.equals(tag)
+                || GboardClipboardBackspaceButton.BUTTON_TAG.equals(tag);
     }
 
     private static boolean hasSelectionCountHeaderText(View view) {
@@ -731,7 +880,7 @@ final class GboardClipboardClearAllButton {
         }
     }
 
-    private static ViewGroup findClipboardRoot(View recycler) {
+    static ViewGroup findClipboardRoot(View recycler) {
         View current = recycler;
         ViewGroup topCandidate = null;
         List<ViewGroup> ancestors = new ArrayList<>();
@@ -774,7 +923,7 @@ final class GboardClipboardClearAllButton {
         return null;
     }
 
-    private static ViewGroup findHeaderButtonContainer(ViewGroup root, View recycler) {
+    static ViewGroup findHeaderButtonContainer(ViewGroup root, View recycler) {
         ViewGroup named = findNamedHeaderButtonContainer(root, recycler);
         if (named != null) {
             return named;
@@ -867,7 +1016,7 @@ final class GboardClipboardClearAllButton {
         return false;
     }
 
-    private static View findTaggedView(View view, String tag) {
+    static View findTaggedView(View view, String tag) {
         if (view == null) {
             return null;
         }
@@ -885,10 +1034,10 @@ final class GboardClipboardClearAllButton {
         return null;
     }
 
-    private static int resolveHeaderIconColor(ViewGroup headerContainer, Context context) {
+    static int resolveHeaderIconColor(ViewGroup headerContainer, Context context) {
         for (int i = 0; i < headerContainer.getChildCount(); i++) {
             View child = headerContainer.getChildAt(i);
-            if (BUTTON_TAG.equals(child.getTag())) {
+            if (isOwnInjectedButton(child)) {
                 continue;
             }
             if (child instanceof ImageView imageView) {

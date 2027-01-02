@@ -31,19 +31,19 @@ public class ZaloModernAndroidTest {
         Shadows.shadowOf(context.getPackageManager()).installPackage(info);
     }
 
-    @Test public void legacyOnlyThenBoth() {
+    @Test public void morpheRequiredEvenWhenLegacyInstalled() {
         assertNull(ZaloMicroGSupport.provider(context));
         install(MicroGProvider.REVANCED, true);
-        assertEquals("app.revanced", ZaloMicroGSupport.accountType(context));
+        assertNull(ZaloMicroGSupport.provider(context));
         install(MicroGProvider.MORPHE, true);
         assertEquals("app.morphe", ZaloMicroGSupport.accountType(context));
         assertEquals("app.morphe.android.gms", ZaloMicroGSupport.providerPackage(context));
     }
 
-    @Test public void disabledModernDoesNotMaskLegacy() {
+    @Test public void disabledMorpheDoesNotFallBackToLegacy() {
         install(MicroGProvider.MORPHE, false);
         install(MicroGProvider.REVANCED, true);
-        assertSame(MicroGProvider.REVANCED, ZaloMicroGSupport.provider(context));
+        assertNull(ZaloMicroGSupport.provider(context));
     }
 
     @Test public void consentRejectsUnresolvedImplicitForeignAndSelectorIntents() {

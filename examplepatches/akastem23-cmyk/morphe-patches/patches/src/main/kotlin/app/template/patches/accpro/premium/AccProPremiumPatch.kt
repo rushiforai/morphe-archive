@@ -64,30 +64,21 @@ val accProPremiumPatch = bytecodePatch(
         // 2. Nop process self-destruct (l20.糷()V).
         SelfDestructFingerprint.method.returnEarly()
 
-        // 3. Replace the app-own signature check with a licensed-state setter
-        //    (cyq.罏(Context,List)V).
-        //
-        //    Original body: verify APK signature hash, then
-        //        ipi.ס.set(true)  +  ipi.డ.set(true)   (purchased flags)
-        //    Nop'ing the whole method leaves ipi.ס == false, and ipi.鱹 is set
-        //    true at startup (dpx.onCreate). The Turbo mode switch listener
-        //    (hnf.onCheckedChanged) then takes the "not purchased" branch:
-        //        if (ipi.鱹 && !ipi.ס) → dvr.鷋(ctx) upgrade dialog → setChecked(false)
-        //    so the Turbo switch snaps back and never turns on.
-        //    Setting the three flags true makes the switch take the allowed path.
-        SignatureCheckFingerprint.method.apply {
+        // 3. Nop app-own signature check + ipi state setter (cyq.罏(Context,List)V).
+        SignatureCheckFingerprint.method.returnEarly()
+
+        // 3b. Turbo mode: the switch listener (hnf.onCheckedChanged) blocks the switch
+        //     while ipi.ס (purchased) is false — it shows the upgrade dialog and
+        //     unchecks the switch. Setting the ipi flags true in cyq.罏 crashed the app
+        //     on launch, so instead the listener body is replaced by the same call the
+        //     original method makes when the gate passes: AutoAccessSrvc.蘳(ctx, z).
+        TurboSwitchListenerFingerprint.method.apply {
             clearBody()
             addInstructions(
                 0,
                 """
-                    const/4 v0, 0x1
-                    sget-object v1, Lipi;->鷋:Lipi;
-                    iget-object v2, v1, Lipi;->鱹:Ljava/util/concurrent/atomic/AtomicBoolean;
-                    invoke-virtual {v2, v0}, Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V
-                    iget-object v2, v1, Lipi;->ס:Ljava/util/concurrent/atomic/AtomicBoolean;
-                    invoke-virtual {v2, v0}, Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V
-                    iget-object v2, v1, Lipi;->డ:Ljava/util/concurrent/atomic/AtomicBoolean;
-                    invoke-virtual {v2, v0}, Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V
+                    iget-object v0, p0, Lhnf;->礹:Lbwk;
+                    invoke-static {v0, p2}, Lcom/a0soft/gphone/acc/acs/AutoAccessSrvc;->蘳(Landroid/content/Context; Z)V
                     return-void
                 """.trimIndent(),
             )

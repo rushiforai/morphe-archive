@@ -1,5 +1,13 @@
 package tw.pamogug.manager.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,6 +27,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -35,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,6 +58,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tw.pamogug.core.AlertSound
+import tw.pamogug.core.SettingsContract
 import tw.pamogug.core.SpeedingSound
 import tw.pamogug.core.VehicleClass
 import tw.pamogug.manager.R
@@ -55,7 +69,7 @@ import tw.pamogug.manager.settings.SettingsStore
 import tw.pamogug.manager.settings.Theme
 
 @Composable
-fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointStore, open: (Screen) -> Unit) {
+fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointStore, reports: Boolean, open: (Screen) -> Unit) {
     val settings by store.settings.collectAsStateWithLifecycle()
     val appearance by look.appearance.collectAsStateWithLifecycle()
     val held by points.state.collectAsStateWithLifecycle()
@@ -88,11 +102,35 @@ fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointSto
             R.drawable.ic_junction, R.string.enforcement_title, R.string.enforcement_note, R.string.enforcement_more, settings.techEnforcement,
             listOf(R.string.sample_near to Sample.ENFORCEMENT, R.string.sample_passed to Sample.PASSED),
         ) { store.set(settings.copy(techEnforcement = it)) }
-        Link(R.drawable.ic_warning, stringResource(R.string.speeding_title), stringResource(settings.speedingSound.label)) { timing = true }
+        Segments(R.drawable.ic_sound, R.string.sound_title, R.string.sound_note, AlertSound.entries, settings.alertSound, { stringResource(it.label) }) {
+            store.set(settings.copy(alertSound = it))
+        }
+        // What has to do with the other kind only stays out of the way.
+        Faded(settings.alertSound != AlertSound.VOICE) {
+            Link(R.drawable.ic_warning, stringResource(R.string.speeding_title), stringResource(settings.speedingSound.label)) { timing = true }
+        }
+        Faded(settings.alertSound != AlertSound.TONE) {
+            Segments(
+                R.drawable.ic_warning, R.string.times_title, R.string.times_note, (0..SettingsContract.SPEEDING_TIMES_MOST).toList(), settings.speedingTimes,
+                { if (it == 0) stringResource(R.string.speeding_off) else stringResource(R.string.times, it) },
+            ) { store.set(settings.copy(speedingTimes = it)) }
+        }
         Note(stringResource(R.string.alerts_note), Modifier.padding(horizontal = 8.dp))
         held?.let {
             val taken = stringResource(if (it.taken) R.string.points_taken else R.string.points_not_taken)
             Note(stringResource(R.string.points_held, it.count, it.reported, it.pending, it.day(), taken), Modifier.padding(horizontal = 8.dp))
+        }
+
+        val cruise = stringResource(R.string.cruise_title)
+        Divided(R.string.cruise_title) { Info(cruise, stringResource(R.string.cruise_more)) }
+        Toggle(R.drawable.ic_map, R.string.cruise_phone_title, R.string.cruise_phone_note, settings.cruisePhone) { store.set(settings.copy(cruisePhone = it)) }
+        Toggle(R.drawable.ic_sound, R.string.cruise_phone_alerts_title, R.string.cruise_phone_alerts_note, settings.cruisePhoneAlerts) { store.set(settings.copy(cruisePhoneAlerts = it)) }
+        Toggle(R.drawable.ic_car, R.string.cruise_car_title, R.string.cruise_car_note, settings.cruiseCar) { store.set(settings.copy(cruiseCar = it)) }
+
+        if (reports) {
+            val road = stringResource(R.string.road_title)
+            Divided(R.string.road_title) { Info(road, stringResource(R.string.road_more)) }
+            Toggle(R.drawable.ic_add, R.string.road_toggle, R.string.road_note, settings.roadReports) { store.set(settings.copy(roadReports = it)) }
         }
 
         Divided(R.string.look_title)
@@ -103,8 +141,14 @@ fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointSto
         Link(R.drawable.ic_key, stringResource(R.string.keys_title), stringResource(R.string.keys_entry_note)) { open(Screen.KEYS) }
         Link(R.drawable.ic_info, stringResource(R.string.about_title), stringResource(R.string.about_entry_note)) { open(Screen.ABOUT) }
     }
+    val context = LocalContext.current
+    // It is told when a route has been changed. The setting holds whatever the answer is.
+    val notify = rememberLauncherForActivityResult(RequestPermission()) {}
     if (confirming) Confirm(R.string.large_title, R.string.large_text, R.string.large_confirm, { confirming = false }) {
         store.set(settings.copy(vehicle = VehicleClass.LARGE))
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     if (theming) Pick(R.string.theme_title, Theme.entries, appearance.theme, { it.label }, { theming = false }) { look.set(appearance.copy(theme = it)) }
     if (timing) Pick(R.string.speeding_title, SpeedingSound.entries, settings.speedingSound, { it.label }, { timing = false }) {
@@ -135,6 +179,27 @@ private fun <T> Pick(title: Int, all: List<T>, chosen: T, label: (T) -> Int, clo
     },
     confirmButton = { TextButton(close) { Text(stringResource(R.string.cancel)) } },
 )
+
+/** One of a few, side by side. */
+@Composable
+private fun <T> Segments(icon: Int, title: Int, note: Int, all: List<T>, chosen: T, label: @Composable (T) -> String, choose: (T) -> Unit) = Column {
+    Entry(icon, stringResource(title), stringResource(note), Modifier.padding(horizontal = 8.dp, vertical = 10.dp))
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 48.dp, end = 8.dp, bottom = 8.dp)) {
+        all.forEachIndexed { at, one ->
+            SegmentedButton(one == chosen, { choose(one) }, SegmentedButtonDefaults.itemShape(at, all.size), icon = {}) { Text(label(one), maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+private fun Faded(shown: Boolean, content: @Composable () -> Unit) = AnimatedVisibility(shown, enter = fadeIn(), exit = fadeOut()) { content() }
+
+private val AlertSound.label
+    get() = when (this) {
+        AlertSound.TONE -> R.string.sound_tone
+        AlertSound.VOICE -> R.string.sound_voice
+        AlertSound.BOTH -> R.string.sound_both
+    }
 
 private val SpeedingSound.label
     get() = when (this) {

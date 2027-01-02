@@ -1,3 +1,15 @@
+## [1.14.0](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.13.0...v1.14.0) (2027-01-02)
+
+### ✨ New Features
+
+* Combine link and media fixes and open shared galleries, GIFs, threads, searches and profile tabs in Relay ([8580a7b](https://github.com/DrBushyTop/relay-morphe-patches/commit/8580a7baeea4638a39035a2e7e80544ebc757e83))
+
+## [1.13.0](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.12.1...v1.13.0) (2027-01-01)
+
+### ✨ New Features
+
+* Open shared Reddit images in Relay and show the original thread on Back ([1361507](https://github.com/DrBushyTop/relay-morphe-patches/commit/136150701dbf16d0f4868c8b9d6ba5c7eeac8001))
+
 ## [1.12.1](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.12.0...v1.12.1) (2026-12-31)
 
 ### 🐛 Bug Fixes

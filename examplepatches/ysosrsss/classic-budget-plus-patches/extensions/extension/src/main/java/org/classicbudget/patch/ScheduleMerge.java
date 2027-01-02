@@ -60,11 +60,11 @@ final class ScheduleMerge {
             && Objects.equals(ScheduleEnd.parse(a.memo), ScheduleEnd.parse(b.memo));
     }
 
-    private static boolean sameRepeat(Def a, Def b) {
+    static boolean sameRepeat(Def a, Def b) {
         return Objects.equals(a.frequency, b.frequency) && a.twiceDay == b.twiceDay;
     }
 
-    private static String note(String memo) {
+    static String note(String memo) {
         String text = ScheduleEnd.strip(memo);
         return text == null ? "" : text;
     }

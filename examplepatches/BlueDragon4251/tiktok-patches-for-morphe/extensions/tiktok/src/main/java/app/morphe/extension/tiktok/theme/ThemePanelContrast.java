@@ -298,10 +298,10 @@ final class ThemePanelContrast {
                 restore(root);
                 return;
             }
-            // Only rescan windows already identified as the post-save dialog.
-            // The recipient adapter can populate or recycle rows after focus changes.
+            // Only rescan dialogs already identified as post-save or feed action sheets.
+            // Their adapters can populate or recycle rows after focus changes.
             Saved state = CHANGES.get(root);
-            if (state != null && state.downloadSheet && nativeSheet(root)) return;
+            if (state != null && state.observedSheet && nativeSheet(root)) return;
             ThemePanelContrast panel = new ThemePanelContrast(root.getContext());
             // Search can reset the same navigation inset even if Friends is off screen.
             panel.bottomInset(root);
@@ -1017,11 +1017,11 @@ final class ThemePanelContrast {
                 || "default".equals(ThemeStateStore.currentPreset(owner.getContext()))) return;
         try {
             for (View window : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
-                if (window == owner || !window.isShown() || !window.isAttachedToWindow()
-                        || !owner.getContext().getPackageName().equals(window.getContext().getPackageName())) continue;
-                if (!nativeSheet(window) && !searchSheet(owner, window)) {
-                    shareControls(window);
-                }
+                if (window == owner || !owner.getContext().getPackageName()
+                        .equals(window.getContext().getPackageName())) continue;
+                ThemeRealtimeUiGuard.watchDialog(owner, window);
+                if (!window.isShown() || !window.isAttachedToWindow()) continue;
+                if (!nativeSheet(window)) searchSheet(owner, window);
             }
         } catch (RuntimeException | LinkageError ignored) { }
     }
@@ -1058,17 +1058,28 @@ final class ThemePanelContrast {
     }
 
     private static void shareControls(View window) {
-        View heading = named(window, "wup");
-        if (!(heading instanceof ViewGroup)) return;
-        ViewGroup group = (ViewGroup) heading;
-        if (!child(group, "tv_title") || !child(group, "oig") || !child(group, "o1b")) return;
+        View heading = part(window, "wup");
+        if (!(heading instanceof ViewGroup) || !heading.isShown()) return;
+        View search = directChild(heading, "oig");
+        View close = directChild(heading, "o1b");
+        if (!(directChild(heading, "tv_title") instanceof TextView)
+                || !(search instanceof ImageView) || !(close instanceof ImageView)
+                || "default".equals(ThemeStateStore.currentPreset(window.getContext()))) return;
         ThemePanelContrast panel = new ThemePanelContrast(window.getContext());
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View button = group.getChildAt(i);
-            if (button instanceof ImageView && ("oig".equals(name(button)) || "o1b".equals(name(button)))) {
-                panel.icon((ImageView) button, true);
-            }
-        }
+        panel.shareGlyph((ImageView) search);
+        panel.shareGlyph((ImageView) close);
+        observeSheet(window);
+    }
+
+    // These two TUX buttons redraw their own vector after applying ImageView
+    // tint. Composite their alpha masks individually, including ripple-backed
+    // buttons. Never put a layer on the header, recipient strip or app icons.
+    private void shareGlyph(ImageView button) {
+        icon(button, true, text);
+        Drawable background = button.getBackground();
+        if (background != null && !(background instanceof RippleDrawable)
+                && background.getOpacity() == android.graphics.PixelFormat.OPAQUE) return;
+        glyphLayer(button, text);
     }
 
     private static View named(View root, String entry) {
@@ -1079,6 +1090,25 @@ final class ThemePanelContrast {
     // Both the account picker and the dialog after saving a video use this
     // shell. Identify the content before changing any part of the window.
     private static boolean nativeSheet(View window) {
+        if (repostSheet(window, named(window, "wga"))) return true;
+        // The share header and the carousel may coexist. Bind it even on paths
+        // that return early, and recheck when the adapter replaces a button.
+        shareControls(window);
+        View actions = named(window, "q9v");
+        if (actions != null && actions.isShown() && above(actions, "yau") != null) {
+            View list = named(actions, "cmc");
+            if (FeedActionSheet.apply(window, actions, list, named(actions, "ehv"))) {
+                // The vertical list can draw before its first cm6 row is bound.
+                // Keep transparent gaps and the Friends carousel untouched.
+                if (list != null && list.isShown() && above(list, "kzv") != null
+                        && !"default".equals(ThemeStateStore.currentPreset(window.getContext()))) {
+                    ThemePanelContrast panel = new ThemePanelContrast(window.getContext());
+                    panel.fill(actions, true);
+                    panel.fill(list, true);
+                }
+                return true;
+            }
+        }
         // A window can contain several TuxNavBars, including hidden ones. Start
         // at the actual app carousel and resolve its own enclosing sheet.
         View carousel = window.findViewById(0x7f0a14fa);
@@ -1098,7 +1128,7 @@ final class ThemePanelContrast {
                 panel.downloadHeading((ViewGroup) bar, (TextView) title);
                 run(window, Area.SHARE);
                 panel.systemBars(window);
-                observeDownload(window);
+                observeSheet(window);
                 return true;
             }
         }
@@ -1152,16 +1182,85 @@ final class ThemePanelContrast {
         return true;
     }
 
-    // 48.4.2: an app carousel and a separate recipient list below it.
-    private static void observeDownload(View window) {
+    private static void observeSheet(View window) {
         Saved state = CHANGES.get(window);
         if (state == null) state = save(window);
-        if (state.downloadSheet) return;
-        state.downloadSheet = true;
+        if (state.observedSheet) return;
+        state.observedSheet = true;
         CommentSurface.watch(window);
     }
 
-    private static View above(View view, String id) {
+    static ThemePanelContrast feedSheet(View window) {
+        if ("default".equals(ThemeStateStore.currentPreset(window.getContext()))) return null;
+        observeSheet(window);
+        return new ThemePanelContrast(window.getContext());
+    }
+
+    // The repost list lives in its own TUX window, not in the comments recycler.
+    // Use the header and list together, independent of locale or account names.
+    static boolean repostSheet(View window, View body) {
+        if (!(body instanceof ViewGroup) || !"wga".equals(name(body)) || !body.isShown()
+                || above(body, "yau") == null) return false;
+        View header = directChild(body, "wgb");
+        View list = directChild(body, "wg5");
+        if (!(header instanceof ViewGroup) || !(list instanceof ViewGroup)) return false;
+        ThemePanelContrast panel = feedSheet(window);
+        if (panel == null) return true;
+        Saved state = CHANGES.get(window);
+        if (state.reposts == null || state.reposts.get() != body) {
+            state.reposts = new java.lang.ref.WeakReference<>(body);
+        }
+        panel.tintBacking(body, panel.surface | Color.BLACK);
+        panel.tintBacking(header, panel.surface | Color.BLACK);
+        panel.repostParts(header, 0);
+        panel.plane(list);
+        ViewGroup rows = (ViewGroup) list;
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            View row = rows.getChildAt(i);
+            if (row.getVisibility() != View.VISIBLE || !(row instanceof ViewGroup)) continue;
+            panel.plane(row);
+            panel.repostParts(row, 0);
+        }
+        View footer = directChild(body, "ey5");
+        if (footer instanceof ViewGroup) {
+            panel.plane(footer);
+            panel.repostParts(footer, 0);
+        }
+        return true;
+    }
+
+    static void repostLayout(View window) {
+        Saved state = CHANGES.get(window);
+        if (state == null || state.reposts == null) return;
+        View body = state.reposts.get();
+        if (body == null || body.getRootView() != window || !repostSheet(window, body)) {
+            state.reposts = null;
+        }
+    }
+
+    private void repostParts(View view, int depth) {
+        if (depth > 7 || view.getVisibility() != View.VISIBLE || view instanceof EditText) return;
+        String id = name(view);
+        // Avatar stacks, reactions, and the colored action keep their native states.
+        if ("web".equals(id) || "wg6".equals(id) || "j1p".equals(id) || "j1v".equals(id)) return;
+        if (view instanceof TextView) {
+            if ("title".equals(id) || "username".equals(id) || "wci".equals(id)) {
+                ink((TextView) view, text);
+            } else if ("zx0".equals(id) || "timestamp".equals(id) || "wg7".equals(id)
+                    || "j1s".equals(id)) {
+                ink((TextView) view, secondary);
+            }
+        } else if (view instanceof ImageView) {
+            if ("gnx".equals(id)) shareGlyph((ImageView) view);
+            else if ("undigg_view".equals(id)) glyph((ImageView) view, secondary);
+        } else if (view instanceof ViewGroup) {
+            if (depth > 0 && !"wfm".equals(id)) fill(view, true);
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) repostParts(group.getChildAt(i), depth + 1);
+        }
+    }
+
+    static View above(View view, String id) {
         for (int i = 0; i < 10 && view != null && view.getParent() instanceof View; i++) {
             view = (View) view.getParent();
             if (id.equals(name(view))) return view;
@@ -1169,7 +1268,7 @@ final class ThemePanelContrast {
         return null;
     }
 
-    private static View part(View group, String name) {
+    static View part(View group, String name) {
         if (group == null) return null;
         View direct = directChild(group, name);
         return direct != null ? direct : named(group, name);
@@ -1188,7 +1287,7 @@ final class ThemePanelContrast {
         if (heading == null || (!(recipients instanceof ViewGroup)
                 && !(title instanceof TextView && gap != null))) return false;
         if ("default".equals(ThemeStateStore.currentPreset(window.getContext()))) return true;
-        observeDownload(window);
+        observeSheet(window);
         ThemePanelContrast panel = new ThemePanelContrast(window.getContext());
         panel.sheetBacking(window, bar);
         panel.downloadHeading((ViewGroup) bar, heading);
@@ -1203,7 +1302,7 @@ final class ThemePanelContrast {
             panel.plane(title);
             panel.ink((TextView) title, panel.text);
         }
-        if (recipients instanceof ViewGroup) panel.recipientRows((ViewGroup) recipients);
+        if (recipients instanceof ViewGroup) panel.recipientRows((ViewGroup) recipients, false);
         panel.systemBars(window);
         panel.sheetInset(window, sheet);
         return true;
@@ -1243,18 +1342,55 @@ final class ThemePanelContrast {
         sheetGlyphs(bar.findViewById(0x7f0a5259));
     }
 
-    private void recipientRows(ViewGroup list) {
+    void feedAction(View row, TextView label, ImageView icon) {
+        // cm6 can have its own rounded shape or be transparent above an item decoration.
+        // The k9q accessory owns speed selection and auto-scroll, never tint its subtree.
+        int base = surface | Color.BLACK;
+        if (row.getBackground() == null || ownsPlane(row)) plane(row, base);
+        else tintBacking(row, base);
+        ink(label, text);
+        if (icon != null) glyph(icon, text);
+    }
+
+    void feedRecipients(ViewGroup list, TextView heading) {
+        ink(heading, text);
+        recipientRows(list, true);
+    }
+
+    private void recipientRows(ViewGroup list, boolean friends) {
         plane(list);
         int base = surface | Color.BLACK;
         int divider = ThemeEngine.dividerColor(list.getContext());
         for (int i = 0; i < list.getChildCount(); i++) {
             View row = list.getChildAt(i);
+            if (friends && row instanceof ViewGroup && "nsk".equals(name(row))) {
+                View label = part(row, "upvote_entrance_tv");
+                if (label instanceof TextView && !(label instanceof EditText)) {
+                    tintBacking(row, base);
+                    ink((TextView) label, text);
+                    // Only the small trailing chevron. The yellow repost image is in a separate leading slot.
+                    ViewGroup entry = (ViewGroup) row;
+                    int last = entry.getChildCount() - 1;
+                    if (last > 0 && entry.getChildAt(last - 1) == label) {
+                        View arrow = entry.getChildAt(last);
+                        float limit = 24 * row.getResources().getDisplayMetrics().density;
+                        if (arrow instanceof ImageView && name(arrow).isEmpty()
+                                && arrow.getVisibility() == View.VISIBLE && arrow.getLeft() >= label.getRight()
+                                && arrow.getWidth() > 0 && arrow.getWidth() <= limit
+                                && arrow.getHeight() > 0 && arrow.getHeight() <= limit) {
+                            glyph((ImageView) arrow, text);
+                        }
+                    }
+                }
+                continue;
+            }
             if (!"nsj".equals(name(row))) continue;
             tintBacking(row, base);
             caption(row, 0x7f0a5240, text); // rrr
             View line = directChild(row, "n25");
             if (line != null) tintBacking(line, divider);
-            actionLabel(row.findViewById(0x7f0a106f), base, divider); // fgb, only inside this recipient row
+            // Friends has its own colored confirmation buttons on top of fgb.
+            if (!friends) actionLabel(row.findViewById(0x7f0a106f), base, divider);
         }
     }
 
@@ -1326,8 +1462,18 @@ final class ThemePanelContrast {
         state.inset.setBounds(0, bottom, window.getWidth(), height);
     }
 
+    // A heading and the actual menu can arrive in separate layouts less than 240 ms
+    // apart. Only the dialog guard's bounded opening passes bypass the normal debounce.
+    static void dialogLayout(View owner, View window) {
+        NEXT.remove(window);
+        if (!nativeSheet(window) && !searchSheet(owner, window)) fixedHeading(window);
+    }
+
     static void recognizeDialog(View window) {
-        if (nativeSheet(window)) return;
+        if (!nativeSheet(window)) fixedHeading(window);
+    }
+
+    private static void fixedHeading(View window) {
         // Only fixed TikTok headings, no matching on recipient names or text in input fields.
         java.util.ArrayDeque<View> queue = new java.util.ArrayDeque<>();
         queue.add(window);
@@ -1351,7 +1497,6 @@ final class ThemePanelContrast {
                 String title = raw.toString().trim();
                 if ("Senden an".equals(title) || "Send to".equals(title) || "Share to".equals(title)) {
                     run(window, Area.SHARE);
-                    shareControls(window);
                     return;
                 }
                 if ("Mit Medien".equals(title) || "With media".equals(title)) {
@@ -1709,10 +1854,15 @@ final class ThemePanelContrast {
 
     private void glyph(ImageView view, int color) {
         icon(view, true, color);
-        if (!view.isHardwareAccelerated() || view.getBackground() != null) return;
+        if (view.getBackground() == null) glyphLayer(view, color);
+    }
+
+    private static void glyphLayer(ImageView view, int color) {
+        if (!view.isHardwareAccelerated()) return;
         Saved state = CHANGES.get(view);
         if (state.layer && state.layerFg == color && view.getLayerType() == View.LAYER_TYPE_HARDWARE) return;
-        if (!state.layer && view.getLayerType() != View.LAYER_TYPE_NONE) return;
+        if (view.getLayerType() != View.LAYER_TYPE_NONE
+                && !(state.layer && view.getLayerType() == View.LAYER_TYPE_HARDWARE)) return;
         android.graphics.Paint paint = new android.graphics.Paint();
         paint.setColorFilter(state.filter);
         view.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
@@ -1806,7 +1956,8 @@ final class ThemePanelContrast {
         android.graphics.ColorFilter filter, appliedFilter, nativeFilter;
         int filterColor, liveWidth, liveColor, oldShadow, layerBg, layerFg;
         float oldRadius, radius, dx, dy;
-        boolean layer, paletteEffect, headingEffect, downloadSheet;
+        boolean layer, paletteEffect, headingEffect, observedSheet;
+        java.lang.ref.WeakReference<View> reposts;
         SearchLens lens;
         ColorStateList nativeHint, hint;
         ColorDrawable plane, inset, marker, detailBar;

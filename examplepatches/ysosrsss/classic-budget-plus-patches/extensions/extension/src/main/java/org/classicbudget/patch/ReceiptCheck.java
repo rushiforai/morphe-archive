@@ -26,6 +26,10 @@ final class ReceiptCheck {
     }
 
     static String report(Context context, boolean granted, boolean connected) {
+        return text(granted, connected, NotificationFields.sensitiveAllowed(context), banks(context));
+    }
+
+    static List<Bank> banks(Context context) {
         SharedPreferences profiles = context.getSharedPreferences("cb-alert-profiles-v1", Context.MODE_PRIVATE);
         TreeSet<String> pkgs = new TreeSet<>();
         for (String key : profiles.getAll().keySet()) if (key.startsWith("profile/")) pkgs.add(key.substring(8));
@@ -69,20 +73,45 @@ final class ReceiptCheck {
             }
             banks.add(b);
         }
-        return text(granted, connected, NotificationFields.sensitiveAllowed(context), banks);
+        return banks;
+    }
+
+    /** One line of "recently skipped" for the screen: the notification's own title and, in plain words, what became of it. */
+    static final class Skip {
+        String title = "", what = "";
+        boolean hidden;
+        /** No amount in it (an advert, a card check): not a payment that could be missing, so it is only counted. */
+        boolean noise;
+    }
+
+    /** From the stored note "title · why no rule read it · what happened" (AlertProfileListener.receive). */
+    static Skip skip(String raw) {
+        Skip s = new Skip();
+        int end = raw.length();
+        for (String mark : new String[] {" · rule ", " · rules ", " · more than ", " · " + AlertProfile.NO_RULE, " · content hidden by Android"}) {
+            int at = raw.indexOf(mark);
+            if (at >= 0 && at < end) end = at;
+        }
+        s.title = raw.substring(0, end).replace("(no title)", tr("(no title)", "(bez tytułu)"));
+        s.hidden = raw.contains(" · content hidden by Android");
+        if (s.hidden) s.what = tr("content hidden by Android", "treść ukryta przez Androida");
+        else if (raw.endsWith("kept in To review")) s.what = tr("kept in To review", "zachowane w „Do przejrzenia”");
+        else if (raw.endsWith("text muted") || raw.endsWith("title muted")) s.what = tr("ignored, as you asked", "zignorowane zgodnie z Twoim wyborem");
+        else s.noise = true;
+        return s;
     }
 
     /** The checklist from the facts alone (kept apart so the wording can be checked without a phone). */
     static String text(boolean granted, boolean connected, Boolean sensitiveAllowed, List<Bank> banks) {
         StringBuilder out = new StringBuilder();
-        if (!granted) out.append(WARN).append(tr("Android has not given Plus notification access: Notification profiles → Android → Notification access.",
-            "Android nie dał Plus dostępu do powiadomień: Profile powiadomień → Android → Dostęp do powiadomień."));
+        if (!granted) out.append(WARN).append(tr("Android has not given Plus notification access: Notification profiles → Android notification access.",
+            "Android nie dał Plusowi dostępu do powiadomień: Profile powiadomień → Dostęp do powiadomień w Androidzie."));
         else if (!connected) out.append(WARN).append(tr("Access is on, but the listener is not connected yet. Turn the access off and on again, or restart the phone.",
             "Dostęp jest włączony, ale odbiornik jeszcze się nie połączył. Wyłącz i włącz dostęp albo uruchom telefon ponownie."));
         else out.append(OK).append(tr("Notification access is on and the listener is connected.", "Dostęp do powiadomień włączony, odbiornik połączony."));
         if (Boolean.FALSE.equals(sensitiveAllowed)) out.append('\n').append(WARN).append(tr(
             "Android may hide some bank notifications from Plus (it takes them for one-time codes): Tools → Allow via Shizuku.",
-            "Android może ukrywać przed Plus część powiadomień banku (bierze je za kody jednorazowe): Narzędzia → Zezwól przez Shizuku."));
+            "Android może ukrywać przed Plusem część powiadomień banku (bierze je za kody jednorazowe): Narzędzia → Zezwól przez Shizuku."));
         if (banks.isEmpty()) {
             out.append('\n').append(WARN).append(tr("No bank profile yet: Notification profiles → Browse the profile catalog.",
                 "Brak profilu banku: Profile powiadomień → Przeglądaj katalog profili."));
@@ -126,12 +155,16 @@ final class ReceiptCheck {
         s = s.replace("kept in To review", "zachowane w Do przejrzenia");
         s = s.replace("no amount in the text", "brak kwoty w treści");
         s = s.replace("title muted", "tytuł wyciszony");
+        s = s.replace("text muted", "zawiera ignorowany tekst");
         s = s.replace("(no title)", "(bez tytułu)");
         s = s.replaceAll("rules (\\d+) and (\\d+) read (\\S+) differently:", "reguły $1 i $2 różnie odczytały $3:");
         s = s.replaceAll("rule (\\d+) found no amount in \"([^\"]*)\"", "reguła $1 nie odczytała kwoty z „$2”");
         s = s.replaceAll("rule (\\d+) found no payment \\(amount 0\\)", "reguła $1: kwota 0");
         s = s.replaceAll("rule (\\d+) found no payee, memo or date", "reguła $1 nie znalazła płatnika, opisu ani daty");
         s = s.replaceAll("rule (\\d+) found no amount", "reguła $1 nie znalazła kwoty");
+        s = s.replaceAll("rule (\\d+) read two amounts:", "reguła $1 odczytała dwie kwoty:");
+        s = s.replaceAll("rule (\\d+) excludes \"([^\"]*)\"", "reguła $1 pomija powiadomienia ze słowem „$2”");
+        s = s.replaceAll("more than (\\d+) payments", "więcej niż $1 operacje");
         s = s.replaceAll("rule (\\d+) found no payee", "reguła $1 nie znalazła płatnika");
         s = s.replaceAll(" · NEW(?=\\n|$)", " · nowe");
         s = s.replaceAll(" · KNOWN(?=\\n|$)", " · znane");

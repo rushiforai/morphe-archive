@@ -18,7 +18,7 @@ object HlsMediaSource {
                 definingClass = Factory.toString(),
                 name = "<init>",
                 accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-                returnType = Type.void,
+                returnType = Type.VOID,
                 parameters = listOf(DataSource.Factory.toString()),
             )
 

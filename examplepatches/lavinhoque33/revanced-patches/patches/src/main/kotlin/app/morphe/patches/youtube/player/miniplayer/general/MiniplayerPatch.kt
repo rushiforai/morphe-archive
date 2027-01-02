@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.player.miniplayer.general
@@ -32,6 +33,8 @@ import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patches.shared.mapping.ResourceType
+import app.morphe.patches.shared.mapping.hasResourceId
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.Constants.PLAYER_PATH
 import app.morphe.patches.youtube.utils.patch.PatchList.MINIPLAYER
@@ -841,6 +844,24 @@ val miniplayerPatch = bytecodePatch(
                 }
             }
 
+            val layout = Fingerprint(
+                definingClass = "Lcom/google/android/apps/youtube/app/watch/nextgenwatch/ui/NextGenWatchLayout;",
+                name = "onLayout",
+                parameters = listOf("Z", "I", "I", "I", "I"),
+                returnType = "V",
+            ).methodOrNull
+            if (layout != null && hasResourceId(ResourceType.ID, "miniplayer_chevron_container")) {
+                layout.addInstruction(
+                    0,
+                    "invoke-static/range { p0 .. p0 }, " +
+                        "Lapp/morphe/extension/youtube/patches/MiniplayerTabGlassPatch;->" +
+                        "onWatchLayout(Landroid/view/ViewGroup;)V"
+                )
+                settingArray += "PREFERENCE_SCREEN: GENERAL"
+                settingArray += "SETTINGS: MINIPLAYER_TAB_GLASS"
+            } else {
+                printWarn("Glass hidden miniplayer tab: the layout or chevron was not found; keeping the stock tab.")
+            }
             NextGenWatchLayoutOnInterceptTouchEventFingerprint.method.addInstruction(
                 0,
                 "invoke-static { p1 }, $EXTENSION_CLASS_DESCRIPTOR->" +

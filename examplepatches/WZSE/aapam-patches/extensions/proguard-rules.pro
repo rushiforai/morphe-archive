@@ -28,3 +28,13 @@
     public *;
     public static *;
 }
+
+-dontobfuscate
+
+-keep class app.aapam.extension.terabox.** {
+    *;
+}
+
+-keep class app.aapam.extension.sunnxt.** {
+    *;
+}

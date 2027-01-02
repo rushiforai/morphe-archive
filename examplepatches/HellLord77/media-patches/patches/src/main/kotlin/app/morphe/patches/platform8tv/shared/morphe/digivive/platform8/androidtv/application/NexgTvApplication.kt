@@ -12,7 +12,7 @@ object NexgTvApplication {
             definingClass = NexgTvApplication.toString(),
             name = "onCreate",
             accessFlags = listOf(AccessFlags.PUBLIC),
-            returnType = Type.void,
+            returnType = Type.VOID,
             parameters = emptyList(),
         )
 }

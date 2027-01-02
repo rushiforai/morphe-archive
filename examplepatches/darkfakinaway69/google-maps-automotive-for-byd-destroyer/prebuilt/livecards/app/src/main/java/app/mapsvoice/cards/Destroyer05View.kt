@@ -26,7 +26,7 @@ import androidx.compose.ui.res.imageResource
  * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam, left and right turn signal, front and rear
  * fog lamp; null (nothing reported) draws them off. BYD Destroyer Services sends the turn signals since 1.3.0 (API 7), the
  * fog lamps since 1.5.0 (API 13). The Destroyer 05 has no front fog lamps (owner, 2026-12-20), so only the rear one is drawn.
- * The front driving lights are always lit, as on the Destroyer 05 (owner, 2026-12-20: on whatever the switch says); the
+ * The front driving lights are lit unless the car says they are off ([drivingLight]; eighth in [lights]); the
  * parking lights (the position lamps, first in [lights]) and the beams light the tail lights' red line at the back, the
  * beams also the road, the high beam more strongly.
  * [doors]: 1 = open: left front, right front, left rear, right rear, hood, trunk. They swing open and shut,
@@ -40,6 +40,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
     val beam by animateFloatAsState(if (lights.lowBeam() || lights.highBeam()) 1f else 0f, label = "beam")
     val tail by animateFloatAsState(if (lights != null && lights.take(3).any { it == 1 }) 1f else 0f, label = "tail lights")
     val high by animateFloatAsState(if (lights.highBeam()) 1f else 0f, label = "high beam")
+    val driving by animateFloatAsState(if (lights.drivingLight()) 1f else 0f, label = "driving lights")
     val fog by animateFloatAsState(if (lights.rearFog()) 1f else 0f, label = "rear fog")
     // One clock for both sides, so hazards blink together (owner, 2026-12-18: they didn't).
     val on = List(2) { side -> lights?.getOrNull(3 + side) == 1 }
@@ -49,7 +50,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
     Canvas(modifier) {
         for (i in 0..5) state.open[i] = open[i].value
         for (i in 0..1) state.signal[i] = if (on[i]) clock.value else -1f
-        state.beam = beam; state.high = high; state.tail = tail; state.fog = fog
+        state.beam = beam; state.high = high; state.tail = tail; state.fog = fog; state.driving = driving
         destroyer05(colour, sunroof, dark, state, light, wheelColor)
     }
 }

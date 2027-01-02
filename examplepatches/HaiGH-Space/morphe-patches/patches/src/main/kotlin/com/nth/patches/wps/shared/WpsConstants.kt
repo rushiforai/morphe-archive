@@ -8,7 +8,7 @@ object WpsConstants {
     val COMPATIBILITY_WPS = Compatibility(
         name = "WPS Office",
         packageName = "cn.wps.moffice_eng",
-        apkFileType = ApkFileType.APK,
+        apkFileType = ApkFileType.APKM,
         appIconColor = 0xD32F2F,
         targets = listOf(
             AppTarget(

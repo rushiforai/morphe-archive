@@ -101,6 +101,8 @@ public class StorageScanner {
     public static final List<List<MediaItem>> trashedBatches = Collections.synchronizedList(new ArrayList<>());
     public static final java.util.Set<String> verifiedReuploadDedupKeys = ConcurrentHashMap.newKeySet();
     public static volatile boolean failTrashAction = false;
+    /** Runs once in the middle of the next upload verification. */
+    public static volatile Runnable duringVerification = null;
 
     public static void reset() {
         localPathOverrides.clear();
@@ -111,6 +113,7 @@ public class StorageScanner {
         trashedBatches.clear();
         verifiedReuploadDedupKeys.clear();
         failTrashAction = false;
+        duringVerification = null;
     }
 
     public static String resolveLocalFilePath(AccountInfo account, String dedupKey) {
@@ -132,6 +135,9 @@ public class StorageScanner {
 
     public static java.util.Set<String> findVerifiedReuploadDedupKeys(
             Context context, AccountInfo account, Map<String, String> origDedupToPublishedUri) {
+        Runnable hook = duringVerification;
+        duringVerification = null;
+        if (hook != null) hook.run();
         java.util.Set<String> verified = new java.util.HashSet<>();
         if (origDedupToPublishedUri == null) return verified;
         for (String dk : origDedupToPublishedUri.keySet()) {

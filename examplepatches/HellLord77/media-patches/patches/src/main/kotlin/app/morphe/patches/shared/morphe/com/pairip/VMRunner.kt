@@ -14,7 +14,7 @@ object VMRunner {
             definingClass = VMRunner.toString(),
             name = "<clinit>",
             accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
-            returnType = Type.void,
+            returnType = Type.VOID,
             parameters = emptyList(),
         )
 

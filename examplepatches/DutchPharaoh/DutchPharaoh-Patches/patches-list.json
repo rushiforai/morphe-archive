@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.4.0",
+  "version": "2.5.1",
   "patches": [
     {
       "name": "Alerts bar in Android Auto",
@@ -127,6 +127,33 @@
           "targets": [
             {
               "version": "0.5.4-alpha",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Globe when zoomed out",
+      "description": "Shows the map as a globe you can turn when you zoom far out. Satellite view gets a globe of its own, with pictures by NASA that come along in the app. Closer by, with terrain on, and in Android Auto the map stays flat. Also turns on Google Maps' new map renderer, which the globe needs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#34A853",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.47.00.1022347503",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "AMOLED Black Theme",
@@ -87,6 +87,60 @@
             },
             {
               "version": "1.16.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "AMOLED Black Theme",
+      "description": "Makes the dark theme, setup screens and sidebar header pure black.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "at.bitfire.davdroid",
+          "name": "DAVx5",
+          "description": "Open source CalDAV and CardDAV sync.",
+          "apkFileType": "APK",
+          "appIconColor": "#7CB342",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.24.1-ose",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "AMOLED Black Theme",
+      "description": "Makes the dark theme pure black.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "dev.chungjungsoo.gptmobile",
+          "name": "GPTMobile",
+          "description": "Open source chat client for AI models.",
+          "apkFileType": "APK",
+          "appIconColor": "#1A6B51",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.10.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -253,6 +307,94 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "at.bitfire.davdroid",
+          "name": "DAVx5",
+          "description": "Open source CalDAV and CardDAV sync.",
+          "apkFileType": "APK",
+          "appIconColor": "#7CB342",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.24.1-ose",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "accentColor",
+          "title": "Accent color",
+          "description": "A hex color such as #E91E63.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#E91E63",
+          "values": {
+            "Pink": "#E91E63",
+            "Red": "#F44336",
+            "Orange": "#FF9800",
+            "Green": "#4CAF50",
+            "Blue": "#2196F3",
+            "Purple": "#9C27B0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accent Color",
+      "description": "Changes the accent color. Pick it in the patch options.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "dev.chungjungsoo.gptmobile",
+          "name": "GPTMobile",
+          "description": "Open source chat client for AI models.",
+          "apkFileType": "APK",
+          "appIconColor": "#1A6B51",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.10.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "accentColor",
+          "title": "Accent color",
+          "description": "A hex color such as #E91E63.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#E91E63",
+          "values": {
+            "Pink": "#E91E63",
+            "Red": "#F44336",
+            "Orange": "#FF9800",
+            "Green": "#4CAF50",
+            "Blue": "#2196F3",
+            "Purple": "#9C27B0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accent Color",
+      "description": "Changes the accent color. Pick it in the patch options.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "io.github.sds100.keymapper",
           "name": "Key Mapper",
           "description": "Open source key remapper.",
@@ -307,6 +449,33 @@
           "targets": [
             {
               "version": "3.3.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip Setup Screens",
+      "description": "Closes the setup screens as soon as they open. Set permissions and battery optimization yourself.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "at.bitfire.davdroid",
+          "name": "DAVx5",
+          "description": "Open source CalDAV and CardDAV sync.",
+          "apkFileType": "APK",
+          "appIconColor": "#7CB342",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.24.1-ose",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

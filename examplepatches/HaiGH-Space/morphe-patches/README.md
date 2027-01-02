@@ -40,10 +40,10 @@ https://github.com/HaiGH-Space/morphe-patches
 ## 📦 Supported Apps
 
 <!-- PATCHES_START -->
-**41 apps · 65 patches** (`v1.23.1`) — [Full patch details & options →](PATCHES.md)
+**42 apps · 66 patches** (`v1.24.0`) — [Full patch details & options →](PATCHES.md)
 
 <details>
-<summary>View all supported apps (41)</summary>
+<summary>View all supported apps (42)</summary>
 
 | App | Patches |
 | :--- | :---: |
@@ -58,6 +58,7 @@ https://github.com/HaiGH-Space/morphe-patches
 | <img src="https://play-lh.googleusercontent.com/PuxWTxvYt1f1mby0yLxFWyHfmxRrRxUrXPaLwQzoTQVlAKU9yTD0rTc_BwShssGamwRkpOzjrUqbVU2iykPB=s96-rw" width="24" height="24" alt="com.duocards.app" style="vertical-align: middle;"> [**DuoCards**](PATCHES.md#duocards-comduocardsapp) | 2 |
 | <img src="https://play-lh.googleusercontent.com/Q-wEiKezZQEspFNNrWfKjcEgAqdWy_b98_tXTAZaXGgm9y1HZ1zi-JSZXA7Tmur9MjcM0xoIA0BdXEN0Bt54=s96-rw" width="24" height="24" alt="com.duolingo" style="vertical-align: middle;"> [**Duolingo**](PATCHES.md#duolingo-comduolingo) | 2 |
 | <img src="https://play-lh.googleusercontent.com/TwDRIekqMRBFSZef-olqyuq-u4HjhsGs99VjQDw_-fKaM_V-72zfPHV_z7dmUsxAOFOHnQJXsCLhs1jQjoFXeg=s96-rw" width="24" height="24" alt="com.wonder" style="vertical-align: middle;"> [**Elevate - Brain Training**](PATCHES.md#elevate---brain-training-comwonder) | 1 |
+| <img src="https://play-lh.googleusercontent.com/75g-tfFZB38Iv-arPOXgst76_hxzgiuPrjHg4jyRkLiG55CjQYwX4jjmtNhq89zJsAtUz7UAiIFjXb8Prvt3=s96-rw" width="24" height="24" alt="com.endel.endel" style="vertical-align: middle;"> [**Endel**](PATCHES.md#endel-comendelendel) | 1 |
 | <img src="https://play-lh.googleusercontent.com/8V5bgOrPvwkDlOaTqH9nuz4J0HWjvIyMCBq8aPP9ow9dfDHRqF-HlQmgW3IZnwXJa3_p-LofZnwQKIcxBw33=s96-rw" width="24" height="24" alt="app.expressiveisland" style="vertical-align: middle;"> [**Expressive Island**](PATCHES.md#expressive-island-appexpressiveisland) | 1 |
 | <img src="https://play-lh.googleusercontent.com/P2RTfxoz2j2QxjhclQNlwyF3faIpSZnaXW9l16sTzr17rdf2n6PtnzRBYbwQJpPy9_JTTS_nX0LtmG4Z3bDJ=s96-rw" width="24" height="24" alt="co.thefabulous.app" style="vertical-align: middle;"> [**Fabulous: Daily Habit Tracker**](PATCHES.md#fabulous-daily-habit-tracker-cothefabulousapp) | 1 |
 | <img src="https://play-lh.googleusercontent.com/FlxJ1nPxOLWPqiNAVh54NWHT0J7lxizvtYgtNyHQOjjV15rIcxm53eAfE6kOQMAcvfI76l0BFcPwEdXkbkT1qA=s96-rw" width="24" height="24" alt="com.foxit.mobile.pdf.lite" style="vertical-align: middle;"> [**Foxit PDF Editor**](PATCHES.md#foxit-pdf-editor-comfoxitmobilepdflite) | 3 |

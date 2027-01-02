@@ -1,3 +1,9 @@
+## [1.4.3](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.4.2...v1.4.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **yoosee:** restore rewarded ads, keep hidden views hidden and end Google sign-in when MicroG-RE is missing ([5f6b836](https://github.com/longhangoc/yoosee-morphe-patches/commit/5f6b8366a4054db6393e5ad57181703fb6f45557))
+
 ## [1.4.2](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.4.1...v1.4.2) (2026-12-31)
 
 ### ✨ Improvements

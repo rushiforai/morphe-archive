@@ -215,8 +215,9 @@ jobs:
             --title "v$VERSION" --notes-file notes.md $([ "$CHANNEL" = dev ] && echo --prerelease || echo --latest)
           cp upstream/patches-list.json channel/patches-list.json
           COMMIT=$(git -C self rev-parse HEAD) FILE="$FILE" PAGE="$PAGE" python3 - <<'EOF'
-          import datetime, json, os
+          import datetime, json, os, re
           e = os.environ
+          originals = sorted(set(re.findall(r'"version": "(\d+\.\d+\.\d+\.\d+)"', open("channel/patches-list.json").read())))
           json.dump({
               "created_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
               "description": f"Forsigh {e['FORSIGH']} + Lufop + Blitzer.de",
@@ -224,7 +225,7 @@ jobs:
               "signature_download_url": "",
               "version": e["VERSION"],
               "page_url": e["PAGE"],
-              "forsigh": e["FORSIGH"], "ours": e["OURS"], "commit": e["COMMIT"],
+              "app": " ".join(originals), "forsigh": e["FORSIGH"], "ours": e["OURS"], "commit": e["COMMIT"],
           }, open("channel/patches-bundle.json", "w"), indent=1)
           EOF
           cd channel

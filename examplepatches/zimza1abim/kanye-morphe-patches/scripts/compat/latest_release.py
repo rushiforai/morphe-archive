@@ -142,14 +142,16 @@ def latest(name, target):
         if version is None:
             continue
         apk = [a for a in release["assets"] if re.search(target["apkAsset"], a["name"])]
-        if len(apk) != 1:
+        if not apk:
             continue
+        # Titanium uploads rebuilt APKs of the same version to the same release.
+        newest = max(apk, key=lambda asset: asset["created_at"])
         sha = None
         if target.get("sha256Asset"):
             sha = next((a for a in release["assets"] if re.search(target["sha256Asset"], a["name"])), None)
             if sha is None:
                 continue
-        candidates.append((version_key(version.group(0)), version.group(0), release, apk[0], sha))
+        candidates.append((version_key(version.group(0)), version.group(0), release, newest, sha))
 
     if not candidates:
         raise SystemExit(f"No {target['label']} release with a matching APK was found")

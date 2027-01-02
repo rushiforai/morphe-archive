@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.0** (`main`) · **5 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.5.0** (`main`) · **6 patches** across **6 apps** · back to [README](README.md)
 
 ---
 
@@ -21,6 +21,16 @@
 | Patch | Details |
 |---|---|
 | **Authenticator code prompt** | Asks for the authenticator app (TOTP) code when logging in. Without it, accounts with authenticator 2FA are rejected as "wrong email or password". |
+
+---
+
+## My Recipe Box (fr.recettetek)
+
+**Supported versions:** `8.11.7`
+
+| Patch | Details |
+|---|---|
+| **Unlock all features** | Unlocks every premium feature (unlimited recipes and imports, premium export and the ad-free app) by pinning the app's premium state to purchased: the state setter always reports premium and the state starts out premium, so every feature gate reads an active licence. Client-side only, for testing on your own device. |
 
 ---
 

@@ -1590,8 +1590,35 @@
     <string name="gboard_patches_waveform_animations_title">Waveform &amp; Orb Animations</string>
     <string name="gboard_patches_waveform_animations_summary">16 animated bar &amp; Orb border styles.</string>
     <string name="gboard_patches_help_feedback_title">Help &amp; feedback</string>
-    <string name="gboard_patches_help_feedback_summary">Report an issue or request a feature on GitHub.</string>
+    <string name="gboard_patches_help_feedback_summary">Create a GitHub issue in one tap with optional anonymous logs.</string>
     <string name="gboard_patches_help_feedback_unavailable_toast">No browser found to open GitHub Issues.</string>
+    <string name="gboard_patches_help_feedback_section_report">Create an issue on GitHub</string>
+    <string name="gboard_patches_help_feedback_report_bug_title">Report a bug</string>
+    <string name="gboard_patches_help_feedback_report_bug_summary">Opens a pre-filled bug report on GitHub (with anonymous logs when enabled).</string>
+    <string name="gboard_patches_help_feedback_report_voice_title">Report Bangla voice issue</string>
+    <string name="gboard_patches_help_feedback_report_voice_summary">Opens a Bangla voice report with active script/audio toggles and redacted warnings.</string>
+    <string name="gboard_patches_help_feedback_request_feature_title">Request a feature</string>
+    <string name="gboard_patches_help_feedback_request_feature_summary">Suggest an idea or improvement on GitHub (no logs attached).</string>
+    <string name="gboard_patches_help_feedback_browse_issues_title">Browse existing issues</string>
+    <string name="gboard_patches_help_feedback_browse_issues_summary">Check known issues and release fixes on GitHub.</string>
+    <string name="gboard_patches_help_feedback_section_logs">Anonymous diagnostic logs</string>
+    <string name="gboard_patches_help_feedback_include_logs_title">Include anonymous logs</string>
+    <string name="gboard_patches_help_feedback_include_logs_summary">Attach version, device/OS, patch toggles, recent crashes, and redacted warnings.</string>
+    <string name="gboard_patches_help_feedback_preview_logs_title">Preview anonymous logs</string>
+    <string name="gboard_patches_help_feedback_preview_logs_summary">Inspect the exact redacted report before sending it to GitHub.</string>
+    <string name="gboard_patches_help_feedback_copy_logs_title">Copy anonymous logs</string>
+    <string name="gboard_patches_help_feedback_copy_logs_summary">Copy the full redacted report to paste into an existing issue.</string>
+    <string name="gboard_patches_help_feedback_export_logs_title">Export anonymous logs (.txt)</string>
+    <string name="gboard_patches_help_feedback_export_logs_summary">Save the full redacted report as a plain text file.</string>
+    <string name="gboard_patches_help_feedback_section_privacy">Privacy</string>
+    <string name="gboard_patches_help_feedback_privacy_note_title">Zero personal data collected</string>
+    <string name="gboard_patches_help_feedback_privacy_note_summary">Typed/dictated text, clipboard items, dictionary words, contacts, snippets, custom prompts, API keys, passwords, and third-party app names are never included. All warning lines are filtered and redacted on-device before opening GitHub.</string>
+    <string name="gboard_patches_help_feedback_preview_dialog_title">Anonymous diagnostic logs</string>
+    <string name="gboard_patches_help_feedback_preview_report_action">Report a bug</string>
+    <string name="gboard_patches_help_feedback_preview_copy_action">Copy</string>
+    <string name="gboard_patches_help_feedback_copied_toast">Anonymous logs copied to clipboard.</string>
+    <string name="gboard_patches_help_feedback_clipboard_unavailable_toast">Clipboard is unavailable on this device.</string>
+    <string name="gboard_patches_help_feedback_exported_toast">Anonymous logs exported.</string>
 
     <!-- v40.3: Custom Instructions card, Ridmik Spacebar language swipe & Bluetooth earbuds low-latency audio -->
     <string name="gboard_patches_custom_instructions_title">Custom Instructions</string>
@@ -1660,7 +1687,7 @@
 
     <!-- v47.0: Rambler Live Themes & Effects -->
     <string name="gboard_patches_live_themes_title">Live Themes &amp; Effects</string>
-    <string name="gboard_patches_live_themes_summary">40 presets, 33 animated scenes, 8 keycap surfaces, 5 buddies, 13 sounds &amp; tactile haptics.</string>
+    <string name="gboard_patches_live_themes_summary">60 presets, 45 animated scenes, 11 keycap surfaces, 10 buddies, 18 sounds &amp; tactile haptics.</string>
     <string name="gboard_patches_live_themes_section_preview">Live Preview</string>
     <string name="gboard_patches_live_themes_section_presets">Theme Presets</string>
     <string name="gboard_patches_live_themes_section_customize">Build Your Own</string>
@@ -1675,7 +1702,7 @@
     <string name="gboard_patches_live_themes_scene_title">Background scene</string>
     <string name="gboard_patches_live_themes_scene_summary">Animated backdrop drawn under keys (pauses automatically when keyboard hides).</string>
     <string name="gboard_patches_live_themes_surface_title">Keycap surface style</string>
-    <string name="gboard_patches_live_themes_surface_summary">Choose smoked/frosted glass, Liquid Glass lens, Matte 3D mechanical, brushed metal, retro bevel, or stock keys.</string>
+    <string name="gboard_patches_live_themes_surface_summary">Choose borderless (no keycaps), smoked/frosted glass, Liquid Glass lens, Matte 3D mechanical, brushed metal, retro bevel, or stock keys.</string>
     <string name="gboard_patches_live_themes_opacity_title">Key glass opacity</string>
     <string name="gboard_patches_live_themes_opacity_summary">Adjust keycap translucency so animated scenes stay crisp and legible.</string>
     <string name="gboard_patches_live_themes_tap_effect_title">Tap effect</string>
@@ -1685,7 +1712,7 @@
     <string name="gboard_patches_live_themes_buddy_title">Keyboard buddy</string>
     <string name="gboard_patches_live_themes_buddy_summary">Interactive companion that sleeps when idle, tracks your taps, and reaches for keys.</string>
     <string name="gboard_patches_live_themes_accent_title">Accent color</string>
-    <string name="gboard_patches_live_themes_accent_summary">Highlights action keys, swipe trails, buddies, and harmonic tap rings.</string>
+    <string name="gboard_patches_live_themes_accent_summary">Match your active Gboard/Rboard Day &amp; Night theme, match the scene, or pick a fixed highlight color.</string>
     <string name="gboard_patches_live_themes_sound_pack_title">Keypress sound pack</string>
     <string name="gboard_patches_live_themes_sound_pack_summary">Zero-asset synthesized polyphonic SoundPool packs (Pebble, Thock, Porcelain, Typewriter, Marimba, Lo-Fi).</string>
     <string name="gboard_patches_live_themes_sound_volume_title">Sound volume</string>

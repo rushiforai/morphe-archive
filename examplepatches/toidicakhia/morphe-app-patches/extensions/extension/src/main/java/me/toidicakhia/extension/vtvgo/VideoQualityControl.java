@@ -337,6 +337,18 @@ public final class VideoQualityControl {
                 target = RectHolder.UPSELL_DISMISS;
             }
         }
+        if (target == null) {
+            // VTVGo's compact dialogs (event popups, "Đã hiểu" notices) are
+            // laid out without a container node large enough for the modal
+            // area heuristic above, so their own centred action button is the
+            // signal that a dialog is on screen.
+            android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+            if (isCenteredDialogAction(RectHolder.ERROR_DISMISS, metrics.widthPixels, metrics.density)) {
+                target = RectHolder.ERROR_DISMISS;
+            } else if (isCenteredDialogAction(RectHolder.UPSELL_DISMISS, metrics.widthPixels, metrics.density)) {
+                target = RectHolder.UPSELL_DISMISS;
+            }
+        }
         if (target != null) {
             if (fromModal
                     && RectHolder.MODAL_BOUNDS.equals(RectHolder.LAST_DISMISSED_MODAL)
@@ -927,6 +939,30 @@ public final class VideoQualityControl {
 
     static int maxCloseButtonSizePx(float density) {
         return Math.round(64f * (density > 0f ? density : 1f));
+    }
+
+    /**
+     * A dialog action is a wide, horizontally centred button, like the "Đóng"
+     * and "Đã hiểu" buttons of VTVGo's compact event and notice dialogs. Those
+     * dialogs do not always expose a container node tall enough for the modal
+     * area heuristic, so their action button is what marks the dialog.
+     */
+    static boolean isCenteredDialogAction(Rect rect, int screenW, float density) {
+        return rect != null && !rect.isEmpty()
+                && isCenteredDialogAction(rect.width(), rect.height(), rect.centerX(), screenW, density);
+    }
+
+    static boolean isCenteredDialogAction(int width, int height, int centerX, int screenW, float density) {
+        if (width <= 0 || height <= 0 || screenW <= 0) {
+            return false;
+        }
+        float scale = density > 0f ? density : 1f;
+        int minHeight = Math.round(36f * scale);
+        int maxHeight = Math.round(96f * scale);
+        return width >= screenW / 2
+                && Math.abs(centerX - screenW / 2) <= screenW / 10
+                && height >= minHeight
+                && height <= maxHeight;
     }
 
     /**

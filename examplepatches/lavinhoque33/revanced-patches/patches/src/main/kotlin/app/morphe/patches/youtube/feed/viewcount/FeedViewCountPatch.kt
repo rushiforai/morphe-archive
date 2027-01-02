@@ -51,16 +51,15 @@ val feedViewCountPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
     execute {
-        if (is_21_49_or_greater) {
-            // Read the original metadata before Classic joins the channel, count and date into one text.
-            hookElement("$FEED_PATH/NativeFeedMetadata;->onElementLoaded([B)[B", first = true)
-        }
         if (hookFeedSubtitle()) {
             hookTextComponent(EXTENSION_CLASS)
         } else {
             printWarn("Feed view count: the Litho subtitle hook was not found; keeping Litho subtitles.")
             if (!is_21_49_or_greater) return@execute
         }
+        // Earlier Litho versions edit only mounted text, but still need the original count by ID.
+        val reader = if (is_21_49_or_greater) "onElementLoaded" else "onLithoElementLoaded"
+        hookElement("$FEED_PATH/NativeFeedMetadata;->$reader([B)[B", first = true)
         setExtensionIsPatchIncluded(EXTENSION_CLASS)
 
         addPreference(

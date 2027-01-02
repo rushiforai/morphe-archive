@@ -12,7 +12,7 @@ import org.json.JSONObject;
 
 /**
  * Notifications of an app with a switched-on profile that no rule read, kept so the user can learn a rule from them
- * later ("Create a rule") or dismiss them ("Ignore"). Only texts with a non-zero amount are kept: adverts, login
+ * later ("Create a rule") or dismiss them ("Ignore"). Only texts with a non-zero amount are kept: login
  * confirmations and BLIK codes stay out. Stored on the phone only, at most MAX entries for KEEP_DAYS.
  * Notifications a rule did read are kept likewise in a second list (READ) for the learn wizard.
  */
@@ -24,13 +24,16 @@ final class UnknownAlerts {
     private static final String AMOUNT = "(?<![\\d.,])(\\d{1,3}(?:[ \u00a0\u202f.,]?\\d{3})*[.,]\\d{2})(?![\\d.,]\\d)";
     private static final String CURRENCY = "(?:[A-Z]{3}(?![A-Za-z])|z\u0142|[$\u20ac\u00a3\u00a5\u20b9]|kr|K\u010d)";
     private static final Pattern MONEY = Pattern.compile("(?:(?<![A-Za-z])" + CURRENCY + "\\s?" + AMOUNT + ")|(?:" + AMOUNT + "\\s?" + CURRENCY + ")");
+    /** 50 · 1 200 · 12,000 — no decimals, so not the end of a card number, a date or a longer number. */
+    private static final String WHOLE = "(?<![\\d.,*•…/])(\\d{1,3}(?:[ \u00a0\u202f.,']\\d{3})+|\\d{1,7})(?![.,/]?\\d)";
+    private static final Pattern WHOLE_MONEY = Pattern.compile("(?:(?<![A-Za-z])(" + CURRENCY + ")\\s?" + WHOLE + ")|(?:" + WHOLE + "\\s?(" + CURRENCY + ")(?![A-Za-z]))");
 
     private UnknownAlerts() {
     }
 
     static final class Entry {
         String id, source, title, body, kind;
-        /** Only for a read notification (READ): its notification key and the payments read when it came. */
+        /** Android's key of the notification; for a read one (READ) also the payments read when it came. */
         String key = "", read = "";
         long at;
     }
@@ -45,8 +48,25 @@ final class UnknownAlerts {
         return false;
     }
 
+    /** An amount without decimals ("50 zł", "HUF 12 000"). Any three capitals may stand next to a number ("PIN 1234"), so only a real currency counts. */
+    static boolean hasWholeAmount(String text) {
+        if (text == null) return false;
+        Matcher m = WHOLE_MONEY.matcher(text);
+        while (m.find()) {
+            String currency = m.group(1) != null ? m.group(1) : m.group(4), value = m.group(2) != null ? m.group(2) : m.group(3);
+            if (value.matches(".*[1-9].*") && (!currency.matches("[A-Z]{3}") || AlertMoney.supported(currency))) return true;
+        }
+        return false;
+    }
+
     /** The fullest text variant, as the learn wizard uses: expanded text, short text, lines, sub text. */
     static Entry from(String source, long at, String[] titles, String[] bodies) {
+        Entry e = from(source, at, titles, bodies, false);
+        return e != null ? e : from(source, at, titles, bodies, true);
+    }
+
+    /** [whole]: the second look, for amounts without decimals. A text with the exact amount goes first ("13,61 PLN" before "limit 500 PLN"). */
+    private static Entry from(String source, long at, String[] titles, String[] bodies, boolean whole) {
         int[] order = {1, 0, 2, 3};
         for (int k : order) {
             String body = AlertProfile.clean(bodies[k]);
@@ -58,7 +78,8 @@ final class UnknownAlerts {
             if (e.title.length() > 240) return null;
             e.body = body;
             e.kind = AlertProfile.BODIES[k + 1];
-            if (!hasAmount(e.title + "\n" + e.body)) continue; // the amount may be in another field (text, not bigText)
+            String all = e.title + "\n" + e.body;
+            if (!(whole ? hasWholeAmount(all) : hasAmount(all))) continue; // the amount may be in another field (text, not bigText)
             try {
                 e.id = EnableBankingCore.sha256Hex(source + "|" + e.title + "|" + e.body).substring(0, 16);
             } catch (Exception unavailable) {
@@ -69,10 +90,32 @@ final class UnknownAlerts {
         return null;
     }
 
+    /**
+     * One entry for each payment, as in the expense list: the same text in another notification or on another day is another
+     * payment (two equal tickets), and the same notification posted again on that day is not.
+     */
+    static Entry from(String source, long at, String key, String[] titles, String[] bodies) {
+        Entry e = from(source, at, titles, bodies);
+        if (e == null || key == null) return e;
+        try {
+            String day = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(new java.util.Date(at));
+            e.id = EnableBankingCore.sha256Hex(source + "|" + key + "|" + day + "|" + e.title + "|" + e.body).substring(0, 16);
+        } catch (Exception unavailable) {
+            return null;
+        }
+        e.key = key;
+        return e;
+    }
+
+    /** The same notification, also when it was kept by a version up to 1.0.8-dev.6, whose id knew only the text. */
+    private static boolean same(Entry a, Entry b) {
+        return a.id.equals(b.id) || a.at == b.at && a.source.equals(b.source) && a.title.equals(b.title) && a.body.equals(b.body);
+    }
+
     /** Adds or refreshes one entry, drops expired ones (and ones from the future) and keeps the MAX newest. */
     static List<Entry> add(List<Entry> list, Entry entry, long now) {
         List<Entry> out = new ArrayList<>();
-        for (Entry e : list) if (!e.id.equals(entry.id)) out.add(e);
+        for (Entry e : list) if (!same(e, entry)) out.add(e);
         out.add(entry);
         return fresh(out, now);
     }
@@ -171,9 +214,66 @@ final class UnknownAlerts {
         MerchantStore.prefs(context).edit().putString(MUTED, muted).putString(KEY, encode(keep)).apply();
     }
 
-    /** One "Always ignore" choice: the app and the title as the user saw it. */
+    /**
+     * Like MUTED, but each value is a piece of text found anywhere in the title or the body: an advert that counts days
+     * ("6 days left", "5 days left") has another title every day. A separate key, so an older version still reads MUTED.
+     */
+    static final String MUTED_TEXTS = "unknown-muted-texts";
+
+    /** Texts are compared without case, and a line break counts as a space. */
+    private static String plain(String text) {
+        return text.replaceAll("[\\s\u00a0\u202f]+", " ").trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** At least four letters: "PLN" or "50" would hide every notification of the app. */
+    static boolean longEnough(String text) {
+        return text.replaceAll("[^\\p{L}]", "").length() >= 4;
+    }
+
+    static boolean contains(Entry entry, String text) {
+        String piece = plain(text);
+        return !piece.isEmpty() && plain(entry.title + "\n" + entry.body).contains(piece);
+    }
+
+    static boolean isMutedText(String texts, Entry entry) {
+        for (Muted m : mutedList(texts)) if (m.source.equals(entry.source) && contains(entry, m.title)) return true;
+        return false;
+    }
+
+    static boolean isMutedText(Context context, Entry entry) {
+        return isMutedText(MerchantStore.prefs(context).getString(MUTED_TEXTS, ""), entry);
+    }
+
+    /** First proposal for the text: the title, or its longest part without a number when it has one. */
+    static String suggestedText(String title) {
+        if (!title.matches("(?s).*\\d.*")) return title.trim();
+        String best = "";
+        for (String part : title.split("\\S*\\d\\S*")) if (part.trim().length() > best.length()) best = part.trim();
+        return longEnough(best) ? best : "";
+    }
+
+    /** Waiting notifications of this app with this text. */
+    static int waiting(Context context, String source, String text) {
+        int count = 0;
+        for (Entry e : list(context)) if (e.source.equals(source) && contains(e, text)) count++;
+        return count;
+    }
+
+    /** "Always ignore" every notification of this app with this text; the waiting ones leave the list. [old]: the choice it replaces, or null. */
+    static synchronized void muteText(Context context, String source, String text, Muted old) {
+        android.content.SharedPreferences prefs = MerchantStore.prefs(context);
+        String titles = prefs.getString(MUTED, ""), texts = prefs.getString(MUTED_TEXTS, "");
+        if (old != null && old.text) texts = removeMuted(texts, old.source, old.title);
+        else if (old != null) titles = removeMuted(titles, old.source, old.title);
+        List<Entry> keep = new ArrayList<>();
+        for (Entry e : list(context)) if (!e.source.equals(source) || !contains(e, text)) keep.add(e);
+        prefs.edit().putString(MUTED, titles).putString(MUTED_TEXTS, addMuted(texts, source, text.trim())).putString(KEY, encode(keep)).apply();
+    }
+
+    /** One "Always ignore" choice: the app and the title as the user saw it, or (text) a piece of text the user typed. */
     static final class Muted {
         final String source, title;
+        boolean text;
 
         Muted(String source, String title) {
             this.source = source;
@@ -218,17 +318,24 @@ final class UnknownAlerts {
     }
 
     static synchronized List<Muted> muted(Context context) {
-        return mutedList(MerchantStore.prefs(context).getString(MUTED, ""));
+        List<Muted> out = mutedList(MerchantStore.prefs(context).getString(MUTED, ""));
+        for (Muted m : mutedList(MerchantStore.prefs(context).getString(MUTED_TEXTS, ""))) {
+            m.text = true;
+            out.add(m);
+        }
+        return out;
     }
 
-    /** Undoes "Always ignore": new notifications with this title are kept again (the ones ignored before are gone). */
+    /** Undoes "Always ignore": new notifications with this title or text are kept again (the ones ignored before are gone). */
     static synchronized void unmute(Context context, Muted muted) {
-        String left = removeMuted(MerchantStore.prefs(context).getString(MUTED, ""), muted.source, muted.title);
-        MerchantStore.prefs(context).edit().putString(MUTED, left).apply();
+        String key = muted.text ? MUTED_TEXTS : MUTED;
+        String left = removeMuted(MerchantStore.prefs(context).getString(key, ""), muted.source, muted.title);
+        MerchantStore.prefs(context).edit().putString(key, left).apply();
     }
 
     static synchronized boolean record(Context context, Entry entry) {
         if (entry == null || isMuted(MerchantStore.prefs(context).getString(MUTED, ""), entry.source, entry.title)) return false;
+        if (isMutedText(context, entry)) return false;
         List<Entry> all = add(decode(MerchantStore.prefs(context).getString(KEY, "")), entry, System.currentTimeMillis());
         return MerchantStore.prefs(context).edit().putString(KEY, encode(all)).commit();
     }
@@ -287,6 +394,18 @@ final class UnknownAlerts {
         return all.isEmpty() ? null : all.get(0);
     }
 
+    /** Why the profile of its app does not read the kept notification (English, as in the receipts); "" when unknown. */
+    static String why(Context context, Entry e) {
+        String text = AlertProfileListener.prefs(context).getString("profile/" + e.source, "");
+        if (text.isEmpty()) return "";
+        try {
+            AlertProfile profile = new AlertProfile(text);
+            return readAll(profile, e).isEmpty() ? profile.skipped : "";
+        } catch (Exception malformed) {
+            return "";
+        }
+    }
+
     /** Every payment the profile now reads from the kept notification; empty if none. */
     static List<AlertProfile.Hit> readAll(AlertProfile profile, Entry e) {
         String[] bodies = {"", "", "", ""};
@@ -303,9 +422,13 @@ final class UnknownAlerts {
         return !readAll(profile, e).isEmpty();
     }
 
-    /** Key under which a recognized kept notification enters the expense list: the same entry is never added twice. */
+    /**
+     * Key under which a recognized kept notification enters the expense list. It is Android's key, as for a notification
+     * read at once: when the same one is checked or posted again after a rule was learnt, it is that entry and not a second
+     * payment. Entries kept by versions up to 1.0.8-dev.6 have no key.
+     */
     static String notificationKey(Entry e) {
-        return "unknown|" + e.id;
+        return e.key.isEmpty() ? "unknown|" + e.id : e.key;
     }
 
     /**
@@ -370,6 +493,19 @@ final class UnknownAlerts {
     static Entry find(Context context, String id) {
         for (Entry e : list(context)) if (e.id.equals(id)) return e;
         return null;
+    }
+
+    /** "Skip older…": drops these; [restore] puts them back, next to any that came meanwhile. */
+    static synchronized void removeAll(Context context, List<Entry> gone) {
+        List<Entry> left = list(context);
+        for (Entry e : gone) left = without(left, e.id);
+        MerchantStore.prefs(context).edit().putString(KEY, encode(left)).apply();
+    }
+
+    static synchronized void restore(Context context, List<Entry> back) {
+        List<Entry> all = list(context);
+        for (Entry e : back) if (find(context, e.id) == null) all.add(e);
+        MerchantStore.prefs(context).edit().putString(KEY, encode(fresh(all, System.currentTimeMillis()))).apply();
     }
 
     static synchronized void remove(Context context, String id) {

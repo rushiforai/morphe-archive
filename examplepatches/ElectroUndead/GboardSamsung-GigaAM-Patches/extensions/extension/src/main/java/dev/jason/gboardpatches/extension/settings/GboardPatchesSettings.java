@@ -137,6 +137,7 @@ public final class GboardPatchesSettings {
         if (context == null) {
             return;
         }
+        GboardPatchesResetManager.ensureV428DefaultsMigrated(context);
         ensureDefaults(preferencesOrNull(context));
     }
 
@@ -311,5 +312,47 @@ public final class GboardPatchesSettings {
             OPEN_PREFS_CACHE.clear();
         }
         return cleared;
+    }
+
+    public static SharedPreferences openCeStore(Context context, String storeName) {
+        if (context == null || storeName == null || storeName.isEmpty() || !isUserUnlocked(context)) {
+            return null;
+        }
+        try {
+            Context app = context.getApplicationContext();
+            Context base = app != null ? app : context;
+            return base.getSharedPreferences(storeName, Context.MODE_PRIVATE);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    static SharedPreferences openDeStore(Context context, String storeName) {
+        if (context == null || storeName == null || storeName.isEmpty()
+                || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            return null;
+        }
+        try {
+            Context app = context.getApplicationContext();
+            Context base = app != null ? app : context;
+            Context de = base.createDeviceProtectedStorageContext();
+            return de == null ? null : de.getSharedPreferences(storeName, Context.MODE_PRIVATE);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public static void clearDeStoreIfNonEmpty(Context context, String storeName) {
+        SharedPreferences de = openDeStore(context, storeName);
+        if (de == null) {
+            return;
+        }
+        try {
+            if (!de.getAll().isEmpty()) {
+                de.edit().clear().commit();
+            }
+        } catch (Throwable ignored) {
+            // Best-effort DE cleanup.
+        }
     }
 }

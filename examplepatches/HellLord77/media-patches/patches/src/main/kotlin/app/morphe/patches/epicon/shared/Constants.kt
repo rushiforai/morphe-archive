@@ -13,7 +13,7 @@ object Constants {
             apkFileType = ApkFileType.APKS,
             appIconColor = 0x6F048C,
             signatures = setOf("ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"),
-            targets = listOf(AppTarget(version = "4.0.26", versionCode = 231, minSdk = 24)),
+            targets = listOf(AppTarget(version = "4.0.33", versionCode = 233, minSdk = 24)),
         )
 
     val COMPATIBILITY_EPICON_TV =

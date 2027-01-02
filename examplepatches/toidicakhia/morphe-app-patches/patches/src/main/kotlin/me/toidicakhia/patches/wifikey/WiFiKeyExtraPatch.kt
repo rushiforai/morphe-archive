@@ -6,32 +6,12 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
-import org.w3c.dom.Document
-import org.w3c.dom.Element
+import me.toidicakhia.patches.util.addActivity
+import me.toidicakhia.patches.util.requireLocalRegisters
 
-private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val EXTRA_ACTIVITY_CLASS = "me.toidicakhia.extension.wifikey.WiFiKeyExtraActivity"
 private const val EXTRA_ENTRY_CLASS = "Lme/toidicakhia/extension/wifikey/WiFiKeyExtraEntry;"
 private const val MORE_DATA_BEAN_CLASS = "Lcom/lantern/settings/mine/MineBean\$DataBean;"
-
-private fun addExtraActivity(document: Document) {
-    val application = document.getElementsByTagName("application").item(0) as? Element
-        ?: throw PatchException("WiFi Master Extra: AndroidManifest.xml has no application element")
-    for (index in 0 until application.childNodes.length) {
-        val child = application.childNodes.item(index) as? Element ?: continue
-        if (child.tagName == "activity" &&
-            (child.getAttribute("android:name") == EXTRA_ACTIVITY_CLASS ||
-                child.getAttributeNS(ANDROID_NS, "name") == EXTRA_ACTIVITY_CLASS)) {
-            return
-        }
-    }
-    val activity = document.createElement("activity").apply {
-        setAttribute("android:name", EXTRA_ACTIVITY_CLASS)
-        setAttribute("android:exported", "false")
-        setAttribute("android:theme", "@android:style/Theme.Material.Light.NoActionBar")
-    }
-    application.appendChild(activity)
-}
 
 private fun addExtraStrings(path: String) {
     resourceXml(path, copy = false).use { xml ->
@@ -80,7 +60,12 @@ val wifiKeyExtraPatch = patch(
 
     execute {
         // Register the full-screen Extra settings activity.
-        document("AndroidManifest.xml").use(::addExtraActivity)
+        document("AndroidManifest.xml").use {
+            it.addActivity(
+                name = EXTRA_ACTIVITY_CLASS,
+                theme = "@android:style/Theme.Material.Light.NoActionBar",
+            )
+        }
 
         // Bind the Extra preferences as early as possible in the main process.
         WiFiKeyAppOnCreateFingerprint.matchSingle().method.addInstructions(

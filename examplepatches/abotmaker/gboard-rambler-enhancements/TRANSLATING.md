@@ -17,7 +17,7 @@ extensions/extension/src/main/settings-text/
 When the project builds, the Gradle task `:extensions:extension:generateSettingsText` reads every `values*/rambler_settings_strings.xml` file and automatically:
 
 1. Generates the in-code runtime lookup catalog (`RamblerTextCatalog.java`) used inside the Gboard extension with **automatic English fallback** for any untranslated keys.
-2. Registers the new language in the **UI language** selector on the Rambler Enhancements main screen (under **Help**).
+2. Registers the new language in the **Language of these settings** selector on the Rambler Enhancements main screen (under **App settings**).
 3. Exports Gboard's 7 native Voice Typing preference entries into `rambler-patch-strings.json` so Gboard's own Settings screen shows translated titles and summaries too.
 
 ## Adding a New Language

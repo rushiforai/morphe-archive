@@ -35,7 +35,7 @@ public final class WriteTransport implements PublishTransport {
         if(audit!=null)audit.record(method,path,0);
         try(Response response=http.newCall(builder.build()).execute()) {
             int status=response.code();if(audit!=null)audit.record(method,path,status);
-            if(status==401||status==429){DavProvider.blockAuthentication(status);throw new IOException("AUTHENTICATION_STOPPED_HTTP_"+status);}
+            if(status==401||status==429){DavProvider.blockAuthentication(status,response.header("Retry-After"));throw new IOException("AUTHENTICATION_STOPPED_HTTP_"+status);}
             return status;
         }
     }

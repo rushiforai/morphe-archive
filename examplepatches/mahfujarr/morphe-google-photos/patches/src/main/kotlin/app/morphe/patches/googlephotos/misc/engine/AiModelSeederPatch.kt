@@ -25,7 +25,7 @@ val aiModelSeederPatch = bytecodePatch(
     name = "Auto-download AI models",
     description = "Auto-seeds Gemini Nano, Magic Eraser, and MDD editing models so on-device AI tools " +
         "work without Play Store MDD waits. Leave off for stock on-demand downloads, or enable with " +
-        "bypass mode for manual control in Morphe Settings.",
+        "bypass mode for native on-demand installs and manual downloads in Morphe Settings.",
     default = false,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
@@ -34,8 +34,8 @@ val aiModelSeederPatch = bytecodePatch(
     val bypassAutoDownloadOption = booleanOption(
         key = "bypass-auto-download",
         default = false,
-        title = "Bypass auto-download (manual only)",
-        description = "Skip automatic background downloads and ModelDownloadManager overrides on startup, " +
+        title = "Bypass auto-download (on demand)",
+        description = "Register missing model groups for the Photos editor without starting a bulk download, " +
             "keeping AI & ML Model Manager available in Morphe Settings for manual installs.",
     )
 

@@ -1,6 +1,10 @@
 package app.morphe.patches.pixelcamera.parity
 
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.patch.rawResourcePatch
 import com.reandroid.json.JSONArray
 import com.reandroid.json.JSONObject
@@ -10,7 +14,16 @@ import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 private const val stockPackage = "com.google.android.GoogleCamera"
+private const val stockVersion = "11.3.038.1025013078.20"
+private const val stockVersionCode = 69858628
 private const val looksLibrary = "lib/arm64-v8a/libpropatcher.so"
+private val portraitModels = listOf(
+    "assets/1c33c30c31a74d99b66f54c22014a27a/1c33c30c31a74d99b66f54c22014a27a.uncompressed",
+    "assets/midasnet_mobilenetv2_dptmqn_dec256_sep_082421_384_384_fp16_opt.tflite.uncompressed",
+    "assets/de8bc16ea114427d88425742785fccac/de8bc16ea114427d88425742785fccac.uncompressed",
+    "assets/portrait_matting_mask_1024_768.tflite.uncompressed",
+    "assets/matting_v2_768.f16.tflite.uncompressed",
+)
 
 private fun resource(path: String): InputStream =
     object {}.javaClass.classLoader.getResourceAsStream("camera-11.3/$path")
@@ -63,6 +76,8 @@ private fun updateUncompressedFiles(workspace: File) {
     resource("uncompressed-resources.txt").bufferedReader().useLines { lines ->
         lines.filter { it.isNotEmpty() }.forEach { kept.add(it) }
     }
+    kept.addAll(portraitModels)
+    kept.add(looksLibrary)
     val pathsArray = JSONArray()
     kept.forEach { pathsArray.put(it) }
     json.put("paths", pathsArray)
@@ -71,28 +86,40 @@ private fun updateUncompressedFiles(workspace: File) {
 
 @Suppress("unused")
 val pixelCamera113Patch = rawResourcePatch(
-    name = "Pixel Camera 11.3 Custom Looks Beta",
-    description = "Includes the Camera 11.3 feature set, custom .cube Looks, Look restoration, and photo sharpness and noise reduction fixes. Requires the complete APKM and Android 17.",
+    name = "Pixel Camera 1.1.7",
+    description = "Complete 1.1.7 feature set for Pixel Camera 11.3, including custom .cube Looks and 5× Portrait on supported Pixels. Requires the full stock APKM.",
     default = true,
 ) {
-    compatibleWith(stockPackage to setOf("11.3.038.1025013078.20"))
+    compatibleWith(Compatibility(
+        packageName = stockPackage,
+        name = "Pixel Camera",
+        description = "Google Camera 11.3 with Tensor G5 Look processing backport",
+        apkFileType = ApkFileType.APKM_REQUIRED,
+        appIconColor = "#4285F4",
+        targets = listOf(AppTarget(
+            version = stockVersion,
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to stockVersionCode),
+            minSdk = 31,
+            description = "Full official Pixel Camera APKM",
+        )),
+    ))
     execute {
-        val entries = listApkEntries().toSet()
+        if (packageMetadata.packageName != stockPackage || packageMetadata.versionName != stockVersion ||
+            packageMetadata.versionCode != stockVersionCode.toString()) {
+            throw PatchException("Select the full stock Pixel Camera $stockVersion APKM ($stockVersionCode).")
+        }
         // Keep the input's stock, device-specific models. The patch only
         // requires the camera library and the Portrait models it selects.
-        val required = listOf(
-            "lib/arm64-v8a/libgcastartup.so",
-            "assets/1c33c30c31a74d99b66f54c22014a27a/1c33c30c31a74d99b66f54c22014a27a.uncompressed",
-            "assets/midasnet_mobilenetv2_dptmqn_dec256_sep_082421_384_384_fp16_opt.tflite.uncompressed",
-            "assets/portrait_matting_mask_1024_768.tflite.uncompressed",
-            "assets/matting_v2_768.f16.tflite.uncompressed",
-        )
-        val missing = required.firstOrNull { it !in entries }
+        val required = portraitModels + "lib/arm64-v8a/libgcastartup.so"
+        val missing = required.firstOrNull { !get(it).isFile }
         if (missing != null) throw PatchException("Missing $missing. Select the complete Pixel Camera 11.3 APKM.")
         val files = resource("stock-dex-sha256.txt").bufferedReader().use { it.readLines() }.map { line ->
             val (name, sha) = line.split('\t')
             val file = get(name)
-            if (digest(file) != sha) throw PatchException("Unexpected $name. Select the supported Pixel Camera 11.3 APKM.")
+            // Morphe 1.8.0 raw decoding leaves the original DEX files in the input APK.
+            if (file.isFile && digest(file) != sha) {
+                throw PatchException("Unexpected $name. Select the supported Pixel Camera 11.3 APKM.")
+            }
             name to file
         }
         val workspace = get("AndroidManifest.xml").parentFile

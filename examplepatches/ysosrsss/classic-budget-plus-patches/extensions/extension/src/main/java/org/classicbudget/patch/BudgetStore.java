@@ -37,6 +37,10 @@ public final class BudgetStore {
         /** Desktop name for the same value (what a monthlyCategoryBudget item carries), or null. */
         public String overspendName() { return overspendCode == null ? null : overspendCode == 1 ? "AffectsBuffer" : "Confined"; }
         public boolean hasRow;
+        /** The month this line was read for (2026-12). */
+        String month;
+        /** The change of this row already given to a save: the same one again is a second tap or Enter, not a new edit. */
+        Change sent;
     }
     public static final class Change {
         final Row row; final long amount;
@@ -61,6 +65,12 @@ public final class BudgetStore {
         }
         static Change overspending(Row row, boolean confined) {
             return new Change(row, row.budgeted, false, false, null, confined ? 0 : 1);
+        }
+        /** The same edit as one already given to a save (rows are read anew after every save). */
+        boolean repeated() {
+            Change before = row.sent;
+            return before != null && before.amount == amount && before.editNote == editNote
+                && java.util.Objects.equals(before.note, note) && java.util.Objects.equals(before.overspending, overspending);
         }
         boolean requested() {
             return amount != row.budgeted || editNote
@@ -87,7 +97,7 @@ public final class BudgetStore {
         Object current = null;
         synchronized (map) {
             for (Object b : map.values()) if (selected.getName().equals(no(b, "j"))) {
-                if (current != null) throw new Exception("Ambiguous budget");
+                if (current != null) throw new Exception(PlusLang.tr("Two budgets are open. Close and reopen the app.", "Otwarte są dwa budżety. Zamknij i otwórz aplikację."));
                 current = b;
             }
         }
@@ -103,11 +113,12 @@ public final class BudgetStore {
         budgetFolder = value("budgetFolder");
         dataFolder = value("dataFolder");
         String folder = budgetFolder == null ? "" : budgetFolder.toUpperCase(Locale.ROOT);
-        // Experimental writer: only TEST budgets and local COPY budgets, never the family budget itself.
+        // The TEST edition writes only to TEST budgets and local COPY budgets, never to the family budget itself.
         if (PlusEdition.TEST_ONLY && !folder.contains("TEST") && !folder.contains("COPY"))
             throw new Exception(PlusLang.tr("Budgeting from the phone is limited to TEST and COPY budgets for now.",
                 "Budżetowanie z telefonu działa na razie tylko w budżetach TEST i COPY."));
         db.execSQL(OUTBOX);
+        db.execSQL(CategoryStore.OUTBOX);
     }
 
     /**
@@ -136,8 +147,38 @@ public final class BudgetStore {
 
     public static String monthKey(int year, int month) { return String.format(Locale.ROOT, "%04d-%02d", year, month); }
 
-    /** Visible categories of normal groups (no Hidden/Income/internal), in desktop order, with amounts of the month. */
+    /** One month as the table shows it. */
+    static final class Table {
+        final String month;
+        final List<Row> rows;
+        final BudgetMath.Result math;
+        /** Why nothing can be saved in this month, or null. */
+        final String blocked;
+        Table(String month, List<Row> rows, BudgetMath.Result math, String blocked) {
+            this.month = month; this.rows = rows; this.math = math; this.blocked = blocked;
+        }
+    }
+
+    /** Visible categories of normal groups (no Hidden/Income/internal), in desktop order, with amounts of the month. Any thread. */
+    Table table(String month) {
+        List<Row> out = cells(month);
+        BudgetMath.Result math = BudgetMath.compute(db, month);
+        for (Row r : out) {
+            r.balance = BudgetMath.get(math.balance, r.categoryId);
+            r.opening = BudgetMath.get(math.opening, r.categoryId);
+            r.confined = math.confined.contains(r.categoryId);
+        }
+        return new Table(month, out, math, out.isEmpty() ? null : blocked(month, out.get(0)));
+    }
+
     public List<Row> rows(String month) {
+        Table table = table(month);
+        lastMath = table.math;
+        return table.rows;
+    }
+
+    /** Budgeted amount and activity only, without the balances (enough for Quick budget; keeps [lastMath]). */
+    private List<Row> cells(String month) {
         Map<Long, Row> out = new LinkedHashMap<Long, Row>();
         String sql = "SELECT c._id, c.guid, c.name, m.name, m.guid, b.amount, b.version, b.guid, b.overspendHandling"
             + " FROM categoryTable c JOIN masterCategoryTable m ON m._id = c.masterCategoryId"
@@ -149,6 +190,7 @@ public final class BudgetStore {
                 Row r = new Row();
                 r.categoryId = c.getLong(0); r.categoryGuid = c.getString(1); r.name = c.getString(2);
                 r.group = c.getString(3); r.groupGuid = c.getString(4);
+                r.month = month;
                 r.hasRow = !c.isNull(6);
                 r.budgeted = c.isNull(5) ? 0 : c.getLong(5);
                 r.version = c.isNull(6) ? null : c.getString(6);
@@ -165,12 +207,6 @@ public final class BudgetStore {
         try (Cursor c = db.rawQuery(activity, new String[]{month})) {
             while (c.moveToNext()) { Row r = out.get(c.getLong(0)); if (r != null) r.activity = c.getLong(1); }
         }
-        lastMath = BudgetMath.compute(db, month);
-        for (Row r : out.values()) {
-            r.balance = BudgetMath.get(lastMath.balance, r.categoryId);
-            r.opening = BudgetMath.get(lastMath.opening, r.categoryId);
-            r.confined = lastMath.confined.contains(r.categoryId);
-        }
         return new ArrayList<Row>(out.values());
     }
 
@@ -180,17 +216,18 @@ public final class BudgetStore {
     static String guid(String month, String categoryGuid) { return "MCB/" + month + "/" + categoryGuid; }
 
     public int unsent() {
-        try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM cbBudgetOutbox WHERE synced = 0", null)) { return c.moveToFirst() ? c.getInt(0) : 0; }
+        try (Cursor c = db.rawQuery("SELECT (SELECT COUNT(*) FROM cbBudgetOutbox WHERE synced = 0)"
+            + " + (SELECT COUNT(*) FROM cbCategoryOutbox WHERE synced = 0)", null)) { return c.moveToFirst() ? c.getInt(0) : 0; }
     }
 
     /** Why a cell cannot be changed now, or null. */
     public String blocked(String month, Row row) {
         if (!BudgetNotes.monthKnown(context, dataFolder, month))
-            return PlusLang.tr("This month is not in the budget files yet (desktop creates months). Refresh the index or pick another month.",
-                "Tego miesiąca nie ma jeszcze w plikach budżetu (tworzy je komputer). Odśwież indeks albo wybierz inny miesiąc.");
+            return PlusLang.tr("This month is not in the budget files yet (desktop creates months). Refresh the budget notes (ⓘ at the bottom of Budgeting) or pick another month.",
+                "Tego miesiąca nie ma jeszcze w plikach budżetu (tworzy je komputer). Odśwież notatki budżetu (ⓘ na dole Budżetowania) albo wybierz inny miesiąc.");
         if (row.hasRow && !note(row).known)
-            return PlusLang.tr("The note of this budget cell is unknown, so the desktop could lose it. Use “Refresh index” once.",
-                "Nie znam notatki tej komórki budżetu, więc komputer mógłby ją skasować. Użyj raz „Odśwież indeks”.");
+            return PlusLang.tr("The note of this budget cell is unknown, so the desktop could lose it. Refresh the budget notes (ⓘ at the bottom of Budgeting) once.",
+                "Nie znam notatki tej komórki budżetu, więc komputer mógłby ją skasować. Odśwież notatki budżetu (ⓘ na dole Budżetowania).");
         return null;
     }
 
@@ -223,12 +260,15 @@ public final class BudgetStore {
     /** Applies all changes atomically, in one original database transaction. */
     public int apply(final String month, final List<Change> changes) throws Exception {
         for (Change change : changes) {
+            // A line of another month would take this month's date, and its own month would lose the amount.
+            if (!month.equals(change.row.month)) throw new Exception(changedMeanwhile());
             if (!change.requested()) continue;
             String why = blocked(month, change.row);
             if (why != null) throw new Exception(change.row.name + ": " + why);
         }
         final int[] written = {0};
         final List<String[]> notes = new ArrayList<String[]>();
+        final Set<Long> changed = new java.util.HashSet<Long>();
         final Exception[] error = new Exception[1];
         Runnable operation = new Runnable() { public void run() { try {
             Object knowledge = no(budget, "e");
@@ -243,15 +283,15 @@ public final class BudgetStore {
             for (Change ch : changes) {
                 if (!ch.requested()) continue;
                 if (ch.balanceTarget && BudgetMath.get(currentMath.balance, ch.row.categoryId) != ch.row.balance)
-                    throw new Exception(PlusLang.tr("The category balance changed meanwhile (sync). Reopen the month.",
-                        "Saldo kategorii zmieniło się w międzyczasie (synchronizacja). Otwórz miesiąc ponownie."));
+                    throw new Exception(PlusLang.tr("The category balance changed meanwhile (sync). Nothing was saved; the table now shows the new amounts.",
+                        "Saldo kategorii zmieniło się w międzyczasie (synchronizacja). Nic nie zapisano; tabela pokazuje już nowe kwoty."));
                 // The row may have been replaced by an import since the screen was drawn.
                 String current = null;
                 try (Cursor c = db.rawQuery("SELECT version FROM monthlyBudgetTable WHERE guid = ? AND deleted = 0", new String[]{ch.row.guid})) {
                     if (c.moveToFirst()) current = c.getString(0);
                 }
                 if (current == null ? ch.row.hasRow : !current.equals(ch.row.version))
-                    throw new Exception(PlusLang.tr("The budget changed meanwhile (sync). Reopen the month.", "Budżet zmienił się w międzyczasie (synchronizacja). Otwórz miesiąc ponownie."));
+                    throw new Exception(changedMeanwhile());
                 BudgetNotes.Note previous = note(ch.row);
                 if (!previous.known) throw new IllegalStateException(blocked(month, ch.row));
                 String note = ch.editNote ? ch.note : previous.text;
@@ -264,8 +304,8 @@ public final class BudgetStore {
                 v.put("amount", ch.amount); v.put("categoryId", ch.row.categoryId); v.put("deleted", 0); v.put("resolvedConflict", 0);
                 v.putNull("madeWithKnowledge"); v.putNull("importedAmount");
                 if (handling == null) v.putNull("overspendHandling"); else v.put("overspendHandling", handling);
-                if (ch.row.hasRow) db.update("monthlyBudgetTable", v, "guid = ?", new String[]{ch.row.guid});
-                else db.insertOrThrow("monthlyBudgetTable", null, v);
+                // A row removed on a computer keeps its guid, so it is written over and not added a second time.
+                if (db.update("monthlyBudgetTable", v, "guid = ?", new String[]{ch.row.guid}) == 0) db.insertOrThrow("monthlyBudgetTable", null, v);
                 ContentValues o = new ContentValues();
                 o.put("guid", ch.row.guid); o.put("version", version); o.put("amount", ch.amount);
                 o.put("categoryGuid", ch.row.categoryGuid); o.put("month", month);
@@ -274,6 +314,7 @@ public final class BudgetStore {
                 o.put("synced", 0);
                 db.insertOrThrow("cbBudgetOutbox", null, o);
                 notes.add(new String[]{ch.row.guid, version, note});
+                changed.add(ch.row.categoryId);
                 written[0]++;
             }
         } catch (Exception problem) { error[0] = problem; throw new RuntimeException(problem); } } };
@@ -281,16 +322,33 @@ public final class BudgetStore {
         catch (Exception failed) { throw error[0] != null ? error[0] : failed; }
         if (written[0] == 0) return 0;
         for (String[] n : notes) BudgetNotes.record(context, n[0], n[1], n[2]);
-        afterCommit();
+        syncing = afterCommit(changed);
         return written[0];
     }
 
-    /** Same follow-ups as the original after a local edit: notify, recompute balances, queue the sync. */
-    void afterCommit() {
+    private static String changedMeanwhile() {
+        return PlusLang.tr("The budget changed meanwhile (sync). Nothing was saved; the table now shows the new amounts.",
+            "Budżet zmienił się w międzyczasie (synchronizacja). Nic nie zapisano; tabela pokazuje już nowe kwoty.");
+    }
+
+    /** Whether the last write also started a sync. */
+    volatile boolean syncing;
+
+    /** Same follow-ups as the original after a local edit: notify, recompute balances, queue the sync. True: the sync has started. */
+    boolean afterCommit() { return afterCommit(null); }
+
+    /** [changed]: categories whose balance may be different; null means all of them, which takes much longer. */
+    boolean afterCommit(java.util.Collection<Long> changed) {
         // Recompute the original category balances (categoryTable.currentBal) the way MonthlyRolloverHandler
         // does. The handler itself runs this only once per month (lastRolloverTimestamp), so after a phone edit
         // the original Budget tab would keep showing old balances until the next month.
-        try {
+        // An edit of a few cells needs only their categories: the original's own edits do the same (core.app.a.e).
+        if (changed != null) {
+            if (!changed.isEmpty()) try {
+                Object categories = Class.forName(C + "c.m").getMethod("d").invoke(null);
+                categories.getClass().getMethod("a", Class.forName(C + "c.f"), Iterable.class).invoke(categories, adapter, changed);
+            } catch (Exception e) { DavProvider.diagnostic(e); }
+        } else try {
             Object categories = Class.forName(C + "c.m").getMethod("d").invoke(null);
             db.beginTransaction();
             try {
@@ -301,11 +359,7 @@ public final class BudgetStore {
             }
         } catch (Exception e) { DavProvider.diagnostic(e); }
         try { no(adapter, "d"); } catch (Exception e) { DavProvider.diagnostic(e); }
-        try {
-            Class<?> reason = Class.forName(C + "cloud.o$a");
-            Class.forName(C + "cloud.o").getMethod("a", Context.class, Class.forName(C + "cloud.g"), reason)
-                .invoke(null, context, budget, reason.getField("a").get(null));
-        } catch (Exception e) { DavProvider.diagnostic(e); }
+        return syncNow();
     }
 
     // ---- Quick budget (desktop's choices) ------------------------------------------------------
@@ -325,13 +379,28 @@ public final class BudgetStore {
         return quick(month, rows, mode, Collections.<String>emptySet());
     }
 
+    /** "Only cover negatives": without the changes that would take a surplus back. */
+    static List<Change> onlyNegative(List<Change> changes) {
+        List<Change> out = new ArrayList<Change>();
+        for (Change change : changes) if (change.row.balance < 0) out.add(change);
+        return out;
+    }
+
+    /**
+     * "Available -> 0" and a skipped category: its surplus stays (money put aside for a bill) and a minus is covered, unless the
+     * category carries a minus to the next month (a fixed allowance whose debt goes on).
+     */
+    static boolean coveredWhenSkipped(Row row) {
+        return row.balance < 0 && !row.confined;
+    }
+
     /** Exclusions affect explicit bulk operations, by stable category GUID, never by display name. */
     public List<Change> quick(String month, List<Row> rows, int mode, Set<String> excluded) {
         if (mode < BUDGETED_LAST_MONTH || mode > EMPTY_BALANCE_ZERO) throw new IllegalArgumentException("Unknown budget operation");
         List<Change> out = new ArrayList<Change>();
         if (mode == BALANCE_ZERO || mode == EMPTY_BALANCE_ZERO) {
             for (Row row : rows) {
-                if (excluded.contains(row.categoryGuid)) continue;
+                if (excluded.contains(row.categoryGuid) && (mode != BALANCE_ZERO || !coveredWhenSkipped(row))) continue;
                 if (mode == EMPTY_BALANCE_ZERO && row.budgeted != 0) continue;
                 // Same as desktop MonthColumnSubCategoryRenderer's Balance to 0.00, applied to selected rows.
                 out.add(new Change(row, row.budgeted - row.balance, true));
@@ -354,7 +423,7 @@ public final class BudgetStore {
         List<Map<Long, Row>> past = new ArrayList<Map<Long, Row>>();
         if (mode != ZERO) for (int i = 1; i <= count; i++) {
             Map<Long, Row> byId = new LinkedHashMap<Long, Row>();
-            for (Row r : rows(shift(month, -i))) byId.put(r.categoryId, r);
+            for (Row r : cells(shift(month, -i))) byId.put(r.categoryId, r);
             past.add(byId);
         }
         for (Row r : rows) {

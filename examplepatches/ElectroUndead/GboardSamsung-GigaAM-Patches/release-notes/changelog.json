@@ -1,5 +1,5 @@
 {
-  "current_version": "4.27.2",
+  "current_version": "4.28.0",
   "gboard_base_version": "18.8.3.1022711984",
   "ui": {
     "en": {
@@ -867,175 +867,782 @@
   },
   "current": {
     "highlights": {
-      "en": "Important maintenance update focused on battery life, smoother Liquid Glass performance, and stability fixes for Android 15 and devices without system blur.",
-      "ru": "Важное обновление с фокусом на экономию заряда батареи, более плавную работу режима «Жидкое стекло» и исправления стабильности на Android 15 и устройствах без системного размытия.",
-      "uk": "Важливе оновлення з фокусом на економію заряду батареї, плавнішу роботу режиму «Рідке скло» та виправлення стабільності на Android 15 і пристроях без системного розмиття.",
-      "es": "Actualización importante centrada en el ahorro de batería, un rendimiento más fluido de Liquid Glass y correcciones de estabilidad en Android 15 y dispositivos sin desenfoque del sistema.",
-      "pt": "Atualização importante focada em economia de bateria, desempenho mais fluido no Liquid Glass e correções de estabilidade no Android 15 e em dispositivos sem desfoque do sistema.",
-      "de": "Wichtiges Wartungsupdate mit Fokus auf Akkulaufzeit, flüssigere Liquid-Glass-Leistung und Stabilitätskorrekturen für Android 15 sowie Geräte ohne System-Unschärfe.",
-      "fr": "Mise à jour importante axée sur l'autonomie de la batterie, une meilleure fluidité de Liquid Glass et des correctifs de stabilité sur Android 15 et les appareils sans flou système.",
-      "it": "Aggiornamento importante incentrato sulla durata della batteria, maggiore fluidità di Liquid Glass e correzioni di stabilità su Android 15 e dispositivi senza sfocatura di sistema.",
-      "pl": "Ważna aktualizacja skupiona na oszczędzaniu baterii, płynniejszym działaniu Liquid Glass oraz poprawkach stabilności na Androidzie 15 i urządzeniach bez systemowego rozmycia.",
-      "tr": "Pil ömrüne, daha akıcı Liquid Glass performansına ve Android 15 ile sistem bulanıklığı olmayan cihazlardaki kararlılık düzeltmelerine odaklanan önemli güncelleme.",
-      "ar": "تحديث مهم يركز على توفير طاقة البطارية وأداء أكثر سلاسة لوضع Liquid Glass وإصلاحات الاستقرار على Android 15 والأجهزة التي لا تدعم التمويه النظامي.",
-      "fa": "به‌روزرسانی مهم با تمرکز بر کاهش مصرف باتری، عملکرد روان‌تر حالت Liquid Glass و رفع مشکلات پایداری در اندروید 15 و دستگاه‌های بدون تارشدگی سیستمی.",
-      "hi": "बैटरी बचत, अधिक स्मूथ Liquid Glass प्रदर्शन, और Android 15 व बिना सिस्टम ब्लर वाले उपकरणों के लिए स्थिरता सुधारों पर केंद्रित महत्वपूर्ण अपडेट।",
-      "zh": "专注于续航优化、Liquid Glass 更流畅体验以及 Android 15 和不支持系统模糊设备的稳定性修复的重要更新。",
-      "ja": "バッテリー持ちの改善、Liquid Glass のさらなる滑らかさ、および Android 15 やシステムぼかし非対応端末向けの安定性修正に重点を置いた重要なアップデートです。",
-      "ko": "배터리 절약, 더욱 부드러운 Liquid Glass 성능, 그리고 Android 15 및 시스템 블러 미지원 기기의 안정성 수정에 집중한 중요한 업데이트입니다.",
-      "id": "Pembaruan penting yang berfokus pada penghematan baterai, performa Liquid Glass yang lebih halus, serta perbaikan stabilitas di Android 15 dan perangkat tanpa blur sistem.",
-      "vi": "Bản cập nhật quan trọng tập trung vào tiết kiệm pin, hiệu năng Liquid Glass mượt mà hơn và sửa lỗi ổn định trên Android 15 cùng các thiết bị không hỗ trợ làm mờ hệ thống.",
-      "nl": "Belangrijke onderhoudsupdate gericht op accuduur, soepelere Liquid Glass-prestaties en stabiliteitsoplossingen voor Android 15 en apparaten zonder systeemvervaging.",
-      "sw": "Sasisho muhimu linalolenga kuokoa betri, utendaji laini zaidi wa Liquid Glass, na marekebisho ya uthabiti kwenye Android 15 na vifaa visivyo na ukungu wa mfumo."
+      "en": "Major feature release: unified Emojis, stickers & GIFs Panel with per-tab hiding, selected-text search on spacebar hold, redesigned 3-mode Restore screen, clipboard search, experimental per-app keyboard language, standalone AMOLED Black patch, scheduled auto-backup, global reset, floating restart bar, and alphabetical settings sorting across all 20 languages.",
+      "ru": "Крупное обновление: единая панель эмодзи, стикеров и GIF с индивидуальным скрытием вкладок, поиск выделенного текста удержанием пробела, обновлённый экран восстановления с тремя режимами, поиск по буферу обмена, экспериментальная память языка для каждого приложения, отдельный патч AMOLED Black, автобэкап по расписанию, сброс настроек, плавающая панель перезапуска и алфавитная сортировка подразделов на всех 20 языках.",
+      "uk": "Велике оновлення: єдина панель емодзі, стікерів і GIF з індивідуальним приховуванням вкладок, пошук виділеного тексту утриманням пробілу, оновлений екран відновлення з трьома режимами, пошук у буфері обміну, експериментальна пам'ять мови для кожного застосунку, окремий патч AMOLED Black, автобекап за розкладом, скидання налаштувань, плаваюча панель перезапуску та алфавітне сортування підрозділів для всіх 20 мов.",
+      "es": "Gran actualización: panel unificado de emojis, stickers y GIFs con ocultación por pestaña, búsqueda de texto seleccionado al mantener la barra espaciadora, pantalla de restauración rediseñada con 3 modos, búsqueda en el portapapeles, idioma de teclado por aplicación (experimental), parche independiente AMOLED Black, copia automática programada, restablecimiento global, barra flotante de reinicio y orden alfabético en todos los idiomas.",
+      "pt": "Grande atualização: painel unificado de emojis, figurinhas e GIFs com ocultação por aba, pesquisa de texto selecionado ao segurar a barra de espaço, tela de restauração redesenhada com 3 modos, pesquisa na área de transferência, idioma do teclado por app (experimental), patch independente AMOLED Black, backup automático agendado, redefinição global, barra flutuante de reinício e ordenação alfabética nos 20 idiomas.",
+      "de": "Großes Feature-Update: vereintes Emoji-, Sticker- & GIF-Panel mit Ausblenden einzelner Tabs, Suche für markierten Text per Leertasten-Halten, neu gestalteter 3-Modi-Wiederherstellungsbildschirm, Zwischenablage-Suche, experimentelle Tastatursprache pro App, eigenständiger AMOLED-Black-Patch, geplantes Auto-Backup, globales Zurücksetzen, schwebende Neustart-Leiste und alphabetische Sortierung in allen 20 Sprachen.",
+      "fr": "Mise à jour majeure : panneau unifié d'émojis, autocollants et GIFs avec masquage par onglet, recherche du texte sélectionné par appui long sur espace, écran de restauration repensé à 3 modes, recherche dans le presse-papiers, langue du clavier par application (expérimental), patch AMOLED Black autonome, sauvegarde automatique planifiée, réinitialisation globale, barre flottante de redémarrage et tri alphabétique dans les 20 langues.",
+      "it": "Grande aggiornamento: pannello unificato Emoji, adesivi e GIF con nascondimento per scheda, ricerca del testo selezionato tenendo premuta la barra spaziatrice, schermata di ripristino ridisegnata a 3 modalità, ricerca negli appunti, lingua tastiera per app (sperimentale), patch AMOLED Black autonoma, backup automatico pianificato, ripristino globale, barra flottante di riavvio e ordinamento alfabetico in tutte le 20 lingue.",
+      "pl": "Duża aktualizacja: ujednolicony panel emoji, naklejek i GIF-ów z ukrywaniem pojedynczych kart, wyszukiwanie zaznaczonego tekstu przytrzymaniem spacji, przeprojektowany ekran przywracania z 3 trybami, wyszukiwanie w schowku, eksperymentalny język klawiatury dla każdej aplikacji, osobny patch AMOLED Black, automatyczna kopia zapasowa według harmonogramu, globalny reset, pływający pasek restartu i sortowanie alfabetyczne w 20 językach.",
+      "tr": "Büyük özellik güncellemesi: sekme bazlı gizlemeli birleşik Emoji, Çıkartma ve GIF Paneli, boşluk tuşuna basılı tutarak seçili metin arama, 3 modlu yenilenmiş Geri Yükleme ekranı, pano araması, deneysel uygulama bazlı klavye dili, bağımsız AMOLED Black yaması, zamanlanmış otomatik yedekleme, genel sıfırlama, yüzen yeniden başlatma çubuğu ve 20 dilde alfabetik ayar sıralaması.",
+      "ar": "تحديث رئيسي كبير: لوحة موحدة للرموز التعبيرية والملصقات وGIF مع إخفاء فردي للتبويبات، البحث عن النص المحدد بالضغط المطول على المسافة، شاشة استعادة معاد تصميمها بثلاثة أوضاع، البحث في الحافظة، حفظ لغة لوحة المفاتيح لكل تطبيق (تجريبي)، تصحيح AMOLED Black مستقل، نسخ احتياطي تلقائي مجدول، إعادة ضبط شاملة، شريط إعادة تشغيل عائم، وترتيب أبجدي للإعدادات في جميع اللغات العشرين.",
+      "fa": "به‌روزرسانی بزرگ: پنل یکپارچه ایموجی، استیکر و GIF با مخفی‌سازی جداگانه تب‌ها، جستجوی متن انتخاب‌شده با نگه داشتن فاصله، صفحه بازگردانی بازطراحی‌شده با ۳ حالت، جستجو در کلیپ‌بورد، حافظه آزمایشی زبان کیبورد برای هر برنامه، پچ مستقل AMOLED Black، پشتیبان‌گیری خودکار زمان‌بندی‌شده، بازنشانی کلی، نوار شناور راه‌اندازی مجدد و مرتب‌سازی الفبایی در هر ۲۰ زبان.",
+      "hi": "बड़ा फ़ीचर अपडेट: हर टैब को छिपाने की सुविधा वाला एकीकृत इमोजी, स्टिकर और GIF पैनल, स्पेसबार दबाए रखकर चुने हुए टेक्स्ट की खोज, 3 मोड वाली नई रीस्टोर स्क्रीन, क्लिपबोर्ड खोज, हर ऐप के लिए प्रयोगात्मक कीबोर्ड भाषा, अलग AMOLED Black पैच, शेड्यूल ऑटो-बैकअप, ग्लोबल रीसेट, फ़्लोटिंग रीस्टार्ट बार और सभी 20 भाषाओं में वर्णमाला क्रम से सेटिंग्स।",
+      "zh": "重磅功能更新：统一的表情、贴纸与 GIF 面板并支持按标签页隐藏、长按空格键搜索选中文本、全新 3 模式恢复界面、剪贴板搜索、实验性分应用键盘语言记忆、独立的 AMOLED Black 补丁、定时自动备份、全局重置、悬浮重启栏，以及全部 20 种语言的设置项按字母排序。",
+      "ja": "大型アップデート：タブ単位で非表示にできる統合絵文字・ステッカー・GIFパネル、スペース長押しでの選択テキスト検索、3モード対応の新復元画面、クリップボード検索、アプリ別の実験的キーボード言語記憶、独立したAMOLED Blackパッチ、定期自動バックアップ、一括リセット、フローティング再起動バー、全20言語でのアルファベット順並べ替えに対応しました。",
+      "ko": "대규모 기능 업데이트: 탭별 숨기기를 지원하는 통합 이모지·스티커·GIF 패널, 스페이스바 길게 누르기로 선택한 텍스트 검색, 3가지 모드의 새 복원 화면, 클립보드 검색, 앱별 실험적 키보드 언어 기억, 독립형 AMOLED Black 패치, 예약 자동 백업, 전체 초기화, 플로팅 재시작 바, 20개 언어 전체의 가나다/알파벳순 설정 정렬을 추가했습니다.",
+      "id": "Pembaruan fitur besar: Panel Emoji, stiker & GIF terpadu dengan sembunyikan per tab, pencarian teks terpilih saat menahan spasi, layar Pemulihan 3 mode baru, pencarian papan klip, bahasa keyboard per aplikasi (eksperimental), patch AMOLED Black mandiri, cadangan otomatis terjadwal, reset global, bilah mulai ulang mengambang, dan urutan pengaturan alfabetis di semua 20 bahasa.",
+      "vi": "Bản cập nhật lớn: Bảng Emoji, nhãn dán & GIF hợp nhất có ẩn từng tab, tìm kiếm văn bản đã chọn khi giữ phím cách, màn hình Khôi phục 3 chế độ mới, tìm kiếm khay nhớ tạm, ghi nhớ ngôn ngữ bàn phím theo ứng dụng (thử nghiệm), bản vá AMOLED Black độc lập, sao lưu tự động theo lịch, đặt lại toàn bộ, thanh khởi động lại nổi và sắp xếp cài đặt theo bảng chữ cái ở cả 20 ngôn ngữ.",
+      "nl": "Grote functie-update: één paneel voor emoji's, stickers en GIF's met verbergen per tabblad, geselecteerde tekst zoeken via spatiebalk ingedrukt houden, vernieuwd herstelscherm met 3 modi, zoeken in klembord, experimentele toetsenbordtaal per app, zelfstandige AMOLED Black-patch, geplande automatische back-up, globale reset, zwevende herstartbalk en alfabetische sortering in alle 20 talen.",
+      "sw": "Sasisho kubwa la vipengele: Paneli moja ya emoji, vibandiko na GIF yenye kuficha kila kichupo, utafutaji wa maandishi yaliyochaguliwa kwa kushikilia nafasi, skrini mpya ya urejeshaji yenye modi 3, utafutaji wa ubao wa kunakili, lugha ya kibodi kwa kila programu (majaribio), kiraka huru cha AMOLED Black, chelezo kiotomatiki kwa ratiba, kuweka upya yote, upau unaoelea wa kuanzisha upya na upangaji wa alfabeti kwa lugha zote 20."
     },
     "features": {
-      "ar": [],
-      "de": [],
-      "en": [],
-      "es": [],
-      "fa": [],
-      "fr": [],
-      "hi": [],
-      "id": [],
-      "it": [],
-      "ja": [],
-      "ko": [],
-      "nl": [],
-      "pl": [],
-      "pt": [],
-      "ru": [],
-      "sw": [],
-      "tr": [],
-      "uk": [],
-      "vi": [],
-      "zh": []
+      "en": [
+        "**Emojis, stickers & GIFs Panel (#113):** Merged Tab Order and Disable GIFs & Stickers into one unified patch and settings screen. Added individual visibility toggles for each tab (Emojis, GIFs, Stickers, Emoticons, Custom symbols) with a guard keeping at least one tab visible, plus a smart toggle to block background loading, toolbar buttons, and suggestions separately for hidden GIFs or stickers (with automatic migration of old settings and backups).",
+        "**Selected-Text Search on Spacebar Hold (#103):** Holding the spacebar while text is selected now searches that text directly (normal cursor control continues to work when nothing is selected). Added a dynamic browser and Google app picker with the ability to hide or restore unwanted browsers.",
+        "**Redesigned Restore Screen (#103):** Rebuilt backup restore into a unified One UI screen without extra confirmation dialogs. Includes three modes (Merge, Replace, and advanced Custom per-setting restore with a warning), live search, collapsible module cards, Select All / Expand All buttons, and pinned Restore and Restart Gboard buttons.",
+        "**Clipboard Search (#92):** Added an optional search button in the clipboard header (off by default) with live filtering of saved and pinned items, one-tap paste, Liquid Glass support, and automatic hiding during selection mode.",
+        "**Per-App Keyboard Language (Experimental):** Added optional memory of the last used keyboard language per app (off by default, with a clear warning, confirmation dialog, restart banner, and reset button). Works in regular text fields, skips passwords, PINs, numbers, emails, and URLs, and never saves in Incognito.",
+        "**Standalone AMOLED Black Patch (#114):** Split AMOLED Black into an independent patch (enabled by default) so you can apply the true black theme without installing Frosted Glass or Liquid Glass, while keeping your existing on/off state after updating.",
+        "**Scheduled Auto-Backup (#97):** Added automatic scheduled backups of patch settings (daily, weekly, or monthly) to a chosen folder with rotation of the last 3 copies and a manual backup button.",
+        "**Settings Reset (#97):** Added a global reset of all patch settings to defaults (without deleting your clipboard, personal dictionary, text shortcuts, themes, or sound packs) plus local reset buttons in key settings sections.",
+        "**Top Gradient in Key Press Effects:** Added a top-edge gradient option for key color effects that starts at the top border and fades smoothly downward without covering the bottom key shadow."
+      ],
+      "ru": [
+        "**Панель эмодзи, стикеров и GIF (#113):** объединил «Порядок вкладок» и «Отключить GIF и стикеры» в один патч и общий экран настроек. В диалоге порядка появились отдельные тумблеры видимости для каждой вкладки (Эмодзи, GIF, Стикеры, Смайлики, Свои символы) с защитой от скрытия последней вкладки, а также умный тумблер блокировки фоновой загрузки, кнопок тулбара и подсказок раздельно для скрытых GIF или стикеров (с автоматическим переносом старых настроек и бэкапов).",
+        "**Поиск выделенного текста удержанием пробела (#103):** при удержании пробела с выделенным текстом теперь запускается поиск (без выделения продолжает работать обычное управление курсором). Добавил динамический выбор браузера или приложения Google с возможностью скрывать и возвращать ненужные браузеры.",
+        "**Обновлённый экран восстановления из бэкапа (#103):** полностью переработал восстановление в единый экран в стиле One UI без лишних диалогов. Доступны три режима (Объединить, Замена и продвинутый режим «Выборочно» по отдельным параметрам с предупреждением), живой поиск, сворачиваемые карточки модулей, кнопки «Выбрать все / Развернуть все» и закреплённые кнопки «Восстановить» и «Перезапустить Gboard».",
+        "**Поиск по буферу обмена (#92):** добавил опциональную кнопку поиска в шапке буфера обмена (выключена по умолчанию) с живой фильтрацией сохранённых и закреплённых записей, вставкой в одно касание, поддержкой Liquid Glass и скрытием в режиме выбора.",
+        "**Память языка клавиатуры для каждого приложения (экспериментально):** добавил опциональное запоминание последнего использованного языка клавиатуры отдельно для каждого приложения (выключено по умолчанию, с контрастным предупреждением, окном подтверждения, баннером перезапуска и кнопкой сброса). Работает в обычных текстовых полях, пропускает пароли, PIN, числа, email и URL и не сохраняет данные в Инкогнито.",
+        "**Отдельный патч AMOLED Black (#114):** вынес AMOLED Black в самостоятельный патч (включён по умолчанию). Теперь можно использовать чисто чёрную тему без установки Frosted Glass или Liquid Glass, а текущее состояние настройки (вкл/выкл) сохраняется при обновлении.",
+        "**Автобэкап по расписанию (#97):** добавил автоматическое резервное копирование настроек патчей по расписанию (раз в день, неделю или месяц) в выбранную папку с хранением последних 3 копий и кнопкой ручного запуска.",
+        "**Сброс настроек патчей (#97):** добавил глобальный сброс всех настроек патчей к умолчаниям (без удаления буфера обмена, личного словаря, текстовых ярлыков, тем и звуковых паков) и локальный сброс в ключевых разделах.",
+        "**Верхний градиент в Эффектах нажатия:** добавил вариант заливки клавиш градиентом от верхнего края: цвет плавно растворяется к низу и не перекрывает нижнюю тень клавиш."
+      ],
+      "uk": [
+        "**Панель емодзі, стікерів і GIF (#113):** об'єднав «Порядок вкладок» і «Вимкнути GIF і стікери» в один патч і спільний екран налаштувань. Додав окремі перемикачі видимості для кожної вкладки із захистом від приховування останньої та розумне блокування фонового завантаження, кнопок і підказок окремо для прихованих GIF або стікерів (з автоперенесенням старих налаштувань і бекапів).",
+        "**Пошук виділеного тексту утриманням пробілу (#103):** утримання пробілу з виділеним текстом запускає пошук (без виділення працює звичайне керування курсором). Додав динамічний вибір браузера або Google із можливістю приховувати та повертати зайві браузери.",
+        "**Оновлений екран відновлення з бекапу (#103):** єдиний екран у стилі One UI без зайвих діалогів: три режими (Об'єднати, Заміна та Вибірково за окремими параметрами з попередженням), живий пошук, згортані картки модулів, «Вибрати все / Розгорнути все» та закріплені кнопки відновлення й перезапуску.",
+        "**Пошук у буфері обміну (#92):** опціональна кнопка пошуку в шапці буфера (вимкнена за замовчуванням) із живою фільтрацією збережених і закріплених записів, вставкою в один дотик, підтримкою Liquid Glass і приховуванням у режимі вибору.",
+        "**Пам'ять мови клавіатури для кожного застосунку (експериментально):** опціональне запам'ятовування останньої мови клавіатури для кожного застосунку (вимкнено за замовчуванням, з попередженням, підтвердженням, банером перезапуску та скиданням). Пропускає паролі, PIN, числа, email, URL та Інкогніто.",
+        "**Окремий патч AMOLED Black (#114):** AMOLED Black винесено в самостійний патч (увімкнено за замовчуванням), щоб застосовувати чисто чорну тему без Frosted Glass або Liquid Glass зі збереженням поточного стану після оновлення.",
+        "**Автобекап за розкладом (#97):** автоматичне резервне копіювання налаштувань патчів (щодня, щотижня або щомісяця) у вибрану папку зі збереженням 3 останніх копій і кнопкою ручного запуску.",
+        "**Скидання налаштувань патчів (#97):** глобальне скидання всіх налаштувань патчів до стандартних (без видалення буфера обміну, словника, текстових ярликів, тем і звукових паків) та локальне скидання в ключових розділах.",
+        "**Верхній градієнт в Ефектах натискання:** колір починається від верхнього краю клавіші й плавно розчиняється донизу, не перекриваючи нижню тінь."
+      ],
+      "es": [
+        "**Panel de emojis, stickers y GIFs (#113):** combiné Orden de pestañas y Desactivar GIFs y stickers en un solo parche y pantalla. Añadí interruptores de visibilidad por pestaña con protección para mantener al menos una visible y bloqueo inteligente de carga en segundo plano, botones y sugerencias por separado para GIFs o stickers ocultos (con migración automática).",
+        "**Búsqueda de texto seleccionado con la barra espaciadora (#103):** mantener pulsada la barra espaciadora con texto seleccionado inicia una búsqueda (sin selección sigue moviendo el cursor). Incluye selector dinámico de navegador o app de Google con opción de ocultar y restaurar navegadores.",
+        "**Pantalla de restauración rediseñada (#103):** nueva pantalla unificada estilo One UI sin diálogos extra, con tres modos (Combinar, Reemplazar y Personalizado por ajuste con aviso), búsqueda en vivo, tarjetas plegables, Seleccionar todo / Expandir todo y botones fijos de Restaurar y Reiniciar Gboard.",
+        "**Búsqueda en el portapapeles (#92):** botón de búsqueda opcional en la cabecera del portapapeles (desactivado por defecto) con filtrado en vivo de elementos guardados y fijados, pegado con un toque, soporte para Liquid Glass y ocultación en modo selección.",
+        "**Idioma de teclado por aplicación (experimental):** memoria opcional del último idioma usado en cada app (desactivada por defecto, con aviso, confirmación, barra de reinicio y botón de restablecimiento). Omite contraseñas, PIN, números, correos, URLs y modo Incógnito.",
+        "**Parche independiente AMOLED Black (#114):** AMOLED Black ahora es un parche propio (activado por defecto) para usar negro puro sin instalar Frosted Glass ni Liquid Glass, conservando tu estado actual al actualizar.",
+        "**Copia automática programada (#97):** copias automáticas de ajustes (diaria, semanal o mensual) en la carpeta elegida conservando las últimas 3 copias y con botón de ejecución manual.",
+        "**Restablecimiento de ajustes (#97):** restablecimiento global de todos los ajustes a valores predeterminados (sin borrar portapapeles, diccionario personal, atajos de texto, temas ni paquetes de sonido) y restablecimiento local en secciones clave.",
+        "**Degradado superior en Efectos de pulsación:** el color empieza en el borde superior de la tecla y se desvanece suavemente hacia abajo sin tapar la sombra inferior."
+      ],
+      "pt": [
+        "**Painel de emojis, figurinhas e GIFs (#113):** unifiquei Ordem das abas e Desativar GIFs e figurinhas em um único patch e tela. Adicionei controles individuais de visibilidade por aba com proteção para manter ao menos uma visível e bloqueio inteligente de carregamento, botões e sugestões separadamente para GIFs ou figurinhas ocultos (com migração automática).",
+        "**Pesquisa de texto selecionado na barra de espaço (#103):** segurar a barra de espaço com texto selecionado pesquisa diretamente (sem seleção continua controlando o cursor). Inclui seletor dinâmico de navegador ou app Google com opção de ocultar e restaurar navegadores.",
+        "**Tela de restauração redesenhada (#103):** tela única no estilo One UI sem diálogos extras, com três modos (Mesclar, Substituir e Personalizado por configuração com aviso), busca ao vivo, cartões expansíveis, Selecionar tudo / Expandir tudo e botões fixos de Restaurar e Reiniciar Gboard.",
+        "**Pesquisa na área de transferência (#92):** botão de pesquisa opcional no cabeçalho da área de transferência (desativado por padrão) com filtragem ao vivo de itens salvos e fixados, colagem com um toque, suporte a Liquid Glass e ocultação no modo de seleção.",
+        "**Idioma do teclado por app (experimental):** memória opcional do último idioma usado em cada aplicativo (desativada por padrão, com aviso, confirmação, barra de reinício e botão de redefinição). Ignora senhas, PINs, números, e-mails, URLs e modo Anônimo.",
+        "**Patch independente AMOLED Black (#114):** AMOLED Black agora é um patch separado (ativado por padrão) para usar preto puro sem instalar Frosted Glass ou Liquid Glass, preservando seu estado atual ao atualizar.",
+        "**Backup automático agendado (#97):** backup automático das configurações (diário, semanal ou mensal) na pasta escolhida mantendo as últimas 3 cópias e com botão de execução manual.",
+        "**Redefinição de configurações (#97):** redefinição global de todas as configurações dos patches para o padrão (sem apagar área de transferência, dicionário pessoal, atalhos de texto, temas ou pacotes de som) e redefinição local nas seções principais.",
+        "**Gradiente superior nos Efeitos de toque:** a cor começa na borda superior da tecla e suaviza para baixo sem cobrir a sombra inferior."
+      ],
+      "de": [
+        "**Emoji-, Sticker- & GIF-Panel (#113):** Tab-Reihenfolge und GIF-/Sticker-Sperre wurden zu einem Patch und Einstellungsbildschirm vereint. Einzelne Sichtbarkeitsschalter pro Tab mit Schutz für den letzten sichtbaren Tab sowie intelligentes Blockieren von Hintergrundladen, Symbolleisten-Schaltflächen und Vorschlägen getrennt für ausgeblendete GIFs oder Sticker (mit automatischer Migration).",
+        "**Suche für markierten Text per Leertaste (#103):** Langes Drücken der Leertaste bei markiertem Text startet direkt die Suche (ohne Markierung bleibt die Cursorsteuerung aktiv). Dynamische Auswahl für Browser oder Google-App inklusive Ausblenden und Wiederherstellen einzelner Browser.",
+        "**Neu gestalteter Wiederherstellungsbildschirm (#103):** Einheitliche One-UI-Ansicht ohne zusätzliche Dialoge mit drei Modi (Zusammenführen, Ersetzen und erweitertem Einzelauswahl-Modus mit Warnhinweis), Live-Suche, einklappbaren Modulkarten, Alle auswählen / Alle ausklappen sowie fixierten Schaltflächen für Wiederherstellen und Gboard neu starten.",
+        "**Zwischenablage-Suche (#92):** Optionaler Suchbutton in der Zwischenablage-Kopfzeile (standardmäßig aus) mit Live-Filter für gespeicherte und angeheftete Einträge, Einfügen per Tipp, Liquid-Glass-Unterstützung und automatischem Ausblenden im Auswahlmodus.",
+        "**Tastatursprache pro App (Experimentell):** Optionale Speicherung der zuletzt genutzten Tastatursprache je App (standardmäßig aus, mit Warnung, Bestätigung, Neustart-Banner und Reset). Überspringt Passwörter, PINs, Zahlen, E-Mails, URLs und Inkognito.",
+        "**Eigenständiger AMOLED-Black-Patch (#114):** AMOLED Black ist jetzt ein eigener Patch (standardmäßig aktiv), sodass echtes Schwarz ohne Frosted Glass oder Liquid Glass genutzt werden kann; der bestehende Zustand bleibt beim Update erhalten.",
+        "**Geplantes Auto-Backup (#97):** Automatische Backups der Patch-Einstellungen nach Zeitplan (täglich, wöchentlich oder monatlich) im gewählten Ordner mit Aufbewahrung der letzten 3 Kopien und manuellem Start.",
+        "**Einstellungen zurücksetzen (#97):** Globales Zurücksetzen aller Patch-Einstellungen auf Standardwerte (ohne Zwischenablage, persönliches Wörterbuch, Textkürzel, Designs oder Soundpakete zu löschen) plus lokales Zurücksetzen in wichtigen Bereichen.",
+        "**Oberer Farbverlauf bei Tastendruck-Effekten:** Die Farbe beginnt an der Oberkante der Taste und blendet sanft nach unten aus, ohne den unteren Tastenschatten zu verdecken."
+      ],
+      "fr": [
+        "**Panneau émojis, autocollants et GIFs (#113) :** fusion de l'ordre des onglets et du blocage GIFs/autocollants en un seul patch et écran. Interrupteurs de visibilité par onglet avec protection du dernier onglet visible et blocage intelligent du chargement, des boutons et des suggestions séparément pour les GIFs ou autocollants masqués (avec migration automatique).",
+        "**Recherche du texte sélectionné via la barre d'espace (#103) :** un appui long sur espace avec du texte sélectionné lance une recherche (sans sélection, le contrôle du curseur reste actif). Sélecteur dynamique de navigateur ou d'appli Google avec possibilité de masquer ou rétablir des navigateurs.",
+        "**Écran de restauration repensé (#103) :** écran unifié style One UI sans boîtes de dialogue superflues, avec trois modes (Fusionner, Remplacer et Personnalisé par paramètre avec avertissement), recherche en direct, cartes repliables, Tout sélectionner / Tout déplier et boutons fixes Restaurer et Redémarrer Gboard.",
+        "**Recherche dans le presse-papiers (#92) :** bouton de recherche optionnel dans l'en-tête du presse-papiers (désactivé par défaut) avec filtrage en direct des éléments enregistrés et épinglés, collage en un geste, prise en charge de Liquid Glass et masquage en mode sélection.",
+        "**Langue du clavier par application (expérimental) :** mémorisation optionnelle de la dernière langue utilisée par appli (désactivée par défaut, avec avertissement, confirmation, bandeau de redémarrage et réinitialisation). Ignore mots de passe, PIN, chiffres, e-mails, URLs et mode Navigation privée.",
+        "**Patch AMOLED Black autonome (#114) :** AMOLED Black devient un patch indépendant (activé par défaut) pour utiliser le noir pur sans installer Frosted Glass ni Liquid Glass, tout en conservant votre état actuel après mise à jour.",
+        "**Sauvegarde automatique planifiée (#97) :** sauvegardes automatiques des réglages (quotidiennes, hebdomadaires ou mensuelles) dans le dossier choisi en conservant les 3 dernières copies et avec lancement manuel.",
+        "**Réinitialisation des paramètres (#97) :** réinitialisation globale de tous les paramètres des patches par défaut (sans effacer le presse-papiers, le dictionnaire personnel, les raccourcis texte, les thèmes ni les packs de sons) et réinitialisation locale dans les sections clés.",
+        "**Dégradé supérieur dans les Effets de touche :** la couleur part du bord supérieur de la touche et s'estompe vers le bas sans recouvrir l'ombre inférieure."
+      ],
+      "it": [
+        "**Pannello Emoji, adesivi e GIF (#113):** uniti Ordine schede e Disattiva GIF e adesivi in un'unica patch e schermata. Aggiunti interruttori di visibilità per ogni scheda con protezione per l'ultima visibile e blocco intelligente di caricamento, pulsanti e suggerimenti separatamente per GIF o adesivi nascosti (con migrazione automatica).",
+        "**Ricerca testo selezionato con la barra spaziatrice (#103):** tenendo premuta la barra spaziatrice con testo selezionato si avvia la ricerca (senza selezione resta attivo il cursore). Selettore dinamico di browser o app Google con possibilità di nascondere e ripristinare browser.",
+        "**Schermata di ripristino ridisegnata (#103):** schermata unificata in stile One UI senza dialoghi extra, con tre modalità (Unisci, Sostituisci e Personalizzata per singola opzione con avviso), ricerca live, schede comprimibili, Seleziona tutto / Espandi tutto e pulsanti fissi Ripristina e Riavvia Gboard.",
+        "**Ricerca negli appunti (#92):** pulsante di ricerca opzionale nell'intestazione degli appunti (disattivato di default) con filtro in tempo reale di elementi salvati e fissati, incolla con un tocco, supporto Liquid Glass e nascondimento in modalità selezione.",
+        "**Lingua tastiera per app (sperimentale):** memoria opzionale dell'ultima lingua usata per ogni app (disattivata di default, con avviso, conferma, barra di riavvio e pulsante di ripristino). Salta password, PIN, numeri, email, URL e Incognito.",
+        "**Patch AMOLED Black autonoma (#114):** AMOLED Black è ora una patch indipendente (attiva di default) per usare il nero puro senza installare Frosted Glass o Liquid Glass, mantenendo lo stato attuale dopo l'aggiornamento.",
+        "**Backup automatico pianificato (#97):** backup automatici delle impostazioni (giornalieri, settimanali o mensili) nella cartella scelta conservando le ultime 3 copie e con avvio manuale.",
+        "**Ripristino impostazioni (#97):** ripristino globale di tutte le impostazioni delle patch ai valori predefiniti (senza cancellare appunti, dizionario personale, scorciatoie testo, temi o pacchetti audio) e ripristino locale nelle sezioni principali.",
+        "**Sfumatura superiore negli Effetti pressione tasti:** il colore parte dal bordo superiore del tasto e sfuma verso il basso senza coprire l'ombra inferiore."
+      ],
+      "pl": [
+        "**Panel emoji, naklejek i GIF-ów (#113):** połączono Kolejność kart oraz Wyłącz GIF-y i naklejki w jeden patch i ekran ustawień. Dodano przełączniki widoczności dla każdej karty z ochroną ostatniej widocznej oraz inteligentne blokowanie ładowania w tle, przycisków i podpowiedzi osobno dla ukrytych GIF-ów lub naklejek (z automatyczną migracją).",
+        "**Wyszukiwanie zaznaczonego tekstu spacją (#103):** przytrzymanie spacji przy zaznaczonym tekście uruchamia wyszukiwanie (bez zaznaczenia działa zwykłe przesuwanie kursora). Dodano dynamiczny wybór przeglądarki lub aplikacji Google z ukrywaniem i przywracaniem przeglądarek.",
+        "**Przeprojektowany ekran przywracania (#103):** ujednolicony ekran w stylu One UI bez zbędnych okienek, z trzema trybami (Połącz, Zastąp i zaawansowany Wybór pojedynczych opcji z ostrzeżeniem), wyszukiwarką na żywo, zwijanymi kartami modułów, Zaznacz wszystko / Rozwiń wszystko oraz przypiętymi przyciskami Przywróć i Uruchom ponownie Gboard.",
+        "**Wyszukiwanie w schowku (#92):** opcjonalny przycisk wyszukiwania w nagłówku schowka (domyślnie wyłączony) z filtrowaniem na żywo zapisanych i przypiętych wpisów, wklejaniem jednym stuknięciem, obsługą Liquid Glass i ukrywaniem w trybie zaznaczania.",
+        "**Język klawiatury dla każdej aplikacji (eksperymentalne):** opcjonalne zapamiętywanie ostatniego języka klawiatury osobno dla każdej aplikacji (domyślnie wyłączone, z ostrzeżeniem, potwierdzeniem, paskiem restartu i resetem). Pomija hasła, kody PIN, liczby, e-maile, adresy URL i tryb Incognito.",
+        "**Osobny patch AMOLED Black (#114):** AMOLED Black został wydzielony jako niezależny patch (domyślnie włączony), dzięki czemu czystą czerń można stosować bez Frosted Glass i Liquid Glass, z zachowaniem dotychczasowego stanu po aktualizacji.",
+        "**Automatyczna kopia zapasowa według harmonogramu (#97):** zaplanowane kopie ustawień (codziennie, co tydzień lub co miesiąc) w wybranym folderze z zachowaniem 3 ostatnich kopii i przyciskiem ręcznego uruchomienia.",
+        "**Reset ustawień (#97):** globalny reset wszystkich ustawień patchy do domyślnych (bez usuwania schowka, osobistego słownika, skrótów tekstowych, motywów ani pakietów dźwięków) oraz reset lokalny w kluczowych sekcjach.",
+        "**Górny gradient w Efektach naciśnięcia:** kolor zaczyna się od górnej krawędzi klawisza i płynnie zanika w dół, nie zakrywając dolnego cienia."
+      ],
+      "tr": [
+        "**Emoji, Çıkartma ve GIF Paneli (#113):** Sekme Sırası ile GIF ve Çıkartmaları Devre Dışı Bırak tek yama ve ayar ekranında birleştirildi. Son görünür sekmeyi koruyan sekme bazlı görünürlük anahtarları ve gizlenen GIF veya çıkartmalar için arka plan yüklemesini, araç çubuğu düğmelerini ve önerileri ayrı ayrı engelleyen akıllı anahtar eklendi (otomatik geçişle).",
+        "**Boşluk Tuşuna Basılı Tutarak Seçili Metni Arama (#103):** Metin seçiliyken boşluğa basılı tutmak doğrudan arama başlatır (seçim yokken imleç kontrolü normal çalışır). İstenmeyen tarayıcıları gizleyip geri getirebilen dinamik tarayıcı ve Google uygulaması seçicisi eklendi.",
+        "**Yenilenmiş Geri Yükleme Ekranı (#103):** Ek iletişim kutuları olmadan One UI tarzı tek ekran: üç mod (Birleştir, Değiştir ve uyarılı Özel ayar bazlı geri yükleme), canlı arama, katlanabilir modül kartları, Tümünü Seç / Tümünü Genişlet ve sabit Geri Yükle / Gboard'u Yeniden Başlat düğmeleri.",
+        "**Pano Araması (#92):** Pano başlığına isteğe bağlı arama düğmesi eklendi (varsayılan kapalı); kayıtlı ve sabitlenmiş öğelerde canlı filtreleme, tek dokunuşla yapıştırma, Liquid Glass desteği ve seçim modunda otomatik gizleme sunar.",
+        "**Uygulama Bazlı Klavye Dili (Deneysel):** Her uygulama için son kullanılan klavye dilini isteğe bağlı olarak hatırlar (varsayılan kapalı; uyarı, onay, yeniden başlatma çubuğu ve sıfırlama düğmesiyle). Parola, PIN, sayı, e-posta, URL ve Gizli modda kaydetmez.",
+        "**Bağımsız AMOLED Black Yaması (#114):** AMOLED Black bağımsız bir yamaya ayrıldı (varsayılan açık); Frosted Glass veya Liquid Glass olmadan saf siyah tema kullanılabilir ve mevcut açık/kapalı durumu güncellemede korunur.",
+        "**Zamanlanmış Otomatik Yedekleme (#97):** Seçilen klasöre günlük, haftalık veya aylık otomatik yedekleme (son 3 kopyayı saklayarak) ve elle yedekleme düğmesi eklendi.",
+        "**Ayarları Sıfırlama (#97):** Pano, kişisel sözlük, metin kısayolları, temalar ve ses paketlerini silmeden tüm yama ayarlarını varsayılana döndürme ve temel bölümlerde yerel sıfırlama eklendi.",
+        "**Tuş Basma Efektlerinde Üst Gradyan:** Renk tuşun üst kenarından başlayıp alt gölgeyi kapatmadan yumuşakça aşağı doğru kaybolur."
+      ],
+      "ar": [
+        "**لوحة الرموز التعبيرية والملصقات وGIF (#113):** تم دمج ترتيب التبويبات وتعطيل GIF والملصقات في تصحيح وشاشة إعدادات واحدة، مع مفاتيح إظهار وإخفاء لكل تبويب مع حماية آخر تبويب ظاهر، ومفتاح ذكي لمنع التحميل بالخلفية وأزرار الشريط والاقتراحات بشكل منفصل لكل من GIF أو الملصقات المخفية مع ترحيل تلقائي للإعدادات القديمة.",
+        "**البحث عن النص المحدد بالضغط المطول على المسافة (#103):** الضغط المطول على المسافة مع تحديد نص يبدأ البحث مباشرة (ومع عدم التحديد يستمر التحكم بالمؤشر كالمعتاد)، مع منتقي ديناميكي للمتصفحات وتطبيق Google وإمكانية إخفاء واستعادة المتصفحات.",
+        "**إعادة تصميم شاشة الاستعادة (#103):** شاشة موحدة بأسلوب One UI بدون نوافذ إضافية، تشمل ثلاثة أوضاع (دمج، استبدال، ومخصص لكل إعداد مع تحذير)، وبحث فوري، وبطاقات قابلة للطي، وأزرار تحديد الكل وتوسيع الكل، وأزرار ثابتة للاستعادة وإعادة تشغيل Gboard.",
+        "**البحث في الحافظة (#92):** زر بحث اختياري في أعلى الحافظة (معطل افتراضياً) مع تصفية فورية للعناصر المحفوظة والمثبتة، ولصق بلمسة واحدة، ودعم Liquid Glass، وإخفاء تلقائي أثناء التحديد.",
+        "**لغة لوحة المفاتيح لكل تطبيق (تجريبي):** حفظ اختياري لآخر لغة مستخدمة لكل تطبيق (معطل افتراضياً مع تحذير وتأكيد وشريط إعادة تشغيل وزر إعادة ضبط). يتخطى كلمات المرور وPIN والأرقام والبريد والروابط ولا يحفظ في التصفح المتخفي.",
+        "**تصحيح AMOLED Black مستقل (#114):** تم فصل AMOLED Black كتصحيح مستقل (مفعل افتراضياً) لتطبيق اللون الأسود الخالص دون تثبيت Frosted Glass أو Liquid Glass مع الحفاظ على حالتك الحالية بعد التحديث.",
+        "**النسخ الاحتياطي التلقائي المجدول (#97):** نسخ احتياطي تلقائي للإعدادات (يومي أو أسبوعي أو شهري) في المجلد المختار مع الاحتفاظ بآخر 3 نسخ وزر تشغيل يدوي.",
+        "**إعادة ضبط الإعدادات (#97):** إعادة ضبط شاملة لجميع إعدادات التصحيحات إلى الافتراضي (دون حذف الحافظة أو القاموس الشخصي أو الاختصارات أو السمات أو حزم الأصوات) مع إعادة ضبط موضعية في الأقسام الرئيسية.",
+        "**تدرج علوي في تأثيرات الضغط على المفاتيح:** يبدأ اللون من الحافة العلوية للمفتاح ويتلاشى بسلاسة نحو الأسفل دون تغطية الظل السفلي."
+      ],
+      "fa": [
+        "**پنل ایموجی، استیکر و GIF (#113):** ترتیب تب‌ها و غیرفعال کردن GIF و استیکرها در یک پچ و صفحه تنظیمات یکپارچه شدند. کلیدهای نمایش جداگانه برای هر تب با محافظت از آخرین تب قابل‌مشاهده و کلید هوشمند مسدودسازی بارگذاری پس‌زمینه، دکمه‌ها و پیشنهادها به‌صورت جداگانه برای GIF یا استیکرهای مخفی (با انتقال خودکار تنظیمات قبلی) اضافه شد.",
+        "**جستجوی متن انتخاب‌شده با نگه داشتن فاصله (#103):** نگه داشتن کلید فاصله هنگام انتخاب متن مستقیماً جستجو را باز می‌کند (بدون انتخاب، کنترل عادی مکان‌نما کار می‌کند). انتخابگر پویا برای مرورگرها یا برنامه Google با امکان مخفی و بازیابی مرورگرها اضافه شد.",
+        "**صفحه بازگردانی بازطراحی‌شده (#103):** صفحه یکپارچه به سبک One UI بدون پنجره‌های اضافه، با سه حالت (ادغام، جایگزینی و سفارشی برای هر تنظیم با هشدار)، جستجوی زنده، کارت‌های جمع‌شونده، انتخاب همه / باز کردن همه و دکمه‌های ثابت بازگردانی و راه‌اندازی مجدد Gboard.",
+        "**جستجو در کلیپ‌بورد (#92):** دکمه جستجوی اختیاری در بالای کلیپ‌بورد (به‌طور پیش‌فرض خاموش) با فیلتر زنده موارد ذخیره‌شده و سنجاق‌شده، جای‌گذاری با یک لمس، پشتیبانی از Liquid Glass و مخفی شدن در حالت انتخاب.",
+        "**حافظه زبان کیبورد برای هر برنامه (آزمایشی):** یادآوری اختیاری آخرین زبان استفاده‌شده در هر برنامه (پیش‌فرض خاموش، با هشدار، تایید، نوار راه‌اندازی مجدد و بازنشانی). از رمزها، PIN، اعداد، ایمیل، URL و حالت ناشناس عبور می‌کند.",
+        "**پچ مستقل AMOLED Black (#114):** AMOLED Black به یک پچ مستقل تبدیل شد (پیش‌فرض فعال) تا بدون نیاز به Frosted Glass یا Liquid Glass از تم کاملاً مشکی استفاده کنید و وضعیت فعلی شما پس از به‌روزرسانی حفظ شود.",
+        "**پشتیبان‌گیری خودکار زمان‌بندی‌شده (#97):** پشتیبان‌گیری خودکار روزانه، هفتگی یا ماهانه در پوشه دلخواه با نگهداری ۳ نسخه آخر و دکمه اجرای دستی.",
+        "**بازنشانی تنظیمات (#97):** بازنشانی کلی همه تنظیمات پچ‌ها به پیش‌فرض (بدون پاک کردن کلیپ‌بورد، فرهنگ لغت شخصی، میانبرهای متنی، تم‌ها و بسته‌های صدا) و بازنشانی محلی در بخش‌های کلیدی.",
+        "**گرادیان بالایی در افکت‌های فشردن کلید:** رنگ از لبه بالایی کلید شروع می‌شود و به نرمی به سمت پایین محو می‌شود بدون اینکه سایه پایینی کلید را بپوشاند."
+      ],
+      "hi": [
+        "**इमोजी, स्टिकर और GIF पैनल (#113):** टैब क्रम और GIF/स्टिकर बंद करने को एक पैच और सेटिंग स्क्रीन में मिला दिया गया। हर टैब के लिए अलग दृश्यता टॉगल (कम से कम एक टैब सुरक्षित रखते हुए) और छिपे हुए GIF या स्टिकर के लिए बैकग्राउंड लोडिंग, टूलबार बटन व सुझाव अलग-अलग रोकने वाला स्मार्ट टॉगल जोड़ा गया (पुराने डेटा के स्वतः माइग्रेशन के साथ)।",
+        "**स्पेसबार दबाकर चुने हुए टेक्स्ट की खोज (#103):** टेक्स्ट चुने होने पर स्पेसबार दबाए रखने से सीधे खोज शुरू होती है (बिना चयन के सामान्य कर्सर नियंत्रण चलता है)। ब्राउज़र और Google ऐप चुनने के साथ अवांछित ब्राउज़र छिपाने व वापस लाने का विकल्प जोड़ा गया।",
+        "**नई रीस्टोर स्क्रीन (#103):** अतिरिक्त डायलॉग के बिना One UI शैली की एकीकृत रीस्टोर स्क्रीन: तीन मोड (मर्ज, रिप्लेस और चेतावनी के साथ कस्टम प्रति-सेटिंग रीस्टोर), लाइव खोज, फोल्ड होने वाले मॉड्यूल कार्ड, सभी चुनें / सभी खोलें और पिन किए गए रीस्टोर व Gboard रीस्टार्ट बटन।",
+        "**क्लिपबोर्ड खोज (#92):** क्लिपबोर्ड हेडर में वैकल्पिक खोज बटन (डिफ़ॉल्ट रूप से बंद), सहेजे व पिन किए आइटम का लाइव फ़िल्टर, एक टैप में पेस्ट, Liquid Glass समर्थन और चयन मोड में स्वतः छिपना।",
+        "**हर ऐप के लिए कीबोर्ड भाषा (प्रयोगात्मक):** हर ऐप में आख़िरी उपयोग की गई भाषा याद रखने का वैकल्पिक विकल्प (डिफ़ॉल्ट बंद; चेतावनी, पुष्टि, रीस्टार्ट बार और रीसेट के साथ)। पासवर्ड, PIN, नंबर, ईमेल, URL और इन्कॉग्निटो को छोड़ता है।",
+        "**अलग AMOLED Black पैच (#114):** AMOLED Black अब एक स्वतंत्र पैच है (डिफ़ॉल्ट चालू) ताकि Frosted Glass या Liquid Glass के बिना शुद्ध काला थीम उपयोग किया जा सके और अपडेट पर मौजूदा स्थिति सुरक्षित रहे।",
+        "**शेड्यूल ऑटो-बैकअप (#97):** चुने गए फ़ोल्डर में दैनिक, साप्ताहिक या मासिक ऑटो-बैकअप (आख़िरी 3 कॉपियाँ सुरक्षित रखते हुए) और मैनुअल बैकअप बटन जोड़ा गया।",
+        "**सेटिंग्स रीसेट (#97):** क्लिपबोर्ड, निजी शब्दकोश, टेक्स्ट शॉर्टकट, थीम और साउंड पैक को हटाए बिना सभी पैच सेटिंग्स को डिफ़ॉल्ट पर रीसेट करने और मुख्य अनुभागों में लोकल रीसेट की सुविधा।",
+        "**की प्रेस इफ़ेक्ट में टॉप ग्रेडिएंट:** रंग कुंजी के ऊपरी किनारे से शुरू होकर नीचे की ओर नरमी से घुलता है और निचली छाया को नहीं ढकता।"
+      ],
+      "zh": [
+        "**表情、贴纸与 GIF 面板 (#113)：** 将标签页顺序与禁用 GIF/贴纸合并为单一补丁与设置界面。新增每个标签页的独立显示开关（防止隐藏最后一个标签页），以及针对隐藏的 GIF 或贴纸分别拦截后台加载、工具栏按钮与推荐的智能开关，并自动迁移旧设置和备份。",
+        "**长按空格键搜索选中文本 (#103)：** 选中文字时长按空格键可直接搜索（未选中时仍保持正常光标移动）。新增动态浏览器与 Google 应用选择器，支持隐藏和恢复不需要的浏览器。",
+        "**全新恢复界面 (#103)：** 采用 One UI 风格的统一恢复界面，去除多余弹窗，提供三种模式（合并、替换以及带提示的按项自定义恢复）、实时搜索、可折叠模块卡片、全选/全部展开以及底部固定的恢复与重启 Gboard 按钮。",
+        "**剪贴板搜索 (#92)：** 在剪贴板顶部新增可选搜索按钮（默认关闭），支持已保存与置顶条目的实时筛选、一键粘贴、Liquid Glass 适配以及多选模式下自动隐藏。",
+        "**分应用键盘语言记忆（实验性）：** 可选记住每个应用上次使用的键盘语言（默认关闭，带醒目提示、确认弹窗、重启栏和重置按钮）。仅用于常规文本框，自动跳过密码、PIN、数字、邮箱、网址，且不会在无痕模式下保存。",
+        "**独立的 AMOLED Black 补丁 (#114)：** 将 AMOLED Black 拆分为独立补丁（默认启用），无需安装 Frosted Glass 或 Liquid Glass 即可使用纯黑主题，更新时保留原有开关状态。",
+        "**定时自动备份 (#97)：** 新增按日、周或月定时自动备份补丁设置到指定文件夹，自动保留最近 3 份并提供手动备份按钮。",
+        "**重置补丁设置 (#97)：** 新增全局重置所有补丁设置到默认值（保留剪贴板、个人词典、快捷短语、主题和音效包），并在主要分区中加入局部重置按钮。",
+        "**按键特效顶部渐变：** 新增按键色彩顶部渐变效果，色彩从按键上边缘向下柔和淡出，不遮挡底部阴影。"
+      ],
+      "ja": [
+        "**絵文字・ステッカー・GIFパネル (#113):** タブ順序とGIF/ステッカー無効化を1つのパッチと設定画面に統合しました。最後の1つを保護しつつ各タブの表示を個別に切り替えられ、非表示にしたGIFやステッカーのバックグラウンド読み込み・ツールバーボタン・候補を個別にブロックできます（旧設定・バックアップも自動移行）。",
+        "**スペース長押しで選択テキストを検索 (#103):** テキスト選択中にスペースを長押しするとそのまま検索できます（未選択時は通常のカーソル移動）。不要なブラウザを非表示・復元できる動的ブラウザ／Googleアプリ選択も追加しました。",
+        "**復元画面の全面刷新 (#103):** 余計なダイアログをなくしたOne UI風の統合復元画面に刷新。3モード（結合、置換、警告付きの項目別カスタム復元）、リアルタイム検索、折りたたみカード、全選択／全展開、固定の復元・Gboard再起動ボタンを備えています。",
+        "**クリップボード検索 (#92):** クリップボード上部に任意の検索ボタンを追加（初期設定はオフ）。保存・固定項目のリアルタイム絞り込み、ワンタップ貼り付け、Liquid Glass対応、選択モード時の自動非表示に対応します。",
+        "**アプリ別のキーボード言語記憶（実験的）:** アプリごとに最後に使ったキーボード言語を記憶する任意機能を追加（初期設定オフ、警告・確認ダイアログ・再起動バー・リセット付き）。パスワード・PIN・数値・メール・URLやシークレットモードは除外します。",
+        "**独立したAMOLED Blackパッチ (#114):** AMOLED Blackを独立パッチ（初期有効）に分離し、Frosted GlassやLiquid Glassなしで純黒テーマを使えるようにしました。更新時も既存の設定状態を維持します。",
+        "**定期自動バックアップ (#97):** 選択したフォルダへ毎日・毎週・毎月の自動バックアップ（直近3件を保持）と手動実行ボタンを追加しました。",
+        "**設定リセット (#97):** クリップボード、個人辞書、テキストショートカット、テーマ、サウンドパックを消さずにすべてのパッチ設定を初期化する全体リセットと主要セクション別のリセットを追加しました。",
+        "**キー押下エフェクトの上部グラデーション:** キー上端から下に向かって自然に薄れるグラデーションを追加し、下部の影を隠さないようにしました。"
+      ],
+      "ko": [
+        "**이모지·스티커·GIF 패널 (#113):** 탭 순서와 GIF/스티커 비활성화를 하나의 패치와 설정 화면으로 통합했습니다. 마지막 탭 보호 기능이 포함된 탭별 표시 스위치와 숨긴 GIF 또는 스티커의 백그라운드 로딩, 툴바 버튼, 추천을 각각 차단하는 스마트 스위치를 추가했습니다(기존 설정·백업 자동 마이그레이션).",
+        "**스페이스바 길게 누르기로 선택 텍스트 검색 (#103):** 텍스트를 선택한 상태에서 스페이스바를 길게 누르면 바로 검색합니다(미선택 시 기존 커서 이동 유지). 원치 않는 브라우저를 숨기거나 복원할 수 있는 동적 브라우저·Google 앱 선택기를 추가했습니다.",
+        "**새롭게 디자인된 복원 화면 (#103):** 불필요한 대화상자 없는 One UI 스타일 통합 복원 화면으로 개편했습니다. 3가지 모드(병합, 덮어쓰기, 경고 포함 항목별 사용자 지정), 실시간 검색, 접을 수 있는 모듈 카드, 모두 선택/모두 펼치기, 하단 고정 복원·Gboard 재시작 버튼을 제공합니다.",
+        "**클립보드 검색 (#92):** 클립보드 상단에 선택형 검색 버튼(기본 꺼짐)을 추가해 저장·고정 항목 실시간 필터링, 원탭 붙여넣기, Liquid Glass 지원 및 선택 모드 자동 숨김을 제공합니다.",
+        "**앱별 키보드 언어 기억 (실험적):** 앱마다 마지막으로 사용한 키보드 언어를 선택적으로 기억합니다(기본 꺼짐, 경고·확인 대화상자·재시작 배너·초기화 버튼 포함). 비밀번호, PIN, 숫자, 이메일, URL 및 시크릿 모드는 제외합니다.",
+        "**독립형 AMOLED Black 패치 (#114):** AMOLED Black을 독립 패치(기본 활성화)로 분리하여 Frosted Glass나 Liquid Glass 없이도 순수 블랙 테마를 적용할 수 있으며 업데이트 시 기존 켜짐/꺼짐 상태를 유지합니다.",
+        "**예약 자동 백업 (#97):** 지정 폴더에 일간·주간·월간 자동 백업(최근 3개 보관)과 수동 백업 버튼을 추가했습니다.",
+        "**패치 설정 초기화 (#97):** 클립보드, 개인 사전, 텍스트 단축어, 테마, 사운드 팩을 유지한 채 모든 패치 설정을 기본값으로 되돌리는 전체 초기화와 주요 섹션별 초기화를 추가했습니다.",
+        "**키 입력 효과 상단 그라데이션:** 색상이 키 상단 가장자리에서 아래로 부드럽게 사라져 하단 그림자를 가리지 않는 그라데이션을 추가했습니다."
+      ],
+      "id": [
+        "**Panel Emoji, stiker & GIF (#113):** Menggabungkan Urutan Tab dan Nonaktifkan GIF & Stiker menjadi satu patch dan layar pengaturan terpadu. Dilengkapi sakelar visibilitas per tab dengan pelindung agar minimal satu tab tetap tampil, serta sakelar pintar untuk memblokir pemuatan latar, tombol bilah alat, dan saran secara terpisah bagi GIF atau stiker tersembunyi (dengan migrasi otomatis).",
+        "**Pencarian Teks Terpilih dengan Tahan Spasi (#103):** Menahan spasi saat teks dipilih kini langsung mencari teks tersebut (tanpa pilihan, kontrol kursor tetap normal). Ditambah pemilih browser dan aplikasi Google dinamis dengan opsi menyembunyikan atau memulihkan browser.",
+        "**Layar Pemulihan Baru (#103):** Layar pemulihan terpadu bergaya One UI tanpa dialog berlebih: tiga mode (Gabungkan, Ganti, dan Kustom per pengaturan dengan peringatan), pencarian langsung, kartu modul lipat, Pilih Semua / Luaskan Semua, serta tombol tetap Pulihkan dan Mulai Ulang Gboard.",
+        "**Pencarian Papan Klip (#92):** Tombol pencarian opsional di tajuk papan klip (mati secara bawaan) dengan filter langsung untuk item tersimpan dan disematkan, tempel satu ketuk, dukungan Liquid Glass, dan sembunyi otomatis saat mode pilih.",
+        "**Bahasa Keyboard per Aplikasi (Eksperimental):** Memori opsional bahasa keyboard terakhir tiap aplikasi (mati secara bawaan, dengan peringatan, konfirmasi, bilah mulai ulang, dan tombol reset). Melewati kata sandi, PIN, angka, email, URL, dan mode Samaran.",
+        "**Patch AMOLED Black Mandiri (#114):** AMOLED Black kini menjadi patch terpisah (aktif secara bawaan) sehingga tema hitam murni dapat dipakai tanpa Frosted Glass atau Liquid Glass sambil mempertahankan status aktif/nonaktif saat pembaruan.",
+        "**Cadangan Otomatis Terjadwal (#97):** Cadangan otomatis harian, mingguan, atau bulanan ke folder pilihan dengan menyimpan 3 salinan terakhir serta tombol cadangkan manual.",
+        "**Reset Pengaturan Patch (#97):** Reset global semua pengaturan patch ke bawaan (tanpa menghapus papan klip, kamus pribadi, pintasan teks, tema, atau paket suara) ditambah tombol reset lokal di bagian utama.",
+        "**Gradien Atas di Efek Tekan Tombol:** Warna dimulai dari tepi atas tombol lalu memudar halus ke bawah tanpa menutupi bayangan bawah tombol."
+      ],
+      "vi": [
+        "**Bảng Emoji, nhãn dán & GIF (#113):** Hợp nhất Thứ tự tab và Tắt GIF & nhãn dán thành một bản vá và màn hình cài đặt chung. Thêm nút bật/tắt hiển thị từng tab (luôn giữ ít nhất một tab hiển thị) cùng công tắc thông minh chặn tải nền, nút thanh công cụ và gợi ý riêng cho GIF hoặc nhãn dán bị ẩn (tự động chuyển đổi cài đặt cũ).",
+        "**Tìm văn bản đã chọn khi giữ phím cách (#103):** Giữ phím cách khi đang bôi đen văn bản sẽ tìm kiếm ngay (không bôi đen vẫn điều khiển con trỏ bình thường). Thêm bộ chọn trình duyệt hoặc ứng dụng Google linh hoạt với tùy chọn ẩn và hiện lại trình duyệt.",
+        "**Màn hình Khôi phục thiết kế lại (#103):** Giao diện One UI thống nhất không còn hộp thoại thừa: ba chế độ (Gộp, Thay thế và Tùy chọn từng mục có cảnh báo), tìm kiếm trực tiếp, thẻ mô-đun thu gọn, Chọn tất cả / Mở rộng tất cả và nút ghim Khôi phục cùng Khởi động lại Gboard.",
+        "**Tìm kiếm khay nhớ tạm (#92):** Thêm nút tìm kiếm tùy chọn trên tiêu đề khay nhớ tạm (tắt mặc định) với lọc trực tiếp mục đã lưu và đã ghim, dán một chạm, hỗ trợ Liquid Glass và tự ẩn khi ở chế độ chọn.",
+        "**Ngôn ngữ bàn phím theo ứng dụng (Thử nghiệm):** Ghi nhớ tùy chọn ngôn ngữ bàn phím dùng gần nhất cho từng ứng dụng (tắt mặc định, có cảnh báo, hộp xác nhận, thanh khởi động lại và nút đặt lại). Bỏ qua mật khẩu, PIN, số, email, URL và Ẩn danh.",
+        "**Bản vá AMOLED Black độc lập (#114):** Tách AMOLED Black thành bản vá riêng (bật mặc định) để dùng nền đen thuần mà không cần cài Frosted Glass hay Liquid Glass, đồng thời giữ nguyên trạng thái bật/tắt khi cập nhật.",
+        "**Sao lưu tự động theo lịch (#97):** Sao lưu tự động hằng ngày, hằng tuần hoặc hằng tháng vào thư mục đã chọn, giữ lại 3 bản gần nhất và có nút sao lưu thủ công.",
+        "**Đặt lại cài đặt bản vá (#97):** Đặt lại toàn bộ cài đặt bản vá về mặc định (không xóa khay nhớ tạm, từ điển cá nhân, phím tắt văn bản, chủ đề hay gói âm thanh) cùng nút đặt lại riêng ở các mục chính.",
+        "**Chuyển sắc phía trên trong Hiệu ứng nhấn phím:** Màu bắt đầu từ cạnh trên phím và mờ dần xuống dưới mà không che bóng đáy phím."
+      ],
+      "nl": [
+        "**Paneel voor emoji's, stickers en GIF's (#113):** Tabvolgorde en GIF's/stickers uitschakelen zijn samengevoegd tot één patch en instellingenscherm. Individuele zichtbaarheidsschakelaars per tabblad met beveiliging voor het laatste tabblad en slimme blokkering van achtergrondladen, werkbalkknoppen en suggesties afzonderlijk voor verborgen GIF's of stickers (met automatische migratie).",
+        "**Geselecteerde tekst zoeken via spatiebalk (#103):** Spatiebalk ingedrukt houden bij geselecteerde tekst start direct een zoekopdracht (zonder selectie blijft cursorbesturing werken). Dynamische browser- en Google-appkiezer met optie om browsers te verbergen of terug te zetten.",
+        "**Vernieuwd herstelscherm (#103):** Eén overzichtelijk One UI-herstelscherm zonder extra dialoogvensters, met drie modi (Samenvoegen, Vervangen en Aangepast per instelling met waarschuwing), live zoeken, inklapbare modulekaarten, Alles selecteren / Alles uitklappen en vaste knoppen voor Herstellen en Gboard herstarten.",
+        "**Zoeken in klembord (#92):** Optionele zoekknop in de klembordkop (standaard uit) met live filteren van opgeslagen en vastgezette items, plakken met één tik, Liquid Glass-ondersteuning en automatisch verbergen in selectiemodus.",
+        "**Toetsenbordtaal per app (experimenteel):** Optioneel onthouden van de laatst gebruikte toetsenbordtaal per app (standaard uit, met waarschuwing, bevestiging, herstartbalk en resetknop). Slaat wachtwoorden, pincodes, cijfers, e-mail, URL's en Incognito over.",
+        "**Zelfstandige AMOLED Black-patch (#114):** AMOLED Black is nu een aparte patch (standaard ingeschakeld) zodat je puur zwart kunt gebruiken zonder Frosted Glass of Liquid Glass, met behoud van je huidige status na een update.",
+        "**Geplande automatische back-up (#97):** Automatische back-ups van patchinstellingen (dagelijks, wekelijks of maandelijks) in de gekozen map met behoud van de laatste 3 kopieën en handmatige startknop.",
+        "**Instellingen resetten (#97):** Globale reset van alle patchinstellingen naar standaard (zonder klembord, persoonlijk woordenboek, tekstsnelkoppelingen, thema's of geluidspakketten te wissen) plus lokale resetknoppen in belangrijke secties.",
+        "**Bovenste kleurverloop bij toetseffecten:** De kleur begint aan de bovenrand van de toets en vervaagt soepel naar beneden zonder de onderste toetsschaduw te bedekken."
+      ],
+      "sw": [
+        "**Paneli ya Emoji, Vibandiko na GIF (#113):** Mpangilio wa vichupo na Kuzima GIF na vibandiko vimeunganishwa kuwa kiraka na skrini moja. Kuna swichi za kuonyesha au kuficha kila kichupo zikilinda kichupo cha mwisho, pamoja na uzuiaji mahiri wa upakiaji wa nyuma, vitufe na mapendekezo kando kwa GIF au vibandiko vilivyofichwa (na uhamishaji otomatiki).",
+        "**Utafutaji wa Maandishi Yaliyochaguliwa kwa Nafasi (#103):** Kushikilia kitufe cha nafasi ukiwa umechagua maandishi huanzisha utafutaji moja kwa moja (bila uchaguzi kishale huendelea kufanya kazi). Kuna kichagua kivinjari na programu ya Google chenye kuficha na kurejesha vivinjari.",
+        "**Skrini Mpya ya Urejeshaji (#103):** Skrini moja ya mtindo wa One UI bila vidirisha vya ziada: modi tatu (Unganisha, Badilisha na Maalum kwa kila mpangilio ikiwa na onyo), utafutaji wa papo hapo, kadi zinazokunjika, Chagua Zote / Panua Zote na vitufe vilivyobandikwa vya Rejesha na Anzisha upya Gboard.",
+        "**Utafutaji wa Ubao wa Kunakili (#92):** Kitufe cha hiari cha utafutaji juu ya ubao wa kunakili (kimezimwa kwa chaguo-msingi) chenye kuchuja papo hapo vipengee vilivyohifadhiwa na kubandikwa, kubandika kwa mguso mmoja, msaada wa Liquid Glass na kujificha wakati wa kuchagua.",
+        "**Lugha ya Kibodi kwa Kila Programu (Majaribio):** Kumbukumbu ya hiari ya lugha ya mwisho ya kibodi kwa kila programu (imezimwa kwa chaguo-msingi, ikiwa na onyo, uthibitisho, upau wa kuanzisha upya na kuweka upya). Huruka nywila, PIN, namba, barua pepe, URL na Hali Fiche.",
+        "**Kiraka Huru cha AMOLED Black (#114):** AMOLED Black sasa ni kiraka chake huru (kimewashwa kwa chaguo-msingi) ili kutumia mandhari nyeusi halisi bila Frosted Glass au Liquid Glass huku hali yako ikihifadhiwa ukisasisha.",
+        "**Chelezo Kiotomatiki kwa Ratiba (#97):** Chelezo ya kiotomatiki ya kila siku, wiki au mwezi kwenye folda uliyochagua ikihifadhi nakala 3 za mwisho na kitufe cha kuanzisha mwenyewe.",
+        "**Kuweka Upya Mipangilio (#97):** Kuweka upya mipangilio yote ya viraka kwa chaguo-msingi (bila kufuta ubao wa kunakili, kamusi binafsi, njia za mkato, mandhari au sauti) pamoja na kuweka upya sehemu kuu.",
+        "**Mteremko wa Juu katika Athari za Kubonyeza:** Rangi huanzia ukingo wa juu wa kitufe na kufifia taratibu kuelekea chini bila kufunika kivuli cha chini."
+      ]
     },
     "fixes": {
       "en": [
-        "**Battery & Performance Optimization:** Polished Liquid Glass mode and fixed excessive battery drain, including when Liquid Glass is used together with the Second Toolbar, as well as background drain after closing the keyboard or minimizing the settings screen. Tilt reflections and visual effects now pause immediately when the keyboard is hidden.",
-        "**AMOLED Black on Android 15:** Fixed a crash that could occur on some Android 15 devices (including TECNO) when using AMOLED Black mode.",
-        "**Liquid Glass Bottom Bar:** Fixed the navigation bar strip turning semi-transparent on devices that don't support system blur (such as some Infinix models)."
+        "**Floating Restart Bar:** Added a non-dismissible floating restart bar at the bottom of patch settings with a change counter and Restart button (stays pinned across sections and shifts the keyboard preview button); Frosted Glass and Liquid Glass now use this bar instead of forcing a restart on every toggle.",
+        "**Settings Organization & Alphabetical Sorting:** Moved Second Toolbar and Split Keyboard into Typing & Utilities, promoted the Disable Enter in one-handed mode toggle higher inside Long-press quick actions, and all subsection items now sort alphabetically for the active UI language.",
+        "**Text Shortcuts Overhaul:** Turned the quick-add window from the keyboard into a smooth native overlay without flicker or focus loss, with full typing support (Shift, layouts, spacebar swipe, cursor), an All Shortcuts button, refreshed button sizing and colors, and localized Cancel buttons across all 20 languages. Added a preview card with 3 compressed video demos per trigger mode, fixed Backspace undo after auto-replace, protected selected text, and hid the suggestion chip during selection.",
+        "**Clipboard Instant Clear & Pinning (#97):** Clear unpinned now empties the list immediately with a smooth dissolve animation without closing and reopening the clipboard. Pinning and unpinning items now reflects in the list right away instead of snapping back until reopened.",
+        "**Key Press Effects (#111):** Fixed key press effects not appearing when typing if the patch was installed without Manual Incognito Mode, and made effects behave more reliably during fast two-handed typing.",
+        "**AMOLED Black:** Restored the colored Rambler microphone animation during voice recording without losing the pure black keyboard background, and fixed clipboard cards randomly turning solid black while scrolling.",
+        "**Frosted Glass:** Added system navigation bar blur on Xiaomi HyperOS CN / MIUI, and fixed Second Toolbar background tinting when Key Press Effects are enabled.",
+        "**Globe Key, Shift Case Cycling & Backup:** Fixed an empty key appearing to the left of the spacebar when globe hiding is off in both patch and stock Gboard settings. Fixed cursor jumps when changing word case with Shift while the cursor is inside a word. Added OCR settings to backup/restore so restored settings apply right away.",
+        "**Morphe Manager Compatibility (#110):** Fixed patching compatibility with Morphe Manager 2.14.0-dev.1 and Patcher 2.10.0-dev.1."
       ],
       "ru": [
-        "**Оптимизация заряда батареи и плавности:** отполировали режим «Жидкое стекло» и исправили повышенный расход батареи, в том числе при совместной работе «Жидкого стекла» со второй панелью инструментов, а также в фоне после закрытия клавиатуры или сворачивания настроек. Блики от наклона и визуальные эффекты теперь мгновенно останавливаются, как только клавиатура скрывается.",
-        "**AMOLED Black на Android 15:** исправили вылет клавиатуры на некоторых устройствах с Android 15 (включая TECNO) при включённом режиме AMOLED Black.",
-        "**Нижняя панель в «Жидком стекле»:** исправили полупрозрачную полосу навигации на устройствах без поддержки системного размытия (например, на некоторых моделях Infinix)."
+        "**Плавающая панель перезапуска:** добавил несмахиваемую плавающую панель перезапуска внизу экрана настроек со счётчиком изменений и кнопкой «Перезапуск» (остаётся закреплённой при переходах по разделам и сдвигает кнопку предпросмотра клавиатуры); Матовое и Жидкое стекло переведены на неё без принудительных перезапусков на каждом переключении.",
+        "**Структура и порядок настроек:** перенёс «Вторую панель инструментов» и «Разделённую клавиатуру» в «Ввод и утилиты», вынес переключатель «Отключить Enter в режиме одной руки» выше в «Быстрых действиях по долгому нажатию», а все подвкладки и пункты подразделов теперь автоматически сортируются по алфавиту под текущий язык интерфейса.",
+        "**Обновление текстовых ярлыков:** перевёл окно быстрого добавления с клавиатуры на плавный нативный оверлей без мигания и потери фокуса с полноценным штатным вводом (Shift, раскладки, свайп по пробелу, курсор), добавил кнопку «Все ярлыки», обновил цвета и ширину кнопок и локализовал «Отмену» на всех 20 языках. Добавил карточку предпросмотра с 3 сжатыми видео-примерами для каждого режима срабатывания, исправил отмену автозамены по Backspace, защитил выделенный текст и скрыл чип подсказки во время выделения.",
+        "**Буфер обмена: мгновенная очистка и закрепление (#97):** кнопка «Очистить незакреплённые» теперь очищает список сразу с плавной анимацией исчезновения карточек, без закрытия и повторного открытия буфера. Закрепление и открепление записей сразу отображаются в списке без отката.",
+        "**Эффекты нажатия клавиш (#111):** исправил проблему, из-за которой эффекты нажатия не отображались при наборе без патча «Ручной режим инкогнито», и сделал их работу стабильнее при быстром наборе двумя руками.",
+        "**AMOLED Black:** вернул цветную анимацию микрофона Rambler при голосовой записи без потери чисто чёрного фона клавиатуры и исправил случайное почернение карточек буфера обмена при прокрутке.",
+        "**Матовое стекло (Frosted Glass):** добавил размытие системной нижней панели на прошивках Xiaomi HyperOS CN / MIUI и исправил окрашивание подложки второй панели инструментов при включённых Эффектах нажатия.",
+        "**Клавиша глобуса, Shift и бэкап:** убрал пустую клавишу слева от пробела, когда скрытие глобуса выключено и в патчах, и в штатных настройках Gboard. Исправил скачок курсора при смене регистра клавишей Shift внутри слова. Добавил настройки OCR в бэкап и восстановление, а восстановленные параметры теперь применяются сразу.",
+        "**Совместимость с Morphe Manager (#110):** исправил сборку патчей в Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "uk": [
-        "**Оптимізація заряду батареї та плавності:** відполірували режим «Рідке скло» та виправили підвищену витрату батареї, зокрема під час спільної роботи «Рідкого скла» з другою панеллю інструментів, а також у фоні після закриття клавіатури чи згортання налаштувань. Відблиски від нахилу та візуальні ефекти тепер миттєво зупиняються, щойно клавіатура ховається.",
-        "**AMOLED Black на Android 15:** виправили виліт клавіатури на деяких пристроях з Android 15 (включно з TECNO) у режимі AMOLED Black.",
-        "**Нижня панель у «Рідкому склі»:** виправили напівпрозору смугу навігації на пристроях без підтримки системного розмиття (наприклад, на деяких моделях Infinix)."
+        "**Плаваюча панель перезапуску:** додав незникаючу плаваючу панель перезапуску внизу екрана з лічильником змін і кнопкою «Перезапуск» (перевів на неї Матове й Рідке скло без примусових перезапусків).",
+        "**Структура й порядок налаштувань:** переніс «Другу панель інструментів» і «Розділену клавіатуру» до «Введення та утиліти», підняв вище перемикач «Вимкнути Enter у режимі однієї руки» у «Швидких діях за довгим натисканням», а всі підрозділи тепер сортуються за алфавітом під активну мову.",
+        "**Оновлення текстових ярликів:** вікно швидкого додавання переведено на плавний нативний оверлей без миготіння та втрати фокуса з повноцінним введенням, додано кнопку «Усі ярлики», оновлено кнопки, локалізовано «Скасувати» на 20 мовах, додано картку з 3 відео-прикладами, виправлено скасування за Backspace і захищено виділений текст.",
+        "**Буфер обміну (#97):** «Очистити незакріплені» миттєво очищає список із плавною анімацією без перевідкриття панелі, а закріплення й відкріплення оновлюються одразу без відкату.",
+        "**Ефекти натискання клавіш (#111):** виправив проблему, через яку ефекти не показувалися без патча «Ручний режим інкогніто», і зробив їх стабільнішими під час швидкого набору обома руками.",
+        "**AMOLED Black:** повернув кольорову анімацію мікрофона Rambler під час голосового запису без втрати чорного фону та виправив почорніння карток буфера під час прокрутки.",
+        "**Матове скло (Frosted Glass):** додав розмиття системної нижньої панелі на Xiaomi HyperOS CN / MIUI та виправив забарвлення другої панелі при ефектах натискання.",
+        "**Клавіша глобуса, Shift і бекап:** прибрав порожню клавішу ліворуч від пробілу, виправив стрибок курсора при зміні регістру всередині слова та додав OCR у бекап із миттєвим застосуванням налаштувань.",
+        "**Сумісність із Morphe Manager (#110):** виправлено патчування в Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "es": [
-        "**Optimización de batería y rendimiento:** se pulió el modo Liquid Glass y se corrigió el consumo excesivo de batería, incluso al usarlo junto con la segunda barra de herramientas y en segundo plano tras cerrar el teclado o minimizar los ajustes. Los reflejos por inclinación y los efectos visuales ahora se pausan al instante al ocultar el teclado.",
-        "**AMOLED Black en Android 15:** se corrigió un cierre inesperado en algunos dispositivos con Android 15 (incluidos TECNO) al usar AMOLED Black.",
-        "**Barra inferior de Liquid Glass:** se corrigió la franja de navegación semitransparente en dispositivos sin desenfoque del sistema (como algunos modelos Infinix)."
+        "**Barra flotante de reinicio:** añadí una barra flotante fija en la parte inferior con contador de cambios y botón Reiniciar; Frosted Glass y Liquid Glass ya no fuerzan reinicios en cada toque.",
+        "**Orden de ajustes y clasificación alfabética:** moví Segunda barra y Teclado dividido a Escritura y utilidades, subí el interruptor Desactivar Enter en modo a una mano en Acciones rápidas y ahora todas las subsecciones se ordenan alfabéticamente según el idioma activo.",
+        "**Mejora integral de Atajos de texto:** convertí la ventana de adición rápida en una superposición nativa fluida sin parpadeos ni pérdida de foco con escritura completa, botón Todos los atajos, botones renovados y Cancelar traducido en 20 idiomas. Añadí tarjeta con 3 vídeos de ejemplo, corregí deshacer con Retroceso y protegí el texto seleccionado.",
+        "**Limpieza instantánea y fijado en Portapapeles (#97):** Borrar no fijados vacía la lista al instante con animación suave sin cerrar el portapapeles, y fijar o desfijar se actualiza al momento.",
+        "**Efectos de pulsación (#111):** corregí el fallo que impedía ver los efectos al escribir sin el parche Modo Incógnito Manual y mejoré su estabilidad al escribir rápido con dos manos.",
+        "**AMOLED Black:** restauré la animación a color del micrófono Rambler durante la grabación de voz y corregí tarjetas del portapapeles que se volvían negras al desplazarse.",
+        "**Frosted Glass:** añadí desenfoque de barra de navegación en Xiaomi HyperOS CN / MIUI y corregí el tinte de la Segunda barra cuando los Efectos de pulsación están activos.",
+        "**Tecla globo, Shift y copias de seguridad:** corregí la tecla vacía a la izquierda de la barra espaciadora, el salto del cursor al cambiar mayúsculas con Shift dentro de una palabra y añadí OCR a las copias de seguridad con aplicación inmediata al restaurar.",
+        "**Compatibilidad con Morphe Manager (#110):** corregida la compatibilidad al parchear en Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "pt": [
-        "**Otimização de bateria e desempenho:** polimos o modo Liquid Glass e corrigimos o consumo excessivo de bateria, inclusive ao usá-lo junto com a segunda barra de ferramentas e em segundo plano após fechar o teclado ou minimizar as configurações. Reflexos por inclinação e efeitos visuais agora pausam imediatamente quando o teclado é ocultado.",
-        "**AMOLED Black no Android 15:** corrigimos um travamento que podia ocorrer em alguns dispositivos com Android 15 (incluindo TECNO) ao usar o AMOLED Black.",
-        "**Barra inferior do Liquid Glass:** corrigimos a barra de navegação ficando semitransparente em dispositivos sem suporte a desfoque do sistema (como alguns modelos Infinix)."
+        "**Barra flutuante de reinício:** adicionei uma barra flutuante fixa na parte inferior com contador de alterações e botão Reiniciar; Frosted Glass e Liquid Glass não forçam mais reinício a cada toque.",
+        "**Organização e ordem alfabética:** movi Segunda barra e Teclado dividido para Digitação e utilitários, promovi a opção Desativar Enter no modo uma mão em Ações rápidas e todas as subseções agora são ordenadas alfabeticamente no idioma ativo.",
+        "**Renovação dos Atalhos de texto:** transformei a adição rápida em uma sobreposição nativa suave sem piscar ou perder foco, com digitação completa, botão Todos os atalhos, layout renovado e Cancelar traduzido nos 20 idiomas. Adicionei cartão com 3 vídeos de demonstração, corrigi o desfazer com Backspace e protegi o texto selecionado.",
+        "**Limpeza instantânea e fixação na Área de transferência (#97):** Limpar não fixados esvazia a lista na hora com animação suave sem fechar o painel, e fixar/desafixar reflete imediatamente.",
+        "**Efeitos de toque (#111):** corrigi o problema que impedia os efeitos de aparecer sem o patch Modo Anônimo Manual e deixei o comportamento mais estável ao digitar rápido com as duas mãos.",
+        "**AMOLED Black:** restaurei a animação colorida do microfone Rambler na gravação de voz e corrigi cartões da área de transferência ficando pretos ao rolar.",
+        "**Frosted Glass:** adicionei desfoque da barra inferior no Xiaomi HyperOS CN / MIUI e corrigi a cor da Segunda barra com os Efeitos de toque ativos.",
+        "**Tecla globo, Shift e backup:** corrigi a tecla vazia à esquerda da barra de espaço, o salto do cursor ao alternar maiúsculas com Shift dentro de uma palavra e incluí OCR no backup com aplicação imediata ao restaurar.",
+        "**Compatibilidade com Morphe Manager (#110):** corrigida a compatibilidade ao aplicar patches no Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "de": [
-        "**Akku- und Leistungsoptimierung:** Liquid Glass wurde weiter verfeinert und übermäßiger Akkuverbrauch behoben, auch bei gleichzeitiger Nutzung mit der zweiten Symbolleiste sowie im Hintergrund nach dem Schließen der Tastatur oder Minimieren der Einstellungen. Neigungsreflexionen und visuelle Effekte pausieren jetzt sofort beim Ausblenden der Tastatur.",
-        "**AMOLED Black unter Android 15:** Ein Absturz auf einigen Android-15-Geräten (einschließlich TECNO) im AMOLED-Black-Modus wurde behoben.",
-        "**Untere Leiste bei Liquid Glass:** Ein Problem wurde behoben, bei dem die Navigationsleiste auf Geräten ohne System-Unschärfe (z. B. einigen Infinix-Modellen) halbtransparent wurde."
+        "**Schwebende Neustart-Leiste:** Neue fixierte Neustart-Leiste am unteren Rand mit Änderungszähler und Neustart-Button; Frosted Glass und Liquid Glass erzwingen keinen Neustart mehr bei jedem Umschalten.",
+        "**Einstellungsstruktur & alphabetische Sortierung:** Zweite Symbolleiste und Geteilte Tastatur wurden nach Eingabe & Werkzeuge verschoben, Enter im Einhandmodus deaktivieren weiter oben in Schnellaktionen platziert und alle Unterbereiche sortieren nun alphabetisch nach aktiver Sprache.",
+        "**Überarbeitung der Textkürzel:** Schnell-Hinzufügen wurde zu einem flüssigen nativen Overlay ohne Flackern oder Fokusverlust mit vollwertiger Eingabe, Alle-Kürzel-Button, überarbeiteten Schaltflächen und lokalisiertem Abbrechen in 20 Sprachen. Neue Vorschaukarte mit 3 Video-Demos, behobenes Rückgängig per Backspace und Schutz für markierten Text.",
+        "**Zwischenablage sofort leeren & anheften (#97):** Nicht angeheftete Einträge werden sofort mit weicher Animation geleert, ohne die Zwischenablage zu schließen; Anheften und Lösen aktualisieren sich direkt.",
+        "**Tastendruck-Effekte (#111):** Behoben, dass Effekte ohne den Patch Manueller Inkognito-Modus nicht sichtbar waren, und Darstellung beim schnellen Tippen mit zwei Händen stabilisiert.",
+        "**AMOLED Black:** Farbige Rambler-Mikrofonanimation bei Sprachaufnahmen wiederhergestellt und zufällig schwarz werdende Zwischenablage-Karten beim Scrollen behoben.",
+        "**Frosted Glass:** Navigationsleisten-Unschärfe für Xiaomi HyperOS CN / MIUI ergänzt und Färbung der zweiten Symbolleiste bei aktiven Tastendruck-Effekten korrigiert.",
+        "**Globus-Taste, Shift-Groß-/Kleinschreibung & Backup:** Leere Taste links neben der Leertaste behoben, Cursorsprung beim Wechsel innerhalb eines Wortes korrigiert und OCR-Einstellungen ins Backup aufgenommen, sodass wiederhergestellte Optionen sofort greifen.",
+        "**Morphe-Manager-Kompatibilität (#110):** Patch-Kompatibilität mit Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 wiederhergestellt."
       ],
       "fr": [
-        "**Optimisation de la batterie et des performances :** peaufinage du mode Liquid Glass et correction de la consommation excessive de batterie, y compris avec la deuxième barre d'outils ainsi qu'en arrière-plan après la fermeture du clavier ou la réduction des paramètres. Les reflets d'inclinaison et effets visuels se mettent désormais en pause dès que le clavier est masqué.",
-        "**AMOLED Black sur Android 15 :** correction d'un plantage pouvant survenir sur certains appareils Android 15 (dont TECNO) avec le mode AMOLED Black.",
-        "**Barre inférieure Liquid Glass :** correction de la barre de navigation qui devenait semi-transparente sur les appareils ne prenant pas en charge le flou système (comme certains modèles Infinix)."
+        "**Barre flottante de redémarrage :** nouvelle barre fixe en bas des paramètres avec compteur de modifications et bouton Redémarrer ; Frosted Glass et Liquid Glass ne forcent plus de redémarrage à chaque bascule.",
+        "**Organisation et tri alphabétique :** Deuxième barre d'outils et Clavier scindé déplacés vers Saisie et utilitaires, option Désactiver Entrée en mode une main remontée dans Actions rapides et tri alphabétique dans toutes les sous-sections.",
+        "**Refonte des Raccourcis texte :** l'ajout rapide devient un overlay natif fluide sans scintillement ni perte de focus avec saisie complète, bouton Tous les raccourcis, boutons revus et Annuler traduit en 20 langues. Carte d'aperçu avec 3 vidéos de démonstration, correction d'annulation par Retour arrière et protection du texte sélectionné.",
+        "**Effacement instantané et épinglage du Presse-papiers (#97) :** Effacer les non épinglés vide la liste immédiatement avec animation fluide sans fermer le panneau, et l'épinglage se met à jour tout de suite.",
+        "**Effets de touche (#111) :** correction de l'absence d'effets visuels sans le patch Mode navigation privée manuel et meilleure stabilité lors de la frappe rapide à deux mains.",
+        "**AMOLED Black :** animation colorée du micro Rambler restaurée pendant l'enregistrement vocal et correction des cartes du presse-papiers devenant noires au défilement.",
+        "**Frosted Glass :** flou de la barre inférieure ajouté sur Xiaomi HyperOS CN / MIUI et teinte de la deuxième barre corrigée lorsque les Effets de touche sont actifs.",
+        "**Touche globe, Shift et sauvegarde :** correction de la touche vide à gauche de l'espace, du saut du curseur lors du changement de casse au milieu d'un mot, et ajout des réglages OCR à la sauvegarde avec application immédiate.",
+        "**Compatibilité Morphe Manager (#110) :** correction de la compatibilité avec Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "it": [
-        "**Ottimizzazione batteria e prestazioni:** rifinito il modo Liquid Glass e risolto il consumo eccessivo di batteria, anche in combinazione con la seconda barra degli strumenti e in background dopo la chiusura della tastiera o la riduzione a icona delle impostazioni. Riflessi d'inclinazione ed effetti visivi ora si fermano subito quando la tastiera viene nascosta.",
-        "**AMOLED Black su Android 15:** risolto un arresto anomalo su alcuni dispositivi Android 15 (inclusi TECNO) con la modalità AMOLED Black.",
-        "**Barra inferiore Liquid Glass:** risolta la barra di navigazione semitrasparente sui dispositivi senza supporto alla sfocatura di sistema (come alcuni modelli Infinix)."
+        "**Barra flottante di riavvio:** aggiunta una barra fissa in basso con contatore delle modifiche e pulsante Riavvia; Frosted Glass e Liquid Glass non forzano più il riavvio a ogni tocco.",
+        "**Struttura impostazioni e ordine alfabetico:** Seconda barra degli strumenti e Tastiera divisa spostate in Digitazione e utilità, opzione Disattiva Invio in modalità a una mano portata più in alto nelle Azioni rapide e ordinamento alfabetico in tutte le sottosezioni.",
+        "**Rinnovamento Scorciatoie testo:** l'aggiunta rapida ora è un overlay nativo fluido senza sfarfallii né perdita di focus con digitazione completa, pulsante Tutte le scorciatoie, pulsanti aggiornati e Annulla tradotto in 20 lingue. Scheda anteprima con 3 video demo, annullamento Backspace corretto e testo selezionato protetto.",
+        "**Pulizia istantanea e fissaggio Appunti (#97):** Cancella non fissati svuota subito la lista con animazione fluida senza chiudere gli appunti, e fissa/rimuovi si aggiorna all'istante.",
+        "**Effetti pressione tasti (#111):** risolto il problema degli effetti non visibili senza la patch Modalità Incognito Manuale e resa più stabile la risposta scrivendo velocemente a due mani.",
+        "**AMOLED Black:** ripristinata l'animazione colorata del microfono Rambler durante la registrazione vocale e corrette le schede degli appunti nere durante lo scorrimento.",
+        "**Frosted Glass:** aggiunta sfocatura della barra di navigazione su Xiaomi HyperOS CN / MIUI e corretta la tinta della seconda barra con gli Effetti pressione attivi.",
+        "**Tasto globo, Shift e backup:** risolto il tasto vuoto a sinistra della barra spaziatrice, il salto del cursore cambiando maiuscole/minuscole dentro una parola e aggiunto OCR al backup con applicazione immediata.",
+        "**Compatibilità Morphe Manager (#110):** risolta la compatibilità di patching con Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "pl": [
-        "**Optymalizacja baterii i płynności:** dopracowano tryb Liquid Glass i naprawiono nadmierne zużycie baterii, także podczas korzystania z drugiego paska narzędzi oraz w tle po zamknięciu klawiatury lub zminimalizowaniu ustawień. Refleksy od przechylenia i efekty wizualne zatrzymują się teraz natychmiast po ukryciu klawiatury.",
-        "**AMOLED Black na Androidzie 15:** naprawiono błąd powodujący zamykanie klawiatury na części urządzeń z Androidem 15 (w tym TECNO) w trybie AMOLED Black.",
-        "**Dolny pasek w Liquid Glass:** naprawiono półprzezroczysty pasek nawigacji na urządzeniach bez obsługi systemowego rozmycia (np. niektórych modelach Infinix)."
+        "**Pływający pasek restartu:** dodano przypięty u dołu pasek restartu z licznikiem zmian i przyciskiem Uruchom ponownie; Frosted Glass i Liquid Glass nie wymuszają już restartu po każdym kliknięciu.",
+        "**Układ ustawień i sortowanie alfabetyczne:** Drugi pasek narzędzi i Podzielona klawiatura przeniesiono do Pisanie i narzędzia, przełącznik Wyłącz Enter w trybie jednej ręki przeniesiono wyżej w Szybkich akcjach, a wszystkie podsekcje sortują się alfabetycznie.",
+        "**Odświeżenie Skrótów tekstowych:** okno szybkiego dodawania stało się płynną natywną nakładką bez migotania i utraty fokusu z pełnym wpisywaniem, przyciskiem Wszystkie skróty, odświeżonym układem i przetłumaczonym Anuluj w 20 językach. Dodano kartę z 3 filmami podglądu, naprawiono cofanie Backspace i ochronę zaznaczonego tekstu.",
+        "**Natychmiastowe czyszczenie i przypinanie w Schowku (#97):** Wyczyść nieprzypięte natychmiast opróżnia listę z płynną animacją bez zamykania schowka, a przypinanie aktualizuje się od razu.",
+        "**Efekty naciśnięcia klawiszy (#111):** naprawiono brak efektów bez patcha Ręczny tryb incognito i poprawiono ich stabilność podczas szybkiego pisania obiema rękami.",
+        "**AMOLED Black:** przywrócono kolorową animację mikrofonu Rambler podczas nagrywania głosu i naprawiono czernienie kart schowka podczas przewijania.",
+        "**Frosted Glass:** dodano rozmycie dolnego paska na Xiaomi HyperOS CN / MIUI i poprawiono podbarwienie drugiego paska przy włączonych Efektach naciśnięcia.",
+        "**Klawisz globu, Shift i kopie zapasowe:** usunięto pusty klawisz po lewej od spacji, naprawiono przeskok kursora przy zmianie wielkości liter wewnątrz słowa oraz dodano ustawienia OCR do kopii zapasowej z natychmiastowym zastosowaniem.",
+        "**Zgodność z Morphe Manager (#110):** naprawiono zgodność patchowania z Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "tr": [
-        "**Pil ve Performans Optimizasyonu:** Liquid Glass modu iyileştirildi ve aşırı pil tüketimi giderildi; buna ikinci araç çubuğuyla birlikte kullanım ve klavye kapatıldıktan veya ayarlar arka plana alındıktan sonraki arka plan tüketimi de dahil. Eğim yansımaları ve görsel efektler artık klavye gizlendiği anda duraklatılıyor.",
-        "**Android 15'te AMOLED Black:** AMOLED Black modu kullanılırken bazı Android 15 cihazlarda (TECNO dahil) oluşabilen çökme giderildi.",
-        "**Liquid Glass Alt Çubuğu:** Sistem bulanıklığını desteklemeyen cihazlarda (örneğin bazı Infinix modellerinde) gezinme çubuğunun yarı saydam görünmesi düzeltildi."
+        "**Yüzen Yeniden Başlatma Çubuğu:** Ayarların altına değişiklik sayacı ve Yeniden Başlat düğmeli sabit yüzen çubuk eklendi; Frosted Glass ve Liquid Glass artık her açma/kapamada zorla yeniden başlatmıyor.",
+        "**Ayar Düzeni ve Alfabetik Sıralama:** İkinci Araç Çubuğu ve Bölünmüş Klavye, Yazma ve Araçlar bölümüne taşındı; Tek el modunda Enter'ı devre dışı bırak seçeneği Hızlı işlemlerde yukarı alındı ve tüm alt bölümler artık etkin dilde alfabetik sıralanıyor.",
+        "**Metin Kısayolları Yenilemesi:** Hızlı ekleme penceresi titreşimsiz ve odak kaybetmeyen yerel bir katmana dönüştürüldü; tam yazma desteği, Tüm Kısayollar düğmesi, yenilenmiş düğmeler ve 20 dilde İptal çevirisi eklendi. 3 videolu önizleme kartı eklendi, Backspace ile geri alma düzeltildi ve seçili metin korundu.",
+        "**Pano Anında Temizleme ve Sabitleme (#97):** Sabitlenmemişleri temizle artık panoyu kapatmadan akıcı animasyonla listeyi anında boşaltıyor; sabitleme ve kaldırma anında yansıyor.",
+        "**Tuş Basma Efektleri (#111):** Manuel Gizli Mod yaması olmadan efektlerin görünmemesi düzeltildi ve iki elle hızlı yazarken efektler daha kararlı hale getirildi.",
+        "**AMOLED Black:** Ses kaydı sırasında renkli Rambler mikrofon animasyonu geri getirildi ve kaydırırken pano kartlarının siyaha dönmesi düzeltildi.",
+        "**Frosted Glass:** Xiaomi HyperOS CN / MIUI için alt çubuk bulanıklığı eklendi ve Tuş Basma Efektleri açıkken ikinci araç çubuğu renklendirmesi düzeltildi.",
+        "**Küre Tuşu, Shift Büyük/Küçük Harf ve Yedekleme:** Boşluğun solundaki boş tuş sorunu, kelime içinde Shift ile harf değiştirirken imleç atlaması düzeltildi ve OCR ayarları yedeklemeye eklenerek geri yüklemede anında uygulanması sağlandı.",
+        "**Morphe Manager Uyumluluğu (#110):** Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 ile yamalama uyumluluğu düzeltildi."
       ],
       "ar": [
-        "**تحسين البطارية والأداء:** تم صقل وضع Liquid Glass وإصلاح استنزاف البطارية المرتفع، بما في ذلك عند استخدامه مع شريط الأدوات الثاني وكذلك في الخلفية بعد إغلاق لوحة المفاتيح أو تصغير شاشة الإعدادات. تتوقف انعكاسات الإمالة والمؤثرات البصرية الآن فورا عند إخفاء لوحة المفاتيح.",
-        "**AMOLED Black على Android 15:** إصلاح تعطل كان قد يحدث على بعض أجهزة Android 15 (بما في ذلك TECNO) عند استخدام وضع AMOLED Black.",
-        "**الشريط السفلي في Liquid Glass:** إصلاح تحول شريط التنقل إلى شبه شفاف على الأجهزة التي لا تدعم التمويه النظامي (مثل بعض طرازات Infinix)."
+        "**شريط إعادة التشغيل العائم:** تمت إضافة شريط إعادة تشغيل عائم ثابت أسفل الإعدادات مع عداد للتغييرات وزر إعادة التشغيل دون إجبار إعادة التشغيل عند كل تبديل في الزجاج المصنفر والسائل.",
+        "**تنظيم الإعدادات والترتيب الأبجدي:** تم نقل شريط الأدوات الثاني ولوحة المفاتيح المقسمة إلى الكتابة والأدوات، ورفع خيار تعطيل مفتاح الإدخال في وضع اليد الواحدة للأعلى في الإجراءات السريعة، وأصبحت كل الأقسام الفرعية مرتبة أبجدياً حسب لغة الواجهة.",
+        "**تطوير الاختصارات النصية:** تم تحويل نافذة الإضافة السريعة إلى طبقة أصلية سلسة بدون وميض أو فقدان تركيز مع كتابة كاملة وزر كل الاختصارات وترجمة زر إلغاء في 20 لغة، مع بطاقة معاينة تضم 3 مقاطع فيديو وإصلاح التراجع بمفتاح المسح وحماية النص المحدد.",
+        "**التنظيف الفوري والتثبيت في الحافظة (#97):** مسح غير المثبت يفرغ القائمة فوراً بحركة سلسة دون إغلاق الحافظة، كما يظهر التثبيت وإلغاؤه مباشرة.",
+        "**تأثيرات الضغط على المفاتيح (#111):** تم إصلاح عدم ظهور التأثيرات عند التثبيت بدون وضع التصفح المتخفي اليدوي وجعلها أكثر ثباتاً أثناء الكتابة السريعة بكلتا اليدين.",
+        "**AMOLED Black:** استعادة حركة ميكروفون Rambler الملونة أثناء التسجيل الصوتي وإصلاح تحول بطاقات الحافظة إلى الأسود أثناء التمرير.",
+        "**الزجاج المصنفر (Frosted Glass):** إضافة ضبابية شريط التنقل على Xiaomi HyperOS CN / MIUI وإصلاح تلوين شريط الأدوات الثاني عند تفعيل تأثيرات الضغط.",
+        "**مفتاح الكرة الأرضية وShift والنسخ الاحتياطي:** إصلاح ظهور مفتاح فارغ يسار المسافة، وإصلاح قفز المؤشر عند تغيير حالة الأحرف داخل الكلمة، وإضافة إعدادات OCR إلى النسخ الاحتياطي لتُطبّق فوراً بعد الاستعادة.",
+        "**التوافق مع Morphe Manager (#110):** إصلاح توافق التصحيح مع Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "fa": [
-        "**بهینه سازی باتری و عملکرد:** حالت Liquid Glass صیقل داده شد و مصرف بیش از حد باتری برطرف گردید، از جمله هنگام استفاده همزمان با نوار ابزار دوم و همچنین در پس زمینه پس از بستن کیبورد یا کوچک کردن صفحه تنظیمات. بازتاب های کج شدن و افکت های بصری اکنون به محض پنهان شدن کیبورد متوقف می شوند.",
-        "**AMOLED Black در اندروید 15:** رفع کرش کیبورد در برخی دستگاه های اندروید 15 (از جمله TECNO) هنگام استفاده از حالت AMOLED Black.",
-        "**نوار پایین در Liquid Glass:** رفع نیمه شفاف شدن نوار ناوبری در دستگاه هایی که از تارشدگی سیستمی پشتیبانی نمی کنند (مانند برخی مدل های Infinix)."
+        "**نوار شناور راه‌اندازی مجدد:** نوار شناور ثابت با شمارنده تغییرات و دکمه راه‌اندازی مجدد به پایین تنظیمات اضافه شد تا شیشه مات و مایع با هر تغییر مجبور به راه‌اندازی مجدد نشوند.",
+        "**چیدمان تنظیمات و مرتب‌سازی الفبایی:** نوار ابزار دوم و کیبورد دوتکه به تایپ و ابزارها منتقل شدند، گزینه غیرفعال کردن Enter در حالت یک‌دستی در اکشن‌های سریع بالاتر آمد و همه زیربخش‌ها به ترتیب الفبا مرتب می‌شوند.",
+        "**بازسازی میانبرهای متنی:** پنجره افزودن سریع به یک لایه بومی روان بدون پرش و از دست رفتن فوکوس با تایپ کامل، دکمه همه میانبرها و ترجمه لغو در ۲۰ زبان تبدیل شد. کارت پیش‌نمایش با ۳ ویدیو اضافه شد، لغو با Backspace اصلاح شد و متن انتخاب‌شده محافظت می‌شود.",
+        "**پاک‌سازی آنی و سنجاق در کلیپ‌بورد (#97):** پاک کردن غیرسنجاق‌شده‌ها بلافاصله با انیمیشن نرم لیست را خالی می‌کند و سنجاق کردن یا برداشتن آن فوری اعمال می‌شود.",
+        "**افکت‌های فشردن کلید (#111):** مشکل نمایش ندادن افکت‌ها بدون پچ حالت ناشناس دستی برطرف شد و عملکرد آن‌ها هنگام تایپ سریع با دو دست پایدارتر شد.",
+        "**AMOLED Black:** انیمیشن رنگی میکروفون Rambler هنگام ضبط صدا بازگردانده شد و سیاه شدن تصادفی کارت‌های کلیپ‌بورد هنگام اسکرول رفع شد.",
+        "**شیشه مات (Frosted Glass):** تاری نوار ناوبری در Xiaomi HyperOS CN / MIUI اضافه شد و رنگ‌پذیری نوار ابزار دوم هنگام فعال بودن افکت‌های کلید اصلاح شد.",
+        "**کلید کره زمین، Shift و پشتیبان‌گیری:** کلید خالی سمت چپ فاصله و پرش مکان‌نما هنگام تغییر حروف داخل کلمه رفع شد و تنظیمات OCR به پشتیبان‌گیری اضافه شد تا پس از بازگردانی فوری اعمال شوند.",
+        "**سازگاری با Morphe Manager (#110):** سازگاری پچ کردن با Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 اصلاح شد."
       ],
       "hi": [
-        "**बैटरी और प्रदर्शन अनुकूलन:** Liquid Glass मोड को बेहतर बनाया गया और अत्यधिक बैटरी खपत ठीक की गई, जिसमें सेकंड टूलबार के साथ उपयोग और कीबोर्ड बंद करने या सेटिंग्स मिनिमाइज करने के बाद बैकग्राउंड खपत शामिल है। कीबोर्ड छिपते ही टिल्ट रिफ्लेक्शन और विजुअल इफेक्ट्स तुरंत रुक जाते हैं।",
-        "**Android 15 पर AMOLED Black:** कुछ Android 15 उपकरणों (TECNO सहित) पर AMOLED Black मोड के दौरान होने वाले क्रैश को ठीक किया गया।",
-        "**Liquid Glass निचली पट्टी:** जिन उपकरणों में सिस्टम ब्लर सपोर्ट नहीं है (जैसे कुछ Infinix मॉडल), उनमें नेविगेशन बार के अर्ध-पारदर्शी होने की समस्या ठीक की गई।"
+        "**फ़्लोटिंग रीस्टार्ट बार:** सेटिंग्स के नीचे बदलाव गिनती और रीस्टार्ट बटन वाला स्थायी फ़्लोटिंग बार जोड़ा गया ताकि Frosted Glass और Liquid Glass हर टॉगल पर ज़बरदस्ती रीस्टार्ट न करें।",
+        "**सेटिंग्स व्यवस्था और वर्णमाला क्रम:** दूसरा टूलबार और स्प्लिट कीबोर्ड को टाइपिंग और उपयोगिता में ले जाया गया, एक-हाथ मोड में Enter बंद करें विकल्प को त्वरित क्रियाओं में ऊपर लाया गया और सभी उप-खंड सक्रिय भाषा के अनुसार वर्णमाला क्रम में व्यवस्थित हो गए।",
+        "**टेक्स्ट शॉर्टकट सुधार:** त्वरित-जोड़ विंडो को बिना झिलमिलाहट और फ़ोकस खोए सहज नेटिव ओवरले में बदला गया, जिसमें पूर्ण टाइपिंग, सभी शॉर्टकट बटन और 20 भाषाओं में रद्द बटन शामिल है। 3 वीडियो डेमो कार्ड जोड़ा गया, Backspace पूर्ववत सुधारा गया और चुना हुआ टेक्स्ट सुरक्षित किया गया।",
+        "**क्लिपबोर्ड त्वरित साफ़ और पिन (#97):** अनपिन साफ़ करें अब क्लिपबोर्ड बंद किए बिना सहज एनीमेशन के साथ सूची तुरंत खाली करता है और पिन/अनपिन तुरंत अपडेट होता है।",
+        "**की प्रेस इफ़ेक्ट (#111):** मैनुअल इन्कॉग्निटो मोड पैच के बिना प्रभाव न दिखने की समस्या ठीक की गई और दोनों हाथों से तेज़ टाइपिंग के दौरान प्रभाव अधिक स्थिर बनाए गए।",
+        "**AMOLED Black:** वॉइस रिकॉर्डिंग में रंगीन Rambler माइक्रोफ़ोन एनीमेशन बहाल किया गया और स्क्रॉल करने पर क्लिपबोर्ड कार्ड काले होने की समस्या ठीक हुई।",
+        "**Frosted Glass:** Xiaomi HyperOS CN / MIUI पर निचले नेविगेशन बार का ब्लर जोड़ा गया और की प्रेस इफ़ेक्ट चालू होने पर दूसरे टूलबार का रंग सुधारा गया।",
+        "**ग्लोब कुंजी, Shift केस और बैकअप:** स्पेसबार के बाईं ओर खाली कुंजी और शब्द के बीच में Shift से केस बदलते समय कर्सर कूदने की समस्या ठीक हुई, तथा बैकअप में OCR सेटिंग्स जोड़ी गईं ताकि रीस्टोर के बाद सेटिंग्स तुरंत लागू हों।",
+        "**Morphe Manager संगतता (#110):** Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 के साथ पैचिंग संगतता ठीक की गई।"
       ],
       "zh": [
-        "**续航与性能优化：** 打磨了 Liquid Glass 模式并修复了异常耗电问题，包括与第二工具栏同时使用时的耗电，以及关闭键盘或将设置切到后台后的耗电。隐藏键盘时，倾斜反光和视觉效果现在会立即暂停。",
-        "**Android 15 上的 AMOLED Black：** 修复了在部分 Android 15 设备（包括 TECNO）上使用 AMOLED Black 模式时可能闪退的问题。",
-        "**Liquid Glass 底部导航栏：** 修复了在不支持系统模糊的设备（如部分 Infinix 机型）上底部导航条变为半透明的问题。"
+        "**悬浮重启栏：** 在补丁设置底部新增不可划走的悬浮重启栏，带更改计数和重启按钮，毛玻璃与液态玻璃不再每次切换都强制重启。",
+        "**设置结构与字母排序：** 将第二工具栏和分体键盘移至输入与实用工具，在长按快捷操作中提升了单手模式禁用回车键开关的位置，所有子分类条目现已按当前界面语言字母排序。",
+        "**文本快捷短语全面升级：** 将键盘快速添加窗口改为流畅的原生浮层，无闪烁不失焦，支持完整原生输入、全部短语按钮及 20 种语言的取消按钮。新增含 3 段压缩演示视频的预览卡片，修复退格撤销，保护选中文本并在选中时隐藏提示条。",
+        "**剪贴板即时清空与置顶 (#97)：** 清空未置顶条目现已支持流畅消失动画并立即生效，无需重新打开剪贴板；置顶与取消置顶也立即反映在列表中。",
+        "**按键特效 (#111)：** 修复未安装手动无痕模式补丁时按键特效不显示的问题，并让双手快速输入时的特效更稳定。",
+        "**AMOLED Black：** 恢复语音录制时 Rambler 麦克风的彩色动画且保持纯黑背景，修复滚动时剪贴板卡片随机变纯黑的问题。",
+        "**毛玻璃 (Frosted Glass)：** 为小米 HyperOS CN / MIUI 新增底部导航栏模糊，并修复开启按键特效时第二工具栏背景着色异常。",
+        "**地球键、Shift 大小写与备份：** 修复空格左侧出现空白键的问题，修复光标在词中按 Shift 切换大小写时的光标跳转，并在备份/恢复中加入 OCR 设置，恢复后立即生效。",
+        "**Morphe Manager 兼容性 (#110)：** 修复与 Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 的打补丁兼容性。"
       ],
       "ja": [
-        "**バッテリーとパフォーマンスの最適化:** Liquid Glass モードを磨き上げ、セカンドツールバー併用時やキーボード終了後・設定画面のバックグラウンド時における過度なバッテリー消費を修正しました。キーボードを閉じると傾き反射や視覚効果が即座に停止します。",
-        "**Android 15 での AMOLED Black:** 一部の Android 15 端末（TECNO を含む）で AMOLED Black モード使用時に発生していたクラッシュを修正しました。",
-        "**Liquid Glass 下部バー:** システムぼかし非対応の端末（一部の Infinix 機種など）でナビゲーションバーが半透明になる不具合を修正しました。"
+        "**フローティング再起動バー:** 設定画面下部に変更件数と再起動ボタン付きの固定バーを追加し、Frosted GlassとLiquid Glassで毎回強制再起動しないようにしました。",
+        "**設定構成とアルファベット順並べ替え:** 第2ツールバーと分割キーボードを入力とユーティリティへ移動し、片手モードでEnter無効化を長押しクイックアクション内で見つけやすく配置。全サブセクションを現在のUI言語でアルファベット順に並べ替えました。",
+        "**テキストショートカットの大幅改善:** クイック追加画面をちらつきやフォーカス喪失のないネイティブオーバーレイへ刷新し、通常入力、すべて表示ボタン、20言語のキャンセル表記に対応。3本の動画デモカードを追加し、Backspace取り消しと選択テキスト保護を修正しました。",
+        "**クリップボードの即時クリアと固定 (#97):** 未固定の一括消去が閉じずに滑らかなアニメーションで即時反映され、固定・解除もその場で更新されます。",
+        "**キー押下エフェクト (#111):** 手動シークレットモード未適用時にエフェクトが出ない不具合を修正し、両手での高速入力時も安定して表示されるようにしました。",
+        "**AMOLED Black:** 音声録音時のRamblerカラーマイクアニメーションを純黒背景のまま復元し、スクロール時のクリップボードカード黒塗り不具合を修正しました。",
+        "**Frosted Glass:** Xiaomi HyperOS CN / MIUI向けナビゲーションバーぼかしを追加し、キー押下エフェクト有効時の第2ツールバー配色を修正しました。",
+        "**地球儀キー・Shift大文字小文字・バックアップ:** スペース左の空白キー、単語途中でShift切替時のカーソル飛びを修正し、OCR設定をバックアップ対象に追加して復元後すぐ反映されるようにしました。",
+        "**Morphe Manager互換性 (#110):** Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 でのパッチ適用互換性を修正しました。"
       ],
       "ko": [
-        "**배터리 및 성능 최적화:** Liquid Glass 모드를 다듬고, 보조 툴바와 함께 사용할 때와 키보드를 닫거나 설정 화면을 백그라운드로 보낸 뒤 발생하던 과도한 배터리 소모를 수정했습니다. 이제 키보드가 숨겨지면 기울기 반사와 시각 효과가 즉시 멈춥니다.",
-        "**Android 15의 AMOLED Black:** 일부 Android 15 기기(TECNO 포함)에서 AMOLED Black 모드 사용 시 발생하던 강제 종료 문제를 수정했습니다.",
-        "**Liquid Glass 하단 바:** 시스템 블러를 지원하지 않는 기기(예: 일부 Infinix 모델)에서 하단 내비게이션 바가 반투명하게 보이던 문제를 수정했습니다."
+        "**플로팅 재시작 바:** 설정 하단에 변경 횟수와 재시작 버튼이 있는 고정 바를 추가해 Frosted Glass와 Liquid Glass가 매번 강제 재시작되지 않도록 했습니다.",
+        "**설정 구성 및 가나다·알파벳순 정렬:** 보조 툴바와 분할 키보드를 입력 및 유틸리티로 이동하고, 한 손 모드 Enter 비활성화 스위치를 길게 누르기 빠른 동작 상단으로 올렸으며, 모든 하위 섹션이 현재 언어 기준으로 정렬됩니다.",
+        "**텍스트 단축어 전면 개편:** 빠른 추가 창을 깜빡임과 포커스 손실 없는 네이티브 오버레이로 전환해 일반 입력, 전체 단축어 버튼, 20개 언어 취소 버튼을 지원합니다. 3개 데모 영상 미리보기 카드를 추가하고 Backspace 실행 취소와 선택 텍스트 보호를 수정했습니다.",
+        "**클립보드 즉시 지우기 및 고정 (#97):** 고정 안 된 항목 지우기가 패널을 닫지 않고 부드러운 애니메이션으로 즉시 비워지며 고정·해제도 바로 반영됩니다.",
+        "**키 입력 효과 (#111):** 수동 시크릿 모드 패치 없이 효과가 나타나지 않던 문제를 수정하고 양손 빠른 타이핑에서도 더 안정적으로 동작하도록 개선했습니다.",
+        "**AMOLED Black:** 순수 블랙 배경을 유지한 채 Rambler 음성 녹음 컬러 마이크 애니메이션을 복원하고 스크롤 시 클립보드 카드가 검게 변하는 오류를 수정했습니다.",
+        "**Frosted Glass:** Xiaomi HyperOS CN / MIUI 하단 바 블러를 추가하고 키 입력 효과가 켜져 있을 때 보조 툴바 색상 문제를 해결했습니다.",
+        "**지구본 키·Shift 대소문자·백업:** 스페이스 왼쪽 빈 키와 단어 중간에서 Shift 전환 시 커서 튐을 수정하고 OCR 설정을 백업에 추가해 복원 후 즉시 적용되도록 했습니다.",
+        "**Morphe Manager 호환성 (#110):** Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 패치 호환성을 수정했습니다."
       ],
       "id": [
-        "**Optimasi Baterai & Performa:** Menyempurnakan mode Liquid Glass dan memperbaiki konsumsi baterai berlebih, termasuk saat digunakan bersama Second Toolbar serta konsumsi latar belakang setelah menutup keyboard atau meminimalkan pengaturan. Pantulan kemiringan dan efek visual kini langsung berhenti saat keyboard disembunyikan.",
-        "**AMOLED Black di Android 15:** Memperbaiki crash yang dapat terjadi pada beberapa perangkat Android 15 (termasuk TECNO) saat menggunakan mode AMOLED Black.",
-        "**Bilah Bawah Liquid Glass:** Memperbaiki bilah navigasi yang menjadi semi-transparan pada perangkat yang tidak mendukung blur sistem (seperti beberapa model Infinix)."
+        "**Bilah Mulai Ulang Mengambang:** Menambahkan bilah mulai ulang tetap di bagian bawah dengan penghitung perubahan dan tombol Mulai Ulang sehingga Frosted Glass dan Liquid Glass tidak lagi memaksa mulai ulang di setiap klik.",
+        "**Tata Letak Pengaturan & Urutan Alfabetis:** Memindahkan Bilah Alat Kedua dan Keyboard Terpisah ke Pengetikan & utilitas, menaikkan sakelar Nonaktifkan Enter di mode satu tangan pada Aksi cepat tekan lama, dan semua subbagian kini terurut alfabetis.",
+        "**Pembaruan Pintasan Teks:** Mengubah jendela tambah cepat menjadi overlay native yang mulus tanpa kedip atau kehilangan fokus dengan pengetikan penuh, tombol Semua Pintasan, dan tombol Batal di 20 bahasa. Menambahkan kartu pratinjau dengan 3 video demo, memperbaiki batal dengan Backspace, dan melindungi teks terpilih.",
+        "**Hapus Instan & Sematkan Papan Klip (#97):** Hapus yang tidak disematkan kini mengosongkan daftar seketika dengan animasi halus tanpa menutup papan klip, dan penyematan langsung diperbarui.",
+        "**Efek Tekan Tombol (#111):** Memperbaiki efek yang tidak muncul tanpa patch Mode Samaran Manual serta membuatnya lebih stabil saat mengetik cepat dengan dua tangan.",
+        "**AMOLED Black:** Mengembalikan animasi mikrofon Rambler berwarna saat merekam suara tanpa menghilangkan latar hitam murni, dan memperbaiki kartu papan klip menghitam saat digulir.",
+        "**Frosted Glass:** Menambahkan buram bilah navigasi untuk Xiaomi HyperOS CN / MIUI dan memperbaiki warna Bilah Alat Kedua saat Efek Tekan Tombol aktif.",
+        "**Tombol Bola Dunia, Shift & Cadangan:** Memperbaiki tombol kosong di kiri spasi, kursor melompat saat mengganti huruf besar/kecil di tengah kata, serta menambahkan pengaturan OCR ke cadangan agar langsung diterapkan setelah pemulihan.",
+        "**Kompatibilitas Morphe Manager (#110):** Memperbaiki kompatibilitas patching dengan Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "vi": [
-        "**Tối ưu pin và hiệu năng:** Tinh chỉnh chế độ Liquid Glass và khắc phục tình trạng hao pin bất thường, bao gồm khi dùng cùng thanh công cụ thứ hai cũng như hao pin nền sau khi đóng bàn phím hoặc thu nhỏ màn hình cài đặt. Hiệu ứng ánh sáng nghiêng và hiệu ứng hình ảnh giờ đây dừng ngay lập tức khi ẩn bàn phím.",
-        "**AMOLED Black trên Android 15:** Khắc phục lỗi văng ứng dụng có thể xảy ra trên một số thiết bị Android 15 (bao gồm TECNO) khi bật chế độ AMOLED Black.",
-        "**Thanh điều hướng dưới ở Liquid Glass:** Khắc phục lỗi dải thanh điều hướng bị bán trong suốt trên các thiết bị không hỗ trợ làm mờ hệ thống (như một số mẫu Infinix)."
+        "**Thanh khởi động lại nổi:** Thêm thanh khởi động lại cố định ở cuối cài đặt kèm bộ đếm thay đổi và nút Khởi động lại để Frosted Glass và Liquid Glass không còn ép khởi động lại mỗi lần bật tắt.",
+        "**Bố cục cài đặt & Sắp xếp theo bảng chữ cái:** Chuyển Thanh công cụ thứ hai và Bàn phím chia đôi sang Nhập liệu & tiện ích, đưa công tắc Tắt Enter ở chế độ một tay lên cao hơn trong Thao tác nhanh nhấn giữ, và sắp xếp tất cả mục con theo bảng chữ cái.",
+        "**Nâng cấp Phím tắt văn bản:** Chuyển cửa sổ thêm nhanh sang lớp phủ gốc mượt mà không nhấp nháy hay mất tiêu điểm, hỗ trợ gõ đầy đủ, nút Tất cả phím tắt và dịch nút Hủy trên 20 ngôn ngữ. Thêm thẻ xem trước với 3 video minh họa, sửa hoàn tác bằng Backspace và bảo vệ văn bản đang chọn.",
+        "**Xóa nhanh & Ghim Khay nhớ tạm (#97):** Xóa mục chưa ghim nay làm trống danh sách ngay lập tức với hiệu ứng mượt mà không cần đóng bảng, còn ghim/bỏ ghim cập nhật tức thì.",
+        "**Hiệu ứng nhấn phím (#111):** Sửa lỗi không hiện hiệu ứng khi không cài bản vá Chế độ ẩn danh thủ công và giúp hiệu ứng ổn định hơn khi gõ nhanh bằng hai tay.",
+        "**AMOLED Black:** Khôi phục hiệu ứng micro Rambler có màu khi ghi âm mà vẫn giữ nền đen thuần, và sửa thẻ khay nhớ tạm bị đen khi cuộn.",
+        "**Frosted Glass:** Thêm làm mờ thanh điều hướng cho Xiaomi HyperOS CN / MIUI và sửa màu nền Thanh công cụ thứ hai khi bật Hiệu ứng nhấn phím.",
+        "**Phím quả địa cầu, Shift & Sao lưu:** Sửa phím trống bên trái phím cách, sửa lỗi nhảy con trỏ khi đổi chữ hoa/thường giữa từ và thêm cài đặt OCR vào sao lưu để áp dụng ngay sau khôi phục.",
+        "**Tương thích Morphe Manager (#110):** Sửa lỗi tương thích khi vá bằng Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "nl": [
-        "**Batterij- en prestatieoptimalisatie:** Liquid Glass is verder verfijnd en overmatig batterijverbruik is verholpen, ook bij gebruik samen met de tweede werkbalk en op de achtergrond na het sluiten van het toetsenbord of minimaliseren van de instellingen. Kantelreflecties en visuele effecten pauzeren nu direct zodra het toetsenbord verdwijnt.",
-        "**AMOLED Black op Android 15:** Een crash op sommige Android 15-apparaten (waaronder TECNO) bij gebruik van AMOLED Black is opgelost.",
-        "**Liquid Glass-onderbalk:** Opgelost dat de navigatiebalk halftransparant werd op apparaten zonder ondersteuning voor systeemvervaging (zoals sommige Infinix-modellen)."
+        "**Zwevende herstartbalk:** Vaste herstartbalk onderaan de instellingen met wijzigingenteller en Herstart-knop, zodat Frosted Glass en Liquid Glass niet meer bij elke tik herstarten.",
+        "**Indeling en alfabetische sortering:** Tweede werkbalk en Gesplitst toetsenbord verplaatst naar Typen en hulpprogramma's, Enter uitschakelen in één-handmodus hoger geplaatst bij Snelle acties en alle subsecties sorteren nu alfabetisch.",
+        "**Vernieuwing Tekstsnelkoppelingen:** Snel toevoegen is nu een vloeiende native overlay zonder flikkeren of focusverlies met volledig typen, knop Alle snelkoppelingen en vertaalde Annuleren-knoppen in 20 talen. Voorbeeldkaart met 3 demovideo's toegevoegd, Backspace-ongedaan maken hersteld en geselecteerde tekst beschermd.",
+        "**Direct wissen en vastzetten in Klembord (#97):** Niet-vastgezette items wissen maakt de lijst direct met vloeiende animatie leeg zonder te sluiten, en vastzetten werkt meteen bij.",
+        "**Toetseffecten (#111):** Ontbrekende effecten zonder de patch Handmatige incognitomodus opgelost en stabieler gemaakt bij snel typen met twee handen.",
+        "**AMOLED Black:** Gekleurde Rambler-microfoonanimatie bij spraakopname hersteld met behoud van puur zwart, en zwart wordende klembordkaarten bij scrollen opgelost.",
+        "**Frosted Glass:** Vervaging van de navigatiebalk toegevoegd voor Xiaomi HyperOS CN / MIUI en tint van de tweede werkbalk gecorrigeerd wanneer Toetseffecten actief zijn.",
+        "**Wereldboltoets, Shift en back-up:** Lege toets links van de spatiebalk en verspringende cursor bij hoofdletters wisselen midden in een woord opgelost, plus OCR-instellingen aan back-up toegevoegd zodat herstelde instellingen direct actief worden.",
+        "**Compatibiliteit met Morphe Manager (#110):** Patchcompatibiliteit met Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 hersteld."
       ],
       "sw": [
-        "**Uboreshaji wa Betri na Utendaji:** Hali ya Liquid Glass imeboreshwa na matumizi makubwa ya betri yamerekebishwa, ikiwemo inapotumika pamoja na upau wa pili wa zana pamoja na matumizi ya nyuma baada ya kufunga kibodi au kupunguza mipangilio. Mwangaza wa mwinamo na athari za kuona sasa husimama mara moja kibodi ikifichwa.",
-        "**AMOLED Black kwenye Android 15:** Imerekebisha hitilafu ya kufungika ghafla kwenye baadhi ya vifaa vya Android 15 (ikiwemo TECNO) unapotumia hali ya AMOLED Black.",
-        "**Upau wa Chini wa Liquid Glass:** Imerekebisha upau wa urambazaji kuwa nusu-uwazi kwenye vifaa visivyotumia ukungu wa mfumo (kama baadhi ya simu za Infinix)."
+        "**Upau Unaoelea wa Kuanzisha Upya:** Upau thabiti chini ya mipangilio wenye kihesabu mabadiliko na kitufe cha Anzisha upya ili Frosted Glass na Liquid Glass zisilazimishe kuanzisha upya kila kubonyeza.",
+        "**Mpangilio wa Menyu na Upangaji wa Alfabeti:** Upau wa Pili na Kibodi Iliyogawanywa zimehamishiwa Kuandika na zana, chaguo la Zima Enter katika hali ya mkono mmoja limepandishwa juu zaidi na sehemu zote ndogo sasa hupangwa kialfabeti.",
+        "**Uboreshaji wa Njia za Mkato za Maandishi:** Dirisha la kuongeza haraka limekuwa safu asili laini bila kumeta au kupoteza umakini, likiwa na uandishi kamili, kitufe cha Njia Zote na Ghairi katika lugha 20. Kadi yenye video 3 za mfano imeongezwa, kurejesha kwa Backspace kumerekebishwa na maandishi yaliyochaguliwa yanalindwa.",
+        "**Ufutaji wa Papo Hapo na Kubandika Ubao wa Kunakili (#97):** Futa zisizobandikwa husafisha orodha mara moja kwa mwendo laini bila kufunga ubao na kubandika husasishwa papo hapo.",
+        "**Athari za Kubonyeza (#111):** Tatizo la athari kutoonekana bila kiraka cha Hali Fiche ya Mwongozo limerekebishwa na sasa zinafanya kazi kwa uthabiti unapoandika haraka kwa mikono miwili.",
+        "**AMOLED Black:** Mwendo wa rangi wa maikrofoni ya Rambler umerudishwa wakati wa kurekodi sauti bila kupoteza mandhari nyeusi halisi, na kadi za ubao kuwa nyeusi wakati wa kusogeza zimerekebishwa.",
+        "**Frosted Glass:** Ukungu wa upau wa chini kwa Xiaomi HyperOS CN / MIUI umeongezwa na rangi ya upau wa pili wakati Athari za Kubonyeza zimewashwa imerekebishwa.",
+        "**Kitufe cha Dunia, Shift na Chelezo:** Kitufe tupu kushoto mwa nafasi na kuruka kwa kishale ukibadilisha herufi kubwa/ndogo ndani ya neno vimerekebishwa, na mipangilio ya OCR imeongezwa kwenye chelezo ikitumika mara moja baada ya kurejesha.",
+        "**Utangamano na Morphe Manager (#110):** Utangamano wa kuweka viraka na Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 umerekebishwa."
       ]
     },
     "issues": {
-      "ar": [],
-      "de": [],
-      "en": [],
-      "es": [],
-      "fa": [],
-      "fr": [],
-      "hi": [],
-      "id": [],
-      "it": [],
-      "ja": [],
-      "ko": [],
-      "nl": [],
-      "pl": [],
-      "pt": [],
-      "ru": [],
-      "sw": [],
-      "tr": [],
-      "uk": [],
-      "vi": [],
-      "zh": []
+      "en": [
+        "#92: Clipboard search button with live filtering and one-tap paste.",
+        "#97: Instant animated Clear unpinned in clipboard, global and per-section settings reset, and scheduled automatic backup.",
+        "#103: Selected-text search on spacebar hold, dynamic browser picker, and redesigned 3-mode restore screen.",
+        "#110: Compatibility with Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: Fixed Key Press Effects not appearing when applied without Manual Incognito Mode.",
+        "#113: Per-tab visibility toggles for the Emojis, stickers & GIFs Panel and unified smart blocking for hidden GIFs and stickers.",
+        "#114: Split AMOLED Black into an independent standalone patch (enabled by default)."
+      ],
+      "ru": [
+        "#92: кнопка поиска по буферу обмена с живой фильтрацией и быстрой вставкой.",
+        "#97: мгновенная очистка незакреплённых записей буфера с анимацией, сброс настроек патчей к умолчаниям (общий и по разделам) и автобэкап по расписанию.",
+        "#103: поиск выделенного текста удержанием пробела, динамический выбор браузера и переработанный экран восстановления с тремя режимами.",
+        "#110: совместимость с Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: исправлена работа «Эффектов нажатия клавиш» без патча «Ручной режим инкогнито».",
+        "#113: индивидуальное скрытие вкладок панели эмодзи, стикеров и GIF и объединение с «Отключить GIF и стикеры» через умную раздельную блокировку.",
+        "#114: выделение AMOLED Black в отдельный самостоятельный патч (включён по умолчанию)."
+      ],
+      "uk": [
+        "#92: кнопка пошуку в буфері обміну з живою фільтрацією та швидкою вставкою.",
+        "#97: миттєве очищення незакріплених записів буфера з анімацією, скидання налаштувань (загальне та за розділами) і автобекап за розкладом.",
+        "#103: пошук виділеного тексту утриманням пробілу, динамічний вибір браузера та оновлений екран відновлення з трьома режимами.",
+        "#110: сумісність із Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: виправлено роботу «Ефектів натискання клавіш» без патча «Ручний режим інкогніто».",
+        "#113: індивідуальне приховування вкладок панелі емодзі, стікерів і GIF та розумне роздільне блокування.",
+        "#114: виділення AMOLED Black в окремий самостійний патч (увімкнено за замовчуванням)."
+      ],
+      "es": [
+        "#92: Botón de búsqueda en el portapapeles con filtrado en vivo y pegado en un toque.",
+        "#97: Limpieza instantánea animada de no fijados, restablecimiento global y por sección y copia automática programada.",
+        "#103: Búsqueda de texto seleccionado con la barra espaciadora, selector dinámico de navegador y pantalla de restauración de 3 modos.",
+        "#110: Compatibilidad con Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: Corregidos los Efectos de pulsación cuando se aplican sin Modo Incógnito Manual.",
+        "#113: Ocultación individual de pestañas en el panel de emojis, stickers y GIFs con bloqueo inteligente unificado.",
+        "#114: Separación de AMOLED Black en un parche independiente (activado por defecto)."
+      ],
+      "pt": [
+        "#92: Botão de pesquisa na área de transferência com filtro ao vivo e colagem em um toque.",
+        "#97: Limpeza instantânea animada de não fixados, redefinição global e por seção e backup automático agendado.",
+        "#103: Pesquisa de texto selecionado na barra de espaço, seletor dinâmico de navegador e tela de restauração com 3 modos.",
+        "#110: Compatibilidade com Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: Corrigidos os Efeitos de toque quando aplicados sem Modo Anônimo Manual.",
+        "#113: Ocultação individual de abas no painel de emojis, figurinhas e GIFs com bloqueio inteligente unificado.",
+        "#114: Separação do AMOLED Black em um patch independente (ativado por padrão)."
+      ],
+      "de": [
+        "#92: Zwischenablage-Suchbutton mit Live-Filter und Einfügen per Tipp.",
+        "#97: Sofortiges animiertes Leeren nicht angehefteter Einträge, globales/abschnittsweises Zurücksetzen und geplantes Auto-Backup.",
+        "#103: Suche für markierten Text per Leertaste, dynamische Browserauswahl und 3-Modi-Wiederherstellungsbildschirm.",
+        "#110: Kompatibilität mit Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: Tastendruck-Effekte funktionieren nun auch ohne den Patch Manueller Inkognito-Modus.",
+        "#113: Einzeln ausblendbare Tabs im Emoji-, Sticker- & GIF-Panel mit intelligentem Blockieren.",
+        "#114: AMOLED Black als eigenständiger Patch ausgegliedert (standardmäßig aktiv)."
+      ],
+      "fr": [
+        "#92 : Bouton de recherche dans le presse-papiers avec filtrage en direct et collage en un geste.",
+        "#97 : Effacement instantané animé des éléments non épinglés, réinitialisation globale/par section et sauvegarde automatique planifiée.",
+        "#103 : Recherche du texte sélectionné par appui long sur espace, sélecteur dynamique de navigateur et écran de restauration à 3 modes.",
+        "#110 : Compatibilité avec Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111 : Correction des Effets de touche sans le patch Mode navigation privée manuel.",
+        "#113 : Masquage individuel des onglets du panneau émojis, autocollants et GIFs avec blocage intelligent unifié.",
+        "#114 : Séparation d'AMOLED Black en patch indépendant (activé par défaut)."
+      ],
+      "it": [
+        "#92: Pulsante di ricerca negli appunti con filtro live e incolla con un tocco.",
+        "#97: Pulizia istantanea animata degli elementi non fissati, ripristino globale/per sezione e backup automatico pianificato.",
+        "#103: Ricerca del testo selezionato con la barra spaziatrice, selettore dinamico browser e schermata di ripristino a 3 modalità.",
+        "#110: Compatibilità con Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: Risolti gli Effetti pressione tasti senza la patch Modalità Incognito Manuale.",
+        "#113: Visibilità per singola scheda nel pannello Emoji, adesivi e GIF con blocco intelligente unificato.",
+        "#114: Separazione di AMOLED Black in una patch autonoma (attiva di default)."
+      ],
+      "pl": [
+        "#92: Przycisk wyszukiwania w schowku z filtrowaniem na żywo i wklejaniem jednym stuknięciem.",
+        "#97: Natychmiastowe animowane czyszczenie nieprzypiętych, reset globalny/sekcyjny i automatyczna kopia zapasowa.",
+        "#103: Wyszukiwanie zaznaczonego tekstu spacją, dynamiczny wybór przeglądarki i ekran przywracania z 3 trybami.",
+        "#110: Zgodność z Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: Naprawiono Efekty naciśnięcia klawiszy bez patcha Ręczny tryb incognito.",
+        "#113: Indywidualne ukrywanie kart w panelu emoji, naklejek i GIF-ów z inteligentnym blokowaniem.",
+        "#114: Wydzielenie AMOLED Black jako osobnego patcha (domyślnie włączonego)."
+      ],
+      "tr": [
+        "#92: Canlı filtrelemeli ve tek dokunuşla yapıştırmalı pano arama düğmesi.",
+        "#97: Animasyonlu anında temizleme, genel/bölüm bazlı sıfırlama ve zamanlanmış otomatik yedekleme.",
+        "#103: Boşluk tuşuna basılı tutarak seçili metin arama, dinamik tarayıcı seçici ve 3 modlu geri yükleme ekranı.",
+        "#110: Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 uyumluluğu.",
+        "#111: Manuel Gizli Mod olmadan Tuş Basma Efektlerinin çalışmaması düzeltildi.",
+        "#113: Emoji, Çıkartma ve GIF Panelinde sekme bazlı gizleme ve akıllı engelleme.",
+        "#114: AMOLED Black'in bağımsız yamaya ayrılması (varsayılan açık)."
+      ],
+      "ar": [
+        "#92: زر بحث في الحافظة مع تصفية فورية ولصق بلمسة واحدة.",
+        "#97: مسح فوري متحرك لغير المثبت وإعادة ضبط شاملة وموضعية ونسخ احتياطي تلقائي مجدول.",
+        "#103: البحث عن النص المحدد بالضغط المطول على المسافة ومنتقي متصفحات ديناميكي وشاشة استعادة بثلاثة أوضاع.",
+        "#110: التوافق مع Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: إصلاح عمل تأثيرات الضغط على المفاتيح بدون تصحيح الوضع المتخفي اليدوي.",
+        "#113: إخفاء فردي لتبويبات لوحة الرموز التعبيرية والملصقات وGIF مع حظر ذكي موحد.",
+        "#114: فصل AMOLED Black كتصحيح مستقل (مفعل افتراضياً)."
+      ],
+      "fa": [
+        "#92: دکمه جستجو در کلیپ‌بورد با فیلتر زنده و جای‌گذاری با یک لمس.",
+        "#97: پاک‌سازی آنی با انیمیشن، بازنشانی کلی و بخشی تنظیمات و پشتیبان‌گیری خودکار زمان‌بندی‌شده.",
+        "#103: جستجوی متن انتخاب‌شده با نگه داشتن فاصله، انتخابگر پویا مرورگر و صفحه بازگردانی ۳ حالته.",
+        "#110: سازگاری با Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: رفع مشکل افکت‌های فشردن کلید بدون پچ حالت ناشناس دستی.",
+        "#113: مخفی‌سازی جداگانه تب‌های پنل ایموجی، استیکر و GIF با مسدودسازی هوشمند یکپارچه.",
+        "#114: جداسازی AMOLED Black به عنوان پچ مستقل (پیش‌فرض فعال)."
+      ],
+      "hi": [
+        "#92: लाइव फ़िल्टर और एक-टैप पेस्ट के साथ क्लिपबोर्ड खोज बटन।",
+        "#97: एनीमेशन के साथ तुरंत अनपिन साफ़ करना, ग्लोबल/सेक्शन रीसेट और शेड्यूल ऑटो-बैकअप।",
+        "#103: स्पेसबार दबाकर चुने हुए टेक्स्ट की खोज, डायनामिक ब्राउज़र पिकर और 3-मोड रीस्टोर स्क्रीन।",
+        "#110: Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 के साथ संगतता।",
+        "#111: मैनुअल इन्कॉग्निटो मोड पैच के बिना की प्रेस इफ़ेक्ट ठीक किए गए।",
+        "#113: इमोजी, स्टिकर और GIF पैनल में हर टैब को छिपाने और स्मार्ट ब्लॉकिंग की सुविधा।",
+        "#114: AMOLED Black को स्वतंत्र पैच में अलग किया गया (डिफ़ॉल्ट चालू)।"
+      ],
+      "zh": [
+        "#92：剪贴板搜索按钮，支持实时筛选与一键粘贴。",
+        "#97：剪贴板未置顶项动画即时清空、全局与分区设置重置以及定时自动备份。",
+        "#103：长按空格键搜索选中文本、动态浏览器选择器与三模式恢复界面。",
+        "#110：兼容 Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1。",
+        "#111：修复未启用手动无痕模式补丁时按键特效不显示的问题。",
+        "#113：表情、贴纸与 GIF 面板支持按标签页隐藏并统一智能拦截。",
+        "#114：将 AMOLED Black 拆分为独立补丁（默认启用）。"
+      ],
+      "ja": [
+        "#92: リアルタイム絞り込みとワンタップ貼り付け対応のクリップボード検索ボタン。",
+        "#97: アニメーション付き即時クリア、全体・セクション別リセット、定期自動バックアップ。",
+        "#103: スペース長押しでの選択テキスト検索、動的ブラウザ選択、3モード復元画面。",
+        "#110: Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 との互換性対応。",
+        "#111: 手動シークレットモード未適用時のキー押下エフェクト不具合を修正。",
+        "#113: 絵文字・ステッカー・GIFパネルのタブ別非表示と統合スマートブロック。",
+        "#114: AMOLED Blackを独立パッチとして分離（初期有効）。"
+      ],
+      "ko": [
+        "#92: 실시간 필터링과 원탭 붙여넣기를 지원하는 클립보드 검색 버튼.",
+        "#97: 애니메이션 즉시 지우기, 전체·섹션별 설정 초기화, 예약 자동 백업.",
+        "#103: 스페이스바 길게 누르기 선택 텍스트 검색, 동적 브라우저 선택기, 3모드 복원 화면.",
+        "#110: Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 호환성 지원.",
+        "#111: 수동 시크릿 모드 패치 없이 키 입력 효과가 표시되지 않던 문제 수정.",
+        "#113: 이모지·스티커·GIF 패널 탭별 숨기기 및 통합 스마트 차단.",
+        "#114: AMOLED Black을 독립 패치로 분리(기본 활성화)."
+      ],
+      "id": [
+        "#92: Tombol pencarian papan klip dengan filter langsung dan tempel satu ketuk.",
+        "#97: Hapus instan beranimasi, reset pengaturan global/per bagian, dan cadangan otomatis terjadwal.",
+        "#103: Pencarian teks terpilih saat menahan spasi, pemilih browser dinamis, dan layar pemulihan 3 mode.",
+        "#110: Kompatibilitas dengan Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: Memperbaiki Efek Tekan Tombol tanpa patch Mode Samaran Manual.",
+        "#113: Sembunyikan per tab pada Panel Emoji, stiker & GIF dengan pemblokiran pintar terpadu.",
+        "#114: Memisahkan AMOLED Black menjadi patch mandiri (aktif secara bawaan)."
+      ],
+      "vi": [
+        "#92: Nút tìm kiếm khay nhớ tạm có lọc trực tiếp và dán một chạm.",
+        "#97: Xóa nhanh có hiệu ứng, đặt lại cài đặt toàn bộ/theo mục và sao lưu tự động theo lịch.",
+        "#103: Tìm văn bản đã chọn khi giữ phím cách, bộ chọn trình duyệt linh hoạt và màn hình khôi phục 3 chế độ.",
+        "#110: Tương thích với Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: Sửa Hiệu ứng nhấn phím khi không cài bản vá Chế độ ẩn danh thủ công.",
+        "#113: Ẩn từng tab trên Bảng Emoji, nhãn dán & GIF cùng chặn thông minh hợp nhất.",
+        "#114: Tách AMOLED Black thành bản vá độc lập (bật mặc định)."
+      ],
+      "nl": [
+        "#92: Zoekknop in klembord met live filteren en plakken met één tik.",
+        "#97: Direct geanimeerd wissen van niet-vastgezette items, globale/sectie-reset en geplande automatische back-up.",
+        "#103: Geselecteerde tekst zoeken via spatiebalk, dynamische browserkiezer en herstelscherm met 3 modi.",
+        "#110: Compatibiliteit met Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: Toetseffecten werken nu ook zonder de patch Handmatige incognitomodus.",
+        "#113: Afzonderlijk verbergen van tabbladen in het emoji-, sticker- en GIF-paneel met slimme blokkering.",
+        "#114: AMOLED Black afgesplitst als zelfstandige patch (standaard ingeschakeld)."
+      ],
+      "sw": [
+        "#92: Kitufe cha utafutaji wa ubao wa kunakili chenye kuchuja papo hapo na kubandika kwa mguso mmoja.",
+        "#97: Ufutaji wa papo hapo wenye mwendo, kuweka upya mipangilio yote/sehemu na chelezo kiotomatiki.",
+        "#103: Utafutaji wa maandishi yaliyochaguliwa kwa nafasi, kichagua kivinjari na skrini ya urejeshaji ya modi 3.",
+        "#110: Utangamano na Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1.",
+        "#111: Athari za Kubonyeza zimerekebishwa bila kiraka cha Hali Fiche ya Mwongozo.",
+        "#113: Kuficha kila kichupo kwenye Paneli ya Emoji, Vibandiko na GIF pamoja na uzuiaji mahiri.",
+        "#114: Kutenganisha AMOLED Black kuwa kiraka huru (kimewashwa kwa chaguo-msingi)."
+      ]
     }
   },
   "history": [
+    {
+      "version": "4.27.2",
+      "title": {
+        "en": "Battery life, Liquid Glass smoothness & Android 15 stability",
+        "ru": "Экономия заряда, плавность «Жидкого стекла» и стабильность на Android 15",
+        "uk": "Економія заряду, плавність «Рідкого скла» та стабільність на Android 15",
+        "es": "Autonomía, fluidez de Liquid Glass y estabilidad en Android 15",
+        "pt": "Bateria, fluidez do Liquid Glass e estabilidade no Android 15",
+        "de": "Akkulaufzeit, Liquid-Glass-Flüssigkeit & Android-15-Stabilität",
+        "fr": "Autonomie, fluidité de Liquid Glass et stabilité sur Android 15",
+        "it": "Autonomia, fluidità Liquid Glass e stabilità su Android 15",
+        "pl": "Bateria, płynność Liquid Glass i stabilność na Androidzie 15",
+        "tr": "Pil ömrü, Liquid Glass akıcılığı ve Android 15 kararlılığı",
+        "ar": "عمر البطارية وسلاسة الزجاج السائل واستقرار Android 15",
+        "fa": "عمر باتری، روانی شیشه مایع و پایداری در Android 15",
+        "hi": "बैटरी जीवन, Liquid Glass स्मूदनेस और Android 15 स्थिरता",
+        "zh": "续航优化、液态玻璃流畅度与 Android 15 稳定性",
+        "ja": "バッテリー持ち、Liquid Glassの滑らかさ、Android 15の安定性",
+        "ko": "배터리 수명, Liquid Glass 부드러움 및 Android 15 안정성",
+        "id": "Daya tahan baterai, kehalusan Liquid Glass & stabilitas Android 15",
+        "vi": "Thời lượng pin, độ mượt Liquid Glass & ổn định Android 15",
+        "nl": "Accuduur, vloeiendheid van Liquid Glass en stabiliteit op Android 15",
+        "sw": "Uimara wa betri, ulaini wa Liquid Glass na uthabiti wa Android 15"
+      },
+      "items": {
+        "en": [
+          "Battery & Performance Optimization: Polished Liquid Glass mode and fixed excessive battery drain, including when Liquid Glass is used together with the Second Toolbar, as well as background drain after closing the keyboard or minimizing the settings screen. Tilt reflections and visual effects now pause immediately when the keyboard is hidden.",
+          "AMOLED Black on Android 15: Fixed a crash that could occur on some Android 15 devices (including TECNO) when using AMOLED Black mode.",
+          "Liquid Glass Bottom Bar: Fixed the navigation bar strip turning semi-transparent on devices that don't support system blur (such as some Infinix models)."
+        ],
+        "ru": [
+          "Оптимизация заряда батареи и плавности: отполировали режим «Жидкое стекло» и исправили повышенный расход батареи, в том числе при совместной работе «Жидкого стекла» со второй панелью инструментов, а также в фоне после закрытия клавиатуры или сворачивания настроек. Блики от наклона и визуальные эффекты теперь мгновенно останавливаются, как только клавиатура скрывается.",
+          "AMOLED Black на Android 15: исправили вылет клавиатуры на некоторых устройствах с Android 15 (включая TECNO) при включённом режиме AMOLED Black.",
+          "Нижняя панель в «Жидком стекле»: исправили полупрозрачную полосу навигации на устройствах без поддержки системного размытия (например, на некоторых моделях Infinix)."
+        ],
+        "uk": [
+          "Оптимізація заряду батареї та плавності: відполірували режим «Рідке скло» та виправили підвищену витрату батареї, зокрема під час спільної роботи «Рідкого скла» з другою панеллю інструментів, а також у фоні після закриття клавіатури чи згортання налаштувань. Відблиски від нахилу та візуальні ефекти тепер миттєво зупиняються, щойно клавіатура ховається.",
+          "AMOLED Black на Android 15: виправили виліт клавіатури на деяких пристроях з Android 15 (включно з TECNO) у режимі AMOLED Black.",
+          "Нижня панель у «Рідкому склі»: виправили напівпрозору смугу навігації на пристроях без підтримки системного розмиття (наприклад, на деяких моделях Infinix)."
+        ],
+        "es": [
+          "Optimización de batería y rendimiento: se pulió el modo Liquid Glass y se corrigió el consumo excesivo de batería, incluso al usarlo junto con la segunda barra de herramientas y en segundo plano tras cerrar el teclado o minimizar los ajustes. Los reflejos por inclinación y los efectos visuales ahora se pausan al instante al ocultar el teclado.",
+          "AMOLED Black en Android 15: se corrigió un cierre inesperado en algunos dispositivos con Android 15 (incluidos TECNO) al usar AMOLED Black.",
+          "Barra inferior de Liquid Glass: se corrigió la franja de navegación semitransparente en dispositivos sin desenfoque del sistema (como algunos modelos Infinix)."
+        ],
+        "pt": [
+          "Otimização de bateria e desempenho: polimos o modo Liquid Glass e corrigimos o consumo excessivo de bateria, inclusive ao usá-lo junto com a segunda barra de ferramentas e em segundo plano após fechar o teclado ou minimizar as configurações. Reflexos por inclinação e efeitos visuais agora pausam imediatamente quando o teclado é ocultado.",
+          "AMOLED Black no Android 15: corrigimos um travamento que podia ocorrer em alguns dispositivos com Android 15 (incluindo TECNO) ao usar o AMOLED Black.",
+          "Barra inferior do Liquid Glass: corrigimos a barra de navegação ficando semitransparente em dispositivos sem suporte a desfoque do sistema (como alguns modelos Infinix)."
+        ],
+        "de": [
+          "Akku- und Leistungsoptimierung: Liquid Glass wurde weiter verfeinert und übermäßiger Akkuverbrauch behoben, auch bei gleichzeitiger Nutzung mit der zweiten Symbolleiste sowie im Hintergrund nach dem Schließen der Tastatur oder Minimieren der Einstellungen. Neigungsreflexionen und visuelle Effekte pausieren jetzt sofort beim Ausblenden der Tastatur.",
+          "AMOLED Black unter Android 15: Ein Absturz auf einigen Android-15-Geräten (einschließlich TECNO) im AMOLED-Black-Modus wurde behoben.",
+          "Untere Leiste bei Liquid Glass: Ein Problem wurde behoben, bei dem die Navigationsleiste auf Geräten ohne System-Unschärfe (z. B. einigen Infinix-Modellen) halbtransparent wurde."
+        ],
+        "fr": [
+          "Optimisation de la batterie et des performances : peaufinage du mode Liquid Glass et correction de la consommation excessive de batterie, y compris avec la deuxième barre d'outils ainsi qu'en arrière-plan après la fermeture du clavier ou la réduction des paramètres. Les reflets d'inclinaison et effets visuels se mettent désormais en pause dès que le clavier est masqué.",
+          "AMOLED Black sur Android 15 : correction d'un plantage pouvant survenir sur certains appareils Android 15 (dont TECNO) avec le mode AMOLED Black.",
+          "Barre inférieure Liquid Glass : correction de la barre de navigation qui devenait semi-transparente sur les appareils ne prenant pas en charge le flou système (comme certains modèles Infinix)."
+        ],
+        "it": [
+          "Ottimizzazione batteria e prestazioni: rifinito il modo Liquid Glass e risolto il consumo eccessivo di batteria, anche in combinazione con la seconda barra degli strumenti e in background dopo la chiusura della tastiera o la riduzione a icona delle impostazioni. Riflessi d'inclinazione ed effetti visivi ora si fermano subito quando la tastiera viene nascosta.",
+          "AMOLED Black su Android 15: risolto un arresto anomalo su alcuni dispositivi Android 15 (inclusi TECNO) con la modalità AMOLED Black.",
+          "Barra inferiore Liquid Glass: risolta la barra di navigazione semitrasparente sui dispositivi senza supporto alla sfocatura di sistema (come alcuni modelli Infinix)."
+        ],
+        "pl": [
+          "Optymalizacja baterii i płynności: dopracowano tryb Liquid Glass i naprawiono nadmierne zużycie baterii, także podczas korzystania z drugiego paska narzędzi oraz w tle po zamknięciu klawiatury lub zminimalizowaniu ustawień. Refleksy od przechylenia i efekty wizualne zatrzymują się teraz natychmiast po ukryciu klawiatury.",
+          "AMOLED Black na Androidzie 15: naprawiono błąd powodujący zamykanie klawiatury na części urządzeń z Androidem 15 (w tym TECNO) w trybie AMOLED Black.",
+          "Dolny pasek w Liquid Glass: naprawiono półprzezroczysty pasek nawigacji na urządzeniach bez obsługi systemowego rozmycia (np. niektórych modelach Infinix)."
+        ],
+        "tr": [
+          "Pil ve Performans Optimizasyonu: Liquid Glass modu iyileştirildi ve aşırı pil tüketimi giderildi; buna ikinci araç çubuğuyla birlikte kullanım ve klavye kapatıldıktan veya ayarlar arka plana alındıktan sonraki arka plan tüketimi de dahil. Eğim yansımaları ve görsel efektler artık klavye gizlendiği anda duraklatılıyor.",
+          "Android 15'te AMOLED Black: AMOLED Black modu kullanılırken bazı Android 15 cihazlarda (TECNO dahil) oluşabilen çökme giderildi.",
+          "Liquid Glass Alt Çubuğu: Sistem bulanıklığını desteklemeyen cihazlarda (örneğin bazı Infinix modellerinde) gezinme çubuğunun yarı saydam görünmesi düzeltildi."
+        ],
+        "ar": [
+          "تحسين البطارية والأداء: تم صقل وضع Liquid Glass وإصلاح استنزاف البطارية المرتفع، بما في ذلك عند استخدامه مع شريط الأدوات الثاني وكذلك في الخلفية بعد إغلاق لوحة المفاتيح أو تصغير شاشة الإعدادات. تتوقف انعكاسات الإمالة والمؤثرات البصرية الآن فورا عند إخفاء لوحة المفاتيح.",
+          "AMOLED Black على Android 15: إصلاح تعطل كان قد يحدث على بعض أجهزة Android 15 (بما في ذلك TECNO) عند استخدام وضع AMOLED Black.",
+          "الشريط السفلي في Liquid Glass: إصلاح تحول شريط التنقل إلى شبه شفاف على الأجهزة التي لا تدعم التمويه النظامي (مثل بعض طرازات Infinix)."
+        ],
+        "fa": [
+          "بهینه سازی باتری و عملکرد: حالت Liquid Glass صیقل داده شد و مصرف بیش از حد باتری برطرف گردید، از جمله هنگام استفاده همزمان با نوار ابزار دوم و همچنین در پس زمینه پس از بستن کیبورد یا کوچک کردن صفحه تنظیمات. بازتاب های کج شدن و افکت های بصری اکنون به محض پنهان شدن کیبورد متوقف می شوند.",
+          "AMOLED Black در اندروید 15: رفع کرش کیبورد در برخی دستگاه های اندروید 15 (از جمله TECNO) هنگام استفاده از حالت AMOLED Black.",
+          "نوار پایین در Liquid Glass: رفع نیمه شفاف شدن نوار ناوبری در دستگاه هایی که از تارشدگی سیستمی پشتیبانی نمی کنند (مانند برخی مدل های Infinix)."
+        ],
+        "hi": [
+          "बैटरी और प्रदर्शन अनुकूलन: Liquid Glass मोड को बेहतर बनाया गया और अत्यधिक बैटरी खपत ठीक की गई, जिसमें सेकंड टूलबार के साथ उपयोग और कीबोर्ड बंद करने या सेटिंग्स मिनिमाइज करने के बाद बैकग्राउंड खपत शामिल है। कीबोर्ड छिपते ही टिल्ट रिफ्लेक्शन और विजुअल इफेक्ट्स तुरंत रुक जाते हैं।",
+          "Android 15 पर AMOLED Black: कुछ Android 15 उपकरणों (TECNO सहित) पर AMOLED Black मोड के दौरान होने वाले क्रैश को ठीक किया गया।",
+          "Liquid Glass निचली पट्टी: जिन उपकरणों में सिस्टम ब्लर सपोर्ट नहीं है (जैसे कुछ Infinix मॉडल), उनमें नेविगेशन बार के अर्ध-पारदर्शी होने की समस्या ठीक की गई।"
+        ],
+        "zh": [
+          "续航与性能优化： 打磨了 Liquid Glass 模式并修复了异常耗电问题，包括与第二工具栏同时使用时的耗电，以及关闭键盘或将设置切到后台后的耗电。隐藏键盘时，倾斜反光和视觉效果现在会立即暂停。",
+          "Android 15 上的 AMOLED Black： 修复了在部分 Android 15 设备（包括 TECNO）上使用 AMOLED Black 模式时可能闪退的问题。",
+          "Liquid Glass 底部导航栏： 修复了在不支持系统模糊的设备（如部分 Infinix 机型）上底部导航条变为半透明的问题。"
+        ],
+        "ja": [
+          "バッテリーとパフォーマンスの最適化: Liquid Glass モードを磨き上げ、セカンドツールバー併用時やキーボード終了後・設定画面のバックグラウンド時における過度なバッテリー消費を修正しました。キーボードを閉じると傾き反射や視覚効果が即座に停止します。",
+          "Android 15 での AMOLED Black: 一部の Android 15 端末（TECNO を含む）で AMOLED Black モード使用時に発生していたクラッシュを修正しました。",
+          "Liquid Glass 下部バー: システムぼかし非対応の端末（一部の Infinix 機種など）でナビゲーションバーが半透明になる不具合を修正しました。"
+        ],
+        "ko": [
+          "배터리 및 성능 최적화: Liquid Glass 모드를 다듬고, 보조 툴바와 함께 사용할 때와 키보드를 닫거나 설정 화면을 백그라운드로 보낸 뒤 발생하던 과도한 배터리 소모를 수정했습니다. 이제 키보드가 숨겨지면 기울기 반사와 시각 효과가 즉시 멈춥니다.",
+          "Android 15의 AMOLED Black: 일부 Android 15 기기(TECNO 포함)에서 AMOLED Black 모드 사용 시 발생하던 강제 종료 문제를 수정했습니다.",
+          "Liquid Glass 하단 바: 시스템 블러를 지원하지 않는 기기(예: 일부 Infinix 모델)에서 하단 내비게이션 바가 반투명하게 보이던 문제를 수정했습니다."
+        ],
+        "id": [
+          "Optimasi Baterai & Performa: Menyempurnakan mode Liquid Glass dan memperbaiki konsumsi baterai berlebih, termasuk saat digunakan bersama Second Toolbar serta konsumsi latar belakang setelah menutup keyboard atau meminimalkan pengaturan. Pantulan kemiringan dan efek visual kini langsung berhenti saat keyboard disembunyikan.",
+          "AMOLED Black di Android 15: Memperbaiki crash yang dapat terjadi pada beberapa perangkat Android 15 (termasuk TECNO) saat menggunakan mode AMOLED Black.",
+          "Bilah Bawah Liquid Glass: Memperbaiki bilah navigasi yang menjadi semi-transparan pada perangkat yang tidak mendukung blur sistem (seperti beberapa model Infinix)."
+        ],
+        "vi": [
+          "Tối ưu pin và hiệu năng: Tinh chỉnh chế độ Liquid Glass và khắc phục tình trạng hao pin bất thường, bao gồm khi dùng cùng thanh công cụ thứ hai cũng như hao pin nền sau khi đóng bàn phím hoặc thu nhỏ màn hình cài đặt. Hiệu ứng ánh sáng nghiêng và hiệu ứng hình ảnh giờ đây dừng ngay lập tức khi ẩn bàn phím.",
+          "AMOLED Black trên Android 15: Khắc phục lỗi văng ứng dụng có thể xảy ra trên một số thiết bị Android 15 (bao gồm TECNO) khi bật chế độ AMOLED Black.",
+          "Thanh điều hướng dưới ở Liquid Glass: Khắc phục lỗi dải thanh điều hướng bị bán trong suốt trên các thiết bị không hỗ trợ làm mờ hệ thống (như một số mẫu Infinix)."
+        ],
+        "nl": [
+          "Batterij- en prestatieoptimalisatie: Liquid Glass is verder verfijnd en overmatig batterijverbruik is verholpen, ook bij gebruik samen met de tweede werkbalk en op de achtergrond na het sluiten van het toetsenbord of minimaliseren van de instellingen. Kantelreflecties en visuele effecten pauzeren nu direct zodra het toetsenbord verdwijnt.",
+          "AMOLED Black op Android 15: Een crash op sommige Android 15-apparaten (waaronder TECNO) bij gebruik van AMOLED Black is opgelost.",
+          "Liquid Glass-onderbalk: Opgelost dat de navigatiebalk halftransparant werd op apparaten zonder ondersteuning voor systeemvervaging (zoals sommige Infinix-modellen)."
+        ],
+        "sw": [
+          "Uboreshaji wa Betri na Utendaji: Hali ya Liquid Glass imeboreshwa na matumizi makubwa ya betri yamerekebishwa, ikiwemo inapotumika pamoja na upau wa pili wa zana pamoja na matumizi ya nyuma baada ya kufunga kibodi au kupunguza mipangilio. Mwangaza wa mwinamo na athari za kuona sasa husimama mara moja kibodi ikifichwa.",
+          "AMOLED Black kwenye Android 15: Imerekebisha hitilafu ya kufungika ghafla kwenye baadhi ya vifaa vya Android 15 (ikiwemo TECNO) unapotumia hali ya AMOLED Black.",
+          "Upau wa Chini wa Liquid Glass: Imerekebisha upau wa urambazaji kuwa nusu-uwazi kwenye vifaa visivyotumia ukungu wa mfumo (kama baadhi ya simu za Infinix)."
+        ]
+      }
+    },
     {
       "version": "4.27.0",
       "title": {

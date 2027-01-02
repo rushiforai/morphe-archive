@@ -40,7 +40,7 @@ public final class ToolbarSwipe {
         return closed;
     }
 
-    private static boolean isToolbar(View part) {
+    public static boolean isToolbar(View part) {
         try {
             return part.getResources().getResourceEntryName(part.getId()).equals("keyboard_header_view_holder");
         } catch (Resources.NotFoundException e) { // a part without an id

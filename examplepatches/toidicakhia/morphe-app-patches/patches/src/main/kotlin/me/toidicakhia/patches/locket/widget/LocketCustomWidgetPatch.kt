@@ -34,6 +34,7 @@ import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import me.toidicakhia.patches.locket.LocketCategories
@@ -42,6 +43,7 @@ import me.toidicakhia.patches.locket.LocketWidgetRenderFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.referenceStringAt
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val CUSTOM_WIDGET = "Lme/toidicakhia/extension/locket/widget/LocketCustomWidget;"
@@ -107,6 +109,23 @@ internal fun patchWidgetTimestamp(method: MutableMethod) {
     val description = findCall("Landroid/widget/RemoteViews;->setContentDescription(ILjava/lang/CharSequence;)V", 1, 0, 6)
     if (description <= image) throw PatchException("Expected the widget image before its content description")
 
+    fun badgeBackground(resource: Int, tint: Int): Int = (0 until image).singleOrNull { index ->
+        val call = instructions[index] as? FiveRegisterInstruction
+        call?.opcode == Opcode.INVOKE_VIRTUAL && call.registerCount == 5 &&
+            call.registerC == 0 && call.registerD == 1 && call.registerE == resource &&
+            call.registerF == 5 && call.registerG == tint && instructions.referenceStringAt(index) ==
+            "Lkug;->c(Landroid/graphics/Canvas;ILandroid/graphics/RectF;Ljava/lang/Integer;)V"
+    } ?: throw PatchException("Expected one stock widget badge background for v$resource/v$tint")
+    val count = badgeBackground(6, 4)
+    val streak = badgeBackground(7, 13)
+    val gradient = instructions.indices.singleOrNull { index ->
+        val call = instructions[index] as? RegisterRangeInstruction
+        index < count && call?.opcode == Opcode.INVOKE_DIRECT_RANGE && call.startRegister == 53 &&
+            call.registerCount == 8 && instructions.referenceStringAt(index) ==
+            "Landroid/graphics/LinearGradient;-><init>(FFFF[I[FLandroid/graphics/Shader\$TileMode;)V"
+    } ?: throw PatchException("Expected stock gradient scratch registers in widget renderer")
+    if (count >= streak) throw PatchException("Expected count before streak in widget renderer")
+
     // Stock reuses p5 (SizeF) for its initials layout. Move that temporary to the dead v64 slot.
     val sizeScratch = instructions.indices.mapNotNull { index ->
         val move = instructions[index] as? TwoRegisterInstruction ?: return@mapNotNull null
@@ -143,12 +162,23 @@ internal fun patchWidgetTimestamp(method: MutableMethod) {
         invoke-virtual {v4}, Lcef;->getValue()Ljava/lang/Object;
         move-result-object v4
         check-cast v4, Landroid/graphics/Typeface;
-        move-object/from16 v6, p5
-        invoke-static {v3, v12, v2, v4, v6}, $WIDGET_TIMESTAMP->draw(Landroid/content/Context;Landroid/graphics/Bitmap;Ljava/lang/Long;Landroid/graphics/Typeface;Landroid/util/SizeF;)Ljava/lang/String;
+        move-object/from16 v54, v3
+        move-object/from16 v55, v12
+        move-object/from16 v56, v2
+        move-object/from16 v57, v4
+        move-object/from16 v58, p5
+        invoke-static/range {v54 .. v60}, $WIDGET_TIMESTAMP->draw(Landroid/content/Context;Landroid/graphics/Bitmap;Ljava/lang/Long;Landroid/graphics/Typeface;Landroid/util/SizeF;Landroid/graphics/RectF;Landroid/graphics/RectF;)Ljava/lang/String;
         move-result-object v5
         :timestamp_done
         nop
     """.trimIndent())
+    // Each background falls through with its original RectF; skipped draws leave null bounds.
+    method.addInstruction(streak + 1, "move-object/from16 v60, v5")
+    method.addInstruction(count + 1, "move-object/from16 v59, v5")
+    // Some render paths bypass the gradient, which uses both registers as scratch.
+    val clearBounds = "const/16 v59, 0x0\nconst/16 v60, 0x0"
+    method.addInstructions(gradient + 1, clearBounds)
+    method.addInstructions(0, clearBounds)
 }
 
 internal fun patchWidgetRenderMethod(renderMethod: MutableMethod) {

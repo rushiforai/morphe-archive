@@ -64,3 +64,23 @@ before enabling it.
 - https://github.com/advisories/GHSA-g3hv-75wg-m249
 - https://github.com/semantic-release/semantic-release/issues/1260
 - https://github.com/npm/cli/releases
+
+## Follow-up — 2027-01-01 (Dependabot alert #18)
+
+The development-only transitive `js-yaml@4.3.2` selection is affected by
+[GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j)
+(CVE-2026-162278, High). The sole owner `cosmiconfig@10.0.1` declares
+`js-yaml: ^5.4.1`; the old root override forced an incompatible major.
+Remove that override rather than force 4.3.3. The regenerated strict lock
+selects the compatible official `js-yaml@5.6.2` and `argparse@3.0.5`;
+no other resolved package changes.
+
+The fixed Node 26.15.1/npm 12.2.3 toolchain passed strict installation,
+release-toolchain checks, ordinary cosmiconfig YAML loading, and the
+no-publish release dry-run. The existing release npm guard also rejects affected versions at every nested
+lockfile location and disallows reintroducing the conflicting root override.
+Its patched/unpatched range boundary cases pass. The npm advisory audit returned zero findings
+at the time of verification. No Android payload, npm publication
+configuration, historical release, or public asset changes. Do not dismiss
+the GitHub finding: its default-branch state is separate from the verified
+development and release-preparation lock until the authorized main update.

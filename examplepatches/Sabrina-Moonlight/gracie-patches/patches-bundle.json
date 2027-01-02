@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T05:29:20",
-  "description": "## [1.56.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.55.0...v1.56.0) (2027-01-01)\n\n### ✨ New Features\n\n* update patches from HermitCrab-v1-unlock-premium ([8a72ba1](https://github.com/Sabrina-Moonlight/gracie-patches/commit/8a72ba1002b21da13aefc8edb5501d57fbf92211))",
-  "download_url": "https://github.com/Sabrina-Moonlight/gracie-patches/releases/download/v1.56.0/patches-1.56.0.mpp",
+  "created_at": "2027-01-02T01:46:38",
+  "description": "## [1.65.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.64.0...v1.65.0) (2027-01-02)\n\n### ✨ New Features\n\n* **Playandlearnwithkitty:** play and learn with kitty ([bea8e55](https://github.com/Sabrina-Moonlight/gracie-patches/commit/bea8e55980ce95c85521ef1b2369147dba43aef6))",
+  "download_url": "https://github.com/Sabrina-Moonlight/gracie-patches/releases/download/v1.65.0/patches-1.65.0.mpp",
   "signature_download_url": "",
-  "version": "1.56.0"
+  "version": "1.65.0"
 }

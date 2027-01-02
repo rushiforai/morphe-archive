@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T18:39:03",
-  "description": "feat: unlock spam shield and driving mode toggles (v1.7.0)",
-  "download_url": "https://github.com/HTTPS1121/morphe-me-patches/releases/download/v1.7.0/patches-1.7.0.mpp",
+  "created_at": "2027-01-01T09:07:02",
+  "description": "feat: update to Me 7.22.6 (v1.8.0)\n\nAll 7 patches verified to apply cleanly to Me 7.22.6 (versionCode 817) and still to 7.22.5; no patch code changes, compatibility metadata only.",
+  "download_url": "https://github.com/HTTPS1121/morphe-me-patches/releases/download/v1.8.0/patches-1.8.0.mpp",
   "signature_download_url": "",
-  "version": "1.7.0"
+  "version": "1.8.0"
 }

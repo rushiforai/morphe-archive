@@ -9,6 +9,8 @@ import app.morphe.patcher.dex.BytecodeMode
 import app.morphe.patches.vkvideo.ad.feedAdsPatch
 import app.morphe.patches.vkvideo.ad.videoAdsPatch
 import app.morphe.patches.vkvideo.ad.videoBannerAdsPatch
+import app.morphe.patches.vkvideo.layout.blurDownscalePatch
+import app.morphe.patches.vkvideo.layout.disableModalBlurPatch
 import app.morphe.patches.vkvideo.video.videoQualityPatch
 import app.morphe.patches.vkvideo.misc.cloneAppPatch
 import app.morphe.patches.vkvideo.misc.iconColorPatch
@@ -94,6 +96,8 @@ fun main(args: Array<String>) {
             feedAdsPatch,
             videoBannerAdsPatch,
             videoQualityPatch,
+            disableModalBlurPatch,
+            blurDownscalePatch,
             securityPatch,
             telemetryPatch,
             vpnDetectionPatch,

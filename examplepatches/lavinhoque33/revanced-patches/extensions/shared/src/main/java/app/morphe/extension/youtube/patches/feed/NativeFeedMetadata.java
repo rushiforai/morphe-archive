@@ -25,10 +25,12 @@ import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.MetadataR
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.TextRunRange;
 import app.morphe.extension.youtube.patches.queue.ThumbnailQueuePatch;
 
-/** RenderNext draws the subtitle itself. Read it before the layout patch flattens the metadata rows. */
+/** Keep the original count by video ID before layout conversion or subtitle edits can remove it. */
 public final class NativeFeedMetadata {
-    // The processor receives a re-encoded element. Its video ID survives layout and queue edits.
-    private static final Map<String, String> counts = Utils.createSizeRestrictedMap(1000, true);
+    // Several Litho cards can share an ID. Only the most recent model goes to the native processor.
+    record Count(@Nullable String confirmed, boolean inLatestModel) {}
+    private static final Count CONFLICT = new Count(null, false);
+    private static final Map<String, Count> counts = Utils.createSizeRestrictedMap(1000, true);
 
     private static final ByteTrieSearch PLAY_ICON = new ByteTrieSearch(ByteTrieSearch.convertStringsToBytes("_play_"));
 
@@ -38,8 +40,24 @@ public final class NativeFeedMetadata {
     @Nullable
     public static String count(String id) {
         synchronized (counts) {
+            Count count = counts.get(id);
+            return count != null && count.inLatestModel ? count.confirmed : null;
+        }
+    }
+
+    @Nullable
+    static Count lithoCount(String id) {
+        synchronized (counts) {
             return counts.get(id);
         }
+    }
+
+    /** On older targets Litho edits the visible text. Never rewrite their model for this lookup. */
+    public static byte[] onLithoElementLoaded(byte[] bytes) {
+        if (FeedViewCountPatch.ENABLED && FeedEngagementCountsPatch.ENABLED) {
+            transform(bytes, true, false, false);
+        }
+        return bytes;
     }
 
     public static byte[] onElementLoaded(byte[] bytes) {
@@ -66,10 +84,16 @@ public final class NativeFeedMetadata {
             var rows = wrapper.getContentMetadataViewModel();
             var result = edit(rows, hideViews, hideAge);
             if (badge) {
-                String count = FeedViewCountPatch.shortenViewCount(result.label);
+                Count count = result.ambiguous ? CONFLICT : originalCount(model, rows, result.label);
                 synchronized (counts) {
-                    if (count == null) counts.remove(id);
-                    else counts.put(id, count);
+                    if (count != null) {
+                        counts.put(id, count);
+                    } else {
+                        Count previous = counts.get(id);
+                        if (previous != null && previous.inLatestModel) {
+                            counts.put(id, new Count(previous.confirmed, false));
+                        }
+                    }
                 }
             }
             if (result.rows == rows) return bytes;
@@ -97,7 +121,49 @@ public final class NativeFeedMetadata {
                 .setVideoData(data.getVideoData().toBuilder().setLockupMetadata(metadata))));
     }
 
-    private record Result(ContentMetadataViewModel rows, @Nullable String label) {}
+    private record Result(ContentMetadataViewModel rows, @Nullable String label, boolean ambiguous) {}
+
+    /**
+     * Litho also accepts a complete byline with an unfamiliar date, e.g. "Streamed 2 days ago".
+     * That is enough to read the count, not enough to safely delete any portion of the subtitle.
+     */
+    @Nullable
+    private static Count originalCount(ElementModel model, ContentMetadataViewModel rows, @Nullable String label) {
+        String count = FeedViewCountPatch.shortenViewCount(label);
+        if (model.hasVideoWithContextModel()) {
+            var data = model.getVideoWithContextModel().getData().getVideoData();
+            if (data.hasMetadata()) {
+                String legacy = FeedViewCountPatch.subtitleViewCount(data.getMetadata().getByline());
+                if (legacy != null) {
+                    if (count == null) count = legacy;
+                    else if (!sameCount(count, legacy)) return CONFLICT;
+                }
+            }
+        }
+        for (var row : rows.getMetadataRowsList()) {
+            for (var part : row.getMetadataPartsList()) {
+                if (!part.getLeadingIcon().isEmpty() && !hasPlayIcon(part)) continue;
+                String text = part.getText().getContent();
+                String candidate = FeedViewCountPatch.subtitleViewCount(text);
+                if (candidate == null) continue;
+                if (count == null) count = candidate;
+                else if (!sameCount(count, candidate)) return CONFLICT;
+            }
+        }
+        return count == null ? null : new Count(count, true);
+    }
+
+    // FeedSubtitle normalizes grouping spaces, but the original byline keeps them. Preserve the first
+    // count's formatting and require every digit, punctuation mark and unit to match.
+    private static boolean sameCount(String first, String second) {
+        if (first.length() != second.length()) return false;
+        for (int i = 0; i < first.length(); i++) {
+            char a = first.charAt(i);
+            char b = second.charAt(i);
+            if (a != b && !(Character.isSpaceChar(a) && Character.isSpaceChar(b))) return false;
+        }
+        return true;
+    }
 
     private static Result edit(ContentMetadataViewModel rows, boolean hideViews, boolean hideAge) {
         ContentMetadataViewModel.Builder updated = null;
@@ -130,7 +196,8 @@ public final class NativeFeedMetadata {
                         && (age || followedByAge) && (index == 1 || i > 0 || j > 0)));
                 followedByAge = age && last == 0;
                 if (views) {
-                    if (label != null && !label.equals(value)) return new Result(rows, null);
+                    // Conflicting metadata must not be reinterpreted as a single combined byline.
+                    if (label != null && !label.equals(value)) return new Result(rows, null, true);
                     label = value;
                 }
                 boolean removeViews = views && hideViews;
@@ -161,7 +228,7 @@ public final class NativeFeedMetadata {
                 updated.setMetadataRows(i, changed);
             }
         }
-        return new Result(updated == null ? rows : updated.build(), label);
+        return new Result(updated == null ? rows : updated.build(), label, false);
     }
 
     private static boolean hasPlayAttachment(AttributedText text, FeedSubtitle.Part[] parts, int index) {

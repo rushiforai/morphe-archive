@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "patches": [
     {
       "name": "Block house ads",
@@ -81,6 +81,14 @@
           ]
         }
       ],
+      "options": []
+    },
+    {
+      "name": "Enable debuggable",
+      "description": "Sets android:debuggable=\"true\" in AndroidManifest.xml.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
       "options": []
     },
     {

@@ -127,7 +127,9 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Gemini` | Adds options to use Gemini for video summaries, transcription, and settings search. | 21.49.128 ~ 20.05.46 |
 | `Ghost mode` | Adds session and per-video controls to suppress supported YouTube watch-history signals. | 21.49.128 ~ 20.05.46 |
 | `Glass menus` | Adds an optional frosted glass effect to menus on Android 12 and newer when the device supports window blur. | 21.49.128 ~ 20.05.46 |
+| `Glass refresh indicator` | Adds an option to blur the feed behind the pull-to-refresh circle. Requires Android 12 or later. | 21.49.128 ~ 20.05.46 |
 | `Glass thumbnail badges` | Adds an option to draw the badges on the thumbnails of feed videos as frosted glass. | 21.49.128 ~ 20.05.46 |
+| `Glass top bar` | Adds options to blur the Home feed behind the top bar. Requires YouTube 21.49 and Android 12 or later. | 21.49.128 |
 | `GmsCore support` | Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services. | 21.49.128 ~ 20.05.46 |
 | `Hide Shorts dimming` | Adds settings to hide the stock Shorts dimming, adjust the overlay opacity, hide the status bar in Shorts, and fill the empty areas around wide Shorts with an ambient glow. | 21.49.128 ~ 20.05.46 |
 | `Hide accessibility controls dialog` | Removes, at compile time, accessibility controls dialog 'Turn on accessibility controls for the video player?'. | 21.49.128 ~ 20.05.46 |
@@ -144,6 +146,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Hold gesture` | Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player. | 21.49.128 ~ 20.05.46 |
 | `Home feed channel names` | Adds an option to show channel display names instead of handles below video titles in the Home feed. | 21.49.128 ~ 20.05.46 |
 | `Hook download actions` | Adds support to download videos with the built-in downloader or an external downloader app, and an offline library for downloaded videos. | 21.49.128 ~ 20.05.46 |
+| `Ignore audio focus` | Adds an option to play alongside other apps that play or record sound. | 21.49.128 ~ 20.05.46 |
 | `Media notification controls` | Adds options to disable the seekbar, hide the previous/next buttons, or make them seek in the media notification and headphone controls. | 21.49.128 ~ 20.05.46 |
 | `Miniplayer` | Adds options to change the in-app minimized player, and if patching target 19.16+ adds options to use modern miniplayers. | 21.49.128 ~ 20.05.46 |
 | `Navigation bar components` | Adds options to hide or change components related to the navigation bar. | 21.49.128 ~ 20.05.46 |
@@ -182,6 +185,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Settings menu filter` | Adds an option to hide items on the standard YouTube settings screen by their visible name. | 21.49.128 ~ 20.05.46 |
 | `Settings sections` | Organizes RVX settings into sections with dedicated screens. Exclude to keep the classic layout. | 21.49.128 ~ 20.05.46 |
 | `Shorts components` | Adds options to hide or change components related to YouTube Shorts. | 21.49.128 ~ 20.05.46 |
+| `Shorts duration` | Adds an option to show the duration of Shorts on their thumbnails in feeds. | 21.49.128 ~ 20.05.46 |
 | `Shorts icon style` | Adds an option to change the style of the Shorts action button icons. | 21.49.128 ~ 20.05.46 |
 | `Shorts seekbar position` | Adds options to move the Shorts seekbar up and change its side margins. | 21.49.128 ~ 20.05.46 |
 | `Skip live Shorts` | Adds an option to automatically skip live streams that appear in the Shorts feed. | 21.49.128 ~ 20.05.46 |
@@ -253,6 +257,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Hide layout components` | Adds options to hide general layout components. | 9.50.51 ~ 8.12.54 |
 | `Hide overlay filter` | Adds an option to hide the dark overlay behind player flyout menus. | 9.50.51 ~ 8.12.54 |
 | `Hide player overlay filter` | Adds an option to hide the dark overlay behind the player controls. | 9.50.51 ~ 8.12.54 |
+| `Ignore audio focus` | Adds an option to play alongside other apps that play or record sound. | 9.50.51 ~ 8.12.54 |
 | `Jam queue sharing` | Shares the host queue and playback controls through an authenticated Jam bridge. Mounted Music requires RVX Runtime and the official Jam Layer app. | 9.50.51 ~ 8.12.54 |
 | `Media notification controls` | Adds options to disable the seekbar and previous/next buttons in the media notification and headphone controls. | 9.50.51 ~ 8.12.54 |
 | `Navigation bar components` | Adds options to hide or change components related to the navigation bar. | 9.50.51 ~ 8.12.54 |

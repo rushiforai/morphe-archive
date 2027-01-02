@@ -52,7 +52,7 @@ import tw.pamogug.manager.health.Status
 import tw.pamogug.manager.install.AppRecord
 import tw.pamogug.manager.install.Installer
 import tw.pamogug.manager.microg.MicrogFlow
-import tw.pamogug.manager.microg.installable
+import tw.pamogug.manager.microg.needed
 import tw.pamogug.manager.update.UpdateFlow
 import tw.pamogug.manager.update.UpdateStep
 
@@ -67,15 +67,21 @@ fun HomeScreen(flow: PatchFlow, microg: MicrogFlow, update: UpdateFlow, installe
             SourceLink()
             UpdateButton(update, updateStep)
         }
+        if (remindsToPatch(state, run)) Block { StatusLine(Status.WARNING, stringResource(R.string.outdated_title), note = stringResource(R.string.outdated_text)) }
         Main(state, run, open)
         if (updateStep != UpdateStep.Idle) UpdateBlock(updateStep)
         state.installed?.let { InstalledMaps(it, state, open) }
-        if (microgState.present?.installable == true) Block {
+        Block(8) { Link(R.drawable.ic_map, stringResource(R.string.map_title), stringResource(R.string.map_why)) { open(Screen.MAP) } }
+        if (microgState.present?.needed == true) Block {
             Entry(R.drawable.ic_account, stringResource(R.string.microg_title), stringResource(R.string.microg_why))
             MicrogActions(microg, microgState, installer, compact = true)
         }
     }
 }
+
+/** Not while it is being patched again or waits to be installed: the main button leads on to that. */
+private fun remindsToPatch(state: FlowState, run: PatchState) =
+    state.outdated && run !is PatchState.Running && !state.starting && (state.output == null || state.install == InstallStep.Installed)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -291,9 +291,28 @@ val hideKeywordContentPatch = bytecodePatch(
 
         fun refilterHooks(pagerType: String?, stubName: String) {
             val pager = pagerType?.let { mutableClassDefByOrNull(it) }
+            fun stateListFields(m: Method): Int {
+                val instructions = m.implementation!!.instructions.toList()
+                val copy = instructions.firstNotNullOfOrNull { i ->
+                    (i as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                        ?.let { it as? MethodReference }
+                        ?.takeIf { r ->
+                            i.opcode == Opcode.INVOKE_STATIC_RANGE && r.parameterTypes.size >= 4 &&
+                                    r.parameterTypes[0].toString() == r.returnType && r.parameterTypes[1] == r.parameterTypes[2]
+                        }
+                } ?: return 0
+                return instructions.mapNotNull { i ->
+                    (i as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                        ?.let { it as? FieldReference }
+                        ?.takeIf {
+                            i.opcode == Opcode.IGET_OBJECT && it.definingClass == copy.returnType &&
+                                    it.type == copy.parameterTypes[1].toString()
+                        }?.name
+                }.distinct().size
+            }
             val update = pager?.methods?.firstOrNull { m ->
                 m.returnType == "V" && m.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;", "Ljava/util/List;") &&
-                        m.implementation?.instructions?.any { it.opcode == Opcode.INVOKE_STATIC_RANGE } == true
+                        m.implementation != null && stateListFields(m) == 2
             }
             val calls = update?.instructions?.mapNotNull { i -> i.getReference<MethodReference>()?.let { i to it } }.orEmpty()
             val cas = calls.firstOrNull { (_, r) ->
@@ -581,14 +600,20 @@ val navigationAndSidebarPatch = bytecodePatch(
 
 private const val SUBREDDIT_VIEW_MODEL = "Lcom/reddit/screens/pager/v2/SubredditPagerViewModel;"
 private const val SUBREDDIT_SCREEN = "Lcom/reddit/screens/pager/v2/SubredditPagerV2Screen;"
+private const val SUBREDDIT_PAGER_PACKAGE = "Lcom/reddit/screens/pager/v2/"
 
 private fun app.morphe.patcher.patch.BytecodePatchContext.createPostInSubredditMenu() {
-    val opener = mutableClassDefByOrNull(SUBREDDIT_VIEW_MODEL)?.methods?.firstOrNull { method ->
-        method.implementation != null && method.instructions.any {
-            it.opcode == Opcode.NEW_INSTANCE &&
-                    it.getReference<TypeReference>()?.type?.contains("onOverflowMenuClicked") == true
+    fun opensMenu(method: Method) = method.implementation?.instructions?.any {
+        it.opcode == Opcode.NEW_INSTANCE &&
+                it.getReference<TypeReference>()?.type?.contains("onOverflowMenuClicked") == true
+    } == true
+    var menuClass: String? = null
+    classDefForEach { classDef ->
+        if (menuClass == null && classDef.type.startsWith(SUBREDDIT_PAGER_PACKAGE) && classDef.methods.any { opensMenu(it) }) {
+            menuClass = classDef.type
         }
     }
+    val opener = menuClass?.let { mutableClassDefByOrNull(it) }?.methods?.firstOrNull { opensMenu(it) }
     val handler = mutableClassDefByOrNull(SUBREDDIT_SCREEN)?.methods?.firstOrNull {
         it.name == "handleAction" && it.parameterTypes.map { type -> type.toString() } == listOf("I") &&
                 it.returnType == "V" && it.implementation != null
@@ -938,7 +963,7 @@ private const val GATED_SHEET = "Lcom/reddit/safety/roadblocks/gated/GatedCommun
 private const val CLICK_LISTENER = "Landroid/content/DialogInterface\$OnClickListener;"
 
 private fun showsGatedSheet(m: Method) =
-    m.parameterTypes.size == 5 && m.parameterTypes[0].toString() == "Landroid/app/Activity;" &&
+    m.parameterTypes.size in 5..6 && m.parameterTypes[0].toString() == "Landroid/app/Activity;" &&
         m.implementation?.instructions?.any {
             it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == GATED_SHEET
         } == true
@@ -1099,7 +1124,7 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.skipContentWarnings() 
         logger.warning("Skip content warning: hooked the sheet ${found.type}->${sheet.name}")
     }
     val dialog = roadblocks.methods.firstOrNull {
-        it.returnType == "V" && it.parameterTypes.map { p -> p.toString() } ==
+        it.returnType == "V" && it.parameterTypes.size in 5..6 && it.parameterTypes.take(5).map { p -> p.toString() } ==
             listOf("Landroid/app/Activity;", "Ljava/lang/String;", "Ljava/lang/String;", CLICK_LISTENER, CLICK_LISTENER)
     }
     if (dialog == null || !hasLocal(dialog)) {

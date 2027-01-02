@@ -1,7 +1,7 @@
 {
-  "version": "1.4.3",
-  "created_at": "2026-12-31T21:16:00Z",
-  "description": "### Gboard Voice-First (v1.4.3)\n\n* **Media- & Call-Aware Hot Mic**: When Hot Mic is enabled, skips auto-starting the microphone if media playback or a phone/VoIP call is already active—opening the collapsed voice pill cleanly without interrupting audio. Tapping the mic manually still works normally.\n",
-  "download_url": "https://github.com/eggmasonvalue/gboard-voicefirst/releases/download/v1.4.3/GboardVoiceFirst.mpp",
+  "version": "1.5.0",
+  "created_at": "2027-01-01T18:35:00Z",
+  "description": "### Gboard Voice-First (v1.5.0)\n\n* **Rambler Custom Instructions**: Exposes Gboard's native `pref_key_rambler_custom_instruction` setting in **Settings → Voice typing → Rambler** (enabling `agentic_dictation_enable_custom_instruction`) for natural-language spelling, vocabulary, spoken CLI/code term, and style rules across Cloud and On-device models.\n* **Native Voice Corrections Dictionary**: Restores Gboard's native **Voice corrections** dictionary UI (`show_rambler_dict_settings`, `show_personal_dict_biasing_settings_toggle`, `show_clear_all_corrected_words_settings`), defaults `enable_user_contact_biasing` ON while keeping the toggle functional via a direct `Flag.getPriority()` bridge, and fixes `VoiceCorrectionsProto` empty-feature, varint, and voice-correction budget handling.\n",
+  "download_url": "https://github.com/eggmasonvalue/gboard-voicefirst/releases/download/v1.5.0/GboardVoiceFirst.mpp",
   "signature_download_url": ""
 }

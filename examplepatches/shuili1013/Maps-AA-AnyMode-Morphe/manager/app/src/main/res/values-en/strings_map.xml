@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_title">Enforcement map</string>
+    <string name="map_why">Speed cameras and traffic enforcement nearby</string>
+    <!-- On the filter, where all three have to fit side by side. -->
+    <string name="map_speed">Speed</string>
+    <string name="map_enforcement">Enforcement</string>
+    <string name="map_zone">Avg. speed</string>
+    <string name="map_locate">Show my location</string>
+    <string name="map_locating">Getting your location…</string>
+    <string name="map_location_off">Location is turned off</string>
+    <string name="map_failed">Couldn\'t load the map. Check your connection.</string>
+    <string name="map_credit">© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap</string>
+    <!-- After holding a finger on the map. -->
+    <string name="spot_title">Add a point here?</string>
+    <string name="spot_how">Touch and hold elsewhere to move the pin</string>
+    <string name="spot_near">There\'s already a point nearby</string>
+    <string name="spot_near_how">If it\'s the same one, tap it to view or report</string>
+    <!-- What a point is called. -->
+    <string name="point_speed">Speed camera</string>
+    <string name="point_zone">Average-speed zone</string>
+    <string name="point_enforcement">Traffic enforcement</string>
+    <string name="point_enforcement_of">%1$s enforcement</string>
+    <!-- What is known of it, a name and its value. -->
+    <string name="fact_limit">Speed limit</string>
+    <string name="fact_limit_slow">Slow lane limit</string>
+    <string name="fact_lane">Lane covered</string>
+    <string name="fact_to">Traffic heading</string>
+    <string name="fact_away">Distance</string>
+    <string name="point_kmh">%1$d km/h</string>
+    <string name="point_unknown">Unknown</string>
+    <string name="point_lane_fast">Fast lane</string>
+    <string name="point_lane_slow">Slow lane</string>
+    <string name="point_to">%1$s</string>
+    <string name="point_both">Both ways</string>
+    <string name="point_away_m">%1$d m</string>
+    <string name="point_away_km">%1$.1f km</string>
+    <string name="point_source">Source: %1$s</string>
+    <string name="point_npa">National Police Agency</string>
+    <string name="point_county">local police</string>
+    <string name="point_community">user reports</string>
+    <string name="point_corrected">user corrections</string>
+    <string name="point_maybe_removed">Not on the latest official list. It may have been removed.</string>
+    <string name="point_join">,\u0020</string>
+    <string name="item_speed">Speed</string>
+    <string name="item_average">Average speed</string>
+    <string name="item_red">Red light</string>
+    <string name="item_pedestrian">Failure to yield</string>
+    <string name="item_wrongway">Wrong way</string>
+    <string name="item_lane">Lane markings</string>
+    <string name="item_turn">Illegal turn</string>
+    <string name="item_ban">Banned vehicles</string>
+    <string name="item_box">Blocked junction</string>
+    <string name="item_sidewalk">Sidewalk use</string>
+    <string name="item_belt">Seat belt</string>
+    <string name="item_junction">Junction violation</string>
+    <!-- The same within point_enforcement_of, where English needs other forms. -->
+    <string name="of_speed">speed</string>
+    <string name="of_average">average-speed</string>
+    <string name="of_red">red-light</string>
+    <string name="of_pedestrian">pedestrian-yield</string>
+    <string name="of_wrongway">wrong-way</string>
+    <string name="of_lane">lane-marking</string>
+    <string name="of_turn">illegal-turn</string>
+    <string name="of_ban">banned-vehicle</string>
+    <string name="of_box">blocked-junction</string>
+    <string name="of_sidewalk">sidewalk</string>
+    <string name="of_belt">seat-belt</string>
+    <string name="of_junction">junction</string>
+    <!-- North first, then with the clock. -->
+    <string-array name="headings">
+        <item>North</item>
+        <item>Northeast</item>
+        <item>East</item>
+        <item>Southeast</item>
+        <item>South</item>
+        <item>Southwest</item>
+        <item>West</item>
+        <item>Northwest</item>
+    </string-array>
+</resources>

@@ -48,7 +48,7 @@ public final class PlusEdition {
                 .create();
             dialog.show();
             android.view.View message = dialog.findViewById(android.R.id.message);
-            if (message != null) message.setContentDescription("edition-budget-warning");
+            if (message != null) PlusUi.id(message, "edition-budget-warning");
         } catch (RuntimeException unexpected) {
             // Never break the budget screen for a warning.
         }

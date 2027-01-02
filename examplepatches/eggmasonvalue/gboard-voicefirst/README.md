@@ -20,7 +20,10 @@ A [Morphe](https://github.com/MorpheApp/morphe-manager) patch bundle that turns 
 - **Faithful Mode (on by default)** — Preserves your exact wording, phrasing, and full detail instead of letting AI summarize or paraphrase, while still handling filler cleanup, self-corrections, and punctuation.
 - **Full transcript escape hatch** — Whenever Rambler alters what you spoke, surfaces Gboard's native **Full transcript** chip alongside **Undo** to restore your raw speech in one tap.
 - **Cloud or On-device backend** — Choose between **Cloud** (default) and **On-device** (local ASR + local LLM via AICore, with offline fallback) in settings.
+- **Voice corrections & Custom instructions** — Unlocks Gboard's native **Voice corrections** dictionary (manual word list + import/export) and exposes Rambler's native **Custom instructions** (`pref_key_rambler_custom_instruction`) in **Settings → Voice typing → Rambler**. Supports natural-language rules for exact spellings, spoken programming/CLI terms, and formatting (works on both Cloud and On-device).
 - **Quick toggles & side-by-side install** — Toggle **Faithful mode**, **Hot mic**, and **Cloud / On-device** from the pill's `[≡]` overflow menu or **Settings → Voice typing → Rambler**. Installs side-by-side without root as **Gboard Voice** (`com.topgboard.voicefirst`), leaving stock Gboard untouched.
+
+> **Upcoming in stock Gboard:** Google already has native groundwork in Gboard `18.8.4` for **Custom instructions** (backend live, UI not exposed yet) and per-word voice samples (**"Record how you say it"** in the Voice corrections add-word dialog, currently a disabled placeholder). Once Google wires those up natively, `gboard-voicefirst` will drop its temporary settings row and defer directly to Google's UI.
 
 ## Design Philosophy
 

@@ -66,12 +66,12 @@ The patches follow the car's language: English, Español, Русский, 简体
 
 ## Install
 
-1. Install [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer**.
+1. Install [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer**. On BYD, untick Morphe MicroG under **Disable Autostart**. Do this again after every MicroG update.
 2. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer`
 3. Patch Google Maps Automotive in **expert mode** and install it.
 4. Turn on what you want in Maps: **Settings → BYD Settings**. **Now playing** works as it is with patched music apps. For the radio and unpatched ones, tap **Allow ADB access** on its page.
 
-**Empty map?** Untick Morphe MicroG under **Disable Autostart**, open it once and restart the head unit. If that doesn't help, install the large `microg-<version>.apk`.
+**Empty map?** Check that Morphe MicroG is still unticked under **Disable Autostart**, open it once and restart the head unit. If that doesn't help, install the large `microg-<version>.apk`.
 
 ## App version
 

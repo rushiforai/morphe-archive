@@ -3,14 +3,13 @@ package io.github.forsigh.waze.extension.audioapps.radars;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 
 import java.io.File;
+import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.text.DateFormat;
 import java.text.NumberFormat;
@@ -23,7 +22,7 @@ import java.util.TreeSet;
 public final class SourceRows {
     private static final long DAY = 24 * 3600_000L;
     /** Radarbot's lists are checked at most every 6 hours, and change almost daily. */
-    private static final long RADARBOT_OLD = 14 * DAY, LUFOP_OLD = 180 * DAY;
+    private static final long RADARBOT_OLD = 14 * DAY, LUFOP_OLD = 60 * DAY;
 
     /** The settings page the import was started from, redrawn when it is done so its row tells the new count. */
     private static WeakReference<Activity> page = new WeakReference<>(null);
@@ -86,7 +85,7 @@ public final class SourceRows {
             if (file.length() == 0) return text("Nothing imported yet. Tap to add its zones.", "Rien d'importé. Touche pour ajouter ses zones.");
             boolean old = System.currentTimeMillis() - file.lastModified() > LUFOP_OLD;
             return (old ? "⚠ " : "") + number(count(RadarExtras.LUFOP, RadarExtras.LUFOP))
-                    + text(" zones, imported ", " zones, importées le ") + day(file.lastModified())
+                    + text(" zones of ", " zones du ") + day(file.lastModified())
                     + (old ? text(". Time for a new file.", ". Il est temps de reprendre un fichier récent.") : "");
         } catch (Throwable t) {
             return text("Danger zones", "Zones de danger");
@@ -113,30 +112,43 @@ public final class SourceRows {
             @Override
             public void run() {
                 page = new WeakReference<>(activity);
-                new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle("Lufop")
-                        .setMessage(lufop() + "\n\n" + text(
-                                "1. On lufop.net, download the zip \"Zones de danger EU ASC\".\n2. Come back here and choose that file. It replaces the previous one.",
-                                "1. Sur lufop.net, télécharge le zip « Zones de danger EU ASC ».\n2. Reviens ici et choisis ce fichier. Il remplace le précédent."))
-                        .setNeutralButton("lufop.net", open(activity, new Intent(Intent.ACTION_VIEW, Uri.parse("https://lufop.net/"))))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(text("Choose the file", "Choisir le fichier"),
-                                open(activity, new Intent(LufopImportActivity.PICK).setClass(activity, LufopImportActivity.class)))
-                        .show();
+                final Context app = activity.getApplicationContext();
+                LufopPage.ask(activity, lufop(), new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            activity.startActivity(new Intent(LufopImportActivity.PICK).setClass(activity, LufopImportActivity.class));
+                        } catch (Throwable t) { // Waze was patched without the row that declares the import
+                            LufopImportActivity.toast(activity, text("Patch Waze with \"Lufop danger zones\" first.",
+                                    "Il faut d'abord patcher Waze avec « Lufop danger zones »."));
+                        }
+                    }
+                }, new LufopPage.Taker() {
+                    @Override
+                    public void take(InputStream zip) {
+                        LufopImportActivity.importFrom(app, zip);
+                    }
+                });
             }
         };
     }
 
-    private static DialogInterface.OnClickListener open(final Activity activity, final Intent intent) {
-        return new DialogInterface.OnClickListener() {
+    public static String update() {
+        Updates.check(new Runnable() {
             @Override
-            public void onClick(DialogInterface dialog, int which) {
-                try {
-                    activity.startActivity(intent);
-                } catch (Throwable t) { // Waze was patched without the row that declares the import
-                    LufopImportActivity.toast(activity, text("Patch Waze with \"Lufop danger zones\" first.",
-                            "Il faut d'abord patcher Waze avec « Lufop danger zones »."));
-                }
+            public void run() {
+                if (!LufopPage.busy) refresh();
+            }
+        });
+        return Updates.status(Contexts.app());
+    }
+
+    public static Runnable updateOpener(final Activity activity) {
+        page = new WeakReference<>(activity);
+        return new Runnable() {
+            @Override
+            public void run() {
+                Updates.open(activity);
             }
         };
     }

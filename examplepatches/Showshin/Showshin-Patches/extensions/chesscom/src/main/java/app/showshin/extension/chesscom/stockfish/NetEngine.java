@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
-import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -16,13 +15,14 @@ import app.showshin.extension.chesscom.Utils;
 import app.showshin.extension.chesscom.gamereview.GameReview;
 
 /**
- * The same Stockfish, running on the computer instead of the phone: the UCI conversation goes over a
- * socket to sf-bridge, which starts a Stockfish per connection and passes every line through
- * untouched. Everything above this class (FishnetSearch, LocalAnalysisFlow, the review's marks)
- * cannot tell the two apart — the Result is built the same way from the same info lines.
+ * The same Stockfish, running on the computer instead of the phone: the UCI conversation goes over
+ * a TLS 1.2+ socket to sf-bridge with SHA-256 certificate fingerprint pinning and HMAC-SHA256
+ * challenge-response authentication. Everything above this class (FishnetSearch, LocalAnalysisFlow,
+ * the review's marks) cannot tell the two apart — the Result is built the same way from the same
+ * info lines.
  *
- * The bridge speaks one line of its own first: it greets with "sf-bridge 1 cores 8", expects
- * "auth &lt;token&gt;" and answers "auth ok" (or "auth fail" and hangs up). After that it is plain UCI.
+ * The bridge greets with "sf-bridge 2 cores 8 batch 1 nonce <hex>", expects "auth hmac <hex>"
+ * and answers "auth ok" (or "auth fail" and hangs up). After that it is whitelisted UCI over TLS.
  */
 public final class NetEngine extends Engine {
     static final int CONNECT_TIMEOUT_MS = 5_000;
@@ -95,21 +95,27 @@ public final class NetEngine extends Engine {
             Utils.log("Computer Stockfish: no token set");
             return false;
         }
-        if (fixedAddress != null) return connect(context, fixedAddress);
+        if (fixedAddress != null) return connect(context, fixedAddress, false);
         // The address that is set, then the ones a review connected through before. The router can
         // hand the computer a different address, and the saved ones are then where it is found.
         for (String candidate : BridgeSettings.candidates()) {
             if (Thread.currentThread().isInterrupted()) return false;
-            if (connect(context, candidate)) return true;
+            if (connect(context, candidate, false)) return true;
         }
         if (Thread.currentThread().isInterrupted() || !GameReview.networkScan() || !BridgeSettings.autoScan()) return false;
-        // Nothing answered at any known address. The computer may have moved on this network, so
-        // sweep it once and use the first bridge that says hello.
+        // Auto-scan only connects to a discovered bridge whose TLS certificate matches the pinned
+        // fingerprint (never TOFU), so a rogue bridge on public Wi-Fi cannot impersonate the server.
+        String pinned = BridgeSettings.fingerprint();
+        if (pinned.isEmpty()) {
+            Utils.log("Computer Stockfish: skipping auto-scan until TLS fingerprint is pinned");
+            return false;
+        }
         Utils.log("Computer Stockfish: nothing answered at the set or saved addresses, looking around");
         for (BridgeDiscovery.Device device : BridgeDiscovery.find(BridgeSettings.port()).devices) {
             if (Thread.currentThread().isInterrupted()) return false;
-            if (connect(context, device.host + ":" + device.port)) {
-                Utils.log("Computer Stockfish: found it at " + device.host + ":" + device.port);
+            if (!pinned.equalsIgnoreCase(device.fingerprint)) continue;
+            if (connect(context, device.host + ":" + device.port, true)) {
+                Utils.log("Computer Stockfish: found pinned bridge at " + device.host + ":" + device.port);
                 return true;
             }
         }
@@ -117,10 +123,11 @@ public final class NetEngine extends Engine {
     }
 
     /**
-     * Connects to one "host:port" and says hello. The first that works stays the socket, becomes the
-     * address reviews start with, and is saved for the next network.
+     * Connects to one "host:port" over TLS with fingerprint pinning and HMAC challenge-response.
+     * The first that works stays the socket, becomes the address reviews start with, and is saved
+     * for the next network.
      */
-    private boolean connect(Context context, String candidate) {
+    private boolean connect(Context context, String candidate, boolean fromAutoScan) {
         int colon = candidate.lastIndexOf(':');
         if (colon <= 0) return false;
         String host = candidate.substring(0, colon);
@@ -130,33 +137,37 @@ public final class NetEngine extends Engine {
         } catch (NumberFormatException e) {
             return false;
         }
-        Socket opened = new Socket();
-        socket = opened;
+        String pinned = BridgeSettings.fingerprint();
+        boolean allowTofu = !fromAutoScan && pinned.isEmpty();
         try {
-            opened.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
-            opened.setTcpNoDelay(true);
-            opened.setSoTimeout(AUTH_TIMEOUT_MS);
+            BridgeSocket.Session session = BridgeSocket.open(
+                host, port, CONNECT_TIMEOUT_MS, AUTH_TIMEOUT_MS, pinned, allowTofu);
+            socket = session.socket;
 
             BufferedReader reader = new BufferedReader(
-                new InputStreamReader(opened.getInputStream(), StandardCharsets.UTF_8), 1 << 16);
+                new InputStreamReader(session.socket.getInputStream(), StandardCharsets.UTF_8), 1 << 16);
             PrintWriter writer = new PrintWriter(
-                new OutputStreamWriter(opened.getOutputStream(), StandardCharsets.UTF_8), true);
+                new OutputStreamWriter(session.socket.getOutputStream(), StandardCharsets.UTF_8), true);
 
             String greeting = reader.readLine();
             if (greeting == null) throw new IOException("the bridge said nothing");
             hostCores = coresIn(greeting);
+            String authLine = BridgeSocket.buildAuthLine(token, greeting);
             long authSent = System.nanoTime();
-            // The bridge forwards UCI lines in order after it validates the token.
-            writer.println("auth " + token + "\nuci\n" + startupOptions(context));
+            // The bridge forwards UCI lines in order after it validates the HMAC response.
+            writer.println(authLine + "\nuci\n" + startupOptions(context));
             String answer = reader.readLine();
             long authRoundTrip = System.nanoTime() - authSent;
             if (!"auth ok".equals(answer)) {
                 throw new IOException(answer == null ? "the bridge hung up" : "the bridge refused the token");
             }
+            if (allowTofu && !session.peerFingerprint.isEmpty()) {
+                BridgeSettings.setFingerprint(session.peerFingerprint);
+            }
             // Authentication is acknowledged before Stockfish starts, so this measures transport delay.
-            reviewBatches = greeting.endsWith(" batch 1") && authRoundTrip >= BATCH_MIN_RTT_NS;
+            reviewBatches = greeting.contains(" batch 1") && authRoundTrip >= BATCH_MIN_RTT_NS;
             // After authentication, UciOutput applies the deadlines for UCI and search.
-            opened.setSoTimeout(0);
+            session.socket.setSoTimeout(0);
             if (!handshake(context, reader, writer, true)) return false;
             connectedAddress = candidate;
             if (fixedAddress == null) {
@@ -207,7 +218,7 @@ public final class NetEngine extends Engine {
         return AUTO_HASH_MB;
     }
 
-    /** The computer's cores from the bridge's greeting ("sf-bridge 1 cores 8"), or 0 when it names none. */
+    /** The computer's cores from the bridge's greeting ("sf-bridge 2 cores 8 ..."), or 0 when it names none. */
     static int coresIn(String greeting) {
         String[] parts = greeting.trim().split("\\s+");
         for (int i = 0; i + 1 < parts.length; i++) {
@@ -222,45 +233,60 @@ public final class NetEngine extends Engine {
     }
 
     /**
-     * Asks the computer whether it is there: connects, sends the token and waits for Stockfish's
-     * readyok. Null when all is well, otherwise what is wrong, in words the settings screen can show.
-     * Called off the UI thread.
+     * Asks the computer whether it is there: connects over TLS, completes HMAC auth, and waits for
+     * Stockfish's readyok. Null when all is well, otherwise what is wrong, in words the settings
+     * screen can show. Called off the UI thread.
      */
     public static String ping() {
         String host = BridgeSettings.host();
         int port = BridgeSettings.port();
+        String token = BridgeSettings.token();
         if (host.isEmpty()) return "Set your computer's address first";
-        if (BridgeSettings.token().isEmpty()) return "Set the bridge token first";
+        if (token.isEmpty()) return "Set the bridge token first";
 
-        try (Socket opened = new Socket()) {
-            opened.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
-            opened.setTcpNoDelay(true);
-            opened.setSoTimeout(AUTH_TIMEOUT_MS);
-            BufferedReader reader = new BufferedReader(
-                new InputStreamReader(opened.getInputStream(), StandardCharsets.UTF_8), 1 << 16);
-            PrintWriter writer = new PrintWriter(
-                new OutputStreamWriter(opened.getOutputStream(), StandardCharsets.UTF_8), true);
+        String pinned = BridgeSettings.fingerprint();
+        boolean allowTofu = pinned.isEmpty();
+        try {
+            BridgeSocket.Session session = BridgeSocket.open(
+                host, port, CONNECT_TIMEOUT_MS, AUTH_TIMEOUT_MS, pinned, allowTofu);
+            try (Socket opened = session.socket) {
+                BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(opened.getInputStream(), StandardCharsets.UTF_8), 1 << 16);
+                PrintWriter writer = new PrintWriter(
+                    new OutputStreamWriter(opened.getOutputStream(), StandardCharsets.UTF_8), true);
 
-            String greeting = reader.readLine();
-            if (greeting == null) return "The bridge said nothing at " + host + ":" + port;
-            writer.println("auth " + BridgeSettings.token() + "\nuci\nisready");
-            String answer = reader.readLine();
-            if (!"auth ok".equals(answer)) {
-                return answer == null ? "The bridge hung up" : "The bridge refused the token";
-            }
-            opened.setSoTimeout(0);
-            try (UciOutput output = new UciOutput(reader)) {
-                if (!output.await("uciok", READY_TIMEOUT_MS)) {
-                    return "The bridge disconnected before Stockfish answered";
+                String greeting = reader.readLine();
+                if (greeting == null) return "The bridge said nothing at " + host + ":" + port;
+                String authLine = BridgeSocket.buildAuthLine(token, greeting);
+                writer.println(authLine + "\nuci\nisready");
+                String answer = reader.readLine();
+                if (!"auth ok".equals(answer)) {
+                    return answer == null ? "The bridge hung up" : "The bridge refused the token";
                 }
-                if (!output.await("readyok", READY_TIMEOUT_MS)) return "Stockfish stopped before it was ready";
-                writer.println("quit");
-                return null;
-            } catch (IOException e) {
-                return "Connected to the bridge, but Stockfish did not get ready";
+                if (allowTofu && !session.peerFingerprint.isEmpty()) {
+                    BridgeSettings.setFingerprint(session.peerFingerprint);
+                }
+                opened.setSoTimeout(0);
+                try (UciOutput output = new UciOutput(reader)) {
+                    if (!output.await("uciok", READY_TIMEOUT_MS)) {
+                        return "The bridge disconnected before Stockfish answered";
+                    }
+                    if (!output.await("readyok", READY_TIMEOUT_MS)) return "Stockfish stopped before it was ready";
+                    writer.println("quit");
+                    return null;
+                } catch (IOException e) {
+                    return "Connected to the bridge, but Stockfish did not get ready";
+                }
             }
         } catch (IOException e) {
-            return "Could not reach or authenticate with the bridge at " + host + ":" + port;
+            String msg = e.getMessage();
+            if (msg != null && msg.contains("fingerprint mismatch")) {
+                return "TLS fingerprint mismatch — update or clear the pinned fingerprint in settings";
+            }
+            if (msg != null && msg.contains("outdated protocol")) {
+                return msg;
+            }
+            return "Could not reach " + host + ":" + port + " (" + (msg == null ? e.getClass().getSimpleName() : msg) + ")";
         }
     }
 }

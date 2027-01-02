@@ -2,6 +2,31 @@
 
 ### Features
 
+* **YouTube – Ambient mode:** On 21.39 and later, choose a plain theme background on the You tab and on
+  channel pages independently.
+* **YouTube and YouTube Music – Network and installer:** Choose whether the app treats your connection as
+  Wi-Fi or sees Google Play as its installer. Both switches start off. Wi-Fi spoofing can use mobile data
+  without warning.
+* **YouTube – Accessibility:** On 20.05.46, optionally hide the prompt to turn on player accessibility controls.
+
+### Bug fixes
+
+* **YouTube – Custom DPI:** Fixed narrow thumbnails and an empty strip beside the Videos grid on channel pages
+  when using a lower DPI in tablet layout.
+* **YouTube – Ghost mode:** Fixed a patching error when Ambient mode control was deselected.
+
+## [1.78.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.77.0...v1.78.0) (2027-01-01)
+
+### Features
+
+* **YouTube and YouTube Music – Ignore audio focus:** Play alongside other apps that play or record sound.
+  This is off by default. Turning it on can also keep playback going during calls and alarms.
+* **YouTube – Media controls:** On Android 16 and earlier, optionally show the media notification only
+  when YouTube is in the background. Android 17 and later keep the normal playback handoff.
+* **YouTube – Shorts:** Show the duration on Shorts thumbnails in feeds.
+* **YouTube – Glass:** On YouTube 21.49 and later, show the Home feed behind a frosted or Liquid Glass top bar.
+  Choose glass for the refresh indicator and the tab of a miniplayer hidden at the edge of the screen.
+  Frosted glass requires Android 12 or later. The full Liquid Glass effect requires Android 13 or later.
 * **YouTube and YouTube Music – Default patches:** Include Settings assistant and Network proxy on supported
   versions. YouTube Music also includes Custom font. No model, proxy or font file is selected for you.
 * **YouTube – Player buttons:** Drag enabled overlay buttons between rows and set separate top-row limits
@@ -10,7 +35,6 @@
   adjust the width and height.
 * **YouTube – Transcript tools:** Save the available transcripts from a playlist as a ZIP of numbered TXT,
   SRT or WebVTT files. Start from the player menu or the transcript’s Save dialog.
-
 * **YouTube – Player buttons:** Optionally add backgrounds to the top buttons. Adjust their opacity with
   **Other overlay background opacity**.
 * **YouTube – Playback speed:** Show the current speed in bold without the trailing “x” on the overlay button.
@@ -24,6 +48,8 @@
 
 ### Bug Fixes
 
+* **YouTube – Feed:** Keep like counts and percentages on recommendations below the player when the
+  view count below each video is hidden.
 * **YouTube – Quality menu:** Scroll long quality lists in landscape fullscreen. Hiding the footer no longer
   leaves an empty row at the bottom.
 * **YouTube – Feed:** Keep view counts on thumbnails under the player when counts below videos are hidden.
@@ -32,6 +58,12 @@
 * **YouTube – Glass menus:** Extend glass to the channel notification choices and reduce the work needed
   to draw Liquid Glass over playing videos and Shorts.
 * **YouTube Music – Glass miniplayer:** Keep album art aligned with the card while dragging it up and back down.
+
+### Known playback issue
+
+Some videos still stop around one minute. This release does not fix that stall.
+If it happens, please [report it here](https://github.com/lavinhoque33/revanced-patches/issues/248)
+with the app version, GmsCore provider, stream replacement setting and time playback stopped.
 
 ## [1.77.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.76.0...v1.77.0) (2026-12-28)
 

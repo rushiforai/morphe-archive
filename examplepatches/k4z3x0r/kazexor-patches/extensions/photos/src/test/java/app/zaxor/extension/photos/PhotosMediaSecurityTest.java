@@ -53,7 +53,7 @@ public class PhotosMediaSecurityTest {
         assertTrue(PhotosMicroGMddBridge.isPhotosPhenotypeUri("app.morphe.android.gms.phenotype", "com.google.android.apps.photos"));
         assertFalse(PhotosMicroGMddBridge.isPhotosPhenotypeUri("other.gms.phenotype", "com.google.android.apps.photos"));
         assertEquals("app.morphe.android.gms", PhotosMicroGNotice.MICROG_RE_PACKAGE);
-        assertEquals("app.revanced.android.gms", PhotosMicroGNotice.MICROG_ALT_PACKAGE);
+        assertEquals("https://morphe.software/microg", PhotosMicroGNotice.MICROG_DOWNLOAD_URL);
     }
 
     private static final char[] PASS = "vault-test-only".toCharArray();

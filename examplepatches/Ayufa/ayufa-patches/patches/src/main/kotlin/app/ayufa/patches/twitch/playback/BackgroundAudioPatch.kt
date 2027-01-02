@@ -21,7 +21,7 @@ internal object BackgroundAudioSettingFingerprint : Fingerprint(
 @Suppress("unused")
 val backgroundAudioPatch = bytecodePatch(
     name = "Background audio",
-    description = "Changes the default background audio playback mode when leaving a stream (Always, Headphones/Speaker, or Never).",
+    description = "Changes the default background audio mode when leaving a stream (Always, Headphones/Speaker, or Never).",
     default = true,
 ) {
     category("Twitch")

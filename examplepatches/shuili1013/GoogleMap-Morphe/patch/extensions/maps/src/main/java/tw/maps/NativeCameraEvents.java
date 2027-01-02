@@ -7,6 +7,8 @@ import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -63,6 +65,27 @@ public final class NativeCameraEvents {
         }
     }
 
+    /** The cameras above or beneath each route, by its line, as long as Maps has that. */
+    private static final List<Level> levels = new ArrayList<>();
+
+    private static final class Level {
+        final WeakReference<Object> line;
+        final Set<String> elsewhere;
+
+        Level(Object line, Set<String> elsewhere) {
+            this.line = new WeakReference<>(line); this.elsewhere = elsewhere;
+        }
+    }
+
+    /** Those of a route (yij). */
+    static Set<String> elsewhere(Object route) throws ReflectiveOperationException {
+        Object line = get(route, "k");
+        synchronized (levels) {
+            for (Level l : levels) if (l.line.get() == line) return l.elsewhere;
+        }
+        return Collections.emptySet();
+    }
+
     /** What our own sounds keep quiet about: cameras Maps has announced, and the rows of the zone driven through. */
     private static final Set<String> told = new HashSet<>(), driven = new HashSet<>();
 
@@ -105,7 +128,7 @@ public final class NativeCameraEvents {
     /** Whether the event (cjqg) is the end of a zone, which is on the map and never announced, whatever Maps' table says. */
     public static boolean silent(Object event) {
         try {
-            CameraPlace place = place(id(event));
+            CameraPlace place = placeOf(id(event));
             return place != null && place.end;
         } catch (Throwable t) {
             return false;
@@ -171,7 +194,12 @@ public final class NativeCameraEvents {
         try {
             CameraPlace place = place(prompt);
             if (place == null) return false;
+            if (prompt.getClass().getSimpleName().equals("bmgd") && RoadQuestions.open(get(prompt, "f"))) return true;
             for (String id : place.ids()) if (SpeedCameraAlerts.alerter.sounded(id)) return true;
+            if (SpeedCameraAlerts.says(place)) {
+                announced(place.ids());
+                return true;
+            }
         } catch (Throwable t) {
             Log.w(TAG, "prompt not read", t);
         }
@@ -187,13 +215,17 @@ public final class NativeCameraEvents {
             if (ms < 0) return;
             CameraPlace place = place(get(field(listener, "b"), "s"));
             if (place == null) return;
-            List<String> cameras = place.ids();
-            quiet(cameras, true);
-            new Handler(Looper.getMainLooper()).postDelayed(() -> quiet(cameras, false), QUIET_MS);
-            Log.i(TAG, "sounded by Maps: " + cameras);
+            announced(place.ids());
+            Log.i(TAG, "sounded by Maps: " + place.ids());
+            SpeedCameraAlerts.sounded(place);
         } catch (Throwable t) {
             Log.w(TAG, "card not read", t);
         }
+    }
+
+    private static void announced(List<String> cameras) {
+        quiet(cameras, true);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> quiet(cameras, false), QUIET_MS);
     }
 
     /** What a prompt of Maps' (bmgd or bmgp) announces, if of ours, or null. */
@@ -206,12 +238,14 @@ public final class NativeCameraEvents {
                 continue;
             }
             if (!announcement.getType().getSimpleName().equals("bmra")) continue;
-            return place((long) get(announcement.get(prompt), "a"));
+            return placeOf((long) get(announcement.get(prompt), "a"));
         }
         return null;
     }
 
-    static CameraPlace place(long id) {
+    static CameraPlace placeOf(long id) {
+        CameraPlace asked = RoadQuestions.asked(id);
+        if (asked != null) return asked;
         synchronized (places) {
             return places.get(id);
         }
@@ -256,7 +290,7 @@ public final class NativeCameraEvents {
     // --------------------------------------------------------------------------------------
 
     /** That many as a Duration of the class of [like]: Maps has its own. */
-    private static Object lasting(Object like, long seconds) throws ReflectiveOperationException {
+    static Object lasting(Object like, long seconds) throws ReflectiveOperationException {
         return like.getClass().getMethod("ofSeconds", long.class).invoke(null, seconds);
     }
 
@@ -288,7 +322,7 @@ public final class NativeCameraEvents {
                 // As in id(): the kind of place, 4 being cjpt, whose c is where it starts.
                 Object stretch = get(get(event, "d"), "p");
                 if (stretch == null || (int) get(stretch, "c") != 4) continue;
-                CameraPlace place = place(id);
+                CameraPlace place = placeOf(id);
                 if (place != null && place.end) continue;
                 int metres = (int) get(get(stretch, "d"), "c");
                 seconds.put(metres, seconds(event));
@@ -322,8 +356,15 @@ public final class NativeCameraEvents {
         List<RouteCameras.Road> roads = roads((Object[]) get(route, "j"));
         // The same for all of the route, whatever comes meanwhile.
         Points points = cameras || enforcement ? PointsStore.get(app) : null;
-        List<RouteCameras.Pass> speed = passes(path, cameras ? SpeedCameraAlerts.listed(points, false) : null, roads),
-                tech = passes(path, enforcement ? SpeedCameraAlerts.listed(points, true) : null, roads);
+        Set<String> elsewhere = new HashSet<>();
+        List<RouteCameras.Pass> speed = passes(path, cameras ? SpeedCameraAlerts.listed(points, false) : null, roads, elsewhere),
+                tech = passes(path, enforcement ? SpeedCameraAlerts.listed(points, true) : null, roads, elsewhere);
+        // A road that goes round may pass it once on each level.
+        for (List<RouteCameras.Pass> list : Arrays.asList(speed, tech)) for (RouteCameras.Pass p : list) elsewhere.remove(p.camera.id);
+        synchronized (levels) {
+            levels.removeIf(l -> l.line.get() == null || l.line.get() == line);
+            levels.add(new Level(line, elsewhere));
+        }
         List<CameraPlace> starts = new ArrayList<>(), ends = new ArrayList<>();
         RouteZones through = cameras && points != null ? through(path, roads, points) : null;
         if (through != null) {
@@ -373,8 +414,8 @@ public final class NativeCameraEvents {
         }
     }
 
-    private static List<RouteCameras.Pass> passes(RouteCameras path, SpeedCameraData data, List<RouteCameras.Road> roads) {
-        return data == null ? new ArrayList<>() : path.passes(data, roads);
+    private static List<RouteCameras.Pass> passes(RouteCameras path, SpeedCameraData data, List<RouteCameras.Road> roads, Set<String> elsewhere) {
+        return data == null ? new ArrayList<>() : path.passes(data, roads, elsewhere);
     }
 
     /** What the road is called after each turn (yja), from its point (j) on. Without them the line has to do. */
@@ -419,7 +460,7 @@ public final class NativeCameraEvents {
         }
     }
 
-    private static Object parse(Object like, byte[] bytes) throws ReflectiveOperationException {
+    static Object parse(Object like, byte[] bytes) throws ReflectiveOperationException {
         Class<?> message = like.getClass().getSuperclass();
         return message.getMethod("parseFrom", message, byte[].class).invoke(null, like, bytes);
     }

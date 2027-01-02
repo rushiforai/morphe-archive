@@ -20,6 +20,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -41,7 +42,7 @@ import java.util.Map;
 public final class YooseeModSettings {
     private static final String PREFS_NAME = "morphe_yoosee_mod";
     private static final String ROW_TAG = "morphe_yoosee_mod_row";
-    private static final String MOD_VERSION = "1.4.2";
+    private static final String MOD_VERSION = "1.4.3";
     private static final String GITHUB_AUTHOR = "longhangoc";
     private static final String GITHUB_PROFILE_URL = "https://github.com/longhangoc";
     private static final String GITHUB_REPO_URL = "https://github.com/longhangoc/yoosee-morphe-patches";
@@ -792,7 +793,9 @@ public final class YooseeModSettings {
     }
 
     public static boolean shouldSkipAdSdkInit() {
-        return isBlockAds() && isFastStart();
+        // GwAdSdk.init() is also what initializes rewarded ads, so it can only be skipped
+        // when every ad type is blocked.
+        return isBlockAds() && isBlockRewardAds() && isFastStart();
     }
 
     public static boolean shouldBlockAdType(int adTypeValue) {
@@ -836,7 +839,7 @@ public final class YooseeModSettings {
             Object val = f.get(binding);
             if (val instanceof View) {
                 View v = (View) val;
-                v.setVisibility(View.GONE);
+                keepGone(v);
                 ViewGroup.LayoutParams lp = v.getLayoutParams();
                 if (lp != null) {
                     lp.width = 0;
@@ -845,6 +848,38 @@ public final class YooseeModSettings {
                 }
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Hides a view and keeps it hidden when the app later makes it visible again.
+     */
+    private static void keepGone(final View view) {
+        view.setVisibility(View.GONE);
+        final ViewTreeObserver.OnPreDrawListener enforcer = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (view.getVisibility() == View.GONE) {
+                    return true;
+                }
+                view.setVisibility(View.GONE);
+                return false;
+            }
+        };
+        // Registered only while attached, so a destroyed fragment view is not retained.
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                v.getViewTreeObserver().addOnPreDrawListener(enforcer);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                v.getViewTreeObserver().removeOnPreDrawListener(enforcer);
+            }
+        });
+        if (view.isAttachedToWindow()) {
+            view.getViewTreeObserver().addOnPreDrawListener(enforcer);
         }
     }
 
@@ -863,8 +898,9 @@ public final class YooseeModSettings {
         }
         init(context);
 
+        // SettingFrag.initData() runs after this and shows ll_mall again.
         if (llMallView != null && isHideH5Mall()) {
-            llMallView.setVisibility(View.GONE);
+            keepGone(llMallView);
         }
 
         if (sysSetView != null) {
@@ -1153,7 +1189,7 @@ public final class YooseeModSettings {
                 tr(context, "Ẩn nút mua gói bỏ quảng cáo (FreeAdButton)", "Hide FreeAdButton shortcut"), true);
         addSwitchRow(context, adsCard, prefs, KEY_BLOCK_REWARD_ADS, false,
                 tr(context, "Chặn video thưởng (Rewarded Ad)", "Block rewarded video ads"),
-                tr(context, "Tắt mặc định để vẫn nhận điểm thưởng nếu cần", "Off by default so optional rewards keep working"), false);
+                tr(context, "Bật để chặn hẳn và không nạp SDK quảng cáo (cần khởi động lại)", "Turn on to block them and skip the ad SDK (restart required)"), false);
         content.addView(adsCard);
 
         // Section 2: UI Cleanup
@@ -1206,7 +1242,7 @@ public final class YooseeModSettings {
         LinearLayout sysCard = buildGroupCard(context);
         addSwitchRow(context, sysCard, prefs, KEY_FAST_START, true,
                 tr(context, "Khởi động nhanh", "Fast start"),
-                tr(context, "Bỏ độ trễ 500ms Logo & bỏ nạp SDK quảng cáo lúc mở app", "Skip 500ms splash hold & ad SDK init on launch"), true);
+                tr(context, "Bỏ độ trễ 500ms Logo; bỏ nạp SDK quảng cáo nếu chặn cả video thưởng", "Skip 500ms splash hold; skip ad SDK init if rewarded ads are blocked too"), true);
         addSwitchRow(context, sysCard, prefs, KEY_DISABLE_APP_UPDATE, true,
                 tr(context, "Tắt kiểm tra & nhắc cập nhật app", "Disable in-app updates"),
                 tr(context, "Tránh cập nhật đè làm mất bản patch Yoosee Mod", "Prevent updates from overwriting the patched app"), true);
@@ -1697,15 +1733,6 @@ public final class YooseeModSettings {
                 new int[]{startColor, endColor}
         );
         d.setCornerRadius(radiusPx);
-        return d;
-    }
-
-    private static GradientDrawable topRoundedGradient(int startColor, int endColor, int radiusPx) {
-        GradientDrawable d = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{startColor, endColor}
-        );
-        d.setCornerRadii(new float[]{radiusPx, radiusPx, radiusPx, radiusPx, 0, 0, 0, 0});
         return d;
     }
 

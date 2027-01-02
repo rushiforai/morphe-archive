@@ -8,6 +8,7 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
+import me.toidicakhia.patches.util.requireLocalRegisters
 
 @Suppress("unused")
 val wifiKeyDisableUpdateCheckPatch = patch(

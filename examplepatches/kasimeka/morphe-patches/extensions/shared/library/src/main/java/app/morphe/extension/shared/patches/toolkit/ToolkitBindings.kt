@@ -35,6 +35,8 @@ object ToolkitBindings {
 
     @JvmStatic fun getMoveToTrashSourceHelperMethod(): String = ""
 
+    @JvmStatic fun getTrashProviderClass(): String = ""
+
     @JvmStatic fun getMoveToTrashActionClass(): String = ""
 
     @JvmStatic fun getMoveToTrashActionMethod(): String = ""

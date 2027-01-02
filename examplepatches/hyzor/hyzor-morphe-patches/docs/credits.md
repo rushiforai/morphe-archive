@@ -30,7 +30,10 @@ attribution:
 - **Chess.com:** port of
   [Noam's Morphe Patches](https://github.com/ImNoammm/Noams-Morphe-Patches) (GPLv3); the
   support work for the current target is new here. The clone patch derives from
-  [PrathxmOp/Prathxm-Patches](https://github.com/PrathxmOp/Prathxm-Patches) (GPL-3.0).
+  [PrathxmOp/Prathxm-Patches](https://github.com/PrathxmOp/Prathxm-Patches) (GPL-3.0). The game,
+  puzzle and review Arrows work, including the Compose bar and Game Review action-list hooks,
+  the all-square coordinates layer, the Disable FLAG_SECURE patch and Prefer IPv4 are ported from
+  [Showshin-Patches](https://github.com/Showshin/Showshin-Patches) (GPL-3.0).
 - **Duolingo:** port of
   [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) (GPLv3); the AMOLED
   dark theme patch is ported from
@@ -74,12 +77,19 @@ attribution:
   `NetworkingModule$ResponseHandler`, and the theme hook now runs after the MMKV install
   with a computed scratch register, because the upstream injected `t0`, which no smali
   version accepts).
+- **Yahoo Finance:** port of the Yahoo Finance patches and their Java extension
+  (`FinanceFlags`, `ArticleCleanup`, `TrackerBlocker`, `ProxyRouter`) in
+  [semicoloncolonel/mobile-enhancement-patches](https://github.com/semicoloncolonel/mobile-enhancement-patches)
+  (GPL-3.0), re-resolved for the supported target. GmsCore support uses this bundle's shared
+  Morphe MicroG 8 routing (no Clone app or MicroG 7/ReVanced option), the extension package
+  moved to `dev.hyzor.extension.yahoofinance`, and `TrackerBlocker` keeps ajstrick81's
+  blocklist credit and the shared privacy helpers it came from.
 
 Original patch code is © the upstream authors and contributors — ImNoammm, hoo-dles,
-rushiranpise, Entree3k, PrathxmOp, arandomhooman, ineednotitle, HSlightsteel, rushiforai, hxreborn and their
-contributors. New code in this repository is © hyzor.
+rushiranpise, Entree3k, PrathxmOp, arandomhooman, ineednotitle, HSlightsteel, rushiforai, hxreborn,
+semicoloncolonel, ajstrick81, Showshin and their contributors. New code in this repository is © hyzor.
 
 Not affiliated with Calm, Urbandroid, SnoreLab, The New York Times, Chess.com, Duolingo, Nova
 Launcher, TeslaCoil Software, Tacit Dynamics, OneLouder Apps (1Weather), tvDev (atvTools),
 IMDb, Amazon, Projectivy Launcher, Solid Explorer, nzb360, Trakt, Sparkle TV, Symfonium,
-Tolriq, Streetwriters (Notesnook), the Morphe project, or the above authors.
+Tolriq, Streetwriters (Notesnook), Yahoo, the Morphe project, or the above authors.

@@ -26,10 +26,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 
@@ -47,9 +49,11 @@ public final class NativeCameraUi {
     private static final int TITLE_SP = 24, BESIDE_TITLE_DP = 152;
     private static final float SMALLEST_TITLE = 0.75f, TWO_LINE_TITLE = 0.85f, TWO_LINES = 1.8f;
 
-    /** These three only while holding the first. */
+    /** These only while holding the first. */
     private static final CameraAhead ahead = new CameraAhead();
     private static final ZoneWatch zones = new ZoneWatch();
+    private static final Cruise cruise = new Cruise();
+    private static WeakReference<Object> cruisedAt = new WeakReference<>(null);
     private static RouteZones.Match driven;
     private static final Set<String> warned = Collections.synchronizedSet(new HashSet<>());
     /** The limit of ours that each speedometer (aipv) last asked for. */
@@ -59,16 +63,16 @@ public final class NativeCameraUi {
     /** The same for the car, where Maps may know another one or none while the phone's screen is off. */
     private static volatile int roadInCar = -1;
     /** Maps' own sizes of what it puts on a route, in dp on the car's screen and on the phone's (aiof). */
-    private static final float CAR_SIZE = 28 / 22f;
+    static final float CAR_SIZE = 28 / 22f;
     /** So close, the badge at the speed says it on the car's screen, and the marker is beside that. */
     private static final int BADGE_METRES = 200;
-    /** The card last made (bngb), what it is for, and the line under its title. */
-    private static WeakReference<Object> card = new WeakReference<>(null);
-    private static long cardId;
-    private static String line = "";
+    /** The cards of ours (bngb) and the camera each is for: the phone and the car have one each at the same time. */
+    private static final Map<Object, Long> cards = Collections.synchronizedMap(new WeakHashMap<>());
     /** The cameras on the route, and how many metres of it have been driven. */
     private static volatile List<CameraAhead.Item> onRoute = Collections.emptyList();
     private static volatile double reached;
+    /** The same also without a destination, where the metres are those driven so far. */
+    private static volatile Near near = new Near(Collections.emptyList(), 0, 0, 0);
 
     private NativeCameraUi() {}
 
@@ -101,9 +105,21 @@ public final class NativeCameraUi {
             Object progress = guidance == null ? null : NativeCameraEvents.call(guidance, "e");
             Context app = NativeCameraEvents.application();
             if (progress == null || app == null) {
-                clear();
+                Object free = app == null || guidance != null ? null : NativeCameraEvents.get(state, "d");
+                // Without a route Maps calls the viaduct like the street beneath, or nothing: both are announced, with the level.
+                SpeedCameraAlerts.alerter.elsewhere = id -> false;
+                if (free == null || !cruise(NativeCameraEvents.get(free, "a"), app)) {
+                    cruise.clear();
+                    SpeedCameraAlerts.cruising(false);
+                    clear();
+                }
                 return;
             }
+            RoadReports.driving(optional(NativeCameraEvents.get(guidance, "a"), "h"));
+            RoadQuestions.navigating(true);
+            SpeedCameraAlerts.cruising(false);
+            Set<String> elsewhere = NativeCameraEvents.elsewhere(NativeCameraEvents.get(progress, "b"));
+            SpeedCameraAlerts.alerter.elsewhere = elsewhere::contains;
             boolean cameras = ManagerSettings.speedCameras(app), enforcement = ManagerSettings.techEnforcement(app);
             RouteZones through = cameras ? NativeCameraEvents.zones(NativeCameraEvents.get(progress, "b")) : null;
             if (!(boolean) NativeCameraEvents.get(progress, "q")) {
@@ -124,12 +140,14 @@ public final class NativeCameraUi {
                 items.removeIf(i -> !i.place.wanted(cameras, enforcement));
             }
             double at = ((Number) NativeCameraEvents.call(progress, "b")).doubleValue();
+            double speed = speed(NativeCameraEvents.get(guidance, "a"));
+            near = new Near(items, at, speed, since(NativeCameraEvents.get(guidance, "a")));
             synchronized (ahead) {
-                double speed = speed(NativeCameraEvents.get(guidance, "a"));
                 ahead.update(items, at, speed);
                 if (ahead.passed) {
                     Log.i(TAG, "camera passed");
                     SpeedCameraAlerts.passed();
+                    RoadQuestions.passed(ahead.behind(), items, at);
                 }
                 zone(through, at, app);
                 speeding(speed);
@@ -143,7 +161,113 @@ public final class NativeCameraUi {
         }
     }
 
+    /** Without a destination, being [at] (ajua). Whether there is to be anything then. */
+    private static boolean cruise(Object at, Context app) throws ReflectiveOperationException {
+        if (at != null) RoadReports.driving(optional(at, "h"));
+        if (at == null || !ManagerSettings.cruiseInCar(app) || !CarConnection.projecting(app, SystemClock.elapsedRealtime())) return false;
+        if (!ManagerSettings.speedCameras(app) && !ManagerSettings.techEnforcement(app)) return false;
+        SpeedCameraAlerts.cruising(true);
+        synchronized (ahead) {
+            // Both screens tell it the same.
+            if (at == cruisedAt.get()) return true;
+            cruisedAt = new WeakReference<>(at);
+        }
+        cruise(((Number) NativeCameraEvents.get(at, "c")).doubleValue(), ((Number) NativeCameraEvents.get(at, "d")).doubleValue(), speed(at), optional(at, "h"), since(at), app);
+        tellInCar(app);
+        return true;
+    }
+
+    /** The same on the phone, which Maps tells nothing of where it is. [speed] in m/s and [heading] in degrees, or NaN. On the main thread. */
+    static void cruiseOnPhone(double lat, double lng, double speed, double heading, long since, Context app) {
+        try {
+            // It may have ended meanwhile.
+            if (!SpeedCameraAlerts.phoneOnly()) return;
+            cruise(lat, lng, speed, heading, since, app);
+            tellOnPhone(app);
+            PhoneCruise.driving(speed * 3.6);
+        } catch (Throwable t) {
+            warn("no alerts on the phone", t);
+        }
+    }
+
+    /** Nothing warns on the phone any more without a destination. On the main thread. */
+    static void phoneOver() {
+        try {
+            Context app = NativeCameraEvents.application();
+            if (app != null) CruiseNotice.hide(app);
+            if (SpeedCameraAlerts.navigating() || SpeedCameraAlerts.cruisingInCar()) return;
+            cruise.clear();
+            clear();
+        } catch (Throwable t) {
+            warn("alerts on the phone not ended", t);
+        }
+    }
+
+    /** The camera last announced without a destination, or "", and when. */
+    private static String toldOf = "";
+    private static long toldAt;
+    /** So near, it would be read as 0. */
+    private static final int HERE_M = 5;
+
+    /**
+     * The first sound for the [camera] is to be heard now, and there is no destination: the card comes with it. It may be
+     * the next position that has it ahead.
+     */
+    static void announced(String camera, Context app) {
+        synchronized (ahead) {
+            toldOf = camera;
+            toldAt = SystemClock.elapsedRealtime();
+        }
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                if (SpeedCameraAlerts.phoneOnly()) tellOnPhone(app); else if (SpeedCameraAlerts.cruisingInCar()) tellInCar(app);
+            } catch (Throwable t) {
+                warn("no card", t);
+            }
+        });
+    }
+
+    private static void tellOnPhone(Context app) {
+        CruiseAlert.Text text = told(false, app);
+        if (text == null) CruiseNotice.hide(app); else CruiseNotice.show(app, text, NativeCameraEvents.chinese());
+    }
+
+    /** What is to be read of that now, or null. [brief] if the card stays no longer than one of Maps' own. */
+    private static CruiseAlert.Text told(boolean brief, Context app) {
+        String of;
+        synchronized (ahead) {
+            if (toldOf.isEmpty() || brief && SystemClock.elapsedRealtime() - toldAt > NativeCameraEvents.CARD_SECONDS * 1000L) return null;
+            of = toldOf;
+        }
+        CameraAhead.Item item = ahead(of);
+        return item == null || item.metres < HERE_M ? null : CruiseAlert.text(item, item.metres, app, NativeCameraEvents.chinese());
+    }
+
+    private static void tellInCar(Context app) { CameraAheadView.tell(told(true, app)); }
+
+    private static void cruise(double lat, double lng, double speed, double towards, long since, Context app) {
+        boolean speedCameras = ManagerSettings.speedCameras(app), enforcement = ManagerSettings.techEnforcement(app);
+        Points all = PointsStore.get(app);
+        synchronized (ahead) {
+            List<CameraAhead.Item> items = cruise.update(
+                    speedCameras ? SpeedCameraAlerts.listed(all, false) : null, enforcement ? SpeedCameraAlerts.listed(all, true) : null,
+                    speedCameras && all != null ? all.zones : null, lat, lng, speed, towards, SystemClock.elapsedRealtime());
+            near = new Near(items, cruise.driven, speed, since);
+            ahead.update(items, cruise.driven, speed);
+            if (ahead.passed) {
+                Log.i(TAG, "camera passed without a route");
+                SpeedCameraAlerts.passed();
+            }
+            zone(() -> zones.cruise(cruise.zone, cruise.driven, SystemClock.elapsedRealtime()), app);
+            speeding(speed);
+        }
+        onRoute = Collections.emptyList();
+        show();
+    }
+
     private static void clear() {
+        RoadQuestions.navigating(false);
+        CameraAheadView.tell(null);
         synchronized (ahead) {
             ahead.clear();
             zones.clear();
@@ -151,24 +275,54 @@ public final class NativeCameraUi {
             speeding(Double.NaN);
         }
         onRoute = Collections.emptyList();
+        near = new Near(Collections.emptyList(), 0, 0, 0);
         show();
+    }
+
+    private static final class Near {
+        final List<CameraAhead.Item> items;
+        private final double at, speed;
+        private final long since;
+
+        /** [at] metres, going [speed] m/s or NaN, when it was [since] on the clock that goes on in sleep. */
+        Near(List<CameraAhead.Item> items, double at, double speed, long since) {
+            this.items = items; this.at = at; this.speed = speed; this.since = since;
+        }
+
+        /** Where one is by now: the positions come once a second. */
+        double now() { return at + Sentences.driven(speed, SystemClock.elapsedRealtime() - since); }
+    }
+
+    /** The place ahead that this camera is part of, with the metres to it, or null. */
+    static CameraAhead.Item ahead(String camera) {
+        Near now = near;
+        double at = now.now();
+        for (CameraAhead.Item i : now.items) {
+            if (i.metres <= at || i.place.end || !i.place.ids().contains(camera)) continue;
+            return new CameraAhead.Item(i.id, (int) (i.metres - at), i.place);
+        }
+        return null;
     }
 
     /** The average speed zones of a route, [at] metres on it or NaN. */
     private static void zone(RouteZones through, double at, Context app) {
+        zone(() -> zones.follow(through, at, SystemClock.elapsedRealtime()), app);
+    }
+
+    private static void zone(Supplier<RouteZones.Match> follow, Context app) {
         try {
-            RouteZones.Match left = zones.follow(through, at, SystemClock.elapsedRealtime());
+            RouteZones.Match left = follow.get();
             entered(zones.inside == null ? null : zones.inside.match, app);
             if (left != null) {
                 Log.i(TAG, "zone passed");
-                SpeedCameraAlerts.passed();
+                SpeedCameraAlerts.zoneLeft(zones.ended != null && zones.ended.sure ? zones.ended.average : Sentences.UNKNOWN);
                 main.removeCallbacks(expired);
                 main.postDelayed(expired, ZoneWatch.ENDED_MS + 50);
             }
             if (zones.entered) {
                 opened[0] = opened[1] = null;
                 Log.i(TAG, "zone entered");
-                SpeedCameraAlerts.zoneEntered();
+                SpeedCameraAlerts.zoneEntered(zones.inside.match.zone.limit);
             }
         } catch (Throwable t) {
             zones.clear();
@@ -200,6 +354,7 @@ public final class NativeCameraUi {
         // The same all through the zone, also when Maps has a new route.
         long zone = in == null ? 0 : -1 - (in.match.zone.id.hashCode() & 0xFFFFFFFFL);
         long at = zone == 0 || ahead.announced && ahead.limitOf() != 0 ? ahead.limitOf() : zone;
+        SpeedCameraAlerts.average(in != null && in.sure && in.over ? in.average : Sentences.UNKNOWN, in == null ? 0 : in.match.zone.limit);
         SpeedCameraAlerts.speeding(at, CameraBoard.sign(ahead, zones), speed);
     }
 
@@ -223,9 +378,24 @@ public final class NativeCameraUi {
 
     /** In m/s, from Maps' location (ajua), or NaN. */
     private static double speed(Object location) throws ReflectiveOperationException {
-        Object speed = location == null ? null : NativeCameraEvents.get(location, "j");
-        if (speed == null || !(boolean) NativeCameraEvents.call(speed, "isPresent")) return Double.NaN;
-        return (double) NativeCameraEvents.call(speed, "getAsDouble");
+        return optional(location, "j");
+    }
+
+    /** When one was at a [location] (ajua), which Maps tells only some time later. */
+    private static long since(Object location) {
+        long now = SystemClock.elapsedRealtime();
+        try {
+            long then = (long) NativeCameraEvents.call(NativeCameraEvents.get(location, "l"), "toMillis");
+            return then > now || then < now - 10_000 ? now : then;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return now;
+        }
+    }
+
+    static double optional(Object location, String field) throws ReflectiveOperationException {
+        Object value = location == null ? null : NativeCameraEvents.get(location, field);
+        if (value == null || !(boolean) NativeCameraEvents.call(value, "isPresent")) return Double.NaN;
+        return (double) NativeCameraEvents.call(value, "getAsDouble");
     }
 
     /**
@@ -467,7 +637,7 @@ public final class NativeCameraUi {
         try {
             marking.remove();
             long id = event == null ? 0 : NativeCameraEvents.id(event);
-            CameraPlace place = id == 0 ? null : NativeCameraEvents.place(id);
+            CameraPlace place = id == 0 ? null : NativeCameraEvents.placeOf(id);
             if (place == null) return;
             Marker marker = new Marker(id, place, label, maker);
             fill(label, pictures(marker, marker.look));
@@ -580,6 +750,45 @@ public final class NativeCameraUi {
         NativeCameraEvents.call(into, "copyOnWrite");
         Object message = NativeCameraEvents.get(into, "instance");
         message.getClass().getField("e").set(message, first);
+    }
+
+    /** What makes labels (aiob) for the phone's map, as Maps makes one itself (aamw), or for the car's (tkh). */
+    static Object maker(Context context, Object pictures, Object labels, boolean dark, boolean car, Object... rest) throws ReflectiveOperationException {
+        for (java.lang.reflect.Constructor<?> c : Class.forName("aiob").getConstructors()) {
+            if (c.getParameterTypes().length == 9) return c.newInstance(context, pictures, labels, dark, car, null, rest[0], rest[1], rest[2]);
+        }
+        throw new NoSuchMethodException("aiob");
+    }
+
+    /** Puts [picture] on the map with its middle at a place, whatever is there. Returns what takes it away again (blid), or null if there is no map yet. */
+    static Object place(Object maker, Object holder, double lat, double lng, Bitmap picture) throws ReflectiveOperationException {
+        Object label = method(maker, "a").invoke(maker);
+        if (label == null) return null;
+        Class<?> places = Class.forName("bkaz"), side = Class.forName("cigr"), sides = Class.forName("com.google.common.collect.ImmutableList");
+        Object place = places.getMethod("F", double.class, double.class).invoke(null, lat, lng), middle = side.getMethod("a", int.class).invoke(null, 1);
+        // First as Maps fills in one of its own, which also says where it is, then with our picture alone.
+        Object part = method(label, "b", Class.forName("bkhy")).invoke(label, Class.forName("bfsd").getMethod("dk", Bitmap.class).invoke(null, picture));
+        method(maker, "i", Class.forName("bkhz"), Class.forName("cnrb"), String.class, String.class, places, Class.forName("cjqg"), Boolean.class)
+                .invoke(maker, label, part, null, null, place, null, Boolean.FALSE);
+        fill(label, Collections.singletonList(picture));
+        // With no rules it is there whatever is around.
+        Object rules = Class.forName("bkdp").getConstructor().newInstance();
+        Object rule = Class.forName("aiol").getConstructor(places, Float.class, Class.forName("bkdd"), boolean.class).newInstance(place, null, NativeCameraEvents.call(rules, "a"), false);
+        Object all = Class.forName("blhy").getMethod("a").invoke(null);
+        Object made = method(label, "a").invoke(label);
+        // So that its middle is measured too, see [measured].
+        synchronized (callouts) { callouts.add(made); }
+        method(all, "c", Class.forName("bkia")).invoke(all, made);
+        method(all, "f", Class.forName("blhv")).invoke(all, rule);
+        all.getClass().getField("h").set(all, place);
+        method(all, "i", Class.forName("blhw")).invoke(all, Class.forName("blhw").getField("q").get(null));
+        method(all, "g", int.class).invoke(all, 0);
+        method(all, "h", sides).invoke(all, sides.getMethod("of", Object.class).invoke(null, middle));
+        method(all, "e", side).invoke(all, middle);
+        marking.remove();
+        Object shown = Class.forName("blid").getConstructor(holder.getClass(), Class.forName("blhy"), Class.forName("aiml"), Class.forName("aimn")).newInstance(holder, method(all, "a").invoke(all), null, null);
+        method(shown, "e").invoke(shown);
+        return shown;
     }
 
     /** A label (blid) has been made, [tapped] (aiod) being what a tap on it does, which knows the event. */
@@ -788,7 +997,7 @@ public final class NativeCameraUi {
      */
     private static boolean replace(Object holder, Marker marker, Look look) throws ReflectiveOperationException {
         synchronized (holder) {
-            if (NativeCameraEvents.place(marker.id) == null || (boolean) NativeCameraEvents.declared(holder, "c").get(holder)) {
+            if (NativeCameraEvents.placeOf(marker.id) == null || (boolean) NativeCameraEvents.declared(holder, "c").get(holder)) {
                 synchronized (markers) { markers.remove(holder); }
                 return false;
             }
@@ -965,18 +1174,17 @@ public final class NativeCameraUi {
     public static void card(Object contents, Object announcement) {
         try {
             long id = (long) NativeCameraEvents.get(announcement, "a");
-            CameraPlace place = NativeCameraEvents.place(id);
+            CameraPlace place = NativeCameraEvents.placeOf(id);
             if (place == null) return;
             // Every line but the title and one.
             for (String name : new String[] {"m", "n", "o", "r", "s", "t", "u"}) NativeCameraEvents.declared(contents, name).set(contents, null);
-            NativeCameraEvents.declared(contents, "l").set(contents, fitted(place.title(NativeCameraEvents.chinese())));
-            card = new WeakReference<>(contents);
-            cardId = id;
+            NativeCameraEvents.declared(contents, "l").set(contents, fitted(titled(id, place)));
+            cards.put(contents, id);
             int metres;
             synchronized (ahead) {
                 metres = ahead.next != null && ahead.next.id == id ? ahead.distance : 0;
             }
-            line(contents, place, metres);
+            line(contents, id, place, metres);
             picture(contents);
         } catch (Throwable t) {
             warn("card left as it is", t);
@@ -986,11 +1194,17 @@ public final class NativeCameraUi {
     /** The title a card (bngb) is to get: Maps makes it "nearby" or "ahead" of what it was, and ours stays. */
     public static CharSequence title(Object contents, CharSequence maps) {
         try {
-            CameraPlace place = contents == card.get() ? NativeCameraEvents.place(cardId) : null;
-            return place == null ? maps : fitted(place.title(NativeCameraEvents.chinese()));
+            Long id = cards.get(contents);
+            CameraPlace place = id == null ? null : NativeCameraEvents.placeOf(id);
+            return place == null ? maps : fitted(titled(id, place));
         } catch (Throwable t) {
             return maps;
         }
+    }
+
+    private static String titled(long id, CameraPlace place) {
+        boolean chinese = NativeCameraEvents.chinese();
+        return RoadQuestions.about(id) ? RoadQuestions.title(place, chinese) : place.title(chinese);
     }
 
     /** A title as large as Maps has it, or if that takes two lines, somewhat smaller. */
@@ -1011,8 +1225,9 @@ public final class NativeCameraUi {
     /** The picture of a card (bngb) has been loaded: ours stays. */
     public static void picture(Object contents) {
         try {
-            if (contents != card.get()) return;
-            CameraPlace place = NativeCameraEvents.place(cardId);
+            Long id = cards.get(contents);
+            CameraPlace place = id == null ? null : NativeCameraEvents.placeOf(id);
+            if (place == null) return;
             Bitmap icon = NativeCameraIcons.icon(place.kind, NativeCameraIcons.CARD_DP, density(), false, CameraAheadView.dark);
             Class<?> drawable = Class.forName("bifc");
             Object image = Class.forName("bfry").getMethod("be", Bitmap.class).invoke(null, icon);
@@ -1042,24 +1257,33 @@ public final class NativeCameraUi {
         }
     }
 
-    private static boolean line(Object contents, CameraPlace place, int metres) throws ReflectiveOperationException {
+    private static boolean line(Object contents, long id, CameraPlace place, int metres) throws ReflectiveOperationException {
         boolean chinese = NativeCameraEvents.chinese();
+        if (RoadQuestions.about(id)) {
+            // The question is all there is to read.
+            NativeCameraEvents.declared(contents, "q").set(contents, null);
+            return false;
+        }
         String away = metres <= 0 ? "" : chinese ? "前方 " + CameraAhead.text(metres, true) + " · " : "In " + CameraAhead.text(metres, false) + " · ";
         String now = away + place.about(chinese);
-        if (now.equals(line) && now.equals(NativeCameraEvents.declared(contents, "q").get(contents))) return false;
+        if (now.equals(NativeCameraEvents.declared(contents, "q").get(contents))) return false;
         NativeCameraEvents.declared(contents, "q").set(contents, now);
-        line = now;
         return true;
     }
 
-    /** The distance on the card, if one is up. Only its text changes, by the way Maps itself does that. */
+    /** The distance on the cards that are up. Only their text changes, by the way Maps itself does that. */
     private static void refresh(List<CameraAhead.Item> items, double at) throws ReflectiveOperationException {
-        Object contents = card.get();
-        CameraPlace place = contents == null ? null : NativeCameraEvents.place(cardId);
+        Map<Object, Long> now;
+        synchronized (cards) { now = new IdentityHashMap<>(cards); }
+        for (Map.Entry<Object, Long> card : now.entrySet()) refresh(card.getKey(), card.getValue(), items, at);
+    }
+
+    private static void refresh(Object contents, long id, List<CameraAhead.Item> items, double at) throws ReflectiveOperationException {
+        CameraPlace place = NativeCameraEvents.placeOf(id);
         if (place == null) return;
         int metres = 0;
-        for (CameraAhead.Item i : items) if (i.id == cardId && i.metres > at) metres = (int) (i.metres - at);
-        if (!line(contents, place, metres)) return;
+        for (CameraAhead.Item i : items) if (i.id == id && i.metres > at) metres = (int) (i.metres - at);
+        if (!line(contents, id, place, metres)) return;
         Object screen = contents.getClass().getField("a").get(contents);
         method(screen, "a", Class.forName("bhys")).invoke(screen, contents);
     }

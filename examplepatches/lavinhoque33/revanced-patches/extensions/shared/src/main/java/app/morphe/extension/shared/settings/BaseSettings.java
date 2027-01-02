@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.extension.shared.settings;
 
 import static java.lang.Boolean.FALSE;
@@ -64,4 +65,9 @@ public class BaseSettings {
     public static final StringSetting BYPASS_IMAGE_REGION_RESTRICTIONS_DOMAIN = new StringSetting("revanced_bypass_image_region_restrictions_domain", "yt4.ggpht.com", true);
 
     public static final BooleanSetting SANITIZE_SHARING_LINKS = new BooleanSetting("revanced_sanitize_sharing_links", TRUE, true);
+
+    // Only shown by the in-app option patches, which are the only readers.
+    public static final BooleanSetting SPOOF_WIFI = new BooleanSetting(
+            "morphe_spoof_wifi", FALSE, true, "morphe_spoof_wifi_user_dialog_message");
+    public static final BooleanSetting SPOOF_INSTALLER = new BooleanSetting("morphe_spoof_installer", FALSE, true);
 }

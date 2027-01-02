@@ -22,10 +22,10 @@ internal fun Elf32.mapExecutablePadding(abi: String) {
 }
 
 /**
- * Refuses every build but Glu's own libraries. Every native patch depends on this, so it runs
+ * Refuses every build but Glu's own library. Every native patch depends on this, so it runs
  * before any of them touches a library: a repack or an already patched APK stops here, not
  * halfway. The Glu Mobile cert is a separate check on [app.ckzombies.patches.compat.obbMessagePatch];
- * a re-sign of stock libs would still pass this hash.
+ * a re-sign of the stock lib would still pass this hash.
  */
 internal val nativeLibraryCheckPatch = patch {
     execute {
@@ -40,8 +40,8 @@ internal val nativeLibraryCheckPatch = patch {
     }
 }
 
-/** Applies [edits] to the library of every ABI, all words or none. */
-internal fun editLibraries(edits: Map<String, List<WordEdit>>) {
+/** Applies [edits] to the library, all words or none. */
+internal fun editLibrary(edits: Map<String, List<WordEdit>>) {
     for (abi in ABIS) {
         val file = resourceFile(libraryPath(abi))
         val elf = Elf32(file.readBytes())
@@ -57,14 +57,14 @@ internal fun editLibraries(edits: Map<String, List<WordEdit>>) {
 /**
  * Removes the library's only text relocation, which sits in the 2011 NDK's `__on_dlclose` stub
  * rather than in game code. From targetSdk 23 the linker refuses to load a library that has one.
- * Five words per ABI: the stub rewritten PC-relative, its literal, the `.rel.dyn` entry retyped
+ * Five words: the stub rewritten PC-relative, its literal, the `.rel.dyn` entry retyped
  * `R_ARM_NONE`, and `DT_TEXTREL` turned into `DT_DEBUG`.
  */
 internal val textRelocationPatch = patch {
     dependsOn(nativeLibraryCheckPatch)
 
     execute {
-        editLibraries(NativeEdits.TEXT_RELOCATION)
+        editLibrary(NativeEdits.TEXT_RELOCATION)
     }
 }
 
@@ -132,7 +132,7 @@ val unlimitedCurrencyPatch = patch(
  * Blasts and fragments have no such check. Their first `ldrb` of the neutralized flag is
  * replaced with a `bl` to a stub in the first-segment padding that returns if
  * `CUnit::IsCivilian()` is set and otherwise does that `ldrb` and comes back. Two stubs
- * per ABI because the two functions pushed different frames.
+ * because the two functions pushed different frames.
  *
  * `ReceivedDamageFromUnit()` is not touched.
  */
@@ -186,7 +186,7 @@ val disableExplosionShakePatch = patch(
     dependsOn(nativeLibraryCheckPatch, obbMessagePatch)
 
     execute {
-        editLibraries(NativeEdits.EXPLOSION_SHAKE)
+        editLibrary(NativeEdits.EXPLOSION_SHAKE)
     }
 }
 
@@ -208,7 +208,7 @@ val hiddenWeaponsPatch = patch(
     dependsOn(nativeLibraryCheckPatch, obbMessagePatch)
 
     execute {
-        editLibraries(NativeEdits.HIDDEN_WEAPONS)
+        editLibrary(NativeEdits.HIDDEN_WEAPONS)
     }
 }
 
@@ -235,7 +235,7 @@ val hideDailyDealPatch = patch(
     dependsOn(nativeLibraryCheckPatch, obbMessagePatch)
 
     execute {
-        editLibraries(NativeEdits.DAILY_DEAL)
+        editLibrary(NativeEdits.DAILY_DEAL)
     }
 }
 
@@ -259,7 +259,7 @@ internal val networkAvailabilityPatch = patch {
     dependsOn(nativeLibraryCheckPatch)
 
     execute {
-        editLibraries(NativeEdits.NETWORK_AVAILABILITY)
+        editLibrary(NativeEdits.NETWORK_AVAILABILITY)
     }
 }
 
@@ -327,7 +327,7 @@ val unlimitedAmmoPatch = patch(
     dependsOn(nativeLibraryCheckPatch, obbMessagePatch, reloadHudPatch)
 
     execute {
-        editLibraries(NativeEdits.UNLIMITED_AMMO)
+        editLibrary(NativeEdits.UNLIMITED_AMMO)
     }
 }
 
@@ -365,7 +365,7 @@ internal val deadServersNativePatch = patch {
     dependsOn(nativeLibraryCheckPatch)
 
     execute {
-        editLibraries(NativeEdits.DEAD_SERVERS)
+        editLibrary(NativeEdits.DEAD_SERVERS)
     }
 }
 
@@ -382,7 +382,7 @@ internal val jniGuardsPatch = patch {
     dependsOn(nativeLibraryCheckPatch)
 
     execute {
-        editLibraries(NativeEdits.JNI_GUARDS)
+        editLibrary(NativeEdits.JNI_GUARDS)
     }
 }
 
@@ -394,13 +394,13 @@ internal val jniGuardsPatch = patch {
  * null entry, and the game died while loading. Java reads neither the int nor the array, so each
  * copy of the function only needs the array moved to the `byte[]` slot: `str rX, [sp]` becomes
  * `str rX, [sp, #4]`, and the int slot keeps a stale word that nothing reads. The compiler kept
- * two copies of the function, so there are two words per ABI.
+ * two copies of the function, so there are two words.
  */
 internal val jniArgumentsPatch = patch {
     dependsOn(nativeLibraryCheckPatch)
 
     execute {
-        editLibraries(NativeEdits.JNI_ARGUMENTS)
+        editLibrary(NativeEdits.JNI_ARGUMENTS)
     }
 }
 
@@ -414,7 +414,7 @@ internal val jniArgumentsPatch = patch {
  *
  * `mov r2, #0660` goes in front of the call. There is no spare word, so the three instructions
  * after it, `cmn r0, #1; mov sl, r0; beq`, become `movs sl, r0; bmi`, which is the same test for
- * a call that returns a descriptor or -1. Four words per ABI. Files made before this stay as
+ * a call that returns a descriptor or -1. Four words. Files made before this stay as
  * they are; the extension's `ExternalStorage` deletes the unreadable ones and the engine writes
  * them again.
  */
@@ -422,6 +422,6 @@ internal val soundCacheModePatch = patch {
     dependsOn(nativeLibraryCheckPatch)
 
     execute {
-        editLibraries(NativeEdits.SOUND_CACHE_MODE)
+        editLibrary(NativeEdits.SOUND_CACHE_MODE)
     }
 }

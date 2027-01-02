@@ -160,12 +160,25 @@ install_tools() {
     chmod +x "$TOOLS/ffmpeg/ffmpeg" "$TOOLS/ffmpeg/ffprobe"
   fi
 
-  # Frida bindings + frida-tools' Java bridge, used by scripts/pairip-capture.py.
+  # Frida bindings + frida-tools' Java bridge + cached x86_64 frida-server for scripts/pairip-capture.py.
   if [[ ! -f "$PYTOOLS/frida_tools/bridges/java.js" ]]; then
     log "Installing frida $FRIDA_VERSION and frida-tools $FRIDA_TOOLS_VERSION into $PYTOOLS"
     if ! python3 -m pip install --quiet --disable-pip-version-check --target "$PYTOOLS" \
       "frida==$FRIDA_VERSION" "frida-tools==$FRIDA_TOOLS_VERSION"; then
       log "WARNING: could not install frida/frida-tools; pairip-capture.py needs them"
+    fi
+  fi
+
+  local frida_bin="$TOOLS/frida/frida-server-$FRIDA_VERSION-android-x86_64"
+  if [[ ! -x "$frida_bin" ]]; then
+    log "Downloading frida-server $FRIDA_VERSION (android-x86_64)"
+    mkdir -p "$TOOLS/frida"
+    if download "https://github.com/frida/frida/releases/download/$FRIDA_VERSION/frida-server-$FRIDA_VERSION-android-x86_64.xz" "$tmp/frida-server.xz"; then
+      python3 -c 'import lzma, pathlib, sys; pathlib.Path(sys.argv[2]).write_bytes(lzma.decompress(pathlib.Path(sys.argv[1]).read_bytes()))' \
+        "$tmp/frida-server.xz" "$frida_bin"
+      chmod +x "$frida_bin"
+    else
+      log "WARNING: could not download frida-server $FRIDA_VERSION; pairip-capture.py will need --frida-binary"
     fi
   fi
 }
@@ -243,6 +256,11 @@ status() {
     printf '  %-15s ok\n' "frida-capture"
   else
     printf '  %-15s MISSING (only needed for PairIP capture)\n' "frida-capture"
+  fi
+  if [[ -x "$TOOLS/frida/frida-server-$FRIDA_VERSION-android-x86_64" ]]; then
+    printf '  %-15s ok\n' "frida-server"
+  else
+    printf '  %-15s MISSING (cached x86_64 binary for PairIP capture)\n' "frida-server"
   fi
   printf '\nGitLab access:\n'
   if [[ -f "$CRED" ]] && timeout 20 git -C "$REPO" ls-remote origin HEAD >/dev/null 2>&1; then

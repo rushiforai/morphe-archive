@@ -3,6 +3,7 @@ package app.classicbudget.patches.sync
 import app.classicbudget.patches.shared.Constants.COMPATIBILITY_YNAB_CLASSIC
 import app.classicbudget.patches.shared.scheduleEndPatch
 import app.classicbudget.patches.plus.captureSyncConflicts
+import app.classicbudget.patches.shared.PlusResources.KEEP_ON_RESIZE
 import app.classicbudget.patches.shared.PlusResources.addActivity
 import app.classicbudget.patches.shared.PlusResources.addString
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -71,7 +72,7 @@ private val syncResourcesPatch = resourcePatch {
             val min = sdk.getAttribute("android:minSdkVersion").toIntOrNull() ?: 1
             if (min < 21) sdk.setAttribute("android:minSdkVersion", "21")
         }
-        addActivity("org.classicbudget.patch.WebDavSetupActivity", "WebDAV")
+        addActivity("org.classicbudget.patch.WebDavSetupActivity", "WebDAV", KEEP_ON_RESIZE)
         addActivity("org.classicbudget.patch.FolderSetupActivity", addString("cb_folder_test", "Folder (Syncthing)", "Folder (Syncthing)"))
         addActivity("org.classicbudget.patch.ConflictReviewActivity", addString("cb_conflicts", "Sync conflicts", "Konflikty synchronizacji"))
     }

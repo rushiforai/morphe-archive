@@ -74,6 +74,7 @@ final class LiquidGlassTabLens extends TranslucentDrawable {
     private final LiquidGlassCapsule glass;
     private final boolean holdDragTabs;
     private final Surface surface = new Surface();
+    private final LiquidGlassLiveViews icons = LiquidGlassEngine.SUPPORTED ? new LiquidGlassLiveViews() : null;
     private final Params params = new Params();
     private final RectF bounds = new RectF();
     private final Rect area = new Rect();
@@ -374,6 +375,7 @@ final class LiquidGlassTabLens extends TranslucentDrawable {
         if (window != null) {
             root = null;
             window.getOverlay().remove(this);
+            if (icons != null) icons.clear();
         }
         buttons.clear();
         hovered = null;
@@ -512,7 +514,7 @@ final class LiquidGlassTabLens extends TranslucentDrawable {
                     isDark ? LiquidGlassCapsule.TINT_DARK : LiquidGlassCapsule.TINT_LIGHT,
                     (isDark ? 0.48f : 0.68f) * LiquidGlassSettings.BAR_READABILITY_TINT));
             ViewGroup group = LiquidGlassCapsule.getButtons(touchedBar);
-            if (LiquidGlassEngine.SUPPORTED && group != null) LiquidGlassLiveViews.draw(backdrop, group);
+            if (icons != null && group != null) icons.draw(backdrop, group);
         });
         if (!drawn) {
             paint.setShader(null);

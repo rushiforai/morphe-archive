@@ -38,6 +38,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
+import me.toidicakhia.extension.locket.captions.LocketCaptionTags;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.shared.reflect.Reflect;
@@ -219,6 +220,7 @@ public final class LocketDraftController {
                 LocketDraftStore.DraftRecord saved =
                         LocketDraftStore.saveFilesSync(imageFile, videoFile, durationMs, "");
                 if (saved != null) {
+                    LocketCaptionTags.onDraftSaved(saved.id);
                     postMain(() -> {
                         Toast.makeText(appCtx, LocketStrings.t("locket.saved_to_drafts"), Toast.LENGTH_SHORT)
                                 .show();
@@ -307,6 +309,7 @@ public final class LocketDraftController {
                 Object finalizedImageObj = LocketDraftReflect.readField(draft, "c");
                 File finalizedImage = finalizedImageObj instanceof File ? (File) finalizedImageObj : null;
                 Bitmap preview = decodePreviewBitmap(finalizedImage, MAX_PREVIEW_EDGE_PX);
+                LocketCaptionTags.onDraftReloaded(draftId.toString(), record.id);
                 try {
                     LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs);
                 } catch (Throwable installError) {

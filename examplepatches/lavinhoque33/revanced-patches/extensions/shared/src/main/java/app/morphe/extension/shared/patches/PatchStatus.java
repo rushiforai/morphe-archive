@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.extension.shared.patches;
 
 @SuppressWarnings("unused")
@@ -33,6 +34,11 @@ public class PatchStatus {
 
     // Modified by the media request patch only when the header bridge is linked.
     public static boolean MobileWebMediaRequest() {
+        return false;
+    }
+
+    // Enabled only when all playback focus guards are installed.
+    public static boolean IgnoreAudioFocus() {
         return false;
     }
 

@@ -46,27 +46,16 @@ import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.localRegisterCountOrNull
+import me.toidicakhia.patches.util.requireLocalRegisters as requireMethodLocalRegisters
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val LAYOUT_KEYS = "Lme/toidicakhia/extension/locket/ui/LocketLayoutKeys;"
 private const val CAMERA_CONTROLS =
     "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
-internal fun requireLocalRegisters(method: Method, minLocals: Int, label: String): Int {
-    val implementation = method.implementation
-        ?: throw PatchException("$label has no mutable implementation.")
-    val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
-    val paramRegisters = (if (isStatic) 0 else 1) + method.parameters.sumOf {
-        if (it.type == "J" || it.type == "D") 2 else 1
-    }
-    val localRegisters = implementation.registerCount - paramRegisters
-    if (localRegisters < minLocals) {
-        throw PatchException(
-            "Expected at least $minLocals local registers in $label, found $localRegisters.",
-        )
-    }
-    return localRegisters
-}
+internal fun requireLocalRegisters(method: Method, minLocals: Int, label: String): Int =
+    method.requireMethodLocalRegisters(minLocals, label)
 
 internal fun extractArgRegister(instruction: Instruction, argSlot: Int, label: String): Int = when (instruction) {
     is FiveRegisterInstruction -> {
@@ -131,15 +120,6 @@ internal fun isBooleanSettingWrite(instruction: Instruction, targetReg: Int): Bo
     }
 }
 
-private fun localRegisterCount(method: Method): Int? {
-    val implementation = method.implementation ?: return null
-    val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
-    val paramRegisters = (if (isStatic) 0 else 1) + method.parameters.sumOf {
-        if (it.type == "J" || it.type == "D") 2 else 1
-    }
-    return implementation.registerCount - paramRegisters
-}
-
 private fun isWideOperandOpcode(opcode: Opcode): Boolean {
     val name = opcode.name
     return name.contains("wide") || name.contains("long") || name.contains("double")
@@ -185,7 +165,7 @@ private val CONDITIONAL_BRANCH_OPCODES = setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcod
 
 internal fun isLocalRegisterDeadAfter(method: Method, instructions: List<Instruction>,
     startIndex: Int, candidateReg: Int): Boolean {
-    val locals = localRegisterCount(method) ?: return false
+    val locals = method.localRegisterCountOrNull() ?: return false
     if (candidateReg !in 0 until locals || startIndex !in instructions.indices) return false
     val implementation = method.implementation ?: return false
 
@@ -288,7 +268,7 @@ internal fun isLocalRegisterDeadAfter(method: Method, instructions: List<Instruc
 
 internal fun findDeadLowLocalRegister(method: Method, instructions: List<Instruction>, startIndex: Int,
     preferred: Int = 2, excluded: Set<Int> = emptySet()): Int? {
-    val locals = localRegisterCount(method) ?: return null
+    val locals = method.localRegisterCountOrNull() ?: return null
     val candidates = (listOf(preferred) + (0 until minOf(16, locals))).distinct()
     return candidates.firstOrNull { reg ->
         reg in 0 until minOf(16, locals) &&

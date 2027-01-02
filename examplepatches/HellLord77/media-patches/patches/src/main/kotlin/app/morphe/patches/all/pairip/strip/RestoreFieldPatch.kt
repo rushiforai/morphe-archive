@@ -29,6 +29,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import app.morphe.patches.shared.morphe.java.lang.String as TypeString
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/pairip/RestoreMethod;"
 
@@ -84,7 +85,7 @@ internal val restoreFieldPatch =
                     startupLauncher.toString(),
                     "restoreFields",
                     emptyList(),
-                    Type.void,
+                    Type.VOID,
                     AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
                     null,
                     null,
@@ -104,7 +105,7 @@ internal val restoreFieldPatch =
                         application.toString(),
                         "<clinit>",
                         emptyList(),
-                        Type.void,
+                        Type.VOID,
                         AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value,
                         null,
                         null,
@@ -167,7 +168,7 @@ private fun restoreMethod(
         ImmutableMethodReference(
             EXTENSION_CLASS,
             "get",
-            listOf(Type.STRING),
+            listOf(TypeString.toString()),
             Method.toString(),
         ),
     ),
@@ -202,7 +203,7 @@ private fun restoreString(
         ImmutableFieldReference(
             definingClass,
             fieldName,
-            Type.STRING,
+            TypeString.toString(),
         ),
     ),
 )

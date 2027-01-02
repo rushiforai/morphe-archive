@@ -13,7 +13,7 @@ object Application {
             definingClass = Application.toString(),
             name = "attachBaseContext",
             accessFlags = listOf(AccessFlags.PROTECTED),
-            returnType = Type.void,
+            returnType = Type.VOID,
             parameters = listOf(Context.toString()),
         )
 }

@@ -2,9 +2,11 @@ package tw.maps;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import tw.maps.SpeedCameraData.Camera;
 
@@ -104,7 +106,10 @@ final class RouteCameras {
      * Every pass of a camera that watches the way the route goes there, in order along the route. [roads], in order
      * too, help where the line alone does not tell the camera's road from one that crosses it or runs beside it.
      */
-    List<Pass> passes(SpeedCameraData data, List<Road> roads) {
+    List<Pass> passes(SpeedCameraData data, List<Road> roads) { return passes(data, roads, new HashSet<>()); }
+
+    /** As above; the cameras on the road above or beneath are added to [elsewhere]. */
+    List<Pass> passes(SpeedCameraData data, List<Road> roads, Set<String> elsewhere) {
         List<Pass> out = new ArrayList<>();
         double[] begins = begins(roads);
         Map<Camera, Open> open = new HashMap<>();
@@ -139,7 +144,11 @@ final class RouteCameras {
             }
         }
         for (Open pass : open.values()) out.add(pass.best);
-        out.removeIf(p -> p.camera.level.elsewhere(roads, begins, p.metres));
+        out.removeIf(p -> {
+            boolean other = p.camera.level.elsewhere(roads, begins, p.metres) || RoadLevels.beneath(p.camera.id) && CameraRoad.above(roads, begins, p.metres);
+            if (other) elsewhere.add(p.camera.id);
+            return other;
+        });
         out.sort((a, b) -> Double.compare(a.metres, b.metres));
         return out;
     }

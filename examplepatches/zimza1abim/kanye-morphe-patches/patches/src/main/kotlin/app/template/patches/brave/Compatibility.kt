@@ -11,9 +11,9 @@ internal const val BRAVE_PACKAGE_NAME = "com.brave.browser"
  * .github/workflows/compat-check.yml appends new versions through a pull request.
  */
 internal val BRAVE_VERSIONS = listOf(
-    "1.101.62",
     "1.101.63",
     "1.102.72",
+    "1.102.74",
 )
 
 internal fun braveCompatibility() = Compatibility(

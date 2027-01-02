@@ -18,11 +18,14 @@
  */
 package me.toidicakhia.extension.wifikey;
 
+import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WiFiKeyPasswordSaverTest {
@@ -59,5 +62,56 @@ class WiFiKeyPasswordSaverTest {
         assertNotEquals(base, WiFiKeyPasswordSaver.credentialKey("Office", "12345679", WiFiKeyPasswordSaver.MODE_WPA2));
         assertNotEquals(base, WiFiKeyPasswordSaver.credentialKey("Office2", "12345678", WiFiKeyPasswordSaver.MODE_WPA2));
         assertNotEquals(base, WiFiKeyPasswordSaver.credentialKey("Office", "12345678", WiFiKeyPasswordSaver.MODE_WPA3));
+    }
+
+    @Test
+    void pendingCredentialSurvivesAndClears() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        WiFiKeyPasswordSaver.savePending(
+                prefs, "Quan Hem_5G", "password123", WiFiKeyPasswordSaver.MODE_WPA2, 1234L);
+        WiFiKeyPasswordSaver.Pending pending = WiFiKeyPasswordSaver.readPending(prefs);
+        assertNotNull(pending);
+        assertEquals("Quan Hem_5G", pending.ssid);
+        assertEquals("password123", pending.password);
+        assertEquals(WiFiKeyPasswordSaver.MODE_WPA2, pending.mode);
+        assertEquals(1234L, pending.queuedAt);
+
+        WiFiKeyPasswordSaver.clearPending(prefs);
+        assertNull(WiFiKeyPasswordSaver.readPending(prefs));
+    }
+
+    @Test
+    void readPendingRejectsIncompleteOrInvalidCredentials() {
+        assertNull(WiFiKeyPasswordSaver.readPending(null));
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        assertNull(WiFiKeyPasswordSaver.readPending(prefs));
+
+        WiFiKeyPasswordSaver.savePending(
+                prefs, "Office", "12345678", WiFiKeyPasswordSaver.MODE_UNSUPPORTED, 1234L);
+        assertNull(WiFiKeyPasswordSaver.readPending(prefs));
+
+        WiFiKeyPasswordSaver.savePending(
+                prefs, "Office", "short", WiFiKeyPasswordSaver.MODE_WPA2, 1234L);
+        assertNull(WiFiKeyPasswordSaver.readPending(prefs));
+
+        WiFiKeyPasswordSaver.savePending(
+                prefs, "Office", "12345678", WiFiKeyPasswordSaver.MODE_WPA2, 0L);
+        assertNull(WiFiKeyPasswordSaver.readPending(prefs));
+    }
+
+    @Test
+    void promptCooldownLastsThirtyDaysPerCredential() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        String key = WiFiKeyPasswordSaver.credentialKey(
+                "Office", "12345678", WiFiKeyPasswordSaver.MODE_WPA2);
+        long day = 24L * 60L * 60L * 1000L;
+        long now = 1_000_000_000_000L;
+
+        assertFalse(WiFiKeyPasswordSaver.isPromptSuppressed(prefs, key, now));
+        WiFiKeyPasswordSaver.recordPrompt(prefs, key, now);
+        assertTrue(WiFiKeyPasswordSaver.isPromptSuppressed(prefs, key, now));
+        assertTrue(WiFiKeyPasswordSaver.isPromptSuppressed(prefs, key, now + 29L * day));
+        assertFalse(WiFiKeyPasswordSaver.isPromptSuppressed(prefs, key, now + 30L * day));
+        assertFalse(WiFiKeyPasswordSaver.isPromptSuppressed(prefs, "other-key", now));
     }
 }

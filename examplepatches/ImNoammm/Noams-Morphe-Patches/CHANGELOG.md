@@ -1,3 +1,25 @@
+# [1.10.0](https://github.com/ImNoammm/Noams-Morphe-Patches/compare/v1.9.0...v1.10.0) (2027-01-01)
+
+### Features
+
+* **Gboard:** the mic key can open any voice keyboard on your phone, not only Google's and FUTO's. Turn its keyboard on in Android's settings, then pick it in No-Google settings, Voice typing, Engine
+* **Gboard:** each language can have a voice engine or a Whisper model of its own, thanks to @yair-654 (#52)
+* **Gboard:** a slim voice typing window, one line over the toolbar, and a switch that pauses your music while you talk, thanks to @yair-654 (#52)
+* **Gboard:** with a Bluetooth headset connected, a button in the voice typing window changes the microphone, thanks to @yair-654 (#55)
+* **Gboard:** if the keyboard closes while you talk, your words aren't lost. Open it again and tap "Insert voice text", thanks to @yair-654 (#58)
+* **Gboard:** hold the currency key to get the currencies of your other keyboards too. Turn it on under Keyboard, thanks to @yair-654 (#52)
+* **Gboard:** the spell checker works in every language Gboard has a dictionary for, not only in about 90, thanks to @yair-654 (#52)
+* **Gboard:** Whisper models you imported can be deleted in the settings, thanks to @yair-654 (#52)
+
+### Bug Fixes
+
+* **Gboard:** the keyboard can be made higher when the phone is sideways. Gboard kept so much room for the app that Resize often did nothing there
+* **Gboard:** Smart Compose, Grammar check and the emoji search download on GrapheneOS, thanks to @yair-654 (#52)
+* **Gboard:** Hebrew and Indonesian have a spell checker again in newer apps on Android 15 and later, thanks to @yair-654 (#52)
+* **Gboard:** the screen stays on while you use voice typing, thanks to @yair-654 (#56)
+* **Bump:** Noam's Patches shows in the settings for everyone. Bump has two versions of its settings screen, and the row was only on one of them. You can also open it by holding Bump's icon on your home screen
+* **Chess.com:** Google sign-in works with MicroG 8. That version has a new name, so chess.com kept saying that MicroG was missing. Older versions still work
+
 # [1.9.0](https://github.com/ImNoammm/Noams-Morphe-Patches/compare/v1.8.2...v1.9.0) (2026-12-26)
 
 ### Features

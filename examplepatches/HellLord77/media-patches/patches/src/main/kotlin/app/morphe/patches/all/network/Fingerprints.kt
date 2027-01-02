@@ -14,8 +14,8 @@ object NetworkCapabilitiesHasTransportMethodCallFingerprint :
                 methodCall(
                     definingClass = NetworkCapabilities.toString(),
                     name = "hasTransport",
-                    parameters = listOf(Type.int),
-                    returnType = Type.boolean,
+                    parameters = listOf(Type.INT),
+                    returnType = Type.BOOLEAN,
                     opcode = Opcode.INVOKE_VIRTUAL,
                 ),
             ),

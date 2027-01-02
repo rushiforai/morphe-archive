@@ -60,6 +60,29 @@ public final class GboardRestartPendingChanges {
         }
     }
 
+    public static void markPending(String restartKey) {
+        if (restartKey == null || restartKey.isEmpty()) {
+            return;
+        }
+        int before;
+        int after;
+        synchronized (LOCK) {
+            before = countLocked();
+            Entry entry = ENTRIES.get(restartKey);
+            if (entry == null) {
+                entry = new Entry();
+                ENTRIES.put(restartKey, entry);
+            }
+            entry.baseline = UNCOMPARABLE_BASELINE;
+            entry.current = "pending";
+            entry.localeTag = "";
+            after = countLocked();
+        }
+        if (before != after) {
+            notifyListeners(after);
+        }
+    }
+
     public static int pendingCount() {
         synchronized (LOCK) {
             return countLocked();

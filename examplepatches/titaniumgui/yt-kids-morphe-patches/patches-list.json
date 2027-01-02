@@ -1,7 +1,51 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
+    {
+      "name": "Android Auto parked app mode",
+      "description": "Lists the app on the car screen in Android Auto. It only opens while the car is parked. Adds a Close button on the car screen to get back to Android Auto. Android Auto also needs \"Unknown sources\" turned on in its developer settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.kids",
+          "name": "YT Kids",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "11.46.543",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "declareAsGame",
+          "title": "Declare as a game",
+          "description": "Declares the app a game instead of a video app. Turn this on if Android Auto does not list the app in your car, because more cars list parked games than parked video apps. The app still opens only while parked. The phone may also treat the app as a game, such as in its game booster.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Change package name",
       "description": "Installs the patched app under its own package name and launcher name, so it can be installed next to the official YouTube Kids app and is never replaced by its updates.",
@@ -17,6 +61,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "11.46.543",
               "versionCodes": null,
@@ -67,6 +118,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "11.46.543",
               "versionCodes": null,

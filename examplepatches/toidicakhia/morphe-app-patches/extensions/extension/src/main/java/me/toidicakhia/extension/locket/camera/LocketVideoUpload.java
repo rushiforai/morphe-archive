@@ -114,6 +114,19 @@ public final class LocketVideoUpload {
             synchronized (LATEST_PICKS) {
                 LATEST_PICKS.put(captureVm, pick);
             }
+            if (LocketGif.isGif(context, uri, type)) {
+                if (!LocketSettings.GIF_TO_VIDEO.isActive()) {
+                    return false;
+                }
+                Object[] before = LocketDraftReflect.currentCapture(captureVm);
+                MOTION_PHOTO_EXECUTOR.execute(() -> {
+                    if (!LocketGif.convertAndSubmit(context, uri, captureVm, before, pick)) {
+                        new Handler(Looper.getMainLooper()).post(
+                                () -> openAsPhoto(dispatcher, uri, captureVm, before, pick));
+                    }
+                });
+                return true;
+            }
             if (type == null || !type.startsWith("video/")) {
                 return handleMotionPhoto(context, uri, dispatcher, captureVm, pick);
             }
@@ -191,7 +204,9 @@ public final class LocketVideoUpload {
             } catch (Throwable ignored) {
 
             }
-            if (type != null && !type.startsWith("image/")) {
+            // Some document providers report application/octet-stream for JPEGs; let the
+            // JPEG header probe decide instead of rejecting them here.
+            if (type != null && type.startsWith("video/")) {
                 return false;
             }
             long declaredLength = LocketMotionPhoto.probeVideoLength(context, uri);

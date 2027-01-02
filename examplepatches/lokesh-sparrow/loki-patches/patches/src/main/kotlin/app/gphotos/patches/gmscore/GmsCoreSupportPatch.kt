@@ -17,5 +17,9 @@ val gmsCoreSupportPatch = appGmsCoreSupportPatch(
     category = "Setup",
     // On by default: the patched Photos installs next to the preinstalled one and cannot sign in without it.
     default = true,
-    extra = { keepBackupJobNotification() },
+    extra = {
+        keepBackupJobNotification()
+        useDirectAccountProfiles()
+        finishAskPhotosSetup()
+    },
 )

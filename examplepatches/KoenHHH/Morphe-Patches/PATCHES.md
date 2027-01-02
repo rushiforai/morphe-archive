@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.5.0** (`main`) · **10 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.0** (`main`) · **15 patches** across **8 apps** · back to [README](README.md)
 
 ---
 
@@ -43,6 +43,29 @@
 |---|---|
 | **AMOLED Black Theme** | Adds an AMOLED black switch to the KH Patches section of the settings. |
 | **Accent Color** | Adds an accent color picker to the KH Patches section of the settings. |
+
+---
+
+## DAVx5 (at.bitfire.davdroid)
+
+**Supported versions:** `4.5.24.1-ose`
+
+| Patch | Details |
+|---|---|
+| **AMOLED Black Theme** | Makes the dark theme, setup screens and sidebar header pure black. |
+| **Accent Color** | Changes the accent color. Pick it in the patch options.<br><sub>Options: Accent color</sub> |
+| **Skip Setup Screens** | Closes the setup screens as soon as they open. Set permissions and battery optimization yourself. |
+
+---
+
+## GPTMobile (dev.chungjungsoo.gptmobile)
+
+**Supported versions:** `0.10.0`
+
+| Patch | Details |
+|---|---|
+| **AMOLED Black Theme** | Makes the dark theme pure black. |
+| **Accent Color** | Changes the accent color. Pick it in the patch options.<br><sub>Options: Accent color</sub> |
 
 ---
 

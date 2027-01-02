@@ -1,0 +1,19 @@
+name: Computer script
+
+on:
+  push:
+    branches: [main]
+    paths: ['ordi/**', '.github/workflows/ordi.yml']
+  pull_request:
+    paths: ['ordi/**', '.github/workflows/ordi.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest discover ordi/test

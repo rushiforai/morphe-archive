@@ -308,9 +308,13 @@ public final class NotificationRules {
             }
 
             if (!isEnabled(context)) return false;
-            if (rules.normBlockKeywords.isEmpty() && rules.normBlockSenders.isEmpty()) return false;
+            List<String> syncedBlocked = ZaxorPrefs.bool(context, ZaxorPrefs.SYNC_BLOCKED_CONTACTS, false)
+                ? app.zaxor.extension.zalo.call.SmartCallShield.loadState(context).blocked
+                : Collections.emptyList();
+            if (rules.normBlockKeywords.isEmpty() && rules.normBlockSenders.isEmpty() && syncedBlocked.isEmpty()) return false;
 
-            boolean blocked = shouldBlock(sender, body, rules, false);
+            boolean blocked = shouldBlock(sender, body, rules, false)
+                || (!syncedBlocked.isEmpty() && app.zaxor.extension.zalo.call.SmartCallShield.matchesIdentityList("", sender, syncedBlocked));
             if (blocked) {
                 ZaxorLog.i(Patch.NOTIFICATION_RULES, TAG, "blocked notification id=" + notificationId);
             }

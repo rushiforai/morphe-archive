@@ -21,7 +21,7 @@ make everyday apps work the way you want.
 [![Latest release](https://img.shields.io/github/v/release/lokesh-sparrow/loki-patches?sort=semver&style=for-the-badge&label=release&labelColor=0d1117&color=22d3ee)](https://github.com/lokesh-sparrow/loki-patches/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/lokesh-sparrow/loki-patches/total?style=for-the-badge&labelColor=0d1117&color=0ea5e9)](https://github.com/lokesh-sparrow/loki-patches/releases)
 <!-- BADGES_START -->
-[![apps](https://img.shields.io/badge/apps-14-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-95-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
+[![apps](https://img.shields.io/badge/apps-14-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-96-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
 <!-- BADGES_END -->
 [![Morphe](https://img.shields.io/badge/patches%20for-Morphe-06b6d4?style=for-the-badge&labelColor=0d1117)](https://morphe.software)
 [![License](https://img.shields.io/github/license/lokesh-sparrow/loki-patches?style=for-the-badge&labelColor=0d1117&color=6e7681)](LICENSE)
@@ -50,14 +50,14 @@ Every app with its highlights, the version it is built for, and which file to do
 for its features, patches and FAQ.
 
 <!-- APPS_START -->
-> **[v3.13.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.13.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**14** apps&nbsp;&nbsp;•&nbsp;&nbsp;**95** patches
+> **[v3.14.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.14.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**14** apps&nbsp;&nbsp;•&nbsp;&nbsp;**96** patches
 
 ### Featured
 
 <table>
 <tr>
 <td align="center" width="170"><a href="docs/apps/linkedin.md"><img src="assets/icons/com.linkedin.android.svg" width="44" height="44" alt=""><br><b>LinkedIn</b></a><br><sub>26 patches</sub><br><sub>Copy text, downloads, ad-free feed, ghost chat</sub></td>
-<td align="center" width="170"><a href="docs/apps/google-photos.md"><img src="assets/icons/com.google.android.apps.photos.png" width="44" height="44" alt=""><br><b>Google Photos</b></a><br><sub>12 patches</sub><br><sub>Unlimited backup, free up storage</sub></td>
+<td align="center" width="170"><a href="docs/apps/google-photos.md"><img src="assets/icons/com.google.android.apps.photos.png" width="44" height="44" alt=""><br><b>Google Photos</b></a><br><sub>13 patches</sub><br><sub>Unlimited backup, free up storage</sub></td>
 <td align="center" width="170"><a href="docs/apps/chatgpt.md"><img src="assets/icons/com.openai.chatgpt.png" width="44" height="44" alt=""><br><b>ChatGPT</b></a><br><sub>11 patches</sub><br><sub>No sponsored cards, tracking or upgrade nags</sub></td>
 <td align="center" width="170"><a href="docs/apps/truecaller.md"><img src="assets/icons/com.truecaller.png" width="44" height="44" alt=""><br><b>Truecaller</b></a><br><sub>6 patches</sub><br><sub>Premium features, no after-call screen</sub></td>
 <td align="center" width="170"><a href="docs/apps/gboard.md"><img src="assets/icons/com.google.android.inputmethod.latin.png" width="44" height="44" alt=""><br><b>Gboard</b></a><br><sub>7 patches</sub><br><sub>Pixel features on any phone</sub></td>
@@ -71,14 +71,14 @@ for its features, patches and FAQ.
 | App | Highlights | Patches | Version | File | Loki Patches menu |
 |---|---|:---:|---|---|---|
 | <img src="assets/icons/idm.internet.download.manager.png" width="20" height="20" align="top" alt=""> [**1DM**](docs/apps/1dm.md) | 🚫 🎨 | 3 | `21.0` | **APKM** | Navigation drawer |
-| <img src="assets/icons/com.dv.adm.png" width="20" height="20" align="top" alt=""> [**ADM**](docs/apps/adm.md) | 🚫 | 1 | `14.0.46` | **APKM** | Overflow menu |
-| <img src="assets/icons/com.openai.chatgpt.png" width="20" height="20" align="top" alt=""> [**ChatGPT**](docs/apps/chatgpt.md) | 🚫🕵️🧹 | 11 | `1.2026.356` | **APKM** | Settings |
+| <img src="assets/icons/com.dv.adm.png" width="20" height="20" align="top" alt=""> [**ADM**](docs/apps/adm.md) | 🚫 | 1 | `14.0.47` | **APKM** | Overflow menu |
+| <img src="assets/icons/com.openai.chatgpt.png" width="20" height="20" align="top" alt=""> [**ChatGPT**](docs/apps/chatgpt.md) | 🚫🕵️🧹 | 11 | `1.2026.363` | **APKM** | Settings |
 | <img src="assets/icons/com.cricbuzz.android.png" width="20" height="20" align="top" alt=""> [**Cricbuzz**](docs/apps/cricbuzz.md) | 🏏 🚫 | 1 | `16.13.01` | **APK** | More tab |
 | <img src="assets/icons/com.cv.docscanner.png" width="20" height="20" align="top" alt=""> [**Doc Scanner**](docs/apps/doc-scanner.md) | 💎 🧹 👯 🔑 | 5 | `6.9.16` | **APKM** | Side menu |
 | <img src="assets/icons/com.google.android.inputmethod.latin.png" width="20" height="20" align="top" alt=""> [**Gboard**](docs/apps/gboard.md) | ✨🎨📋 | 7 | `18.8.4.1022711984-release-arm64-v8a` | **APKM** | Loki Patches in the app list |
-| <img src="assets/icons/com.google.android.apps.photos.png" width="20" height="20" align="top" alt=""> [**Google Photos**](docs/apps/google-photos.md) | 💾 🔑 👯 | 12 | `8.4.0.1038368332` | **APKM (Android 8+)** | Account menu |
+| <img src="assets/icons/com.google.android.apps.photos.png" width="20" height="20" align="top" alt=""> [**Google Photos**](docs/apps/google-photos.md) | 💾 🔑 👯 | 13 | `8.4.0.1038368332` | **APKM (Android 8+)** | Account menu |
 | <img src="assets/icons/com.imo.android.imoimhd.png" width="20" height="20" align="top" alt=""> [**IMO HD**](docs/apps/imo-hd.md) | 🚫📸🔑 | 9 | `2026.11.1048` | **APKM** | Settings page |
-| <img src="assets/icons/com.linkedin.android.svg" width="20" height="20" align="top" alt=""> [**LinkedIn**](docs/apps/linkedin.md) | 🚫 🛡️ 🎨 ⬇️ 🔑 | 26 | `4.1.1288` | **APK (Android 10+)** | Me panel |
+| <img src="assets/icons/com.linkedin.android.svg" width="20" height="20" align="top" alt=""> [**LinkedIn**](docs/apps/linkedin.md) | 🚫 🛡️ 🎨 ⬇️ 🔑 | 26 | `4.1.1289` | **APK (Android 10+)** | Me panel |
 | <img src="assets/icons/com.mxtech.videoplayer.pro.png" width="20" height="20" align="top" alt=""> [**MX Player Pro**](docs/apps/mx-player-pro.md) | 💎 🎞️ | 3 | `1.93.4` | **APK** | Settings |
 | <img src="assets/icons/com.Splitwise.SplitwiseMobile.png" width="20" height="20" align="top" alt=""> [**Splitwise**](docs/apps/splitwise.md) | 💎 🚫 🛡️ 🎨 🔑 | 7 | `26.12.2` | **APK** | Account tab |
 | <img src="assets/icons/net.dinglisch.android.taskerm.png" width="20" height="20" align="top" alt=""> [**Tasker**](docs/apps/tasker.md) | 💎 | 1 | `6.7.8` | **APK** | Overflow menu |

@@ -84,6 +84,8 @@ final class PointsStore {
         handler = new Handler(thread.getLooper());
         handler.post(() -> {
             try {
+                // First, as it says which points are two places though close together.
+                RoadLevels.get(app);
                 load(app);
             } finally {
                 loaded.countDown();

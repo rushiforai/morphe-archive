@@ -45,7 +45,7 @@ private fun pointsUpdateFingerprint(presenter: String) = Fingerprint(
 @Suppress("unused")
 val autoClaimChannelPointsPatch = bytecodePatch(
     name = "Auto-claim channel points",
-    description = "Automatically claims bonus channel point chests when they appear in chat.",
+    description = "Automatically claims bonus channel points when a chest appears in chat.",
     default = true,
 ) {
     category("Twitch")

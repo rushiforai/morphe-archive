@@ -51,7 +51,7 @@ public final class SettingsUi {
             PreferenceGroup video = category(ctx, screenOf(root, "video"), "cat_extras");
             PreferenceGroup dearrow = category(ctx, screenOf(root, "dearrow"), "cat_extras");
             PreferenceGroup ryd = category(ctx, screenOf(root, "return_youtube_dislike"), "cat_extras");
-            PreferenceGroup misc = category(ctx, screenOf(root, "misc"), "cat_extras");
+            PreferenceGroup misc = category(ctx, screenOf(root, "advanced"), "cat_extras");
 
             PreferenceCategory filters = category(ctx, feed, "cat_filters");
             Preference channels = new Preference(ctx);
@@ -229,7 +229,7 @@ public final class SettingsUi {
     }
 
     private static PreferenceGroup screenOf(PreferenceScreen root, String name) {
-        PreferenceGroup g = find(root, java.util.regex.Pattern.compile("morphe_settings_screen_\\d+_" + name + "(_sort_.*)?"));
+        PreferenceGroup g = find(root, java.util.regex.Pattern.compile("morphe_" + name + "_screen(_sort_.*)?"));
         if (g != null) return g;
         Logger.printException(() -> "YouTube Extras: Morphe screen " + name + " not found, using the root");
         return root;

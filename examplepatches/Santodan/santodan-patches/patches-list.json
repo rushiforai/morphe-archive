@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "patches": [
     {
       "name": "Car Scanner - Premium status",
@@ -642,7 +642,7 @@
           "description": "Version of THIS APK, matching its GitHub release tag without v. Defaults to the patch bundle version; override only if publishing the APK under a different version.",
           "required": true,
           "type": "kotlin.String",
-          "default": "0.25.0",
+          "default": "0.26.0",
           "values": null
         }
       ]
@@ -1642,7 +1642,7 @@
     },
     {
       "name": "Reddit - Content filters (Experimental)",
-      "description": "Adds keyword and per-community flair filters under Morphe > Filters. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
+      "description": "Adds global and per-community keyword filters and per-community flair filters under Morphe > Filters. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
       "default": false,
       "dependencies": [
         "Reddit - Show flairs in home feed (Experimental)"
@@ -1671,7 +1671,7 @@
     },
     {
       "name": "Reddit - Content filters (Experimental, any version)",
-      "description": "Adds keyword and per-community flair filters under Morphe > Filters on any Reddit release whose code is recognized; otherwise it stops without changes. Use instead of the version-specific patch, not together with it. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
+      "description": "Adds global and per-community keyword filters and per-community flair filters under Morphe > Filters on any Reddit release whose code is recognized; otherwise it stops without changes. Use instead of the version-specific patch, not together with it. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
       "default": false,
       "dependencies": [
         "Reddit - Show flairs in home feed (Experimental, any version)"

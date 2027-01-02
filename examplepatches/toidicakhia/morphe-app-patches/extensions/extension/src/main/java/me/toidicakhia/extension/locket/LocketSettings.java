@@ -71,8 +71,6 @@ public final class LocketSettings {
     public static final int DEFAULT_CACHE_AUTO_DELETE_HOURS = 168;
     public static final int DEFAULT_DRAFT_AUTO_DELETE_HOURS = 0;
 
-    public static final int VIDEO_BITRATE_STEP_KBPS = 50;
-
     public static final long STOCK_GOLD_ARGB = 0xFFFFB703L;
     public static final String STOCK_GOLD_COLOR = "#FFB703";
 
@@ -491,14 +489,33 @@ public final class LocketSettings {
                             : seconds == 60
                                     ? LocketStrings.t("locket.one_minute")
                                     : LocketStrings.t("locket.d_minutes", seconds / 60));
-    public static final FeatureChoiceSetting<Integer> VIDEO_SIZE = new FeatureChoiceSetting<>("locket_extra_video_size",
-                    0, LocketPreferences.PROVIDER, "videoCrop", 0, 1080, 720, 576, 480, 368, 256, 176)
+    public static final int MIN_CUSTOM_VIDEO_SIZE = 64;
+    public static final int MAX_CUSTOM_VIDEO_SIZE = 2160;
+    public static final FeatureIntSetting VIDEO_SIZE = new FeatureIntSetting(
+                    "locket_extra_video_size", 0, LocketPreferences.PROVIDER, "videoCrop") {
+                @Override
+                protected Integer validate(Integer value) {
+                    if (value == null) return defaultValue();
+                    if (value == 0) return 0;
+                    if (value < MIN_CUSTOM_VIDEO_SIZE || value > MAX_CUSTOM_VIDEO_SIZE) return defaultValue();
+                    return value & ~1;
+                }
+            }
             .describe(size -> size <= 0
                     ? "Auto (fit 6 MiB). Applies to the next video."
                     : size + "x" + size + ". Applies to the next video.")
             .describeLocalized(size -> size <= 0
                     ? LocketStrings.t("locket.auto_fit_6_mib_applies_to_the_next_video")
                     : LocketStrings.t("locket.desc_video_size", size, size));
+    public static final FeatureChoiceSetting<Integer> PHOTO_UPLOAD_SIZE = new FeatureChoiceSetting<>(
+                    "locket_extra_photo_upload_size", 1440, LocketPreferences.PROVIDER, "photoUploadSize",
+                    1440, 2160, 3840, 7680)
+            .describe(size -> size + " px. Gallery photos are kept up to this size. Applies after restart.")
+            .describeLocalized(size -> LocketStrings.t("locket.desc_photo_upload_size", size));
+    public static final FeatureIntSetting PHOTO_UPLOAD_QUALITY = new FeatureIntSetting(
+                    "locket_extra_photo_upload_quality", 92, 50, 100, LocketPreferences.PROVIDER, "photoUploadSize")
+            .describe(percent -> percent + "%. Gallery JPEG quality. 100 keeps original detail. Applies after restart.")
+            .describeLocalized(percent -> LocketStrings.t("locket.desc_photo_upload_quality", percent));
     public static final FeatureChoiceSetting<Integer> TIMER_SECONDS = new FeatureChoiceSetting<>("locket_extra_timer_seconds", 3, LocketPreferences.PROVIDER, "cameraTimer", 3, 5, 10);
     public static final FeatureLongSetting TIME_SPOOF_MILLIS = new FeatureLongSetting("locket_extra_time_spoof_millis",
                     0L, LocketPreferences.PROVIDER, "timeSpoof")
@@ -560,6 +577,14 @@ public final class LocketSettings {
                     ? LocketStrings.t("locket.system")
                     : family);
     public static final FeatureStringSetting CUSTOM_QUICK_REACTIONS = new FeatureStringSetting("locket_extra_custom_quick_reactions", "", LocketPreferences.PROVIDER, "customQuickReactions");
+    public static final FeatureStringSetting ZOOM_PILL_STOPS = new FeatureStringSetting(
+            "locket_extra_zoom_pill_stops", "0.5,1,2", LocketPreferences.PROVIDER, "zoomPill");
+    public static final FeatureBoolSetting HIDE_CORNER_ZOOM = new FeatureBoolSetting(
+            "locket_extra_hide_corner_zoom", true, LocketPreferences.PROVIDER, "hideCornerZoom");
+
+    public static void markZoomPillPatchApplied() { markApplied("zoomPill"); }
+    public static void markHideCornerZoomPatchApplied() { markApplied("hideCornerZoom"); }
+
     public static final FeatureStringSetting ZOOM_TAP_STOPS = new FeatureStringSetting("locket_extra_zoom_tap_stops", "0.5,1,2,3", LocketPreferences.PROVIDER, "zoomTapStops");
     public static final FeatureStringSetting CONFIG_OVERRIDES = new FeatureStringSetting("locket_extra_config_overrides", null, LocketPreferences.PROVIDER, "configEditor");
     public static final FeatureStringSetting SPOOF_LATITUDE = new FeatureStringSetting("locket_extra_spoof_latitude", "", LocketPreferences.PROVIDER, "locationSpoof");
@@ -619,6 +644,17 @@ public final class LocketSettings {
                     "locket_extra_history_double_tap", true, LocketPreferences.PROVIDER, "historyDoubleTap")
             .desc(
                     "Double-tap a friend's Locket in History to send a yellow heart.", "locket.history_double_tap_note");
+    public static final FeatureStringSetting CUSTOM_APP_ICON = new FeatureStringSetting(
+            "locket_extra_custom_app_icon", "", LocketPreferences.PROVIDER, "customAppIcon");
+    public static void markCustomAppIconPatchApplied() { markApplied("customAppIcon"); }
+    public static final FeatureStringSetting STREAK_REMINDER_TIME = new FeatureStringSetting(
+            "locket_extra_streak_reminder_time", "20:00", LocketPreferences.PROVIDER, "streakKeeper");
+
+    public static final FeatureBoolSetting STREAK_REMINDER = new FeatureBoolSetting(
+            "locket_extra_streak_reminder", false, LocketPreferences.PROVIDER, "streakKeeper");
+    public static final FeatureStringSetting STREAK_LIT_DAY = new FeatureStringSetting(
+            "locket_extra_streak_lit_day", "", LocketPreferences.PROVIDER, "streakKeeper");
+
     public static final FeatureBoolSetting STREAK_KEEPER = new FeatureBoolSetting("locket_extra_streak_keeper", false,
                     LocketPreferences.PROVIDER, "streakKeeper")
             .desc(
@@ -639,6 +675,22 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "batteryTag")
             .desc(
                     "Adds a caption card with your battery level at the moment of capture. Write {battery} in a custom caption to use it there too.", "locket.desc_battery_tag");
+    public static final FeatureBoolSetting NOW_PLAYING = new FeatureBoolSetting(
+                    "locket_extra_now_playing_any_app", false, LocketPreferences.PROVIDER, "nowPlaying")
+            .desc(
+                    "Uses the media session of another music app (YouTube Music, NCT, Zing MP3, Spotify…) for the Now Playing music caption. Requires notification access.", "locket.desc_now_playing_any_app");
+    public static final FeatureBoolSetting CAPTION_TAGS = new FeatureBoolSetting("locket_extra_caption_tags", true,
+                    LocketPreferences.PROVIDER, "captionTags")
+            .desc(
+                    "Adds {time}, {date} and {streak} placeholders for custom caption cards. Values are fixed at capture time.", "locket.desc_caption_tags");
+    public static final FeatureBoolSetting GIF_TO_VIDEO = new FeatureBoolSetting("locket_extra_gif_to_video", true,
+                    LocketPreferences.PROVIDER, "gifToVideo")
+            .desc(
+                    "Converts an animated GIF picked from the gallery into a video Moment. Applies to subsequent picks.", "locket.desc_gif_to_video");
+    public static final FeatureBoolSetting ZOOM_WHILE_RECORDING = new FeatureBoolSetting(
+                    "locket_extra_zoom_while_recording", true, LocketPreferences.PROVIDER, "zoomWhileRecording")
+            .desc(
+                    "Keeps the zoom button and tap-to-zoom active while recording video.", "locket.desc_zoom_while_recording");
     public static final FeatureBoolSetting WIDGET_FRIENDS = new FeatureBoolSetting("locket_extra_widget_friends", true,
                     LocketPreferences.PROVIDER, "widgetFriends")
             .desc(
@@ -1141,6 +1193,26 @@ public final class LocketSettings {
         markApplied("batteryTag");
     }
 
+    public static void markNowPlayingPatchApplied() {
+        markApplied("nowPlaying");
+    }
+
+    public static void markCaptionTagsPatchApplied() {
+        markApplied("captionTags");
+    }
+
+    public static void markGifToVideoPatchApplied() {
+        markApplied("gifToVideo");
+    }
+
+    public static void markZoomWhileRecordingPatchApplied() {
+        markApplied("zoomWhileRecording");
+    }
+
+    public static void markPhotoUploadSizePatchApplied() {
+        markApplied("photoUploadSize");
+    }
+
     public static void markCompactPreviewPatchApplied() {
         COMPACT_PREVIEW.markApplied();
     }
@@ -1580,6 +1652,23 @@ public final class LocketSettings {
         return size > 0 ? size : stock;
     }
 
+    /** Max edge Locket uploads gallery photos at, after the photo-size patch. */
+    public static int effectivePhotoUploadSize(int stock) {
+        if (isPaused() || !PHOTO_UPLOAD_SIZE.isApplied()) {
+            return stock;
+        }
+        int size = PHOTO_UPLOAD_SIZE.get();
+        return size > 0 ? size : stock;
+    }
+
+    /** JPEG quality in 0..1 for gallery uploads, after the photo-size patch. */
+    public static double effectivePhotoUploadQuality(double stock) {
+        if (isPaused() || !PHOTO_UPLOAD_QUALITY.isApplied()) {
+            return stock;
+        }
+        return PHOTO_UPLOAD_QUALITY.get() / 100.0;
+    }
+
     public static long effectiveRecordingDurationMs(long stockMs) {
         return isPaused() ? stockMs : LocketSettings.MAX_VIDEO_LENGTH_SECONDS.get() * 1000L;
     }
@@ -1838,10 +1927,6 @@ public final class LocketSettings {
         return OLED_BLACK.isActive();
     }
 
-    public static boolean isQuickSnapActive() {
-        return QUICK_SNAP.isActive();
-    }
-
     public static boolean isFriendNicknameActive() {
         return FRIEND_NICKNAMES_ENABLED.isActive();
     }
@@ -1899,16 +1984,8 @@ public final class LocketSettings {
         return WIDGET_PAUSE_LOW_BATTERY.isActive();
     }
 
-    public static void setWidgetPauseLowBatteryEnabled(Context context, boolean enabled) {
-        WIDGET_PAUSE_LOW_BATTERY.set(context, enabled);
-    }
-
     public static int getWidgetLowBatteryPct() {
         return WIDGET_LOW_BATTERY_PCT.get();
-    }
-
-    public static void setWidgetLowBatteryPct(Context context, int pct) {
-        WIDGET_LOW_BATTERY_PCT.set(context, pct);
     }
 
     // ------------------------------------------------------------------

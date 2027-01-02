@@ -36,6 +36,8 @@ https://github.com/titaniumgui/yt-kids-morphe-patches
 - **No Sign in tab:** sign-in doesn't work in a patched app, so its button is hidden.
 - **Installs next to the official app:** it uses its own package ID (`app.titaniumgui.android.apps.youtube.kids`, changeable in the patch options), so it doesn't
   conflict with YouTube Kids from the Play Store and is never replaced by its updates.
+- **Android Auto:** the app is listed on the car screen as a parked app, so it opens while the car is
+  parked and not while driving. See [Android Auto](#android-auto) for the setup.
 
 Each device keeps its own allow-list; copy it between devices with Backup.
 
@@ -44,21 +46,40 @@ Each device keeps its own allow-list; copy it between devices with Backup.
 - Set a custom passcode in YouTube Kids' parent settings. Older children can solve the math question.
 - Use the app signed out. Google sign-in is not supported in the patched app.
 
+### Android Auto
+
+1. In the Android Auto settings on the phone, open **Version** and tap **Version and permission info**
+   repeatedly to turn on developer mode.
+2. In the three-dot menu, open **Developer settings** and turn on **Unknown sources**.
+3. Reconnect the phone to the car. If the app is not in the car's app list, check **Customize launcher** in
+   the Android Auto settings.
+4. If it is still missing, patch again with **Declare as a game** turned on in the options of the
+   *Android Auto parked app mode* patch. More cars list parked games than parked video apps.
+
+To leave the app on the car screen, tap **Close** at the bottom left of the home screen. It isn't shown
+while a video is open, so go back to the home screen first.
+
+Android Auto only opens parked apps while the car is parked. The patch does not change that.
+
+The Android Auto feature was contributed by [JanRi3D](https://github.com/JanRi3D), adapted from
+[Morphe's parked-app patch](https://github.com/MorpheApp/morphe-patches/pull/4930) and
+[JohnInNL's patch set](https://codeberg.org/JohnInNL/nl-morphe-patches).
+
 ### Known limitations
 
 - Only the "All" tab on Home gets videos added; it shows up to 60 of them.
 - A newly allowed channel shows up on Home the next time Home reloads.
 - Playlists are hidden, even from allowed channels, because they carry no channel ID.
-- The patches target one specific YouTube Kids version, listed below.
+- The patches target specific YouTube Kids versions, listed below.
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.1.0](https://github.com/titaniumgui/yt-kids-morphe-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0](https://github.com/titaniumgui/yt-kids-morphe-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**YT Kids**](PATCHES.md#yt-kids-comgoogleandroidappsyoutubekids) | 2 | `11.46.543` | [`com.google.android.apps.youtube.kids`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.kids) |
+| 1 | [**YT Kids**](PATCHES.md#yt-kids-comgoogleandroidappsyoutubekids) | 3 | `experimental 11.50.541`, `11.46.543` | [`com.google.android.apps.youtube.kids`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.kids) |
 <!-- PATCHES_END -->
 
 ## 🛠️ Building locally

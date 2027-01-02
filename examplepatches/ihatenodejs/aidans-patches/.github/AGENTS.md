@@ -20,10 +20,6 @@ Use pinned actions and least-privilege `permissions`. Preserve path filters and 
 
 In `workflows/apk-lab-tests.yml`, filters map changed paths to narrow scopes, not domains: `docs`, `worker`, `site`, `scripts`, `ci`, `icons`, `metadata`, `android`, one scope per Rust crate, and `native`. `scripts/audit.ts all --scope ...` runs only the selected checks. There is deliberately no `core` full-run group: workflow/config changes run Prettier and docs checks, root lock/package changes run scripts checks, and a manual `workflow_dispatch` is the full-suite escape hatch. Reverse dependencies are explicit: `patches-list.json` selects `metadata` (worker and Astro typechecks plus docs structure tests) and `icons`, without running the Worker or site test suites. `Test & Build Gate` fails when no domain job executed, so an unmatched path cannot merge unverified.
 
-Changes under `insights/` select the scripts scope, including the Insights contract tests. Insights Markdown and `scripts/docs/` changes also select the docs scope. Android CI generates candidate metadata and runs the offline research inventory. For pull requests and pushes with a usable base, a separate job compiles base metadata from that exact revision; changed-target enforcement compares it with candidate metadata and the local binding report. Unchanged backlog remains warning-stage; manual dispatch and zero-base pushes do not establish changed-target enforcement. The base artifact is a CI-local input, not authenticated release provenance. Binding results do not authenticate reviewer identity, evidence, source closure, or publication eligibility. `INS014` remains blocking for normal Insights commands. The always-on `Insights Verification` job is accounted for in `Test & Build Gate` but is not a domain job, so unmatched paths still fail closed. A separate authenticated maintainer approval gate, merge-queue support, and research-only publication remain unimplemented; see `docs/insights-ci-governance.md`.
-
-Changed-target checks use documented pre-release coverage candidates for the compiled-default configuration; published release-bound coverage cannot exist before publication. Candidate documentation is not a reviewer approval or proof that source, artifact, or release claims are authentic.
-
 The Android audit runs the unit tests and the artifact build as separate Gradle invocations; combining them hung CI for 35 minutes, so do not merge those tasks. Keep that invariant when editing the workflows.
 
 The release pre-gate re-verifies only the promotion delta plus the always-required Android artifact build. Compatibility matrix jobs download the `apk-lab` binary built by the setup job instead of rebuilding it; keep the artifact path and the explicit executable permission when editing that workflow.
@@ -47,12 +43,6 @@ Repository ruleset `Require verification gate` (branch target, active) requires 
 The release branches are separate long-lived branches with their own protection: rulesets on `refs/heads/release/main` and `refs/heads/release/dev` must block deletion and non-fast-forward updates and permit updates only from the release identity. The release job pushes with a GitHub App installation token (`RELEASE_APP_ID`/`RELEASE_APP_PRIVATE_KEY`), and that app must be a bypass actor on both release-branch rulesets and on `Require verification gate` so the release-driven backmerge push to `dev` is accepted. GitHub also supports a deploy-key bypass, but that bypass applies to deploy keys collectively; using it instead requires changing the workflows. Keep the `main`/`dev` merge rules unchanged for human work; do not solve protection by lowering them.
 
 All release-branch writes must come from `release.yml` or `promote-release.yml` using that app; no direct app-token pushes. Protection alone does not stop the bypass app from promoting while a release is publishing, so both workflows use a per-target concurrency group: `release-publication-${{ github.ref_name }}` in `release.yml` and `release-publication-${{ inputs.target }}` in `promote-release.yml`. Promotions and releases for the same release branch serialize, while `release/main` and `release/dev` do not starve each other. Concurrency serializes runs; it is not a git lock, and GitHub keeps at most one pending run per group (a newer pending run for the same target can replace an older pending one for that target).
-
-## Governance Proposal
-
-[`../docs/insights-ci-governance.md`](../docs/insights-ci-governance.md) records the proposed merge-queue, strict-up-to-date, required-status separation, bypass-actor, CODEOWNERS and research-only promotion rules for the Insights work. It is a proposal that requires maintainer action in repository settings; it is not applied and it does not change any ruleset, environment or secret. Keep the exact job name `Test & Build Gate` when touching the aggregate gate, and treat any enforcement-level change as a reviewed change rather than an exception.
-
-The `dev`→`main` promotion gate control plane (`scripts/insights/promotion-*.ts`, `tools/insights-review/src/promotion-*.ts`) includes a runnable webhook service, but no deployment or workflow runs it, and the `Insights Promotion Gate` check and `/insights-approve` command are not active. Its required inputs, trust boundaries and disabled capabilities are in [`../docs/insights-promotion.md`](../docs/insights-promotion.md). Do not add an `Insights Promotion Gate` required check or claim enforcement before a production adapter exists and a maintainer applies the external protection.
 
 ## Release and Generated Assets
 
@@ -210,15 +200,6 @@ Do not hand-edit release-generated files to simulate a release. Do not run relea
 - Keep private R2 fixtures and APK artifacts outside commits.
 - Compatibility callbacks must report terminal failure without leaking credentials; preserve retry/idempotency behavior.
 - Cloudflare account/binding changes are infrastructure mutations, not test setup.
-
-## Research PRs and Artifact Evidence
-
-`.github/pull_request_template.md` prompts authors for scope, target/variant identity, evidence, review status, compatibility versus privacy claims, and commands run. The template records information; it does not enforce, approve, or publish research. Required CI (`Test & Build Gate`) remains the merge gate, and publication of research requires explicit operator action outside the PR.
-
-- Do not attach proprietary APKs, extracted code, raw dumps, secrets, or private paths. Reference the evidence document and its digest; raw artifacts stay outside Git and the review engine reads them through `artifacts.evidencePath`.
-- State compatibility claims and privacy claims separately. A successful patch build/`check --all` proves compatibility only; `apk-lab insights` evidence is static presence only and proves neither runtime traffic nor patch effect.
-- Record unresolved identity, failing diagnostics, and missing evidence in the PR instead of guessing or narrowing a check. A warning-stage CI inventory is not research approval.
-- The review engine produces proposals only (`tools/insights-review/`); never claim that a PR, template checkbox, or review run enforces or authorizes publication.
 
 ## Verification
 

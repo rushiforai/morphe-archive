@@ -7,6 +7,7 @@
 package app.gphotos.patches.declutter
 
 import app.gphotos.patches.shared.Constants.COMPATIBILITY_GPHOTOS
+import app.gphotos.patches.shared.serverStorageCardPatch
 import app.loki.patches.universal.menuPatch
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -27,7 +28,7 @@ val photosHidePromosPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)
     category("Interface")
-    dependsOn(menuPatch, app.loki.patches.universal.menuFlagPatch("app.loki.menu.photospromos"))
+    dependsOn(menuPatch, app.loki.patches.universal.menuFlagPatch("app.loki.menu.photospromos"), serverStorageCardPatch)
 
     execute {
         // 1. Feature promos by category: paid offers (Google One storage, winback), launches ("try" cards, Create

@@ -12,10 +12,6 @@ patches {
     }
 }
 
-if (project.hasProperty("noKick")) {
-    (sourceSets["main"].extensions.getByName("kotlin") as SourceDirectorySet).exclude("**/patches/kick/**")
-}
-
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 
 dependencies {

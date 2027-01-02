@@ -14,7 +14,7 @@ group = "app.itu"
 
 patches {
     about {
-        name = "ITU Mobil Patches"
+        name = "Makroselo Patches"
         description = "Morphe patches for ITU Mobil (v4.2.1)"
         source = "git@github.com:Makroselo/itu-mobil-morphe-patches.git"
         author = "Makroselo"

@@ -131,19 +131,31 @@ public final class CategoryStore {
         }
     }
 
-    /** Desktop sortableIndex after the last one: halfway to the top of the int range. */
-    static long after(Long last) throws Exception {
-        if (last == null) return 0;
-        long next = last + (Integer.MAX_VALUE - last) / 2;
-        if (next <= last) throw new Exception(tr("No room at the end of this list; reorder it on the desktop first.",
-            "Brak miejsca na końcu listy; najpierw zmień kolejność na komputerze."));
-        return next;
+    /**
+     * Desktop sortableIndex after the last one: halfway to the top of the int range. Every item put at the end (also a
+     * hidden or shown again category) halves what is left, so there is room for about 30. Then the nearest free number
+     * before the last ones is taken: the item is not quite last until the list is reordered on the desktop, but nothing
+     * is refused. {@code taken} is sorted.
+     */
+    static long after(List<Long> taken) throws Exception {
+        if (taken.isEmpty()) return 0;
+        long above = Integer.MAX_VALUE;
+        for (int i = taken.size() - 1; i >= 0; i--) {
+            long below = taken.get(i);
+            if (above - below > 1) return below + (above - below) / 2;
+            above = below;
+        }
+        if (above > 0) return above / 2;
+        throw new Exception(tr("No room in this list; reorder it on the desktop first.",
+            "Brak miejsca na tej liście; najpierw zmień kolejność na komputerze."));
     }
 
-    Long lastSortable(String table, String where, String... args) {
-        try (Cursor c = db.rawQuery("SELECT MAX(sequence) FROM " + table + " WHERE deleted = 0 AND " + where, args)) {
-            return c.moveToFirst() && !c.isNull(0) ? c.getLong(0) : null;
+    List<Long> sortables(String table, String where, String... args) {
+        List<Long> out = new java.util.ArrayList<>();
+        try (Cursor c = db.rawQuery("SELECT sequence FROM " + table + " WHERE deleted = 0 AND sequence IS NOT NULL AND " + where + " ORDER BY sequence", args)) {
+            while (c.moveToNext()) out.add(c.getLong(0));
         }
+        return out;
     }
 
     long groupId(String guid) throws Exception {
@@ -171,8 +183,8 @@ public final class CategoryStore {
         if (item == null) return tr("It is not in the budget any more.", "Nie ma jej już w budżecie.");
         if (item.version == null) return null;
         if (!note(item).known)
-            return tr("The desktop note of this " + (item.group ? "group" : "category") + " is unknown, so the desktop could lose it. Use “Refresh index” on the budget screen once.",
-                "Nie znam notatki " + (item.group ? "tej grupy" : "tej kategorii") + " z komputera, więc komputer mógłby ją skasować. Użyj raz „Odśwież indeks” na ekranie budżetu.");
+            return tr("The desktop note of this " + (item.group ? "group" : "category") + " is unknown, so the desktop could lose it. Refresh the budget notes (ⓘ at the bottom of Budgeting) once.",
+                "Nie znam notatki " + (item.group ? "tej grupy" : "tej kategorii") + " z komputera, więc komputer mógłby ją skasować. Odśwież notatki budżetu (ⓘ na dole Budżetowania).");
         return null;
     }
 
@@ -202,7 +214,7 @@ public final class CategoryStore {
         if (item == null) throw new Exception(blocked(null));
         if (!editableGroup(item.groupGuid)) throw new Exception(tr("This category cannot be hidden.", "Tej kategorii nie można ukryć."));
         long hiddenId = groupId(HIDDEN);
-        long sortable = after(lastSortable("categoryTable", "masterCategoryId = ?", Long.toString(hiddenId)));
+        long sortable = after(sortables("categoryTable", "masterCategoryId = ?", Long.toString(hiddenId)));
         write(item, item.groupName + SEPARATOR + item.name + SEPARATOR + item.groupGuid, HIDDEN, sortable, false, null);
     }
 
@@ -216,7 +228,7 @@ public final class CategoryStore {
                 "Jej grupy „" + p[0] + "” nie ma już w budżecie; przywróć ją na komputerze."));
         long id = groupId(p[2]);
         uniqueInGroup(id, p[1], guid);
-        long sortable = after(lastSortable("categoryTable", "masterCategoryId = ?", Long.toString(id)));
+        long sortable = after(sortables("categoryTable", "masterCategoryId = ?", Long.toString(id)));
         write(item, p[1], p[2], sortable, false, null);
     }
 
@@ -227,14 +239,14 @@ public final class CategoryStore {
         uniqueInGroup(id, n, null);
         Item item = new Item();
         item.guid = UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
-        write(item, n, groupGuid, after(lastSortable("categoryTable", "masterCategoryId = ?", Long.toString(id))), true, null);
+        write(item, n, groupGuid, after(sortables("categoryTable", "masterCategoryId = ?", Long.toString(id))), true, null);
         return item.guid;
     }
 
     public void renameGroup(String guid, String name) throws Exception {
         Item item = group(guid);
         String n = clean(name);
-        if (item != null && !editableGroup(guid)) throw new Exception(tr("This group cannot be renamed.", "Tej grupy nie można zmienić."));
+        if (item != null && !editableGroup(guid)) throw new Exception(tr("This group cannot be renamed.", "Nie można zmienić nazwy tej grupy."));
         write(item, n, null, item == null ? 0 : item.sortable, false, null);
     }
 
@@ -253,8 +265,8 @@ public final class CategoryStore {
         Item item = new Item();
         item.group = true;
         item.guid = UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
-        Long last = lastSortable("masterCategoryTable", "guid NOT LIKE 'MasterCategory/%' AND sequence < ?", Integer.toString(Integer.MAX_VALUE));
-        write(item, n, null, after(last), true, null);
+        write(item, n, null, after(sortables("masterCategoryTable", "guid NOT LIKE 'MasterCategory/%' AND sequence < ?",
+            Integer.toString(Integer.MAX_VALUE))), true, null);
         return item.guid;
     }
 
@@ -300,6 +312,7 @@ public final class CategoryStore {
         } catch (Exception problem) { error[0] = problem; throw new RuntimeException(problem); } } };
         try { BudgetStore.call(store.adapter, "a", new Class<?>[]{Runnable.class}, operation); }
         catch (Exception failed) { throw error[0] != null ? error[0] : failed; }
-        store.afterCommit();
+        // Names, notes, groups and hiding leave every balance as it was.
+        store.syncing = store.afterCommit(java.util.Collections.<Long>emptyList());
     }
 }

@@ -260,6 +260,13 @@ public final class RamblerWritingToolsRuntime {
 
             final Context toastContext = appContext;
             final ClassLoader gboardLoader = grpcClient.getClass().getClassLoader();
+            if (buildGboardPromptResponseList(gboardLoader, "", null) == null
+                    || buildGboardPromptResponseList(gboardLoader, "", "OTHER") == null) {
+                // Without this the service would answer, but the answer couldn't be shown.
+                RamblerLog.w(TAG, "WT BYOK: can't hand answers to this Gboard version; falling back");
+                showNotSent(appContext, config);
+                return null;
+            }
             Callable<Object> task = () -> {
                 RamblerWritingToolsByokClient.CallResult result =
                         RamblerWritingToolsByokClient.executePrompt(config, rawPrompt);

@@ -407,4 +407,42 @@ class DocumentExtensionsTest {
             }
         }
     }
+
+    @Test
+    fun `addActivity adds activity with optional attributes and is idempotent`() {
+        val doc = parse(
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <application/>
+            </manifest>
+            """.trimIndent(),
+        )
+        doc.addActivity(
+            name = "com.example.ExtraActivity",
+            exported = false,
+            label = "Example Extra",
+            screenOrientation = "sensorPortrait",
+            theme = "@style/AppTheme.Settings",
+        )
+        doc.addActivity(name = "com.example.ExtraActivity", theme = "@style/Other")
+
+        val app = doc.getElementsByTagName("application").item(0) as Element
+        val activities = (0 until app.childNodes.length)
+            .mapNotNull { app.childNodes.item(it) as? Element }
+            .filter { it.tagName == "activity" }
+        assertEquals(1, activities.size)
+        val activity = activities.single()
+        assertEquals("com.example.ExtraActivity", activity.getAttribute("android:name"))
+        assertEquals("false", activity.getAttribute("android:exported"))
+        assertEquals("Example Extra", activity.getAttribute("android:label"))
+        assertEquals("sensorPortrait", activity.getAttribute("android:screenOrientation"))
+        assertEquals("@style/AppTheme.Settings", activity.getAttribute("android:theme"))
+    }
+
+    @Test
+    fun `addActivity throws when application element is missing`() {
+        val doc = parse("""<manifest xmlns:android="http://schemas.android.com/apk/res/android"/>""")
+        assertFailsWith<PatchException> {
+            doc.addActivity(name = "com.example.ExtraActivity")
+        }
+    }
 }

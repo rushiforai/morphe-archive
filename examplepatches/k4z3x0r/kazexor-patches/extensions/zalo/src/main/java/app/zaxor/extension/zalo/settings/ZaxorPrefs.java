@@ -55,6 +55,8 @@ public final class ZaxorPrefs {
     public static final String OA_BLOCKED_UIDS = "oa_blocked_uids:";
     /** Global "Block @All in muted chats"; per-group overrides under {@link #MUTE_ALL_GROUP_OVERRIDE} win over it. */
     public static final String MUTE_ALL_IN_MUTED_GROUPS = "mute_mention_all_muted_groups";
+    /** Block @All notifications during active Quiet Hours / weekends. */
+    public static final String MUTE_ALL_IN_QUIET_HOURS = "mute_mention_all_quiet_hours";
     /** Prefix of a per-group override, followed by "account:group_id"; value "block" or "allow". Local only. */
     public static final String MUTE_ALL_GROUP_OVERRIDE = "mute_all_override:";
     public static final String HIDE_MESSAGE_ADS = "hide_message_ads";
@@ -309,6 +311,8 @@ public final class ZaxorPrefs {
     public static final String APP_FONT_SCALE_PERCENT = "app_font_scale_percent";
     /** Block passive startup/gallery GPS location, CPU/RAM trackers, and social data sharing (opt-in); default off. */
     public static final String BLOCK_BACKGROUND_TRACKERS = "block_background_trackers";
+    /** Report device as non-rooted to suppress root prompt and ROOTED/jailbroken telemetry flags. */
+    public static final String DISABLE_ROOT_DETECTION = "disable_root_detection";
     /** Uncheck auto-sharing avatar, cover, and bio updates to Timeline feed by default (opt-in); default off. */
     public static final String DISABLE_AUTO_SHARE_PROFILE = "disable_auto_share_profile";
     /** Disable Timeline background video precaching and stop Timeline auto-reloading to top (opt-in); default off. */
@@ -619,6 +623,10 @@ public final class ZaxorPrefs {
     public static final String RECALLED_MEDIA_ARCHIVE = "recalled_media_archive";
     /** Opt-in Smart Stranger & Quiet-Hours Call Shield master toggle; default off. */
     public static final String CALL_SHIELD_ENABLED = "call_shield_enabled";
+    /** Announce incoming caller name via Android TextToSpeech. */
+    public static final String CALL_ANNOUNCE_CALLER = "call_announce_caller";
+    /** Sync blocked contacts across NotificationRules and SmartCallShield. */
+    public static final String SYNC_BLOCKED_CONTACTS = "sync_blocked_contacts";
     /** Call Shield action mode: 0 = Silence ringer safely (default), 1 = Auto-decline incoming call. */
     public static final String CALL_SHIELD_MODE = "call_shield_mode";
     /** Call Shield caller scope: 0 = Strangers / non-friends only, 1 = All non-VIP calls. */

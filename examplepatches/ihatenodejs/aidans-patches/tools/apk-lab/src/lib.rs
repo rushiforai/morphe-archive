@@ -24,7 +24,6 @@ pub mod dex_strings;
 pub mod error;
 pub mod fixtures;
 pub mod il2cpp;
-pub mod insights;
 pub mod inspection;
 pub mod manifest;
 pub mod models;

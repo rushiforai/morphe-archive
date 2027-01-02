@@ -11,6 +11,8 @@ public final class GboardPatchesSettings {
     public static final String PREF_FILE = "gboard_patches_settings", PREF_KEY_SETTINGS_UI_LANGUAGE = "pref_settings_ui_language";
     public static final String PREF_KEY_DETAILED_MENU = "pref_detailed_menu_enabled";
     public static final boolean DEFAULT_DETAILED_MENU = false;
+    public static final String PREF_KEY_HELP_FEEDBACK_INCLUDE_ANONYMOUS_LOGS = "pref_help_feedback_include_anonymous_logs";
+    public static final boolean DEFAULT_HELP_FEEDBACK_INCLUDE_ANONYMOUS_LOGS = true;
     public static final String DEFAULT_SETTINGS_UI_LANGUAGE = GboardSettingsLocaleManager.LANGUAGE_SYSTEM;
     public interface Storage { SharedPreferences preferences(Context context); }
     private static volatile Storage storage = GboardPatchesSettings::appPreferences;
@@ -42,6 +44,14 @@ public final class GboardPatchesSettings {
     }
     public static boolean writeDetailedMenuEnabled(Context c, boolean en) {
         try { SharedPreferences p = preferencesOrNull(c); return p != null && p.edit().putBoolean(PREF_KEY_DETAILED_MENU, en).commit(); }
+        catch (Throwable ignored) { return false; }
+    }
+    public static boolean readHelpFeedbackIncludeAnonymousLogs(Context c) {
+        try { SharedPreferences p = preferencesOrNull(c); return p == null ? DEFAULT_HELP_FEEDBACK_INCLUDE_ANONYMOUS_LOGS : p.getBoolean(PREF_KEY_HELP_FEEDBACK_INCLUDE_ANONYMOUS_LOGS, DEFAULT_HELP_FEEDBACK_INCLUDE_ANONYMOUS_LOGS); }
+        catch (Throwable ignored) { return DEFAULT_HELP_FEEDBACK_INCLUDE_ANONYMOUS_LOGS; }
+    }
+    public static boolean writeHelpFeedbackIncludeAnonymousLogs(Context c, boolean en) {
+        try { SharedPreferences p = preferencesOrNull(c); return p != null && p.edit().putBoolean(PREF_KEY_HELP_FEEDBACK_INCLUDE_ANONYMOUS_LOGS, en).commit(); }
         catch (Throwable ignored) { return false; }
     }
     public static void ensureDefaults(Context c) { if (c != null) ensureDefaults(preferencesOrNull(c)); }

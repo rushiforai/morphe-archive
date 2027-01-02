@@ -10,7 +10,15 @@ import app.aqua.extension.facebook.shared.FacebookEnv;
 public final class FacebookPrefs {
     private static final String NAME = "aqua_facebook_settings";
 
-    public static final String HIDE_FEED_ADS = "hide_feed_ads";
+    // Read-only fallback for installations predating per-placement switches.
+    private static final String LEGACY_ADS = "hide_feed_ads";
+    public static final String AD_FEED = "hide_feed_placement_ads";
+    public static final String AD_MULTI = "hide_multi_placement_ads";
+    public static final String AD_PROFILE = "hide_profile_placement_ads";
+    public static final String AD_STORY = "hide_story_placement_ads";
+    public static final String AD_REELS = "hide_reels_placement_ads";
+    public static final String AD_WATCH = "hide_watch_placement_ads";
+    public static final String AD_BREAK = "hide_break_placement_ads";
     public static final String HIDE_SUGGESTIONS = "hide_suggestions";
     public static final String HIDE_FEED_REELS = "hide_feed_reels";
     public static final String HIDE_FEED_STORIES = "hide_feed_stories";
@@ -83,6 +91,12 @@ public final class FacebookPrefs {
         Context target = context != null ? context : FacebookEnv.appContext();
         if (target == null) return null;
         return target.getSharedPreferences(NAME, Context.MODE_PRIVATE);
+    }
+
+    public static boolean blockAds(Context context, String placement) {
+        SharedPreferences prefs = of(context);
+        if (prefs == null) return DEFAULT_HIDE_FEED_ADS;
+        return prefs.getBoolean(placement, prefs.getBoolean(LEGACY_ADS, DEFAULT_HIDE_FEED_ADS));
     }
 
     public static boolean bool(Context context, String key, boolean fallback) {

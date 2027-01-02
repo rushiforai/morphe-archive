@@ -1,3 +1,9 @@
+## [2.0.1](https://github.com/Error404rt/Anixart-patches/compare/v2.0.0...v2.0.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* remove Anixart 11.3 banner placeholder ([c55ccad](https://github.com/Error404rt/Anixart-patches/commit/c55ccad41918332d5f49a9e731853e0e109e615a))
+
 ## [2.0.0](https://github.com/Error404rt/Anixart-patches/compare/v1.0.0...v2.0.0) (2026-10-17)
 
 ### ⚠ BREAKING CHANGES

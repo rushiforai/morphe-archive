@@ -76,7 +76,7 @@ public final class RedditContentFilterPatch {
 
     private static BytecodePatch createRedditContentFilterPatch() {
         return PatchKt.bytecodePatch(NAME,
-            "Adds keyword and per-community flair filters under Morphe > Filters. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
+            "Adds global and per-community keyword filters and per-community flair filters under Morphe > Filters. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
             false, builder -> {
                 builder.compatibleWith(new Compatibility(PACKAGE, "Reddit", null, ApkFileType.APK,
                     null, null, Collections.singletonList(new AppTarget(VERSION, null, false, null, null)), app.morphe.patcher.patch.FormFactor.MOBILE, false));
@@ -116,7 +116,7 @@ public final class RedditContentFilterPatch {
     @SuppressWarnings({"unchecked", "deprecation"})
     public static synchronized BytecodePatch getRedditContentFilterAnyVersionPatch() {
         if (anyVersionPatch == null) anyVersionPatch = PatchKt.bytecodePatch(ANY_VERSION_NAME,
-            "Adds keyword and per-community flair filters under Morphe > Filters on any Reddit release whose code is recognized; otherwise it stops without changes. Use instead of the version-specific patch, not together with it. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
+            "Adds global and per-community keyword filters and per-community flair filters under Morphe > Filters on any Reddit release whose code is recognized; otherwise it stops without changes. Use instead of the version-specific patch, not together with it. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
             false, builder -> {
                 builder.compatibleWith(new Compatibility(PACKAGE, "Reddit", null, ApkFileType.APK,
                     null, null, Collections.singletonList(new AppTarget(null, null, true, null, null)), app.morphe.patcher.patch.FormFactor.MOBILE, false));
@@ -922,10 +922,11 @@ public final class RedditContentFilterPatch {
             parameterWords += ("J".contentEquals(type) || "D".contentEquals(type)) ? 2 : 1;
         int firstExplicitParameter = method.getImplementation().getRegisterCount() - parameterWords;
         int elementsRegister = firstExplicitParameter + 1;
+        // Feed type, new elements and already shown elements.
         method.getImplementation().addInstruction(0,
-            new BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, elementsRegister, 1,
+            new BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, firstExplicitParameter, 3,
                 new ImmutableMethodReference(EXTENSION, "filterFeedElements",
-                    Collections.singletonList("Ljava/util/List;"), "Ljava/util/List;")));
+                    Arrays.asList("Ljava/lang/Object;", "Ljava/util/List;", "Ljava/util/List;"), "Ljava/util/List;")));
         method.getImplementation().addInstruction(1,
             new BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, elementsRegister));
     }

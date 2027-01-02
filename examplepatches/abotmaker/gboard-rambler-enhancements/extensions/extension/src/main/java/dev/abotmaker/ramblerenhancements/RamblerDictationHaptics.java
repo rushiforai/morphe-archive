@@ -63,6 +63,7 @@ final class RamblerDictationHaptics {
         try {
             if (context == null
                     || cue == null
+                    || !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
                     || !RamblerEnhancementsSettings.readDictationHapticsEnabled(context)) {
                 return;
             }

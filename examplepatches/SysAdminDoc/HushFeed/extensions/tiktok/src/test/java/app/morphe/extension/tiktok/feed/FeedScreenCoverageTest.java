@@ -295,6 +295,7 @@ public class FeedScreenCoverageTest {
         put("hide_pause_icon", YES, YES, NONE);
         // The Following tab's LIVE row is the main feed's; an opened video has none (#262).
         put("hide_following_live_row", YES, NONE, NONE);
+        put("keep_following_row_closed", YES, NONE, NONE);
         put("hide_following_story_count", YES, NONE, NONE);
         // All and Create sit in the Following row (and the Inbox's, which is no video window).
         put("hide_following_all_button", YES, NONE, NONE);
@@ -334,6 +335,7 @@ public class FeedScreenCoverageTest {
         put("hide_live_bubble", YES, YES, NONE);
         put("hide_wind_down_screens", YES, YES, NONE);
         put("hide_sensitive_warnings", YES, YES, NONE);
+        put("skip_flashing_lights_warnings", YES, YES, NONE);
         put("hide_unverified_notices", YES, YES, NONE);
         // A feed cell slot both pagers build, and a prompt every video share package goes through.
         put("hide_check_your_sources", YES, YES, NONE);
@@ -396,6 +398,8 @@ public class FeedScreenCoverageTest {
         // An opened video keeps the feed's status bar spacer, so it goes under the bar too (#407).
         put("see_through_status_bar", YES, YES, NONE);
         put("status_bar_shade", YES, YES, NONE);
+        put("fading_blur", YES, YES, NONE);
+        put("keep_whole_picture", YES, YES, NONE);
         // The guard runs with the overlay pass, which walks both windows and no LIVE room.
         put("burn_in_guard", YES, YES, NONE);
         put("burn_in_guard_level", YES, YES, NONE);

@@ -13,7 +13,7 @@ object StartupLauncher {
             name = "launch",
             accessFlags =
                 listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.DECLARED_SYNCHRONIZED),
-            returnType = Type.void,
+            returnType = Type.VOID,
             parameters = emptyList(),
         )
 }

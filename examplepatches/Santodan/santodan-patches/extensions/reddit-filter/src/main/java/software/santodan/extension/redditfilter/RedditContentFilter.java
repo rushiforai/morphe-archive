@@ -15,6 +15,7 @@ import android.provider.MediaStore;
 import android.net.Uri;
 import android.widget.EditText;
 import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.text.TextWatcher;
@@ -39,6 +40,7 @@ import java.nio.charset.StandardCharsets;
 @SuppressWarnings({"unused", "deprecation"})
 public final class RedditContentFilter {
     private static final String KEYWORDS = "redditplusplus_filter_keywords";
+    private static final String COMMUNITY_KEYWORDS = "redditplusplus_filter_community_keywords";
     private static final String FLAIRS = "redditplusplus_filter_flairs";
     private static final String DISCOVERED_FLAIRS = "redditplusplus_discovered_flairs";
     private static final String FLAIR_COLORS = "redditplusplus_flair_colors";
@@ -90,6 +92,11 @@ public final class RedditContentFilter {
     private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
     private static volatile boolean trackingActivities;
     private static final Map<String, PostInfo> POSTS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Posts recently opened on a detail screen; the card filters must not hide them there. */
+    private static final Set<String> OPENED_POSTS = Collections.synchronizedSet(Collections.newSetFromMap(
+        new LinkedHashMap<String, Boolean>() {
+            @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) { return size() > 50; }
+        }));
     private static final Map<String, Integer> TEMPLATE_COUNTS = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile long rendererCalls, matchedCards;
     private static volatile long listingFilterCalls, listingItemsSeen, listingItemsRemoved;
@@ -1094,6 +1101,7 @@ public final class RedditContentFilter {
         try {
             Field idField = section.getClass().getDeclaredField(NativeNames.field(section.getClass(), "a")); idField.setAccessible(true);
             String id = string(idField.get(section));
+            if (isOpenedPost(id)) return false;
             PostInfo info = POSTS.get(id);
             if (info == null) info = POSTS.get(id.startsWith("t3_") ? id.substring(3) : "t3_" + id);
             Context context = applicationContext != null ? applicationContext : appContext();
@@ -1112,10 +1120,10 @@ public final class RedditContentFilter {
                     filteredCommunity = true;
                     break;
                 }
-            List<Pattern> keywords = compileLines(preferences.getString(KEYWORDS, ""));
+            List<KeywordRule> keywords = keywordRules(preferences);
             if (info == null || !info.complete || info.flair.isEmpty()) {
                 boolean needsDetails = preferences.getBoolean(SHOW_HOME_FLAIRS, false)
-                    || (!keywords.isEmpty() && (info == null || !info.complete));
+                    || (hasKeywordsFor(keywords, candidateCommunity) && (info == null || !info.complete));
                 if (filteredCommunity) needsDetails = true;
                 if (needsDetails) {
                     requestPostDetails(id);
@@ -1125,14 +1133,15 @@ public final class RedditContentFilter {
             lastTitles = card.titles.isEmpty() ? "none" : joinValues(card.titles);
             lastFlairs = card.flairs.isEmpty() ? "none" : joinValues(card.flairs);
             String reason = null;
-            for (Pattern keyword : keywords)
-                if (matchesKeyword(Collections.singletonList(keyword), info) || matchesAny(keyword, card.titles)) {
-                    reason = "keyword:" + keyword.pattern(); break;
-                }
             String community = info != null && !info.community.isEmpty() ? info.community : card.community;
             android.view.View activeHeader = currentSubredditHeader.get();
             if (community.isEmpty() && activeHeader != null && activeHeader.isAttachedToWindow())
                 community = currentSubreddit;
+            for (KeywordRule keyword : keywords)
+                if (keyword.appliesTo(community) && (matchesKeyword(keyword.pattern, info)
+                    || matchesAny(keyword.pattern, card.titles))) {
+                    reason = "keyword:" + keyword; break;
+                }
             if (!filteredCommunity)
                 for (FlairRule selectedRule : configuredFlairRules)
                     if (selectedRule.community.equals(community)) {
@@ -1220,11 +1229,15 @@ public final class RedditContentFilter {
         return merged;
     }
 
-    private static boolean matchesKeyword(List<Pattern> keywords, PostInfo post) {
-        if (post == null) return false;
-        for (Pattern keyword : keywords)
-            if (keyword.matcher(post.title).find() || keyword.matcher(post.body).find()
-                || keyword.matcher(post.selftext).find()) return true;
+    private static boolean matchesKeyword(Pattern keyword, PostInfo post) {
+        return post != null && (keyword.matcher(post.title).find() || keyword.matcher(post.body).find()
+            || keyword.matcher(post.selftext).find());
+    }
+
+    /** Applies the global rules plus the rules of the community the post belongs to. */
+    private static boolean matchesKeyword(List<KeywordRule> keywords, String community, PostInfo post) {
+        for (KeywordRule keyword : keywords)
+            if (keyword.appliesTo(community) && matchesKeyword(keyword.pattern, post)) return true;
         return false;
     }
 
@@ -1294,6 +1307,7 @@ public final class RedditContentFilter {
             Context context = applicationContext != null ? applicationContext : appContext();
             if (context == null) return false;
             String id = string(field(post, "e"));
+            if (isOpenedPost(id)) return false;
             String community = normalizeCommunity(string(field(post, "k")));
             Set<String> renderedFlairs = new LinkedHashSet<>();
             collectStrings(field(post, "t"), 0,
@@ -1340,20 +1354,27 @@ public final class RedditContentFilter {
     /**
      * Final filter for Reddit's common feed-element list. Unlike the individual model mappers,
      * this also receives elements restored from Reddit's joined-community/cache pipeline.
+     *
+     * The post-detail and full-screen player screens use the same pipeline. There the first post is
+     * the one the user opened, so it is never filtered; recommendations after it still are.
+     *
+     * @param existing elements the screen already shows, in front of the new ones
      */
-    public static List<?> filterFeedElements(List<?> original) {
+    public static List<?> filterFeedElements(Object feedType, List<?> original, List<?> existing) {
         if (original == null || original.isEmpty()) return original;
         Context context = applicationContext != null ? applicationContext : appContext();
         if (context == null) return original;
         List<FlairRule> rules = parseFlairs(prefs(context).getString(FLAIRS, ""));
         boolean showFlairs = prefs(context).getBoolean(SHOW_HOME_FLAIRS, false);
-        List<Pattern> keywords = compileLines(prefs(context).getString(KEYWORDS, ""));
+        List<KeywordRule> keywords = keywordRules(prefs(context));
         if (rules.isEmpty() && keywords.isEmpty() && !showFlairs) return original;
+        String opened = openedPostId(feedType, original, existing);
+        if (!opened.isEmpty()) OPENED_POSTS.add(opened);
         ArrayList<String> pageIds = new ArrayList<>();
         for (Object element : original) {
             if (element == null) continue;
             String id = feedElementId(element);
-            if (!id.isEmpty()) pageIds.add(id);
+            if (!id.isEmpty() && !id.startsWith("t1_") && !id.equals(opened)) pageIds.add(id);
         }
         CompletableFuture<Void> hydration = requestPostDetails(pageIds);
         // One bounded wait for the whole page on the feed worker, never on the UI thread.
@@ -1367,7 +1388,7 @@ public final class RedditContentFilter {
         for (Object element : original) {
             if (element == null) { kept.add(null); continue; }
             String id = feedElementId(element);
-            if (id.isEmpty()) { kept.add(element); continue; }
+            if (id.isEmpty() || id.startsWith("t1_") || id.equals(opened)) { kept.add(element); continue; }
             PostInfo info = POSTS.get(id);
             if (info == null) info = POSTS.get(id.startsWith("t3_") ? id.substring(3) : "t3_" + id);
             String community = info == null ? "" : normalizeCommunity(info.community);
@@ -1403,7 +1424,7 @@ public final class RedditContentFilter {
             if (!hide && filteredCommunity && flair.isEmpty() && id.startsWith("t3_")
                 && (info == null || POST_LOOKUP_TASKS.containsKey(id))) hide = true;
             // Home-feed elements have no Link model to filter earlier, so the body is only known here.
-            if (!hide && matchesKeyword(keywords, info)) hide = true;
+            if (!hide && matchesKeyword(keywords, community, info)) hide = true;
             if (prefs(context).getBoolean(DEBUG, false) && (filteredCommunity || !keywords.isEmpty()))
                 appendDecision("ELEMENT " + (hide ? "HIDE" : "SHOW") + " id=" + id
                     + " community=" + community + " flair=" + flair
@@ -1415,6 +1436,24 @@ public final class RedditContentFilter {
             } else matchedCards++;
         }
         return kept.size() == original.size() ? original : kept;
+    }
+
+    private static boolean isOpenedPost(String id) {
+        return OPENED_POSTS.contains(id.startsWith("t3_") ? id : "t3_" + id);
+    }
+
+    /** Returns the post opened by the user on a detail screen, or an empty string for ordinary feeds. */
+    private static String openedPostId(Object feedType, List<?> original, List<?> existing) {
+        String type = String.valueOf(feedType);
+        if (!type.equals("PDP") && !type.equals("FBP") && !type.equals("FBP_MEDIA")) return "";
+        for (List<?> elements : Arrays.asList(existing, original)) {
+            if (elements == null) continue;
+            for (Object element : elements) {
+                String id = element == null ? "" : feedElementId(element);
+                if (id.startsWith("t3_")) return id;
+            }
+        }
+        return "";
     }
 
     private static String feedElementId(Object element) {
@@ -1911,7 +1950,7 @@ public final class RedditContentFilter {
         if (context == null) context = appContext();
         if (context == null) return false;
         SharedPreferences preferences = prefs(context);
-        List<Pattern> keywords = compileLines(preferences.getString(KEYWORDS, ""));
+        List<KeywordRule> keywords = keywordRules(preferences);
         List<FlairRule> flairs = parseFlairs(preferences.getString(FLAIRS, ""));
         Set<String> discovered = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         discovered.addAll(lines(preferences.getString(DISCOVERED_FLAIRS, "")));
@@ -1928,8 +1967,12 @@ public final class RedditContentFilter {
         if (context == null) context = appContext();
         if (context == null) return original;
         SharedPreferences preferences = prefs(context);
-        List<Pattern> keywords = compileLines(preferences.getString(KEYWORDS, ""));
+        List<KeywordRule> keywords = keywordRules(preferences);
         List<FlairRule> flairs = parseFlairs(preferences.getString(FLAIRS, ""));
+        // Opening a post (notification, link, search result) loads it as a Listing with one entry, and
+        // Reddit reports an error when that entry is missing. Feeds are also filtered by the element and
+        // card hooks, so an entry on its own can stay here.
+        boolean singlePost = original.size() == 1;
         ArrayList<Object> filtered = new ArrayList<>(original.size());
         boolean discoveredChanged = false;
         Set<String> discovered = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -1937,7 +1980,7 @@ public final class RedditContentFilter {
         for (Object item : original) {
             Object link = findLink(item, 0, Collections.newSetFromMap(new IdentityHashMap<>()));
             if (link != null) discoveredChanged |= rememberFlair(link, discovered);
-            if (link == null || !matches(link, keywords, flairs)) filtered.add(item);
+            if (link == null || singlePost || !matches(link, keywords, flairs)) filtered.add(item);
             else listingItemsRemoved++;
         }
         lastListingFilter = "items=" + original.size() + " kept=" + filtered.size();
@@ -1956,7 +1999,8 @@ public final class RedditContentFilter {
         category.setOrder(-1000);
         screen.addPreference(category);
         category.addPreference(new EntryListPreference(context, KEYWORDS, "Keyword filters",
-            "Add, edit, or remove case-insensitive regular expressions.", true));
+            "Case-insensitive regular expressions applied in every community.", true));
+        category.addPreference(new CommunityKeywordPreference(context));
         category.addPreference(new FlairListPreference(context));
         CheckBoxPreference debug = new CheckBoxPreference(context);
         debug.setTitle("Record filter decisions");
@@ -1975,6 +2019,7 @@ public final class RedditContentFilter {
                 + "\nListing filter: " + listingFilterCalls + " calls, " + listingItemsSeen
                 + " seen, " + listingItemsRemoved + " removed (" + lastListingFilter + ")"
                 + "\nKeyword rules: " + lineCount(stored.getString(KEYWORDS, ""))
+                + "\nCommunity keyword rules: " + lineCount(stored.getString(COMMUNITY_KEYWORDS, ""))
                 + "\nFlair rules: " + lineCount(stored.getString(FLAIRS, ""))
                 + "\nActive flair rules: " + stored.getString(FLAIRS, "").replace('\n', ',')
                 + "\nLink models: " + linkModelCalls + "/" + linkModelsStored + " (" + lastLinkModel + ")"
@@ -2030,16 +2075,15 @@ public final class RedditContentFilter {
         layout.addPreference(preference);
     }
 
-    private static boolean matches(Object item, List<Pattern> keywords, List<FlairRule> flairs) {
+    private static boolean matches(Object item, List<KeywordRule> keywords, List<FlairRule> flairs) {
         try {
             Accessors methods = accessors;
             if (methods == null) { methods = new Accessors(item.getClass()); accessors = methods; }
             String title = string(methods.title.invoke(item));
             String body = string(methods.body.invoke(item));
             String selftext = string(methods.selftext.invoke(item));
-            for (Pattern keyword : keywords)
-                if (keyword.matcher(title).find() || keyword.matcher(body).find() || keyword.matcher(selftext).find()) return true;
             String community = normalizeCommunity(string(methods.subreddit.invoke(item)));
+            if (matchesKeyword(keywords, community, new PostInfo(title, body, selftext, community, ""))) return true;
             String flair = normalizeFlair(string(methods.flair.invoke(item)));
             for (FlairRule rule : flairs)
                 if (rule.community.equals(community) && rule.flair.equalsIgnoreCase(flair)) return true;
@@ -2115,6 +2159,46 @@ public final class RedditContentFilter {
             result.add(Pattern.compile(line, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
         } catch (PatternSyntaxException ignored) { }
         return result;
+    }
+
+    private static List<KeywordRule> keywordRules(SharedPreferences preferences) {
+        ArrayList<KeywordRule> result = new ArrayList<>();
+        for (Pattern pattern : compileLines(preferences.getString(KEYWORDS, "")))
+            result.add(new KeywordRule("", pattern));
+        for (String line : lines(preferences.getString(COMMUNITY_KEYWORDS, ""))) {
+            String community = communityOf(line);
+            if (community.isEmpty()) continue;
+            for (Pattern pattern : compileLines(line.substring(line.indexOf("::") + 2)))
+                result.add(new KeywordRule(community, pattern));
+        }
+        return result;
+    }
+
+    /** An unknown community counts as a match, because its details may still select a rule. */
+    private static boolean hasKeywordsFor(List<KeywordRule> keywords, String community) {
+        for (KeywordRule keyword : keywords)
+            if (community.isEmpty() || keyword.appliesTo(community)) return true;
+        return false;
+    }
+
+    private static String communityOf(String rule) {
+        int split = rule.indexOf("::");
+        return split <= 0 ? "" : normalizeCommunity(rule.substring(0, split));
+    }
+
+    private static List<String> communityKeywords(String stored, String community) {
+        ArrayList<String> result = new ArrayList<>();
+        for (String line : lines(stored)) if (communityOf(line).equals(community))
+            result.add(line.substring(line.indexOf("::") + 2));
+        return result;
+    }
+
+    /** Replaces the rules of one community in the stored "community::expression" lines. */
+    private static String withCommunityKeywords(String stored, String community, List<String> values) {
+        ArrayList<String> result = new ArrayList<>();
+        for (String line : lines(stored)) if (!communityOf(line).equals(community)) result.add(line);
+        for (String value : values) for (String line : lines(value)) result.add(community + "::" + line);
+        return joinLines(result);
     }
 
     private static List<FlairRule> parseFlairs(String text) {
@@ -2208,6 +2292,8 @@ public final class RedditContentFilter {
             .append(listingItemsSeen).append(" seen, ").append(listingItemsRemoved)
             .append(" removed (").append(lastListingFilter).append(")\n")
             .append("Keyword rules: ").append(lineCount(stored.getString(KEYWORDS, ""))).append('\n')
+            .append("Community keyword rules: ")
+            .append(lineCount(stored.getString(COMMUNITY_KEYWORDS, ""))).append('\n')
             .append("Flair rules: ").append(lineCount(stored.getString(FLAIRS, ""))).append('\n')
             .append("Active flair rules: ")
             .append(stored.getString(FLAIRS, "").replace('\n', ',')).append('\n')
@@ -2265,6 +2351,17 @@ public final class RedditContentFilter {
         FlairRule(String community, String flair) { this.community = community; this.flair = flair; }
     }
 
+    private static final class KeywordRule {
+        /** Empty for a rule that applies in every community. */
+        final String community;
+        final Pattern pattern;
+        KeywordRule(String community, Pattern pattern) { this.community = community; this.pattern = pattern; }
+        boolean appliesTo(String postCommunity) { return community.isEmpty() || community.equals(postCommunity); }
+        @Override public String toString() {
+            return community.isEmpty() ? pattern.pattern() : community + "::" + pattern.pattern();
+        }
+    }
+
     private static class EntryListPreference extends Preference {
         final String storageKey, emptySummary;
         final boolean regex;
@@ -2272,20 +2369,27 @@ public final class RedditContentFilter {
         EntryListPreference(Context context, String key, String title, String summary, boolean regex) {
             super(context); storageKey = key; emptySummary = summary; this.regex = regex;
             setKey(key); setTitle(title); refreshSummary();
-            setOnPreferenceClickListener(ignored -> { showEntries(); return true; });
+            setOnPreferenceClickListener(ignored -> { open(); return true; });
         }
 
         List<String> values() { return lines(prefs().getString(storageKey, "")); }
         SharedPreferences prefs() { return RedditContentFilter.prefs(getContext()); }
         void save(List<String> values) { prefs().edit().putString(storageKey, joinLines(values)).apply(); refreshSummary(); }
         void refreshSummary() {
-            int count = values().size(); setSummary(count == 0 ? emptySummary : count + " active rule(s)");
+            int count = lineCount(prefs().getString(storageKey, ""));
+            setSummary(count == 0 ? emptySummary : count + " active rule(s)");
         }
+        void open() { showEntries(); }
+        CharSequence entriesTitle() { return getTitle(); }
+        void addCloseButton(AlertDialog.Builder dialog) { dialog.setNegativeButton("Close", null); }
         void showEntries() {
             final List<String> values = values();
             String[] labels = values.toArray(new String[0]);
-            new AlertDialog.Builder(getContext()).setTitle(getTitle()).setItems(labels, (d, which) -> edit(values, which))
-                .setPositiveButton("Add", (d, w) -> edit(values, -1)).setNegativeButton("Close", null).show();
+            AlertDialog.Builder dialog = new AlertDialog.Builder(getContext()).setTitle(entriesTitle())
+                .setItems(labels, (d, which) -> edit(values, which))
+                .setPositiveButton("Add", (d, w) -> edit(values, -1));
+            addCloseButton(dialog);
+            dialog.show();
         }
         void edit(final List<String> values, final int index) {
             final EditText input = new EditText(getContext());
@@ -2305,6 +2409,74 @@ public final class RedditContentFilter {
                 }
                 if (index < 0) values.add(value); else values.set(index, value);
                 save(values); dialog.dismiss(); showEntries();
+            }));
+            dialog.show();
+        }
+    }
+
+    /** Keyword rules of one community at a time, reached through a list of communities. */
+    private static final class CommunityKeywordPreference extends EntryListPreference {
+        private String community = "";
+
+        CommunityKeywordPreference(Context context) {
+            super(context, COMMUNITY_KEYWORDS, "Community keyword filters",
+                "Choose a community, then add keywords that apply only there.", true);
+        }
+
+        String stored() { return prefs().getString(storageKey, ""); }
+        @Override List<String> values() { return communityKeywords(stored(), community); }
+        @Override void save(List<String> values) {
+            prefs().edit().putString(storageKey, withCommunityKeywords(stored(), community, values)).apply();
+            refreshSummary();
+        }
+        @Override CharSequence entriesTitle() { return "r/" + community + " keywords"; }
+        @Override void addCloseButton(AlertDialog.Builder dialog) {
+            dialog.setNegativeButton("Back", (d, w) -> open());
+        }
+
+        @Override void open() {
+            Map<String, Integer> counts = new TreeMap<>();
+            for (String line : lines(stored())) {
+                String name = communityOf(line);
+                if (!name.isEmpty()) counts.merge(name, 1, Integer::sum);
+            }
+            List<String> names = new ArrayList<>(counts.keySet());
+            String[] labels = new String[names.size()];
+            for (int i = 0; i < labels.length; i++)
+                labels[i] = "r/" + names.get(i) + " (" + counts.get(names.get(i)) + ")";
+            new AlertDialog.Builder(getContext()).setTitle(getTitle())
+                .setItems(labels, (d, which) -> { community = names.get(which); showEntries(); })
+                .setPositiveButton("Add community", (d, w) -> addCommunity())
+                .setNegativeButton("Close", null).show();
+        }
+
+        private void addCommunity() {
+            Set<String> known = new TreeSet<>();
+            for (String line : lines(prefs().getString(DISCOVERED_FLAIRS, ""))) {
+                String name = communityOf(line);
+                if (!name.isEmpty()) known.add(name);
+            }
+            AutoCompleteTextView input = new AutoCompleteTextView(getContext());
+            input.setSingleLine(true);
+            input.setHint("Community name");
+            input.setThreshold(1);
+            input.setAdapter(new ArrayAdapter<>(getContext(),
+                android.R.layout.simple_dropdown_item_1line, new ArrayList<>(known)));
+            AlertDialog dialog = new AlertDialog.Builder(getContext()).setTitle("Choose community")
+                .setView(input).setPositiveButton("Next", null)
+                .setNegativeButton("Cancel", (d, w) -> open()).create();
+            dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String name = input.getText().toString().trim();
+                name = normalizeCommunity(name.startsWith("/") ? name.substring(1) : name);
+                if (!name.matches("[a-z0-9_-]+")) {
+                    Toast.makeText(getContext(), "Enter a community name, for example pcmasterrace.",
+                        Toast.LENGTH_LONG).show();
+                    return;
+                }
+                community = name;
+                dialog.dismiss();
+                List<String> values = values();
+                if (values.isEmpty()) edit(values, -1); else showEntries();
             }));
             dialog.show();
         }

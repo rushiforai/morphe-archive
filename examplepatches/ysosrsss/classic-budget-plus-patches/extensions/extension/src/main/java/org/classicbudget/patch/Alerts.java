@@ -26,7 +26,7 @@ public final class Alerts {
             public void onActivityResumed(Activity a) {
                 if (a.getClass().getName().endsWith(".OverviewActivity")) {
                     try { check(a); } catch (RuntimeException ignored) { }
-                    BudgetWidget.refresh(a);   // home-screen widget follows new data
+                    BudgetWidget.refresh(a);   // home-screen widget follows new data, in the background
                 }
             }
             public void onActivityCreated(Activity a, Bundle b) { }
@@ -42,21 +42,36 @@ public final class Alerts {
         if (!enabled(a)) return;
         SharedPreferences p = ReportData.prefs(a);
         String today = String.format(Locale.ROOT, "%1$tY-%1$tm-%1$td", Calendar.getInstance());
-        if (today.equals(p.getString("alerts.last", ""))) return;
-        ReportData data = ReportData.open(a); if (data == null) return;
+        if (today.equals(p.getString("alerts.last", "")) || !RUNNING.compareAndSet(false, true)) return;
+        java.io.File budget = ReportData.database(a);
+        android.content.Context app = a.getApplicationContext();
+        // A sync that has just started may hold the budget; the message can come a moment later.
+        new Thread(() -> {
+            try {
+                if (budget == null) return;
+                String text = BudgetFile.read(budget, BudgetFile.PATIENCE, db -> overspent(app, new ReportData(app, db), today));
+                if (text != null) a.runOnUiThread(() -> { if (!a.isFinishing() && !a.isDestroyed()) Toast.makeText(a, text, Toast.LENGTH_LONG).show(); });
+            } catch (Exception unavailable) { android.util.Log.w("CBPlusAlert", "not checked", unavailable);
+            } finally { RUNNING.set(false); }
+        }, "overspent-alert").start();
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean RUNNING = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** Null when nothing is overspent. */
+    private static String overspent(android.content.Context context, ReportData data, String today) {
         List<String> lines = new ArrayList<String>(); int count = 0;
-        try {
-            NumberFormat money = data.money();
-            Cursor c = data.db.rawQuery("SELECT c.name, c.currentBal FROM categoryTable c JOIN masterCategoryTable m ON m._id = c.masterCategoryId"
-                + " WHERE c.deleted = 0 AND m.deleted = 0 AND c.currentBal < 0 AND m.name NOT LIKE 'Hidden%' AND m.guid NOT LIKE '%__Hidden__%' ORDER BY c.currentBal", null);
-            try { while (c.moveToNext()) { count++; if (lines.size() < 4) lines.add(c.getString(0) + " " + money.format(c.getLong(1) / 100.0)); } } finally { c.close(); }
-        } finally { data.close(); }
-        p.edit().putString("alerts.last", today).putInt("alerts.count", count).apply();
+        NumberFormat money = data.money();
+        boolean hide = ReportData.prefs(context).getBoolean("hide_amounts", false);   // as in the widget and in Budgeting
+        Cursor c = data.db.rawQuery("SELECT c.name, c.currentBal FROM categoryTable c JOIN masterCategoryTable m ON m._id = c.masterCategoryId"
+            + " WHERE c.deleted = 0 AND m.deleted = 0 AND c.currentBal < 0 AND m.name NOT LIKE 'Hidden%' AND m.guid NOT LIKE '%__Hidden__%' ORDER BY c.currentBal", null);
+        try { while (c.moveToNext()) { count++; if (lines.size() < 4) lines.add(c.getString(0) + (hide ? "" : " " + money.format(c.getLong(1) / 100.0))); } } finally { c.close(); }
+        ReportData.prefs(context).edit().putString("alerts.last", today).putInt("alerts.count", count).apply();
         android.util.Log.i("CBPlusAlert", "overspent categories: " + count);   // count only, never names or amounts
-        if (count == 0) return;
+        if (count == 0) return null;
         StringBuilder s = new StringBuilder(tr("Overspent: ", "Przekroczone: "));
         for (int i = 0; i < lines.size(); i++) s.append(i == 0 ? "" : ", ").append(lines.get(i));
         if (count > lines.size()) s.append(tr(" and ", " i ")).append(count - lines.size()).append(tr(" more", " więcej"));
-        Toast.makeText(a, s.toString(), Toast.LENGTH_LONG).show();
+        return s.toString();
     }
 }

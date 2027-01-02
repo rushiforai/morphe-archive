@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -160,6 +161,7 @@ public final class ScheduleConflict {
         SQLiteDatabase db = store.db;
         long id;
         String version;
+        boolean whole;
         ScheduleMerge.Def local;
         String sql = "SELECT " + COLUMNS + ",_id,transferGuid FROM scheduledTxnTable WHERE guid=? AND parentId IS NULL";
         try (Cursor c = db.rawQuery(sql, new String[] {guid})) {
@@ -167,19 +169,24 @@ public final class ScheduleConflict {
             local = row(db, c);
             version = c.getString(1);
             id = c.getLong(12);
-            // Splits and linked transfers consist of several rows: left as the original importer left them.
-            if (!c.isNull(13) && !c.getString(13).trim().isEmpty()) return false;
+            // Splits and linked transfers consist of several rows: left as the original importer left them, and shown.
+            whole = (c.isNull(13) || c.getString(13).trim().isEmpty()) && !hasParts(db, id);
         }
-        if (hasParts(db, id)) return false;
         ScheduleMerge.Def merged = local;
         boolean changed = false;
         for (String[] conflict : conflicts) {
             // A later file or a later edit already replaced the version that was in conflict.
             if (!version.equals(conflict[0])) continue;
             JSONObject json = new JSONObject(conflict[2]);
-            if (json.optJSONArray("subTransactions") != null && json.getJSONArray("subTransactions").length() > 0) return false;
-            if (text(json, "transferTransactionId") != null) return false;
             ScheduleMerge.Def incoming = incoming(json);
+            JSONArray lines = json.optJSONArray("subTransactions");
+            if (!whole || lines != null && lines.length() > 0 || text(json, "transferTransactionId") != null) {
+                boolean otherParts = !parts(db, id).equals(parts(lines));
+                if (ScheduleMerge.same(local, incoming) && (local.deleted || !otherParts)) continue;
+                Log.i(TAG, "Schedule conflict left to the user: several rows");
+                notice(db, guid, local, incoming, otherParts);
+                return false;
+            }
             if (ScheduleMerge.same(merged, incoming)) continue;
             try {
                 merged = ScheduleMerge.merge(base(db, guid, conflict[1]), merged, incoming);
@@ -187,7 +194,7 @@ public final class ScheduleConflict {
                 changed = true;
             } catch (ScheduleMerge.Clash clash) {
                 Log.i(TAG, "Schedule conflict left to the user: " + clash.getMessage());
-                notice(db, guid, local, incoming);
+                notice(db, guid, local, incoming, false);
                 return false;
             }
         }
@@ -228,6 +235,40 @@ public final class ScheduleConflict {
         return d;
     }
 
+    /** The split of a definition, comparable with the split of an incoming one. */
+    private static List<String> parts(SQLiteDatabase db, long id) {
+        List<String> out = new ArrayList<>();
+        String sql = "SELECT guid,categoryId,targAccountId,amount,memo FROM scheduledTxnTable WHERE parentId=? AND deleted=0";
+        try (Cursor c = db.rawQuery(sql, new String[] {Long.toString(id)})) {
+            while (c.moveToNext()) {
+                out.add(part(c.getString(0), guid(db, "categoryTable", c, 1), guid(db, "accountTable", c, 2), c.getLong(3), c.getString(4)));
+            }
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    private static List<String> parts(JSONArray lines) throws Exception {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; lines != null && i < lines.length(); i++) {
+            JSONObject line = lines.getJSONObject(i);
+            if (line.optBoolean("isTombstone")) continue;
+            out.add(part(text(line, "entityId"), text(line, "categoryId"), text(line, "targetAccountId"), amount(line), text(line, "memo")));
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    private static String part(String guid, String category, String target, long amount, String memo) {
+        return guid + "|" + category + "|" + target + "|" + amount + "|" + (memo == null ? "" : memo.trim());
+    }
+
+    private static long amount(JSONObject json) {
+        String amount = text(json, "amount");
+        return amount == null ? 0
+            : new BigDecimal(amount).movePointRight(2).setScale(0, RoundingMode.HALF_EVEN).longValueExact();
+    }
+
     private static ScheduleMerge.Def incoming(JSONObject json) throws Exception {
         ScheduleMerge.Def d = new ScheduleMerge.Def();
         d.deleted = json.optBoolean("isTombstone");
@@ -236,9 +277,7 @@ public final class ScheduleConflict {
         d.payee = text(json, "payeeId");
         d.category = text(json, "categoryId");
         d.target = text(json, "targetAccountId");
-        String amount = text(json, "amount");
-        d.amount = amount == null ? 0
-            : new BigDecimal(amount).movePointRight(2).setScale(0, RoundingMode.HALF_EVEN).longValueExact();
+        d.amount = amount(json);
         d.memo = text(json, "memo");
         d.frequency = text(json, "frequency");
         d.twiceDay = json.optInt("twiceAMonthStartDay", 0);
@@ -310,7 +349,7 @@ public final class ScheduleConflict {
         ScheduledStore.call(builder, "a", reference, store.adapter, id);
     }
 
-    private static void notice(SQLiteDatabase db, String guid, ScheduleMerge.Def local, ScheduleMerge.Def incoming) {
+    private static void notice(SQLiteDatabase db, String guid, ScheduleMerge.Def local, ScheduleMerge.Def incoming, boolean otherParts) {
         ScheduleMerge.Def alive = local.deleted ? incoming : local;
         String name = ScheduleEnd.strip(alive.memo);
         String sql = "SELECT name FROM payeeTable WHERE guid=?";
@@ -318,7 +357,7 @@ public final class ScheduleConflict {
             if (c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
         }
         String text = name + "\n" + PlusLang.tr("this phone: ", "ten telefon: ") + shown(local)
-            + "\n" + PlusLang.tr("the other device: ", "drugie urządzenie: ") + shown(incoming);
+            + "\n" + PlusLang.tr("the other device: ", "drugie urządzenie: ") + shown(incoming) + hidden(local, incoming, otherParts);
         db.execSQL("DELETE FROM cbScheduleNotice WHERE guid=?", new Object[] {guid});
         db.execSQL("INSERT INTO cbScheduleNotice(guid,text) VALUES(?,?)", new Object[] {guid, text});
     }
@@ -327,7 +366,40 @@ public final class ScheduleConflict {
         if (d.deleted) return PlusLang.tr("deleted", "usunięte");
         String end = ScheduleEnd.parse(d.memo);
         String ending = end == null ? "" : " · " + PlusLang.tr("end ", "koniec ") + end;
-        return d.date + " · " + ScheduledActivity.shown(d.amount) + ending;
+        return PlusUi.day(d.date) + " · " + ScheduledActivity.shown(d.amount) + ending;
+    }
+
+    /** Names the differences that the two lines do not show: without it they could look the same. */
+    private static String hidden(ScheduleMerge.Def a, ScheduleMerge.Def b, boolean otherParts) {
+        if (a.deleted || b.deleted) return "";
+        List<String> names = new ArrayList<>();
+        if (!Objects.equals(a.account, b.account)) names.add(PlusLang.tr("account", "konto"));
+        if (!Objects.equals(a.payee, b.payee)) names.add(PlusLang.tr("payee", "płatnik"));
+        if (!Objects.equals(a.category, b.category)) names.add(PlusLang.tr("category", "kategoria"));
+        if (!Objects.equals(a.target, b.target)) names.add(PlusLang.tr("transfer account", "konto transferu"));
+        if (!ScheduleMerge.sameRepeat(a, b)) names.add(PlusLang.tr("frequency", "częstotliwość"));
+        if (!ScheduleMerge.note(a.memo).equals(ScheduleMerge.note(b.memo))) names.add(PlusLang.tr("memo", "notatka"));
+        if (otherParts) names.add(PlusLang.tr("split into categories", "podział na kategorie"));
+        return names.isEmpty() ? "" : "\n" + PlusLang.tr("different: ", "różni się: ") + android.text.TextUtils.join(", ", names);
+    }
+
+    /** What to do about the notices: Plus cannot edit splits and linked transfers, YNAB on the computer can. */
+    static String hint(SQLiteDatabase db) {
+        long all = 0, linked = 0;
+        String sql = "SELECT COUNT(*),COALESCE(SUM(trim(COALESCE(s.transferGuid,''))<>'' OR EXISTS"
+            + "(SELECT 1 FROM scheduledTxnTable part WHERE part.parentId=s._id)),0) FROM cbScheduleNotice n JOIN scheduledTxnTable s ON s.guid=n.guid";
+        try (Cursor c = db.rawQuery(sql, null)) {
+            if (c.moveToFirst()) {
+                all = c.getLong(0);
+                linked = c.getLong(1);
+            }
+        }
+        String here = PlusLang.tr("Open the schedule on one phone, check it and save it: that version then goes to all devices.",
+            "Otwórz zlecenie na jednym telefonie, sprawdź je i zapisz: ta wersja trafi na wszystkie urządzenia.");
+        String computer = PlusLang.tr("Each device keeps its own version. A split or a linked transfer can be corrected in YNAB on the computer: "
+            + "that version then goes to all devices.", "Każde urządzenie ma teraz swoją wersję. Podział lub powiązany transfer popraw w YNAB na komputerze: "
+            + "ta wersja trafi na wszystkie urządzenia.");
+        return linked == 0 ? here : linked == all ? computer : here + "\n\n" + computer;
     }
 
     /** Schedules changed differently on two devices, for the dialog of the schedule list. */

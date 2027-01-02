@@ -23,10 +23,11 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.util.Log;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 /**
  * Process-start preference binding and the More tab entry for WiFi Master
@@ -44,6 +45,7 @@ public final class WiFiKeyExtraEntry {
     /** Injected into {@code WifiApp.onCreate()} to bind the Extra preferences early. */
     public static void install(Context context) {
         WiFiKeyExtraPreferences.init(context);
+        WiFiKeyPasswordSaver.install(context);
     }
 
     /**
@@ -58,33 +60,30 @@ public final class WiFiKeyExtraEntry {
         try {
             WiFiKeyExtraPreferences.init(context);
             ClassLoader loader = WiFiKeyExtraEntry.class.getClassLoader();
-            Class<?> beanClass = Class.forName(
-                    "com.lantern.settings.mine.MineBean$DataBean$ItemsBean", false, loader);
-            Class<?> actionClass = beanClass.getField("f").getType();
+            Class<?> beanClass = Reflect.loadClass(
+                    "com.lantern.settings.mine.MineBean$DataBean$ItemsBean", loader);
+            ReflectField actionField = Reflect.field(beanClass, "f");
+            Class<?> actionClass = actionField.getType();
             final Context clickContext = context;
-            Object action = Proxy.newProxyInstance(loader, new Class<?>[]{actionClass},
-                    new InvocationHandler() {
-                        @Override
-                        public Object invoke(Object proxy, Method method, Object[] args) {
-                            if (method.getDeclaringClass() == Object.class) {
-                                return handleObjectMethod(proxy, method, args);
-                            }
-                            openFromContext(clickContext);
-                            return null;
-                        }
-                    });
-            Object item = beanClass.getDeclaredConstructor().newInstance();
-            beanClass.getField("a").set(item, resolveTitle(context));
-            beanClass.getField("e").setInt(item, resolveIcon(context));
-            beanClass.getField("f").set(item, action);
-            beanClass.getField("c").setInt(item, 0);
+            Object action = ReflectProxy.newProxy(loader, actionClass, (proxy, method, args) -> {
+                if (method.getDeclaringClass() == Object.class) {
+                    return handleObjectMethod(proxy, method, args);
+                }
+                openFromContext(clickContext);
+                return null;
+            });
+            Object item = Reflect.constructor(beanClass).newInstance();
+            Reflect.writeField(item, "a", resolveTitle(context));
+            Reflect.field(beanClass, "e").setInt(item, resolveIcon(context));
+            actionField.set(item, action);
+            Reflect.field(beanClass, "c").setInt(item, 0);
             items.add(item);
         } catch (Throwable t) {
             Log.w(TAG, "Unable to add WiFi Master Extra to the More tab", t);
         }
     }
 
-    private static Object handleObjectMethod(Object proxy, Method method, Object[] args) {
+    private static Object handleObjectMethod(Object proxy, ReflectMethod method, Object[] args) {
         String name = method.getName();
         if ("equals".equals(name)) {
             return proxy == (args != null && args.length > 0 ? args[0] : null);

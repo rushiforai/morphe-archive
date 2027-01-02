@@ -22,6 +22,12 @@ dependencies {
 }
 
 tasks {
+    // Extension unit tests gate buildAndroid (CI and local builds) and check,
+    // which generatePatchesList runs before semantic-release pushes the tag.
+    listOf("buildAndroid", "check").forEach {
+        named(it) { dependsOn(":extensions:extension:test") }
+    }
+
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 

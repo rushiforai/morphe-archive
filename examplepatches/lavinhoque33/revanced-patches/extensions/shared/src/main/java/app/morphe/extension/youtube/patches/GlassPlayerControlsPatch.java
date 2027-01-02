@@ -445,6 +445,8 @@ public final class GlassPlayerControlsPatch {
         static final VideoCopy PLAYER = new VideoCopy(false);
         /** The copy of the video that plays in the feed, for the badges over it. */
         static final VideoCopy FEED = new VideoCopy(true);
+        /** Separate from badges: a page overlay may cover a different player. */
+        static final VideoCopy PAGE = new VideoCopy(true);
 
         private static final long COPY_INTERVAL_MS = 66;
         /** After failed copies, such as of a video with DRM, the video is copied less often. */

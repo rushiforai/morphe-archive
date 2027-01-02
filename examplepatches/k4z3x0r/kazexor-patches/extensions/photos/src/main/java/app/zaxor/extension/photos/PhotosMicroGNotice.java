@@ -18,7 +18,6 @@ import android.widget.Toast;
 public final class PhotosMicroGNotice {
 
     public static final String MICROG_RE_PACKAGE = "app.morphe.android.gms";
-    public static final String MICROG_ALT_PACKAGE = "app.revanced.android.gms";
     public static final String MICROG_DOWNLOAD_URL = "https://morphe.software/microg";
 
     private PhotosMicroGNotice() {
@@ -43,52 +42,50 @@ public final class PhotosMicroGNotice {
         String preferred = getConfiguredMicroGPackage();
         if (isPackageInstalled(context, preferred)) return preferred;
         if (isPackageInstalled(context, MICROG_RE_PACKAGE)) return MICROG_RE_PACKAGE;
-        if (isPackageInstalled(context, MICROG_ALT_PACKAGE)) return MICROG_ALT_PACKAGE;
         return preferred;
     }
 
     public static boolean isMicroGInstalled(Context context) {
         if (context == null) return false;
-        return isPackageInstalled(context, MICROG_RE_PACKAGE)
-                || isPackageInstalled(context, MICROG_ALT_PACKAGE);
+        return isPackageInstalled(context, MICROG_RE_PACKAGE);
     }
 
     public static String buildGuidanceText(Context context) {
         boolean patchedMicroG = PhotosSettings.isApplied(PhotosPatchFeature.GMSCORE_SUPPORT);
         String targetPkg = getConfiguredMicroGPackage();
         boolean targetInstalled = isPackageInstalled(context, targetPkg);
-        boolean anyMicrogInstalled = isMicroGInstalled(context);
-        boolean variantMismatch = patchedMicroG && !targetInstalled && anyMicrogInstalled
-                && (MICROG_RE_PACKAGE.equals(targetPkg) || MICROG_ALT_PACKAGE.equals(targetPkg));
+        boolean legacyInstalled = isPackageInstalled(context, "app.revanced.android.gms");
 
         if (PhotosI18n.isVietnamese()) {
-            String mismatchNote = variantMismatch
-                    ? "\n⚠️ Lệch gói GmsCore: Bản vá đang trỏ tới " + targetPkg
-                    + " nhưng máy đang cài gói GmsCore khác. Hãy chọn đúng 'MicroG runtime variant' khi vá lại.\n"
+            String updateNote = !targetInstalled
+                    ? "\n⚠️ " + (legacyInstalled
+                        ? "Máy đang dùng MicroG cũ (app.revanced.android.gms) không còn được hỗ trợ. Vui lòng cập nhật lên Morphe MicroG bản mới nhất tại " + MICROG_DOWNLOAD_URL
+                        : "Chưa cài Morphe MicroG. Vui lòng tải và cài đặt Morphe MicroG bản mới nhất tại " + MICROG_DOWNLOAD_URL) + "\n"
                     : "";
-            return "Trạng thái GmsCore / MicroG-RE:\n"
-                    + "• Gói vá GmsCore: " + (patchedMicroG ? "Đã tích hợp (" + targetPkg + ")" : "Chưa bật (đang dùng Play Services gốc)") + "\n"
+            return "Trạng thái Morphe MicroG:\n"
+                    + "• Gói vá MicroG: " + (patchedMicroG ? "Đã tích hợp (" + targetPkg + ")" : "Chưa bật (đang dùng Play Services gốc)") + "\n"
                     + "• Trạng thái cài đặt (" + targetPkg + "): " + (targetInstalled ? "Đã cài đặt" : "Chưa cài trên máy") + "\n"
-                    + mismatchNote + "\n"
-                    + "Khắc phục nếu không thấy tài khoản Google (MicroG-RE 8.0+):\n"
-                    + "1. Mở ứng dụng MicroG-RE.\n"
-                    + "2. Vào Tài khoản → Quyền riêng tư → bật 'Cho phép ứng dụng tìm tài khoản'.\n"
-                    + "3. Tắt tối ưu pin cho MicroG-RE và mở lại Photos Aurora.\n\n"
-                    + "Lưu ý minh bạch: Các tính năng tải mô hình theo yêu cầu (như Làm mờ nền chân dung) phụ thuộc đồng bộ Phenotype/MDD từ MicroG-RE 8.0+; Photos Aurora chạy hoàn toàn không cần root và không can thiệp xác thực thanh toán Google Play.";
+                    + updateNote + "\n"
+                    + "Khắc phục nếu không thấy tài khoản Google (Morphe MicroG):\n"
+                    + "1. Cập nhật Morphe MicroG bản mới nhất tại " + MICROG_DOWNLOAD_URL + ".\n"
+                    + "2. Mở Morphe MicroG → Tài khoản → Quyền riêng tư → bật 'Cho phép ứng dụng tìm tài khoản'.\n"
+                    + "3. Tắt tối ưu pin cho Morphe MicroG và mở lại Photos Aurora.\n\n"
+                    + "Lưu ý minh bạch: Các tính năng tải mô hình theo yêu cầu (như Làm mờ nền chân dung) phụ thuộc đồng bộ Phenotype/MDD từ Morphe MicroG; Photos Aurora chạy hoàn toàn không cần root và không can thiệp xác thực thanh toán Google Play.";
         }
-        String mismatchNote = variantMismatch
-                ? "\n⚠️ GmsCore package mismatch: This build targets " + targetPkg
-                + " while a different GmsCore variant is installed. Select the matching 'MicroG runtime variant' when patching.\n"
+        String updateNote = !targetInstalled
+                ? "\n⚠️ " + (legacyInstalled
+                    ? "Legacy MicroG (app.revanced.android.gms) is no longer supported. Please update to the latest Morphe MicroG at " + MICROG_DOWNLOAD_URL
+                    : "Morphe MicroG is not installed. Please install the latest Morphe MicroG from " + MICROG_DOWNLOAD_URL) + "\n"
                 : "";
-        return "GmsCore / MicroG-RE Status:\n"
-                + "• GmsCore patch: " + (patchedMicroG ? "Integrated (" + targetPkg + ")" : "Not selected (using stock Play Services)") + "\n"
+        return "Morphe MicroG Status:\n"
+                + "• MicroG patch: " + (patchedMicroG ? "Integrated (" + targetPkg + ")" : "Not selected (using stock Play Services)") + "\n"
                 + "• Package status (" + targetPkg + "): " + (targetInstalled ? "Installed" : "Not installed") + "\n"
-                + mismatchNote + "\n"
-                + "If your Google account is hidden (MicroG-RE 8.0+):\n"
-                + "1. Open MicroG-RE.\n"
-                + "2. Go to Accounts → Privacy → enable 'Allow apps to find accounts'.\n"
-                + "3. Disable battery optimization for MicroG-RE and reopen Photos Aurora.\n\n"
-                + "Honest boundary: On-demand editor models (such as Portrait blur) depend on Phenotype/MDD sync via MicroG-RE 8.0+; Photos Aurora operates strictly non-root without bypassing Google Play Billing.";
+                + updateNote + "\n"
+                + "If your Google account is hidden (Morphe MicroG):\n"
+                + "1. Update to the latest Morphe MicroG at " + MICROG_DOWNLOAD_URL + ".\n"
+                + "2. Open Morphe MicroG → Accounts → Privacy → enable 'Allow apps to find accounts'.\n"
+                + "3. Disable battery optimization for Morphe MicroG and reopen Photos Aurora.\n\n"
+                + "Honest boundary: On-demand editor models (such as Portrait blur) depend on Phenotype/MDD sync via Morphe MicroG; Photos Aurora operates strictly non-root without bypassing Google Play Billing.";
     }
 
     public static void openMicroGSettingsOrDownload(Activity activity) {
@@ -96,7 +93,7 @@ public final class PhotosMicroGNotice {
         try {
             PackageManager pm = activity.getPackageManager();
             String preferred = getConfiguredMicroGPackage();
-            for (String pkg : new String[]{preferred, MICROG_RE_PACKAGE, MICROG_ALT_PACKAGE}) {
+            for (String pkg : new String[]{preferred, MICROG_RE_PACKAGE}) {
                 if (pkg == null || pkg.isEmpty() || "com.google.android.gms".equals(pkg)) continue;
                 Intent launch = pm.getLaunchIntentForPackage(pkg);
                 if (launch != null) {
@@ -109,7 +106,7 @@ public final class PhotosMicroGNotice {
             activity.startActivity(web);
         } catch (Throwable e) {
             Toast.makeText(activity,
-                    PhotosI18n.t("Unable to open MicroG-RE", "Không thể mở MicroG-RE"),
+                    PhotosI18n.t("Unable to open Morphe MicroG", "Không thể mở Morphe MicroG"),
                     Toast.LENGTH_SHORT).show();
         }
     }

@@ -83,9 +83,7 @@ final class BulkCategory {
 
     static Plan prepare(Context context, String budget, Map<String, String> revisions, Category category) throws Exception {
         check(budget.equals(SyncHealth.selected(context)));
-        try (SQLiteDatabase db = ConflictResolution.read(context, budget)) {
-            return inspect(db, revisions, category);
-        }
+        return BudgetFile.read(context.getDatabasePath(budget), BudgetFile.PATIENCE, db -> inspect(db, revisions, category));
     }
 
     static Plan inspect(SQLiteDatabase db, Map<String, String> revisions, Category category) throws Exception {

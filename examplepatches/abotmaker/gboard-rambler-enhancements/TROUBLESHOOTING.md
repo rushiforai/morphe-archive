@@ -2,7 +2,7 @@
 
 Quick answers for common setup, AI Rewrite, Rambler dictation, and compatibility issues. If your issue isn't covered here, open **Rambler Enhancements -> Help -> Something not working?**. It makes a report with your versions, phone model and settings that you can copy, share or attach to a [GitHub issue](https://github.com/abotmaker/gboard-rambler-enhancements/issues). It never includes what you typed or dictated, or your API keys. It does list the apps where the keyboard was used, so read it before you post it publicly.
 
-> **Setting names changed in the versions after `v3.1.0-dev.2`.** This page uses the new names. On an older version, see [Old and new setting names](#old-and-new-setting-names). The search bar at the top of the settings also finds most settings by their old name.
+> **Some settings have new names since `v4.3.0`.** This page uses the new names. On an older version, see [Old and new setting names](#old-and-new-setting-names). The search bar at the top of the settings also finds most settings by their old name.
 
 ---
 
@@ -82,10 +82,13 @@ Google's built-in Gboard Server model has a tight output limit (~256 tokens) and
 | **Can't find the model** | Open **AI service -> Advanced** and check the model name and server address. |
 | **Has a problem right now (HTTP 5xx)** | The service itself is having trouble. Try again later. |
 
-To keep working when one service fails, choose a **Backup AI service** under **AI service -> Advanced**.
+To keep working when one service fails, open **AI service** and tap **Backup services**.
 
 ### Does my AI service affect dictation speed or accuracy?
 Not on its own. Rambler turns your speech into text without it. It adds a short wait after you speak only if you turn on **Translate what I say** or **Use custom prompts** under **AI -> Translate & AI actions**.
+
+### What is sent to my AI service?
+The text you translate or edit with it, and what to do with it, such as "make it shorter". Never your voice. You can also ask it to find a setting. Then it only gets your search and the names and descriptions of settings.
 
 ### Are my API keys stored safely? Are they exported in backups?
 Each provider's API key is encrypted at rest using **Android Keystore (`AES-256-GCM`)** and is **never** included when you export a `.json` backup.
@@ -104,12 +107,12 @@ Fixed in **`v3.0.2-dev.1`** (available on `dev` pre-releases and included in the
 
 ### Rambler became slow or stopped detecting Hindi, Bangla, or other non-English languages
 If Rambler suddenly feels much slower than stock GboardWu or sticks to English when you speak another language, check these settings in **Rambler Enhancements**:
-1. **Voice dictionary & contacts -> Advanced -> Strict name check:** Turn this **OFF**. It adds extra instructions to every dictation, which can slow it down and pull other languages toward English. *(Off by default since `v3.0.2`.)*
-2. **Voice dictionary & contacts -> Advanced -> Double-check names:** Make sure this is **OFF**. It is experimental and listens twice, which is slower and uses more data.
-3. **Voice dictionary & contacts -> Use dictionary words:** If you synced hundreds of English contact names, try turning this off to see if they are pulling your dictation toward English.
+1. **Names, words and fixes -> Advanced -> Strict name check:** Turn this **OFF**. It adds extra instructions to every dictation, which can slow it down and pull other languages toward English. *(Off by default since `v3.0.2`.)*
+2. **Names, words and fixes -> Advanced -> Double-check names:** Make sure this is **OFF**. It is experimental and listens twice, which is slower and uses more data.
+3. **Names, words and fixes -> Use saved words:** If you synced hundreds of English contact names, try turning this off to see if they are pulling your dictation toward English.
 4. **Writing style by app:** Check whether you have an English instruction for all apps, since strong English instructions can keep Rambler from switching languages cleanly.
-5. **Dictation -> Add new words only, never rewrite:** In very long notes or chats, sending the surrounding text takes extra time. Turning this **ON** stops that.
-6. **Waveform animation (Hex) -> Listening animation:** On slower phones, choose **Gboard Default** to check whether the animation is causing the lag.
+5. **Dictation -> Don't change earlier text:** In very long notes or chats, sending the surrounding text takes extra time. Turning this **ON** stops that.
+6. **Voice animation -> Listening animation:** On slower phones, choose **Gboard Default** to check whether the animation is causing the lag.
 
 ### "Send it" or "search it" does nothing
 - Turn on **Send by voice** or **Search by voice** first, and say the phrase at the very end.
@@ -117,9 +120,9 @@ If Rambler suddenly feels much slower than stock GboardWu or sticks to English w
 - **The phrase isn't in your text either?** Rambler sometimes takes it as a command and leaves it out, so there is nothing left to react to. For searching, turn on **Search automatically** and pick your apps. The search then starts as soon as you finish speaking.
 
 ### Rambler keeps getting the same word or name wrong
-- **Save the right spelling:** open **Voice dictionary & contacts**, tap **+ Add words** and add it. Check that **Use dictionary words** is on.
-- **Or let Rambler learn it:** turn on **Voice actions and replacements -> Auto-learn from my fixes**. Then correct the word in the text box within 60 seconds of dictating it. After you make the same fix twice, Rambler does it for you.
-- **It learned the wrong thing?** Open **Learned fixes** on the same page and delete it. Also check **Stored words** in the voice dictionary for a wrong spelling.
+- **Save the right spelling:** open **Names, words and fixes**, tap **+ Add words** and add it. Check that **Use saved words** is on.
+- **Or let Rambler learn it:** turn on **Auto-learn from my fixes** on the same page. Then correct the word in the text box within 60 seconds of dictating it. After you make the same fix twice, Rambler does it for you.
+- **It learned the wrong thing?** Open **Learned fixes** and delete it. Also check **Saved words** for a wrong spelling.
 
 ### I can't use my keyboard while Rambler is listening or loading
 - When **Minimize keyboard button** is enabled, Rambler uses the full panel over the keyboard area. Tap the **`⌄⌄` minimize arrow** on the Rambler bar to collapse back to your keys at any time, or **`✕`** to cancel dictation.
@@ -129,6 +132,33 @@ If Rambler suddenly feels much slower than stock GboardWu or sticks to English w
 Stock Rambler often romanizes Indic speech when your active keyboard layout uses Latin letters.
 - For automatic native-script conversion after dictation, set up an **AI service**, then open **AI -> Translate & AI actions** and turn on **Translate what I say** or add a **custom prompt** such as `Convert this to natural Hindi in Devanagari script`.
 - To do it only when you want, use the same instruction as a **saved prompt** in AI Rewrite.
+
+---
+
+## Dictating Without Internet
+
+### How do I dictate offline?
+1. Keep the **Rambler Offline Dictation** patch on when you patch (`v4.3.0` or newer).
+2. Open **Dictating -> Online or offline** and choose **Automatic** or **On this phone**.
+3. Download your language under **Your languages**. If it isn't listed, tap **Add another language**. You need internet for this once.
+
+**Automatic** uses Google Rambler when you're online and your phone when you're not. The mic on your keyboard shows which one is on.
+
+### What doesn't work offline?
+- **Rambler's cleanup and writing styles** need Google Rambler. Your phone writes down what you say as it is.
+- **Changing text by voice** needs Google Rambler too. Offline, your words are added at the cursor. If you select text first, they replace it.
+- **Translation, custom prompts and Quick actions** use your own AI service, so they need internet, even when your phone does the dictation.
+- **Shortcuts, replacements, history, pause and live preview** work. Up to 200 of your saved words help with spelling.
+
+### My phone writes nonsense, or in the wrong language
+Your phone listens for one language at a time.
+- **Only use one language?** Open **Languages you speak** and pick it. Otherwise your phone follows the language of your keyboard.
+- **Use several?** Pick up to 4 there. While you dictate, tap the button with the language, such as **EN**, to switch. What you said before stays in the first language.
+- **Already done talking?** Tap **Retry in Hindi**, or another of your languages, above the keyboard. The same recording is written down again. It's only kept while the button shows.
+- **Want a hint?** Turn on **Suggest the right language**. It tells you when it sounded like another of your languages, and never switches by itself.
+
+### The mic button starts something else
+Hold the space bar instead. The mic can open Gboard's own voice typing when Rambler isn't available for your keyboard language. On some Gboard versions the mic always uses Google Rambler. If that's the case for you, the **Online or offline** page says so.
 
 ---
 
@@ -151,7 +181,7 @@ When Microsoft Teams or other work apps are managed by an organization's Microso
 
 ### Custom Hex waveforms don't appear
 - Requires **Android 13+** and the **Waveform Animation** patch selected when patching in Morphe Manager.
-- Under **Dictating -> Waveform animation (Hex)**, make sure **Listening animation** is not set to **Gboard Default**.
+- Under **Dictating -> Voice animation**, make sure **Listening animation** is not set to **Gboard Default**.
 
 ### Dictation sounds aren't playing
 - Sounds are off by default. Turn them on under **Dictating -> Dictation -> Sounds**. They need the **Productivity Tools** patch.
@@ -161,7 +191,7 @@ When Microsoft Teams or other work apps are managed by an organization's Microso
 
 ## Moving to a new phone
 
-Open **Your data -> Backup & restore**, save your settings to a file, and restore that file on the new phone. API keys and dictation stats are not included, so add your keys again under **AI service**.
+Open **Your data -> Backup & restore**, save your settings to a file, and restore that file on the new phone. Your dictation stats are included since `v4.3.0`. API keys and dictation history are not, so add your keys again under **AI service**. Offline languages need to be downloaded again too.
 
 ---
 
@@ -170,15 +200,17 @@ Open **Your data -> Backup & restore**, save your settings to a file, and restor
 | Older versions | Now |
 |---|---|
 | Rambler Settings, Dictation & reliability | **Dictation** |
-| Waveform & Sounds | **Waveform animation (Hex)**. Sounds moved to **Dictation** |
+| Waveform & Sounds, Waveform animation (Hex) | **Voice animation**. Sounds moved to **Dictation** |
 | Custom Instructions, Instructions & app rules | **Writing style by app** |
-| Voice actions, snippets & replace | **Voice actions and replacements** |
-| Dictionary & Contacts | **Voice dictionary & contacts** |
+| Voice actions, snippets & replace, Voice actions and replacements | **Voice commands and shortcuts**. Replacements and learned fixes moved to **Names, words and fixes** |
+| Dictionary & Contacts, Voice dictionary & contacts | **Names, words and fixes** |
+| Use dictionary words | **Use saved words** |
+| Stored words | **Saved words** |
 | Strict name & word guard | **Strict name check**, under Advanced |
 | Dual-stream phonetic arbitration | **Double-check names**, under Advanced |
-| Append-only dictation | **Add new words only, never rewrite** |
+| Append-only dictation, Add new words only, never rewrite | **Don't change earlier text** |
 | AI Rewrite enhancements | **AI Rewrite & saved prompts** |
 | Custom LLM API (BYOK) | **AI service** |
 | AI post-processing | **Translate & AI actions** |
 | Dictation stats & history | **Stats and history** |
-| Data & backup | **Backup & restore**. UI language moved to **Help** |
+| Data & backup | **Backup & restore**. Language and accent color are under **App settings** |

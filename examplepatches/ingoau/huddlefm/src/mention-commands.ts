@@ -2,6 +2,7 @@ import type { Coordinator } from "./coordinator.ts";
 import { escape } from "./coordinator-ui.ts";
 import { logger } from "./logger.ts";
 import type { LoopMode, MediaMode } from "./store.ts";
+import { isVideoLink } from "./videos.ts";
 
 const log = logger.child({ component: "mention-commands" });
 
@@ -290,6 +291,30 @@ export type ParsedMentionCommand = MentionCommand & {
   /** The phrase a typo was read as. */
   readAs?: string;
 };
+
+/** A single video link starts a one-off player only when joining.
+ * Regular sessions keep their usual command and playlist handling. */
+export function videoMention(
+  command: MentionCommand | undefined,
+  session: Pick<Coordinator, "singleVideo"> | undefined,
+  excluded: boolean,
+) {
+  if (
+    !session &&
+    !excluded &&
+    command?.type === "add" &&
+    isVideoLink(command.url)
+  )
+    return { url: command.url };
+  if (
+    session?.singleVideo &&
+    (!command ||
+      !["pause", "resume", "seek", "now-playing", "end", "help"].includes(
+        command.type,
+      ))
+  )
+    return { restricted: true };
+}
 
 /** The command `text` says, or undefined to ask the agent. */
 export function parseMentionCommand(

@@ -39,12 +39,24 @@ type Block = {
  * files on disk, which counts what it was asked for.
  */
 async function setup(
-  options: { videoSessions?: number; sessionLimit?: number } = {},
+  options: {
+    videoSessions?: number;
+    sessionLimit?: number;
+    singleVideo?: boolean;
+    topic?: boolean;
+    live?: boolean;
+    shares?: number;
+    companion?: boolean;
+    sourceUnavailable?: boolean;
+    defaults?: import("./store.ts").ChannelDefaults;
+    fail?: "resolve" | "prepare" | "audio";
+  } = {},
 ) {
   const directory = await mediaDirectory();
   const posted: unknown[][] = [];
   const updates: unknown[][] = [];
   const ephemeral: { user: string; text: string }[] = [];
+  const noticeTargets: [string, string | undefined][] = [];
   const modals: unknown[][] = [];
   const updatedModals: [string, string | undefined, any][] = [];
   const dms: unknown[][] = [];
@@ -62,7 +74,15 @@ async function setup(
       updates.push(args);
     },
     delete: async () => {},
-    ephemeral: async (_channel: string, user: string, text: string) => {
+    ephemeral: async (
+      channel: string,
+      user: string,
+      text: string,
+      threadTs?: string,
+    ) => {
+      noticeTargets.push([channel, threadTs]);
+      if (options.sourceUnavailable && channel === "source")
+        throw new Error("not_in_channel");
       ephemeral.push({ user, text });
     },
     modal: async (...args: unknown[]) => {
@@ -98,6 +118,10 @@ async function setup(
       prepared.push({ id, video: false });
       return file(`${id}.opus`);
     },
+    prepareLive: async () => ({
+      form: "video",
+      stream: { url: clip.canonicalUrl, live: true },
+    }),
     prepareVideo: async (
       track: TrackMetadata,
       _dir: string,
@@ -107,6 +131,13 @@ async function setup(
       preparedAudio?: string,
     ): Promise<PreparedMedia> => {
       prepared.push({ id, video: true });
+      if (options.fail === "prepare") throw new Error("preparation failed");
+      if (options.fail === "audio")
+        return {
+          form: "audio",
+          fellBack: true,
+          filePath: await file("fallback.opus"),
+        };
       if (track.kind === "video") {
         const filePath = await file(`${id}.video.mkv`);
         await writeFile(
@@ -136,11 +167,16 @@ async function setup(
         ? { ...clip, sourceInput: stored, canonicalUrl: stored }
         : stored;
     },
-    resolveUrl: async (url: string) => ({
-      ...clip,
-      sourceInput: url,
-      canonicalUrl: url,
-    }),
+    resolveUrl: async (url: string) => {
+      if (options.fail === "resolve") throw new Error("unavailable");
+      return {
+        ...clip,
+        sourceInput: url,
+        canonicalUrl: url,
+        kind: options.topic ? "song" : "video",
+        ...(options.live ? { live: true, duration: undefined } : {}),
+      };
+    },
     suggestions: async () => [],
     relatedVideos: async (videoId: string) => related.get(videoId) ?? [],
     transition: () => undefined,
@@ -154,6 +190,8 @@ async function setup(
     },
   } as unknown as TrackCatalog;
   const store = new Store(":memory:");
+  if (options.defaults)
+    store.setChannelDefaults("channel", options.defaults, "host");
   const coordinator = new Coordinator(
     {
       huddleCallId: "call",
@@ -161,7 +199,14 @@ async function setup(
       huddleCreatorId: "host",
       participantIds: ["host", "guest"],
       uiChannelId: "channel",
-      uiThreadTs: "1.0",
+      uiThreadTs: options.companion ? "" : "1.0",
+      ...(options.companion
+        ? {
+            sourceChannelId: "source",
+            huddleThreadTs: "2.0",
+            companionChannelId: "channel",
+          }
+        : {}),
       chimeMeeting: {},
       chimeAttendee: {},
     },
@@ -200,10 +245,20 @@ async function setup(
     undefined,
     undefined,
     () => options.videoSessions ?? 0,
+    undefined,
+    undefined,
+    options.singleVideo ? clip.canonicalUrl : undefined,
   );
+  if (options.shares !== undefined)
+    coordinator.mediaEvent("content_shares", { count: options.shares });
   await coordinator.start();
   // Everyone may add, skip and pause.
-  const allowed = ["add", "add-bulk", "skip", "pause"];
+  const allowed = options.defaults?.permissions ?? [
+    "add",
+    "add-bulk",
+    "skip",
+    "pause",
+  ];
   for (const capability of allowed)
     store.setPermission(coordinator.id, capability, true);
   Reflect.set(coordinator, "allowed", new Set(allowed));
@@ -213,6 +268,7 @@ async function setup(
     posted,
     updates,
     ephemeral,
+    noticeTargets,
     modals,
     updatedModals,
     dms,
@@ -326,6 +382,283 @@ function buttons(blocks: Block[]) {
     .flatMap((block) => block.elements ?? [])
     .map((element) => element.action_id);
 }
+
+test("one video waits for sharing, limits the player and leaves quietly even with loop defaults", async () => {
+  const result = await setup({
+    singleVideo: true,
+    defaults: { loopMode: "track", videoAutoplay: true },
+  });
+  const { coordinator, media, store, posted } = result;
+  expect(media).toContainEqual({ type: "video_mode", on: true });
+  expect(buttons(posted[0]![3] as Block[])).toEqual([]);
+  await until(() => result.prepared.length === 1);
+  expect(media.some((m) => m.type === "play")).toBeFalse();
+  coordinator.mediaEvent("share_started");
+  await until(() => media.some((m) => m.type === "play"));
+  expect(buttons(result.player()).filter(Boolean)).toEqual([
+    "seek_back",
+    "toggle_playback",
+    "seek_forward",
+    "open_jump_to",
+    "continue_session",
+  ]);
+  expect(
+    (await coordinator.agentAdd("host", clip.canonicalUrl)).ok,
+  ).toBeFalse();
+  await press(coordinator, "toggle_playback");
+  await press(coordinator, "seek_forward");
+  expect(media).toContainEqual({ type: "pause" });
+  expect(media).toContainEqual({ type: "seek", offset: 10 });
+  expect(JSON.stringify(result.player())).toContain("0:10 / 10:00");
+  await coordinator.agentJumpTo("host", { position: 79 });
+  expect(JSON.stringify(result.player())).toContain("1:19 / 10:00");
+  await press(coordinator, "jump_to_time", {
+    type: "view_submission",
+    metadata: { entryId: media.find((m) => m.type === "play").entryId },
+    state: { time: { value: { value: "4:13" } } },
+  });
+  expect(JSON.stringify(result.player())).toContain("4:13 / 10:00");
+  await press(coordinator, "toggle_playback");
+  await coordinator.mediaEvent("track_ended", {
+    entryId: media.find((m) => m.type === "play").entryId,
+  });
+  expect(media.at(-1)).toEqual({ type: "leave" });
+  expect(posted).toHaveLength(1);
+  expect(store.restorableSessions()).toHaveLength(0);
+  expect(store.canvasStats().videos.count).toBe(1);
+});
+
+test("one-off playback uses the linked upload even when YouTube classifies it as a song", async () => {
+  const { coordinator, media } = await setup({
+    singleVideo: true,
+    topic: true,
+  });
+  coordinator.mediaEvent("share_started");
+  await until(() => media.some((m) => m.type === "play"));
+  expect(media.find((m) => m.type === "play").video).toBeDefined();
+  await coordinator.endFromSlack();
+});
+
+test("a second share reported during startup cancels pending playback", async () => {
+  const { coordinator, media, ephemeral } = await setup({
+    singleVideo: true,
+    shares: 1,
+  });
+  await coordinator.mediaEvent("content_shares", { count: 2 });
+  coordinator.mediaEvent("share_started");
+  expect(ephemeral[0]?.text).toContain("already sharing");
+  expect(media.at(-1)).toEqual({ type: "leave" });
+  expect(media.some((m) => m.type === "play")).toBeFalse();
+});
+
+test("live videos omit seeking and enforce the same restriction on submissions", async () => {
+  const result = await setup({ singleVideo: true, live: true });
+  const { coordinator, media } = result;
+  coordinator.mediaEvent("share_started");
+  expect(await coordinator.videoStarted).toBeTrue();
+  await until(() => buttons(result.player()).includes("continue_session"));
+  expect(buttons(result.player()).filter(Boolean)).toEqual([
+    "toggle_playback",
+    "continue_session",
+  ]);
+  expect(JSON.stringify(result.player())).toContain("LIVE");
+  await press(coordinator, "jump_to_time", {
+    type: "view_submission",
+    metadata: { entryId: media.find((m) => m.type === "play").entryId },
+    state: { time: { value: { value: "4:13" } } },
+  });
+  expect(media.some((m) => m.type === "seek")).toBeFalse();
+  await coordinator.endFromSlack();
+});
+
+test("one-off controls respect permissions and reject session management until conversion", async () => {
+  const { coordinator, media, modals, dms, ephemeral } = await setup({
+    singleVideo: true,
+    defaults: { permissions: [] },
+  });
+  coordinator.mediaEvent("share_started");
+  await until(() => media.some((m) => m.type === "play"));
+  for (const action of ["toggle_playback", "seek_forward", "open_jump_to"])
+    await press(coordinator, action, { userId: "guest" });
+  for (const action of [
+    "open_settings",
+    "open_add_to_queue",
+    "open_end_session",
+    "next_track",
+    "volume_up",
+  ])
+    await press(coordinator, action);
+  await press(coordinator, "continue_session", { userId: "outsider" });
+  expect(coordinator.singleVideo).toBeTrue();
+  expect(modals).toHaveLength(0);
+  expect(
+    media.some((m) => ["pause", "seek", "leave"].includes(m.type)),
+  ).toBeFalse();
+  const notices = ephemeral.length;
+  await coordinator.handleIntegrationCommand(
+    "Ubot",
+    {
+      type: "request_control",
+      channel: "channel",
+      permissions: ["add"],
+      events: [],
+    },
+    "9.0",
+    "Dbot",
+  );
+  expect(ephemeral).toHaveLength(notices);
+  expect(JSON.stringify(dms)).toContain("single_video");
+  await coordinator.endFromSlack();
+});
+
+test("client mods regain full permissions on conversion and cannot save or change settings before it", async () => {
+  const { coordinator, media } = await setup({ singleVideo: true });
+  coordinator.mediaEvent("share_started");
+  await until(() => media.some((m) => m.type === "play"));
+  const send = (payload: Record<string, unknown>) =>
+    coordinator.dataMessage({
+      userId: "host",
+      attendeeId: "host-attendee",
+      payload: { v: 1, ...payload },
+    });
+  const permissions = () =>
+    media.findLast((m) => m.payload?.type === "you")?.payload;
+  send({ type: "sync", client: "taut" });
+  await until(() => !!permissions());
+  expect(permissions().capabilities).not.toContain("add");
+  expect(permissions().admin).toBeFalse();
+  send({
+    type: "command",
+    id: "r1",
+    command: { type: "end", save: "user", name: "test", block: true },
+  });
+  send({ type: "setting", id: "r2", setting: "volume", value: 75 });
+  for (const id of ["r1", "r2"])
+    await until(() =>
+      media.some((m) => m.payload?.id === id && m.payload?.ok === false),
+    );
+  await press(coordinator, "continue_session");
+  await until(() => permissions()?.admin === true);
+  expect(permissions().capabilities).toContain("add");
+  await coordinator.endFromSlack();
+});
+
+test("a participant can continue without restarting the video or losing position", async () => {
+  const result = await setup({ singleVideo: true });
+  const { coordinator, media, store } = result;
+  coordinator.mediaEvent("share_started");
+  await until(() => media.some((m) => m.type === "play"));
+  const play = media.find((m) => m.type === "play");
+  coordinator.mediaEvent("playback_position", {
+    entryId: play.entryId,
+    seconds: 120,
+  });
+  expect(JSON.stringify(result.player())).toContain("2:00 / 10:00");
+  await press(coordinator, "continue_session", { userId: "guest" });
+  expect(coordinator.singleVideo).toBeFalse();
+  expect(buttons(result.player())).toContain("open_add_to_queue");
+  expect(media.filter((m) => m.type === "play")).toHaveLength(1);
+  expect(
+    store.resumableSessions(Date.now(), 60000).sessions[0]?.playbackSeconds,
+  ).toBe(120);
+  await coordinator.mediaEvent("track_ended", { entryId: play.entryId });
+  expect(media.some((m) => m.type === "leave")).toBeFalse();
+  await coordinator.endFromSlack();
+  expect(store.restorableSessions()).toHaveLength(1);
+});
+
+test("one video respects screen slots and server limits after joining", async () => {
+  for (const options of [
+    { shares: 2 },
+    { sessionLimit: 0 },
+    { videoSessions: 2 },
+  ]) {
+    const result = await setup({ singleVideo: true, ...options });
+    await until(() => result.media.some((m) => m.type === "leave"));
+    expect(await result.coordinator.videoStarted).toBeFalse();
+    expect(result.ephemeral[0]?.text).toMatch(
+      /already sharing|disabled|server limit/,
+    );
+    expect(result.prepared).toHaveLength(0);
+    expect(result.media).not.toContainEqual({ type: "video_mode", on: true });
+  }
+});
+
+test("one video never plays an audio fallback or stays after a preparation failure", async () => {
+  for (const fail of ["resolve", "prepare", "audio"] as const) {
+    const result = await setup({ singleVideo: true, fail });
+    await until(() => result.media.some((m) => m.type === "leave"));
+    expect(result.ephemeral[0]?.text).toContain("couldn’t");
+    expect(result.media.some((m) => m.type === "play")).toBeFalse();
+  }
+});
+
+test("share, picture, playback and connection failures end a single video", async () => {
+  for (const event of [
+    "share_failed",
+    "video_failed",
+    "track_error",
+    "stalled",
+    "fatal",
+  ]) {
+    const { coordinator, media, posted, ephemeral } = await setup({
+      singleVideo: true,
+    });
+    if (event !== "share_failed") {
+      coordinator.mediaEvent("share_started");
+      await until(() => media.some((m) => m.type === "play"));
+    }
+    await coordinator.mediaEvent(event, {
+      entryId: media.find((m) => m.type === "play")?.entryId,
+    });
+    expect(media.at(-1)).toEqual({ type: "leave" });
+    expect(ephemeral).toHaveLength(1);
+    expect(posted).toHaveLength(1);
+  }
+});
+
+test("a lost media host reports failure in the original huddle thread or by DM", async () => {
+  for (const sourceUnavailable of [false, true]) {
+    const { coordinator, media, noticeTargets, ephemeral, dms, store } =
+      await setup({ singleVideo: true, companion: true, sourceUnavailable });
+    coordinator.mediaEvent("share_started");
+    await until(() => media.some((m) => m.type === "play"));
+    expect(
+      await coordinator.suspendForRestart(Date.now() + 60000, {
+        hostLost: true,
+      }),
+    ).toBeFalse();
+    expect(noticeTargets).toEqual([["source", "2.0"]]);
+    const text = "I lost the connection to the huddle.";
+    expect(ephemeral).toEqual(
+      sourceUnavailable ? [] : [{ user: "host", text }],
+    );
+    expect(dms).toEqual(sourceUnavailable ? [["host", text]] : []);
+    expect(media.at(-1)).toEqual({ type: "leave" });
+    expect(store.restorableSessions()).toHaveLength(0);
+  }
+});
+
+test("a one-off player is never resumed after a crash or planned restart", async () => {
+  const { coordinator, store } = await setup({ singleVideo: true });
+  expect(
+    store.resumableSessions(Date.now(), 60000, new Set([coordinator.id]))
+      .expiredIds,
+  ).toEqual([coordinator.id]);
+  await coordinator.endFromSlack();
+  const other = await setup({ singleVideo: true });
+  let held = false;
+  expect(
+    await other.coordinator.suspendForRestart(Date.now() + 60000, {
+      hold: () => {
+        held = true;
+      },
+    }),
+  ).toBeFalse();
+  expect(held).toBeFalse();
+  expect(other.ephemeral).toHaveLength(0);
+  expect(other.media.at(-1)).toEqual({ type: "leave" });
+});
 
 test("the host switches to video mode in Settings, and media shares the screen", async () => {
   const result = await setup();

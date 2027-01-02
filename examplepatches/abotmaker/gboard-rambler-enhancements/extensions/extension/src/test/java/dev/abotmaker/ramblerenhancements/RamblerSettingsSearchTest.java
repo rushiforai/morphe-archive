@@ -40,16 +40,18 @@ import java.util.regex.Pattern;
 @Config(sdk = 34)
 public class RamblerSettingsSearchTest {
     private static final String[] PAGES = {
-            "waveform", "custom_instructions", "writing_tools", "behavior", "productivity",
-            "post_ai", "dictionary", "history", "backup"};
+            "waveform", "local_asr", "custom_instructions", "writing_tools", "behavior",
+            "productivity", "post_ai", "dictionary", "history", "backup"};
 
     /** Short messages, errors, screen reader labels, and texts shown on the keyboard itself. */
     private static final Pattern NOT_A_SETTING = Pattern.compile(
-            "toast|(^|_)err(_|$)|_cd$|failed$|_err$|^enh|^common_|^cat_|^wt_runtime_|^start_"
+            "toast|(^|_)err(_|$)|_cd$|failed$|_err$|^enh|^common_|^cat_|^wt_runtime_|^start_|^local_asr_bar_"
                     + "|^section_|^hub_search_|^host_card|^backup_(empty|invalid|restored)"
                     + "|_error$|^uikit_|^pd_common_enabled$|^prod_enabled_checkbox$"
                     // Shown on the page itself once an AI service is set up.
                     + "|^pd_byok_footer_ready$"
+                    // Dynamic numeric unit formatters for the stats card.
+                    + "|^stats_(value_|latency_|time_|short_)"
                     // Not used by any screen.
                     + "|^wt_row_fix_|^pd_translate_enable_summary$|^pd_translate_default_(title|empty)$"
                     + "|^pd_byok_status_ready$|^pd_tpl_example_summary$");
@@ -59,6 +61,7 @@ public class RamblerSettingsSearchTest {
     private boolean rotation;
     private boolean pause;
     private boolean livePreview;
+    private boolean localTinyAsr;
 
     @Before
     public void setUp() {
@@ -66,11 +69,13 @@ public class RamblerSettingsSearchTest {
         rotation = RamblerDynamicConfig.FEATURE_ROTATION_GRACE;
         pause = RamblerDynamicConfig.FEATURE_PAUSE_RESUME;
         livePreview = RamblerDynamicConfig.FEATURE_LIVE_PREVIEW;
+        localTinyAsr = RamblerDynamicConfig.FEATURE_LOCAL_TINYASR;
         RamblerEnhancementsTest.setAllFeatureFlagsForUiTest(true);
         RamblerDynamicConfig.FEATURE_WRITING_TOOLS = true;
         RamblerDynamicConfig.FEATURE_ROTATION_GRACE = true;
         RamblerDynamicConfig.FEATURE_PAUSE_RESUME = true;
         RamblerDynamicConfig.FEATURE_LIVE_PREVIEW = true;
+        RamblerDynamicConfig.FEATURE_LOCAL_TINYASR = true;
     }
 
     @After
@@ -81,6 +86,7 @@ public class RamblerSettingsSearchTest {
         RamblerDynamicConfig.FEATURE_ROTATION_GRACE = rotation;
         RamblerDynamicConfig.FEATURE_PAUSE_RESUME = pause;
         RamblerDynamicConfig.FEATURE_LIVE_PREVIEW = livePreview;
+        RamblerDynamicConfig.FEATURE_LOCAL_TINYASR = localTinyAsr;
     }
 
     private RamblerEnhancementsActivity open(Intent intent) {
@@ -177,6 +183,97 @@ public class RamblerSettingsSearchTest {
     }
 
     @Test
+    public void findsTheNotesAboutOptionsThatNeedGoogleRambler() {
+        for (String engine : new String[]{
+                RamblerEnhancementsSettings.VOICE_ENGINE_LOCAL,
+                RamblerEnhancementsSettings.VOICE_ENGINE_AUTO}) {
+            RamblerEnhancementsSettings.writeVoiceEngine(context, engine);
+            RamblerEnhancementsActivity hub = openPage(null);
+            for (String page : new String[]{"custom_instructions", "behavior", "dictionary"}) {
+                Set<String> texts = new LinkedHashSet<>();
+                collectTexts(openPage(page).getContentContainerForTesting(), texts);
+                String note = RamblerText.get(context,
+                        RamblerEnhancementsSettings.VOICE_ENGINE_LOCAL.equals(engine)
+                                ? R.string.rambler_cloud_only_phone
+                                : R.string.rambler_cloud_only_offline);
+                assertTrue(engine + " " + page + texts, texts.contains(note));
+                assertEquals(engine + " " + page, Collections.emptyList(), missing(hub, texts));
+            }
+        }
+        RamblerEnhancementsSettings.writeVoiceEngine(
+                context, RamblerEnhancementsSettings.VOICE_ENGINE_RAMBLER);
+        for (String page : new String[]{"custom_instructions", "behavior", "dictionary"}) {
+            Set<String> texts = new LinkedHashSet<>();
+            collectTexts(openPage(page).getContentContainerForTesting(), texts);
+            for (String text : texts) {
+                assertFalse(text, text.startsWith("Not used"));
+            }
+        }
+    }
+
+    @Test
+    public void changeOnTheStylePageOpensOfflineDictation() {
+        RamblerEnhancementsSettings.writeVoiceEngine(
+                context, RamblerEnhancementsSettings.VOICE_ENGINE_LOCAL);
+        RamblerEnhancementsActivity page = openPage("custom_instructions");
+        page.findRegisteredRowForTesting("styles_not_used").performClick();
+        assertEquals(RamblerEnhancementsActivity.SECTION_LOCAL_ASR,
+                Shadows.shadowOf(page).getNextStartedActivity()
+                        .getStringExtra(RamblerEnhancementsActivity.EXTRA_SECTION));
+    }
+
+    @Test
+    public void oldNamesStillFindTheRenamedSettings() {
+        String[][] oldNames = {
+                {"en", "Waveform animation", "waveform_presets"},
+                {"en", "UI language", "ui_language"},
+                {"en", "Survive screen rotation", "survive_screen_rotation"},
+                {"en", "Add new words only, never rewrite", "append_only"},
+                {"en", "Cursor-aware editing", "cursor_editing"},
+                {"en", "Stored words", "stored_words"},
+                {"en", "Use dictionary words", "use_dictionary"},
+                {"en", "Voice dictionary & contacts", "stored_words"},
+                {"en", "Voice actions and replacements", "find_replace"},
+                {"en", "Offline dictation", "local_asr_engine"},
+                {"ru", "Офлайн-диктовка", "local_asr_engine"},
+                {"uk", "Офлайн-диктування", "local_asr_engine"},
+                {"zh-Hant", "離線聽寫", "local_asr_engine"},
+                {"ru", "Язык интерфейса", "ui_language"},
+                {"ru", "Анимация волны", "waveform_presets"},
+                {"ru", "Голосовой словарь", "stored_words"},
+                {"ru", "Голосовые действия и замены", "auto_learn"},
+                {"uk", "Мова інтерфейсу", "ui_language"},
+                {"uk", "Анімація хвилі", "waveform_presets"},
+                {"uk", "Голосовий словник", "stored_words"},
+                {"uk", "Голосові дії та заміни", "auto_learn"},
+                {"zh-Hant", "介面語言", "ui_language"},
+        };
+        for (String[] old : oldNames) {
+            RamblerEnhancementsSettings.writeUiLanguage(context, old[0]);
+            byKey(openPage(null), old[1], old[2]);
+        }
+    }
+
+    @Test
+    public void namesWordsAndFixesHoldsWhatMovedThere() {
+        RamblerEnhancementsActivity page = openPage("dictionary");
+        for (String key : new String[]{
+                "stored_words", "sync_contacts", "auto_learn", "learned_fixes", "find_replace"}) {
+            assertTrue(key, page.findRegisteredRowForTesting(key) != null);
+        }
+        RamblerEnhancementsActivity commands = openPage("productivity");
+        assertTrue(commands.findRegisteredRowForTesting("find_replace") == null);
+        assertTrue(commands.findRegisteredRowForTesting("voice_snippets") != null);
+
+        // Without Gboard's word list the page still has the fixes.
+        RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY = false;
+        RamblerDynamicConfig.FEATURE_CONTACT_NAMES = false;
+        RamblerEnhancementsActivity fixesOnly = openPage("dictionary");
+        assertTrue(fixesOnly.findRegisteredRowForTesting("find_replace") != null);
+        assertTrue(fixesOnly.findRegisteredRowForTesting("strict_guard") == null);
+    }
+
+    @Test
     public void findsWhatTheUserSaved() {
         RamblerMuseStatsBridge.setBackendForTesting(new FakeWords(
                 ("Aberdeen Bristol Cardiff Dundee Exeter Falkirk Glasgow Hereford Ipswich Jarrow "
@@ -198,6 +295,7 @@ public class RamblerSettingsSearchTest {
 
         RamblerEnhancementsActivity hub = openPage(null);
         assertEquals("Kubernetes", byKey(hub, "kubernetes", "stored_words").shown);
+        assertEquals("Kubernetes", byKey(hub, "please kubernetes", "stored_words").shown);
         assertEquals("claud → claude", byKey(hub, "claud", "learned_fixes").shown);
         RamblerSettingsSearch.Match snippet = first(hub, "birmingham");
         assertTrue(snippet.entry.title, snippet.entry.title.contains("my reply"));
@@ -246,9 +344,8 @@ public class RamblerSettingsSearchTest {
 
         RamblerSettingsSearch.Result typo = hub.searchForTesting("dictoinary");
         assertFalse(typo.exact);
-        assertTrue(typo.matches.get(0).entry.sectionLabel + typo.matches.get(0).entry.title,
-                (typo.matches.get(0).entry.sectionLabel + typo.matches.get(0).entry.title)
-                        .toLowerCase().contains("dictionary"));
+        assertEquals(RamblerEnhancementsActivity.SECTION_DICTIONARY,
+                typo.matches.get(0).entry.section);
         assertEquals("dictation_haptics", first(hub, "turn off vibration").entry.key);
         assertEquals("dictation_haptics", first(hub, "turn off haptics").entry.key);
         assertEquals("sound_volume", first(hub, "how to change sound volume").entry.key);

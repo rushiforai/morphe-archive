@@ -66,7 +66,9 @@ import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettin
         assertSame(Boolean.TRUE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_tools"), Boolean.FALSE));
         assertEquals("*", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_helper_supported_language_tags"), "en"));
         assertEquals(Long.valueOf(1), GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_tools_v2_backend_type"), 0L));
-        assertEquals("202504090000_writing_tools_config", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_helper_model_version"), "stock"));
+        assertEquals("202408051448_prod_sd_config", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_helper_model_version"), "stock"));
+        assertEquals("gboardimagen-pa.googleapis.com", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_helper_server_target"), "staging.example.com"));
+        assertEquals("gboardimagen-pa.googleapis.com", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("gboard_imagen_api_host"), "staging.example.com"));
         context.getSharedPreferences(GboardAiWritingToolsSettings.PREF_FILE, Context.MODE_PRIVATE).edit().putBoolean(GboardAiWritingToolsSettings.PREF_KEY_ENABLED, false).commit();
         assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_tools"), Boolean.FALSE));
     }
@@ -78,10 +80,16 @@ import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettin
             "writing_tools_enable_hybrid", "enable_on_device_proofread"
         }) { assertEquals(name, Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), Boolean.TRUE)); }
         for (String name : new String[] {
-            "writing_helper_model_version", "writing_helper_voice_input_model_version", "writing_helper_text_stylization_model_version"
+            "writing_helper_server_target", "gboard_imagen_api_host"
         }) {
-            assertEquals(name, "202504090000_writing_tools_config", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), "stock"));
+            assertEquals(name, "gboardimagen-pa.googleapis.com", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), "stock"));
         }
+        for (String name : new String[] {
+            "writing_helper_model_version", "writing_helper_voice_input_model_version"
+        }) {
+            assertEquals(name, "202408051448_prod_sd_config", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), "stock"));
+        }
+        assertEquals("composer_stylization_base", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_helper_text_stylization_model_version"), "stock"));
         for (String name : new String[] {
             "writing_helper_supported_language_tags", "llm_pc_supported_language_tags"
         }) { assertEquals(name, "*", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), "en")); }

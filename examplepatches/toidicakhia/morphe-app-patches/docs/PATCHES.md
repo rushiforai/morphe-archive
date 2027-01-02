@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`main`) · **403 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.7** (`main`) · **436 patches** across **28 apps** · back to [README](../README.md)
 
 ---
 
@@ -49,11 +49,26 @@
 
 ---
 
+<a id="chess-dna-combase69a04516fd2be6e9fdd5fbdeapp"></a>
+
+## <img src="../.github/assets/apps/com.base69a04516fd2be6e9fdd5fbde.app.png" alt="" width="24" height="24"> Chess DNA (com.base69a04516fd2be6e9fdd5fbde.app)
+
+**Supported versions:** `1.0.21`
+
+| Patch | Details |
+|---|---|
+| **Bypass PairIP** | Bypasses the PairIP license check and the Play licensing error dialog so re-signed builds start without Google Play signature or installer checks. |
+| **Disable analytics / telemetry** | Disables Firebase Analytics and Google Analytics collection, removes the AppMeasurement upload services and drops queued Firebase Analytics tasks while keeping Firebase Messaging (FCM) and OneSignal push notifications. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and Play install-referrer permissions. |
+| **Trust user certificates** | Trusts user-installed certificates for WebView and Java HTTPS traffic so HTTPS can be inspected. |
+
+---
+
 <a id="claude-comanthropicclaude"></a>
 
 ## 📦 Claude (com.anthropic.claude)
 
-**Supported versions:** `1.261229.19`
+**Supported versions:** `1.261231.19`
 
 | Patch | Details |
 |---|---|
@@ -69,6 +84,7 @@
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Trust user certificates** | Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well. |
+| **Web sign-in** | Signs in through the claude.ai website in an in-app WebView: the login screen's Google, email and SSO controls are removed and replaced with a single Sign in button that opens the web login, whose page header is hidden. The resulting session cookie is saved as the app's account session. Works on re-signed builds where the native sign-in endpoints reject Play Integrity. |
 
 ---
 
@@ -112,6 +128,7 @@
 | **MicroG-RE support** | Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Navigation & UX tweaks** | Optional navigation and UX tweaks: preserve unpaved road routing preference, auto-accept privacy consent checks, and force both road sign display sources.<br><sub>Options: Preserve unpaved road setting, Auto-accept privacy consent, Force road sign display</sub> |
 | **Offline maps without Premium** | Lets G Navigation download offline map regions without a Premium account. The app asks /v1/offline/ticket for a download ticket, which returns HTTP 403 PREMIUM_REQUIRED for a free account; the patch returns a local ticket instead. The tile server does not validate the ticket value, so offline region downloads and updates work as before. |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and HttpURLConnection) so HTTPS can be inspected. |
 | **Unlock G Navigation Premium** | Unlocks all client-side premium features (phone & watch navigation, route preview, voice reply, voice notes, account sync, and Zepp tickets) and preserves entitlement across restarts and sign-outs. |
 | **Unlock Huawei Health host** | Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks. |
 | **Unlock Mi Fitness host & watch models** | Allows modded or alternate-signed Mi Fitness hosts, removes the Xiaomi/Redmi watch model blocklist, and optionally defaults hidden Mi Fitness tools to enabled.<br><sub>Options: Enable hidden Mi Fitness tools</sub> |
@@ -122,7 +139,7 @@
 
 ## <img src="../.github/assets/apps/com.anetcapture.mock.png" alt="" width="24" height="24"> HTTP Sniffer (com.anetcapture.mock)
 
-**Supported versions:** `3.1.2-ad_mob`
+**Supported versions:** `3.1.3-ad_mob`
 
 | Patch | Details |
 |---|---|
@@ -176,6 +193,7 @@
 | **Config editor** | Lets you toggle and edit any hidden feature-config (Remote Config) value inside Locket Extra → Debug. Your overrides are applied on top of all other toggles and take effect after restart; with none set, stock values are used. |
 | **Countdown / Milestone Sticker** | Adds a draggable date sticker to photos on the review screen. |
 | **Crop & rotate photos** | Adds a Crop button to the photo review screen with rotate and straighten. |
+| **Custom app icon shortcut** | Choose an image in Locket Extra to create a home-screen shortcut with a custom icon. |
 | **Custom captions studio** | Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.<br><sub>Options: Initial custom caption cards</sub> |
 | **Custom font** | Replaces Locket's text with a system font or imported .ttf/.otf font file chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart. |
 | **Custom friend nicknames** | Lets you set custom display nicknames for friends in Locket Extra. |
@@ -186,6 +204,7 @@
 | **Data saver** | Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra. |
 | **Default quick reaction** | Chooses which emoji appears first in the quick-reaction row. Applies after restart. |
 | **Default to back camera** | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. |
+| **Detailed History timestamp** | Shows the local date and time beneath each History post. |
 | **Disable all telemetry** | Disables Amplitude, AppsFlyer and Sentry telemetry. The Locket Extra switch can turn Amplitude and AppsFlyer back on; Sentry auto-start stays off while this patch is applied. |
 | **Disable daily reminders** | Stops Locket's scheduled daily reminder notifications. Applies after restart. |
 | **Disable haptic feedback** | Turns off vibration feedback on taps and gestures in Locket. A Locket Extra switch controls it. |
@@ -195,6 +214,7 @@
 | **Double-tap a Locket to like** | Double-tap a friend's Locket in History to send a yellow heart. |
 | **Double-tap widget to like** | Double-tap the photo on the home-screen widget to send a yellow heart without opening Locket. A single tap opens Locket about 0.3 seconds later. A Locket Extra switch controls it. |
 | **Dual camera** | Adds a viewfinder tool that takes one photo with the back and front cameras, with a small picture you can move or swap. Photos only. |
+| **Dynamic caption tags** | Adds {time}, {date} and {streak} placeholders for custom caption cards, fixed at capture time. |
 | **Enable unsend message** | Shows Undo Send for your own chat messages within Locket's 24-hour window. A Locket Extra switch can turn it off. Experimental: the server must accept the unsend. |
 | **Extended zoom tap stops** | Cycles the viewfinder zoom button live through extended zoom tap stops (default 0.5, 1, 2, 3), configurable in Locket Extra. |
 | **Extra caption presets** | Adds decorative caption cards with emoji, gradient colours and text colours (Fit check, Coffee run, Weekend, Good vibes and more) to the caption picker. |
@@ -213,9 +233,11 @@
 | **Full-res avatar viewer & save** | Long-press any profile avatar to preview it in full resolution, save it to Pictures/Locket, or copy its URL. Toggleable in Locket Extra. |
 | **Ghost mode for chat** | Stops Locket from telling the other person that you read their chat messages, with a live manual Mark-as-Read eye button in the Chat header. Off by default; enable it in Locket Extra. Takes effect immediately. |
 | **Ghost mode for Lockets** | Stops Locket from reporting that you viewed a friend's Locket, with a live manual Mark-as-Viewed eye button in the History pill. Off by default; enable it in Locket Extra. Takes effect immediately. |
+| **GIF to video** | Converts an animated GIF picked from the gallery into a video Moment through Locket's video pipeline. |
 | **Gold colour** | Changes the Gold theme accent to another colour from Locket's own palette. Choose the colour in Locket Extra. Applies after restart. |
 | **Groups heartbeat (data saver)** | Sets the Groups websocket heartbeat to 5 minutes instead of 30 seconds, saving data and battery. Applies after restart. |
 | **Hide birthday prompt** | Stops the automatic "When is your birthday?" bottom sheet on app launch while keeping manual birthday editing in Profile. |
+| **Hide corner zoom button** | Hides the native corner zoom button. |
 | **Hide email & phone in settings** | Masks your display name, email address, and phone number on the stock settings screen with placeholder bullets. Controlled by a Locket Extra switch (off by default). |
 | **Hide Gold subscribe button** | Hides the Subscribe-to-Gold button in menus. Applies after restart. |
 | **Hide Locket in recents** | Adds a Privacy switch to hide Locket from the recents/overview screen. |
@@ -232,6 +254,7 @@
 | **Keep screen awake** | Keeps the screen on while Locket is open. A Locket Extra switch can turn it off. |
 | **Keep unsent messages** | Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed. |
 | **Landscape Mode Unlock** | Lets the History viewer and the Crop & rotate photo editor follow system Auto-Rotate. Restores the previous orientation when you leave them. Applied at APK build time. |
+| **Large photo uploads (4K/8K)** | Adds an upload size choice up to 7680 px (4K/8K) and a JPEG quality setting for gallery photos in Locket Extra, and raises Locket's upload config limit so the larger sizes are accepted. Applies after restart. |
 | **Larger History cache & pages** | Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart. |
 | **Local account archive** | Exports non-secret account and observed friend data plus available own photos to a local ZIP. New completed captures can be retained separately; missing remote photos are explicitly listed. |
 | **Local friend birthday tracker** | Save friends' birthdays in Locket Extra → Friends & Network. Stores the month and day on this device and shows a cake badge on their friend rows on their birthday. |
@@ -244,6 +267,7 @@
 | **Monthly Rewind 24/7** | Shows the yearly Rewind in December and keeps the monthly recap available in every other month. Server availability still applies. Applies after restart. |
 | **Music caption** | Controls the Now Playing music caption card in Locket Extra. Applies after restart. |
 | **Notification privacy shield** | Silences push notifications (no sender or message previews) while on; widget updates pause too. Controlled by a Locket Extra switch (off by default). |
+| **Now Playing from any app** | Reads the active media session (YouTube Music, NCT, Zing MP3, Spotify…) for the Now Playing music caption and {song}/{artist}/{album} caption tags. Requires notification access. |
 | **Photo Upload Size Viewer** | Shows the latest photo moment upload's file size and pixel dimensions in Locket Extra. |
 | **Pin friends & groups** | Long-press a friend, or hold a chat, to pin them. Pinned friends and groups come first in the friend list, send row, History friend picker and chats. A Locket Extra switch controls it. |
 | **Pocket shutter protection** | Blocks accidental camera captures while the proximity sensor is covered. Enable it in Locket Extra. |
@@ -273,6 +297,7 @@
 | **Streak & nudge silencer** | Silences daily streak reminder nudges. Off by default in Locket Extra. |
 | **Streak keeper** | Optional toggle that sends one blank photo to yourself only on a day without a Locket, to keep your streak. Nobody else receives it, but it is in your own History and on Locket's servers. Off by default. |
 | **Strip upload metadata** | Adds a live switch to strip JPEG metadata and MP4/MOV GPS tags before local file uploads. |
+| **Three-stop zoom pill** | Adds a bottom-center camera zoom pill with exactly three ratios editable in Locket Extra. |
 | **Thumbnail and cache cleaner** | Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra. |
 | **Ultrawide camera** | Enables the standalone ultrawide lens mode where the device offers one. Applies after restart. |
 | **Unlimited captions** | Raises the Moment caption character limit from 200 to 1000 and the multi-line limit from 4 to 100 lines. |
@@ -285,16 +310,17 @@
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
 | **Upload failure notifications** | Notifies you when a moment upload fails and records every upload stage (uploading, published, failed) in the Locket Extra log. Applies after restart. |
 | **Upload motion photos as still photos** | Optional toggle that always sends the still picture of a gallery motion (live) photo, never its video. It turns off "Upload motion photos as videos". |
-| **Upload motion photos as videos** | Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated. |
+| **Upload motion photos as videos** | Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Providers that strip the embedded video, or report a streaming length, are handled by spooling the photo first; files with no embedded MP4 still upload as a still photo. |
 | **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. Off by default; enable it in Locket Extra. |
 | **Upload videos from camera roll** | Lets Locket's gallery button pick and trim videos and sends them through the recorded-video crop, preview and upload pipeline. |
 | **Username suggestions** | Shows username suggestions while claiming a username. Applies after restart. |
-| **Viewfinder tool drawer** | Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose. |
+| **Viewfinder tool drawer** | Adds a collapsible camera viewfinder drawer for camera tools. Available tools depend on the applied patches. |
 | **VIP auto-save** | Automatically archives incoming photos and videos from starred VIP friends into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) with persistent deduplication. |
 | **Volume key zoom** | Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default). |
 | **Widget friends** | Lets you choose which friends can appear on the home-screen widget. A Locket from anyone else leaves the current photo in place. Choose friends in Locket Extra. |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. |
 | **Year of the Horse icon** | Enables the seasonal Year of the Horse app icon. Applies after restart. |
+| **Zoom while recording video** | Keeps the native camera zoom button active while recording a video instead of letting Locket disable it. |
 
 ---
 
@@ -312,6 +338,7 @@
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Removes cold and hot splash ads and in-app banner ads, including Facebook and mediation banners. |
 | **Save downloads to internal storage** | Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there. |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS traffic can be inspected. |
 | **Unlock VIP** | Unlocks paid VIP and base VIP features and reports a far-future VIP expiry. |
 
 ---
@@ -327,6 +354,7 @@
 | **Bypass PairIP** | Bypasses the PairIP license check so the repacked app starts without its signature and installer checks. |
 | **De-Googled Maps support** | Points NetMonster at the de-Googled Google Maps clone instead of stock Google Maps: the navigation deep link and map-link intents target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.<br><sub>Options: Maps package</sub> |
 | **Fix Google Maps** | Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.<br><sub>Options: Google Maps API key</sub> |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and map SDK) so HTTPS can be inspected. |
 | **Unlock Premium** | Unlocks all premium features. |
 
 ---
@@ -362,6 +390,7 @@
 | **Disable analytics / telemetry** | Removes Firebase initialization and its Analytics, Crashlytics, Sessions and legacy measurement components, skips the app's FirebaseAnalytics.getInstance() call, and disables Firebase/Facebook collection flags. |
 | **Disable rate prompt** | Disables the free-version Play Store rating prompt and stops the launch/hit tracker that triggers it. |
 | **Remove ads** | Removes the banner, native, interstitial and app-open ads along with the Google consent prompt, the Google Mobile Ads and Meta Audience Network SDK components, ad-ID permissions and SDK startup. |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS can be inspected. |
 | **Unlock Pro** | Shows QuickEdit as the Pro build: uses the QuickEdit Pro title and hides the Remove Ads menu item and Settings upsell. |
 
 ---
@@ -382,6 +411,7 @@
 | **Disable rate app prompt** | Stops the RateThisApp prompt from appearing on launch and makes the "Rate the app" drawer action a no-op; no RateThisApp preferences are written. |
 | **Hide rate and feedback rows** | Hides the "Rate the app" and "Feedback" buttons in the calculator drawer header while keeping the views in the layout so other screens that bind them keep working. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and Play install-referrer permissions. |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS can be inspected. |
 | **Unlock Premium** | Unlocks all premium features and removes ads. |
 
 ---
@@ -450,6 +480,7 @@
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
 | **Fix speech engine initialization loop** | Prevents T2S from staying stuck on "Speech engine initializing…" forever. If the speech engine does not finish initializing within T2S's 5-second watchdog plus a 10-second grace period, the stuck engine is torn down and T2S is moved to its normal initialization-failed state instead of hanging. |
 | **Fix text rule conflicts** | Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Previews conflicts and the result in the rule edit test area, without popup warnings when rules are added. |
+| **Number rules** | Shows a 1-based numeric order (1., 2., ...) before every rule in the Speaking text process list: pre-made rules use their position in the pre-made rule list and custom rules use their position in the full custom rule list (matching the rule numbers in the conflict preview), even while the search filter is showing a subset. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove ads** | Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens. |
 | **Remove legacy storage permissions** | Removes READ_EXTERNAL_STORAGE and WRITE_EXTERNAL_STORAGE, which are not needed on Android 10+. |
@@ -506,7 +537,9 @@
 | **Bypass PairIP** | Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and "Get this app from Play" checks. Restores the VM-extracted lifecycle methods from the startup asset and bakes the captured VM strings into the dex. |
 | **Disable analytics / telemetry** | Disables Firebase Analytics, CleverTap and Facebook event logging. |
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Fix Facebook login** | Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key. |
 | **Keep screen awake** | Keeps the screen on while TV360 is open so playback is not interrupted by the display timeout. |
+| **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove ads** | Removes Wiinvent in-stream video ads, display and overlay banner ads, and welcome video ads. |
 | **Remove phone-state and legacy storage permissions** | Removes READ_PHONE_STATE and the legacy external-storage permissions. Some carrier or storage features may be affected on older Android versions. |
@@ -629,6 +662,7 @@
 | **Remember lesson position** | Unlocks W3Schools' built-in last-visited lesson memory for free accounts so Lynx snaps back to where you left off on the map instead of resetting to Lesson 1. Can be toggled on/off in Settings -> W3Schools patches. |
 | **Skip completion screens** | Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Off by default; enable in Settings -> W3Schools patches. |
 | **Skip onboarding tours** | Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.<br><sub>Options: Skip League join screen</sub> |
+| **Trust user certificates** | Trusts user-installed certificates for WebView and OkHttp traffic so HTTPS can be inspected. |
 | **Unlimited energy** | Bypasses client-side energy consumption, reports full charges, and shows the unlimited energy UI. Can be toggled on/off in Settings -> W3Schools patches. |
 | **Unlock curriculum map** | Unlocks sequential lessons, checkpoints, and milestones on the curriculum map and removes overview unlock upsell banners. Can be toggled on/off in Settings -> W3Schools patches. |
 | **Unlock Lynx Advent calendar** | Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Off by default; enable in Settings -> W3Schools patches. |
@@ -645,7 +679,24 @@
 | Patch | Details |
 |---|---|
 | **Disable analytics / telemetry** | Stops WeDJ's Mobylog tracker from uploading usage events. |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (HttpURLConnection and WebView) so HTTPS can be inspected. |
 | **Unlock unlimited playback** | Unlocks Unlimited Playback and removes the free-version track limit. |
+
+---
+
+<a id="wifi-map-iowifimapwifimap"></a>
+
+## <img src="../.github/assets/apps/io.wifimap.wifimap.png" alt="" width="24" height="24"> WiFi Map (io.wifimap.wifimap)
+
+**Supported versions:** `8.6.83`
+
+| Patch | Details |
+|---|---|
+| **Block DexProtector telemetry** | Points the DexProtector crash-report and AMDB endpoints in libalice.so at an unresolvable host. |
+| **Bypass DexProtector native integrity checks** | Rewrites libdexprotector.so (arm64-v8a, armeabi-v7a, x86_64) so the DexProtector runtime engine accepts a re-signed/repacked APK. |
+| **Bypass signature check** | Skips the Java signing-certificate check in the DexProtector application stub. |
+| **Bypass SSL pinning** | Bypasses certificate pinning and trusts user certificates for TLS inspection. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 
 ---
 
@@ -653,7 +704,7 @@
 
 ## <img src="../.github/assets/apps/com.halo.wifikey.wifilocating.png" alt="" width="24" height="24"> WiFi Master (com.halo.wifikey.wifilocating)
 
-**Supported versions:** `5.6.9`
+**Supported versions:** `5.6.11`
 
 | Patch | Details |
 |---|---|
@@ -671,13 +722,28 @@
 | **Hide root status** | Reports the device as not rooted, skipping su binary detection sent in analytics and server parameters. |
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages. |
-| **Save Wi-Fi passwords to system settings** | After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only. |
+| **Save Wi-Fi passwords to system settings** | After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. If the connection completes while the app is in the background, the offer waits and opens the next time the app is in the foreground. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only. |
 | **Skip foreground splash screen** | Skips the hot foreground splash activity that shows ads when returning to the app. |
 | **Skip rating and in-app review prompts** | Suppresses the automatic Play Store rating / in-app review prompt after connecting. |
-| **Skip region check** | Reports a non-CN region immediately instead of probing the region endpoint and showing the China restriction dialog. |
 | **Spoof device identifiers** | Returns constant Android ID, Wi-Fi MAC, IMEI and empty cell tower identifiers to the app and its analytics requests. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Spoof purchase success** | Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches. |
+
+---
+
+<a id="zalo-comzingzalo"></a>
+
+## <img src="../.github/assets/apps/com.zing.zalo.png" alt="" width="24" height="24"> Zalo (com.zing.zalo)
+
+**Supported versions:** `26.12.02.r1`
+
+| Patch | Details |
+|---|---|
+| **Bypass signature check** | Bypasses Zalo's native APK signature check in libnative_utils.so (arm64-v8a, armeabi-v7a) so re-signed/repacked builds start without reporting apk_tampered or exiting. |
+| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics, Performance and Sessions collection and removes the measurement/session services while keeping Firebase Messaging (FCM) for push. |
+| **Disable force update** | Prevents the server force_ver check from showing the blocking update dialog by making MainTabView.m5(5) return no dialog. |
+| **Disable root detection** | Reports the device as not rooted so rooted devices skip the rooted prompt and the ROOTED/jailbroken analytics flags. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and Play install-referrer permissions. |
 
 ---
 

@@ -171,6 +171,10 @@ internal fun MutableMethod.retainHelperExceptionMetadata(body: String) {
         }
     }
     val code = checkNotNull(implementation)
+    if (code.tryBlocks.isNotEmpty()) {
+        // Morphe Patcher 2.10.0+ natively preserves .catch/.catchall directives from addInstructions().
+        return
+    }
     check(instructionCount == code.instructions.size) {
         "Helper catch label/instruction layout drift: $definingClass->$name"
     }

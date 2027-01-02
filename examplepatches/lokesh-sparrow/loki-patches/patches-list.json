@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.13.0",
+  "version": "3.14.0",
   "patches": [
     {
       "name": "AMOLED black (Google Photos)",
@@ -102,14 +102,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -345,14 +345,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -427,14 +427,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -584,14 +584,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -627,14 +627,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -668,14 +668,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -758,14 +758,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -801,14 +801,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -844,14 +844,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -925,14 +925,51 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Editor tools (Google Photos)",
+      "description": "Magic Eraser, Unblur, Touch Up and Move in the editor. Their files (about 300 MB) download once, on Wi-Fi, or on mobile data if you allow it.",
+      "default": true,
+      "category": "Interface",
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.4.0.1038368332",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1103,14 +1140,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1150,14 +1187,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1193,14 +1230,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1237,14 +1274,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1361,14 +1398,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1507,7 +1544,7 @@
     },
     {
       "name": "Hide AI (Google Photos)",
-      "description": "Hides Ask Photos, Gemini, Help me edit, Magic Editor, Remix and the other generative tools.",
+      "description": "Hides Ask Photos, Gemini, Help me edit, Remix and the other generative tools.",
       "default": false,
       "category": "Interface",
       "dependencies": [
@@ -1598,14 +1635,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1685,14 +1722,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1730,14 +1767,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1944,14 +1981,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2027,14 +2064,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2059,7 +2096,8 @@
       "category": "Interface",
       "dependencies": [
         "BytecodePatch",
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -2107,14 +2145,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2150,14 +2188,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2195,14 +2233,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2424,14 +2462,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2469,14 +2507,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2596,14 +2634,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2684,14 +2722,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2765,14 +2803,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2810,14 +2848,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2990,14 +3028,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3194,14 +3232,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "14.0.45",
+              "version": "14.0.46",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "14.0.46",
+              "version": "14.0.47",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3392,14 +3430,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3436,14 +3474,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3482,14 +3520,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3562,14 +3600,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3800,14 +3838,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3843,14 +3881,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.1.1283",
+              "version": "4.1.1288",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "4.1.1288",
+              "version": "4.1.1289",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3888,14 +3926,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.356",
+              "version": "1.2026.363",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3921,6 +3959,7 @@
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch",
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [

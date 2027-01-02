@@ -20,8 +20,10 @@ final class AirPlayHooks {
     static final String ENTRY="Lapp/sharklatan/youtube/airplay/AirPlayEntry;";
     static final String ACTIVITY="app.sharklatan.youtube.airplay.AirPlayActivity";
     static final String VIDEO="Lapp/morphe/extension/youtube/patches/VideoInformation;";
-    /** Verified seek entry points in the preserved Morphe YouTube 21.30.216 base. */
-    static final Set<String> SEEK_CLASSES=new HashSet<>(Arrays.asList("Larzg;","Lanfu;"));
+    /* Seek entry points are detected structurally in rewrite(), because their obfuscated names
+     * differ between supported YouTube versions:
+     * 21.30.216 → Larzg;, Lanfu; · ao(J,Lbkgc;)Z
+     * 21.35.448 → Larmp;, Lamrk; · an(J,Lbkca;)Z */
 
  static Method add(BytecodePatchContext context,Method method){MutableClass c=context.mutableClassDefBy(method.getDefiningClass());MutableMethod m=new MutableMethod(method);c.getMethods().add(m);return m;}
  static MutableMethod mutable(BytecodePatchContext context,Method method){
@@ -36,6 +38,28 @@ final class AirPlayHooks {
  }
  static void rewrite(BytecodePatchContext context){
   List<ClassDef> input=new ArrayList<>();context.classDefForEach(c->{input.add(c);return kotlin.Unit.INSTANCE;});
+  /* Structural seek detection shared by 21.30.216 and 21.35.448: the player classes carry a
+   * (J,P)Z method and a (String,J,P)V companion with the same obfuscated P. Intersecting the
+   * owners of those two signatures picks exactly the two player classes of either version,
+   * without hardcoding names that R8 changes on every YouTube release. */
+  Map<String,Set<String>> booleanSeek=new HashMap<>(),stringSeek=new HashMap<>();
+  Map<String,String> booleanName=new HashMap<>();
+  for(ClassDef cls:input)for(Method m:cls.getMethods())if(m.getImplementation()!=null){
+   List<String> p=new ArrayList<>();for(CharSequence t:m.getParameterTypes())p.add(t.toString());
+   if(p.size()==2&&p.get(0).equals("J")&&p.get(1).matches("L[a-z][A-Za-z0-9]+;")&&m.getReturnType().equals("Z")){
+    booleanSeek.computeIfAbsent(p.get(1),k->new HashSet<>()).add(cls.getType());
+    booleanName.put(cls.getType(),m.getName());
+   }
+   if(p.size()==3&&p.get(0).equals("Ljava/lang/String;")&&p.get(1).equals("J")&&p.get(2).matches("L[a-z][A-Za-z0-9]+;")&&m.getReturnType().equals("V"))
+    stringSeek.computeIfAbsent(p.get(2),k->new HashSet<>()).add(cls.getType());
+  }
+  Set<String> seekClasses=Collections.emptySet();String seekName="",seekParam="";int bestCount=0;
+  for(Map.Entry<String,Set<String>> e:booleanSeek.entrySet()){
+   Set<String> shared=new HashSet<>(e.getValue());shared.retainAll(stringSeek.getOrDefault(e.getKey(),Collections.emptySet()));
+   if(shared.size()>bestCount){bestCount=shared.size();seekClasses=shared;seekParam=e.getKey();seekName="";
+    for(String c:shared){String n=booleanName.get(c);if(seekName.isEmpty())seekName=n;else if(!seekName.equals(n))seekName="";}}
+  }
+  if(bestCount<2||seekName.isEmpty())throw new IllegalStateException("Seek hook not found in this YouTube build.");
   Set<String> targets=new HashSet<>(Arrays.asList("Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;","Lcom/google/android/youtube/app/honeycomb/Shell$HomeActivity;"));
   boolean videoInfo=false,streamRequest=false,seekHook=false,found=false;int stateHooks=0;List<ClassDef> classes=new ArrayList<>();
                 for(ClassDef cls:input) {
@@ -65,7 +89,7 @@ final class AirPlayHooks {
                                 }
                             }offset++;
                         }
-                        boolean seek=SEEK_CLASSES.contains(cls.getType())&&method.getName().equals("ao")&&method.getParameterTypes().toString().equals("[J, Lbkgc;]");
+                        boolean seek=seekClasses.contains(cls.getType())&&method.getName().equals(seekName)&&method.getParameterTypes().toString().equals("[J, "+seekParam+"]");
                         boolean videoId=cls.getType().equals(VIDEO)&&method.getName().equals("setVideoId")&&method.getParameterTypes().toString().equals("[Ljava/lang/String;]");
                         if(seek)seekHook=true;
                         if(seek||videoId){
@@ -102,6 +126,6 @@ final class AirPlayHooks {
                     classes.add(new ImmutableClassDef(cls.getType(),cls.getAccessFlags(),cls.getSuperclass(),cls.getInterfaces(),cls.getSourceFile(),cls.getAnnotations(),cls.getFields(),methods));
                 }
 
- if(!videoInfo||!streamRequest||!seekHook||stateHooks==0)throw new IllegalStateException("Select the Morphe YouTube patches (including Spoof video streams) together with AirPlay for original YouTube 21.30.216");
+ if(!videoInfo||!streamRequest||!seekHook||stateHooks==0)throw new IllegalStateException("Select the Morphe YouTube patches (including Spoof video streams) together with AirPlay for YouTube 21.30.216 or 21.35.448");
  }
 }

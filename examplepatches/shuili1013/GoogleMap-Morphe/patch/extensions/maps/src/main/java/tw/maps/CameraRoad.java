@@ -34,6 +34,9 @@ final class CameraRoad {
     /** Those with traffic lights somewhere, by OpenStreetMap in December 2026; branches have them as well. */
     private static final Pattern CROSSINGS = Pattern.compile("T(?:61|63|66|72|76|82|84|86|\\d\\d[甲乙丙丁戊己庚辛壬癸])");
 
+    /** What only a road above the streets is called, in either language. */
+    private static final Pattern ABOVE = Pattern.compile("快速|高架|express|expwy|freeway|elevated|viaduct");
+
     /** The expressway it is up on, as RoadNames writes it, or "". */
     final String expressway;
     /** The expressway it is said to be beneath, or "". */
@@ -63,6 +66,23 @@ final class CameraRoad {
         if (!up.isEmpty()) return streets.isEmpty() && !CROSSING.matcher(s).find() ? new CameraRoad(up.iterator().next(), "", Collections.emptyList()) : UNKNOWN;
         if (streets.isEmpty() || ALIAS.matcher(s).find()) return UNKNOWN;
         return new CameraRoad("", "", new ArrayList<>(streets));
+    }
+
+    /** Whether a road of this name, as RoadNames writes it, runs above the streets where there are two. */
+    private static boolean aboveKey(String key) { return ABOVE.matcher(key).find() || RoadNames.limited(key) && !CROSSINGS.matcher(key).matches(); }
+
+    /** Whether the route is surely on a road above the streets [at] metres along it, and not on a ramp. */
+    static boolean above(List<RouteCameras.Road> roads, double[] begins, double at) {
+        boolean any = false;
+        for (int i = 0; i < roads.size(); i++) {
+            if (begins[i] > at + AROUND_M || begins[i + 1] < at - AROUND_M || begins[i + 1] <= begins[i]) continue;
+            RouteCameras.Road r = roads.get(i);
+            boolean up = false;
+            for (String k : r.keys) up |= aboveKey(k);
+            if (!up || r.kind.equals("OFF_RAMP") || r.kind.equals("ON_RAMP") && at - begins[i] < RAMP_M) return false;
+            any = true;
+        }
+        return any;
     }
 
     /** Whether the route surely passes on the other level [at] metres along it. [begins] is where each step does. */

@@ -1,10 +1,12 @@
 #include <jni.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #include "tinyasr.h"
+#include "tinylid.h"
 
 static void throw_illegal_state(JNIEnv *env, const char *msg) {
     jclass cls = (*env)->FindClass(env, "java/lang/IllegalStateException");
@@ -262,4 +264,131 @@ Java_dev_electroundead_gboardvoice_TinyAsrNative_nativeSessionClose(
         tinyasr_session *session = (tinyasr_session *)(intptr_t)sessionHandle;
         tinyasr_session_free(session);
     }
+}
+
+static uint8_t *read_whole_file(const char *path, size_t *out_len) {
+    if (path == NULL || path[0] == '\0') return NULL;
+    FILE *fp = fopen(path, "rb");
+    if (fp == NULL) return NULL;
+    if (fseek(fp, 0, SEEK_END) != 0) {
+        fclose(fp);
+        return NULL;
+    }
+    long sz = ftell(fp);
+    if (sz <= 0) {
+        fclose(fp);
+        return NULL;
+    }
+    if (fseek(fp, 0, SEEK_SET) != 0) {
+        fclose(fp);
+        return NULL;
+    }
+    uint8_t *buf = (uint8_t *)malloc((size_t)sz);
+    if (buf == NULL) {
+        fclose(fp);
+        return NULL;
+    }
+    size_t got = fread(buf, 1, (size_t)sz, fp);
+    fclose(fp);
+    if (got != (size_t)sz) {
+        free(buf);
+        return NULL;
+    }
+    *out_len = got;
+    return buf;
+}
+
+JNIEXPORT jlong JNICALL
+Java_dev_electroundead_gboardvoice_TinyAsrNative_nativeLidLoad(
+        JNIEnv *env, jclass cls, jstring jLidPath, jstring jVadPath, jint threads) {
+    (void)cls;
+    if (jLidPath == NULL) return 0L;
+    const char *lidPath = (*env)->GetStringUTFChars(env, jLidPath, NULL);
+    if (lidPath == NULL) return 0L;
+
+    size_t lidLen = 0;
+    uint8_t *lidBytes = read_whole_file(lidPath, &lidLen);
+    (*env)->ReleaseStringUTFChars(env, jLidPath, lidPath);
+    if (lidBytes == NULL || lidLen == 0) {
+        free(lidBytes);
+        return 0L;
+    }
+
+    TinylidModel *model = tinylid_load(lidBytes, lidLen);
+    free(lidBytes);
+    if (model == NULL) {
+        return 0L;
+    }
+
+    if (jVadPath != NULL) {
+        const char *vadPath = (*env)->GetStringUTFChars(env, jVadPath, NULL);
+        if (vadPath != NULL) {
+            if (vadPath[0] != '\0') {
+                size_t vadLen = 0;
+                uint8_t *vadBytes = read_whole_file(vadPath, &vadLen);
+                if (vadBytes != NULL && vadLen > 0) {
+                    tinylid_set_vad(model, vadBytes, vadLen);
+                }
+                free(vadBytes);
+            }
+            (*env)->ReleaseStringUTFChars(env, jVadPath, vadPath);
+        }
+    }
+
+    uint32_t eff_threads = threads > 0 ? (uint32_t)threads : 2u;
+    tinylid_set_threads(model, eff_threads);
+    return (jlong)(intptr_t)model;
+}
+
+JNIEXPORT void JNICALL
+Java_dev_electroundead_gboardvoice_TinyAsrNative_nativeLidFree(
+        JNIEnv *env, jclass cls, jlong lidHandle) {
+    (void)env;
+    (void)cls;
+    if (lidHandle != 0L) {
+        TinylidModel *model = (TinylidModel *)(intptr_t)lidHandle;
+        tinylid_free(model);
+    }
+}
+
+JNIEXPORT jstring JNICALL
+Java_dev_electroundead_gboardvoice_TinyAsrNative_nativeLidDetect(
+        JNIEnv *env, jclass cls, jlong lidHandle, jfloatArray jPcm, jstring jCandidatesCsv) {
+    (void)cls;
+    if (lidHandle == 0L || jPcm == NULL) {
+        return (*env)->NewStringUTF(env, "");
+    }
+    jsize total = (*env)->GetArrayLength(env, jPcm);
+    if (total <= 0) {
+        return (*env)->NewStringUTF(env, "");
+    }
+    jfloat *pcm = (*env)->GetFloatArrayElements(env, jPcm, NULL);
+    if (pcm == NULL) {
+        return (*env)->NewStringUTF(env, "");
+    }
+    const char *cands = NULL;
+    if (jCandidatesCsv != NULL) {
+        cands = (*env)->GetStringUTFChars(env, jCandidatesCsv, NULL);
+    }
+
+    TinylidModel *model = (TinylidModel *)(intptr_t)lidHandle;
+    char lang_out[64];
+    lang_out[0] = '\0';
+    float prob = 0.0f;
+    int32_t rc = tinylid_detect(
+            model, pcm, (size_t)total,
+            (cands != NULL && cands[0] != '\0') ? cands : NULL,
+            lang_out, sizeof(lang_out), &prob);
+
+    if (cands != NULL) {
+        (*env)->ReleaseStringUTFChars(env, jCandidatesCsv, cands);
+    }
+    (*env)->ReleaseFloatArrayElements(env, jPcm, pcm, JNI_ABORT);
+
+    if (rc == 1 && lang_out[0] != '\0') {
+        char formatted[96];
+        snprintf(formatted, sizeof(formatted), "%s:%.4f", lang_out, prob);
+        return (*env)->NewStringUTF(env, formatted);
+    }
+    return (*env)->NewStringUTF(env, "");
 }

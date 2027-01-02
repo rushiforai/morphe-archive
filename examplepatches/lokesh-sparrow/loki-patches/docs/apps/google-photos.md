@@ -1,9 +1,9 @@
 <!-- HEADER_START -->
 # <img src="../../assets/icons/com.google.android.apps.photos.png" width="36" height="36" align="top" alt=""> Google Photos
 
-![version](https://img.shields.io/badge/version-8.4.0.1038368332-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-12-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM%20%28Android%208%2B%29-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Account%20menu-6e7681?style=for-the-badge&labelColor=0d1117)
+![version](https://img.shields.io/badge/version-8.4.0.1038368332-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-13-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM%20%28Android%208%2B%29-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Account%20menu-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.google.android.apps.photos`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.13.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.13.0)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.google.android.apps.photos`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.14.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.14.0)
 
 **🎯 Supported versions:** `8.4.0.1038368332`
 <!-- HEADER_END -->
@@ -51,8 +51,9 @@ Not without root. The preinstalled Photos is signed by Google and lives in the s
 | **AMOLED black (Google Photos)** | Pure black instead of dark grey in dark mode; cards stay a shade lighter. The light theme is not changed. |  |
 | **Backup doctor (Google Photos)** | Lists every photo and video on the phone that is not backed up and why, with Retry and Back up now. |  |
 | **Clean shares (Google Photos)** | Photos you share go out without location and camera details, like MIUI's share. Your originals are not changed. |  |
+| **Editor tools (Google Photos)** | Magic Eraser, Unblur, Touch Up and Move in the editor. Their files (about 300 MB) download once, on Wi-Fi, or on mobile data if you allow it. |  |
 | **GmsCore support (Google Photos)** | Google sign-in and backup work through MicroG-RE instead of Google Play services. Needs MicroG-RE 8 or newer, signed in to the same account. |  |
-| **Hide AI (Google Photos)** | Hides Ask Photos, Gemini, Help me edit, Magic Editor, Remix and the other generative tools. |  |
+| **Hide AI (Google Photos)** | Hides Ask Photos, Gemini, Help me edit, Remix and the other generative tools. |  |
 | **Hide promos (Google Photos)** | Hides Google One storage offers, backup nags, print offers and "try this" promos. |  |
 | **Install next to the original (Google Photos)** | Installs as a separate app next to the original Photos. Needs GmsCore support to sign in; turn backup off in the original Photos. |  |
 | **Liquid Glass (Google Photos)** | The bottom bar as glass that blurs and bends the photos behind it, shrinks on scroll, with sliders. |  |

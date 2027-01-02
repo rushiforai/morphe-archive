@@ -13,8 +13,8 @@ import app.morphe.patcher.patch.PatchException
  * in the head assembly; every other check (the recipe-limit gate, sync, and
  * `RecipeKeeper.Core.DataModel.LicensingCore.IsPro` / `MaxRecipes`) reads it. Forcing it true,
  * and forcing the Core aggregates directly as defence in depth, unlocks every Pro feature.
- * The caller must also drop the matching `libaot-*.dll.so` images so Mono JIT-compiles the
- * patched IL instead of running the original AOT-compiled (and cross-assembly inlined) code.
+ * The `libaot-*.dll.so` images must stay in place: the app hangs on its splash screen without
+ * them, and the patched gates take effect with them present.
  */
 
 private const val PAYLOAD_FILE_OFFSET = 0x4000

@@ -32,7 +32,7 @@ public final class Snapshots {
     private static final Map<String, Picture> KEPT = new LinkedHashMap<String, Picture>(8, .75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Picture> eldest) {
-            return size() > 5;
+            return size() > 3;
         }
     };
     private static boolean busy;
@@ -47,6 +47,12 @@ public final class Snapshots {
     static Bitmap get(Activity activity, View root, String tab, long maxAge) {
         Picture p = KEPT.get(key(activity, root, tab));
         return p == null || SystemClock.uptimeMillis() - p.taken > maxAge ? null : p.bitmap;
+    }
+
+    /** Frees the pictures (about 10 MB each), so Android is less likely to close Firefox. */
+    static void trim() {
+        release();
+        KEPT.clear();
     }
 
     static boolean shown(Activity activity, View root, String name) {

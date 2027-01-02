@@ -44,6 +44,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class LocketLocalizationTest {
+    @Test
+    void compactPrivacyLabels() {
+        assertEquals("Show manual mark icon", LocketStrings.tForLanguage(LocketStrings.LANG_EN, "locket.manual_mark_icon"));
+        assertEquals("Hiện biểu tượng đánh dấu thủ công", LocketStrings.tForLanguage(LocketStrings.LANG_VI, "locket.manual_mark_icon"));
+    }
+    @Test
+    void groupedPrivacyLabels() {
+        assertEquals("Ghost mode", LocketStrings.tForLanguage(LocketStrings.LANG_EN, "locket.ghost_mode"));
+        assertEquals("Chế độ ma", LocketStrings.tForLanguage(LocketStrings.LANG_VI, "locket.ghost_mode"));
+        assertEquals("Mute reminders", LocketStrings.tForLanguage(LocketStrings.LANG_EN, "locket.mute_reminders"));
+        assertEquals("Tắt lời nhắc", LocketStrings.tForLanguage(LocketStrings.LANG_VI, "locket.mute_reminders"));
+    }
 
     private static final Path I18N_DIR =
             Path.of("../../patches/src/main/resources/locket/i18n");

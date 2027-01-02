@@ -439,6 +439,126 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
         assertEquals("picnic খাও, enjoy করো।", fun);
     }
 
+    @Test public void issue333VoiceRepairsAndZeroFalsePositives() {
+        loadAllAssets(1, 1);
+        try {
+            setMode("bn-BD", "ime_bengali_bangladesh", 1);
+            String raw = "দ্দপ আড্ডা করতে চ্যান, উপরের আপ্তই ব্যবহার করে দেখতে পারেন। du0du7 সালেও আমার সর করা উপরের কিবোর্ড পুষ্টি এখনো সবার জন্য অনেক কাজে আসবে। জিবোর্ড এর চেয়েও অনেক ভালো টাইপিং এক্সপেরিয়েন্স পাওয়া যায়, আসা করি।";
+            String expected = "ডিডিপি বাড্ডা করতে চান, উপরের অ্যাপটি ব্যবহার করে দেখতে পারেন। ২০২৭ সালেও আমার শেয়ার করা উপরের কিবোর্ড পোস্টটি এখনো সবার জন্য অনেক কাজে আসবে। জিবোর্ডের চেয়েও অনেক ভালো টাইপিং এক্সপেরিয়েন্স পাওয়া যায়, আশা করি।";
+            assertEquals(expected, GboardRamblerScriptFix.processVoice(raw));
+
+            // Vowelless acronym & garbled/spoken years
+            assertEquals("ডিডিপি", GboardRamblerScriptFix.processVoice("ddp"));
+            assertEquals("২০২৬", GboardRamblerScriptFix.processVoice("du0du6"));
+            assertEquals("২০২৭ সালেও", GboardRamblerScriptFix.processVoice("দুই হাজার সাতাশ সালেও"));
+            assertEquals("১৯৭১ সালে", GboardRamblerScriptFix.processVoice("উনিশশো একাত্তর সালে"));
+
+            // Mixed mode preserves ASCII digits for repaired year token
+            setMode("bn-XU", "ime_bengali_india_transliteration", 2);
+            assertEquals("2026 সালেও", GboardRamblerScriptFix.processVoice("du0du6 সালেও"));
+
+            // Zero false-positive guards
+            setMode("bn-BD", "ime_bengali_bangladesh", 1);
+            assertNormGuards("Issue #333 guard altered: ",
+                    "বন্ধুদের সাথে আড্ডা দিচ্ছি।",
+                    "জ্যাকি চ্যান ভালো অভিনেতা।",
+                    "চ্যানেল সাবস্ক্রাইব করো।",
+                    "দুধের সর খেতে ভালো।",
+                    "পুষ্টি সমৃদ্ধ খাবার খাও।",
+                    "বাড়ি আসা যাওয়া করি।",
+                    "আমার আসার কথা ছিল।",
+                    "বৃষ্টি আসা দরকার।");
+            for (String code : new String[]{"v2.1.0", "mp4", "h264"}) {
+                assertEquals(code, GboardRamblerScriptFix.processVoice(code));
+            }
+
+            // User dictionary overrides keep literal input intact
+            GboardRamblerBanglaNormalizer.setUserDictionaryWords(Arrays.asList("দ্দপ", "আপ্তই", "চ্যান"));
+            assertNormGuards("User dict override altered: ", "দ্দপ", "আপ্তই", "করতে চ্যান");
+        } finally {
+            GboardRamblerBanglaNormalizer.setUserDictionaryWords(null);
+            setMode(null, null, 0);
+        }
+    }
+
+    @Test public void issue337VoiceRepairsAndZeroFalsePositives() {
+        loadAllAssets(1, 1);
+        try {
+            setMode("bn-BD", "ime_bengali_bangladesh", 1);
+            String rawComma = "আমার ঢুক, কষ্ট, আনন্দ, বেদনা সবকিছুর কোথায় আমি ডিডিপি বাড্ডা পরিবারে বলতে ছাই।";
+            String expectedComma = "আমার দুঃখ, কষ্ট, আনন্দ, বেদনা সবকিছুর কথা আমি ডিডিপি বাড্ডা পরিবারে বলতে চাই।";
+            assertEquals(expectedComma, GboardRamblerScriptFix.processVoice(rawComma));
+
+            String rawDash = "আমার ঢুক, কষ্ট, আনন্দ, বেদনা - সবকিছুর কোথায় আমি ডিডিপি বাড্ডা পরিবারে বলতে ছাই।";
+            String expectedDash = "আমার দুঃখ, কষ্ট, আনন্দ, বেদনা - সবকিছুর কথা আমি ডিডিপি বাড্ডা পরিবারে বলতে চাই।";
+            assertEquals(expectedDash, GboardRamblerScriptFix.processVoice(rawDash));
+
+            String rawNoPunct = "আমার ঢুক কষ্ট আনন্দ বেদনা সবকিছুর কোথায় আমি ডিডিপি বাড্ডা পরিবারে বলতে ছাই";
+            assertEquals("আমার দুঃখ কষ্ট আনন্দ বেদনা সবকিছুর কথা আমি ডিডিপি বাড্ডা পরিবারে বলতে চাই",
+                    GboardRamblerBanglaNormalizer.normalize(rawNoPunct, true));
+            String repairedNoPunct = GboardRamblerBanglaNormalizer.normalizeInternal(rawNoPunct, true, true);
+            assertTrue("Expected repaired words and Dari in auto-punctuated output: " + repairedNoPunct,
+                    repairedNoPunct.contains("দুঃখ") && repairedNoPunct.contains("সবকিছুর কথা")
+                            && repairedNoPunct.endsWith("বলতে চাই।"));
+            assertFalse("Auto-punct must not keep ASR slips or '?': " + repairedNoPunct,
+                    repairedNoPunct.contains("ঢুক") || repairedNoPunct.contains("কোথায়")
+                            || repairedNoPunct.contains("ছাই") || repairedNoPunct.contains("?"));
+
+            assertNormPairs(new String[][]{
+                    {"আমার ঢুক লাগছে।", "আমার দুঃখ লাগছে।"},
+                    {"খুব ঢুক পেলাম।", "খুব দুঃখ পেলাম।"},
+                    {"ঢুক, কষ্ট", "দুঃখ, কষ্ট"},
+                    {"একটা কোথায় বলতে চাই।", "একটা কথা বলতে চাই।"},
+                    {"মনের কোথায় বলব।", "মনের কথা বলব।"},
+                    {"তোমার সাথে দেখা করতে ছাই।", "তোমার সাথে দেখা করতে চাই।"},
+                    {"আমি বিচার ছাই।", "আমি বিচার চাই।"}
+            });
+
+            // Zero false-positive guards
+            assertNormGuards("Issue #337 guard altered: ",
+                    "ভেতরে ঢুক।",
+                    "তুই ঘরে ঢুক।",
+                    "তাড়াতাড়ি রুমে ঢুক।",
+                    "আমার ঘরে ঢুক।",
+                    "তাড়াতাড়ি ঢুক, হবে না দেরি।",
+                    "এবার ঢুক, কষ্ট হবে না।",
+                    "ঘরে আলো বাতাস ঢুকছে।",
+                    "আমার কলম কোথায়?",
+                    "দরজার চাবি কোথায় রেখেছ?",
+                    "ভাই বাসা কোথায় আমি জানিনা",
+                    "তুমি এখন কোথায় আছো?",
+                    "ভালো কোথায় পাওয়া যায়?",
+                    "সত্যি কোথায় গেছো?",
+                    "মনের কোথায় লুকিয়ে আছো?",
+                    "আমার কোথায় ব্যথা করছে?",
+                    "তুমি কোথায় বলো?",
+                    "আগুনের ছাই উড়ছে।",
+                    "পুড়ে ছাই হয়ে গেল।",
+                    "সিগারেটের ছাই ফেলো।",
+                    "ছাই রঙের শার্টটা ভালো।",
+                    "হাতে ছাই লেগেছে।",
+                    "চুলাতে ছাই জমেছে।",
+                    "আমি ছাই রঙ পছন্দ করি।",
+                    "আমি ছাই দিয়ে বাসন মাজি।",
+                    "সার তৈরি করতে ছাই ব্যবহার করি।",
+                    "কী ছাই লিখছ?");
+            // Verify fixContextualKothayToKotha preserves locative obligation questions directly
+            // (independent of the pre-existing RBLM v5 confusable edge when assets are loaded).
+            assertEquals("আমার কোথায় বলতে হবে?",
+                    GboardRamblerBanglaNormalizer.fixContextualKothayToKotha("আমার কোথায় বলতে হবে?"));
+
+            // User dictionary overrides keep literal words intact
+            GboardRamblerBanglaNormalizer.setUserDictionaryWords(Arrays.asList("ঢুক", "কোথায়", "ছাই"));
+            assertNormGuards("Issue #337 user dict override altered: ",
+                    "আমার ঢুক লাগছে।",
+                    "সবকিছুর কোথায় বলতে চাই।",
+                    "বলতে ছাই।");
+        } finally {
+            GboardRamblerBanglaNormalizer.setUserDictionaryWords(null);
+            setMode(null, null, 0);
+        }
+    }
+
     private static File findEvalJsonl() {
         for (File d = new File(".").getAbsoluteFile(), c; d != null; d = d.getParentFile()) { c = new File(d, "tests/dictation/bangla_eval.jsonl"); if (c.isFile()) return c; }
         return null;

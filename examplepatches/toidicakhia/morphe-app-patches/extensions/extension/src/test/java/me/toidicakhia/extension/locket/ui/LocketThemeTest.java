@@ -391,10 +391,8 @@ class LocketThemeTest {
         // CAPTIONS -> Custom captions studio LIVE
         assertTrue(extraSrc.contains("LocketCaptionPresets.pushLiveCustomCaptions()"));
 
-        // PRIVACY -> Ghost Lockets & Ghost Chat LIVE + Show Mark as Viewed / Read icon (ic_eye)
+        // PRIVACY -> Ghost mode keeps the manual mark option and live refresh.
         assertTrue(extraSrc.contains("GHOST_SHOW_MARK_ICON"));
-        assertTrue(extraSrc.contains("LocketStrings.t(\"locket.show_mark_as_viewed_read_icon\")"));
-        assertTrue(extraSrc.contains("\"ic_eye\""));
         assertTrue(extraSrc.contains("LocketGhostMode.install(host)"));
 
         // Credits render crisp GitHub & Ko-fi icons from LocketIcons

@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.1",
+  "version": "1.14.0",
   "patches": [
     {
       "name": "Fix GIF sound",
       "description": "Plays GIF videos from the site that hosts them, with sound, instead of Reddit's silent copy. When the original can't be loaded, Reddit's copy plays as before. Don't use it together with patcheddit 2.3.0 or later: its \"Fix Redgifs API\" patch changes the same code, and patching stops with an error. Leave one of the two out.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -48,98 +48,8 @@
       "options": []
     },
     {
-      "name": "Fix Imgur album links",
-      "description": "Opens Imgur album and gallery links that have the post's title in them (imgur.com/gallery/some-title-AbC12) in Relay's media viewer. Relay took the title as part of the album's ID, so Imgur didn't find the album and the viewer stayed empty.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "free.reddit.news",
-          "name": "Relay for Reddit",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2196F3",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "10.2.40",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "reddit.news",
-          "name": "Relay for Reddit Pro",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2196F3",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "10.2.40",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Fix share links after login refresh",
-      "description": "Makes patcheddit's share link fix (reddit.com/r/.../s/...) keep working once Relay has renewed its login. Until now, links then failed with \"Failed to resolve\" and opened in the browser, because patcheddit sent Reddit the token Relay renews its login with, which Reddit blocks. Does nothing without patcheddit's patch.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "free.reddit.news",
-          "name": "Relay for Reddit",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2196F3",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "10.2.40",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "reddit.news",
-          "name": "Relay for Reddit Pro",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2196F3",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "10.2.40",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Fix video crashes",
-      "description": "Stops Relay from crashing on a post whose video has no URL (when the post's More menu opens, for one) and when the video controls button is tapped before a video loads.",
+      "name": "Fix links and media",
+      "description": "Opens shared images, GIFs, videos and galleries in Relay. Back opens the original post when available. Opens thread links in comments, preserves searches, feed sorting and profile tabs, and fixes video crashes, Imgur albums and share links after login refresh.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -186,96 +96,6 @@
       "name": "Night theme like OLED, grey in dim light",
       "description": "Makes the Night theme look like Night (OLED), except at very low brightness, where its blacks turn dark grey. For vivo phones with an adaptive refresh rate: they hold a mostly black screen at 60 Hz in dim light, which uses more battery than the grey. Night (OLED) is not changed.",
       "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "free.reddit.news",
-          "name": "Relay for Reddit",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2196F3",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "10.2.40",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "reddit.news",
-          "name": "Relay for Reddit Pro",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2196F3",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "10.2.40",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Open Reddit images in the image viewer",
-      "description": "Opens i.redd.it and preview.redd.it images (.jpeg, .webp, ...) in Relay's image viewer. Relay only recognised .jpg and .png, so these went to the browser, which Reddit now redirects to the comment thread. Also plays Reddit's MP4 copies of GIFs in Relay's video player.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "free.reddit.news",
-          "name": "Relay for Reddit",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2196F3",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "10.2.40",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "reddit.news",
-          "name": "Relay for Reddit Pro",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2196F3",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "10.2.40",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Open Reddit video links in the player",
-      "description": "Opens v.redd.it and reddit.com/video links from other apps in Relay's video player. When Relay finds the original post, pressing Back opens its comments.",
-      "default": true,
       "category": null,
       "compatiblePackages": [
         {

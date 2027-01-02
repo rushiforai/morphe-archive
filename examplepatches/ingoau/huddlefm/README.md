@@ -32,6 +32,7 @@ Invite HuddleFM to your huddle or mention it in the thread. You become the host 
 - **Settings** controls permissions, autoplay and video mode. Channel managers can save defaults and have HuddleFM join every new huddle automatically.
 - **DM the bot** to manage scrobbling, your contributions to the huddle mix and Jellyfin. Open **Your data** to see or delete your history and saves.
 - In DM settings, open **Channels** to manage sessions, auto join, defaults and saves for channels you manage. Channel managers and workspace admins can end a session or turn HuddleFM off for the channel. Turning it off ends the session and blocks new ones.
+- **Watch one video** by mentioning `@HuddleFM` with a YouTube video link in the huddle thread before the bot joins. It shares the video and leaves when it ends. Choose **Continue as session** to keep watching and open the full player and queue.
 - **Video mode** uses one of the huddle’s two screen shares.
 - **Jellyfin** requires a server reachable from the internet. Paste a link from its web app into **Add to queue** and approve the Quick Connect code. Only you can use your linked servers.
 - **Mention the bot** with a command or link. Try `@HuddleFM skip`, `@HuddleFM volume up` or `@HuddleFM help` for the list. Commands run immediately and tolerate small typos. With `OPENROUTER_API_KEY` set, other requests like `@HuddleFM add three songs by Radiohead` go to a rate-limited AI agent. Both use your permissions and reply privately.

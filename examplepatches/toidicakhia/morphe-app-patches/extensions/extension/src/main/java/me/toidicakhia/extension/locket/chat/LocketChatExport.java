@@ -8,9 +8,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -37,6 +35,7 @@ import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.locket.ui.LocketIcons;
 import me.toidicakhia.extension.shared.reflect.Reflect;
 import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 import me.toidicakhia.extension.shared.reflect.ReflectProxy;
@@ -75,7 +74,7 @@ public final class LocketChatExport {
                     Reflect.loadClass("dz", loader, false), "b").getStatic();
             ReflectMethod consume = Reflect.method(
                     composerType, "k", Reflect.loadClass("n4c", loader, false));
-            Activity activity = findActivity((Context) consume.invoke(composer, localContext));
+            Activity activity = LocketUiKit.findActivity((Context) consume.invoke(composer, localContext));
             ReflectMethod effect = Reflect.method(effects, "g", Object.class, Function1.class, composerType);
             effect.invoke(null, vm, (Function1<Object, Object>) scope -> {
                 Action action = new Action(activity, vm);
@@ -104,14 +103,6 @@ public final class LocketChatExport {
         }
     }
 
-    private static Activity findActivity(Context context) {
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) return (Activity) context;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
-    }
-
     private static final class Action {
         private final Activity activity;
         private final Object vm;
@@ -137,20 +128,24 @@ public final class LocketChatExport {
             String label = LocketStrings.t("locket.chat_export");
             button.setContentDescription(label);
             button.setTooltipText(label);
-            button.setImageResource(android.R.drawable.ic_menu_save);
-            button.setColorFilter(Color.WHITE);
-            int size = LocketUiKit.dp(activity, 48);
-            button.setBackground(LocketUiKit.roundedRect(0xe6323232, size / 2));
+            button.setImageDrawable(LocketIcons.create("ic_save",
+                    activity.getResources().getDisplayMetrics().density, 0xD6FFFFFF));
+            int size = LocketUiKit.dp(activity, 36);
+            int padding = LocketUiKit.dp(activity, 8);
+            button.setPadding(padding, padding, padding, padding);
+            button.setBackground(LocketUiKit.roundedRect(0x1FFFFFFF, size / 2,
+                    Math.max(1, LocketUiKit.dp(activity, 1)), 0x2EFFFFFF));
+            button.setElevation(LocketUiKit.dp(activity, 8));
             button.setOnClickListener(view -> chooseFormat());
 
             FrameLayout.LayoutParams layout = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.END);
             layout.setMarginEnd(LocketUiKit.dp(activity, 12));
-            layout.topMargin = LocketUiKit.dp(activity, 64);
+            layout.topMargin = LocketUiKit.dp(activity, 10);
             button.setOnApplyWindowInsetsListener((view, insets) -> {
                 int[] position = new int[2];
                 content.getLocationInWindow(position);
                 int statusTop = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()).top;
-                int topMargin = LocketUiKit.dp(activity, 64) + Math.max(0, statusTop - position[1]);
+                int topMargin = LocketUiKit.dp(activity, 10) + Math.max(0, statusTop - position[1]);
                 if (layout.topMargin != topMargin) {
                     layout.topMargin = topMargin;
                     view.setLayoutParams(layout);

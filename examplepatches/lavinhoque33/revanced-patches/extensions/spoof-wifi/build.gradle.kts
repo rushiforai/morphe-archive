@@ -19,4 +19,6 @@ android {
 dependencies {
     compileOnly(libs.annotation)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
+    testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.16.1")
 }

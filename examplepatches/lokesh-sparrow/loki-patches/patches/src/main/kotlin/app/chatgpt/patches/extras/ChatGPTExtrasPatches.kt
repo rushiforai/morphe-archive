@@ -206,7 +206,7 @@ internal fun BytecodePatchContext.chatGPTNames(): Map<String, String> {
                     reference?.takeIf { it.definingClass != actionType && it.parameterTypes.contains("Ljava/lang/String;") }
                 }
                 val search = helper != null && mentionsSearch(helper)
-                println("chatgpt link: ${def.type}->${m.name} action=$t length=${end - i} search=$search")
+                java.util.logging.Logger.getLogger("Loki").info("chatgpt link: ${def.type}->${m.name} action=$t length=${end - i} search=$search")
                 branch[t] = minOf(branch[t] ?: Int.MAX_VALUE, end - i)
                 searches[t] = (searches[t] ?: false) || search
             }

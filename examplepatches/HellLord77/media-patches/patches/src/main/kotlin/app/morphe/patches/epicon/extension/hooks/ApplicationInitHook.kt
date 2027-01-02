@@ -13,7 +13,7 @@ internal val epiconActivityOnCreateHook =
         Fingerprint(
             definingClass = "Lcom/epicchannel/epicon/ui/launcher/activity/",
             name = "onCreate",
-            returnType = Type.void,
+            returnType = Type.VOID,
             parameters = listOf(Bundle.toString()),
         ),
     )

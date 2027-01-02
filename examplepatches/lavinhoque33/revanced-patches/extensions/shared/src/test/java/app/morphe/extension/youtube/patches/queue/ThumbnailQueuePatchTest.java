@@ -80,6 +80,10 @@ public class ThumbnailQueuePatchTest {
         assertNull(ThumbnailQueuePatch.nativeModel(element(CLASSIC, classicModel(classic(WRAPPED_WATCH, "")
                 .build()))));
         assertSame(LABEL, ThumbnailQueuePatch.markVideoLabel(lockup(LABEL, 2), LABEL));
+        String silent = ThumbnailQueuePatch.markVideoLabel(lockup("", 1), "");
+        assertEquals(VIDEO_ID, ThumbnailQueuePatch.boundVideoId(silent));
+        assertNull(ThumbnailQueuePatch.binding(silent));
+        assertEquals("", silent.replaceAll("\\p{Cf}", ""));
     }
 
     @Test

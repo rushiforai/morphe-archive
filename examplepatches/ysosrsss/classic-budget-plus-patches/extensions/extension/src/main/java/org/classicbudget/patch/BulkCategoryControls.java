@@ -51,16 +51,16 @@ final class BulkCategoryControls {
         EditText query = new EditText(activity);
         query.setSingleLine(true);
         query.setHint(tr("Find a category", "Znajdź kategorię"));
-        query.setContentDescription("transaction-bulk-category-search");
+        PlusUi.id(query, "transaction-bulk-category-search");
         body.addView(query);
         ArrayAdapter<String> labels = new ArrayAdapter<>(activity, android.R.layout.simple_list_item_1);
         List<BulkCategory.Category> visible = new ArrayList<>();
         ListView picker = new ListView(activity);
-        picker.setContentDescription("transaction-bulk-category-options");
+        PlusUi.id(picker, "transaction-bulk-category-options");
         picker.setAdapter(labels);
         int height = Math.min(activity.px(360),
             Math.max(activity.px(120), activity.getResources().getDisplayMetrics().heightPixels - activity.px(240)));
-        body.addView(picker, new LinearLayout.LayoutParams(-1, height));
+        body.addView(picker, PlusUi.shrinking(height));
         Runnable filter = () -> {
             labels.setNotifyOnChange(false);
             labels.clear();
@@ -102,8 +102,8 @@ final class BulkCategoryControls {
             + tr("To change: ", "Do zmiany: ") + plan.changes.size() + "\n"
             + tr("Already in this category: ", "Już w tej kategorii: ") + plan.unchanged + "\n"
             + tr("Skipped: ", "Pominięte: ") + plan.excluded;
-        if (plan.excluded > 0) message += "\n" + tr("This action skips splits, transfers, reconciled and tracking transactions, and special categories.",
-            "Ta akcja pomija podziały, przelewy, wpisy uzgodnione i pozabudżetowe oraz kategorie specjalne.");
+        if (plan.excluded > 0) message += "\n" + tr("This action skips splits, transfers, reconciled and off-budget transactions, and special categories.",
+            "Ta akcja pomija podziały, transfery, wpisy uzgodnione i pozabudżetowe oraz kategorie specjalne.");
         AlertDialog.Builder dialog = new PlusTheme.Alert(activity)
             .setTitle(tr("Review category change", "Sprawdź zmianę kategorii")).setMessage(message);
         if (plan.changes.isEmpty()) {
@@ -120,8 +120,7 @@ final class BulkCategoryControls {
             int changed = BulkCategory.apply(activity.getApplicationContext(), budget, plan);
             return () -> {
                 if (list.selecting) list.toggleSelection();
-                list.reload(ReportTable.allTransactions(activity.data));
-                activity.render();
+                activity.read(() -> { list.reload(); if (!activity.listOnly) activity.render(); });
                 Toast.makeText(activity, tr("Transactions updated: ", "Zmieniono transakcje: ") + changed, Toast.LENGTH_LONG).show();
             };
         });
@@ -139,7 +138,7 @@ final class BulkCategoryControls {
                     .setMessage(tr("The budget may have changed. Refresh the results and select the transactions again.",
                         "Budżet mógł się zmienić. Odśwież wyniki i ponownie zaznacz transakcje."))
                     .setPositiveButton(tr("Refresh results", "Odśwież wyniki"), (dialog, which) ->
-                        list.reload(ReportTable.allTransactions(activity.data))).show();
+                        activity.read(list::reload)).show();
             }
             Runnable done = result;
             activity.runOnUiThread(() -> {

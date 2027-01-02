@@ -42,11 +42,13 @@ public class PhotosMicroGMddBridgeTest {
     @Test
     public void testPhotosPhenotypeUriMatcher() {
         assertTrue(PhotosMicroGMddBridge.isPhotosPhenotypeUri(
-                "app.revanced.android.gms.phenotype", "com.google.android.apps.photos"));
+                "app.morphe.android.gms.phenotype", "com.google.android.apps.photos"));
         assertTrue(PhotosMicroGMddBridge.isPhotosPhenotypeUri(
-                "app.revanced.android.gms.phenotype", "com.google.android.apps.photos#com.google.android.apps.photos.x0r"));
+                "app.morphe.android.gms.phenotype", "com.google.android.apps.photos#com.google.android.apps.photos.x0r"));
         assertFalse(PhotosMicroGMddBridge.isPhotosPhenotypeUri(
-                "app.revanced.android.gms.phenotype", "com.google.android.gms.clearcut_client"));
+                "app.morphe.android.gms.phenotype", "com.google.android.gms.clearcut_client"));
+        assertFalse(PhotosMicroGMddBridge.isPhotosPhenotypeUri(
+                "app.revanced.android.gms.phenotype", "com.google.android.apps.photos"));
         assertFalse(PhotosMicroGMddBridge.isPhotosPhenotypeUri(
                 "com.example.other", "com.google.android.apps.photos"));
         assertFalse(PhotosMicroGMddBridge.isPhotosPhenotypeUri(null, "com.google.android.apps.photos"));

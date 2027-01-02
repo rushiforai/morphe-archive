@@ -466,8 +466,8 @@ def leave_to_home(label):
 
 
 def live_themes_extras():
-    """Smoke-test Live Themes presets (Koi Under Glass, Neko Tactile, Porcelain Ceramic) on a live EditText."""
-    out = {"koi_typed_ok": False, "neko_typed_ok": False, "porcelain_typed_ok": False, "reset_ok": False}
+    """Smoke-test Live Themes presets (Koi Under Glass, Sage Cat, Neko Tactile, Stretch Cat, Porcelain Ceramic) on a live EditText."""
+    out = {"koi_typed_ok": False, "sage_cat_typed_ok": False, "neko_typed_ok": False, "stretch_cat_typed_ok": False, "porcelain_typed_ok": False, "reset_ok": False}
 
     def pick_preset(label_re, tag):
         row, _ = locate_title("Theme preset", f"lt-preset-{tag}")
@@ -477,7 +477,7 @@ def live_themes_extras():
         dlg = ui(f"lt-dialog-{tag}", shot=True)
         choice = common.find_node(dlg, label_re, ("text", "desc"), PKG)
         if choice is None:
-            for s in range(8):
+            for s in range(14):
                 swipe_up(0.55)
                 dlg = ui(f"lt-dialog-{tag}-s{s}")
                 choice = common.find_node(dlg, label_re, ("text", "desc"), PKG)
@@ -515,9 +515,8 @@ def live_themes_extras():
         safe_shot(shot_base)
         ok = shot_file_ok(shot_base)
         out[f"{tag}_tapped_keys"] = tapped
-        if tapped > 0:
-            after_ns = ui(f"lt-after-{tag}")
-            out[f"{tag}_typed_text"] = common.read_first_edit_text(after_ns, pkg=PKG)
+        after_ns = ui(f"lt-after-{tag}")
+        out[f"{tag}_typed_text"] = common.read_first_edit_text(after_ns, pkg=PKG)
         common.press_back(wait=0.7)
         common.press_back(wait=0.7)
         after_back = ui(f"lt-exit-{tag}")
@@ -529,12 +528,29 @@ def live_themes_extras():
     # Ensure master toggle is enabled first by picking Koi Under Glass preset (auto-enables).
     if pick_preset(r"Koi Under Glass", "koi"):
         out["koi_typed_ok"] = type_sample("koi", ("k", "o", "i"))
+    # Reopen for Sage Cat (Video Neko) preset (soft white pill keys + curved arms + ink paw stamps).
+    open_patches_home()
+    if focus_open_screen("Appearance & Theme", "lt-app-sage"):
+        if focus_open_screen("Live Themes & Effects", "lt-open-sage"):
+            if pick_preset(r"Sage Cat", "sage_cat"):
+                shot_ok = type_sample("sage_cat", ("s", "a", "g"))
+                typed = (out.get("sage_cat_typed_text") or "").strip()
+                typed_ok = bool(typed) and typed.lower() != "first name" and (
+                    out.get("sage_cat_tapped_keys", 0) < 3 or "sag" in typed.lower()
+                )
+                out["sage_cat_typed_ok"] = bool(shot_ok and typed_ok)
     # Reopen Patches -> Appearance & Theme -> Live Themes & Effects for Neko Tactile.
     open_patches_home()
     if focus_open_screen("Appearance & Theme", "lt-app-neko"):
         if focus_open_screen("Live Themes & Effects", "lt-open-neko"):
             if pick_preset(r"Neko Tactile", "neko"):
                 out["neko_typed_ok"] = type_sample("neko", ("a", "s", "d"))
+    # Reopen for Stretch Cat (Long-Arm Neko) preset.
+    open_patches_home()
+    if focus_open_screen("Appearance & Theme", "lt-app-stretch"):
+        if focus_open_screen("Live Themes & Effects", "lt-open-stretch"):
+            if pick_preset(r"Stretch Cat", "stretch_cat"):
+                out["stretch_cat_typed_ok"] = type_sample("stretch_cat", ("a", "s", "d"))
     # Reopen for Porcelain Ceramic (light scene + retro_bevel + charcoal header icons).
     open_patches_home()
     if focus_open_screen("Appearance & Theme", "lt-app-porcelain"):
@@ -568,12 +584,36 @@ def run_focus(focus):
                     continue
                 tap_node(node, wait=1.5)
                 ns = ui(f"focus-{item}-screen", shot=True)
-                external = any(n["pkg"] != PKG for n in ns)
-                rec["opened"] = external or any(n["pkg"] == PKG for n in ns)
-                rec["external_link"] = external
-                rec["texts"] = [(n["pkg"].split(".")[-1] + ":" + n["text"]) for n in ns if n["text"]][:10]
+                in_app = any(n["pkg"] == PKG for n in ns)
+                has_report = common.find_node(ns, r"Report a bug", ("text",)) is not None
+                toggle_node = common.find_node(ns, r"Include anonymous logs", ("text",))
+                if toggle_node is None:
+                    toggle_node, ns_after = locate_title("Include anonymous logs", f"focus-{item}-toggle")
+                    if ns_after:
+                        ns = ns_after
+                has_toggle = toggle_node is not None
+                rec["opened"] = in_app and has_report and has_toggle
+                rec["in_app_screen"] = in_app
+                rec["has_report_bug"] = has_report
+                rec["has_include_logs_toggle"] = has_toggle
+                rec["texts"] = [(n["pkg"].split(".")[-1] + ":" + n["text"]) for n in ns if n["text"]][:12]
                 if not rec["opened"]:
-                    RESULTS["failures"].append("Help & feedback did not open GitHub Issues")
+                    RESULTS["failures"].append("Help & feedback did not open in-app screen with Report a bug and Include anonymous logs")
+                else:
+                    preview_node = common.find_node(ns, r"Preview anonymous logs", ("text",))
+                    if preview_node is None:
+                        preview_node, _ = locate_title("Preview anonymous logs", f"focus-{item}-preview-row")
+                    if preview_node is not None:
+                        tap_node(preview_node, wait=2.0)
+                        pns = ui(f"focus-{item}-preview", shot=True)
+                        preview_ok = any("Rambler Bangla:" in (n["text"] or "") or "Android:" in (n["text"] or "") for n in pns)
+                        rec["preview_opened"] = preview_ok
+                        if not preview_ok:
+                            RESULTS["failures"].append("Help & feedback preview dialog did not show anonymous report")
+                        common.press_back(wait=1.0)
+                    else:
+                        rec["preview_opened"] = False
+                        RESULTS["failures"].append("Help & feedback missing Preview anonymous logs row")
                 leave_to_home(f"focus-{item}")
                 continue
             parent = "Clipboard" if item == "Web Clipboard" else FOCUS_PARENTS.get(item)
@@ -622,8 +662,12 @@ def run_focus(focus):
                     rec["live_themes_smoke"] = live_themes_extras()
                     if not rec["live_themes_smoke"].get("koi_typed_ok"):
                         RESULTS["failures"].append("Live Themes -> Koi Under Glass live typing smoke failed")
+                    if not rec["live_themes_smoke"].get("sage_cat_typed_ok"):
+                        RESULTS["failures"].append("Live Themes -> Sage Cat live typing smoke failed")
                     if not rec["live_themes_smoke"].get("neko_typed_ok"):
                         RESULTS["failures"].append("Live Themes -> Neko Tactile live typing smoke failed")
+                    if not rec["live_themes_smoke"].get("stretch_cat_typed_ok"):
+                        RESULTS["failures"].append("Live Themes -> Stretch Cat live typing smoke failed")
                     if not rec["live_themes_smoke"].get("porcelain_typed_ok"):
                         RESULTS["failures"].append("Live Themes -> Porcelain Ceramic live typing smoke failed")
                     if not rec["live_themes_smoke"].get("reset_ok"):
@@ -707,14 +751,38 @@ def main():
             continue
         tap_node(node, wait=1.2)
         if title == "Help & feedback":
-            # The Help & feedback card intentionally opens GitHub Issues in the browser.
+            # Help & feedback now opens an in-app screen with 1-tap GitHub reporting & anonymous logs.
             ns = ui(f"screen-{title}", shot=True)
-            external = any(n["pkg"] != PKG for n in ns)
-            record["opened"] = external or any(n["pkg"] == PKG for n in ns)
-            record["external_link"] = external
-            record["texts"] = [(n["pkg"].split(".")[-1] + ":" + n["text"]) for n in ns if n["text"]][:10]
+            in_app = any(n["pkg"] == PKG for n in ns)
+            has_report = common.find_node(ns, r"Report a bug", ("text",)) is not None
+            toggle_node = common.find_node(ns, r"Include anonymous logs", ("text",))
+            if toggle_node is None:
+                toggle_node, ns_after = locate_title("Include anonymous logs", f"screen-{title}-toggle")
+                if ns_after:
+                    ns = ns_after
+            has_toggle = toggle_node is not None
+            record["opened"] = in_app and has_report and has_toggle
+            record["in_app_screen"] = in_app
+            record["has_report_bug"] = has_report
+            record["has_include_logs_toggle"] = has_toggle
+            record["texts"] = [(n["pkg"].split(".")[-1] + ":" + n["text"]) for n in ns if n["text"]][:12]
             if not record["opened"]:
-                RESULTS["failures"].append("Help & feedback did not open GitHub Issues")
+                RESULTS["failures"].append("Help & feedback did not open in-app screen with Report a bug and Include anonymous logs")
+            else:
+                preview_node = common.find_node(ns, r"Preview anonymous logs", ("text",))
+                if preview_node is None:
+                    preview_node, _ = locate_title("Preview anonymous logs", f"screen-{title}-preview-row")
+                if preview_node is not None:
+                    tap_node(preview_node, wait=2.0)
+                    pns = ui(f"screen-{title}-preview", shot=True)
+                    preview_ok = any("Rambler Bangla:" in (n["text"] or "") or "Android:" in (n["text"] or "") for n in pns)
+                    record["preview_opened"] = preview_ok
+                    if not preview_ok:
+                        RESULTS["failures"].append("Help & feedback preview dialog did not show anonymous report")
+                    common.press_back(wait=1.0)
+                else:
+                    record["preview_opened"] = False
+                    RESULTS["failures"].append("Help & feedback missing Preview anonymous logs row")
             common.press_back(wait=1.5)
             continue
         if title == "Floating Voice Toolbar & Orb":

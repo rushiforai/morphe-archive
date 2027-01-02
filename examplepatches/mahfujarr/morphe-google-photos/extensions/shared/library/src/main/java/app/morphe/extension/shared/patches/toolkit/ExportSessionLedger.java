@@ -83,6 +83,18 @@ public final class ExportSessionLedger {
             this.stageFilename = sha256Hex(itemKey) + ".part";
         }
 
+        /**
+         * Whether the cloud original may be trashed once this export is confirmed uploaded: only a
+         * published, tagged copy that is not a thumbnail and not noticeably smaller than the original.
+         */
+        public boolean isOffloadCandidate() {
+            return status == ItemStatus.PUBLISHED
+                    && !isTrashed && !usedThumbFallback && dedupTagged
+                    && publishedUri != null && !publishedUri.isEmpty()
+                    && bytesDownloaded > 0L
+                    && (item.sizeBytes <= 0L || bytesDownloaded >= item.sizeBytes * 0.9);
+        }
+
         public long estimatedBytes() {
             if (expectedBytes > 0L) return expectedBytes;
             return isVideo ? (200L * 1024L * 1024L) : (5L * 1024L * 1024L);
@@ -349,9 +361,7 @@ public final class ExportSessionLedger {
                 long est = e.estimatedBytes();
                 estTotal += est;
                 if (e.status == ItemStatus.PUBLISHED) {
-                    boolean awaitsOffload = deleteFromCloudAfter
-                            && !e.isTrashed && !e.usedThumbFallback && e.dedupTagged;
-                    if (awaitsOffload) {
+                    if (deleteFromCloudAfter && e.isOffloadCandidate()) {
                         active++;
                     } else {
                         done++;

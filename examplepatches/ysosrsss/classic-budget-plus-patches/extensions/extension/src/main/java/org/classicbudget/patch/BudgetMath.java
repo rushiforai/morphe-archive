@@ -48,7 +48,25 @@ public final class BudgetMath {
         return m;
     }
 
-    public static Result compute(SQLiteDatabase db, String target) {
+    /** Closing state of one month, for the month picker. */
+    static final class Month { long available; int negative; }
+
+    public static Result compute(SQLiteDatabase db, String target) { return compute(db, target, null, null, null, null, null); }
+
+    /** The month as it would be with other budgeted amounts (category id -> cents) in [changedMonth]; nothing is saved. */
+    static Result whatIf(SQLiteDatabase db, String target, String changedMonth, Map<Long, Long> changed) {
+        return compute(db, target, changedMonth, changed, null, null, null);
+    }
+
+    /** Months from..last in one pass; [visible] are the categories counted as negative. Months before any data are left out. */
+    static Map<String, Month> months(SQLiteDatabase db, String from, String last, Set<Long> visible) {
+        Map<String, Month> out = new HashMap<>();
+        compute(db, last, null, null, from, visible, out);
+        return out;
+    }
+
+    private static Result compute(SQLiteDatabase db, String target, String changedMonth, Map<Long, Long> changed,
+                                  String from, Set<Long> visible, Map<String, Month> months) {
         Set<Long> outflow = new HashSet<Long>();
         try (Cursor c = db.rawQuery("SELECT c._id FROM categoryTable c JOIN masterCategoryTable m ON m._id = c.masterCategoryId"
                 + " WHERE c.deleted = 0 AND m.guid != 'MasterCategory/__Internal__'", null)) {
@@ -72,6 +90,10 @@ public final class BudgetMath {
                 at(budget, m).put(cat, c.isNull(2) ? 0 : c.getLong(2));
                 if (!c.isNull(3)) at(explicitConfined, m).put(cat, c.getInt(3) == 1 ? 0L : 1L);
             }
+        }
+        if (changed != null && index(changedMonth) <= last) {
+            first = Math.min(first, index(changedMonth));
+            at(budget, index(changedMonth)).putAll(changed);
         }
         String leaf = "SELECT t.date, t.categoryId, t.amount, t.targAccountId, t.accountId FROM txnTable t WHERE t.deleted = 0"
             + " AND NOT EXISTS (SELECT 1 FROM txnTable child WHERE child.parentId = t._id AND child.deleted = 0)";
@@ -128,6 +150,12 @@ public final class BudgetMath {
                 result.deferredFromPrevious = previousDeferred;
             }
             available = start + incomeNow - totalBudgeted;
+            if (months != null && m >= index(from)) {
+                Month month = new Month();
+                month.available = available;
+                for (long cat : visible) if (get(balance, cat) < 0) month.negative++;
+                months.put(BudgetStore.monthKey(m / 12, m % 12 + 1), month);
+            }
             carried = carriedNow;
             previousBalance = balance; previousConfined = confined;
             previousDeferred = deferred.containsKey(m) ? deferred.get(m) : 0;

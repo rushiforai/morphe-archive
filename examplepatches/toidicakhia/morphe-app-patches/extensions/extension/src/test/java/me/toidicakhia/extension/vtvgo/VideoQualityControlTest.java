@@ -116,6 +116,28 @@ class VideoQualityControlTest {
     }
 
     @Test
+    void centeredDialogActionMatchesCompactDialogButtons() {
+        // Full-width "Đóng" action of the event dialog on a 1080x2400 screen
+        // at 420 dpi (density 2.625): 840 x 115 px, centred at x = 540.
+        assertTrue(VideoQualityControl.isCenteredDialogAction(840, 115, 540, 1080, 2.625f));
+        // Same geometry with the default 1x density fallback.
+        assertTrue(VideoQualityControl.isCenteredDialogAction(840, 60, 540, 1080, 0f));
+    }
+
+    @Test
+    void centeredDialogActionRejectsInlineAndOversizedControls() {
+        // Inline text link: far too narrow.
+        assertFalse(VideoQualityControl.isCenteredDialogAction(180, 100, 540, 1080, 2.625f));
+        // Wide button stuck to the left edge: not centred.
+        assertFalse(VideoQualityControl.isCenteredDialogAction(520, 115, 280, 1080, 2.625f));
+        // Full-height card: not an action button.
+        assertFalse(VideoQualityControl.isCenteredDialogAction(880, 800, 540, 1080, 2.625f));
+        // Degenerate geometry.
+        assertFalse(VideoQualityControl.isCenteredDialogAction(0, 0, 0, 1080, 2.625f));
+        assertFalse(VideoQualityControl.isCenteredDialogAction(840, 115, 540, 0, 2.625f));
+    }
+
+    @Test
     void viewBridgeFieldsUseWeakReferences() throws Exception {
         assertEquals(java.lang.ref.WeakReference.class,
                 Reflect.declaredField(VideoQualityControl.class, "semanticsBridge").getType());

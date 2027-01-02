@@ -181,6 +181,8 @@ public final class BoardUtil {
             for (int from = 0; from < 64; from++) {
                 char piece = before[from];
                 if (piece == '.' || after[from] != '.') continue;
+                // En passant empties two pawns; the mover's colour picks the right one.
+                if (Character.isUpperCase(piece) != Character.isUpperCase(mover)) continue;
                 char lowerPiece = Character.toLowerCase(piece);
                 boolean samePiece = lowerPiece == lower;
                 boolean promotion = lowerPiece == 'p' && lower != 'p' && (to / 8 == 0 || to / 8 == 7);

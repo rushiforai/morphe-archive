@@ -757,11 +757,21 @@ public final class RamblerEnhancementsActivity extends Activity {
 
         addSectionHeader("About & updates");
         addNavRow("App updates", hasNewer ? ("Update " + pendingUpdate.tagName + " ready to install") : "Check GitHub Releases for verified updates", hasNewer ? ("Update " + pendingUpdate.tagName) : ("v" + RamblerAutoUpdater.CURRENT_VERSION), SECTION_UPDATES);
-        if (detailedMenu) addRow("Help & feedback", "Report an issue or request a feature on GitHub", "GitHub", true, () -> openUrl(GITHUB_ISSUES_URL, "Open " + GITHUB_ISSUES_URL));
+        if (detailedMenu) addRow("Help & feedback", "Report an issue or request a feature on GitHub", "GitHub", true, this::openHelpFeedback);
         addFooterNote("Rambler Bangla v" + RamblerAutoUpdater.CURRENT_VERSION + " — by muhib-karim (GPLv3)", 10);
     }
 
     private void openUrl(String url, String fallbackToast) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Throwable ignored) { if (fallbackToast != null) showToast(fallbackToast); } }
+
+    private void openHelpFeedback() {
+        try {
+            Class.forName("dev.jason.gboardpatches.extension.helpfeedback.GboardHelpFeedbackRuntime")
+                    .getMethod("openGitHubIssues", Context.class)
+                    .invoke(null, this);
+        } catch (Throwable ignored) {
+            openUrl(GITHUB_ISSUES_URL, "Open " + GITHUB_ISSUES_URL);
+        }
+    }
 
     private void buildUpdatesSection() {
         addSectionHeader("GitHub Releases auto-updater");
@@ -775,7 +785,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                 : (hasNewer ? ("New release ready (" + pending.tagName + "). Tap to download, verify SHA-256, and update in-place.")
                 : ("Installed: v" + RamblerAutoUpdater.CURRENT_VERSION + (latestSeen != null && !latestSeen.isEmpty() ? " · Latest checked: " + latestSeen : "") + ". Tap to check GitHub Releases now."));
         addRow("Check for updates now", summary, badge, true, () -> { if (hasNewer) showUpdateAvailableDialog(pending); else triggerManualUpdateCheck(); });
-        addRow("Help & feedback", "Report an issue or request a feature on GitHub", "GitHub", true, () -> openUrl(GITHUB_ISSUES_URL, "Open " + GITHUB_ISSUES_URL));
+        addRow("Help & feedback", "Report an issue or request a feature on GitHub", "GitHub", true, this::openHelpFeedback);
         addFooterNote("Updates download exclusively from github.com/" + RamblerAutoUpdater.REPO_SLUG
                 + " and verify SHA256SUMS.txt before handing off to Android's installer.\n\n"
                 + "Note: Because Rambler Bangla is an ~89 MB full keyboard package, Android typically takes 20–30 seconds after you tap Update (and 'Install without scanning' if prompted) to verify and complete the update in the background. Please wait — your keyboard will refresh automatically.", 10);

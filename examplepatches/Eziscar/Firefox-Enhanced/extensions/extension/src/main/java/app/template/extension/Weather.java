@@ -24,6 +24,7 @@ import android.view.*;
 import android.widget.*;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.lang.ref.WeakReference;
 import java.net.URL;
 import java.util.Scanner;
 import java.util.WeakHashMap;
@@ -43,16 +44,30 @@ final class Weather {
         return a.getSharedPreferences("firefox_mods_weather", Activity.MODE_PRIVATE);
     }
 
+    private static WeakReference<View> shown = new WeakReference<>(null);
+
+    static void hideNow() {
+        View pill = shown.get();
+        if (pill != null) pill.post(() -> pill.setVisibility(View.GONE));
+    }
+
     static void update(Activity activity, View root) {
-        ViewGroup content = root.findViewById(android.R.id.content);
-        if (content == null) return;
         View home = FirefoxMods.find(activity, root, "homepageView");
-        TextView pill = content.findViewWithTag(TAG);
+        TextView pill = root.findViewWithTag(TAG);
         boolean searching = ShareRow.editing(activity, root);
         boolean enabled = prefs(activity).getBoolean("on", true);
-        if (searching || !enabled || home == null || !home.isShown() || !root.hasWindowFocus() || typing(root)) {
+        if (searching || !enabled || home == null || !home.isShown() || typing(root)) {
             if (pill != null && pill.getVisibility() != View.GONE) pill.setVisibility(View.GONE);
             return;
+        }
+        // Right beside the homepage, so search pages and panels drawn later cover it.
+        ViewGroup content = home.getParent() instanceof ViewGroup
+                && !(home.getParent() instanceof LinearLayout)
+                ? (ViewGroup) home.getParent() : root.findViewById(android.R.id.content);
+        if (content == null) return;
+        if (pill != null && pill.getParent() != content) {
+            ((ViewGroup) pill.getParent()).removeView(pill);
+            pill = null;
         }
         float dp = activity.getResources().getDisplayMetrics().density;
         if (pill == null) {
@@ -70,14 +85,20 @@ final class Weather {
             // Same height and edge distance as Firefox's private browsing button.
             pill.setGravity(Gravity.CENTER);
             pill.setPadding((int) (12 * dp), 0, (int) (12 * dp), 0);
-            content.addView(pill, new FrameLayout.LayoutParams(-2, (int) (34 * dp),
-                    Gravity.TOP | Gravity.LEFT));
+            int above = content.indexOfChild(home);
+            content.addView(pill, above < 0 ? -1 : above + 1,
+                    new ViewGroup.MarginLayoutParams(-2, (int) (34 * dp)));
+            shown = new WeakReference<>(pill);
         }
         if (pill.getVisibility() != View.VISIBLE) pill.setVisibility(View.VISIBLE);
+        // Fade together with the homepage.
+        if (pill.getAlpha() != home.getAlpha()) pill.setAlpha(home.getAlpha());
 
         // Sit under the status bar, or under the address bar when that is at the top.
         int[] base = new int[2], at = new int[2];
         content.getLocationInWindow(base);
+        base[0] += content.getPaddingLeft();
+        base[1] += content.getPaddingTop();
         WindowInsets insets = root.getRootWindowInsets();
         int top = insets == null ? 0 : insets.getStableInsetTop();
         View bar = FirefoxMods.find(activity, root, "composable_toolbar");

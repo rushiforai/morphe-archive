@@ -87,6 +87,7 @@ final class ChoiceSheets {
     /** Whether the row with this key opens a sheet instead of being a switch. */
     static boolean opens(String key) {
         return NAV_TABS.equals(key) || NAV_POSITION.equals(key) || DOWNLOAD_LOCATION.equals(key)
+                || NavigationBar.BOTTOM_MARGIN.equals(key)
                 || OVERRIDE_TAB_WIDTH.equals(key) || HOME_HEADER_TEXT.equals(key) || PIN_RECENT_BRANCHES.equals(key)
                 || THEME.equals(key) || START_PAGE.equals(key) || SEARCH_DEFAULT.equals(key) || FONT_SIZE.equals(key)
                 || FONT_STYLE.equals(key) || FontStyle.MONO_KEY.equals(key) || REPOSITORY_MENU.equals(key);
@@ -105,6 +106,7 @@ final class ChoiceSheets {
         rows.put(key, new WeakReference<>(preference));
         try {
             if (NAV_TABS.equals(key)) openTabs();
+            else if (NavigationBar.BOTTOM_MARGIN.equals(key)) openBottomMargin();
             else if (DOWNLOAD_LOCATION.equals(key)) openDownloadLocation();
             else if (OVERRIDE_TAB_WIDTH.equals(key)) openTabWidth();
             else if (HOME_HEADER_TEXT.equals(key)) openHomeHeaderText();
@@ -270,6 +272,34 @@ final class ChoiceSheets {
         sheet[0] = TabSheet.show(from, from.findViewById(android.R.id.content), I18n.tr("Override tab width"),
                 I18n.tr("In files, diffs and code blocks. The app uses 8."), colors[0], colors[1], colors[2], rows,
                 null);
+    }
+
+    /** Opens the portrait navigation bar's bottom margin choices. */
+    private static void openBottomMargin() {
+        Activity from = activity.get();
+        if (from == null) return;
+        int[] colors = colors(from);
+        String[] labels = new String[12];
+        int chosen = 0;
+        for (int i = 0; i < labels.length; i++) {
+            int margin = -12 + 4 * i;
+            labels[i] = margin + " dp";
+            if (Math.abs(margin - NavigationBar.bottomMarginDp()) < Math.abs(-12 + 4 * chosen - NavigationBar.bottomMarginDp())) {
+                chosen = i;
+            }
+        }
+        TabSheet[] sheet = new TabSheet[1];
+        View rows = TabSheet.radioRows(from, labels, chosen, colors[1], colors[3], colors[2], index -> {
+            int margin = -12 + 4 * index;
+            if (margin != NavigationBar.bottomMarginDp()) {
+                Features.setText(NavigationBar.BOTTOM_MARGIN, String.valueOf(margin));
+                MaterialYou.showRestartBar(from);
+            }
+            if (sheet[0] != null) sheet[0].close();
+            refreshSummary(NavigationBar.BOTTOM_MARGIN);
+        });
+        sheet[0] = TabSheet.show(from, from.findViewById(android.R.id.content), I18n.tr("Navigation bar bottom margin"),
+                null, colors[0], colors[1], colors[2], rows, null);
     }
 
     /** A tab width as the sheet and its row word it. */
@@ -1111,6 +1141,7 @@ final class ChoiceSheets {
 
     /** What a row shows under its title, such as the position or the number of shown tabs; null while unknown. */
     static String summary(String key) {
+        if (NavigationBar.BOTTOM_MARGIN.equals(key)) return NavigationBar.bottomMarginDp() + " dp";
         if (NAV_POSITION.equals(key)) return I18n.tr(Features.saved(NavigationBar.NAV_RIGHT) ? "Right" : "Left");
         if (DOWNLOAD_LOCATION.equals(key)) return NativeAssetDownload.location();
         if (OVERRIDE_TAB_WIDTH.equals(key)) return spaces(MarkdownSettings.pickedTabWidth());

@@ -72,7 +72,7 @@ internal val imoSignaturePatch = rawResourcePatch {
 
         when (val hash = bytes.sha256()) {
             PATCHED_SHA256 -> {
-                println("Loki Patches: $LIBRARY is already spoofed for $ABI")
+                java.util.logging.Logger.getLogger("Loki").info("$LIBRARY is already spoofed for $ABI")
                 return@execute
             }
 
@@ -89,7 +89,7 @@ internal val imoSignaturePatch = rawResourcePatch {
 
         REPLACEMENT.hexToBytes().copyInto(bytes, at)
         file.writeBytes(bytes)
-        println("Loki Patches: $LIBRARY now reports the original signer, so phone verification works")
+        java.util.logging.Logger.getLogger("Loki").info("$LIBRARY now reports the original signer, so phone verification works")
     }
 }
 

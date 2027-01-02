@@ -28,3 +28,12 @@ node_modules/
 npm-debug.log*
 __pycache__/
 AGENTS.md
+
+# Local helper tooling (device pulling, downloading, update checks);
+# intentionally not published.
+scripts/android_emulator.sh
+scripts/check_app_updates.py
+scripts/check_tools.sh
+scripts/download_app.sh
+scripts/download_bergfex.sh
+scripts/pull_from_device.sh

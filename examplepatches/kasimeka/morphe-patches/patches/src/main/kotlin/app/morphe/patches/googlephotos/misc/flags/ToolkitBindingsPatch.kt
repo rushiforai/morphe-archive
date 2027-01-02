@@ -269,7 +269,14 @@ val toolkitBindingsPatch = bytecodePatch(
             }
             if (svcRef != null) {
                 val svcIfaceDesc = svcRef.definingClass
-                val svcImpl = allClasses.values.firstOrNull { it.interfaces.contains(svcIfaceDesc) }
+                val svcImpls = allClasses.values.filter { it.interfaces.contains(svcIfaceDesc) }
+                // Names differ between the APKs of one version; the log tag in <clinit> does not.
+                val svcImpl = svcImpls.firstOrNull { cd ->
+                    cd.methods.any { m ->
+                        m.name == "<clinit>" && m.stringConstants().any { it == "AllMoveToTrash" }
+                    }
+                } ?: svcImpls.firstOrNull()
+                bind("getTrashProviderClass", svcImpl?.let { descriptorToClassName(it.type) })
                 val implMethod = svcImpl?.methods?.firstOrNull { it.name == svcRef.name }
                 val trashActionRef = implMethod?.methodRefs()?.firstOrNull { ref ->
                     ref.parameterTypes.size == 6 &&

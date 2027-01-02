@@ -17,6 +17,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.speech.tts.TextToSpeech;
 import android.text.InputFilter;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -492,10 +493,17 @@ public final class SmartCallShield {
 
     // ==================== Runtime Incoming-Call Execution ====================
 
+    private static final Runnable ANNOUNCE_INCOMING = () -> announceCallerNameRuntime(ZaloEnv.appContext(Patch.CALL_RECORDING));
+    private static volatile TextToSpeech callerTts;
+
     /** Called by {@link CallRecorder#onIncomingCall()}; evaluates asynchronously after Zalo populates call model. */
     public static void onIncomingCallDetected() {
         Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
         if (context == null || ZaxorPrefs.isMasterPaused(context)) return;
+        if (ZaxorPrefs.bool(context, ZaxorPrefs.CALL_ANNOUNCE_CALLER, false)) {
+            MAIN.removeCallbacks(ANNOUNCE_INCOMING);
+            MAIN.postDelayed(ANNOUNCE_INCOMING, 650L);
+        }
         if (!ZaxorPrefs.bool(context, ZaxorPrefs.CALL_SHIELD_ENABLED, false)) return;
         MAIN.removeCallbacks(CHECK_INCOMING);
         MAIN.postDelayed(CHECK_INCOMING, INCOMING_EVAL_DELAY_MS);
@@ -504,8 +512,50 @@ public final class SmartCallShield {
     /** Called by {@link CallRecorder#onCallState(int)} / {@link CallRecorder#onCallEnded()} to restore ring audio. */
     public static void onCallTerminatedOrAnswered() {
         MAIN.removeCallbacks(CHECK_INCOMING);
+        MAIN.removeCallbacks(ANNOUNCE_INCOMING);
+        stopCallerTts();
         if (ringMutedByShield) {
             restoreRingStream(ZaloEnv.appContext(Patch.CALL_RECORDING));
+        }
+    }
+
+    private static void stopCallerTts() {
+        TextToSpeech tts = callerTts;
+        if (tts != null) {
+            try {
+                tts.stop();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void announceCallerNameRuntime(Context context) {
+        try {
+            if (context == null || ZaxorPrefs.isMasterPaused(context)) return;
+            if (!ZaxorPrefs.bool(context, ZaxorPrefs.CALL_ANNOUNCE_CALLER, false)) return;
+            String callerName = CallRecorder.currentCallerNameSafe(context);
+            if (callerName == null || callerName.trim().isEmpty()) return;
+            final boolean vi = "vi".equalsIgnoreCase(Locale.getDefault().getLanguage());
+            final String phrase = (vi ? "Cuộc gọi đến từ " : "Incoming call from ") + callerName.trim();
+            final Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+            if (callerTts == null) {
+                final TextToSpeech[] holder = new TextToSpeech[1];
+                holder[0] = new TextToSpeech(appCtx, status -> {
+                    if (status == TextToSpeech.SUCCESS && holder[0] != null) {
+                        callerTts = holder[0];
+                        try {
+                            holder[0].setLanguage(vi ? new Locale("vi", "VN") : Locale.getDefault());
+                            holder[0].speak(phrase, TextToSpeech.QUEUE_FLUSH, null, "zaxor_caller_tts");
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
+            } else {
+                callerTts.setLanguage(vi ? new Locale("vi", "VN") : Locale.getDefault());
+                callerTts.speak(phrase, TextToSpeech.QUEUE_FLUSH, null, "zaxor_caller_tts");
+            }
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "caller name TTS failed", failure);
         }
     }
 
@@ -527,9 +577,13 @@ public final class SmartCallShield {
             }
             boolean isVip = matchesIdentityList(callerUid, callerName, mergedVips);
             int scope = ZaxorPrefs.integer(context, ZaxorPrefs.CALL_SHIELD_SCOPE, SCOPE_ALL_NON_VIP);
+            List<String> combinedBlocked = new ArrayList<>(state.blocked);
+            if (ZaxorPrefs.bool(context, ZaxorPrefs.SYNC_BLOCKED_CONTACTS, false)) {
+                combinedBlocked.addAll(app.zaxor.extension.zalo.messages.NotificationRules.load(context).blockSenders);
+            }
             boolean isBlocked = scope == SCOPE_BLOCKLIST_ONLY
-                ? selected(callerUid, callerName, state.blocked)
-                : matchesIdentityList(callerUid, callerName, state.blocked);
+                ? selected(callerUid, callerName, combinedBlocked)
+                : matchesIdentityList(callerUid, callerName, combinedBlocked);
 
             boolean quietOnly = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_SHIELD_QUIET_ONLY, true);
             int startH = ZaxorPrefs.integer(context, ZaxorPrefs.CALL_SHIELD_START_HOUR, DEFAULT_START_HOUR);

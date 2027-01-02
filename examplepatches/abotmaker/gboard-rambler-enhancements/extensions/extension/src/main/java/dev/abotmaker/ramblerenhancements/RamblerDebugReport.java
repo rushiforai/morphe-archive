@@ -1,7 +1,9 @@
 package dev.abotmaker.ramblerenhancements;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.os.Build;
 
 import java.util.Collection;
@@ -45,6 +47,12 @@ final class RamblerDebugReport {
                     .getPackageInfo(context.getPackageName(), 0);
             return context.getPackageName() + " " + info.versionName;
         });
+        line(out, "keyboard language",
+                () -> token(RamblerTinyAsrRuntime.resolveActiveLocaleTag(context)));
+        line(out, "microphone permission", () -> yesNo(
+                context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                        == PackageManager.PERMISSION_GRANTED));
+        line(out, "free space", () -> context.getFilesDir().getUsableSpace() / 1_000_000L + " MB");
         line(out, "patched together with", () -> RamblerDynamicConfig.BASE_PACK);
         line(out, "fills in for GboardWu", () -> !RamblerBaseFeatures.hasGboardWu() ? "no"
                 : "Rambler " + yesNo(RamblerBaseFeatures.leadsVoice(context))
@@ -63,6 +71,15 @@ final class RamblerDebugReport {
                 () -> found(RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON));
         line(out, "minimize animation hook",
                 () -> found(RamblerDynamicConfig.FEATURE_MINIMIZE_MOTION));
+        if (RamblerDynamicConfig.FEATURE_LOCAL_TINYASR) {
+            line(out, "offline mic button hook",
+                    () -> found(RamblerDynamicConfig.LOCAL_MIC_BUTTON_HOOKED));
+            line(out, "Google voice keyboard hook",
+                    () -> found(RamblerDynamicConfig.VOICE_KEYBOARD_HOOKED));
+            line(out, "Google voice keyboard launch hook",
+                    () -> found(RamblerDynamicConfig.VOICE_KEYBOARD_LAUNCH_HOOKED));
+            line(out, "mic icon hook", () -> found(RamblerDynamicConfig.MIC_ICON_HOOKED));
+        }
         line(out, "custom prompt keyboard hook", () -> found(
                 !RamblerDynamicConfig.IME_SET_INPUT_CONNECTION_PROVIDER_METHOD.isEmpty()));
     }
@@ -70,6 +87,19 @@ final class RamblerDebugReport {
     private static void settings(Context c, StringBuilder out) {
         out.append("\n## Settings\n");
         line(out, "UI language", () -> RamblerEnhancementsSettings.readUiLanguage(c));
+        if (RamblerDynamicConfig.FEATURE_LOCAL_TINYASR) {
+            line(out, "online or offline", () -> RamblerEnhancementsSettings.readVoiceEngine(c));
+            line(out, "offline languages downloaded",
+                    () -> orNone(String.join(" ", RamblerTinyAsrModels.installedLanguageCodes(c))));
+            line(out, "offline spoken language",
+                    () -> RamblerEnhancementsSettings.readLocalAsrLanguage(c));
+            line(out, "offline languages to switch between",
+                    () -> orNone(String.join(" ", RamblerTinyAsrModels.spokenLanguages(c))));
+            line(out, "offline language suggestion",
+                    () -> yesNo(RamblerTinyAsrModels.suggestsLanguage(c)));
+            line(out, "internet now", () -> yesNo(RamblerTinyAsrRuntime.isNetworkOnline(c))
+                    + ", VPN " + (RamblerTinyAsrRuntime.isVpnActive(c) ? "on" : "off"));
+        }
 
         flag(out, "use dictionary words", () -> RamblerEnhancementsSettings.readUseDictionaryWords(c));
         flag(out, "append only", () -> RamblerEnhancementsSettings.readAppendOnly(c));
@@ -84,6 +114,7 @@ final class RamblerDebugReport {
         line(out, "live preview language", () -> RamblerEnhancementsSettings.readLivePreviewLanguageMode(c));
         flag(out, "live preview compact", () -> RamblerEnhancementsSettings.readLivePreviewCompact(c));
         flag(out, "live preview show while waiting", () -> RamblerEnhancementsSettings.readLivePreviewShowWhileWaiting(c));
+        flag(out, "live preview badges", () -> RamblerEnhancementsSettings.readLivePreviewActiveBadges(c));
         flag(out, "app context", () -> RamblerEnhancementsSettings.readAppContextEnabled(c));
         flag(out, "auto retry", () -> RamblerEnhancementsSettings.readAutoParallelRetryEnabled(c));
         line(out, "max session seconds", () -> RamblerEnhancementsSettings.readMaxSessionSeconds(c));
@@ -99,6 +130,7 @@ final class RamblerDebugReport {
         line(out, "spacebar mode", () -> RamblerEnhancementsSettings.readSpacebarLongPressMode(c));
         flag(out, "spacebar gestures", () -> RamblerEnhancementsSettings.readSpacebarGesturesEnabled(c));
         flag(out, "pause and resume", () -> RamblerEnhancementsSettings.readPauseResumeEnabled(c));
+        flag(out, "pause bar shows words", () -> RamblerEnhancementsSettings.readPauseTranscriptPeek(c));
         flag(out, "minimize keyboard button", () -> RamblerEnhancementsSettings.readMinimizeKeyboardButtonEnabled(c));
         flag(out, "survive rotation", () -> RamblerEnhancementsSettings.readSurviveScreenRotation(c));
         flag(out, "rescue detached transcript", () -> RamblerEnhancementsSettings.readRescueDetachedTranscript(c));
@@ -121,6 +153,7 @@ final class RamblerDebugReport {
         line(out, "Quick Actions mode", () -> RamblerEnhancementsSettings.readPostActionChipsMode(c));
         line(out, "Quick Actions timeout seconds",
                 () -> RamblerEnhancementsSettings.readPostActionChipsAutoTimeoutSeconds(c));
+        flag(out, "Quick Actions countdown", () -> RamblerEnhancementsSettings.readPostActionBarCountdown(c));
 
         line(out, "waveform", () -> {
             RamblerWaveformSettings.SettingsSnapshot w = RamblerWaveformSettings.snapshot(c);
@@ -198,6 +231,7 @@ final class RamblerDebugReport {
         feature(names, RamblerDynamicConfig.FEATURE_APP_CONTEXT, "app-context");
         feature(names, RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS, "productivity");
         feature(names, RamblerDynamicConfig.FEATURE_WRITING_TOOLS, "ai-write");
+        feature(names, RamblerDynamicConfig.FEATURE_LOCAL_TINYASR, "local-tinyasr");
         return orNone(names.toString().trim());
     }
 

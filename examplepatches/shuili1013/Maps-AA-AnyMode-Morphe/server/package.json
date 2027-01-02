@@ -1,0 +1,14 @@
+{
+  "name": "pamogug-reports",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --local",
+    "seed": "node seed.mjs",
+    "test": "node --test test/*.test.ts",
+    "deploy": "wrangler deploy --route pamogug.shuili.dev/report --route pamogug.shuili.dev/report/* --route pamogug.shuili.dev/admin --route pamogug.shuili.dev/admin/*"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

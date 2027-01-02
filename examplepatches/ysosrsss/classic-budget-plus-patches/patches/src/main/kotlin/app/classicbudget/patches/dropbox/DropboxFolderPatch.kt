@@ -59,7 +59,7 @@ val dropboxFolderPatch = bytecodePatch(
         default = "",
         title = "Folder",
         description = "Dropbox folder with .ynabSettings.yroot, written WITHOUT a leading slash, for example Budgets " +
-            "or YNAB4_PLUS_TEST. Empty = original behaviour (top of Dropbox and /YNAB).",
+            "or YNAB4_PLUS_TEST. Empty = original behavior (top of Dropbox and /YNAB).",
         required = false,
     ) { value -> dropboxPathAllowed(value) }
 

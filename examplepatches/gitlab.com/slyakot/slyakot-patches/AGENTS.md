@@ -150,7 +150,8 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
 - ADB binary: `adb` (`~/.local/bin/adb`, on `PATH` after `scripts/setup-dev-env.sh`).
 - Target: stored in `~/.config/strawdroid-adb` (kept outside git so host/Tailscale
   addresses are not committed). Specs: Android 16 (API 36), `x86_64` (with `arm64-v8a`
-  translation), `ROOT=false`.
+  translation), `ROOT=false` (no Magisk/app-level `su`, though `adb root` works for
+  pushing/starting `frida-server` during PairIP capture).
 - Live viewer (for the user): stored in `~/.config/strawdroid-url`.
 - Connect and verify (safe even if already connected; expect the target in `device`
   state):
@@ -180,34 +181,20 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
   `adb exec-out screencap -p > screen.png` directly to inspect behavior and capture
   screenshots.
 
-## 8. Timeboxes and the anti-loop checkpoint
+## 8. Timeboxes and anti-loop rules
 
-A long TuneIn thread once spent ~30 hours in an emulator/VM loop with a clean repo,
-then captured all hidden strings in minutes on StrawDroid once it used the known-good
-recipe. Enforce these rules on every hard task:
+See [docs/pairip-patching.md](docs/pairip-patching.md) for the full PairIP playbook and
+checkpoint template. On every hard task:
 
-- **Known-good path first.** Check existing shipped patches and `UPDATE.md`/docs before
-  inventing infrastructure. For PairIP (or any anti-tamper app): run triage, use the
-  original signed app on StrawDroid, launch normally, attach Frida after startup, and
-  follow [docs/pairip-patching.md](docs/pairip-patching.md). Never use Frida spawn or
-  `LD_PRELOAD` on a PairIP app.
-- **Timeboxes (active work):** 30 minutes on new infrastructure (emulator image, VM
-  emulator, root/Frida setup) without a new artifact → stop and reassess. 60–90 minutes
-  without a new repo diff or verified test result → stop and re-plan. 2 failed attempts
-  at the same hypothesis → change approach; do not retry a third variant. Never run
-  unattended for hours without a checkpoint, and do not run local Android emulators in
-  this container (section 7).
-- **Checkpoint before continuing:** state the repo diff/local commit, artifact paths
-  (with SHA-256 for hand-off APKs), the hypothesis tested, the evidence, and the next
-  smallest test. "35% done" with no diff/artifact is not progress. Write the checkpoint
-  in the thread every hour or at the trigger.
-- **Validate your own tooling before blaming the target.** A capture returning 0
-  classes/fields is usually a descriptor/list/wait bug. Assert non-zero counts and
-  print per-class errors; keep one driver on StrawDroid at a time and show the user the
-  device when asked.
-- **Delegate independent work, not the critical path:** use subagents for static
-  fingerprint mapping, porting from a previous version, capture-tool/docs review, or a
-  fresh-eyes checkpoint. Do not hand parallel agents the same coupled device loop.
-- **Persist as you go:** copy captures, traces and scripts from `/tmp` to
-  `dist/<app>/` immediately, and keep only one canonical patched APK per test as
-  described in section 4.
+- **Known-good path first:** triage with `scripts/triage-apk.py` and check shipped
+  patches/docs before inventing tooling. No custom emulator or PairIP VM emulator
+  without explicit user approval (and never run local emulators in this container).
+- **Timeboxes (active work):** 30 min on new infrastructure with no artifact, 60–90 min
+  with no repo diff or verified test result, or 2 failed attempts on one hypothesis →
+  stop, post a checkpoint (diff/commit, artifacts + SHA-256, evidence, next smallest
+  test), and pivot or ask the user.
+- **Validate your own tooling first:** assert non-zero counts and per-class errors
+  instead of assuming anti-tamper; keep one agent driving StrawDroid at a time.
+- **Delegate independent work, not the device loop:** use subagents for static
+  mapping, porting, or fresh-eyes checkpoints; persist captures out of `/tmp` to
+  `dist/<app>/` immediately.

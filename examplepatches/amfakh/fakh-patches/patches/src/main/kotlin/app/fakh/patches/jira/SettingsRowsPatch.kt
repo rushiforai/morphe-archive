@@ -75,7 +75,7 @@ val settingsRowsPatch = patch {
         fun calls(type: String) = mutableClassDefBy(type).methods.flatMap { method ->
             method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.orEmpty()
         }
-        val title = calls("Lcom/atlassian/jira/infrastructure/compose/ui/search/DefaultSearchTitleKt;")
+        val title = calls("Lcom/atlassian/confluence/editor/macros/ui/nodes/core/ui/DefaultErrorStateKt;").distinct()
         val priority = calls("Lcom/atlassian/jira/feature/issue/search/impl/priority/PriorityPickerKt;")
         val composables = mapOf(
             "textComposable" to title.singleOrNull {

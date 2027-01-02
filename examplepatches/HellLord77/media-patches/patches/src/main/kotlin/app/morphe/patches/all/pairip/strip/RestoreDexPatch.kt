@@ -2,6 +2,8 @@ package app.morphe.patches.all.pairip.strip
 
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
+import app.morphe.patches.shared.extension.java.io.readNBytesCompat
+import app.morphe.patches.shared.extension.java.io.skipNBytesCompat
 import app.morphe.patches.shared.indexOfPatternIn
 import app.morphe.patches.shared.limitNBytes
 import app.morphe.patches.shared.read
@@ -25,7 +27,7 @@ internal val restoreDexPatch =
                         if (!file.isFile) return@forEach
 
                         file.inputStream().use { stream ->
-                            val header = stream.readNBytes(ASSET_FILE_MAGIC.size)
+                            val header = stream.readNBytesCompat(ASSET_FILE_MAGIC.size)
                             if (!header.contentEquals(ASSET_FILE_MAGIC)) return@forEach
                             vmAssets.add(file)
                         }
@@ -53,7 +55,7 @@ private fun restoreDex(vmAsset: File): Supplier<InputStream>? {
 
         return Supplier {
             val stream = vmAsset.inputStream()
-            stream.skipNBytes(dexOffset)
+            stream.skipNBytesCompat(dexOffset)
             return@Supplier stream.limitNBytes(dexSize)
         }
     }

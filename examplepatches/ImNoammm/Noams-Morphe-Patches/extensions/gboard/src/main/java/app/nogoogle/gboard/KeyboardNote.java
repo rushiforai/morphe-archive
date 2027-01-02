@@ -1,5 +1,6 @@
 package app.nogoogle.gboard;
 
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
@@ -14,6 +15,8 @@ import android.view.inputmethod.InputConnection;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
+
+import app.nogoogle.gboard.voice.LeftoverText;
 
 import java.lang.ref.WeakReference;
 
@@ -36,6 +39,7 @@ public final class KeyboardNote {
     public static void keyboardShown(InputMethodService ime) {
         keyboard = new WeakReference<>(ime);
         Calculator.hide(); // an answer from the text field before
+        LeftoverText.keyboardShown(ime);
         if (waiting != null) main().postDelayed(KeyboardNote::showWaiting, 500); // once it is on screen
     }
 
@@ -122,6 +126,35 @@ public final class KeyboardNote {
         } catch (RuntimeException e) {
             Log.w(TAG, "cannot show the note", e);
         }
+    }
+
+    /**
+     * Shows a chip over the suggestions, like the answer to a sum. Null when the keyboard isn't there.
+     * @param wide it can come while the toolbar's buttons are there: over all of them but the first and the last
+     */
+    public static PopupWindow overSuggestions(InputMethodService ime, View chip, boolean wide) {
+        Window w = ime.getWindow() == null ? null : ime.getWindow().getWindow();
+        View parent = w == null ? null : w.getDecorView();
+        if (parent == null || parent.getWindowToken() == null) return null;
+        // Where Android is told the keyboard is; a floating one covers only the touchable part.
+        InputMethodService.Insets insets = new InputMethodService.Insets();
+        ime.onComputeInsets(insets);
+        Rect place = insets.touchableInsets == InputMethodService.Insets.TOUCHABLE_INSETS_REGION
+                && !insets.touchableRegion.isEmpty() ? insets.touchableRegion.getBounds()
+                : new Rect(0, insets.contentTopInsets, parent.getWidth(), parent.getHeight());
+        chip.setBackground(Look.rounded(ime, 0xFF303134, 20));
+        if (wide) chip.setMinimumWidth(Math.min(place.width() * 2 / 3, Look.dp(ime, 320)));
+        int height = Look.dp(ime, 40);
+        chip.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        PopupWindow popup = new PopupWindow(chip, ViewGroup.LayoutParams.WRAP_CONTENT, height);
+        popup.setAnimationStyle(android.R.style.Animation_Dialog);
+        try {
+            popup.showAtLocation(parent, Gravity.TOP | Gravity.LEFT, place.centerX() - chip.getMeasuredWidth() / 2,
+                    place.top + Look.dp(ime, 4));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "cannot show the chip", e);
+        }
+        return popup;
     }
 
     private static TextView text(InputMethodService ime, String text, int color) {

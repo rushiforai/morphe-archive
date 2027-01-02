@@ -124,6 +124,52 @@ final class ToolMenu {
         bubble.clear();
     }
 
+    // Keep the shortcut below the native controls even for a position saved
+    // before the header was reserved. Only a deliberate drag changes prefs.
+    private static int statusInset(View root) {
+        int top = root.getPaddingTop();
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            android.view.WindowInsets insets = root.getRootWindowInsets();
+            if (insets != null) {
+                int status = android.os.Build.VERSION.SDK_INT >= 30
+                        ? insets.getInsets(android.view.WindowInsets.Type.statusBars()
+                                | android.view.WindowInsets.Type.displayCutout()).top
+                        : insets.getSystemWindowInsetTop();
+                top = Math.max(top, status);
+            }
+        }
+        return top;
+    }
+
+    static float shortcutY(View root, int size, float target) {
+        float dp = root.getResources().getDisplayMetrics().density;
+        int bottom = Math.max(0, root.getHeight() - 2 * size);
+        return Math.min(bottom, Math.max(statusInset(root) + Math.round(62 * dp), target));
+    }
+
+    // Both Shop pages have a heading immediately below the toolbar. Use the
+    // empty space between Back and the title for a shortcut docked at top left.
+    private static void shopSlot(Activity a, View root, TextView shortcut) {
+        String page = a.getClass().getName();
+        boolean inbox = page.endsWith(".ecommerce.base.messagecenter.MessageCenterActivity");
+        if (!inbox && !page.equals("com.bytedance.hybrid.spark.page.SparkActivity")) return;
+        float dp = root.getResources().getDisplayMetrics().density;
+        if (shortcut.isPressed() || shortcut.getX() >= 52 * dp || root.getWidth() < 320 * dp
+                || root != a.getWindow().getDecorView()) return;
+        int status = statusInset(root);
+        if (Math.abs(shortcut.getY() - status - 62 * dp) > 2 * dp) return;
+        if (inbox) {
+            View title = root.findViewById(0x7f0a5257);
+            if (!(title instanceof TextView) || !"TikTok Shop".contentEquals(((TextView) title).getText())
+                    || title.getWidth() <= 0 || (root.getWidth() - title.getWidth()) / 2f < 108 * dp) return;
+        } else {
+            View sheet = root.findViewById(0x7f0a072f);
+            if (sheet == null || !sheet.isShown() || sheet.findViewById(0x7f0a177c) == null) return;
+        }
+        shortcut.setX(62 * dp);
+        shortcut.setY(status + 5 * dp);
+    }
+
     static void update(Activity a, View root) {
         SharedPreferences prefs = BlueTools.preferences(a);
         if (prefs.getBoolean("hide", false) || ToolDialog.owns(root) || !(root instanceof FrameLayout)
@@ -137,6 +183,7 @@ final class ToolMenu {
         String label = n > 0 ? "P" + n : "BI";
         if (view != null && view.getParent() == root) {
             if (!label.contentEquals(view.getText())) view.setText(label);
+            shopSlot(a, root, view);
             return;
         }
         detach();
@@ -158,13 +205,15 @@ final class ToolMenu {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.LEFT | Gravity.TOP);
         ((FrameLayout) root).addView(v, lp);
         v.setX(prefs.getFloat("left", .025f) * (root.getWidth() - size));
-        v.setY(prefs.getFloat("top", .36f) * (root.getHeight() - size));
+        v.setY(shortcutY(root, size, prefs.getFloat("top", .36f) * (root.getHeight() - size)));
+        shopSlot(a, root, v);
         v.setOnTouchListener(new View.OnTouchListener() {
             float x, y, startX, startY;
             boolean dragging;
             @Override public boolean onTouch(View target, MotionEvent event) {
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        v.setPressed(true);
                         x = event.getRawX(); y = event.getRawY();
                         startX = v.getX(); startY = v.getY();
                         dragging = false;
@@ -174,12 +223,16 @@ final class ToolMenu {
                         if (Math.hypot(dx, dy) > ViewConfiguration.get(a).getScaledTouchSlop()) dragging = true;
                         if (!dragging) break;
                         v.setX(Math.max(0, Math.min(root.getWidth() - size, startX + dx)));
-                        v.setY(Math.max(size, Math.min(root.getHeight() - 2 * size, startY + dy)));
+                        v.setY(shortcutY(root, size, startY + dy));
                         break;
                     case MotionEvent.ACTION_UP:
+                        v.setPressed(false);
                         if (!dragging) v.performClick();
                         else prefs.edit().putFloat("left", v.getX() / Math.max(1, root.getWidth() - size))
                                 .putFloat("top", v.getY() / Math.max(1, root.getHeight() - size)).apply();
+                        break;
+                    case MotionEvent.ACTION_CANCEL:
+                        v.setPressed(false);
                         break;
                     default: break;
                 }

@@ -1151,6 +1151,21 @@ public final class RamblerWritingToolsTest {
                 new UnknownGrpcClient(), context, messages, null, null));
         assertEquals("Couldn't send this to Gemini. Google's AI is used instead.", latestToast());
 
+        // The answer couldn't be shown in this Gboard version: don't even ask the service.
+        boolean[] asked = {false};
+        RamblerWritingToolsByokClient.setTransportForTesting((url, apiKey, provider, jsonBody) -> {
+            asked[0] = true;
+            throw new java.io.IOException();
+        });
+        for (String unusable : new String[] {"", String.class.getName()}) {
+            RamblerDynamicConfig.WRITING_TOOLS_BYOK_RESPONSE_CLASS = unusable;
+            assertNull(RamblerWritingToolsRuntime.maybeExecuteCustomLlmPrompt(
+                    client, context, messages, null, null));
+            assertEquals("Couldn't send this to Gemini. Google's AI is used instead.", latestToast());
+        }
+        assertFalse(asked[0]);
+        RamblerDynamicConfig.WRITING_TOOLS_BYOK_RESPONSE_CLASS = FakeOvv.class.getName();
+
         // The service can't be reached: fail cleanly and never fall back to Google.
         RamblerWritingToolsByokClient.setConfigOverrideForTesting(
                 new RamblerWritingToolsByokClient.Config(

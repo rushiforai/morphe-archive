@@ -42,13 +42,7 @@ internal object IsRedditVideoUrlFingerprint : Fingerprint(
     ),
 )
 
-@Suppress("unused")
-val fixVideoCrashesPatch = bytecodePatch(
-    name = "Fix video crashes",
-    description = "Stops Relay from crashing on a post whose video has no URL (when the post's More " +
-        "menu opens, for one) and when the video controls button is tapped before a video loads.",
-    default = true,
-) {
+internal val fixVideoCrashesPatch = bytecodePatch {
     compatibleWith(*Relay.compatibility)
 
     execute {

@@ -555,7 +555,7 @@ test("shows a Wrapped banner container on the player only when wrapped is enable
   });
   // During restart updates, the actions-only Wrapped container must be omitted
   // rather than sent with empty child_blocks.
-  await on.coordinator.suspendForRestart(60_000, true);
+  await on.coordinator.suspendForRestart(60_000, { hold: () => {} });
   const [, , , updatingBlocks] = on.updates.at(-1) as [
     string,
     string,
@@ -1191,7 +1191,15 @@ test("suspends with the media playing on, and says the player is updating", asyn
   const result = setup();
   await result.coordinator.start();
   const posts = result.posted.length;
-  expect(await result.coordinator.suspendForRestart(600_000, true)).toBe(true);
+  let held = false;
+  expect(
+    await result.coordinator.suspendForRestart(600_000, {
+      hold: () => {
+        held = true;
+      },
+    }),
+  ).toBe(true);
+  expect(held).toBeTrue();
   expect(result.posted.length).toBe(posts);
   expect(result.media).not.toContainEqual({ type: "leave" });
   expect(result.suspensions).toEqual([
@@ -12199,7 +12207,9 @@ test("records audio presence joins and leaves without changing huddle membership
   // audio_presence while suspended is ignored, and suspend records detach.
   const suspended = setup();
   await suspended.coordinator.start();
-  await suspended.coordinator.suspendForRestart(Date.now() + 60_000, true);
+  await suspended.coordinator.suspendForRestart(Date.now() + 60_000, {
+    hold: () => {},
+  });
   suspended.coordinator.mediaEvent("audio_presence", {
     change: "joined",
     userId: "UWHILE_SUSPENDED",

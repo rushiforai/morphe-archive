@@ -14,6 +14,7 @@ object PatchCatalog {
         ramblerAppContextPatch,
         ramblerProductivityToolsPatch,
         ramblerWritingToolsPatch,
+        ramblerLocalTinyAsrPatch,
     )
 
     fun publishedInventory(version: String): String {

@@ -6,6 +6,7 @@
   "Appearance": "หน้าตา",
   "Notifications": "การแจ้งเตือน",
   "Navigation bar tabs": "แท็บของแถบนำทาง",
+  "Navigation bar bottom margin": "ระยะขอบล่างของแถบนำทาง",
   "Hide tab labels": "ซ่อนป้ายชื่อแท็บ",
   "%1$s of %2$s shown": "แสดง %1$s จาก %2$s",
   "Home": "หน้าหลัก",

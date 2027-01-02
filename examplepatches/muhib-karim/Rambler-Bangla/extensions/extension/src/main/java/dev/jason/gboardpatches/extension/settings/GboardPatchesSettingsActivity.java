@@ -39,6 +39,7 @@ import dev.jason.gboardpatches.extension.settings.search.GboardSettingsSearchEng
 public final class GboardPatchesSettingsActivity extends Activity implements GboardPatchesSettingsContract.Host {
     private static final String TAG = "GboardPatches";
     public static final String EXTRA_NAVIGATION_PATH = "dev.jason.gboardpatches.extension.extra.PATCHES_NAVIGATION_PATH";
+    public static final String EXTRA_EXIT_ON_BACK = "dev.jason.gboardpatches.extension.extra.PATCHES_EXIT_ON_BACK";
     private static final String ENTER_PREF_HEADER_EXTRA = "ENTER_PREF_HEADER";
     private static final String GBOARD_SETTINGS_ACTIVITY_CLASS = "com.google.android.apps.inputmethod.latin.preference.SettingsActivity";
     private static final String SUPPORTED_DEVELOPER_OPTIONS_TARGET_VERSION = "18.5.4.993608717-release-arm64-v8a";
@@ -67,6 +68,7 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
     private static final String DOCUMENT_PICKER_FAILED = "Unable to open file picker.", DOCUMENT_WRITE_FAILED = "Failed to export file.";
     private static final String DOCUMENT_READ_FAILED = "Failed to import file.", ACTION_UNAVAILABLE_FAILED = "This action is not available on this device.";
     private static final String STATE_NAVIGATION_PATH = "dev.jason.gboardpatches.extension.state.NAVIGATION_PATH";
+    private static final String STATE_EXIT_ON_EMPTY_BACK_STACK = "dev.jason.gboardpatches.extension.state.EXIT_ON_EMPTY_BACK_STACK";
     private static final String STATE_PENDING_SAF_TOKEN = "dev.jason.gboardpatches.extension.state.PENDING_SAF_TOKEN";
     private static final Set<String> DETAILED_ROOT_FEATURE_CLASSES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "dev.jason.gboardpatches.extension.keyboard.GboardWaveformAnimationSettingsFeature",
@@ -119,6 +121,7 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
     private boolean featuresInitialized, initialFeatureFromIntentHandled, featureLifecycleEnabled;
     private Object backInvokedCallback;
     private ArrayList<String> savedNavigationPath;
+    private boolean savedExitOnEmptyBackStack;
     private RebindableHost rebindableHost;
     private PendingSafOperation pendingTextWrite, pendingBinaryWrite;
     private GboardPatchesSettingsContract.StringValueConsumer pendingTextDocumentReader, pendingDocumentTreeConsumer;
@@ -141,6 +144,7 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
             savedNavigationPath = savedInstanceState.getStringArrayList(STATE_NAVIGATION_PATH);
+            savedExitOnEmptyBackStack = savedInstanceState.getBoolean(STATE_EXIT_ON_EMPTY_BACK_STACK, false);
             pendingSafToken = savedInstanceState.getString(STATE_PENDING_SAF_TOKEN);
         }
         activeInstanceRef = new WeakReference<>(this);
@@ -157,15 +161,26 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent); setRestartButtonPending(false);
-        savedNavigationPath = null; initialFeatureFromIntentHandled = false; scheduleDeferredRender();
+        boolean exitOnBack = intent != null && intent.getBooleanExtra(EXTRA_EXIT_ON_BACK, false);
+        savedNavigationPath = null; savedExitOnEmptyBackStack = false; initialFeatureFromIntentHandled = false;
+        settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.setExitOnEmptyBackStack(exitOnBack));
+        if (intent != null && (settingsOrchestrator.snapshot().getCurrent() != null || !intent.hasExtra(EXTRA_NAVIGATION_PATH))) {
+            intent.removeExtra(EXTRA_EXIT_ON_BACK);
+        }
+        scheduleDeferredRender();
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         var state = settingsOrchestrator.snapshot();
         ArrayList<String> navPath = GboardPatchesNavigationPath.capture(state.getBackStack(), state.getCurrent());
-        if (!navPath.isEmpty()) outState.putStringArrayList(STATE_NAVIGATION_PATH, navPath);
-        else if (savedNavigationPath != null && !savedNavigationPath.isEmpty()) outState.putStringArrayList(STATE_NAVIGATION_PATH, new ArrayList<>(savedNavigationPath));
+        if (!navPath.isEmpty()) {
+            outState.putStringArrayList(STATE_NAVIGATION_PATH, navPath);
+            if (state.isExitOnEmptyBackStack()) outState.putBoolean(STATE_EXIT_ON_EMPTY_BACK_STACK, true);
+        } else if (savedNavigationPath != null && !savedNavigationPath.isEmpty()) {
+            outState.putStringArrayList(STATE_NAVIGATION_PATH, new ArrayList<>(savedNavigationPath));
+            if (savedExitOnEmptyBackStack) outState.putBoolean(STATE_EXIT_ON_EMPTY_BACK_STACK, true);
+        }
         if (pendingSafToken != null) outState.putString(STATE_PENDING_SAF_TOKEN, pendingSafToken);
     }
 
@@ -1444,7 +1459,9 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
     private boolean navigateBack() {
         var state = settingsOrchestrator.snapshot();
         boolean returningToRoot = state.getBackStack().isEmpty();
-        if (state.getCurrent() != null) requestScrollPositionOnNextScreenApply(scrollState.leaveFeature(returningToRoot));
+        if (state.getCurrent() != null && !(returningToRoot && state.isExitOnEmptyBackStack())) {
+            requestScrollPositionOnNextScreenApply(scrollState.leaveFeature(returningToRoot));
+        }
         boolean exit = applyOrchestration(settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.back()));
         setSearchOpen(isSearching(), true);
         return exit;
@@ -1778,31 +1795,35 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
 
     private boolean openInitialFeatureFromIntentIfNeeded() {
         if (initialFeatureFromIntentHandled) return false;
-        initialFeatureFromIntentHandled = true; ArrayList<String> restoredPath = savedNavigationPath; savedNavigationPath = null;
+        initialFeatureFromIntentHandled = true;
+        ArrayList<String> restoredPath = savedNavigationPath; savedNavigationPath = null;
+        boolean restoredExitOnBack = savedExitOnEmptyBackStack; savedExitOnEmptyBackStack = false;
         if (settingsOrchestrator.snapshot().getCurrent() != null) return false;
-        if (restoredPath != null && !restoredPath.isEmpty() && restoreNavigationPath(restoredPath)) return true;
+        if (restoredPath != null && !restoredPath.isEmpty() && restoreNavigationPath(restoredPath, restoredExitOnBack)) return true;
         Intent intent = getIntent(); return intent != null && restoreNavigationPathFromIntent(intent);
     }
 
-    private boolean restoreNavigationPath(ArrayList<String> pathIds) {
+    private boolean restoreNavigationPath(ArrayList<String> pathIds, boolean exitOnEmptyBackStack) {
         var resolved = GboardPatchesNavigationPath.resolve(this, features, pathIds);
         if (pathIds == null || pathIds.isEmpty() || resolved.size() != pathIds.size()) return false;
         runOnUiThread(() -> {
             if (settingsOrchestrator.snapshot().getCurrent() != null) return;
             scrollState.resetForDirectPath(resolved.size() - 1); requestScrollPositionOnNextScreenApply(0);
-            applyOrchestration(settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.replacePath(resolved)));
+            applyOrchestration(settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.replacePath(resolved, exitOnEmptyBackStack)));
         });
         return true;
     }
 
     private boolean restoreNavigationPathFromIntent(Intent intent) {
-        if (!intent.hasExtra(EXTRA_NAVIGATION_PATH)) return false;
-        ArrayList<String> pathIds = intent.getStringArrayListExtra(EXTRA_NAVIGATION_PATH); intent.removeExtra(EXTRA_NAVIGATION_PATH);
+        boolean exitOnBack = intent.getBooleanExtra(EXTRA_EXIT_ON_BACK, false);
+        if (!intent.hasExtra(EXTRA_NAVIGATION_PATH)) { intent.removeExtra(EXTRA_EXIT_ON_BACK); return false; }
+        ArrayList<String> pathIds = intent.getStringArrayListExtra(EXTRA_NAVIGATION_PATH);
+        intent.removeExtra(EXTRA_NAVIGATION_PATH); intent.removeExtra(EXTRA_EXIT_ON_BACK);
         var resolvedPath = GboardPatchesNavigationPath.resolve(this, features, pathIds);
         if (pathIds == null || pathIds.isEmpty() || resolvedPath.size() != pathIds.size()) return false;
         runOnUiThread(() -> {
             scrollState.resetForDirectPath(resolvedPath.size() - 1); requestScrollPositionOnNextScreenApply(0);
-            applyOrchestration(settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.replacePath(resolvedPath)));
+            applyOrchestration(settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.replacePath(resolvedPath, exitOnBack)));
         });
         return true;
     }

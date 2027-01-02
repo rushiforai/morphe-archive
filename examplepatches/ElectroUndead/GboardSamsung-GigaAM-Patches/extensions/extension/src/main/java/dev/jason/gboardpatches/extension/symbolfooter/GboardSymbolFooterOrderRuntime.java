@@ -16,11 +16,9 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
-import dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersPolicy;
-import dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersRuntime;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsProvider;
 
 public final class GboardSymbolFooterOrderRuntime {
@@ -59,12 +57,9 @@ public final class GboardSymbolFooterOrderRuntime {
                 return corpusList;
             }
             Context context = handles.expressionCorpusManagerContext(receiver);
-            List<String> configuredOrder = resolveConfiguredOrder(context);
-            boolean hideGifsStickers = GboardPatchesFeatureAvailability.hasFeature(
-                    context, GboardPatchesFeatureAvailability.FEATURE_DISABLE_GIFS_STICKERS)
-                    && GboardDisableGifsStickersRuntime.isEnabled(context);
+            CachedSettings settings = resolveConfiguredSettings(context);
             return reorderExpressionCorpusList(
-                    handles, corpusList, configuredOrder, hideGifsStickers);
+                    handles, corpusList, settings.order, settings.hiddenTabs);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to reorder " + LOG_LABEL + " corpus list", throwable);
             return corpusList;
@@ -80,7 +75,7 @@ public final class GboardSymbolFooterOrderRuntime {
     private static Object reorderExpressionCorpusList(Handles handles,
             Object corpusList,
             List<String> configuredOrder,
-            boolean hideGifsStickers) throws Throwable {
+            Set<String> hiddenTabs) throws Throwable {
         List<?> source = (List<?>) corpusList;
         if (source.size() < 2) {
             return corpusList;
@@ -95,10 +90,12 @@ public final class GboardSymbolFooterOrderRuntime {
                     index));
         }
         List<OrderEntry> reorderedEntries = new ArrayList<OrderEntry>(entries.size());
-        if (hideGifsStickers) {
+        boolean hasHiddenFilter = hiddenTabs != null && !hiddenTabs.isEmpty();
+        if (hasHiddenFilter) {
             for (OrderEntry entry : entries) {
-                if (!GboardDisableGifsStickersPolicy.isHiddenExpressionTab(
-                        entry.keyboardTypeName)) {
+                boolean hiddenByUser = entry.keyboardTypeName != null
+                        && hiddenTabs.contains(entry.keyboardTypeName);
+                if (!hiddenByUser) {
                     reorderedEntries.add(entry);
                 }
             }
@@ -170,26 +167,36 @@ public final class GboardSymbolFooterOrderRuntime {
         return index >= 0 ? index : configuredOrder.size();
     }
 
-    private static List<String> resolveConfiguredOrder(Context context) {
+    private static CachedSettings resolveConfiguredSettings(Context context) {
         long now = SystemClock.elapsedRealtime();
         CachedSettings current = cachedSettings;
         if (current != null && isSettingsCacheFresh(current.loadedAtElapsedMs, now)) {
-            return current.order;
+            return current;
         }
         synchronized (SETTINGS_LOCK) {
             current = cachedSettings;
             if (current != null && isSettingsCacheFresh(current.loadedAtElapsedMs, now)) {
-                return current.order;
+                return current;
             }
+            Bundle providerBundle = loadConfiguredSettingsFromProvider(context);
+            List<String> rawOrder = providerBundle == null
+                    ? null
+                    : providerBundle.getStringArrayList(
+                            GboardPatchesSettingsProvider.BUNDLE_KEY_SYMBOL_FOOTER_ORDER);
+            List<String> rawHidden = providerBundle == null
+                    ? null
+                    : providerBundle.getStringArrayList(
+                            GboardPatchesSettingsProvider.BUNDLE_KEY_SYMBOL_FOOTER_HIDDEN);
             CachedSettings loaded = new CachedSettings(
                     now,
-                    normalizeProviderOrder(loadConfiguredOrderFromProvider(context)));
+                    normalizeProviderOrder(rawOrder),
+                    GboardSymbolFooterOrderSettings.sanitizeHiddenTabs(rawHidden));
             cachedSettings = loaded;
-            return loaded.order;
+            return loaded;
         }
     }
 
-    private static List<String> loadConfiguredOrderFromProvider(Context context) {
+    private static Bundle loadConfiguredSettingsFromProvider(Context context) {
         if (context == null) {
             return null;
         }
@@ -198,16 +205,11 @@ public final class GboardSymbolFooterOrderRuntime {
             if (contentResolver == null) {
                 return null;
             }
-            Bundle result = contentResolver.call(
+            return contentResolver.call(
                     buildSettingsProviderUri(context),
                     GboardPatchesSettingsProvider.METHOD_GET_SYMBOL_FOOTER_ORDER_SETTINGS,
                     null,
                     null);
-            if (result == null) {
-                return null;
-            }
-            return result.getStringArrayList(
-                    GboardPatchesSettingsProvider.BUNDLE_KEY_SYMBOL_FOOTER_ORDER);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to load " + LOG_LABEL + " from provider; using defaults",
                     throwable);
@@ -336,10 +338,12 @@ public final class GboardSymbolFooterOrderRuntime {
     private static final class CachedSettings {
         final long loadedAtElapsedMs;
         final List<String> order;
+        final Set<String> hiddenTabs;
 
-        CachedSettings(long loadedAtElapsedMs, List<String> order) {
+        CachedSettings(long loadedAtElapsedMs, List<String> order, Set<String> hiddenTabs) {
             this.loadedAtElapsedMs = loadedAtElapsedMs;
             this.order = order;
+            this.hiddenTabs = hiddenTabs != null ? hiddenTabs : Collections.<String>emptySet();
         }
     }
 

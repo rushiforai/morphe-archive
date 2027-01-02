@@ -2,9 +2,11 @@ package app.noam.patches.bump.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.noam.patches.bump.misc.extension.extensionHookPatch
 import app.noam.patches.bump.shared.Constants
 import app.noam.patches.bump.shared.caseOf
@@ -76,15 +78,76 @@ private fun Instruction.isSettingsRow(): Boolean {
 private fun List<Instruction>.lastWriteOf(register: Int, index: Int) =
     (index - 1 downTo 0).firstOrNull { (this[it] as? OneRegisterInstruction)?.registerA == register && this[it].opcode != Opcode.INVOKE_STATIC } ?: -1
 
+/** The case the [lambda] made at [made] is for: the last argument of its constructor. */
+private fun List<Instruction>.madeCase(made: Int, lambda: String): Int? {
+    val init = initOf(made, lambda) ?: return null
+    val call = this[init] as FiveRegisterInstruction
+    val register = listOf(call.registerC, call.registerD, call.registerE, call.registerF).getOrNull(call.registerCount - 1) ?: return null
+    return getOrNull(lastWriteOf(register, init))?.literal
+}
+
+private fun List<Instruction>.initOf(made: Int, type: String) = (made + 1 until minOf(size, made + 4)).firstOrNull {
+    this[it].opcode == Opcode.INVOKE_DIRECT && this[it].methodReference?.definingClass == type
+}
+
+/**
+ * Adds our row to a list, before the item whose lambda is made at [made]. Returns the interface the list calls its
+ * rows' lambdas through (three arguments, renamed by Bump), or null when what's made there isn't a list's item.
+ */
+private fun BytecodePatchContext.addRowBefore(method: MutableMethod, made: Int): String? {
+    val code = method.code()
+    val lambdaRegister = (code[made] as OneRegisterInstruction).registerA
+    val init = code.initOf(made, code[made].typeReference!!)!!
+    val wrap = (init + 1 until minOf(code.size, init + 6)).firstOrNull {
+        code[it].opcode == Opcode.INVOKE_DIRECT && code[it].methodReference?.let { ref ->
+            ref.name == "<init>" && ref.parameterTypes.map { p -> p.toString() } == listOf("I", OBJECT, "Z")
+        } == true && (code[it] as FiveRegisterInstruction).registerE == lambdaRegister
+    } ?: return null
+    val wrapper = code[wrap].methodReference!!.definingClass
+    val trackedRegister = (code[wrap] as FiveRegisterInstruction).registerF
+    val item = (wrap + 1 until minOf(code.size, wrap + 4)).firstOrNull {
+        code[it].opcode == Opcode.INVOKE_STATIC && code[it].methodReference?.parameterTypes?.size == 4
+    } ?: return null
+    val itemReference = code[item].methodReference!!
+    val previous = (made - 1 downTo maxOf(0, made - 12)).firstOrNull {
+        code[it].opcode == Opcode.INVOKE_STATIC && code[it].methodReference == itemReference
+    } ?: throw PatchException("No list item before Personalization in ${method.definingClass}")
+    val previousCall = code[previous] as FiveRegisterInstruction
+    val scope = previousCall.registerC
+    val key = previousCall.registerD
+    val flags = previousCall.registerF
+    if ((previous + 1 until made).any { trackedRegister in code[it].usedRegisters() }) throw PatchException("Unexpected list item setup")
+    // Ours needs two registers of its own: one holds our lambda while the other becomes its wrapper. The wrapper's
+    // key only has to be a number, so the flags do for that.
+    val taken = listOf(scope, key, flags, trackedRegister)
+    val free = (0..minOf(15, method.implementation!!.registerCount - 1)).filter { it !in taken && code.deadFrom(it, previous + 1) }
+    if (free.size < 2) throw PatchException("No two free registers before Personalization's item")
+    val (content, ours) = free
+    if (taken.toSet().size != 4 || taken.any { it > 15 }) throw PatchException("Unexpected registers in the settings list")
+    method.addInstructions(
+        previous + 1,
+        """
+            new-instance v$ours, ${Constants.SETTINGS_ITEM}
+            invoke-direct { v$ours }, ${Constants.SETTINGS_ITEM}-><init>()V
+            new-instance v$content, $wrapper
+            invoke-direct { v$content, v$flags, v$ours, v$trackedRegister }, $wrapper-><init>(I${OBJECT}Z)V
+            invoke-static { v$scope, v$key, v$content, v$flags }, $itemReference
+        """,
+    )
+    return classDefBy(wrapper).interfaces.firstOrNull { name ->
+        classDefByOrNull(name)?.methods?.any { it.name == "invoke" && it.parameterTypes.size == 3 } == true
+    } ?: throw PatchException("No three-argument function interface on $wrapper")
+}
+
 internal val settingsPatch = bytecodePatch(
     description = "Adds a Noam's Patches item above Personalization in Bump's settings list.",
 ) {
     dependsOn(extensionHookPatch, settingsResourcePatch)
 
     execute {
-        // Since 2.139.2 the settings screen is a lazy list: every row is its own item(content = lambda), and
-        // Personalization's lambda is one case of a merged lambda class that draws it alone. Find that class
-        // and case from the row whose title is Personalization's string.
+        // The settings screen is a lazy list: every row is its own item(content = lambda), and
+        // Personalization's lambda is one case of a merged lambda class that draws it alone. Find those classes
+        // and cases from the rows whose title is Personalization's string.
         val personalization = mutableSetOf<Pair<String, Int>>()
         findMethods { _, _, code -> code.any { it.literal == anchorRowTitleId } }.forEach { found ->
             val code = classDefBy(found.type).methods.single { it.key() == found.key }.code()
@@ -110,72 +173,26 @@ internal val settingsPatch = bytecodePatch(
         }
         val androidView = androidViews.singleOrNull() ?: throw PatchException("Found ${androidViews.size} AndroidView candidates")
 
-        // Where the list adds Personalization: new lambda(click, subtitle, case), wrapped as a composable lambda
+        // Where a list adds Personalization: new lambda(click, subtitle, case), wrapped as a composable lambda
         // (key, lambda, tracked), then item(scope, key, content, flags). Ours goes in right after the item before it.
-        var added = 0
+        // Bump has two such lists, an older and a newer settings screen, and its server picks one for each account.
         var lambdaInterface: String? = null
         personalization.forEach { (lambda, case) ->
+            var added = 0
             findMethods { _, _, code -> code.any { it.opcode == Opcode.NEW_INSTANCE && it.typeReference == lambda } }.forEach { found ->
+                val original = classDefBy(found.type).methods.single { it.key() == found.key }.code()
+                // The same class also draws other rows, so every place that makes one is looked at.
+                val made = original.indices.filter { original[it].opcode == Opcode.NEW_INSTANCE && original[it].typeReference == lambda }
+                    .filter { original.madeCase(it, lambda) == case }
+                if (made.isEmpty()) return@forEach
                 val method = mutable(found)
-                val code = method.code()
-                val made = code.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.typeReference == lambda }
-                val lambdaRegister = (code[made] as OneRegisterInstruction).registerA
-                val init = (made + 1 until minOf(code.size, made + 4)).firstOrNull {
-                    code[it].opcode == Opcode.INVOKE_DIRECT && code[it].methodReference?.definingClass == lambda
-                } ?: return@forEach
-                val initCall = code[init] as FiveRegisterInstruction
-                val caseRegister = listOf(initCall.registerC, initCall.registerD, initCall.registerE, initCall.registerF)
-                    .getOrNull(initCall.registerCount - 1) ?: return@forEach
-                if (code[code.lastWriteOf(caseRegister, init).takeIf { it >= 0 } ?: return@forEach].literal != case) return@forEach
-                val wrap = (init + 1 until minOf(code.size, init + 6)).firstOrNull {
-                    code[it].opcode == Opcode.INVOKE_DIRECT && code[it].methodReference?.let { ref ->
-                        ref.name == "<init>" && ref.parameterTypes.map { p -> p.toString() } == listOf("I", OBJECT, "Z")
-                    } == true && (code[it] as FiveRegisterInstruction).registerE == lambdaRegister
-                } ?: return@forEach
-                val wrapper = code[wrap].methodReference!!.definingClass
-                val trackedRegister = (code[wrap] as FiveRegisterInstruction).registerF
-                val item = (wrap + 1 until minOf(code.size, wrap + 4)).firstOrNull {
-                    code[it].opcode == Opcode.INVOKE_STATIC && code[it].methodReference?.parameterTypes?.size == 4
-                } ?: return@forEach
-                val itemReference = code[item].methodReference!!
-                val previous = (made - 1 downTo maxOf(0, made - 12)).firstOrNull {
-                    code[it].opcode == Opcode.INVOKE_STATIC && code[it].methodReference == itemReference
-                } ?: throw PatchException("No list item before Personalization in ${found.type}")
-                val previousCall = code[previous] as FiveRegisterInstruction
-                val scope = previousCall.registerC
-                val key = previousCall.registerD
-                val flags = previousCall.registerF
-                val flagsValue = code[code.lastWriteOf(flags, previous).takeIf { it >= 0 }
-                    ?: throw PatchException("No item flags before Personalization")].literal
-                    ?: throw PatchException("Item flags before Personalization aren't a constant")
-                if ((previous + 1 until made).any { trackedRegister in code[it].usedRegisters() }) throw PatchException("Unexpected list item setup")
-                // Ours needs two registers of its own: one holds our lambda while the other becomes its wrapper.
-                val taken = listOf(scope, key, flags, trackedRegister)
-                val free = (0..minOf(15, method.implementation!!.registerCount - 1)).filter { it !in taken && code.deadFrom(it, previous + 1) }
-                if (free.size < 2) throw PatchException("No two free registers before Personalization's item")
-                val (content, ours) = free
-                if ((taken + content + ours).toSet().size != 6 || taken.any { it > 15 }) throw PatchException("Unexpected registers in the settings list")
-                method.addInstructions(
-                    previous + 1,
-                    """
-                        new-instance v$ours, ${Constants.SETTINGS_ITEM}
-                        invoke-direct { v$ours }, ${Constants.SETTINGS_ITEM}-><init>()V
-                        new-instance v$content, $wrapper
-                        const v$flags, 0x4e6f616d
-                        invoke-direct { v$content, v$flags, v$ours, v$trackedRegister }, $wrapper-><init>(I${OBJECT}Z)V
-                        const v$flags, $flagsValue
-                        invoke-static { v$scope, v$key, v$content, v$flags }, $itemReference
-                    """,
-                )
-                added++
-                // The wrapper calls its lambda through Bump's renamed three-argument function interface.
-                val three = classDefBy(wrapper).interfaces.firstOrNull { name ->
-                    classDefByOrNull(name)?.methods?.any { it.name == "invoke" && it.parameterTypes.size == 3 } == true
-                } ?: throw PatchException("No three-argument function interface on $wrapper")
-                lambdaInterface = three
+                made.sortedDescending().forEach { index ->
+                    lambdaInterface = addRowBefore(method, index) ?: return@forEach
+                    added++
+                }
             }
+            if (added != 1) throw PatchException("Found $added settings lists with the Personalization row of $lambda")
         }
-        if (added == 0) throw PatchException("No settings list item for Personalization found")
 
         mutableClassDefBy(Constants.SETTINGS_ITEM).apply {
             interfaces.add(lambdaInterface!!)

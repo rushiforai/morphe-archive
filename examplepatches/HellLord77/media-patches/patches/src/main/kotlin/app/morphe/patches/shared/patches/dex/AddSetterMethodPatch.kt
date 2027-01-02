@@ -20,13 +20,13 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 
 private fun iputOpcode(type: String) =
     when (type.take(1)) {
-        Type.int, Type.float -> Opcode.IPUT
-        Type.long, Type.double -> Opcode.IPUT_WIDE
+        Type.INT, Type.FLOAT -> Opcode.IPUT
+        Type.LONG, Type.DOUBLE -> Opcode.IPUT_WIDE
         "L", "[" -> Opcode.IPUT_OBJECT
-        Type.boolean -> Opcode.IPUT_BOOLEAN
-        Type.byte -> Opcode.IPUT_BYTE
-        Type.char -> Opcode.IPUT_CHAR
-        Type.short -> Opcode.IPUT_SHORT
+        Type.BOOLEAN -> Opcode.IPUT_BOOLEAN
+        Type.BYTE -> Opcode.IPUT_BYTE
+        Type.CHAR -> Opcode.IPUT_CHAR
+        Type.SHORT -> Opcode.IPUT_SHORT
         else -> throw PatchException("Unsupported type: $type")
     }
 
@@ -43,7 +43,7 @@ fun addSetterMethodPatch(
                 classDef.toString(),
                 methodName ?: "set${fieldReference.methodNameSuffix(moduleName)}",
                 listOf(ImmutableMethodParameter(fieldReference.type, null, null)),
-                if (isFluent) fieldReference.definingClass else Type.void,
+                if (isFluent) fieldReference.definingClass else Type.VOID,
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
                 null,
                 null,

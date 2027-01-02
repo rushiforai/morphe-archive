@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Android 17 Pixel Camera 1.1.6 Morphe bundle (.mpp) and optional standalone Eng APK."""
+"""Build the Android 17 Pixel Camera 1.1.7 Morphe bundle (.mpp) and optional standalone Eng APK."""
 
 import argparse
 from base64 import b64decode
@@ -13,6 +13,7 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 from port_113_features import (
+    HELPER_PACKAGE,
     PORTRAIT_DEPTH_MODEL,
     PORTRAIT_DEPTH_POSTPROCESSOR,
     PORTRAIT_HAIR_MODEL,
@@ -24,6 +25,8 @@ from port_113_features import (
     patch_content_provider_and_pro_and_creator,
     patch_looks,
     patch_native_flags,
+    patch_photo_sphere,
+    patch_photo_sphere_palette,
     patch_portrait,
     patch_quick_access,
     patch_telephoto_portrait,
@@ -41,7 +44,7 @@ STOCK_PACKAGE = "com.google.android.GoogleCamera"
 MORPHE_PACKAGE = "com.google.android.GoogleCamera.morphe"
 ENG_PACKAGE = "com.google.android.GoogleCameraEng"
 STOCK_VERSION = "11.3.038.1025013078.20"
-PATCH_VERSION = "1.1.6"
+PATCH_VERSION = "1.1.7"
 LOOKS_LIBRARY = "lib/arm64-v8a/libpropatcher.so"
 DEX_DIRS = {
     "classes.dex": "smali",
@@ -56,7 +59,7 @@ PREBUILT_RESOURCES = (
 )
 
 
-def patch_smali(decoded, package_name, fast_night_sight=False):
+def patch_smali(decoded, package_name, helper_classes, fast_night_sight=False):
     sys.path.insert(0, str(ROOT))
     import build_and_patch_pixelcamera as camera
 
@@ -64,6 +67,8 @@ def patch_smali(decoded, package_name, fast_night_sight=False):
     camera.patch_disabled_capture_features("ksv", "kqi", "kqg", ("n", "u"), "rgt")
 
     patch_native_flags(decoded)
+    patch_photo_sphere(decoded)
+    patch_photo_sphere_palette(decoded)
     patch_portrait(decoded)
     patch_quick_access(decoded)
     patch_camera_metadata(decoded)
@@ -77,6 +82,8 @@ def patch_smali(decoded, package_name, fast_night_sight=False):
     patch_compatibility_and_immersive(decoded)
     patch_content_provider_and_pro_and_creator(decoded, package_name=package_name)
     patch_settings(decoded, STOCK_VERSION, PATCH_VERSION)
+    for helper in helper_classes:
+        shutil.copyfile(helper, decoded / "smali_classes3" / HELPER_PACKAGE / helper.name)
 
     # Stock classes2.dex is near the 64K method-reference limit. Move touched
     # classes into classes4.dex without changing any class descriptors.
@@ -206,7 +213,14 @@ def patch_manifest_for_package(manifest_path, target_package):
             f'android:authorities="{target_package}.specialtypes.SpecialTypesProvider" android:grantUriPermissions="true"',
         )
 
-    content = content.replace('android:extractNativeLibs="false"', 'android:extractNativeLibs="true"')
+    if target_package == ENG_PACKAGE:
+        # The standalone builder stores and page-aligns its libraries.
+        # Android can load them from the APK without a second installed copy.
+        content = content.replace('android:extractNativeLibs="true"', 'android:extractNativeLibs="false"')
+        if 'android:extractNativeLibs=' not in content:
+            content = content.replace("<application ", '<application android:extractNativeLibs="false" ', 1)
+    else:
+        content = content.replace('android:extractNativeLibs="false"', 'android:extractNativeLibs="true"')
     content = content.replace('android:requiredSplitTypes=""', "")
     content = content.replace('android:splitTypes=""', "")
     for meta in ("splits", "derived\\.apk\\.id"):
@@ -325,10 +339,12 @@ def build_signed_eng_apk(args, stock_merged, res_eng_apk, dex_dir, output_apk, l
                     if name.startswith("META-INF/") or name.startswith("res/") or name in replacements:
                         continue
                     new_info = ZipInfo(name, info.date_time)
-                    new_info.compress_type = info.compress_type
+                    is_native_library = name.startswith("lib/") and name.endswith(".so")
+                    new_info.compress_type = ZIP_STORED if is_native_library else info.compress_type
                     new_info.external_attr = info.external_attr
-                    with src.open(info, "r") as stream:
-                        dst.writestr(new_info, stream.read(), compress_type=info.compress_type)
+                    new_info.file_size = info.file_size
+                    with src.open(info, "r") as stream, dst.open(new_info, "w") as output:
+                        shutil.copyfileobj(stream, output, length=1024 * 1024)
                 for name, payload in replacements.items():
                     new_info = ZipInfo(name)
                     comp_type = res_compress.get(name, ZIP_DEFLATED)
@@ -360,6 +376,34 @@ def build_signed_eng_apk(args, stock_merged, res_eng_apk, dex_dir, output_apk, l
         aligned.unlink(missing_ok=True)
 
 
+def compile_java_helpers(args, temp):
+    classes = temp / "helper-classes"
+    classes.mkdir()
+    subprocess.run([
+        args.java.with_name("javac"), "--release", "11", "-classpath", args.android_jar,
+        "-d", classes, ROOT / "java_patches/TomteReviewRequest.java",
+        ROOT / "java_patches/TomteVideoNoiseReduction.java",
+        ROOT / "java_patches/TomtePhotoSphere.java",
+        ROOT / "java_patches/TomteOpenGate.java",
+    ], check=True)
+    archive = temp / "helpers.jar"
+    with ZipFile(archive, "w") as jar:
+        for class_file in sorted(classes.rglob("*.class")):
+            jar.write(class_file, class_file.relative_to(classes))
+    dex_archive = temp / "helpers.zip"
+    subprocess.run([
+        args.d8, "--min-api", "31", "--lib", args.android_jar,
+        "--output", dex_archive, archive,
+    ], check=True)
+    dex_apk = dex_archive.rename(temp / "helpers.apk")
+    decoded = temp / "helper-smali"
+    subprocess.run([
+        args.java, "-jar", ROOT / "tools/apktool.jar", "d", "-r", "--no-assets",
+        "-o", decoded, dex_apk,
+    ], check=True)
+    return sorted((decoded / "smali" / HELPER_PACKAGE).glob("*.smali"))
+
+
 def build(args):
     with ZipFile(args.stock_merged) as stock:
         for model in (
@@ -371,6 +415,7 @@ def build(args):
     looks_library = read_looks_library()
     with tempfile.TemporaryDirectory(prefix="camera-113-", dir=args.output.parent) as temporary:
         temp = Path(temporary).resolve()
+        helper_classes = compile_java_helpers(args, temp)
 
         # 1. Decode and patch resources + compile binary manifests for .morphe and Eng.
         res_base = temp / "res_base"
@@ -404,7 +449,7 @@ def build(args):
             args.java, "-jar", ROOT / "tools/apktool.jar", "d", "-r", "--no-assets",
             "-o", decoded, args.stock_base,
         ], check=True)
-        patch_smali(decoded, MORPHE_PACKAGE, fast_night_sight=args.fast_night_sight_experiment)
+        patch_smali(decoded, MORPHE_PACKAGE, helper_classes, fast_night_sight=args.fast_night_sight_experiment)
         morphe_dex = temp / "dex-morphe"
         assemble_dexes(args, decoded, morphe_dex)
 
@@ -447,6 +492,7 @@ def build(args):
                     if not entry.is_dir() and entry.filename != "META-INF/MANIFEST.MF":
                         bundle.writestr(entry.filename, code.read(entry))
             bundle.write(android_patch / "classes.dex", "classes.dex")
+            bundle.write(ROOT / "patches-list.json", "patches-list.json")
             bundle.writestr(PAYLOAD + "stock-dex-sha256.txt", "".join(dex_checksums))
             bundle.writestr(PAYLOAD + "uncompressed-resources.txt", "".join(f"{name}\n" for name in uncompressed_resources))
             bundle.write(resources_zip_path, PAYLOAD + "resources.zip")
@@ -462,7 +508,7 @@ def build(args):
                 args.java, "-jar", ROOT / "tools/apktool.jar", "d", "-r", "--no-assets",
                 "-o", decoded_eng, args.stock_base,
             ], check=True)
-            patch_smali(decoded_eng, ENG_PACKAGE, fast_night_sight=args.fast_night_sight_experiment)
+            patch_smali(decoded_eng, ENG_PACKAGE, helper_classes, fast_night_sight=args.fast_night_sight_experiment)
             eng_dex = temp / "dex-eng"
             assemble_dexes(args, decoded_eng, eng_dex)
             build_signed_eng_apk(args, args.stock_merged, res_eng_apk, eng_dex, args.signed_apk, looks_library)

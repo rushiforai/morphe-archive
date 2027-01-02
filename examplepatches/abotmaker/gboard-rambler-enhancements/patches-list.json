@@ -1,5 +1,5 @@
 {
-  "version": "4.2.0",
+  "version": "4.3.0",
   "patches": [
     {
       "name": "App Name \u0026 ID",
@@ -86,6 +86,19 @@
     {
       "name": "Rambler Custom Instructions",
       "description": "Tell Rambler how to write: for all apps, one app or one keyboard language.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a",
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Offline Dictation",
+      "description": "Adds dictation that runs on your phone and works without internet, using Telegram\u0027s TinyASR.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

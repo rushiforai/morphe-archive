@@ -16,9 +16,9 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import me.toidicakhia.patches.util.referenceStringAt
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -60,13 +60,12 @@ val locketChatBubbleColorsPatch = patch(
 
 internal fun MutableMethod.hookChatBubbleColors() {
     val body = instructions.toList()
-    fun reference(index: Int) = (body.getOrNull(index) as? ReferenceInstruction)?.reference?.toString()
 
     // Locket 2.6.2 MessagePresentation.own is v1.c, and v34 holds the emoji-only check.
     val own = body.indices.singleOrNull { index ->
         val instruction = body[index] as? TwoRegisterInstruction
         instruction?.opcode == Opcode.IGET_BOOLEAN && instruction.registerA == 11 && instruction.registerB == 1 &&
-            reference(index) == "Ln0a;->c:Z" && reference(index + 1) == "Lgj9;->j(Ljava/lang/String;)Z" &&
+            body.referenceStringAt(index) == "Ln0a;->c:Z" && body.referenceStringAt(index + 1) == "Lgj9;->j(Ljava/lang/String;)Z" &&
             (body.getOrNull(index + 2) as? OneRegisterInstruction)?.let {
                 it.opcode == Opcode.MOVE_RESULT && it.registerA == 34
             } == true
@@ -80,14 +79,14 @@ internal fun MutableMethod.hookChatBubbleColors() {
     }
     val solidFill = body.indices.singleOrNull { index ->
         val call = body.getOrNull(index + 1) as? FiveRegisterInstruction
-        reference(index) == "Lkod;->m:Ltv7;" &&
-            reference(index + 1) == "Llz3;->o(La5a;JLcfe;)La5a;" &&
+        body.referenceStringAt(index) == "Lkod;->m:Ltv7;" &&
+            body.referenceStringAt(index + 1) == "Llz3;->o(La5a;JLcfe;)La5a;" &&
             call?.opcode == Opcode.INVOKE_STATIC && call.registerCount == 4 &&
             call.registerC == 3 && call.registerD == 11 && call.registerE == 12 && call.registerF == 7
     }
     val foreground = solidFill?.let { fill ->
         (fill + 2 until body.size).singleOrNull { index ->
-            reference(index) == "Lej9;->a:Li66;" && reference(index + 1) == "Lo76;->i:Lo76;" &&
+            body.referenceStringAt(index) == "Lej9;->a:Li66;" && body.referenceStringAt(index + 1) == "Lo76;->i:Lo76;" &&
                 (body[index - 1] as? OneRegisterInstruction)?.let {
                     it.opcode == Opcode.MOVE_RESULT_WIDE && it.registerA == 5
                 } == true

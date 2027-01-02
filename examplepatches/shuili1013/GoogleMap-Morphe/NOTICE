@@ -114,6 +114,20 @@ Shown and announced through Google Maps' own camera events, cards and card sound
 The round camera icons are drawn by this project (NativeCameraIcons.java) and are not Google's.
 These places come from the data above, not from Google, and Google does not endorse this either.
 
+Roads closed to large motorcycles (bundled, not covered by GPLv3)
+File: patch/patches/src/main/resources/tw_large_motorcycle/roads.json, made by patch/tools/large_motorcycles/build.py
+Contains information from OpenStreetMap, (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+This file is made available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+Which sections are closed is taken from the lists of the Directorate General of Highways and the Freeway Bureau; only the
+lines of the roads are from OpenStreetMap. It is kept apart from the enforcement points, which are not made from it.
+
+Points where one road runs above another (bundled, not covered by GPLv3)
+File: patch/patches/src/main/resources/tw_road_levels/levels.json, made by patch/tools/road_levels/build.py
+Contains information from OpenStreetMap, (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+This file is made available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+That one road is above another there is from OpenStreetMap; on which of them a point stands, from its address. It is kept
+apart from the enforcement points, which are not made from it.
+
 This project does not distribute any Google APK.
 
 Additional terms under GPLv3 section 7
@@ -194,6 +208,9 @@ Apache License, version 2.0 (its text is at the end of this file):
   - JSpecify annotations  (https://github.com/jspecify/jspecify)
   - ARSCLib, in MorpheApp's fork  (https://github.com/MorpheApp/ARSCLib, from https://github.com/REAndroid/ARSCLib)
   - JCommander  (https://github.com/cbeust/jcommander)
+  - Gson  (https://github.com/google/gson). Copyright 2008 Google Inc.
+  - OkHttp and Okio  (https://github.com/square/okhttp, https://github.com/square/okio). Copyright Square, Inc.
+  - Timber  (https://github.com/JakeWharton/timber). Copyright 2013 Jake Wharton
 
 BSD 3-Clause License:
   - smali, smali-util and smali-dexlib2, in MorpheApp's fork  (https://github.com/MorpheApp/smali)
@@ -228,10 +245,45 @@ BSD 3-Clause License:
   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
   THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+BSD 2-Clause License:
+  - MapLibre Native for Android 13.9.0  (https://github.com/maplibre/maplibre-native)
+      Copyright (c) 2021 MapLibre contributors. Copyright (c) 2018-2021 MapTiler.com. Copyright (c) 2014-2020 Mapbox
+  - MapLibre Gestures for Android 0.0.4  (https://github.com/maplibre/maplibre-gestures-android)
+      Copyright (c) 2018, Mapbox. Copyright (c) 2024, MapLibre contributors
+      Portions of Android Gesture Detectors Framework, Copyright (c) 2012, Almer Thie. All rights reserved.
+      Portions of Android Support Library, Copyright (c) 2005-2013, The Android Open Source Project, Apache License 2.0
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are
+  met:
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+  IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+  THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+  PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+  CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+  EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+  PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+  LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+  NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 MIT style licence:
+  - MapLibre Java: geojson and turf 6.0.1  (https://github.com/maplibre/maplibre-java). Copyright (c) 2018 Mapbox.
+      The permission and the disclaimer are the same as those of the Shizuku API above.
   - Bouncy Castle 1.79 (bcprov, bcpkix, bcutil)  (https://www.bouncycastle.org)
       Copyright (c) 2000-2023 The Legion of the Bouncy Castle Inc. (https://www.bouncycastle.org).
       The permission and the disclaimer are the same as those of the Shizuku API above.
+
+The map in the app is loaded from OpenFreeMap  (https://openfreemap.org) and is not part of the APK.
+(c) OpenMapTiles  (https://openmaptiles.org), data (c) OpenStreetMap contributors, ODbL.
 
 Used by the data tools only, not in the app or the patches
 ----------------------------------------------------------

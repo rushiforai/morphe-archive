@@ -427,7 +427,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting CHANGE_PLAYER_BACKGROUND_COLOR = new BooleanSetting("revanced_change_player_background_color", FALSE, true);
     public static final BooleanSetting CASTING = new BooleanSetting("rvx_music_casting", FALSE, true);
     public static final BooleanSetting DISABLE_AUDIO_DUCKING =
-            new BooleanSetting("morphe_music_disable_audio_ducking", FALSE, true);
+            new BooleanSetting("morphe_music_disable_audio_ducking", FALSE, true, USE_AUDIO_FOCUS);
     public static final BooleanSetting CROSSFADE_ENABLED = new BooleanSetting("morphe_music_crossfade_enabled", FALSE, true);
     public static final EnumSetting<FadeCurve> CROSSFADE_CURVE = new EnumSetting<>("morphe_music_crossfade_curve", FadeCurve.EQUAL_POWER);
     public static final EnumSetting<CrossFadeDuration> CROSSFADE_DURATION = new EnumSetting<>("morphe_music_crossfade_duration", CrossFadeDuration.MILLISECONDS_3000);

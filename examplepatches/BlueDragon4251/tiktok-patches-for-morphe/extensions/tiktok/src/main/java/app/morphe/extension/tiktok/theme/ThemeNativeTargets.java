@@ -174,6 +174,7 @@ public final class ThemeNativeTargets {
         WeakReference<View> profileHeader;
         final ThemeNavigation palette;
         FeedGlass glass;
+        FeedStatusInset statusInset;
         final int[] position = new int[2], origin = new int[2];
         final int kind;
         ViewTreeObserver observer;
@@ -216,7 +217,7 @@ public final class ThemeNativeTargets {
             } catch (Throwable ignored) { }
         }
         void detach() {
-            if (glass != null) glass.stop();
+            stopFeed();
             if (observer != null && observer.isAlive()) {
                 observer.removeOnPreDrawListener(this);
                 observer.removeOnScrollChangedListener(this);
@@ -224,6 +225,10 @@ public final class ThemeNativeTargets {
             }
             observer = null;
             restoreClips();
+        }
+        void stopFeed() {
+            if (glass != null) glass.stop();
+            if (statusInset != null) statusInset.clear();
         }
         void restoreClips() {
             if (clips.isEmpty()) return;
@@ -295,9 +300,12 @@ public final class ThemeNativeTargets {
             } else if (enabled && kind == NAV) {
                 if (glass == null && view.getId() == ThemeNavigation.BOTTOM) glass = new FeedGlass();
                 if (glass != null && glass.update(view, palette)) {
+                    if (statusInset == null) statusInset = new FeedStatusInset();
+                    statusInset.update(glass.feedHost());
                     background(view, 0, glass.tabs, this);
                     if (view instanceof ViewGroup) pageChildren((ViewGroup) view, true, this, 0);
                 } else {
+                    if (statusInset != null) statusInset.clear();
                     page(view, true, this);
                 }
                 palette.tabs(view);
@@ -315,7 +323,7 @@ public final class ThemeNativeTargets {
                     }
                 }
             }
-            if (!enabled && glass != null) glass.stop();
+            if (!enabled) stopFeed();
             if (!enabled && (kind == PROFILE || kind == SIDEBAR || kind == SEARCH)) {
                 ThemePanelContrast.restore(view);
             }

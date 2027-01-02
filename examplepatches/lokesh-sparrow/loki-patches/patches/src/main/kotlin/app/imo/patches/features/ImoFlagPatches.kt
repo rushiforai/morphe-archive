@@ -57,7 +57,7 @@ private fun imoFlagPatch(
             // IMO drops a setting once its feature is on for everyone. Only a patch that says so may find all of its
             // getters gone; some gone and some left means the app changed and the patch must fail.
             if (builtInSince != null && getters.all { (getter, _) -> getter.matchOrNull() == null }) {
-                println("Loki Patches: $name: IMO removed this limit itself in $builtInSince, nothing to change")
+                java.util.logging.Logger.getLogger("Loki").info("$name: IMO removed this limit itself in $builtInSince, nothing to change")
                 return@execute
             }
             getters.forEach { (getter, answer) ->

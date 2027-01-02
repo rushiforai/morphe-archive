@@ -137,3 +137,6 @@ local.properties
 .devenv*
 devenv.local.nix
 .direnv
+
+### Emulator test artifacts
+target-apk/

@@ -66,6 +66,21 @@
                 android:key="morphe_liquid_glass_navigation_bar"
                 android:title="@string/morphe_liquid_glass_navigation_bar_title"
                 android:summary="@string/morphe_liquid_glass_navigation_bar_summary" />SETTINGS: NAVIGATION_BAR_GLASS -->
+            <!-- SETTINGS: GLASS_TOP_BAR
+            <SwitchPreference
+                android:key="morphe_liquid_glass_top_bar"
+                android:title="@string/morphe_top_bar_glass_title"
+                android:summary="@string/morphe_liquid_glass_top_bar_summary" />SETTINGS: GLASS_TOP_BAR -->
+            <!-- SETTINGS: GLASS_REFRESH_INDICATOR
+            <SwitchPreference
+                android:key="morphe_liquid_glass_refresh_indicator"
+                android:title="@string/morphe_refresh_indicator_glass_title"
+                android:summary="@string/morphe_liquid_glass_refresh_indicator_summary" />SETTINGS: GLASS_REFRESH_INDICATOR -->
+            <!-- SETTINGS: MINIPLAYER_TAB_GLASS
+            <SwitchPreference
+                android:key="morphe_liquid_glass_miniplayer_tab"
+                android:title="@string/morphe_miniplayer_tab_glass_title"
+                android:summary="@string/morphe_liquid_glass_miniplayer_tab_summary" />SETTINGS: MINIPLAYER_TAB_GLASS -->
             <!-- SETTINGS: MINIPLAYER_GLASS
             <SwitchPreference
                 android:key="morphe_liquid_glass_miniplayer"
@@ -99,6 +114,32 @@
                 android:summary="@string/morphe_navigation_bar_liquid_glass_hold_drag_summary"
                 />SETTINGS: NAVIGATION_BAR_GLASS -->
         </PreferenceScreen>
+
+        <!-- SETTINGS: GLASS_TOP_BAR
+        <PreferenceScreen
+            android:key="morphe_top_bar_glass_screen"
+            android:title="@string/morphe_top_bar_glass_title"
+            android:orderingFromXml="true">
+            <SwitchPreference
+                android:key="morphe_top_bar_glass"
+                android:title="@string/morphe_top_bar_glass_title"
+                android:summary="@string/morphe_top_bar_glass_summary" />
+            <app.morphe.extension.shared.settings.preference.SliderPreference
+                android:key="morphe_top_bar_glass_opacity"
+                android:title="@string/morphe_top_bar_glass_opacity_title"
+                android:summary="@string/morphe_top_bar_glass_opacity_summary"
+                android:inputType="number" />
+            <SwitchPreference
+                android:key="morphe_top_bar_glass_fade"
+                android:title="@string/morphe_top_bar_glass_fade_title"
+                android:summary="@string/morphe_top_bar_glass_fade_summary" />
+        </PreferenceScreen>SETTINGS: GLASS_TOP_BAR -->
+
+        <!-- SETTINGS: GLASS_REFRESH_INDICATOR
+        <SwitchPreference
+            android:key="morphe_refresh_indicator_glass"
+            android:title="@string/morphe_refresh_indicator_glass_title"
+            android:summary="@string/morphe_refresh_indicator_glass_summary" />SETTINGS: GLASS_REFRESH_INDICATOR -->
 
         <!-- SETTINGS: GLASS_MENUS
         <PreferenceScreen
@@ -835,6 +876,11 @@
         <!-- SETTINGS: FEED_VIEW_COUNT
         <SwitchPreference android:title="@string/morphe_feed_view_count_title" android:key="morphe_feed_view_count" android:summary="@string/morphe_feed_view_count_summary" />SETTINGS: FEED_VIEW_COUNT -->
 
+        <!-- SETTINGS: SHORTS_DURATION
+        <SwitchPreference android:key="morphe_feed_shorts_duration"
+            android:title="@string/morphe_feed_shorts_duration_title"
+            android:summary="@string/morphe_feed_shorts_duration_summary" />SETTINGS: SHORTS_DURATION -->
+
         <!-- SETTINGS: HIDE_FEED_SUBTITLE_METADATA
         <SwitchPreference android:title="@string/morphe_hide_feed_subtitle_views_title" android:key="morphe_hide_feed_subtitle_views" android:summary="@string/morphe_hide_feed_subtitle_views_summary" />
         <SwitchPreference android:title="@string/morphe_hide_feed_subtitle_age_title" android:key="morphe_hide_feed_subtitle_age" android:summary="@string/morphe_hide_feed_subtitle_age_summary" />SETTINGS: HIDE_FEED_SUBTITLE_METADATA -->
@@ -1213,6 +1259,14 @@
             <SwitchPreference android:title="@string/morphe_enhanced_ambient_mode_dim_while_scrolling_title" android:key="morphe_enhanced_ambient_mode_dim_while_scrolling" android:summary="@string/morphe_enhanced_ambient_mode_dim_while_scrolling_summary" />
             <app.morphe.extension.shared.settings.preference.SliderPreference android:key="morphe_enhanced_ambient_mode_dim_duration" android:title="@string/morphe_enhanced_ambient_mode_dim_duration_title" android:summary="@string/morphe_enhanced_ambient_mode_dim_duration_summary" android:inputType="number" />
             <SwitchPreference android:title="@string/morphe_interface_ambient_colors_title" android:key="morphe_interface_ambient_colors" android:summary="@string/morphe_interface_ambient_colors_summary" />
+            <SwitchPreference
+                android:key="morphe_disable_you_tab_ambient"
+                android:title="@string/morphe_disable_you_tab_ambient_title"
+                android:summary="@string/morphe_disable_you_tab_ambient_summary" />
+            <SwitchPreference
+                android:key="morphe_disable_channel_page_ambient"
+                android:title="@string/morphe_disable_channel_page_ambient_title"
+                android:summary="@string/morphe_disable_channel_page_ambient_summary" />
             <SwitchPreference android:title="@string/revanced_bypass_ambient_mode_restrictions_title" android:key="revanced_bypass_ambient_mode_restrictions" android:summaryOn="@string/revanced_bypass_ambient_mode_restrictions_summary_on" android:summaryOff="@string/revanced_bypass_ambient_mode_restrictions_summary_off" />
             <SwitchPreference android:title="@string/revanced_disable_ambient_mode_title" android:key="revanced_disable_ambient_mode" android:summaryOn="@string/revanced_disable_ambient_mode_summary_on" android:summaryOff="@string/revanced_disable_ambient_mode_summary_off" />
             <SwitchPreference android:title="@string/revanced_disable_ambient_mode_in_fullscreen_title" android:key="revanced_disable_ambient_mode_in_fullscreen" android:summaryOn="@string/revanced_disable_ambient_mode_in_fullscreen_summary_on" android:summaryOff="@string/revanced_disable_ambient_mode_in_fullscreen_summary_off" />
@@ -1541,6 +1595,11 @@
             <!-- SETTINGS: MINIPLAYER_HIDE_TITLE
             <SwitchPreference android:title="@string/revanced_miniplayer_hide_title_title" android:key="revanced_miniplayer_hide_title" />SETTINGS: MINIPLAYER_HIDE_TITLE -->
 
+            <!-- SETTINGS: MINIPLAYER_TAB_GLASS
+            <SwitchPreference
+                android:key="morphe_miniplayer_tab_glass"
+                android:title="@string/morphe_miniplayer_tab_glass_title"
+                android:summary="@string/morphe_miniplayer_tab_glass_summary" />SETTINGS: MINIPLAYER_TAB_GLASS -->
             <!-- SETTINGS: MINIPLAYER_GLASS
             <SwitchPreference android:title="@string/revanced_miniplayer_glass_title"
                 android:key="revanced_miniplayer_glass" android:summary="@string/revanced_miniplayer_glass_summary"
@@ -2036,6 +2095,13 @@
         <SwitchPreference android:title="@string/revanced_enable_opus_codec_title" android:key="revanced_enable_opus_codec" android:summary="@string/revanced_enable_opus_codec_summary" />
         <PreferenceCategory android:title="@string/revanced_preference_category_playback" android:layout="@layout/revanced_settings_preferences_category"/>PREFERENCE_SCREEN: VIDEO -->
 
+        <!-- SETTINGS: IGNORE_AUDIO_FOCUS
+        <SwitchPreference
+            android:title="@string/morphe_ignore_audio_focus_title"
+            android:key="morphe_ignore_audio_focus"
+            android:summary="@string/morphe_ignore_audio_focus_summary"
+            android:defaultValue="false" />SETTINGS: IGNORE_AUDIO_FOCUS -->
+
         <!-- SETTINGS: PAUSE_ON_AUDIO_INTERRUPT
         <SwitchPreference
             android:title="@string/morphe_pause_on_audio_interrupt_title"
@@ -2221,6 +2287,25 @@
             <SwitchPreference android:title="@string/morphe_proxy_allow_direct_fallback_title" android:key="morphe_proxy_allow_direct_fallback" android:summary="@string/morphe_proxy_allow_direct_fallback_summary" />
         </PreferenceScreen>SETTINGS: NETWORK_PROXY -->
 
+        <!-- SETTINGS: WIFI_SPOOFING_OPTION
+        <SwitchPreference
+            android:key="morphe_spoof_wifi"
+            android:title="@string/morphe_spoof_wifi_title"
+            android:summary="@string/morphe_spoof_wifi_summary" />SETTINGS: WIFI_SPOOFING_OPTION -->
+
+        <!-- SETTINGS: INSTALLER_PACKAGE_NAME_OPTION
+        <SwitchPreference
+            android:key="morphe_spoof_installer"
+            android:title="@string/morphe_spoof_installer_title"
+            android:summary="@string/morphe_spoof_installer_summary" />SETTINGS: INSTALLER_PACKAGE_NAME_OPTION -->
+
+        <!-- SETTINGS: HIDE_ACCESSIBILITY_CONTROLS_DIALOG
+        <SwitchPreference
+            android:key="revanced_hide_accessibility_controls_dialog"
+            android:title="@string/revanced_hide_accessibility_controls_dialog_title"
+            android:summary="@string/revanced_hide_accessibility_controls_dialog_summary" />
+        SETTINGS: HIDE_ACCESSIBILITY_CONTROLS_DIALOG -->
+
         <!-- SETTINGS: DEBUGGING
         <PreferenceScreen android:title="@string/revanced_preference_screen_debugging_title" android:key="revanced_preference_screen_debugging" android:summary="@string/revanced_preference_screen_debugging_summary">
             <SwitchPreference android:title="@string/revanced_debug_title" android:key="revanced_debug" android:summaryOn="@string/revanced_debug_summary_on" android:summaryOff="@string/revanced_debug_summary_off" />
@@ -2284,6 +2369,13 @@
 
         <!-- SETTINGS: AUTO_PAUSE_ON_SCREEN_LOCK
         <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_auto_pause_on_screen_lock_entries" android:title="@string/morphe_auto_pause_on_screen_lock_title" android:key="morphe_auto_pause_on_screen_lock" android:defaultValue="OFF" android:entryValues="@array/morphe_auto_pause_on_screen_lock_entry_values" />SETTINGS: AUTO_PAUSE_ON_SCREEN_LOCK -->
+
+        <!-- SETTINGS: MEDIA_NOTIFICATION_ONLY_IN_BACKGROUND
+        <SwitchPreference
+            android:key="morphe_media_notification_only_in_background"
+            android:title="@string/morphe_media_notification_only_in_background_title"
+            android:summary="@string/morphe_media_notification_only_in_background_summary"
+            android:defaultValue="false" />SETTINGS: MEDIA_NOTIFICATION_ONLY_IN_BACKGROUND -->
 
         <!-- SETTINGS: BYPASS_URL_REDIRECTS
         <SwitchPreference android:title="@string/revanced_bypass_url_redirects_title" android:key="revanced_bypass_url_redirects" android:summaryOn="@string/revanced_bypass_url_redirects_summary_on" android:summaryOff="@string/revanced_bypass_url_redirects_summary_off" />SETTINGS: BYPASS_URL_REDIRECTS -->

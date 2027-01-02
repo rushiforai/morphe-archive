@@ -39,12 +39,6 @@ private object PurchaselySendEventsFingerprint : Fingerprint(
     name = "sendEventsBatch\$core",
 )
 
-/** The app's startup initializer of the Alipay+ marketing SDK behind the Rewards card, which logs in and fetches config at launch. */
-private object AliPayInitializerFingerprint : Fingerprint(
-    definingClass = "Lcom/bitsmedia/android/muslimpro/application/AliPayInitializer;",
-    name = "create",
-)
-
 @Suppress("unused")
 val disableAnalyticsPatch = patch(
     name = "Disable analytics",
@@ -60,13 +54,6 @@ val disableAnalyticsPatch = patch(
             0,
             """
                 sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-                return-object v0
-            """,
-        )
-        AliPayInitializerFingerprint.method.addInstructions(
-            0,
-            """
-                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
                 return-object v0
             """,
         )

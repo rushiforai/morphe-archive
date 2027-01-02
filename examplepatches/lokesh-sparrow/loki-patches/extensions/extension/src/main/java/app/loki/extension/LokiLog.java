@@ -33,7 +33,10 @@ public final class LokiLog {
     private static final String FILE_NAME = "loki_log.txt";
     private static final String STAMP_PATTERN = "MM-dd HH:mm:ss";
     private static final int MAX_BYTES = 300 * 1024;
-    private static final int REPORT_LINES = 200;
+    private static final int REPORT_LINES = 600;
+    /** A pasted report stays near 10,000 characters, which every chat and GitHub take whole. */
+    public static final int LOG_CHARS = 4500;
+    private static final int SYSTEM_CHARS = 3500;
     private static final int TRACE_LINES = 12;
 
     private static final Pattern LINK_PATTERN = Pattern.compile("https?://\\S+");
@@ -210,7 +213,7 @@ public final class LokiLog {
 
     /**
      * The report. {@code full}: for a file rather than the clipboard - the whole saved log and up to 3000 logcat
-     * lines, instead of the newest 200 and 120 a paste can carry.
+     * lines, instead of the short newest-first version a paste can carry.
      */
     public static String report(Context context, boolean full) {
         StringBuilder sb = new StringBuilder();
@@ -265,22 +268,43 @@ public final class LokiLog {
         sb.append(exported.isEmpty() ? "  (none)\n" : "  " + exported.replace("\n", "\n  ") + "\n");
 
         List<String> key = keyLines(context);
+        if (!full) {
+            // Our own log first: a chat or an issue cuts a long paste at the end.
+            sb.append("\nLog (newest first, repeats counted):\n");
+            List<String> newest = ReportLines.compact(newestLines(context, REPORT_LINES), LOG_CHARS);
+            if (newest.isEmpty()) sb.append("  (empty)\n");
+            for (String line : newest) sb.append(line).append('\n');
+            if (!key.isEmpty()) {
+                sb.append("\nKey lines (from the whole log, newest first):\n");
+                for (String line : ReportLines.compact(key, LOG_CHARS)) sb.append(line).append('\n');
+            }
+            appendSystemLog(sb);
+            return redact(sb.append("```\n").toString());
+        }
         if (!key.isEmpty()) {
             sb.append("\nKey lines (kept from the whole log, newest last):\n");
             for (String line : key) sb.append(line).append('\n');
         }
 
-        List<String> system = systemLog(full ? 3000 : 120);
+        List<String> system = systemLog(3000);
         if (!system.isEmpty()) {
             sb.append("\nApp warnings and errors (this app's logcat, newest last):\n");
             for (String line : system) sb.append(line).append('\n');
         }
 
-        sb.append(full ? "\nLog (whole file):\n" : "\nLog (newest " + REPORT_LINES + " lines):\n");
-        List<String> tail = newestLines(context, full ? Integer.MAX_VALUE : REPORT_LINES);
+        sb.append("\nLog (whole file):\n");
+        List<String> tail = newestLines(context, Integer.MAX_VALUE);
         if (tail.isEmpty()) sb.append("  (empty)\n");
         for (String line : tail) sb.append(line).append('\n');
         return redact(sb.append("```\n").toString());
+    }
+
+    /** The app's own warnings for a pasted report: short, newest first, without what every app writes. */
+    public static void appendSystemLog(StringBuilder sb) {
+        List<String> system = ReportLines.compact(ReportLines.withoutChatter(systemLog(1500)), SYSTEM_CHARS);
+        if (system.isEmpty()) return;
+        sb.append("\nApp warnings and errors (newest first, repeats counted):\n");
+        for (String line : system) sb.append(line).append('\n');
     }
 
     static String redact(String raw) {
@@ -305,7 +329,7 @@ public final class LokiLog {
             for (String line : Files.readAllLines(source.toPath(), StandardCharsets.UTF_8)) {
                 if (line.contains("request failed:") || line.contains("home sections:") || line.startsWith("CRASH")
                         || line.contains("CRASH in thread")
-                        || line.contains("could not read the result")) {
+                        || line.contains("could not read the result") || line.contains("ask photos: face not saved")) {
                     found.add(line);
                 }
             }

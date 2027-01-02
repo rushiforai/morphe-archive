@@ -60,14 +60,17 @@ def add_source_tree(root,trees,baseline,added,policy):
             added.add(owner)
         if owner in baseline[key] and sha(f)==baseline[key][owner]:continue
         put(f,trees[key]/rel)
-def compile_search(cache,sw,javac=None):
-    if not (HERE/'java/e/e/a/CommentSearch268.java').is_file():
-        return prev.compile_sources(cache,sw,javac=javac)
+def compile_search(cache,sw,javac=None,*,source=None,stub=None):
+    if source is None:
+        source=HERE/'java/e/e/a/CommentSearch268.java'
+        if not source.is_file():
+            return prev.compile_sources(cache,sw,javac=javac)
+    stub=stub if stub is not None else prev.HERE/'compile-only/e/e/a/FeedLocalSearch259.java'
     abi=sw/'abi';abi.mkdir();compiled=sw/'compiled';compiled.mkdir()
     prefix=[javac,'-source','8','-target','8'] if javac else ['java','-jar',cache/'deps/ecj.jar','-8','-nowarn']
     prefix+=['-g:none','-encoding','UTF-8','-proc:none']
-    run(*prefix,'-d',abi,prev.HERE/'compile-only/e/e/a/FeedLocalSearch259.java')
-    run(*prefix,'-cp',os.pathsep.join(map(str,[abi,cache/'deps/api28.jar'])),'-d',compiled,HERE/'java/e/e/a/CommentSearch268.java')
+    run(*prefix,'-d',abi,stub)
+    run(*prefix,'-cp',os.pathsep.join(map(str,[abi,cache/'deps/api28.jar'])),'-d',compiled,source)
     return compiled,abi
 def raw(parent,cache,work,out):
     cp=prior.ensure(cache);roots=inputs(parent,work,cp)

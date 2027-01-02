@@ -1,3 +1,22 @@
+# [1.27.0](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.27.0) (2027-01-01)
+
+### Highlights
+
+* **`sf-bridge` TLS encryption & security hardening (#20):**
+  * **TLS 1.2+ transport & certificate pinning (`bridge/server.js`, `BridgeSocket`, `BridgeSettings`):** `sf-bridge` now serves UCI over TLS 1.2+ using an auto-generated self-signed ECDSA P-256 certificate (`bridge-cert.pem` / `bridge-key.pem`, or custom `SF_TLS_CERT` / `SF_TLS_KEY`). The app verifies the server's SHA-256 certificate fingerprint (configured manually under **Game Review on your computer → TLS fingerprint**, or auto-pinned via TOFU on the first authenticated manual connection).
+  * **HMAC-SHA256 challenge-response auth:** the bridge sends a per-connection `nonce` and authenticates via `auth hmac <HMAC-SHA256>` with constant-time comparison — the raw token is never sent over the wire.
+  * **Safe LAN discovery & `autoScan` (`BridgeDiscovery`, `NetEngine`):** network scans only read the TLS greeting and fingerprint without sending credentials; automatic LAN failover now requires a pinned fingerprint and only connects to hosts matching it.
+  * **Encrypted Android token storage (`BridgeSettings`):** automatically migrates the saved bridge token from plaintext `SharedPreferences` into **Android Keystore (AES-256-GCM)** and refuses plaintext fallback if Keystore is unavailable.
+  * **Server input & abuse hardening (`bridge/server.js`):** tightens `token.txt` and `bridge-key.pem` to `0o600`, removes partial token logging on startup, enforces receive buffer caps (`2 KB` pre-auth / `64 KB` post-auth), connection cap (`SF_MAX_CONNS`, default `16`), per-IP auth rate limiting (`5` failures / `60s`), and strict UCI / `setoption` whitelisting (only bounded `Threads`, `Hash` via `SF_MAX_HASH_MB`, `MultiPV`, validated `position`, and bounded `go` commands; blocks `go infinite`, `EvalFile`, `SyzygyPath`, and arbitrary commands).
+  * **Upgrade note:** if you use **PC / remote Stockfish**, update `bridge/server.js` on your host — `v1.27.0` requires TLS and will reject legacy plain-TCP bridges.
+* **ChessBird Game Review fixes (#17):**
+  * **Auto-flip for Black:** detects when the signed-in Chess.com user matches the PGN `[Black "..."]` header and automatically flips the ChessBird board to Black's perspective.
+  * **Fixed board reset after tapping Best/Find:** intercepts ChessBird's `script.js` (and bypasses its cached `sw.js` service worker) to fix its `resetAllActionChipsState()` bug, so playing out a line after using the Best/Find hint no longer snaps the board back to the previous position.
+
+### UI & Translations
+
+* Added **TLS fingerprint** setting and secure-storage error messages across all 10 languages.
+
 # [1.26.3](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.26.3) (2027-01-01)
 
 ### Highlights

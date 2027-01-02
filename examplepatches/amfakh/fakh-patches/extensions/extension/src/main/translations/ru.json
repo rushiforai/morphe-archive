@@ -6,6 +6,7 @@
   "Appearance": "Внешний вид",
   "Notifications": "Уведомления",
   "Navigation bar tabs": "Вкладки панели навигации",
+  "Navigation bar bottom margin": "Нижний отступ панели навигации",
   "Hide tab labels": "Скрывать подписи вкладок",
   "%1$s of %2$s shown": "Показано: %1$s из %2$s",
   "Home": "Главная",

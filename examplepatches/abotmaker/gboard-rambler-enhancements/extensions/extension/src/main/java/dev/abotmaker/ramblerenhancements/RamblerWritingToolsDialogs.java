@@ -4,12 +4,14 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -559,7 +561,7 @@ final class RamblerWritingToolsDialogs {
         extraKeysBox.setOrientation(LinearLayout.VERTICAL);
         final TextView extraKeysNote = new TextView(activity);
         final TextView addKeyBtn = RamblerUiKit.createPillButton(activity, "", false, pal, null);
-        final RamblerUiKit.DialogSwitchRow[] showKeyCheckRef = new RamblerUiKit.DialogSwitchRow[1];
+        final boolean[] showKeyVisible = new boolean[]{false};
 
         // Backup services, in the order they are tried
         final List<String> backupIds = new ArrayList<String>();
@@ -579,6 +581,19 @@ final class RamblerWritingToolsDialogs {
                 backupKeyInputs.get(activePresetId[0]).setText(keyNow);
             }
         };
+        Runnable styleGetKeyLink = () -> {
+            boolean hasKey = apiKeyInput.getText() != null
+                    && apiKeyInput.getText().toString().trim().length() > 0;
+            if (hasKey) {
+                getKeyBtn.setTextColor(pal.accent);
+                getKeyBtn.setPadding(dp * 10, dp * 7, dp * 10, dp * 7);
+                getKeyBtn.setBackground(RamblerUiKit.pillBackground(
+                        activity, Color.TRANSPARENT, Color.TRANSPARENT, 0, pal.pressed));
+            } else {
+                getKeyBtn.setPadding(dp * 14, dp * 8, dp * 14, dp * 8);
+                RamblerUiKit.stylePillButton(activity, getKeyBtn, true, pal);
+            }
+        };
         Runnable refreshExtraKeysUi = () -> {
             boolean listed = extraKeysByPreset.containsKey(activePresetId[0]);
             boolean hasKey = apiKeyInput.getText().toString().trim().length() > 0;
@@ -587,14 +602,14 @@ final class RamblerWritingToolsDialogs {
                     listed && !extraKeyInputs.isEmpty() ? View.VISIBLE : View.GONE);
             addKeyBtn.setVisibility(listed && hasKey && extraKeyInputs.size() < MAX_EXTRA_KEYS
                     ? View.VISIBLE : View.GONE);
+            styleGetKeyLink.run();
         };
         java.util.function.Function<String, EditText> addExtraKeyInput = text -> {
             EditText input = new EditText(activity);
             input.setTag("byok_extra_key_" + extraKeyInputs.size());
             input.setHint(RamblerText.get(activity, R.string.rambler_wt_byok_api_key_hint));
             input.setSingleLine(true);
-            input.setInputType(keyInputType(
-                    showKeyCheckRef[0] != null && showKeyCheckRef[0].isChecked()));
+            input.setInputType(keyInputType(showKeyVisible[0]));
             input.setText(text);
             RamblerUiKit.styleInput(activity, input);
             extraKeyInputs.add(input);
@@ -746,13 +761,51 @@ final class RamblerWritingToolsDialogs {
         statusLp.topMargin = dp * 6;
         advancedBox.addView(providerStatus, statusLp);
 
-        // API Key + clickable provider API key creation link
-        TextView keyHeader = createFieldLabel(
-                activity,
-                RamblerText.get(activity, R.string.rambler_wt_byok_api_key_header),
-                pal.accent,
-                dp * 12);
-        container.addView(keyHeader);
+        // API Key header row: label on left, compact inline "Show API key" toggle on right
+        LinearLayout keyHeaderRow = new LinearLayout(activity);
+        keyHeaderRow.setOrientation(LinearLayout.HORIZONTAL);
+        keyHeaderRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams khRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        khRowLp.topMargin = dp * 12;
+
+        TextView keyHeader = new TextView(activity);
+        keyHeader.setText(RamblerText.get(activity, R.string.rambler_wt_byok_api_key_header));
+        keyHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        keyHeader.setTypeface(RamblerUiKit.FONT_MEDIUM);
+        keyHeader.setTextColor(pal.accent);
+        keyHeaderRow.addView(keyHeader, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        TextView showKeyBtn = new TextView(activity);
+        showKeyBtn.setTag("byok_show_key");
+        showKeyBtn.setText(RamblerText.get(activity, R.string.rambler_wt_byok_show_key));
+        showKeyBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        showKeyBtn.setTypeface(RamblerUiKit.FONT_MEDIUM);
+        showKeyBtn.setTextColor(pal.secondary);
+        showKeyBtn.setGravity(Gravity.CENTER);
+        showKeyBtn.setPadding(dp * 10, dp * 4, dp * 10, dp * 4);
+        showKeyBtn.setMinimumHeight(dp * 32);
+        showKeyBtn.setClickable(true);
+        showKeyBtn.setFocusable(true);
+        showKeyBtn.setBackground(RamblerUiKit.pillBackground(
+                activity, Color.TRANSPARENT, Color.TRANSPARENT, 0, pal.pressed));
+        showKeyBtn.setOnClickListener(v -> {
+            showKeyVisible[0] = !showKeyVisible[0];
+            boolean visibleNow = showKeyVisible[0];
+            showKeyBtn.setTextColor(visibleNow ? pal.accent : pal.secondary);
+            int pos = apiKeyInput.getSelectionEnd();
+            apiKeyInput.setInputType(keyInputType(visibleNow));
+            for (EditText input : extraKeyInputs) {
+                input.setInputType(keyInputType(visibleNow));
+            }
+            if (pos >= 0 && pos <= apiKeyInput.length()) {
+                apiKeyInput.setSelection(pos);
+            }
+        });
+        keyHeaderRow.addView(showKeyBtn);
+        container.addView(keyHeaderRow, khRowLp);
+
         apiKeyInput.setTag("byok_api_key");
         apiKeyInput.setHint(RamblerText.get(activity, R.string.rambler_wt_byok_api_key_hint));
         apiKeyInput.setSingleLine(true);
@@ -761,7 +814,7 @@ final class RamblerWritingToolsDialogs {
         RamblerUiKit.styleInput(activity, apiKeyInput);
         LinearLayout.LayoutParams apiKeyLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        apiKeyLp.topMargin = dp * 5;
+        apiKeyLp.topMargin = dp * 4;
         container.addView(apiKeyInput, apiKeyLp);
         container.addView(extraKeysBox);
         extraKeysNote.setText(RamblerText.get(activity, R.string.rambler_byok_extra_keys_note));
@@ -776,11 +829,12 @@ final class RamblerWritingToolsDialogs {
         serviceChanged[0] = fillExtraKeys;
         apiKeyInput.addTextChangedListener(afterChange(refreshExtraKeysUi));
 
-        LinearLayout keyActionRow = new LinearLayout(activity);
-        keyActionRow.setOrientation(LinearLayout.VERTICAL);
+        // Compact side-by-side row for "+ Add another key" and "Get free ... API key ↗"
+        RamblerUiKit.FlowRowLayout keyActionRow = new RamblerUiKit.FlowRowLayout(
+                activity, dp * 8, dp * 6);
         LinearLayout.LayoutParams keyActionLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        keyActionLp.topMargin = dp * 4;
+        keyActionLp.topMargin = dp * 8;
         container.addView(keyActionRow, keyActionLp);
 
         addKeyBtn.setText(RamblerText.get(activity, R.string.rambler_byok_add_key));
@@ -789,35 +843,8 @@ final class RamblerWritingToolsDialogs {
             addExtraKeyInput.apply("").requestFocus();
             refreshExtraKeysUi.run();
         });
-        LinearLayout.LayoutParams addKeyLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        addKeyLp.topMargin = dp * 6;
-        keyActionRow.addView(addKeyBtn, addKeyLp);
-
-        RamblerUiKit.DialogSwitchRow showKeyCheck = RamblerUiKit.createDialogSwitchRow(
-                activity,
-                RamblerText.get(activity, R.string.rambler_wt_byok_show_key),
-                false,
-                checked -> {
-                    int pos = apiKeyInput.getSelectionEnd();
-                    apiKeyInput.setInputType(keyInputType(checked));
-                    for (EditText input : extraKeyInputs) {
-                        input.setInputType(keyInputType(checked));
-                    }
-                    if (pos >= 0 && pos <= apiKeyInput.length()) {
-                        apiKeyInput.setSelection(pos);
-                    }
-                });
-        showKeyCheckRef[0] = showKeyCheck;
-        LinearLayout.LayoutParams showKeyLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        showKeyLp.topMargin = dp * 8;
-        keyActionRow.addView(showKeyCheck.view, showKeyLp);
-
-        LinearLayout.LayoutParams getKeyLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        getKeyLp.topMargin = dp * 6;
-        keyActionRow.addView(getKeyBtn, getKeyLp);
+        keyActionRow.addView(addKeyBtn);
+        keyActionRow.addView(getKeyBtn);
 
         // Base URL
         TextView urlHeader = createFieldLabel(
@@ -870,12 +897,11 @@ final class RamblerWritingToolsDialogs {
         modelLp.topMargin = dp * 5;
         advancedBox.addView(modelInput, modelLp);
 
-        // Backup services: folded, with the current choice on the button
-        TextView backupToggle = RamblerUiKit.createPillButton(activity, "", false, pal, null);
-        backupToggle.setTag("byok_backup_toggle");
+        // Backup services: full-width tonal accordion row matching M3 dialog rows
+        TextView backupToggle = createDialogAccordionRow(activity, pal, "byok_backup_toggle");
         LinearLayout.LayoutParams backupToggleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        backupToggleLp.topMargin = dp * 10;
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        backupToggleLp.topMargin = dp * 12;
         container.addView(backupToggle, backupToggleLp);
         final LinearLayout backupBox = new LinearLayout(activity);
         backupBox.setOrientation(LinearLayout.VERTICAL);
@@ -993,11 +1019,10 @@ final class RamblerWritingToolsDialogs {
         };
         fillExtraKeys.run();
 
-        TextView advancedToggle = RamblerUiKit.createPillButton(activity, "", false, pal, null);
-        advancedToggle.setTag("byok_advanced_toggle");
+        TextView advancedToggle = createDialogAccordionRow(activity, pal, "byok_advanced_toggle");
         LinearLayout.LayoutParams advToggleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        advToggleLp.topMargin = dp * 10;
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        advToggleLp.topMargin = dp * 6;
         container.addView(advancedToggle, advToggleLp);
         advancedBox.setVisibility(View.GONE);
         container.addView(advancedBox);
@@ -1025,7 +1050,7 @@ final class RamblerWritingToolsDialogs {
         TextView testBtn = RamblerUiKit.createPillButton(
                 activity,
                 RamblerText.get(activity, R.string.rambler_wt_byok_test_btn),
-                false,
+                true,
                 pal,
                 () -> {
             String key = apiKeyInput.getText() == null ? "" : apiKeyInput.getText().toString().trim();
@@ -1077,9 +1102,10 @@ final class RamblerWritingToolsDialogs {
             t.setDaemon(true);
             activity.askHomeNetworkPermission(probe.baseUrl, t::start);
         });
+        testBtn.setMinimumHeight(dp * 42);
         LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tbLp.topMargin = dp * 10;
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tbLp.topMargin = dp * 12;
         container.addView(testBtn, tbLp);
         container.addView(testResult, trLp);
 
@@ -1247,12 +1273,40 @@ final class RamblerWritingToolsDialogs {
         };
     }
 
+    private static TextView createDialogAccordionRow(
+            Activity activity, RamblerWaveformDialogs.Palette pal, String tag) {
+        int dp = RamblerUiKit.dp(activity, 1);
+        TextView row = new TextView(activity);
+        row.setTag(tag);
+        row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        row.setTypeface(RamblerUiKit.FONT_REGULAR);
+        row.setTextColor(pal.primary);
+        row.setPadding(dp * 14, dp * 12, dp * 14, dp * 12);
+        row.setMinimumHeight(dp * 46);
+        row.setClickable(true);
+        row.setFocusable(true);
+        android.graphics.drawable.GradientDrawable content =
+                new android.graphics.drawable.GradientDrawable();
+        content.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        content.setCornerRadius(RamblerUiKit.dpf(activity, 14f));
+        content.setColor(pal.surfaceAlt);
+        android.graphics.drawable.GradientDrawable mask =
+                new android.graphics.drawable.GradientDrawable();
+        mask.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(RamblerUiKit.dpf(activity, 14f));
+        mask.setColor(Color.WHITE);
+        row.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(pal.pressed), content, mask));
+        return row;
+    }
+
     private static TextView createFieldLabel(
             Activity activity, String text, int color, int topMarginPx) {
         TextView tv = new TextView(activity);
         tv.setText(text);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setTypeface(RamblerUiKit.FONT_MEDIUM);
         tv.setTextColor(color);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

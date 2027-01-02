@@ -15,7 +15,7 @@ final class ReportFilterDialog {
     interface Saved { void apply(Set<String> excluded); }
     static String tr(String en, String pl) { return PlusLang.tr(en, pl); }
     static void show(final Activity activity, String title, final List<ReportData.Item> items,
-                     final boolean useKey, boolean grouped, Set<String> initial, final Set<String> mine, final Saved saved) {
+                     boolean grouped, Set<String> initial, final Set<String> mine, final Saved saved) {
         final Set<String> excluded = new HashSet<String>(initial);
         final LinkedHashMap<String, List<ReportData.Item>> all = new LinkedHashMap<String, List<ReportData.Item>>();
         for (ReportData.Item item : items) {
@@ -26,8 +26,9 @@ final class ReportFilterDialog {
         final ArrayList<String> groups = new ArrayList<String>();
         final ArrayList<List<ReportData.Item>> visible = new ArrayList<List<ReportData.Item>>();
         LinearLayout box = new LinearLayout(activity); box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(PlusUi.dp(activity, 12), 0, PlusUi.dp(activity, 12), 0);
         final EditText search = new EditText(activity); search.setSingleLine(true);
-        search.setHint(tr("Search any part of a name…", "Szukaj fragmentu nazwy…")); search.setContentDescription("report-filter-search"); box.addView(search);
+        search.setHint(tr("Search any part of a name…", "Szukaj fragmentu nazwy…")); PlusUi.id(search, "report-filter-search"); box.addView(search);
         final ExpandableListView list = new ExpandableListView(activity); list.setGroupIndicator(null);
         final float density = activity.getResources().getDisplayMetrics().density;
         list.setStackFromBottom(false);
@@ -40,7 +41,7 @@ final class ReportFilterDialog {
             }
         });
         int height = (int) (activity.getResources().getDisplayMetrics().heightPixels * .48f);
-        box.addView(list, new LinearLayout.LayoutParams(-1, height));
+        box.addView(list, PlusUi.shrinking(height));
         final BaseExpandableListAdapter adapter = new BaseExpandableListAdapter() {
             public int getGroupCount() { return groups.size(); }
             public int getChildrenCount(int g) { return visible.get(g).size(); }
@@ -58,29 +59,30 @@ final class ReportFilterDialog {
                 row.setMinimumHeight((int)(52*density));
                 CheckBox check = new CheckBox(activity); check.setFocusable(false);
                 int selected = 0; final List<ReportData.Item> members = all.get(name);
-                for (ReportData.Item item : members) if (!excluded.contains(ReportsActivity.id(item, useKey))) selected++;
-                check.setChecked(selected == members.size()); check.setContentDescription("filter-group-select:" + name);
+                for (ReportData.Item item : members) if (!excluded.contains(item.key)) selected++;
+                check.setChecked(selected == members.size()); PlusUi.id(check, "filter-group-select:" + name);
+                check.setContentDescription(tr("Whole group: ", "Cała grupa: ") + name);
                 check.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
                     public void onCheckedChanged(CompoundButton button, boolean checked) {
-                        for (ReportData.Item item : members) { String id = ReportsActivity.id(item, useKey); if (checked) excluded.remove(id); else excluded.add(id); }
+                        for (ReportData.Item item : members) { if (checked) excluded.remove(item.key); else excluded.add(item.key); }
                         notifyDataSetChanged();
                     }
                 });
                 row.addView(check);
                 TextView label = new TextView(activity); label.setText((expanded ? "▾ " : "▸ ") + name + " (" + selected + "/" + members.size() + ")");
                 label.setTextSize(16); label.setTypeface(null, android.graphics.Typeface.BOLD);
-                label.setPadding((int)(8*density), (int)(12*density), (int)(4*density), (int)(12*density)); label.setContentDescription("filter-group:" + name);
+                label.setPadding((int)(8*density), (int)(12*density), (int)(4*density), (int)(12*density)); PlusUi.id(label, "filter-group:" + name);
                 row.addView(label, new LinearLayout.LayoutParams(0, -2, 1)); return row;
             }
             public View getChildView(int g, int c, boolean last, View old, ViewGroup parent) {
-                final ReportData.Item item = visible.get(g).get(c); final String id = ReportsActivity.id(item, useKey);
+                final ReportData.Item item = visible.get(g).get(c); final String id = item.key;
                 LinearLayout childRow = new LinearLayout(activity);
                 childRow.setPadding((int)((groups.get(g).isEmpty()?8:48)*density), 0, (int)(8*density), 0);
                 CheckBox check = new CheckBox(activity);
                 check.setPadding(0, (int)(4*density), 0, (int)(4*density));
                 check.setMinHeight((int)(48*density)); check.setTextSize(15);
                 check.setText(item.name + (item.closed ? tr(" (closed)", " (zamknięte)") : "") + (!item.onBudget ? tr(" · off-budget", " · poza budżetem") : ""));
-                check.setChecked(!excluded.contains(id)); check.setContentDescription("filter-item:" + id);
+                check.setChecked(!excluded.contains(id)); PlusUi.id(check, "filter-item:" + id);
                 check.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
                     public void onCheckedChanged(CompoundButton button, boolean checked) { if (checked) excluded.remove(id); else excluded.add(id); notifyDataSetChanged(); }
                 }); childRow.addView(check, new LinearLayout.LayoutParams(-1,-2)); return childRow;
@@ -107,15 +109,22 @@ final class ReportFilterDialog {
         });
         final AlertDialog dialog = new PlusTheme.Alert(activity).setTitle(title).setView(box)
             .setPositiveButton("OK", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { saved.apply(new TreeSet<String>(excluded)); } })
-            .setNeutralButton(tr("Select all", "Zaznacz wszystkie"), null)
-            .setNegativeButton(mine != null && !mine.isEmpty() ? tr("My accounts", "Moje konta") : tr("Select none", "Odznacz wszystkie"), null).create();
+            .setNegativeButton(tr("Cancel", "Anuluj"), null).create();
+        // Above the list, not three buttons at the bottom: with larger text those stacked up and ended under the keyboard.
+        final boolean preset = mine != null && !mine.isEmpty();
+        final Set<String> here = new HashSet<String>();   // the choices of another budget stay
+        for (ReportData.Item item : items) here.add(item.key);
+        LinearLayout quick = new LinearLayout(activity);
+        Button every = PlusUi.textAction(activity, tr("Select all", "Zaznacz wszystkie"), () -> { excluded.removeAll(here); adapter.notifyDataSetChanged(); });
+        Button other = PlusUi.textAction(activity, preset ? tr("My accounts", "Moje konta") : tr("Select none", "Odznacz wszystkie"), () -> {
+            excluded.removeAll(here);
+            excluded.addAll(preset ? mine : here);
+            adapter.notifyDataSetChanged();
+        });
+        PlusUi.id(every, "report-filter-all"); PlusUi.id(other, preset ? "report-filter-mine" : "report-filter-none");
+        for (Button action : new Button[]{every, other}) quick.addView(action, new LinearLayout.LayoutParams(0, -2, 1));
+        box.addView(quick, 1);
         dialog.setOnShowListener(new DialogInterface.OnShowListener() { public void onShow(DialogInterface d) {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(new View.OnClickListener() { public void onClick(View v) { excluded.clear(); adapter.notifyDataSetChanged(); } });
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                excluded.clear(); if (mine != null && !mine.isEmpty()) excluded.addAll(mine);
-                else for (ReportData.Item item : items) excluded.add(ReportsActivity.id(item, useKey));
-                adapter.notifyDataSetChanged();
-            }});
             dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         }});
         dialog.show();

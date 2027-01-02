@@ -27,7 +27,7 @@ internal class ContentRepository(
 
     internal val content: JSONObject by lazy {
         WEBB
-            .get("https://media-data.hellbot77.workers.dev/bongo/$systemId")
+            .get("https://bongo.morphe-ott.workers.dev/$systemId")
             .ensureSuccess()
             .asJsonObject()
             .body

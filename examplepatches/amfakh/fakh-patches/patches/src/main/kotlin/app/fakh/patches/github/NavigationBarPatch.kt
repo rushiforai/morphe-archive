@@ -21,6 +21,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.PatchException
+import app.fakh.patches.github.shared.Constants.NAV_BOTTOM_MARGIN
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.classDefBy
@@ -589,6 +590,24 @@ val smallerNavigationBarPatch = patch(
 
     execute {
         register(SMALLER_NAVBAR)
+    }
+}
+
+@Suppress("unused")
+val navigationBarBottomMarginPatch = patch(
+    name = "Navigation bar bottom margin",
+    description = "Adjusts the space below the portrait navigation bar. Positive values move it up, " +
+        "and negative values move it down.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GITHUB)
+    category("Feature")
+    dependsOn(githubSettingsPatch)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        watchActivities()
+        register(NAV_BOTTOM_MARGIN)
     }
 }
 

@@ -20,6 +20,7 @@ import app.zaxor.patches.locket.shared.LocketConstants.CATEGORY_FEED_GOLD
 import app.zaxor.patches.locket.shared.LocketConstants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LocketFeatureId
 import app.zaxor.patches.locket.shared.installNimbusAdShieldHook
+import app.zaxor.patches.locket.shared.installUnsendWindowHook
 import app.zaxor.patches.locket.shared.markLocketFeatureApplied
 
 @Suppress("unused")
@@ -135,6 +136,7 @@ val locketMomentRecallVaultPatch = bytecodePatch(
     execute {
         markLocketFeatureApplied(LocketFeatureId.RECALL_VAULT)
         installDeletedMomentsGuardHook()
+        installUnsendWindowHook()
     }
 }
 

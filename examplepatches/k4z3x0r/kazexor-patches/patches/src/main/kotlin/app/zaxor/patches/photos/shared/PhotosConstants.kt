@@ -115,6 +115,7 @@ internal object PhotosFeatureId {
     const val BIOMETRIC_APP_LOCK = "biometric_app_lock"
     const val PRIVACY_RECENTS_SHIELD = "privacy_recents_shield"
     const val SAFE_DELETE_CLOUD_GUARD = "safe_delete_cloud_guard"
+    const val SKIP_TRASH_CONFIRMATION = "skip_trash_confirmation"
     const val CACHE_DIAGNOSTICS_CLEANER = "cache_diagnostics_cleaner"
 
     // MicroG & System (8)

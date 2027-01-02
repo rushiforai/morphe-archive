@@ -423,10 +423,15 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
         float d = getResources().getDisplayMetrics().density;
         float cx = getWidth() / 2f;
         float cy = getHeight() / 2f;
+        drawPause(canvas, cx, cy, d, icon);
+    }
+
+    private static void drawPause(Canvas canvas, float cx, float cy, float d, Paint paint) {
         float halfH = 5.5f * d;
         float offset = 3.0f * d;
-        canvas.drawLine(cx - offset, cy - halfH, cx - offset, cy + halfH, icon);
-        canvas.drawLine(cx + offset, cy - halfH, cx + offset, cy + halfH, icon);
+        paint.setStrokeWidth(2.0f * d);
+        canvas.drawLine(cx - offset, cy - halfH, cx - offset, cy + halfH, paint);
+        canvas.drawLine(cx + offset, cy - halfH, cx + offset, cy + halfH, paint);
     }
 
     @Override
@@ -509,7 +514,7 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
 
     // ---- In-Bar Paused UI matching Gboard's Rambler header ----
 
-    private static boolean isWidgetRoot(View view) {
+    static boolean isWidgetRoot(View view) {
         return view != null && WIDGET_SOFT_KEYBOARD_VIEW_CLASS.equals(view.getClass().getName());
     }
 
@@ -1096,7 +1101,16 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
         }
     }
 
-    private static boolean invokeAccessoryModeToggle(boolean minimize) {
+    /** Whether this Gboard lets us switch between the full keyboard and the small bar. */
+    static boolean canToggleKeyboardSize() {
+        return RamblerFlagRuntime.isMinimizeKeyboardButtonEnabled()
+                && (accessoryModeToggleOverrideForTesting != null
+                        || (!RamblerDynamicConfig.ACCESSORY_MODE_CLASS.isEmpty()
+                                && !RamblerDynamicConfig.ACCESSORY_MODE_MINIMIZE_METHOD.isEmpty()
+                                && !RamblerDynamicConfig.ACCESSORY_MODE_EXPAND_METHOD.isEmpty()));
+    }
+
+    static boolean invokeAccessoryModeToggle(boolean minimize) {
         Consumer<Boolean> override = accessoryModeToggleOverrideForTesting;
         if (override != null) {
             override.accept(Boolean.valueOf(minimize));
@@ -1243,14 +1257,16 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
                 + 0.0722 * (Color.blue(color) / 255.0);
     }
 
-    private static final class GlyphButtonView extends View {
+    /** The buttons of the bars that stand in for Gboard's own. Same icons, same sizes. */
+    static final class GlyphButtonView extends View {
         static final int GLYPH_CANCEL = 1;
         static final int GLYPH_PLAY = 2;
         static final int GLYPH_DONE = 3;
         static final int GLYPH_MINIMIZE = 4;
         static final int GLYPH_EXPAND = 5;
+        static final int GLYPH_PAUSE = 6;
 
-        private final int glyph;
+        private int glyph;
         private final int circleBg;
         private final float d;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1270,6 +1286,17 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
             mask.setColor(Color.WHITE);
             setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor), null, mask));
             setFocusable(true);
+        }
+
+        void setGlyph(int value) {
+            if (glyph != value) {
+                glyph = value;
+                invalidate();
+            }
+        }
+
+        int getGlyph() {
+            return glyph;
         }
 
         @Override
@@ -1303,40 +1330,28 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
                 canvas.drawPath(path, paint);
             } else if (glyph == GLYPH_DONE) {
                 path.reset();
-                path.moveTo(cx - 5.6f * d, cy + 0.3f * d);
-                path.lineTo(cx - 1.6f * d, cy + 4.2f * d);
-                path.lineTo(cx + 5.8f * d, cy - 3.6f * d);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(2.2f * d);
-                canvas.drawPath(path, paint);
-            } else if (glyph == GLYPH_MINIMIZE) {
-                float halfW = 4.4f * d;
-                float h = 3.1f * d;
-                float vShift = 2.4f * d;
-                path.reset();
-                path.moveTo(cx - halfW, cy - vShift - h * 0.35f);
-                path.lineTo(cx, cy - vShift + h * 0.65f);
-                path.lineTo(cx + halfW, cy - vShift - h * 0.35f);
-                path.moveTo(cx - halfW, cy + vShift - h * 0.35f);
-                path.lineTo(cx, cy + vShift + h * 0.65f);
-                path.lineTo(cx + halfW, cy + vShift - h * 0.35f);
+                // Measured from Gboard's own icon, and the arrows below too.
+                path.moveTo(cx - 6.7f * d, cy + 0.3f * d);
+                path.lineTo(cx - 2.45f * d, cy + 4.55f * d);
+                path.lineTo(cx + 6.7f * d, cy - 4.6f * d);
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(2.0f * d);
                 canvas.drawPath(path, paint);
-            } else if (glyph == GLYPH_EXPAND) {
-                float halfW = 4.4f * d;
-                float h = 3.1f * d;
-                float vShift = 2.4f * d;
+            } else if (glyph == GLYPH_MINIMIZE || glyph == GLYPH_EXPAND) {
+                float down = glyph == GLYPH_MINIMIZE ? d : -d;
+                float halfW = 4.6f * d;
                 path.reset();
-                path.moveTo(cx - halfW, cy - vShift + h * 0.35f);
-                path.lineTo(cx, cy - vShift - h * 0.65f);
-                path.lineTo(cx + halfW, cy - vShift + h * 0.35f);
-                path.moveTo(cx - halfW, cy + vShift + h * 0.35f);
-                path.lineTo(cx, cy + vShift - h * 0.65f);
-                path.lineTo(cx + halfW, cy + vShift + h * 0.35f);
+                path.moveTo(cx - halfW, cy - 5.0f * down);
+                path.lineTo(cx, cy - 0.4f * down);
+                path.lineTo(cx + halfW, cy - 5.0f * down);
+                path.moveTo(cx - halfW, cy + 1.0f * down);
+                path.lineTo(cx, cy + 5.6f * down);
+                path.lineTo(cx + halfW, cy + 1.0f * down);
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(2.0f * d);
                 canvas.drawPath(path, paint);
+            } else if (glyph == GLYPH_PAUSE) {
+                drawPause(canvas, cx, cy, d, paint);
             }
         }
 

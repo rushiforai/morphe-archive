@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
-import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
@@ -42,15 +41,17 @@ public final class BridgeBenchmark {
     public static Report run() throws IOException {
         String host = BridgeSettings.host();
         int port = BridgeSettings.port();
+        String token = BridgeSettings.token();
         if (host.isEmpty()) throw new IOException("Set your computer's address first");
-        if (BridgeSettings.token().isEmpty()) throw new IOException("Set the bridge token first");
+        if (token.isEmpty()) throw new IOException("Set the bridge token first");
 
         long[] millis = new long[BUDGETS.length];
-        try (Socket socket = new Socket()) {
-            long opened = System.nanoTime();
-            socket.connect(new InetSocketAddress(host, port), NetEngine.CONNECT_TIMEOUT_MS);
-            socket.setTcpNoDelay(true);
-            socket.setSoTimeout(NetEngine.AUTH_TIMEOUT_MS);
+        String pinned = BridgeSettings.fingerprint();
+        boolean allowTofu = pinned.isEmpty();
+        long opened = System.nanoTime();
+        BridgeSocket.Session session = BridgeSocket.open(
+            host, port, NetEngine.CONNECT_TIMEOUT_MS, NetEngine.AUTH_TIMEOUT_MS, pinned, allowTofu);
+        try (Socket socket = session.socket) {
             BufferedReader reader = new BufferedReader(
                 new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8), 1 << 16);
             PrintWriter writer = new PrintWriter(
@@ -65,11 +66,15 @@ public final class BridgeBenchmark {
             if (threads == 0) threads = NetEngine.automaticThreads(cores);
             if (hash == 0) hash = NetEngine.AUTO_HASH_MB;
 
-            writer.println("auth " + BridgeSettings.token() + "\nuci\nsetoption name Threads value " + threads
+            String authLine = BridgeSocket.buildAuthLine(token, greeting);
+            writer.println(authLine + "\nuci\nsetoption name Threads value " + threads
                 + "\nsetoption name Hash value " + hash + "\nsetoption name MultiPV value 1\nisready");
             String answer = reader.readLine();
             if (answer == null) throw new IOException("The bridge disconnected during authentication");
             if (!"auth ok".equals(answer)) throw new IOException("The bridge refused the token");
+            if (allowTofu && !session.peerFingerprint.isEmpty()) {
+                BridgeSettings.setFingerprint(session.peerFingerprint);
+            }
 
             socket.setSoTimeout(0);
             try (UciOutput output = new UciOutput(reader)) {

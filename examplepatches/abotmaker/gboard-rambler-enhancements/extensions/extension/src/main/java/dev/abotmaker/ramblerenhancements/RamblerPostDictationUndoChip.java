@@ -52,13 +52,15 @@ import java.util.List;
  * clickable).
  *
  * <p>Colors are resolved dynamically from Gboard's active theme via
- * {@link RamblerWidgetThemeHelper#resolveToolbarChipColors(View)}, with plain text labels (no
- * ticks, arrows, or emojis) and an opaque center mask so underlying toolbar icons never bleed
+ * {@link RamblerWidgetThemeHelper#resolveToolbarChipColors(View)}, with plain text labels (only
+ * the applied action has an arrow, which opens {@link RamblerChangesView}) and an opaque center mask so underlying toolbar icons never bleed
  * through.</p>
  */
 final class RamblerPostDictationUndoChip {
     static final long AUTO_DISMISS_MS = 7000L;
     static final long APPLIED_HIGHLIGHT_MS = 650L;
+    /** Time to read the changes before the bar closes by itself. */
+    static final long CHANGES_OPEN_MS = 30_000L;
     private static final long SHOW_ANIM_MS = 140L;
     private static final long HIDE_ANIM_MS = 120L;
     private static final long THEME_REFRESH_DELAY_MS = 180L;
@@ -97,10 +99,43 @@ final class RamblerPostDictationUndoChip {
     static final class ChipItem {
         final String id;
         final String label;
+        /** The text before and after this action; null when there is nothing to show. */
+        final String before;
+        final String after;
+        final boolean changesOpen;
+        /** True for a result without a button of its own, listed only to open its changes. */
+        final boolean onlyForChanges;
+        /** Stays marked for as long as it is what the text box shows. */
+        final boolean selected;
 
         ChipItem(String id, String label) {
+            this(id, label, false);
+        }
+
+        ChipItem(String id, String label, boolean selected) {
+            this(id, label, null, null, false, false, selected);
+        }
+
+        ChipItem(
+                String id, String label, String before, String after,
+                boolean changesOpen, boolean onlyForChanges) {
+            this(id, label, before, after, changesOpen, onlyForChanges, false);
+        }
+
+        private ChipItem(
+                String id, String label, String before, String after,
+                boolean changesOpen, boolean onlyForChanges, boolean selected) {
             this.id = id;
             this.label = label == null ? "" : label;
+            this.before = before;
+            this.after = after;
+            this.changesOpen = changesOpen;
+            this.onlyForChanges = onlyForChanges;
+            this.selected = selected;
+        }
+
+        boolean hasChanges() {
+            return before != null && after != null;
         }
     }
 
@@ -649,7 +684,7 @@ final class RamblerPostDictationUndoChip {
         return null;
     }
 
-    private static View findVisibleToolbarHeader(View root, View body) {
+    static View findVisibleToolbarHeader(View root, View body) {
         float density = safeDensity(root.getContext());
         int minH = Math.round(28f * density);
         int maxH = Math.round(96f * density);
@@ -687,6 +722,7 @@ final class RamblerPostDictationUndoChip {
             HeaderSearchResult result) {
         if (view == null || depth > 16 || !(view instanceof ViewGroup group)
                 || view == body || CHIP_TAG.equals(view.getTag())
+                || RamblerTinyAsrBar.BAR_TAG.equals(view.getTag())
                 || RamblerLivePreviewOverlay.DOCKED_TAG.equals(view.getTag())) {
             return;
         }
@@ -764,6 +800,10 @@ final class RamblerPostDictationUndoChip {
         cancelThemeRefresh();
         cancelChipHighlightRelease();
         View toolbarHeader = resolveToolbarHeaderView();
+        if (toolbarHeader == null && offersLanguages(chips)) {
+            // The user may have dictated without touching a key first.
+            toolbarHeader = RamblerTinyAsrBar.resolveHeader();
+        }
         if (toolbarHeader == null) {
             View existing = activeChipRef != null ? activeChipRef.get() : null;
             View tracked = pickAttachedView(trackedHeaderRef);
@@ -854,6 +894,18 @@ final class RamblerPostDictationUndoChip {
                     chips, activeId, showOriginal, autoResumeLabel, callback, onDismiss,
                     false, customPromptCallback);
         }
+    }
+
+    private static boolean offersLanguages(List<ChipItem> chips) {
+        if (chips != null) {
+            for (ChipItem chip : chips) {
+                if (chip != null && chip.id != null
+                        && chip.id.startsWith(RamblerPostDictationByok.LANGUAGE_CHIP_PREFIX)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static int computeStackedSideInsetPx(View toolbarHeader, float density) {
@@ -960,6 +1012,7 @@ final class RamblerPostDictationUndoChip {
                 capsule, uiCtx, density, pal,
                 chips, activeId, busyId, showOriginal, autoResumeLabel, callback, onDismiss,
                 true, APPLIED_HIGHLIGHT_MS, customPromptCallback);
+        final boolean changesOpen = showChanges(wrapper, uiCtx, density, pal, chips, busyId);
 
         if (!reusing) {
             wrapper.setAlpha(0f);
@@ -984,8 +1037,13 @@ final class RamblerPostDictationUndoChip {
         } else {
             if (autoDismiss) {
                 long timeoutMs = RamblerEnhancementsSettings.readPostActionChipsAutoTimeoutMs(uiCtx);
-                scheduleAutoDismiss(timeoutMs);
-                attachStackedCountdownViewIfEnabled(uiCtx, wrapper, pal, density, timeoutMs);
+                if (changesOpen) {
+                    clearCountdownHairline();
+                    scheduleAutoDismiss(Math.max(timeoutMs, CHANGES_OPEN_MS));
+                } else {
+                    scheduleAutoDismiss(timeoutMs);
+                    attachStackedCountdownViewIfEnabled(uiCtx, wrapper, pal, density, timeoutMs);
+                }
             } else {
                 cancelTimer();
             }
@@ -994,6 +1052,46 @@ final class RamblerPostDictationUndoChip {
                     chips, activeId, showOriginal, autoResumeLabel, callback, onDismiss,
                     true, customPromptCallback);
         }
+    }
+
+    /** Puts the open changes above the bar, or removes them. Returns whether they are open. */
+    private static boolean showChanges(
+            LinearLayout wrapper,
+            Context uiCtx,
+            float density,
+            RamblerWidgetThemeHelper.ToolbarChipPalette pal,
+            List<ChipItem> chips,
+            String busyId) {
+        View old = removeChanges(wrapper);
+        if (chips == null || busyId != null) {
+            return false;
+        }
+        for (ChipItem chip : chips) {
+            if (chip == null || !chip.changesOpen || !chip.hasChanges()) {
+                continue;
+            }
+            View view = RamblerChangesView.create(
+                    uiCtx, density, pal.stackedBarBg, pal.chipFg, chip.before, chip.after);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = Math.round(4f * density);
+            wrapper.addView(view, 0, lp);
+            if (old == null) {
+                view.setAlpha(0f);
+                view.animate().alpha(1f).setDuration(SHOW_ANIM_MS).start();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static View removeChanges(ViewGroup wrapper) {
+        View old = wrapper.findViewWithTag(RamblerChangesView.TAG);
+        if (old != null) {
+            old.animate().cancel();
+            wrapper.removeView(old);
+        }
+        return old;
     }
 
     private static void attachDetachCleanupListener(View rootTray) {
@@ -1264,9 +1362,8 @@ final class RamblerPostDictationUndoChip {
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setFillViewport(true);
-        if (RamblerEnhancementsSettings.readPostActionBarCountdown(uiCtx)) {
-            attachTouchPauseAndSwipeDismiss(scroll, density);
-        }
+        scroll.pausesTimerAndSwipesAway =
+                RamblerEnhancementsSettings.readPostActionBarCountdown(uiCtx);
 
         LinearLayout itemsRow = new LinearLayout(uiCtx);
         itemsRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1313,14 +1410,20 @@ final class RamblerPostDictationUndoChip {
         }
 
         TextView highlightedChip = null;
+        TextView changesChip = null;
         if (chips != null) {
             for (ChipItem chip : chips) {
-                if (chip == null || chip.label.isEmpty()) {
+                if (chip == null || chip.label.isEmpty()
+                        || (chip.onlyForChanges && (!isStacked || anyBusy))) {
                     continue;
                 }
                 boolean isBusy = chip.id != null && chip.id.equals(busyId);
-                boolean isActive = !isBusy && highlightDurationMs > 0L
-                        && chip.id != null && chip.id.equals(activeId);
+                // Only the bar above the toolbar has room to open the changes.
+                boolean hasChanges = isStacked && !anyBusy && chip.hasChanges();
+                boolean keepHighlight = hasChanges && chip.changesOpen;
+                boolean isActive = !isBusy && (chip.selected
+                        || ((highlightDurationMs > 0L || keepHighlight)
+                                && chip.id != null && chip.id.equals(activeId)));
                 if (isBusy) {
                     itemsRow.addView(
                             createBusyChipPill(
@@ -1339,7 +1442,21 @@ final class RamblerPostDictationUndoChip {
                         performTick(v);
                         callback.onSelectChip(selectedId);
                     });
-                    if (isActive) {
+                    if (hasChanges) {
+                        changesChip = chipBtn;
+                        chipBtn.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                                null, null,
+                                new RamblerChangesView.Arrow(chipBtn, chip.changesOpen, density), null);
+                        chipBtn.setCompoundDrawablePadding(Math.round(6f * density));
+                        chipBtn.setContentDescription(RamblerText.format(
+                                uiCtx,
+                                chip.changesOpen
+                                        ? R.string.rambler_pd_changes_hide_cd
+                                        : R.string.rambler_pd_changes_show_cd,
+                                chip.label));
+                    }
+                    chipBtn.setSelected(chip.selected);
+                    if (isActive && !keepHighlight && !chip.selected) {
                         highlightedChip = chipBtn;
                     }
                     itemsRow.addView(chipBtn, new LinearLayout.LayoutParams(
@@ -1358,6 +1475,9 @@ final class RamblerPostDictationUndoChip {
 
         tray.addView(scroll, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        if (changesChip != null) {
+            keepInView(scroll, changesChip, gapPx);
+        }
 
         PencilGlyphView highlightedPencil = null;
         if (customPromptCallback != null) {
@@ -1394,6 +1514,25 @@ final class RamblerPostDictationUndoChip {
                     idleChipBg, pal.chipFg, pal.rippleColor, density,
                     highlightDurationMs);
         }
+    }
+
+    /** A rebuilt row starts at its beginning, which could hide the arrow of an action further right. */
+    private static void keepInView(HorizontalScrollView scroll, View chip, int marginPx) {
+        scroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(
+                    View v, int left, int top, int right, int bottom,
+                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (right <= left || chip.getWidth() <= 0) {
+                    return;
+                }
+                v.removeOnLayoutChangeListener(this);
+                int hidden = chip.getRight() + marginPx - (right - left);
+                if (hidden > 0) {
+                    scroll.scrollTo(Math.min(hidden, chip.getLeft()), 0);
+                }
+            }
+        });
     }
 
     private static LinearLayout createBusyChipPill(
@@ -1441,6 +1580,9 @@ final class RamblerPostDictationUndoChip {
         cancelThemeRefresh();
         cancelChipHighlightRelease();
         activePromptInputMode = true;
+        if (tray.getParent() instanceof ViewGroup wrapper) {
+            removeChanges(wrapper);
+        }
 
         final int idleChipBg = isStacked ? pal.stackedChipBg : pal.chipBg;
         final int chipH = Math.round(34f * density);
@@ -1670,6 +1812,9 @@ final class RamblerPostDictationUndoChip {
                 activeBarBg = freshBar;
                 activeChipBg = freshChip;
                 applyTrayBackground(capsule, freshBar, targetHeight);
+                if (isStacked && root instanceof LinearLayout wrapper) {
+                    showChanges(wrapper, uiCtx, density, fresh, chips, null);
+                }
                 populateTray(
                         capsule, uiCtx, density, fresh,
                         chips, activeId, null, showOriginal, autoResumeLabel,
@@ -1852,7 +1997,7 @@ final class RamblerPostDictationUndoChip {
             RamblerWidgetThemeHelper.ToolbarChipPalette pal,
             float density,
             long timeoutMs) {
-        clearCountdownHairline();
+        clearCountdownVisual();
         if (uiCtx == null || wrapper == null
                 || !RamblerEnhancementsSettings.readPostActionBarCountdown(uiCtx)) {
             return;
@@ -1885,7 +2030,7 @@ final class RamblerPostDictationUndoChip {
             RamblerWidgetThemeHelper.ToolbarChipPalette pal,
             float density,
             long timeoutMs) {
-        clearCountdownHairline();
+        clearCountdownVisual();
         if (uiCtx == null || targetView == null
                 || !RamblerEnhancementsSettings.readPostActionBarCountdown(uiCtx)) {
             return;
@@ -1990,6 +2135,11 @@ final class RamblerPostDictationUndoChip {
         activeCountdownPaused = false;
         activeCountdownRemainingMs = 0L;
         activeCountdownStartedAtMs = 0L;
+        clearCountdownVisual();
+    }
+
+    /** Removes the line only: the time that is left still counts. */
+    private static void clearCountdownVisual() {
         if (activeCountdownAnimator != null) {
             try {
                 activeCountdownAnimator.cancel();
@@ -2066,37 +2216,6 @@ final class RamblerPostDictationUndoChip {
                 canvas.drawRoundRect(rect, r, r, paint);
             }
         }
-    }
-
-    private static void attachTouchPauseAndSwipeDismiss(View scrollView, float density) {
-        final float swipeThresholdPx = 26f * density;
-        final float[] startPos = {0f, 0f};
-        final boolean[] tracking = {false};
-        scrollView.setOnTouchListener((v, event) -> {
-            if (event == null) {
-                return false;
-            }
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                startPos[0] = event.getRawX();
-                startPos[1] = event.getRawY();
-                tracking[0] = true;
-                pauseCountdownForInteraction();
-            } else if (action == MotionEvent.ACTION_MOVE && tracking[0]) {
-                float dx = Math.abs(event.getRawX() - startPos[0]);
-                float dy = event.getRawY() - startPos[1];
-                if (dy >= swipeThresholdPx && dy > dx * 1.4f) {
-                    tracking[0] = false;
-                    performTick(v);
-                    dismissOnMain(true, true);
-                    return true;
-                }
-            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                tracking[0] = false;
-                resumeCountdownAfterInteraction();
-            }
-            return false;
-        });
     }
 
     private static final class CountdownHairlineDrawable extends Drawable {
@@ -2276,7 +2395,7 @@ final class RamblerPostDictationUndoChip {
         return d > 0f ? d : 1f;
     }
 
-    private static RippleDrawable chipPillBg(int fillColor, int rippleColor, float radiusPx) {
+    static RippleDrawable chipPillBg(int fillColor, int rippleColor, float radiusPx) {
         GradientDrawable content = new GradientDrawable();
         content.setShape(GradientDrawable.RECTANGLE);
         content.setCornerRadius(radiusPx);
@@ -2290,10 +2409,56 @@ final class RamblerPostDictationUndoChip {
 
     private static final class BalanceScrollView extends HorizontalScrollView {
         private final int balanceRightPadPx;
+        private final float swipeAwayPx;
+        boolean pausesTimerAndSwipesAway;
+        private float downX;
+        private float downY;
+        private boolean swipedAway;
 
         BalanceScrollView(Context context, int balanceRightPadPx) {
             super(context);
             this.balanceRightPadPx = Math.max(0, balanceRightPadPx);
+            swipeAwayPx = 26f * safeDensity(context);
+        }
+
+        /** Here and not in a touch listener, which never hears about touches on a button. */
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            if (!pausesTimerAndSwipesAway) {
+                return super.dispatchTouchEvent(event);
+            }
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                downX = event.getRawX();
+                downY = event.getRawY();
+                swipedAway = false;
+                pauseCountdownForInteraction();
+                super.dispatchTouchEvent(event);
+                return true;
+            }
+            if (swipedAway) {
+                return true;
+            }
+            if (action == MotionEvent.ACTION_MOVE) {
+                float dx = Math.abs(event.getRawX() - downX);
+                float dy = event.getRawY() - downY;
+                if (dy >= swipeAwayPx && dy > dx * 1.4f) {
+                    swipedAway = true;
+                    // So the button under the finger isn't pressed as well.
+                    MotionEvent cancel = MotionEvent.obtain(event);
+                    cancel.setAction(MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cancel);
+                    cancel.recycle();
+                    performTick(this);
+                    dismissOnMain(true, true);
+                    return true;
+                }
+            }
+            boolean handled = super.dispatchTouchEvent(event);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                resumeCountdownAfterInteraction();
+            }
+            return handled;
         }
 
         @Override

@@ -22,14 +22,15 @@ import android.view.WindowManager;
 
 import java.lang.ref.WeakReference;
 
-/** The home player ends above the tabs. Continue its edge colours behind both
+/** The feed ends above the tabs. Continue its edge colours behind both
  * navigation rows without resizing the video, moving hit targets or blurring glyphs. */
 final class FeedGlass {
     final Pane tabs = new Pane(false);
     private final Pane bottom = new Pane(true);
     private final Rect bounds = new Rect();
+    private final Rect pageBounds = new Rect();
     private final int[] colours = new int[8];
-    private WeakReference<View> inset, player, scheduledBar;
+    private WeakReference<View> inset, player, sampledCell, scheduledBar, feedTab;
     private Bitmap edge;
     private long nextCheck, nextSample;
     private int surface, divider, generation;
@@ -57,19 +58,21 @@ final class FeedGlass {
         View previous = player == null ? null : player.get();
         if (now < nextCheck && (now < nextSample || !bar.hasWindowFocus())
                 && surface == palette.surface && divider == palette.divider
-                && active && previous != null && previous.isShown() && previous.getGlobalVisibleRect(bounds)) {
+                && active && previous != null && previous.isShown() && previous.getGlobalVisibleRect(bounds)
+                && (sampledCell == null || majority(sampledCell.get()))) {
             schedule(bar, now);
             return true;
         }
-        if (!active && now < nextCheck) return false;
         nextCheck = now + 200;
+        WeakReference<View> previousCell = sampledCell;
         View current = visiblePlayer(bar);
         if (current == null) {
             stop();
-            nextCheck = now + 180;
             return false;
         }
-        if (!active || previous != current || surface != palette.surface || divider != palette.divider) {
+        // A renderer can be reparented to another page while a copy is pending.
+        if (!active || previous != current || previousCell != sampledCell
+                || surface != palette.surface || divider != palette.divider) {
             generation++;
             nextSample = 0;
             active = true;
@@ -98,34 +101,78 @@ final class FeedGlass {
         return true;
     }
 
-    // The pager also keeps adjacent cells attached. Never use a hidden page.
+    View feedHost() {
+        return active && feedTab != null ? feedTab.get() : null;
+    }
+
+    private View wrapper(View tab, View view) {
+        if (feedTab == null || feedTab.get() != tab) feedTab = new WeakReference<>(tab);
+        return view;
+    }
+
+    // Both tabs can stay attached. Check only the visible tab roots, so switching
+    // back from Inbox needs neither a timer nor a scan of all retained pages.
+    private View feed(ViewGroup host) {
+        View container = host.findViewById(0x7f0a800e);
+        ViewGroup tabs = container instanceof ViewGroup ? (ViewGroup) container : host;
+        for (int i = 0; i < tabs.getChildCount(); i++) {
+            View tab = tabs.getChildAt(i);
+            if (tab.getVisibility() != View.VISIBLE || tab.getAlpha() == 0f) continue;
+            if (tab.getId() == 0x7f0a2ded) return wrapper(tab, tab.findViewById(0x7f0a9a2c));
+            if (tab.getId() == 0x7f0a9a2c || tab.getId() == 0x7f0a9a26) return wrapper(tabs, tab);
+            if (!(tab instanceof ViewGroup)) continue;
+            ViewGroup group = (ViewGroup) tab;
+            for (int j = 0; j < group.getChildCount(); j++) {
+                View child = group.getChildAt(j);
+                if (child.getId() == 0x7f0a9a26) return wrapper(tab, child);
+            }
+        }
+        return null;
+    }
+
+    private boolean majority(View cell) {
+        return cell != null && cell.isShown() && cell.getAlpha() > 0f && cell.getGlobalVisibleRect(bounds)
+                && bounds.intersect(pageBounds)
+                && bounds.height() > cell.getHeight() / 2 && bounds.width() >= cell.getWidth() * .95f;
+    }
+
+    // A verified vertical feed gets the neutral lens even on LIVE or while
+    // swapping players. Sample colours only inside the dominant video cell.
     private View visiblePlayer(View bar) {
         if (!(bar.getParent() instanceof ViewGroup) || !bar.getGlobalVisibleRect(bounds)) return null;
         ViewGroup host = (ViewGroup) bar.getParent();
         if (host.getId() != 0x7f0a4c43) return null;
         int top = bounds.top;
-        View wrapper = host.findViewById(0x7f0a9a2c);
-        if (wrapper == null || !wrapper.isShown() || !wrapper.getGlobalVisibleRect(bounds)
-                || Math.abs(bounds.bottom - top) > 3 || bounds.width() < bar.getWidth() * .95f) return null;
+        View wrapper = feed(host);
+        if (wrapper == null || !wrapper.isShown() || wrapper.getAlpha() == 0f) return null;
         View pager = wrapper.findViewById(0x7f0a9b0f);
-        if (!(pager instanceof ViewGroup)) return null;
+        // The Friends wrapper extends *behind* the tabs. Its pager ends above them.
+        if (!(pager instanceof ViewGroup) || !pager.isShown() || pager.getAlpha() == 0f
+                || !pager.getGlobalVisibleRect(pageBounds) || Math.abs(pageBounds.bottom - top) > 3
+                || pageBounds.width() < bar.getWidth() * .95f) return null;
         ViewGroup pages = (ViewGroup) pager;
         for (int i = 0; i < pages.getChildCount(); i++) {
             View cell = pages.getChildAt(i);
-            if (cell.getId() != 0x7f0a9a4f || !cell.isShown() || !cell.getGlobalVisibleRect(bounds)
-                    || bounds.height() < wrapper.getHeight() / 2 || cell.findViewById(0x7f0a8843) == null) continue;
+            if (cell.getId() != 0x7f0a9a4f || !majority(cell)
+                    || cell.findViewById(0x7f0a8843) == null) continue;
             View slot = cell.findViewById(0x7f0a5c76);
-            if (!(slot instanceof ViewGroup) || !slot.isShown() || !slot.getGlobalVisibleRect(bounds)) continue;
+            if (!(slot instanceof ViewGroup) || !slot.isShown() || slot.getAlpha() == 0f
+                    || !slot.getGlobalVisibleRect(bounds) || !bounds.intersect(pageBounds)) continue;
             View source = renderer((ViewGroup) slot, 3);
+            if (sampledCell == null || sampledCell.get() != cell) sampledCell = new WeakReference<>(cell);
             return source == null ? slot : source;
         }
-        return null;
+        sampledCell = null;
+        View viewport = wrapper.getId() == 0x7f0a9a26 ? pager : wrapper;
+        return viewport.getParent() instanceof View && ((View) viewport.getParent()).getId() == 0x7f0a9b12
+                ? pager : null;
     }
 
     private View renderer(ViewGroup slot, int depth) {
         for (int i = 0; i < slot.getChildCount(); i++) {
             View child = slot.getChildAt(i);
-            if (!child.isShown() || child.getAlpha() == 0f || !child.getGlobalVisibleRect(bounds)) continue;
+            if (!child.isShown() || child.getAlpha() == 0f || !child.getGlobalVisibleRect(bounds)
+                    || (!pageBounds.isEmpty() && !bounds.intersect(pageBounds))) continue;
             if (child instanceof SurfaceView || child instanceof TextureView) return child;
             if (depth > 1 && child instanceof ViewGroup) {
                 View source = renderer((ViewGroup) child, depth - 1);
@@ -156,7 +203,8 @@ final class FeedGlass {
             PixelCopy.request(video.getHolder().getSurface(), edge, result -> {
                 pending = false;
                 try {
-                    if (!active || request != generation) return;
+                    if (!active || request != generation || !source.isShown()
+                            || sampledCell == null || !majority(sampledCell.get())) return;
                     if (result == PixelCopy.SUCCESS) shade(edge);
                     else {
                         shade(null);
@@ -226,7 +274,7 @@ final class FeedGlass {
         scheduledBar = null;
         generation++;
         nextCheck = 0;
-        player = null;
+        player = sampledCell = feedTab = null;
         removeInset();
     }
 

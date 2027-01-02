@@ -20,6 +20,10 @@
     <string name="home_failed">Patching failed, see why</string>
     <string name="home_running">View progress</string>
     <string name="home_supported">For Google Maps %1$s</string>
+    <string name="outdated_title">Maps needs to be patched again</string>
+    <string name="outdated_text">Maps still has the patches of an earlier Pamogug. Patch and install it again to get what is new.</string>
+    <string name="outdated_notification">Pamogug was updated: patch Maps again</string>
+    <string name="outdated_channel">Reminders after an update</string>
     <string name="home_disabled">Maps is disabled</string>
 
     <string name="file_intro">Choose the APKM you downloaded yourself. This app neither downloads nor provides files of Google\'s.</string>
@@ -118,6 +122,7 @@
     <string name="status_unknown">Cannot tell</string>
 
     <string name="check_maps">Patched Maps</string>
+    <string name="check_maps_old">%1$s is installed, but with the patches of an earlier Pamogug. Patch and install it again.</string>
     <string name="check_maps_missing">Not installed.</string>
     <string name="check_disabled">%1$s is installed but disabled.</string>
     <string name="check_version">%1$s is installed</string>
@@ -128,7 +133,7 @@
     <string name="check_source_bad">Maps may be missing in the car. Android Auto only shows navigation apps recorded as coming from the Play Store. You can install again with this app, but newer Android versions block this kind of installation.\nInitiated by: %1$s\nInstalled by: %2$s</string>
     <string name="check_source_ignored">Maps may be missing in the car. Android Auto only shows navigation apps recorded as coming from the Play Store. Newer Android versions block this kind of installation, and this phone does; installing again will not change that.\nInitiated by: %1$s\nInstalled by: %2$s</string>
     <string name="check_microg">MicroG</string>
-    <string name="check_microg_ok">%1$s is installed, this project\'s version.</string>
+    <string name="check_microg_ok">The official version %1$s is installed.</string>
     <string name="check_microg_missing">Not installed. Without it the patched Maps cannot sign in to a Google account.</string>
     <string name="check_location">Location permission of Maps</string>
     <string name="check_location_ok">Precise location is allowed.</string>
@@ -143,9 +148,10 @@
     <string name="check_android_auto_missing">Not installed or removed.</string>
     <string name="check_android_auto_stub">Only the empty factory version is present (%1$s). Update it first.</string>
     <string name="check_android_auto_other">%1$s is installed. The install source rule in this app was checked against %2$s; other versions may differ.</string>
-    <string name="check_microg_8">MicroG 8 (%1$s) is installed and works, but push notifications of Maps do not work with it.</string>
+    <string name="check_microg_7">%1$s is installed and keeps working. To change to the official MicroG 8, install it beside this one, sign in there and then remove this one. Once Maps is patched again, only MicroG 8 delivers its push notifications.</string>
+    <string name="check_microg_both">The official %1$s is installed, but Maps still uses the old %2$s. Sign in to Google in the official one, then remove the old one, and Maps changes over.</string>
     <string name="check_microg_old">%1$s is installed and can be updated to %2$s.</string>
-    <string name="check_microg_foreign">%1$s is installed, but it was not signed by this project. If sign-in or location fails, you can switch to this project\'s version; the present MicroG has to be uninstalled first, and you have to sign in to Google again.</string>
+    <string name="check_microg_foreign">%1$s is installed, but it is not signed by the official project. If sign-in or location fails, you can switch to the official version; the present MicroG has to be uninstalled first, and you have to sign in to Google again.</string>
 
     <string name="fix_patch">Go to Patch</string>
     <string name="fix_reinstall">Go and install again</string>
@@ -177,7 +183,21 @@
     <string name="vehicle_more">Affects motorcycle navigation only, never car navigation.\n\nNo new patching is needed. It applies to the next route search; end a running navigation and start it again.\n\nOnly works with a Maps patched by this app. After this app is removed, Maps goes back to the ordinary motorcycle at its next start. Both alerts stay as they were, with the data Maps has kept.</string>
 
     <string name="large_title">Switch to large heavy motorcycle?</string>
-    <string name="large_text">This is experimental and routes may be wrong.\n\n• Motorcycle routes are calculated as car routes that avoid highways, so times, traffic and voice are those of a car.\n\n• It does not know which roads are closed to large motorcycles. Motorcycles are prohibited on freeways, apart from a few announced sections, and some expressway sections are closed to large motorcycles. Do not enter one even if the route says so.\n\n• Always follow the signs, markings and signals on the road.\n\n• Offline routes stay those of an ordinary motorcycle.\n\n• It applies to the next route search. End a running navigation and start it again.\n\n• Affects motorcycle navigation only, not car navigation.</string>
+    <string name="large_text">This is experimental and routes may be wrong.\n\n• Motorcycle routes are calculated as car routes, so times, traffic and voice are those of a car.\n\n• Freeways and the announced closed sections of expressways 65, 74, 76, 78, 82 and 88 and of the Dazhong Road viaduct in Kaohsiung are avoided. A notification tells you when, and what it costs in time and distance.\n\n• It does not know every closed road, such as city streets and temporary closures. Do not enter one even if the route says so.\n\n• Always follow the signs, markings and signals on the road.\n\n• Offline routes stay those of an ordinary motorcycle.\n\n• It applies to the next route search. End a running navigation and start it again.\n\n• Affects motorcycle navigation only, not car navigation.</string>
+    <string name="detour_channel">Large motorcycle detours</string>
+    <string name="detour_title">Route closed to large motorcycles</string>
+    <string name="detour_through">The route used roads closed to large motorcycles (%1$s). Waypoints now lead around them: </string>
+    <string name="detour_other">The route used roads closed to large motorcycles (%1$s). Another route was taken: </string>
+    <string name="detour_cost">%1$s, %2$s.</string>
+    <string name="detour_longer">%1$d min longer</string>
+    <string name="detour_quicker">%1$d min quicker</string>
+    <string name="detour_same_time">about the same time</string>
+    <string name="detour_further">%1$s km further</string>
+    <string name="detour_shorter">%1$s km shorter</string>
+    <string name="detour_same_way">about the same distance</string>
+    <string name="detour_and">, </string>
+    <string name="detour_none_title">No route open to large motorcycles</string>
+    <string name="detour_none">This route uses roads closed to large motorcycles (%1$s). Do not enter them; follow the signs.</string>
     <string name="large_confirm">I understand, switch</string>
 
     <string name="alerts_title">Alerts</string>
@@ -185,12 +205,32 @@
     <string name="points_held">%1$d enforcement points, %2$d of them reported by users (%3$d more are unconfirmed and not announced). Official data of %4$s. %5$s</string>
     <string name="points_taken">Maps has them.</string>
     <string name="points_not_taken">Maps does not have them yet; opening Maps once updates it.</string>
-    <string name="alerts_more">Only during navigation.\n\nTurned on during navigation, they start with the next one; turning them off works at once.\n\nThe data may be outdated or incomplete. Always follow the signs, signals and speed limits on the road.</string>
+    <string name="alerts_more">During navigation. To be alerted without a destination, turn on Cruise below.\n\nTurned on during navigation, they start with the next one; turning them off works at once.\n\nThe data may be outdated or incomplete. Always follow the signs, signals and speed limits on the road.</string>
 
     <string name="cameras_title">Speed cameras</string>
     <string name="cameras_note">About 30 s before fixed cameras</string>
     <string name="cameras_more">• Fixed speed cameras are shown on the map.\n\n• During navigation, a badge at the lower left shows the distance to the next one. Below it are the limit and your speed; the lower part turns red above the limit.\n\n• A card and a sound come about 30 seconds before.\n\n• Average-speed zones show your average speed and the remaining distance. Two long rising notes sound when you enter one.\n\n• Leaving a zone, like passing a camera or an enforcement place, sounds two long falling notes.\n\n• Near a camera or inside a zone, a speeding tone sounds when you are more than 5 km/h over the limit. Set how long under “Speeding tone” below.\n\nIf Maps cannot show them this way, spare tones are used instead: two rising notes about 20 seconds before, or a faster alternating sound when clearly over the limit. “Ahead” and “Too fast” play them; the alternating one is also the speeding tone.\n\nThe data is open data on speed enforcement sites by Taiwan\'s National Police Agency, refreshed weekly. It may be outdated or incomplete. For reference only.</string>
 
+    <string name="cruise_title">Cruise</string>
+    <string name="cruise_more">For driving without a destination. Which points are shown and announced depends on Alerts above.\n\nWithout a route, only your position and direction are used. Where an elevated road runs above a street, you may be alerted to a point on the other level. Alerts for these places say which road the point is on.\n\nPhone alerts work only while Google Maps is open on the screen. They stop when you switch to another app or turn the screen off. The screen stays on while you are driving. With Android Auto connected, the car alerts you instead.\n\nFor some average-speed zones the data is incomplete: only the start is announced, and your average is not calculated.</string>
+    <string name="cruise_phone_title">Phone</string>
+    <string name="cruise_phone_note">Show nearby points as soon as Google Maps opens</string>
+    <string name="cruise_phone_alerts_title">Phone alerts</string>
+    <string name="cruise_phone_alerts_note">Sound and notification near a point while the map is open</string>
+    <string name="cruise_car_title">Android Auto</string>
+    <string name="cruise_car_note">Alert without a destination and show points nearby</string>
+    <string name="road_title">Reports while driving</string>
+    <string name="road_toggle">Report in Google Maps</string>
+    <string name="road_note">Adds “Speed camera” and more to the menu</string>
+    <string name="road_more">When you press the report button in Google Maps during navigation, the menu also has “Speed camera”, “Red light camera” and “Speed + red light”, for points that are missing from the map. This works on the phone and on the car screen.\n\nThese reports go to Pamogug for review, not to Google. Crashes, slowdowns and the other options stay Google\'s own.\n\nYour position when you press, the direction of travel, the type, the date and the app version are sent. Without a network they are kept on the phone and sent later.</string>
+    <string name="sound_title">Alert sound</string>
+    <string name="sound_note">A tone is used when the voice cannot be</string>
+    <string name="sound_tone">Tone</string>
+    <string name="sound_voice">Voice</string>
+    <string name="sound_both">Both</string>
+    <string name="times_title">Speeding voice</string>
+    <string name="times_note">How often at most while you stay over the limit</string>
+    <string name="times">%1$d×</string>
     <string name="speeding_title">Speeding tone</string>
     <string name="speeding_off">Off</string>
     <string name="speeding_3">For 3 seconds</string>
@@ -269,14 +309,20 @@
     <string name="microg_metered_text">This network may charge for data. The download is about %1$d MB.</string>
     <string name="microg_metered_confirm">Download</string>
     <string name="microg_settings">Open MicroG settings</string>
-    <string name="microg_replace">Switch to this project\'s MicroG</string>
+    <string name="microg_replace">Switch to the official MicroG</string>
     <string name="microg_replace_title">Uninstall the present MicroG?</string>
-    <string name="microg_replace_text">The present MicroG was signed by someone else, so Android does not allow replacing it directly with this project\'s. It has to be uninstalled first.\n\nIts Google accounts and settings are deleted, and other apps that use MicroG are signed out. After installing the new MicroG you have to sign in to Google again.\n\nIf sign-in and location work now, there is no need to switch.</string>
+    <string name="microg_replace_text">The present MicroG was signed by someone else, so Android does not allow replacing it directly with the official one. It has to be uninstalled first.\n\nIts Google accounts and settings are deleted, and other apps that use MicroG are signed out. After installing the new MicroG you have to sign in to Google again.\n\nIf sign-in and location work now, there is no need to change.</string>
     <string name="microg_replace_confirm">Uninstall</string>
     <string name="microg_done_title">MicroG is installed</string>
     <string name="microg_done_text">Now sign in to your Google account in the settings of MicroG and allow the permissions it asks for. Come back here afterwards; the Check page then checks again.</string>
     <string name="microg_done_confirm">Open MicroG settings</string>
     <string name="microg_done_later">Later</string>
+    <string name="microg_done_both">Now sign in to your Google account in the settings of the official one and allow the permissions it asks for. Then remove the old MicroG on the Check page; only then does Maps use the official one.</string>
+    <string name="microg_remove_text">First make sure that you are signed in to Google in the official one.\n\nThe accounts and settings in the old MicroG are deleted. If other modified apps such as YouTube sign in through it, they are signed out and cannot sign in again until they support MicroG 8.\n\nMaps then uses the official one, and you may have to choose your account in Maps once more. A Maps patched with a version before 2.0.0 does not know the official one and has to be patched again first.</string>
+    <string name="microg_remove_title">Remove the old MicroG?</string>
+    <string name="microg_remove">Remove the old MicroG</string>
+    <string name="microg_settings_new">Open the official MicroG\'s settings</string>
+    <string name="microg_change">Download the official MicroG 8 (about %1$d MB)</string>
     <string name="microg_why">Needed to sign in to Google</string>
 
     <string name="update_check">%1$s · Check for updates</string>
@@ -301,7 +347,7 @@
     <string name="about_credit_dutch">JohninNL and contributors, basis of the Maps patches, GPLv3</string>
     <string name="about_credit_king">fcaronte, the way of installing, GPLv3</string>
     <string name="about_data_title">Data sources</string>
-    <string name="about_data">Data of Taiwan\'s National Police Agency, the Highway Police Bureau, and county police departments and governments, compiled and modified. Open data is used under the Open Government Data License, version 1.0, and notices on police websites under the terms of each site. The third-party notices list every source. Points and corrections marked \"Reported by users\" are not government data. The agencies do not endorse this app.</string>
+    <string name="about_data">Data of Taiwan\'s National Police Agency, the Highway Police Bureau, and county police departments and governments, compiled and modified. Open data is used under the Open Government Data License, version 1.0, and notices on police websites under the terms of each site. The third-party notices list every source. Points and corrections marked \"Reported by users\" are not government data. The agencies do not endorse this app.\n\nRoads closed to large motorcycles follow the announcements of the highway and freeway bureaus; the lines of the roads are © OpenStreetMap contributors (ODbL).</string>
     <string name="about_notice_title">Third-party notices</string>
     <string name="about_credit_microg">Signing in to Google</string>
     <string name="about_notice_note">Software and data this app uses</string>

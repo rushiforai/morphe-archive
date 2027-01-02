@@ -504,6 +504,8 @@ public final class ShizukuBridge {
         }
     }
 
+    private static final int MAX_STREAM_BYTES = 32768;
+
     private static Thread drainStreamAsync(final ParcelFileDescriptor pfd, final StringBuilder target) {
         if (pfd == null) return null;
         Thread t = new Thread(() -> {
@@ -513,8 +515,8 @@ public final class ShizukuBridge {
                 int n;
                 int total = 0;
                 while ((n = in.read(chunk)) != -1) {
-                    if (total < 8192) {
-                        buf.write(chunk, 0, Math.min(n, 8192 - total));
+                    if (total < MAX_STREAM_BYTES) {
+                        buf.write(chunk, 0, Math.min(n, MAX_STREAM_BYTES - total));
                         total += n;
                     }
                 }

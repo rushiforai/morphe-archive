@@ -102,6 +102,8 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.second_toolbar";
     public static final String FEATURE_DISABLE_GIFS_STICKERS =
             "dev.jason.gboardpatches.feature.disable_gifs_stickers";
+    public static final String FEATURE_AMOLED_BLACK =
+            "dev.jason.gboardpatches.feature.amoled_black";
     private static final String TAG = "GboardPatches";
 
     private GboardPatchesFeatureAvailability() {

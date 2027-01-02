@@ -1,6 +1,8 @@
 token.txt
+bridge-cert.pem
+bridge-key.pem
 node_modules/
+stockfish/
 stockfish
 stockfish.exe
-stockfish/
 *.log

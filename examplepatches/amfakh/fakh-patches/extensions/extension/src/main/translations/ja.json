@@ -6,6 +6,7 @@
   "Appearance": "外観",
   "Notifications": "通知",
   "Navigation bar tabs": "ナビゲーションバーのタブ",
+  "Navigation bar bottom margin": "ナビゲーションバーの下の余白",
   "Hide tab labels": "タブのラベルを非表示",
   "%1$s of %2$s shown": "%2$s件中%1$s件を表示",
   "Home": "ホーム",

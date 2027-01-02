@@ -45,7 +45,7 @@ after a fix.
   2.2.52: `verifyCarScanner252`, `verifyCarScanner252Bundle`; 2.2.42:
   `verifyCarScanner242`, `verifyCarScanner242Bundle`. `verifyCarScanner221Bundle` needs
   `Car_Scanner-2.2.21.apk`, which is not in the workspace.
-- Reddit 2026.52.0: `verifyRedditContentFilter`, `verifyRedditPostBatch`, `verifyRedditGuestMode`
+- Reddit 2026.52.0: `verifyRedditContentFilter`, `verifyRedditPostBatch`, `verifyRedditFilterScope`, `verifyRedditGuestMode`
   (`verifyRedditGuestMode37` retained), `verifyRedditHiddenActivity`, `verifyRedditBlockedComments`; unpinned:
   `verifyRedditAnyVersion`, `verifyRedditGuestAnyVersion`. A CLI run also needs `-f` and an official Reddit patch.
 - Peafowl GMS_28.0.4: `verifyPeafowl`, `verifyPeafowlSignature`, `verifyPeafowlPremium`

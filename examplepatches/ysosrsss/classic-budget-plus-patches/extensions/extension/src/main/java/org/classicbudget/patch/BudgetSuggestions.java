@@ -11,11 +11,14 @@ import java.util.Set;
 /** Single-cell amount suggestions from the desktop's MonthColumnSubCategoryRenderer. */
 final class BudgetSuggestions {
     static final class Option {
-        final String label;
+        final String brief;
         final long amount;
-        Option(String label, long amount) {
-            this.label = label;
+        final boolean zeroBalance;
+        Option(String brief, long amount) { this(brief, amount, false); }
+        Option(String brief, long amount, boolean zeroBalance) {
+            this.brief = brief;
             this.amount = amount;
+            this.zeroBalance = zeroBalance;
         }
     }
 
@@ -30,21 +33,21 @@ final class BudgetSuggestions {
             if (cursor.moveToFirst()) previousAmount = cursor.getLong(0);
         }
         List<Option> options = new ArrayList<>();
-        options.add(new Option(tr("Budgeted last month", "Budżet z poprzedniego miesiąca"), previousAmount));
-        options.add(new Option(tr("Outflows last month", "Wypływy z poprzedniego miesiąca"), spent(db, previous, previous, category)));
+        options.add(new Option(tr("Available → 0", "Dostępne → 0"), row.budgeted - row.balance, true));
+        options.add(new Option(tr("Last budgeted", "Poprz. budżet"), previousAmount));
+        options.add(new Option(tr("Last spent", "Poprz. wydatki"), spent(db, previous, previous, category)));
         String last = historyEnd(month);
         Set<String> months = activeMonths(db, BudgetStore.shift(last, -11), last);
         int shortHistory = depth(months, last, 3);
         int longHistory = depth(months, last, 12);
         if (shortHistory > 1) options.add(average(db, shortHistory, last, category));
         if (longHistory > 3) options.add(average(db, longHistory, last, category));
-        options.add(new Option(tr("Scheduled outflows this month", "Zaplanowane wypływy w tym miesiącu"), scheduled(db, month, category)));
-        options.add(new Option(tr("Balance to zero", "Saldo do zera"), row.budgeted - row.balance));
+        options.add(new Option(tr("Scheduled", "Zaplanowane"), scheduled(db, month, category)));
         return options;
     }
 
     private static Option average(SQLiteDatabase db, int count, String last, String category) {
-        return new Option(tr("Average outflows · months ", "Średnie wypływy · miesiące ") + count,
+        return new Option(tr("Average of " + count + " months", "Średnia " + count + " mies."),
             averageOutflow(db, last, count, category));
     }
 

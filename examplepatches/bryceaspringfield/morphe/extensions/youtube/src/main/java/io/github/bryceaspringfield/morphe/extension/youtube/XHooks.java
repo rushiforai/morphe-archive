@@ -9,6 +9,15 @@ public final class XHooks {
     private XHooks() {
     }
 
+    public static boolean homePlaylists(boolean morphe) {
+        try {
+            return morphe || XSettings.HIDE_HOME_PLAYLISTS.get() && XSettings.APPLY_HOME.get() && XFilter.onHome();
+        } catch (Exception e) {
+            Logger.printException(() -> "YouTube Extras: Home playlist card filter failed", e);
+            return morphe;
+        }
+    }
+
     public static Filter[] addFilters(Filter[] morphe) {
         try {
             Filter[] extra = {new XFilter(), new XLayoutFilter()};

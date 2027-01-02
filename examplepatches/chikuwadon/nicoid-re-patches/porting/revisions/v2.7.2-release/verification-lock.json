@@ -1,0 +1,18 @@
+{
+  "regression_parent": {
+    "version": "2.7.0",
+    "bytes": 11681223,
+    "sha256": "50c7e03741af8ee0f913411c3b568aa4e8e040c969a681be8ca60a278a9410e7"
+  },
+  "sha256": "b617940948c72e23ea14cc536ff1400ea914a8967e928397958d550eac236c90",
+  "owners": {
+    "Le/e/a/SettingsBackup;": {
+      "before": "fc9c85ccbab3d8c4f443eba9f6a2a627f79779e877c3f908f86a3b5d9589af32",
+      "after": "953740a3b33f09b41f5887dad1fe7cab049fbc0784060509c4698a2fad1c838a"
+    },
+    "Le/e/a/PatchVersion237;": {
+      "before": "d8fd5cea21865496431479c8bfd376fb9fb1dc139d5cfe3a7d9aafebb0c27c5b",
+      "after": "a63c6f18a59bdddb0526d29db03b59f4ef3f1458eb080da2806b43dcc4d5622a"
+    }
+  }
+}

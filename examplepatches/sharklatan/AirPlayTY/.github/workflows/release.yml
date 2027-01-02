@@ -3,11 +3,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      version:
-        description: Patch version (increase for each release)
-        required: true
-        default: '0.1.0'
 permissions:
   contents: write
 jobs:
@@ -34,27 +29,38 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - name: Install Android build prerequisites
         run: sdkmanager 'platforms;android-33' 'build-tools;34.0.0'
+      - name: Read version from VERSION file
+        run: echo "VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
+      - name: Never overwrite an existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git rev-parse "refs/tags/v$VERSION" >/dev/null 2>&1 || gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION already exists. Skipping publish: previous releases are immutable."
+            echo "PUBLISH=no" >> "$GITHUB_ENV"
+          else
+            echo "PUBLISH=yes" >> "$GITHUB_ENV"
+          fi
       - name: Build and verify patch bundle
+        if: env.PUBLISH == 'yes'
         env:
           AIRPLAY_JAVA_HOME: ${{ steps.java17.outputs.path }}
-          REQUESTED_VERSION: ${{ inputs.version || '0.1.0' }}
-        run: python tools/build.py --version "$REQUESTED_VERSION"
+        run: python tools/build.py
       - uses: actions/upload-artifact@v7.0.2
+        if: env.PUBLISH == 'yes'
         with:
           name: sharklatan-airplay
           path: dist/*
       - name: Publish downloadable patch
+        if: env.PUBLISH == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
-          REQUESTED_VERSION: ${{ inputs.version || '0.1.0' }}
         run: |
-          tag="v$REQUESTED_VERSION"
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --title "SharkLatan AirPlay $REQUESTED_VERSION" --notes-file RELEASE_NOTES.md
-          fi
-          gh release upload "$tag" dist/*.mpp dist/SHA256SUMS.txt --clobber
-          gh release edit "$tag" --title "SharkLatan AirPlay $REQUESTED_VERSION" --notes-file RELEASE_NOTES.md --latest
+          gh release create "v$VERSION" --title "SharkLatan AirPlay $VERSION" \
+            --notes-file RELEASE_NOTES.md dist/*.mpp dist/SHA256SUMS.txt
+          gh release edit "v$VERSION" --latest
       - name: Publish source metadata and Add button
+        if: env.PUBLISH == 'yes'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

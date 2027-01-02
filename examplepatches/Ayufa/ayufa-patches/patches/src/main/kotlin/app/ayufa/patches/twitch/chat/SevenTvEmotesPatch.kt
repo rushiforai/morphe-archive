@@ -31,7 +31,7 @@ internal object ChatMessageBodyFingerprint : Fingerprint(
 @Suppress("unused")
 val sevenTvEmotesPatch = bytecodePatch(
     name = "7TV emotes",
-    description = "Replaces 7TV global and channel emote names in live chat messages with inline emote images.",
+    description = "Shows 7TV global and channel emotes as images in live chat.",
     default = true,
 ) {
     category("Twitch")

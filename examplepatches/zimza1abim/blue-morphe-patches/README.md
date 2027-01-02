@@ -189,7 +189,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | Anytype | `io.anytype.app` | `0.50.4` `0.50.6` `0.50.7` |
 | Bare Browser | `org.barebrowser` | `2.1.1` `2.2.0` `2.3.0` |
 | Bitwarden | `com.x8bit.bitwarden` | `2026.10.1` `2026.11.1` `2026.12.0` |
-| Brave Browser | `com.brave.browser` | `1.101.62` `1.101.63` `1.102.72` |
+| Brave Browser | `com.brave.browser` | `1.101.63` `1.102.72` `1.102.74` |
 | Joplin | `net.cozic.joplin` | `3.7.15` |
 | OpenBot | `run.openbot.mobile` | `1.4.18` `1.4.19` `1.4.20` |
 | Orca | `dev.orca.app` | `0.0.85` `0.0.86` `0.0.87` |
@@ -202,7 +202,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.9.3](../../releases/tag/v0.9.3)**&nbsp;&nbsp;•&nbsp;&nbsp;28 patches total
+> **[v0.9.4](../../releases/tag/v0.9.4)**&nbsp;&nbsp;•&nbsp;&nbsp;28 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -259,7 +259,7 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 1.101.62 | 1.101.63 | 1.102.72 |
+| 1.101.63 | 1.102.72 | 1.102.74 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

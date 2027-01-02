@@ -22,11 +22,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketRecordVideo;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -91,10 +92,9 @@ class LocketHistoryZoomTest {
     }
 
     @Test
-    void shouldHideModePillFollowsSettingAndAppliedState() throws Exception {
+    void shouldHideModePillFollowsSettingAndAppliedState() {
         InMemorySharedPreferences prefs = new InMemorySharedPreferences();
-        Field cachedField = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cachedField.setAccessible(true);
+        ReflectField cachedField = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         Object previous = cachedField.get(null);
         cachedField.set(null, prefs);
         try {

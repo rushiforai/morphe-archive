@@ -1374,4 +1374,12 @@ public final class PhotosHooks {
         }
         return base + "?" + kept + frag;
     }
+
+    public static boolean shouldSkipTrashConfirmation(boolean originalSkip) {
+        if (PhotosSettings.isFeatureActive(PhotosPatchFeature.SKIP_TRASH_CONFIRMATION)) {
+            recordHit("skip_trash_confirmation");
+            return true;
+        }
+        return originalSkip;
+    }
 }

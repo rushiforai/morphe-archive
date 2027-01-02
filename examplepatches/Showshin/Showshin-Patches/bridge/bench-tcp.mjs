@@ -5,20 +5,25 @@
  *
  *   node bench-tcp.mjs
  */
-import net from 'node:net';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
+import tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const TOKEN = process.env.TEST_TOKEN || fs.readFileSync(path.join(dir, 'token.txt'), 'utf8').trim();
 const HOST = process.env.TEST_HOST || '127.0.0.1';
 const PORT = Number(process.env.TCP_PORT || 7892);
+const USE_TLS = process.env.SF_INSECURE_TCP !== '1';
 const BUDGETS = [100_000, 300_000, 1_000_000, 5_000_000];
 const FEN = 'r1bq1rk1/pp2ppbp/2np1np1/8/2BNP3/2N1BP2/PPPQ2PP/R3K2R w KQ - 0 10';
 
 let cores = 8;
-const socket = new net.Socket().connect(PORT, HOST);
+const socket = USE_TLS
+  ? tls.connect({ host: HOST, port: PORT, rejectUnauthorized: false, checkServerIdentity: () => undefined })
+  : new net.Socket().connect(PORT, HOST);
 socket.setEncoding('utf8');
 socket.setNoDelay(true);
 
@@ -53,8 +58,11 @@ const opened = Date.now();
 const greeting = await until('sf-bridge');
 const coresMatch = /cores\s+(\d+)/.exec(greeting);
 if (coresMatch) cores = Number(coresMatch[1]);
+const nonceMatch = /\bnonce\s+([0-9a-f]{32})\b/i.exec(greeting);
+if (!nonceMatch) throw new Error(`Missing nonce in greeting: ${greeting}`);
+const mac = crypto.createHmac('sha256', TOKEN).update(`sf-bridge:${nonceMatch[1]}`, 'utf8').digest('hex');
 
-send(`auth ${TOKEN}`);
+send(`auth hmac ${mac}`);
 await until('auth ok');
 send('uci');
 await until('uciok');

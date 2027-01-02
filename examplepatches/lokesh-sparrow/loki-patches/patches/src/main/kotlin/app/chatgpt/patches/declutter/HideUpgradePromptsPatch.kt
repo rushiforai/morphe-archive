@@ -83,6 +83,7 @@ val hideUpgradePromptsPatch = bytecodePatch(
             composable("DotsUpgradeDialog"),
             composable("TopBarUpgradeButton"), // "Claim offer" and "Free upgrade" next to the menu button (#35)
             composable("NoPaymentTrialCountdownPill"),
+            composable("PromoTrialIntroSheet"), // a Compose screen from 1.2026.363; a Valdi one before
         )
         hideOffersUnderAnswers()
 

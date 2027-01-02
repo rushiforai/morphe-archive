@@ -106,7 +106,7 @@ private val healthResources = resourcePatch {
 val syncHealthPatch = bytecodePatch(
     name = "Sync warnings",
     description = "Shows an on-screen warning only when synchronization needs attention. " +
-        "Status in Plus settings shows unsent transactions, schedules and budgeting changes. " +
+        "“Sync status” in Plus settings shows unsent transactions, schedules and budgeting changes. " +
         "For Syncthing, Plus reports local folder writes and leaves device delivery to Syncthing.",
     default = true,
 ) {
@@ -142,5 +142,21 @@ val syncHealthPatch = bytecodePatch(
                 ref.parameterTypes.toList() == listOf("Landroid/content/Context;") && ref.returnType == "V"
         }.index
         handler.addInstruction(unlink, "invoke-static {p0}, $HEALTH->dropboxRejected(Landroid/content/Context;)V")
+
+        // A change set of another device that cannot be read, or that follows a missing one, is only logged by the
+        // original importer (DiffImporter). Both messages are built while v0 still holds the item (its file and versions).
+        val importer = mutableClassDefBy("$CORE/backend/f;").methods.single {
+            it.name == "a" && it.parameterTypes.map(CharSequence::toString) ==
+                listOf("Landroid/content/Context;", "$CORE/backend/j;", "$CORE/cloud/b;")
+        }
+        val messages = importer.implementation!!.instructions.toList().withIndex().filter {
+            val text = ((it.value as? ReferenceInstruction)?.reference as? StringReference)?.string
+            text == "Failed to parse diff file " || text == "Broken chain: skipping "
+        }.map { it.index }
+        check(messages.size == 2) { "DiffImporter messages not found" }
+        messages.sortedDescending().forEach {
+            importer.addInstruction(it, "invoke-static {v0}, $HEALTH->importSkipped(Ljava/lang/Object;)V")
+        }
+        importer.addInstruction(0, "invoke-static {}, $HEALTH->importStarted()V")
     }
 }

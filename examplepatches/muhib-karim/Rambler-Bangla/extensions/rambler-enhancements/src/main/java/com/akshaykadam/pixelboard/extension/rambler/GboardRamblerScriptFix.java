@@ -35,7 +35,7 @@ public final class GboardRamblerScriptFix {
             + "tor=তোর|kobe=কবে|moto=মতো|ora=ওরা|era=এরা|oi=ওই|ei=এই|or=ওর|ja=যা|je=যে|ke=কে|ki=কি|na=না|se=সে|te=তে|re=রে|ra=রা|ar=আর|rag=রাগ|ore=ওরে|dash=দশ|baba=বাবা|mama=মামা|dada=দাদা|chacha=চাচা|kaka=কাকা|bhat=ভাত|ghat=ঘাট|path=পথ|rath=রথ|sath=সাথ|kor=কর|mor=মর|"
             + "dor=দর|jor=জোর|hor=হর|gor=গড়|bor=বড়|sor=সর|nor=নড়|par=পার|mar=মার|har=হার|kar=কার|sar=সার|kom=কম|dom=দম|jom=জম|ban=বান|dan=দান|gan=গান|jan=জান|kan=কান|ran=রান|tan=টান|van=ভ্যান|chole=চলে|dole=দলে|jole=জ্বলে|kole=কোলে|mole=মলে|pole=পলে|khelo=খেলো|"
             + "pane=পানে|tane=টানে|gane=গানে|dane=দানে|bache=বাঁচে|nache=নাচে|pase=পাশে|base=বাসে|mase=মাসে|ese=এসে|die=দিয়ে|nie=নিয়ে|mas=মাস|mash=মাস|ken=কেন|asi=আসি|ber=বের|dar=দার|dei=দেই|doi=দই|hai=হায়|kara=কারা|mana=মানা|mere=মেরে|pete=পেতে|sara=সারা|ses=শেষ|soho=সহ|"
-            + "uni=উনি|val=ভালো|fire=ফিরে|sale=সালে|jay=যায়|hay=হয়"));
+            + "uni=উনি|val=ভালো|fire=ফিরে|sale=সালে|jay=যায়|hay=হয়|chan=চান"));
 
     static final Map<String, String> EXCEPTIONS = packedMap(
             "bhalo=ভালো|valo=ভালো|bhale=ভালো|vale=ভালো|bhaloi=ভালোই|valoi=ভালোই|bhalobhabe=ভালোভাবে|bhalovabe=ভালোভাবে|valobhabe=ভালোভাবে|valovabe=ভালোভাবে|bohalo=ভালো|bhasha=ভাষা|bhalobasha=ভালোবাসা|valobasha=ভালোবাসা|bhalobashi=ভালোবাসি|valobashi=ভালোবাসি|bojho=বোঝো|bojha=বোঝা|"
@@ -57,7 +57,8 @@ public final class GboardRamblerScriptFix {
             + "typing=টাইপিং|tokhon=তখন|ekhon=এখন|ekhoni=এখনই|ekdom=একদম|ekdomi=একদমই|deya=দেওয়া|dewa=দেওয়া|neya=নেওয়া|newa=নেওয়া|bhabe=ভাবে|vabe=ভাবে|kivabe=কীভাবে|kibhabe=কীভাবে|evabe=এভাবে|ebhabe=এভাবে|likhte=লিখতে|dekhte=দেখতে|ebong=এবং|tahole=তাহলে|karon=কারণ|banglate=বাংলাতে|"
             + "banglay=বাংলায়|saler=সালের|shaler=সালের|colabe=কোল্যাবে|moto=মতো|kobe=কবে|tor=তোর|tate=তাতে|ashte=আস্তে|bolsi=বলছি|jani=জানি|korsi=করছি|khaisi=খাইছি|gesi=গেছি|disi=দিছি|nisi=নিছি|dekhsi=দেখছি|parsi=পারছি|lagse=লাগছে|hoise=হইছে|mishai=মিশাই|mishay=মিশায়|sab=সব|pare=পারে|"
             + "paare=পারে|lekha=লেখা|lokjon=লোকজন|lokzon=লোকজন|likhchilam=লিখছিলাম|jono=জন্য|banan=বানান|paishi=পাইছি|paisi=পাইছি|asha=আসা|allah=আল্লাহ|allahr=আল্লাহর|rambler=রাম্বলার|ramlar=রাম্বলার|ramlarer=রাম্বলারের|outpute=আউটপুটে|naam=নাম|naame=নামে|namey=নামে|eksho=একশো|"
-            + "duisho=দুইশো|tinsho=তিনশো|charsho=চারশো|panchsho=পাঁচশো|pachsho=পাঁচশো|choysho=ছয়শো|satsho=সাতশো|atsho=আটশো|noysho=নয়শো|hajar=হাজার|hazar=হাজার|poune=পৌনে|lakh=লাখ|koti=কোটি|ziaur=জিয়াউর|jiaur=জিয়াউর|jiyaur=জিয়াউর|ziaurer=জিয়াউরের");
+            + "duisho=দুইশো|tinsho=তিনশো|charsho=চারশো|panchsho=পাঁচশো|pachsho=পাঁচশো|choysho=ছয়শো|satsho=সাতশো|atsho=আটশো|noysho=নয়শো|hajar=হাজার|hazar=হাজার|poune=পৌনে|lakh=লাখ|koti=কোটি|ziaur=জিয়াউর|jiaur=জিয়াউর|jiyaur=জিয়াউর|ziaurer=জিয়াউরের|"
+            + "appta=অ্যাপটা|appti=অ্যাপটি|apptar=অ্যাপটার|apptir=অ্যাপটির|postta=পোস্টটা|postti=পোস্টটি|keyboardta=কিবোর্ডটা|keyboardti=কিবোর্ডটি");
 
     private static final HashSet<String> FORCE_BANGLA = packedSet("aj|na|to|re|ta|te|ke|je|se|bo|lo|ami|ki|bangladesh|dhaka|boi|ek|de|dei");
     private static final HashSet<String> JOIN_PAIRS = packedSet(
@@ -89,7 +90,10 @@ public final class GboardRamblerScriptFix {
     private static final Pattern HASHTAG_SPAN = Pattern.compile("(?<![A-Za-z0-9_])#[A-Za-z0-9_]+"),
             DIGIT_TIME_SPAN = Pattern.compile("(?i)\\b\\d{1,2}(?::\\d{2})?\\s*[ap]m\\b");
     static final Pattern SEMVER_OR_IP_SPAN = Pattern.compile("\\b\\d+\\.\\d+\\.\\d+(?:\\.\\d+(?::\\d{1,5})?)?\\b"),
-            ALPHANUM_CODE_SPAN = Pattern.compile("\\b[A-Za-z]+\\d+[A-Za-z0-9]*(?:\\.\\d+)*\\b|\\b\\d+\\.\\d+\\.\\d+(?:\\.\\d+(?::\\d{1,5})?)?\\b|\\b\\d+(?!(?:ta|ti|tar|tay)\\b)[A-Za-z][A-Za-z0-9]*\\b");
+            ALPHANUM_CODE_SPAN = Pattern.compile("\\b[A-Za-z]+\\d+[A-Za-z0-9]*(?:\\.\\d+)*\\b|\\b\\d+\\.\\d+\\.\\d+(?:\\.\\d+(?::\\d{1,5})?)?\\b|\\b\\d+(?!(?:ta|ti|tar|tay)\\b)[A-Za-z][A-Za-z0-9]*\\b"),
+            GARBLED_BANGLA_YEAR_SPAN = Pattern.compile("(?i)(?<![A-Za-z0-9_./@#])(?:(?:du|dui)[0o](?:du|dui)|দু[0০]দু)([0-9০-৯])(?![A-Za-z0-9_./@#])");
+    private static final HashSet<String> VOWELLESS_NON_ACRONYMS = packedSet(
+            "hmm|mmm|hm|mm|shh|shhh|psst|brr|grr|zzz|tsk|plz|pls|thx|msg|txt|nth|kkr|src|tmp|cfg|pkg|cmd|dir|usr|lib|bin|dev|var|sys|err|dbg|log|doc|ref|val|btn|img|lbl|idx|len|buf|mem|reg|str|chr|ptr|std|ver|rev");
     private static final Pattern BANGLA_NUMERIC_CLITIC_SPAN = Pattern.compile("(?i)(?<![A-Za-z0-9_.\\-])(\\d+)(jon|jone|joner|tk|taka|tarikh|tarikhe|gulo|gula|gulor|din|bar|bochor|mash|mas|ghonta|minit)(?![A-Za-z0-9_])");
 
     public static int jvmLayoutKind;
@@ -245,6 +249,7 @@ public final class GboardRamblerScriptFix {
             boolean banglaOnly = layout == 1, voiceMultilingual = isVoice && layout == 2;
             boolean banglaDigitsOn = banglaOnly && (explicitToggles ? banglaDigitsVal : (ctx != null ? GboardRamblerScriptFixSettings.isBanglaDigitsEnabled(ctx) : GboardRamblerScriptFixSettings.isBanglaDigitsEnabled()));
             boolean itnEnabled = isVoice && (explicitToggles ? itnVal : (ctx != null ? GboardRamblerScriptFixSettings.isBanglaItnEnabled(ctx) : GboardRamblerScriptFixSettings.isBanglaItnEnabled()));
+            curr = repairGarbledBanglaYearTokens(curr);
             boolean hasLatin = containsLatin(curr), shouldLogAndInc = false, alwaysItn = !hasLatin;
             if (!hasLatin) {
                 if (!trace && !containsBengali(curr)) {
@@ -306,6 +311,23 @@ public final class GboardRamblerScriptFix {
             if (trace) { traceSteps.add(new StageStep("Voice Pipeline Error", raw, raw, th.getClass().getSimpleName(), false, (System.nanoTime() - totalStartNs) / 1000L)); return raw; }
             logw(th); return curr;
         } finally { if (voiceEntered) { GboardRamblerLoanSpell.exitVoice(); GboardRamblerScriptFixSettings.setSuppressSideEffectsForCurrentThread(prevSuppress); } }
+    }
+
+    static String repairGarbledBanglaYearTokens(String text) {
+        if (text == null || text.isEmpty() || (text.indexOf('0') < 0 && text.indexOf('o') < 0 && text.indexOf('O') < 0 && text.indexOf('\u09e6') < 0)) {
+            return text;
+        }
+        Matcher m = GARBLED_BANGLA_YEAR_SPAN.matcher(text);
+        if (!m.find()) return text;
+        StringBuilder sb = new StringBuilder(text.length());
+        int last = 0;
+        do {
+            char d = m.group(1).charAt(0);
+            char asciiD = (d >= '\u09e6' && d <= '\u09ef') ? (char) ('0' + (d - '\u09e6')) : d;
+            sb.append(text, last, m.start()).append("202").append(asciiD);
+            last = m.end();
+        } while (m.find());
+        return sb.append(text, last, text.length()).toString();
     }
 
     static String repairReportedZiaurRahmanName(String text) {
@@ -389,6 +411,7 @@ public final class GboardRamblerScriptFix {
                 if (outTok == null && (outTok = GboardRamblerLoanSpell.CURATED_BANGLA_LOANS.get(lo)) != null) wasLoan = true;
                 if (outTok == null && (outTok = GboardRamblerLoanSpell.OVERRIDE.get(lo)) != null) wasLoan = true;
                 if (outTok == null && banglaOnlyLayout && isAllCapsAcronymToken(tok, lo) && !isAllCapsBanglishClause(tokens, lowers, kinds, tokCount, i) && (outTok = convertTokenLoan(tok, lo)) != null) wasLoan = true;
+                if (outTok == null && banglaOnlyLayout && isVowellessLowerAcronym(lo) && !ENGLISH.contains(lo) && GboardRamblerLoanSpell.banglish(lo) == null && !GboardRamblerLoanSpell.hasLoanEntry(lo) && (outTok = convertTokenLoan(tok.toUpperCase(Locale.US), lo)) != null) wasLoan = true;
                 boolean inEn = ENGLISH.contains(lo);
                 if (outTok == null && (outTok = GboardRamblerTier1.get(lo)) != null && inEn && !COLLISION_BANGLA.containsKey(lo)) wasLoan = true;
                 if (outTok == null && banglaOnlyLayout) {
@@ -847,6 +870,15 @@ public final class GboardRamblerScriptFix {
         return ("to".equals(right) && EN_HYPHEN_TO_LEFT.contains(left)) || ("take".equals(right) && EN_HYPHEN_TAKE_LEFT.contains(left))
                 || ("in".equals(right) && EN_HYPHEN_IN_LEFT.contains(left)) || ("e".equals(left) && "mail".equals(right))
                 || ("wi".equals(left) && "fi".equals(right)) || ("add".equals(left) && "on".equals(right)) || ("co".equals(left) && "op".equals(right));
+    }
+
+    private static boolean isVowellessLowerAcronym(String lo) {
+        if (lo == null || lo.length() < 2 || lo.length() > 4 || VOWELLESS_NON_ACRONYMS.contains(lo)) return false;
+        for (int i = 0; i < lo.length(); i++) {
+            char c = lo.charAt(i);
+            if (c < 'a' || c > 'z' || c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u' || c == 'y') return false;
+        }
+        return true;
     }
 
     private static boolean isAllCapsAcronymToken(String tok, String lo) {

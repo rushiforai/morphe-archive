@@ -1,3 +1,30 @@
+## [1.16.7](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.6...v1.16.7) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* **claude:** present Web sign-in WebView as Chrome in client hints ([#427](https://github.com/toidicakhia/morphe-app-patches/issues/427)) ([257be7b](https://github.com/toidicakhia/morphe-app-patches/commit/257be7bec0c5355aa5e7ab68a499a43adee9539a))
+* **locket:** fit widget timestamp to the actual badge gap ([#422](https://github.com/toidicakhia/morphe-app-patches/issues/422)) ([f7c370d](https://github.com/toidicakhia/morphe-app-patches/commit/f7c370ded83666a13d021e6f6bc1de5c53d73fbb))
+* **vtvgo:** stub DataTransport upload, dismiss compact dialogs; record QA ([#413](https://github.com/toidicakhia/morphe-app-patches/issues/413)) ([f962b7b](https://github.com/toidicakhia/morphe-app-patches/commit/f962b7bfbc8a340238fc2a63ad4d67ef7f197431))
+* **wifikey:** queue password-save prompt until app is foreground ([#440](https://github.com/toidicakhia/morphe-app-patches/issues/440)) ([7f4b7bd](https://github.com/toidicakhia/morphe-app-patches/commit/7f4b7bd43f56cfd6945f94976de61b022167cd7e)), closes [#438](https://github.com/toidicakhia/morphe-app-patches/issues/438)
+
+### ✨ New Features
+
+* add Trust user certificates patches for seven apps ([#419](https://github.com/toidicakhia/morphe-app-patches/issues/419)) ([4586660](https://github.com/toidicakhia/morphe-app-patches/commit/45866601d7808e5df94814c2d20929a3b0238bc9))
+* **chessdna:** add Chess DNA 1.0.21 core patches ([#437](https://github.com/toidicakhia/morphe-app-patches/issues/437)) ([1d116bb](https://github.com/toidicakhia/morphe-app-patches/commit/1d116bb31899b27bb7a1688cc187afc5cad1e86a))
+* **claude:** add Web sign-in patch that signs in through claude.ai in a WebView ([#426](https://github.com/toidicakhia/morphe-app-patches/issues/426)) ([3343df4](https://github.com/toidicakhia/morphe-app-patches/commit/3343df4b77d4682d0b7f22c7492adbcb91e31b39))
+* **claude:** replace native login controls with a Sign in button and hide Web sign-in header ([#428](https://github.com/toidicakhia/morphe-app-patches/issues/428)) ([3cfce37](https://github.com/toidicakhia/morphe-app-patches/commit/3cfce379c484438cc7cf429565cf8b17d29db2a8))
+* **locket:** add 4K/8K photo uploads, dynamic caption tags, custom video size, GIF-to-video, and recording zoom ([#417](https://github.com/toidicakhia/morphe-app-patches/issues/417)) ([79b226d](https://github.com/toidicakhia/morphe-app-patches/commit/79b226df6681b16ba2d1c8771777618677bc81f6))
+* **locket:** add Now Playing from any app, caption tags, and motion photo hardening ([#418](https://github.com/toidicakhia/morphe-app-patches/issues/418)) ([a4ebccf](https://github.com/toidicakhia/morphe-app-patches/commit/a4ebccfab50822ead98e0857c435bf43ce6bce55))
+* **locket:** consolidate patch settings and highlight the Extra entry ([#429](https://github.com/toidicakhia/morphe-app-patches/issues/429)) ([8682f25](https://github.com/toidicakhia/morphe-app-patches/commit/8682f25db4d2bf4f41fc1eac0c9917edef7eb916))
+* **locket:** detailed History timestamps and aligned widget/chat controls ([#430](https://github.com/toidicakhia/morphe-app-patches/issues/430)) ([6b1d24b](https://github.com/toidicakhia/morphe-app-patches/commit/6b1d24ba5cdeab9f8fc3ad8c42e9d3178ed1865e))
+* **locket:** toggle the camera level line from the drawer ([#433](https://github.com/toidicakhia/morphe-app-patches/issues/433)) ([02fbcd5](https://github.com/toidicakhia/morphe-app-patches/commit/02fbcd5a266f87e050f6774ad30db45ef4348fe6))
+* support Claude 1.261230.19 and HTTP Sniffer 3.1.3-ad_mob ([#416](https://github.com/toidicakhia/morphe-app-patches/issues/416)) ([edba45b](https://github.com/toidicakhia/morphe-app-patches/commit/edba45b6ffb6ce200a79cda37bbd8bc8e773195b)), closes [#408](https://github.com/toidicakhia/morphe-app-patches/issues/408) [#409](https://github.com/toidicakhia/morphe-app-patches/issues/409)
+* support Claude 1.261231.19 and WiFi Master 5.6.11 ([#439](https://github.com/toidicakhia/morphe-app-patches/issues/439)) ([ec62097](https://github.com/toidicakhia/morphe-app-patches/commit/ec620970a81e1f0276846497d6573b98b879cfe2)), closes [#434](https://github.com/toidicakhia/morphe-app-patches/issues/434) [#435](https://github.com/toidicakhia/morphe-app-patches/issues/435) [#436](https://github.com/toidicakhia/morphe-app-patches/issues/436)
+* **t2s:** add Number rules patch for numeric rule ordering ([#420](https://github.com/toidicakhia/morphe-app-patches/issues/420)) ([2ea80d9](https://github.com/toidicakhia/morphe-app-patches/commit/2ea80d9d78ffdeecfcb2f8767672ae674776d2e4))
+* **tv360:** add MicroG-RE support and Fix Facebook login ([#421](https://github.com/toidicakhia/morphe-app-patches/issues/421)) ([edd8fa5](https://github.com/toidicakhia/morphe-app-patches/commit/edd8fa51c7f256bddd38ae392249c1411eda1cf2))
+* **wifimap:** add WiFi Map 8.6.83 patches with DexProtector native bypass ([#425](https://github.com/toidicakhia/morphe-app-patches/issues/425)) ([9616643](https://github.com/toidicakhia/morphe-app-patches/commit/9616643ce5c06458cb3bf455ebdd51775ce15e38)), closes [#84](https://github.com/toidicakhia/morphe-app-patches/issues/84) [#32](https://github.com/toidicakhia/morphe-app-patches/issues/32) [#0](https://github.com/toidicakhia/morphe-app-patches/issues/0)
+* **zalo:** add Zalo 26.12.02.r1 core patches ([#424](https://github.com/toidicakhia/morphe-app-patches/issues/424)) ([80adaea](https://github.com/toidicakhia/morphe-app-patches/commit/80adaeaa2962b48e40d7262e0b8e4f0981a796de))
+
 ## [1.16.6](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.5...v1.16.6) (2027-01-01)
 
 ### 🐛 Bug Fixes

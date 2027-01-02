@@ -22,20 +22,25 @@ internal val hideDeliveryReceiptsPatch = patch {
         registerApplied(PatchId.HIDE_DELIVERY_RECEIPTS)
 
         val sender = ZaloAckPacketAnchor.resolveAckSender().method
+        val msgTypeField = ZaloAckPacketAnchor.resolveAckMsgTypeFieldName()
         val originalStart = sender.implementation!!.instructions.first()
         sender.addInstructionsWithLabels(
             0,
             """
                 invoke-static {}, $ZALO_MAIN_APP_CLASS->getAppContext()Landroid/content/Context;
                 move-result-object v0
-                invoke-static {v0, p3, p4}, $ZALO_ACK_PACKET_POLICY->shouldDropDeliveryAck(Landroid/content/Context;II)Z
-                move-result v0
-                if-eqz v0, :zaxor_original_delivery
+                invoke-static {v0, p1, p3, p4}, $ZALO_ACK_PACKET_POLICY->filterDeliveryAckList(Landroid/content/Context;Ljava/util/List;II)Ljava/util/List;
+                move-result-object v0
+                if-eqz v0, :zaxor_drop_delivery
+                move-object/from16 p1, v0
+                goto :zaxor_original_delivery
+                :zaxor_drop_delivery
                 return-void
             """.trimIndent(),
             ExternalLabel("zaxor_original_delivery", originalStart),
         )
 
+        bakeStringStub(ZALO_ACK_PACKET_POLICY, "bakedMsgTypeField", msgTypeField)
         registerHooks(PatchId.HIDE_DELIVERY_RECEIPTS, sender)
         attachZaxorSettings("attachDeliveryReceipts")
     }

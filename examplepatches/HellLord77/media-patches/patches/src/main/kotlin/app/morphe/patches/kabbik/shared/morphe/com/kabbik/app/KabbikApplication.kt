@@ -11,7 +11,7 @@ object KabbikApplication {
         definingClass = KabbikApplication.toString(),
         name = "onCreate",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-        returnType = Type.void,
+        returnType = Type.VOID,
         parameters = emptyList(),
     )
 }

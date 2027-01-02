@@ -71,6 +71,11 @@ def inspect(bundle: Path, version: str, baseline: Path | None = None) -> dict:
             require(archive.testzip() is None, "Corrupt release MPP ZIP")
             missing = set(REQUIRED) - set(archive.namelist())
             require(not missing, f"Missing MPP entries: {sorted(missing)}")
+            if version == "2.7.2":
+                require(len(archive.namelist()) == len(set(archive.namelist())) == 156,
+                        "Unexpected v2.7.2 package members")
+                require(bundle_sha == "b617940948c72e23ea14cc536ff1400ea914a8967e928397958d550eac236c90",
+                        "Unreviewed v2.7.2 MPP")
             if version == "2.7.1":
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 156,
                         "Unexpected v2.7.1 package members")

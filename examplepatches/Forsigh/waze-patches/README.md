@@ -10,6 +10,8 @@ Or add it by hand: open Morphe Manager, go to patch sources, tap **+**, pick **R
 
 `https://github.com/Forsigh/waze-patches`
 
+`0.30.82` is the current stable build. `0.30.83-dev.3` is the current pre-release on the `dev` branch; it only shows up if you turn on *Pre-release patches* in Morphe Manager.
+
 ## 📲 Install the patched Waze
 
 | How you install | What to use | Root |
@@ -21,9 +23,9 @@ Or add it by hand: open Morphe Manager, go to patch sources, tap **+**, pick **R
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v0.30.82](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.82)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
+> **[v0.30.83-dev.3](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.83-dev.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;51 patches total
 <details open>
-<summary>📦 Waze&nbsp;&nbsp;•&nbsp;&nbsp;49 patches</summary>
+<summary>📦 Waze&nbsp;&nbsp;•&nbsp;&nbsp;51 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -34,7 +36,7 @@ Or add it by hand: open Morphe Manager, go to patch sources, tap **+**, pick **R
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | **Accept AARE as car host** | Allows non-Google car hosts like AARE to show Waze's car screen. |  |
-| **Alert distances** | Choose how early alerts sound. Also has a speed-bump switch. | • Alert distance level<br>• Speed bump (ramp) warnings<br>• Police<br>• Hazards<br>• Crashes<br>• Traffic jams<br>• Speed cams - streets<br>• Speed cams - highways<br>• Speed cams - freeways<br>• Blocked lanes<br>• Gap between alerts<br>• Speed cameras - all types<br>• Enforcement zones |
+| **Alert distances** | Choose how early alerts sound. Also has a speed-bump switch. | • Alert distance level<br>• Speed bump (ramp) warnings<br>• Police<br>• Hazards<br>• Crashes<br>• Traffic jams<br>• Speed cams - streets<br>• Speed cams - highways<br>• Speed cams - freeways<br>• Blocked lanes<br>• Gap between alerts<br>• Speed cameras - all types<br>• Average speed zones<br>• Reduced speed ahead |
 | **Allow high refresh rate** | Runs above 60 Hz, up to your screen's limit. | • Target refresh rate (Hz) |
 | **Android Auto limit sign size** | Makes the speed-limit sign bigger on the Android Auto speedometer without changing the phone cluster. | • AA limit sign size |
 | **Any audio app as a Waze audio partner** | Add almost any music app to Waze's audio player from inside Waze. |  |
@@ -51,6 +53,7 @@ Or add it by hand: open Morphe Manager, go to patch sources, tap **+**, pick **R
 | **Enable police & enforcement alerts** | Turns police and enforcement alerts on. |  |
 | **Extra map info** | Adds switches for the compass and for toll prices on routes. | • Always show compass<br>• Toll price on route |
 | **Forsigh Waze Settings** | Adds the Forsigh Patches menu to Waze's own Settings. |  |
+| **Full reporting menu** | Shows every reporting category instead of Waze's simplified Traffic/Police/Hazard menu. Choose the reporting proficiency Waze sees: Unknown (0), Advanced (30) or Expert (40). | • Reporting proficiency |
 | **Google Maps traffic** | Shows Google Maps live traffic on Waze's map (Waze 5.30, experimental). |  |
 | **Hide car info button** | Hides the blue Car info button on the car map. |  |
 | **Hide recent destinations** | Adds a switch to hide recent destinations. Waze still stores them. |  |
@@ -68,6 +71,7 @@ Or add it by hand: open Morphe Manager, go to patch sources, tap **+**, pick **R
 | **Remove ads** | Removes ads. | • Block beacon popups |
 | **Remove telemetry** | Stops crash reports and analytics leaving the app. Traffic and alerts still work. |  |
 | **Rename app** | Changes the app's name in your launcher. The package stays com.waze. | • App name |
+| **Repeat overspeed alert** | Beeps again when you slow under the alert threshold and go back over it on the same speed limit. |  |
 | **Resume drive prompt** | Adds a switch to hide Waze's offer to resume the last trip. | • When Waze offers to resume the last trip |
 | **Show FPS counter** | Adds a switch to show the map's frame rate at the top of the screen. |  |
 | **Skip sign-in** | Starts as a guest, straight to the map. |  |

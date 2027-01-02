@@ -1,0 +1,20 @@
+# Built by ../build-android-arm64.sh, which puts a copy of TinyASR next to this folder's copy.
+[package]
+name = "tinyasr_guard"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+tinyasr = { path = "../tinyasr", features = ["c-api"] }
+
+# TinyASR's own settings, except for panic: "abort" would close the keyboard on any error.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"

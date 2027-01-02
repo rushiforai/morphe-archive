@@ -8,6 +8,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  */
 
 /*
@@ -124,6 +125,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
+import app.morphe.extension.shared.patches.IgnoreAudioFocusPatch;
 import app.morphe.extension.shared.patches.glassmenus.GlassMenusPatch;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.EnumSetting;
@@ -393,9 +395,14 @@ public class VideoUtils extends IntentUtils {
     }
 
     /**
-     * Pause the media by changing audio focus.
+     * Pause the current mix before reopening the video, without interrupting another app in mixed playback.
      */
     public static void pauseMedia() {
+        if (IgnoreAudioFocusPatch.isEnabled()) {
+            VideoInformation.pauseVideo();
+            return;
+        }
+
         Context mContext = getContext();
         if (mContext != null && mContext.getApplicationContext().getSystemService(Context.AUDIO_SERVICE) instanceof AudioManager audioManager) {
             audioManager.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);

@@ -47,7 +47,7 @@ internal object SettingsAboutSectionFingerprint : Fingerprint(
 @Suppress("unused")
 val twitchSettingsPatch = bytecodePatch(
     name = "Ayufa Twitch settings",
-    description = "Adds a custom-designed Ayufa Settings screen to Twitch Settings with automatic multi-language support (10 languages), live Turbo playlist proxy status/health display, server URL configuration, and runtime toggles for all Twitch features.",
+    description = "Adds the Ayufa Settings screen to Twitch Settings. Toggle features, check ad-blocking status, change the proxy server URL, and pick the display language (10 languages).",
     default = true,
 ) {
     category("Twitch")

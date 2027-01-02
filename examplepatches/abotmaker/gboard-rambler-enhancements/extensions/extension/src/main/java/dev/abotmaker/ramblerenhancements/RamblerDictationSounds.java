@@ -166,7 +166,8 @@ public final class RamblerDictationSounds {
 
     static void playCue(Context context, Cue cue, long delayMs) {
         try {
-            if (context == null || cue == null) {
+            if (context == null || cue == null
+                    || !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
                 return;
             }
             if (!RamblerEnhancementsSettings.readDictationSoundsEnabled(context)) {

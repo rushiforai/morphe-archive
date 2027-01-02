@@ -1,3 +1,9 @@
+## [1.2.5](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.2.4...v1.2.5) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* shortcuts ([7572257](https://github.com/Eziscar/Firefox-Enhanced/commit/75722579c408d2bd41032d4ce3de8c0eb91f38b1))
+
 ## [1.2.4](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.2.3...v1.2.4) (2026-12-31)
 
 ### 🐛 Bug Fixes

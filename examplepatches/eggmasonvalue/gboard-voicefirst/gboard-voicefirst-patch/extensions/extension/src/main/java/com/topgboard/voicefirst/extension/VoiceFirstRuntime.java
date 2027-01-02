@@ -150,11 +150,19 @@ public final class VoiceFirstRuntime {
         map.put("agentic_dictation_deactivation_delay_ms", Long.valueOf(250L));
         map.put("enable_use_bluetooth_setting", Boolean.TRUE);
         map.put("enable_close_proactive_suggestions_access_point", Boolean.TRUE);
-        // Rambler voice-corrections learning: correction list UI and on-device User Feature
-        // Cache that stores MuseStats. (The two byte[] proto flags are fixed up in applyFlagValue.)
+        // Rambler voice-corrections dictionary, biasing & native custom instructions:
+        // unlock native Voice corrections list UI (with import/export), Remember corrected
+        // words toggle, Clear all corrected words, User Feature Cache (MuseStats), and
+        // Cloud S3 pref_key_rambler_custom_instruction injection. The two byte[] proto
+        // flags are fixed up in applyFlagValue, and enable_user_contact_biasing defaults
+        // ON unless overridden.
         map.put("enable_rambler_voice_correction_list_setting", Boolean.TRUE);
         map.put("enable_rambler_voice_correction_list_import_export", Boolean.TRUE);
+        map.put("show_rambler_dict_settings", Boolean.TRUE);
+        map.put("show_personal_dict_biasing_settings_toggle", Boolean.TRUE);
+        map.put("show_clear_all_corrected_words_settings", Boolean.TRUE);
         map.put("enable_user_feature_cache", Boolean.TRUE);
+        map.put("agentic_dictation_enable_custom_instruction", Boolean.TRUE);
         map.put("rambler_motion_with_gradient_color", Boolean.TRUE);
         map.put("agentic_dictation_spot_light2", Boolean.TRUE);
         map.put("agentic_dictation_new_gi_motion", Boolean.TRUE);
@@ -185,6 +193,12 @@ public final class VoiceFirstRuntime {
             }
             return resolved;
         }
+        if ("enable_user_contact_biasing".equals(flagName)) {
+            if (resolved instanceof Boolean && readFlagPriorityHost(receiver) == 0) {
+                return Boolean.TRUE;
+            }
+            return resolved;
+        }
         Object override = VOICE_FIRST_FLAGS.get(flagName);
         if (override == null) {
             return resolved;
@@ -199,6 +213,12 @@ public final class VoiceFirstRuntime {
             return override;
         }
         return resolved;
+    }
+
+    // Rewritten at patch time by VoiceFirstFlagsPatch to a direct Flag.getPriority()I call
+    // (0 == DEFAULT, 4 == OVERRIDE) so OverrideFlagPreference toggles still take precedence.
+    static int readFlagPriorityHost(Object receiver) {
+        return 0;
     }
 
     /**

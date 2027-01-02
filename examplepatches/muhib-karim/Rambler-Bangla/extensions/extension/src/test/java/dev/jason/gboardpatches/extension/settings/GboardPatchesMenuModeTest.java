@@ -48,7 +48,7 @@ public final class GboardPatchesMenuModeTest {
         assertEquals(7, GboardPatchesSettingsActivity.countEasyRootFeatures(all));
 
         GboardPatchesSettingsContract.Screen easy = GboardPatchesSettingsActivity.createRootScreen(
-                host, all, "muhib-karim", "47.1.0", () -> { }, () -> { }, false);
+                host, all, "muhib-karim", "47.4.0", () -> { }, () -> { }, false);
         List<String> easyTitles = rowTitles(easy);
         assertEquals(Arrays.asList(
                 "Rambler Bangla & Voice",
@@ -64,7 +64,7 @@ public final class GboardPatchesMenuModeTest {
         assertFalse(easyTitles.contains("Waveform & Orb Animations"));
 
         GboardPatchesSettingsContract.Screen detailed = GboardPatchesSettingsActivity.createRootScreen(
-                host, all, "muhib-karim", "47.1.0", () -> { }, () -> { }, true);
+                host, all, "muhib-karim", "47.4.0", () -> { }, () -> { }, true);
         List<String> detailedTitles = rowTitles(detailed);
         assertEquals(all.size() + 1, detailedTitles.size());
         assertTrue(detailedTitles.contains("Patch UI Language"));

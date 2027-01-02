@@ -1,3 +1,53 @@
+## [1.170.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.169.0...v1.170.0) (2027-01-02)
+
+### ✨ New Features
+
+* **locket:** unsend anytime, compact DPI, Vietnamese captions, draft & birthday tracker ([5f71740](https://github.com/k4z3x0r/kazexor-patches/commit/5f7174092f66a77fe99c1f4e0655c7cda5d23373))
+* **zalo:** add Disable root detection toggle & hook ([#451](https://github.com/k4z3x0r/kazexor-patches/issues/451)+) ([f7b1d9b](https://github.com/k4z3x0r/kazexor-patches/commit/f7b1d9b186bc5f8b3a6457ff309a1181e9bd50cb))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.170.0/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.170.0/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.170.0/NOTICE)
+
+## [1.169.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.168.0...v1.169.0) (2027-01-01)
+
+### ✨ New Features
+
+* **photos:** add Skip Move to Trash confirmation toggle ([#432](https://github.com/k4z3x0r/kazexor-patches/issues/432)) ([dd0e60e](https://github.com/k4z3x0r/kazexor-patches/commit/dd0e60ec06191e975b4b2c31a6235385cef6391c))
+
+### 🐛 Bug Fixes
+
+* **messenger:** isolate cross-thread recall fallback and preserve recalled photo archive ([ffe59af](https://github.com/k4z3x0r/kazexor-patches/commit/ffe59af21df3beb33a6dafad3ee2650e85ef298f))
+* **photos:** avoid escaped quotes in SKIP_TRASH_CONFIRMATION description ([9d16f18](https://github.com/k4z3x0r/kazexor-patches/commit/9d16f1808c87c6a29803d909747fb02a598a1fa0))
+* **photos:** use bytecodePatch receiver and update feature count test ([ba681da](https://github.com/k4z3x0r/kazexor-patches/commit/ba681da368fcb11926b435383719c8d92eb67dbc))
+* **zalo:** preserve group/control ACKs, fix HighlightChats wrapper lookup, and remove duplicate settings addView ([c452155](https://github.com/k4z3x0r/kazexor-patches/commit/c4521559de49e6a70fff068a7047bdcd93c528f9))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.169.0/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.169.0/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.169.0/NOTICE)
+
+## [1.168.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.167.1...v1.168.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* **maps,zalo:** add transit bus-stop voice TTS & unified blocked contacts sync ([0d60a6e](https://github.com/k4z3x0r/kazexor-patches/commit/0d60a6e06cc6c7e9d814cc9d8f7324373b452c21))
+* **netflix,zalo:** add high-risk badges, quiet-hours @All block & incoming caller TTS ([fb98723](https://github.com/k4z3x0r/kazexor-patches/commit/fb9872333d9b9abb400d43d1b5909436bb7518a3))
+
+### 🐛 Bug Fixes
+
+* **photos,instagram:** fix edge gesture touch cancel & add configurable refresh rate ([5c89c9f](https://github.com/k4z3x0r/kazexor-patches/commit/5c89c9f815ba54d0f55db47d1043cdf679fd31ae))
+* **photos:** enable AMOLED dark theme and shared link sanitization by default ([8efd56c](https://github.com/k4z3x0r/kazexor-patches/commit/8efd56c73a2d655edcf17534b3148a02bc5a6698))
+* **zalo:** add FLAG_NOT_TOUCH_MODAL to EmojiReactionDialog overlay ([bb442a1](https://github.com/k4z3x0r/kazexor-patches/commit/bb442a12ffd0e09db308d9dbdb4651c6a090bdac))
+* **zalo:** fix duplicate CHECK_INCOMING and FQN ZaloWorkQuietSchedule in MuteMentionAll ([c3877f7](https://github.com/k4z3x0r/kazexor-patches/commit/c3877f71aef70ec47d4614623e85a60ba2c261d5))
+* **zalo:** keep Aurora quick-seen and message-shield eye toggles visible when collapsing chat header ([#451](https://github.com/k4z3x0r/kazexor-patches/issues/451)) ([81dcf7e](https://github.com/k4z3x0r/kazexor-patches/commit/81dcf7e4dddb0f41e08d105d7428f62e35f55bf4))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.168.0-dev.1/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.168.0-dev.1/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.168.0-dev.1/NOTICE)
+
 ## [1.167.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.167.0...v1.167.1) (2026-12-31)
 
 ### 🐛 Bug Fixes

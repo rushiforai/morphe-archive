@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit;
 import okhttp3.*;
 import org.xmlpull.v1.*;
 
-/** Koofr TEST only. The transport deliberately exposes no remote mutation. */
+/** WebDAV reads. The class deliberately offers no way to change anything on the server. */
 public final class DavClient {
     public static volatile String ROOT = "https://app.koofr.net/dav/Koofr/YNAB4_PLUS_TEST/";
     /** Root = server URL + folder (segments URL-encoded), always ending in "/". */
@@ -82,8 +82,47 @@ public final class DavClient {
         }
         return out.length()==0 ? "/" : out.toString();
     }
+    /**
+     * YNAB on the computer names the folder "devices", the engine of the phone asks for "Devices". Dropbox, Koofr and Windows take
+     * both for one folder; a server on Linux (Nextcloud, a NAS) does not. There its own name is looked up once and stands in every
+     * address, also in those that write; the rest of the app keeps the engine's name.
+     */
+    private static final String DEVICES="Devices";
+    /** Root + data folder -> name of its devices folder on the server. */
+    private static final Map<String,String> NAMES=new java.util.concurrent.ConcurrentHashMap<String,String>();
+    /** The data folder of "/budget/data/Devices" or a file in it; null for every other path. */
+    private static String dataFolder(String path) {
+        int budgetEnd=path.indexOf('/',1);
+        if(budgetEnd<0) return null;
+        int dataEnd=path.indexOf('/',budgetEnd+1);
+        if(dataEnd<0) return null;
+        boolean devices=(path+"/").startsWith(DEVICES+"/",dataEnd+1);
+        return devices ? path.substring(0,dataEnd) : null;
+    }
+    /** The path with the folder "from" directly in the data folder called "to"; any other path unchanged. */
+    private static String renamed(String path, String data, String from, String to) {
+        String folder=data+"/"+from;
+        if(!(path+"/").startsWith(folder+"/")) return path;
+        return data+"/"+to+path.substring(folder.length());
+    }
+    /** After "not found": true when the server has the folder under a name in other letters, and the request is worth repeating. */
+    private boolean otherName(String path) throws IOException {
+        String data=dataFolder(path);
+        if(data==null || NAMES.containsKey(ROOT+data) || KoofrTransport.koofrRoot(ROOT)) return false;
+        String found=null;
+        for(Entry entry:list(data)) {
+            String name=entry.path.substring(entry.path.lastIndexOf('/')+1);
+            if(entry.directory && name.equalsIgnoreCase(DEVICES) && (found==null || name.equals(DEVICES))) found=name;
+        }
+        if(found!=null) NAMES.put(ROOT+data,found);
+        return found!=null && !found.equals(DEVICES);
+    }
     static String url(String path, boolean directory) throws IOException {
-        String normalized=logical(path); StringBuilder result=new StringBuilder(ROOT);
+        String normalized=logical(path);
+        String data=dataFolder(normalized);
+        String name=data==null ? null : NAMES.get(ROOT+data);
+        if(name!=null) normalized=renamed(normalized,data,DEVICES,name);
+        StringBuilder result=new StringBuilder(ROOT);
         if(!normalized.equals("/")) for(String part:normalized.substring(1).split("/"))
             result.append(URLEncoder.encode(part,"UTF-8").replace("+","%20").replace("%7E","~")).append('/');
         if(!directory && !normalized.equals("/")) result.setLength(result.length()-1);
@@ -91,7 +130,9 @@ public final class DavClient {
     }
     private byte[] request(String method, String path, boolean directory) throws IOException {
         if(!method.equals("GET") && !method.equals("PROPFIND")) throw new IOException("Read-only transport");
-        if(DavProvider.authenticationBlocked()) throw new IOException("Logowanie zatrzymane. Sprawdź hasło aplikacji w ustawieniach Koofr TEST.");
+        if(DavProvider.authenticationBlocked()) throw new IOException(DavProvider.authenticationStatus()==429
+            ? PlusLang.tr("Too many requests for the server. The next attempt comes by itself after a pause.","Za dużo żądań dla serwera. Następna próba będzie sama po przerwie.")
+            : PlusLang.tr("Signing in is stopped. Check the app password in the WebDAV settings.","Logowanie zatrzymane. Sprawdź hasło aplikacji w ustawieniach WebDAV."));
         Request.Builder builder=new Request.Builder().url(url(path,directory))
             .header("Authorization",authorization).header("User-Agent","ClassicBudgetTEST-ReadOnly/1.0")
             .header("Connection","close");
@@ -102,8 +143,10 @@ public final class DavClient {
         try(Response response=http.newCall(builder.build()).execute()) {
             if(audit!=null) audit.record(method,logical(path),response.code());
             if(response.code()==401 || response.code()==429) {
-                DavProvider.blockAuthentication(response.code());
-                throw new IOException(response.code()==401 ? "Nieprawidłowy login lub hasło aplikacji. Automatyczne próby zatrzymane." : "Koofr ograniczył logowanie. Próby zatrzymane; odczekaj przed ponownym połączeniem.");
+                DavProvider.blockAuthentication(response.code(),response.header("Retry-After"));
+                throw new IOException(response.code()==401
+                    ? PlusLang.tr("Wrong login or app password. Automatic attempts are stopped.", "Nieprawidłowy login lub hasło aplikacji. Automatyczne próby zatrzymane.")
+                    : PlusLang.tr("The server limited signing in. Attempts are stopped; wait before you connect again.", "Serwer ograniczył logowanie. Próby zatrzymane; odczekaj przed ponownym połączeniem."));
             }
             if(response.code()==404) throw new FileNotFoundException("Resource not found in TEST");
             if(response.code()!=(method.equals("GET")?200:207)) throw new IOException("WebDAV HTTP "+response.code());
@@ -117,10 +160,21 @@ public final class DavClient {
             return data.toByteArray();
         }catch(IOException error){DavProvider.diagnostic(error);if(audit!=null)audit.record(method,logical(path),-1);throw error;}
     }
-    public byte[] read(String path) throws IOException { return request("GET",path,false); }
+    /** A request repeated once when the server has the devices folder under a name in other letters. */
+    private byte[] found(String method, String path, boolean directory) throws IOException {
+        try {
+            return request(method,path,directory);
+        } catch(FileNotFoundException missing) {
+            if(!otherName(logical(path))) throw missing;
+            return request(method,path,directory);
+        }
+    }
+    public byte[] read(String path) throws IOException { return found("GET",path,false); }
     public List<Entry> list(String path) throws IOException {
         String parent=logical(path);
-        byte[] data=request("PROPFIND",parent,true);
+        byte[] data=found("PROPFIND",parent,true);
+        String above=dataFolder(parent);
+        String stored=above==null ? null : NAMES.get(ROOT+above);
         try {
             XmlPullParserFactory factory=XmlPullParserFactory.newInstance(); factory.setNamespaceAware(true);
             XmlPullParser parser=factory.newPullParser(); parser.setInput(new ByteArrayInputStream(data),null);
@@ -157,6 +211,7 @@ public final class DavClient {
                     boolean rootSelf=absolute.equals(root.substring(0,root.length()-1));
                     if(!rootSelf && !absolute.startsWith(root)) throw new IOException("DAV resource escaped TEST");
                     String item=rootSelf ? "/" : logical(absolute.substring(root.length()));
+                    if(stored!=null) item=renamed(item,above,stored,DEVICES);
                     String prefix=parent.equals("/")?"/":parent+"/";
                     if(!item.equals(parent) && (!item.startsWith(prefix) || item.substring(prefix.length()).contains("/")))
                         throw new IOException("Unexpected DAV Depth 1 resource");

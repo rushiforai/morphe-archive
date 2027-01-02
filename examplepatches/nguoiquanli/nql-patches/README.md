@@ -17,14 +17,16 @@
 <!-- PATCHES_START -->
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | <img src=".github/assets/apps/com.visualworld.cloudsmart.png" width="24" height="24" align="absmiddle" alt=""> [**Botslab**](PATCHES.md#botslab-comvisualworldcloudsmart) | 36 | `Any · checked at patch time` | [`com.visualworld.cloudsmart`](https://play.google.com/store/apps/details?id=com.visualworld.cloudsmart) |
+| 1 | <img src=".github/assets/apps/com.visualworld.cloudsmart.png" width="24" height="24" align="absmiddle" alt=""> [**Botslab**](PATCHES.md#botslab-comvisualworldcloudsmart) | 17 | `3.0.0` | [`com.visualworld.cloudsmart`](https://play.google.com/store/apps/details?id=com.visualworld.cloudsmart) |
 | 2 | <img src=".github/assets/apps/com.facebook.katana.png" width="24" height="24" align="absmiddle" alt=""> [**Facebook**](PATCHES.md#facebook-comfacebookkatana) | 1 | `Any · checked at patch time` | [`com.facebook.katana`](https://play.google.com/store/apps/details?id=com.facebook.katana) |
 | 3 | <img src=".github/assets/apps/com.soundcloud.android.png" width="24" height="24" align="absmiddle" alt=""> [**SoundCloud**](PATCHES.md#soundcloud-comsoundcloudandroid) | 28 | `Any · checked at patch time` | [`com.soundcloud.android`](https://play.google.com/store/apps/details?id=com.soundcloud.android) |
 | 4 | <img src=".github/assets/apps/com.tuya.smart.png" width="24" height="24" align="absmiddle" alt=""> [**Tuya Smart**](PATCHES.md#tuya-smart-comtuyasmart) | 21 | `Any · checked at patch time` | [`com.tuya.smart`](https://play.google.com/store/apps/details?id=com.tuya.smart) |
 | 5 | <img src=".github/assets/universal-icon.svg" width="24" height="24" align="absmiddle" alt=""> [**Universal**](PATCHES.md#universal) | 12 | — | — |
 <!-- PATCHES_END -->
 
-**Botslab** · The Flutter UI patches support the ARM64 builds of 2.32.0 and 3.0.0. Use the full XAPK or an APK merged with its ARM64 split. Repatch the original app to remove the previous overlay.
+**Botslab** · Use the 3.0.0 XAPK with its ARM64 split or a merged APK. Open **Settings → Patch settings**, choose a category and return to the main page to **Save**. Saving ends the current camera session and restarts Botslab. Hide all three camera tabs to collapse the bar.
+
+Localized settings, theme changes and custom Flutter controls can use about 80 MB of private storage. Splash ads and the Facebook and Firebase manifest flags are selected at patch time.
 
 ## Releases
 

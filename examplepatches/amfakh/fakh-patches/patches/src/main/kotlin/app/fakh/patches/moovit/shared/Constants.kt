@@ -15,6 +15,6 @@ object Constants {
         packageName = "com.tranzmate",
         signatures = setOf("c42f9060274bc622dd53d1ac25dc1c0167c3023ec3d87649c3c9ec10e3ad7db0"),
         apkFileType = ApkFileType.APKM,
-        targets = listOf(AppTarget(version = "5.207.1.1819", versionCode = 1819)),
+        targets = listOf(AppTarget(version = "5.208.0.1820", versionCode = 1820)),
     )
 }

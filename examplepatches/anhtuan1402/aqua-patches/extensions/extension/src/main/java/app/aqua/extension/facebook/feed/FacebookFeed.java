@@ -32,9 +32,28 @@ public final class FacebookFeed {
 
     private FacebookFeed() { }
 
-    /** Returns true when the user has enabled hiding Facebook ads. */
-    public static boolean shouldHideAds() {
-        return FacebookPrefs.bool(FacebookPrefs.HIDE_FEED_ADS, FacebookPrefs.DEFAULT_HIDE_FEED_ADS);
+    public static boolean shouldHideFeedAds() {
+        return FacebookPrefs.blockAds(null, FacebookPrefs.AD_FEED);
+    }
+
+    public static boolean shouldHideProfileAds() {
+        return FacebookPrefs.blockAds(null, FacebookPrefs.AD_PROFILE);
+    }
+
+    public static boolean shouldHideStoryAds() {
+        return FacebookPrefs.blockAds(null, FacebookPrefs.AD_STORY);
+    }
+
+    public static boolean shouldHideReelsAds() {
+        return FacebookPrefs.blockAds(null, FacebookPrefs.AD_REELS);
+    }
+
+    public static boolean shouldHideWatchAds() {
+        return FacebookPrefs.blockAds(null, FacebookPrefs.AD_WATCH);
+    }
+
+    public static boolean shouldHideBreakAds() {
+        return FacebookPrefs.blockAds(null, FacebookPrefs.AD_BREAK);
     }
 
     /**
@@ -55,7 +74,6 @@ public final class FacebookFeed {
     }
 
     public static boolean shouldDropFeedEdge(Object categoryObj, Object unitObj, Object feedUnitEdge) {
-        boolean hideAds = FacebookPrefs.bool(FacebookPrefs.HIDE_FEED_ADS, FacebookPrefs.DEFAULT_HIDE_FEED_ADS);
         boolean hideSuggestions = FacebookPrefs.bool(
             FacebookPrefs.HIDE_SUGGESTIONS,
             FacebookPrefs.DEFAULT_HIDE_SUGGESTIONS
@@ -69,17 +87,17 @@ public final class FacebookFeed {
             FacebookPrefs.DEFAULT_HIDE_FEED_STORIES
         );
         boolean focusMode = FacebookPrefs.bool(FacebookPrefs.FOCUS_MODE, FacebookPrefs.DEFAULT_FOCUS_MODE);
-        if (!hideAds && !hideSuggestions && !hideFeedReels && !hideFeedStories && !focusMode) return false;
 
         try {
             String category = categoryObj != null
                 ? extractCategoryValue(categoryObj)
                 : (feedUnitEdge != null ? extractCategory(feedUnitEdge) : null);
+            Object unit = unitObj != null ? unitObj : (feedUnitEdge != null ? extractFeedUnit(feedUnitEdge) : null);
+            String unitName = unit == null ? null : extractUnitName(unit);
+            String upper = category == null ? "" : category.toUpperCase(Locale.US);
+            String lower = unitName == null ? "" : unitName.toLowerCase(Locale.US);
+            if (blockFeedAd(upper, lower, feedUnitEdge, unit)) return true;
             if (category != null) {
-                String upper = category.toUpperCase(Locale.US);
-                if (hideAds && isAdCategory(upper)) {
-                    return true;
-                }
                 if (hideSuggestions && (upper.contains("PROMOTION") || upper.contains("PYMK")
                     || upper.contains("PYML") || upper.contains("SUGGESTED"))) {
                     return true;
@@ -98,44 +116,27 @@ public final class FacebookFeed {
                 }
             }
 
-            if (hideAds && isSponsoredObject(feedUnitEdge)) {
-                return true;
-            }
-
-            Object unit = unitObj != null
-                ? unitObj
-                : (feedUnitEdge != null ? extractFeedUnit(feedUnitEdge) : null);
-            if (unit != null) {
-                if (hideAds && isSponsoredObject(unit)) {
+            if (unitName != null) {
+                if (hideSuggestions && (lower.contains("pagesyoumaylike") || lower.contains("pyml")
+                    || lower.contains("peopleyoumayknow") || lower.contains("pymk")
+                    || lower.contains("pymgf") || lower.contains("quickpromotion")
+                    || lower.contains("researchpoll") || lower.contains("suggested")
+                    || lower.contains("groupsyoumayjoin") || lower.contains("gymj"))) {
                     return true;
                 }
-                String unitName = extractUnitName(unit);
-                if (unitName != null) {
-                    String lower = unitName.toLowerCase(Locale.US);
-                    if (hideAds && isAdUnitName(lower)) {
-                        return true;
-                    }
-                    if (hideSuggestions && (lower.contains("pagesyoumaylike") || lower.contains("pyml")
-                        || lower.contains("peopleyoumayknow") || lower.contains("pymk")
-                        || lower.contains("pymgf") || lower.contains("quickpromotion")
-                        || lower.contains("researchpoll") || lower.contains("suggested")
-                        || lower.contains("groupsyoumayjoin") || lower.contains("gymj"))) {
-                        return true;
-                    }
-                    if (hideFeedReels && (lower.contains("fbshorts") || lower.contains("reels")
-                        || lower.contains("shortformvideo") || lower.contains("videochannel"))) {
-                        return true;
-                    }
-                    if (hideFeedStories && (lower.contains("storytray") || lower.contains("storiesfeedunit")
-                        || lower.contains("fb_stories"))) {
-                        return true;
-                    }
-                    if (focusMode && (lower.contains("fbshorts") || lower.contains("reels")
-                        || lower.contains("shortformvideo") || lower.contains("videochannel")
-                        || lower.contains("pagesyoumaylike") || lower.contains("peopleyoumayknow")
-                        || lower.contains("quickpromotion") || lower.contains("suggested"))) {
-                        return true;
-                    }
+                if (hideFeedReels && (lower.contains("fbshorts") || lower.contains("reels")
+                    || lower.contains("shortformvideo") || lower.contains("videochannel"))) {
+                    return true;
+                }
+                if (hideFeedStories && (lower.contains("storytray") || lower.contains("storiesfeedunit")
+                    || lower.contains("fb_stories"))) {
+                    return true;
+                }
+                if (focusMode && (lower.contains("fbshorts") || lower.contains("reels")
+                    || lower.contains("shortformvideo") || lower.contains("videochannel")
+                    || lower.contains("pagesyoumaylike") || lower.contains("peopleyoumayknow")
+                    || lower.contains("quickpromotion") || lower.contains("suggested"))) {
+                    return true;
                 }
             }
         } catch (Throwable t) {
@@ -201,57 +202,53 @@ public final class FacebookFeed {
         return FacebookPrefs.bool(FacebookPrefs.DISABLE_AUTO_REFRESH, FacebookPrefs.DEFAULT_DISABLE_AUTO_REFRESH);
     }
 
+    // Explicit placements take precedence over generic sponsored metadata.
+    // Read only the switch for this placement, even on mixed feed surfaces.
+    private static boolean blockFeedAd(String upper, String lower, Object edge, Object unit) {
+        if (upper.contains("MULTI_ADS") || upper.contains("MULTIADS")
+            || lower.contains("multiads") || lower.contains("multi_ads")) {
+            return FacebookPrefs.blockAds(null, FacebookPrefs.AD_MULTI);
+        }
+        if (upper.contains("AD_BREAK") || upper.contains("COMMERCIAL_BREAK")
+            || upper.contains("INSTREAM") || upper.contains("IN_STREAM")
+            || upper.contains("MID_ROLL") || upper.contains("PRE_ROLL") || upper.contains("POST_ROLL")
+            || lower.contains("commercialbreak") || lower.contains("adbreak") || lower.contains("instream")
+            || lower.contains("in_stream") || lower.contains("midroll") || lower.contains("preroll")
+            || lower.contains("postroll")) return shouldHideBreakAds();
+        if (upper.contains("REELS_AD") || upper.contains("REEL_AD") || lower.contains("reelsad")
+            || lower.contains("reelad") || lower.contains("reels_ad")) return shouldHideReelsAds();
+        if (upper.contains("STORY_AD") || upper.contains("STORIES_AD") || lower.contains("storyad")
+            || lower.contains("storiesad") || lower.contains("stories_ad") || lower.contains("story_ad")) {
+            return shouldHideStoryAds();
+        }
+        if (upper.contains("WATCH_AD") || lower.contains("watchad") || lower.contains("watch_ad")) {
+            return shouldHideWatchAds();
+        }
+        return shouldHideFeedAds() && (isAdCategory(upper) || isAdUnitName(lower)
+            || isSponsoredObject(edge) || isSponsoredObject(unit));
+    }
+
     private static boolean isAdCategory(String upper) {
         return upper.equals("AD")
             || upper.equals("ADS")
             || upper.contains("SPONSORED")
-            || upper.contains("MULTI_ADS")
-            || upper.contains("INSTREAM")
-            || upper.contains("IN_STREAM")
-            || upper.contains("AD_BREAK")
-            || upper.contains("COMMERCIAL_BREAK")
             || upper.contains("VIDEO_AD")
-            || upper.contains("REELS_AD")
-            || upper.contains("REEL_AD")
-            || upper.contains("STORY_AD")
-            || upper.contains("STORIES_AD")
-            || upper.contains("WATCH_AD")
             || upper.contains("FEED_AD")
             || (upper.endsWith("_AD") && !upper.startsWith("NO_"))
             || (upper.endsWith("_ADS") && !upper.startsWith("NO_"))
-            || upper.contains("MID_ROLL")
-            || upper.contains("PRE_ROLL")
-            || upper.contains("POST_ROLL")
             || upper.contains("PROMOTED")
             || upper.contains("AD_UNIT")
             || upper.contains("ADVERTISEMENT");
     }
 
     private static boolean isAdUnitName(String lower) {
-        return lower.contains("multiads")
-            || lower.contains("sponsored")
+        return lower.contains("sponsored")
             || lower.contains("adfeedunit")
             || lower.contains("adstory")
             || lower.contains("ad_story")
-            || lower.contains("commercialbreak")
-            || lower.contains("adbreak")
-            || lower.contains("instream")
-            || lower.contains("in_stream")
             || lower.contains("videoad")
             || lower.contains("video_ad")
-            || lower.contains("reelsad")
-            || lower.contains("reelad")
-            || lower.contains("reels_ad")
-            || lower.contains("storyad")
-            || lower.contains("storiesad")
-            || lower.contains("stories_ad")
-            || lower.contains("story_ad")
-            || lower.contains("watchad")
-            || lower.contains("watch_ad")
             || lower.contains("feed_ad")
-            || lower.contains("midroll")
-            || lower.contains("preroll")
-            || lower.contains("postroll")
             || lower.contains("promoted")
             || lower.contains("leadgen")
             || lower.contains("adunit")

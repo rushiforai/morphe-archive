@@ -17,6 +17,7 @@ import app.morphe.extension.tiktok.foldable.FoldableSplitView;
 import app.morphe.extension.tiktok.misc.EffectDeviceSpoof;
 import app.morphe.extension.tiktok.privacy.StoreIdentity;
 import app.morphe.extension.tiktok.font.EmojiFont;
+import app.morphe.extension.tiktok.profile.ProfileMenuRows;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
@@ -514,6 +515,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                     "Hide just the number to keep the list available. Hiding a tab removes its number too.",
                     List.of(new SwitchListPreference.Item(L10n.t(context, "Follower count"), Settings.HIDE_FOLLOWERS_COUNT),
                             new SwitchListPreference.Item(L10n.t(context, "Following count"), Settings.HIDE_FOLLOWING_COUNT),
+                            new SwitchListPreference.Item(L10n.t(context, "Likes count"), Settings.HIDE_LIKES_COUNT),
                             new SwitchListPreference.Item(L10n.t(context, "Followers tab"), Settings.HIDE_FOLLOWERS_TAB),
                             new SwitchListPreference.Item(L10n.t(context, "Following tab"), Settings.HIDE_FOLLOWING_TAB))));
             addPreference(new TogglePreference(context, "Show what changed since your last visit",
@@ -727,20 +729,15 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                 ));
             }
             if (SettingsStatus.profileMenuCellsEnabled) {
-                addPreference(new TogglePreference(
-                        context,
-                        "Hide Balance in the profile menu",
-                        "Hide Balance from the menu your profile's top right button opens. Your coins "
-                                + "and gifts stay as they are.",
-                        Settings.HIDE_PROFILE_MENU_BALANCE
-                ));
-                addPreference(new TogglePreference(
-                        context,
-                        "Hide the TikTok Minis icons in the profile menu",
-                        "Keep the TikTok Minis entry in the menu your profile's top right button opens, "
-                                + "and hide the row of app icons under it so the menu is shorter.",
-                        Settings.HIDE_PROFILE_MENU_MINIS_ICONS
-                ));
+                List<SwitchListPreference.Item> menuRows = new ArrayList<>();
+                for (ProfileMenuRows.Row row : ProfileMenuRows.ALL) {
+                    menuRows.add(new SwitchListPreference.Item(L10n.t(context, row.label), row.setting));
+                }
+                addPreference(new SwitchListPreference(context, "profile_menu_rows",
+                        "Hide rows in the profile menu",
+                        "Pick the rows to take out of the menu your profile's top right button opens. "
+                                + "Settings and privacy always stays, and nothing in your account changes.",
+                        menuRows));
             }
             if (SettingsStatus.coinPurchasePagesEnabled) {
                 addPreference(new TogglePreference(

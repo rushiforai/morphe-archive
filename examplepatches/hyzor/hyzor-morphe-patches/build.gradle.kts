@@ -16,7 +16,7 @@ allprojects {
                 useVersion("1.5.34")
             }
             if (requested.group == "org.apache.commons" && requested.name == "commons-lang3") {
-                useVersion("3.18.0")
+                useVersion("3.22.0")
             }
             if (requested.group == "org.apache.httpcomponents" && requested.name == "httpclient") {
                 useVersion("4.5.13")

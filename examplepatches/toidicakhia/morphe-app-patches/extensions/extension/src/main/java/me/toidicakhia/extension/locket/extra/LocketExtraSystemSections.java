@@ -162,6 +162,102 @@ final class LocketExtraSystemSections {
     // Section 8: Privacy & Spoofers
     // ------------------------------------------------------------------
 
+    private void addPrivacyPair(Activity host, LinearLayout card, LocketTogglePair pair) {
+        int installed = pair.installed();
+        if (installed == 0) return;
+
+        boolean ghost = pair == LocketTogglePair.GHOST;
+        String title = ghost ? "locket.ghost_mode" : "locket.mute_reminders";
+        String first = ghost ? "locket.for_lockets" : "locket.streak_reminders";
+        String second = ghost ? "locket.for_chat" : "locket.daily_reminders";
+        String icon = "locket.manual_mark_icon";
+        boolean both = installed == 3;
+        int selected = pair.selected();
+        View[] rows = new View[3];
+        OptionGroupViews[] tray = new OptionGroupViews[1];
+        Runnable sync = () -> {
+            int current = pair.selected();
+            LocketSheetComponents.findToggleView(rows[0]).setChecked(current != 0, false);
+            if (both) {
+                LocketSheetComponents.findToggleView(rows[1]).setChecked((current & 1) != 0, false);
+                LocketSheetComponents.findToggleView(rows[2]).setChecked((current & 2) != 0, false);
+            }
+            if (tray[0] != null) tray[0].refreshSummary(pairSummary(current, first, second));
+            if (ghost) {
+                LocketPreferences.flush(host);
+                LocketQuickActionPill.refresh();
+                LocketGhostMode.install(host);
+            } else {
+                self.subtitles.showRestartBanner();
+            }
+        };
+        rows[0] = self.ui.addToggleRow(card, ghost ? "ic_eye_slash" : "ic_mute",
+                ghost ? LocketTheme.COLOR_GOLD : LocketTheme.COLOR_WHITE_88,
+                ghost ? LocketTheme.COLOR_GOLD_TINT : LocketTheme.COLOR_WHITE_08,
+                title, both ? null : LocketStrings.t(installed == 1 ? first : second),
+                ghost ? null : ToggleMode.RESTART, selected != 0, checked -> {
+                    pair.setEnabled(host, checked);
+                    sync.run();
+                }, null);
+        if (both) LocketSheetComponents.findSubtitleView(rows[0]).setVisibility(View.GONE);
+        self.pauseAffectedRows.add(rows[0]);
+        StringBuilder options = new StringBuilder();
+        if ((installed & 1) != 0) {
+            options.append(pairSearchTerms(first, ghost ? "locket.ghost_mode_for_lockets" : "locket.streak_nudge_silencer"));
+            options.append(ghost ? " viewed receipts silent view ghost lockets" : " daily streak reminder silence");
+        }
+        if ((installed & 2) != 0) {
+            options.append(pairSearchTerms(second, ghost ? "locket.ghost_mode_for_chat" : "locket.disable_daily_reminders"));
+            options.append(ghost ? " read receipts dm unseen ghost chat" : " notifications silence daily");
+        }
+        if (both || ghost) {
+            OptionGroupViews group = self.ui.addInlineOptionGroup(card, pairSummary(selected, first, second));
+            tray[0] = group;
+            self.pauseAffectedOptionGroups.add(group);
+            if (both) {
+                rows[1] = self.ui.addOptionToggleRow(group.trayContainer, first, LocketStrings.t(ghost ? "locket.ghost_lockets_short" : "locket.streak_reminders_short"),
+                        (selected & 1) != 0, checked -> {
+                            pair.setTarget(host, 1, checked);
+                            sync.run();
+                        }, null);
+                rows[2] = self.ui.addOptionToggleRow(group.trayContainer, second, LocketStrings.t(ghost ? "locket.ghost_chat_short" : "locket.daily_reminders_short"),
+                        (selected & 2) != 0, checked -> {
+                            pair.setTarget(host, 2, checked);
+                            sync.run();
+                        }, null);
+            }
+            if (ghost) {
+                self.ui.addOptionToggleRow(group.trayContainer, icon, LocketStrings.t("locket.manual_mark_icon_short"),
+                        LocketSettings.GHOST_SHOW_MARK_ICON.get(), checked -> {
+                            LocketSettings.GHOST_SHOW_MARK_ICON.set(host, checked);
+                            sync.run();
+                        }, null);
+                options.append(pairSearchTerms(icon, "locket.show_mark_as_viewed_read_icon")).append(" show mark as viewed read eye icon");
+            }
+        }
+        self.search.registerSearchEntry(rows[0], tray[0], pairSearchTerms(title, "locket.privacy"), options.toString(),
+                LocketExtraDialog.FilterCategory.PRIVACY,
+                () -> ((installed & 1) != 0 && LocketExtraFormat.isBoolModified(pair.first))
+                        || ((installed & 2) != 0 && LocketExtraFormat.isBoolModified(pair.second))
+                        || (ghost && LocketExtraFormat.isBoolModified(LocketSettings.GHOST_SHOW_MARK_ICON)));
+    }
+
+    private static String pairSummary(int selected, String first, String second) {
+        String summary = switch (selected) {
+            case 1 -> LocketStrings.t(first);
+            case 2 -> LocketStrings.t(second);
+            case 3 -> LocketStrings.t(first) + ", " + LocketStrings.t(second);
+            default -> LocketStrings.t("locket.off");
+        };
+        return LocketStrings.t("locket.inline_options_summary", summary);
+    }
+
+    private static String pairSearchTerms(String current, String original) {
+        return " " + LocketStrings.t(current) + " " + LocketStrings.t(original)
+                + " " + LocketStrings.tForLanguage(LocketStrings.LANG_EN, current)
+                + " " + LocketStrings.tForLanguage(LocketStrings.LANG_EN, original);
+    }
+
     void buildPrivacyAndSpoofersSection(Activity host, LinearLayout content) {
         LinearLayout card = self.ui.buildCard();
 
@@ -169,57 +265,7 @@ final class LocketExtraSystemSections {
                 LocketStrings.t("locket.private_upload"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.PRIVACY,
                 "only me self private send nobody hidden", null);
 
-        self.search.addFeatureToggle(
-                host,
-                card,
-                LocketSettings.GHOST_LOCKETS,
-                "ic_eye_slash",
-                true,
-                LocketStrings.t("locket.ghost_mode_for_lockets"),
-                ToggleMode.LIVE,
-                LocketExtraDialog.FilterCategory.PRIVACY,
-                "viewed receipts silent view ghost lockets",
-                enabled -> {
-                    LocketPreferences.flush(host);
-                    LocketQuickActionPill.refresh();
-                    LocketGhostMode.install(host);
-                });
-        self.search.addFeatureToggle(
-                host,
-                card,
-                LocketSettings.GHOST_CHAT,
-                "ic_eye_slash",
-                true,
-                LocketStrings.t("locket.ghost_mode_for_chat"),
-                ToggleMode.LIVE,
-                LocketExtraDialog.FilterCategory.PRIVACY,
-                "read receipts dm unseen ghost chat",
-                enabled -> {
-                    LocketPreferences.flush(host);
-                    LocketQuickActionPill.refresh();
-                    LocketGhostMode.install(host);
-                });
-        if (LocketSettings.GHOST_LOCKETS.isApplied() || LocketSettings.GHOST_CHAT.isApplied()) {
-            View ghostIconRow = self.ui.addToggleRow(
-                    card,
-                    "ic_eye",
-                    LocketTheme.COLOR_GOLD,
-                    LocketTheme.COLOR_GOLD_TINT,
-                    LocketStrings.t("locket.show_mark_as_viewed_read_icon"),
-                    LocketSettings.GHOST_SHOW_MARK_ICON.localizedDescription(),
-                    ToggleMode.LIVE,
-                    LocketSettings.GHOST_SHOW_MARK_ICON.get(),
-                    checked -> {
-                        LocketSettings.GHOST_SHOW_MARK_ICON.set(host, checked);
-                        LocketPreferences.flush(host);
-                        LocketQuickActionPill.refresh();
-                        LocketGhostMode.install(host);
-                    },
-                    null);
-            self.pauseAffectedRows.add(ghostIconRow);
-            self.search.registerSearchEntry(ghostIconRow, null, "privacy ghost mode show mark as viewed read eye icon button live",
-                    "", LocketExtraDialog.FilterCategory.PRIVACY, () -> LocketExtraFormat.isBoolModified(LocketSettings.GHOST_SHOW_MARK_ICON));
-        }
+        addPrivacyPair(host, card, LocketTogglePair.GHOST);
         self.search.addFeatureToggle(host, card, LocketSettings.EXIF_SCRUBBER, "ic_shield_verified", true, LocketStrings.t("locket.strip_upload_metadata"),
                 ToggleMode.LIVE, LocketExtraDialog.FilterCategory.PRIVACY, "exif gps scrubber jpeg mp4", null);
 
@@ -265,6 +311,19 @@ final class LocketExtraSystemSections {
         self.search.addFeatureToggle(host, card, LocketSettings.STREAK_KEEPER, "ic_flame", true,
                 LocketStrings.t("locket.streak_keeper"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
                 "streak alive blank photo only me automatic daily", enabled -> LocketStreakKeeper.onResume());
+
+        self.search.addFeatureToggle(host, card, LocketSettings.STREAK_REMINDER, "ic_flame", true,
+                LocketStrings.t("locket.streak_reminder"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
+                "streak reminder notification", enabled ->
+                    me.toidicakhia.extension.locket.camera.LocketStreakReminder.configure(host));
+
+        if (LocketSettings.STREAK_REMINDER.isApplied()) {
+            TextView[] value = new TextView[1];
+            value[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.streak_reminder_time"),
+                    LocketSettings.STREAK_REMINDER_TIME.get(), false,
+                    () -> me.toidicakhia.extension.locket.camera.LocketStreakReminder.chooseTime(host,
+                        () -> value[0].setText(LocketSettings.STREAK_REMINDER_TIME.get())));
+        }
 
         if (LocketSettings.STREAK_SPOOF_ENABLED.isApplied()) {
             View strRow = self.ui.addToggleRow(
@@ -391,11 +450,7 @@ final class LocketExtraSystemSections {
         self.search.addFeatureToggle(host, card, LocketSettings.DISABLE_TELEMETRY, "ic_shield_verified", false, LocketStrings.t("locket.disable_telemetry"),
                 ToggleMode.LIVE, LocketExtraDialog.FilterCategory.PRIVACY,
                 "analytics firebase sentry appsflyer amplitude", null);
-        self.search.addFeatureToggle(host, card, LocketSettings.STREAK_SILENCER, "ic_mute", false, LocketStrings.t("locket.streak_nudge_silencer"),
-                ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "daily streak reminder silence", null);
-        self.search.addFeatureToggle(host, card, LocketSettings.DAILY_REMINDER_SILENCER, "ic_mute", false,
-                LocketStrings.t("locket.disable_daily_reminders"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
-                "notifications silence daily", null);
+        addPrivacyPair(host, card, LocketTogglePair.REMINDERS);
         self.search.addFeatureToggle(host, card, LocketSettings.STORE_REVIEW_SILENCER, "ic_mute", false,
                 LocketStrings.t("locket.disable_store_review_prompts"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
                 "play store rating popup", null);

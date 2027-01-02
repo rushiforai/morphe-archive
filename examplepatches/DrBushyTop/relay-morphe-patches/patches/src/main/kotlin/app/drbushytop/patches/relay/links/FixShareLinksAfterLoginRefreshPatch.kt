@@ -27,15 +27,7 @@ internal object TokenFromParcelFingerprint : Fingerprint(
     parameters = listOf("Landroid/os/Parcel;"),
 )
 
-@Suppress("unused")
-val fixShareLinksAfterLoginRefreshPatch = bytecodePatch(
-    name = "Fix share links after login refresh",
-    description = "Makes patcheddit's share link fix (reddit.com/r/.../s/...) keep working once Relay " +
-        "has renewed its login. Until now, links then failed with \"Failed to resolve\" and opened in " +
-        "the browser, because patcheddit sent Reddit the token Relay renews its login with, which " +
-        "Reddit blocks. Does nothing without patcheddit's patch.",
-    default = true,
-) {
+internal val fixShareLinksAfterLoginRefreshPatch = bytecodePatch {
     compatibleWith(*Relay.compatibility)
     extendWith(Relay.EXTENSION)
 

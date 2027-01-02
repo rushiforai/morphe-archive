@@ -5,12 +5,16 @@
 package app.zaxor.extension.maps;
 
 import android.app.Activity;
+import android.app.Notification;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.util.Log;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -31,6 +35,9 @@ public final class MapsTtsEnhancement {
 
     private static final AtomicBoolean WARMUP_STARTED = new AtomicBoolean(false);
     private static volatile TextToSpeech warmClient;
+    private static volatile String lastTransitAnnouncement = "";
+    private static volatile long lastTransitAtMs = 0L;
+    private static final Pattern STOPS_COUNT_PATTERN = Pattern.compile("(\\d+)\\s*(?:stops?|trạm|điểm dừng|bến)", Pattern.CASE_INSENSITIVE);
 
     private MapsTtsEnhancement() {}
 
@@ -118,5 +125,80 @@ public final class MapsTtsEnhancement {
         try {
             tts.shutdown();
         } catch (Throwable ignored) {}
+    }
+
+    /** Announces upcoming bus/transit stops via TTS when TRANSIT_VOICE_MODE (1..3) is enabled. */
+    public static void observeTransitNotification(Notification notification) {
+        if (notification == null || ZaxorMapsPrefs.isMasterPaused()) return;
+        int mode = ZaxorMapsPrefs.TRANSIT_VOICE_MODE;
+        if (mode <= 0) return;
+        Context ctx = ZaxorMapsPrefs.getAppContext();
+        if (ctx == null) return;
+        Bundle extras = notification.extras;
+        if (extras == null) return;
+        CharSequence titleCs = extras.getCharSequence(Notification.EXTRA_TITLE);
+        CharSequence textCs = extras.getCharSequence(Notification.EXTRA_TEXT);
+        CharSequence subCs = extras.getCharSequence(Notification.EXTRA_SUB_TEXT);
+        String title = titleCs != null ? titleCs.toString().trim() : "";
+        String text = textCs != null ? textCs.toString().trim() : "";
+        String sub = subCs != null ? subCs.toString().trim() : "";
+        String combined = (title + " " + text + " " + sub).trim();
+        if (combined.isEmpty()) return;
+        String lower = combined.toLowerCase(Locale.ROOT);
+        boolean isTransit = lower.contains("stop") || lower.contains("bus") || lower.contains("transit")
+                || lower.contains("get off") || lower.contains("trạm") || lower.contains("bến")
+                || lower.contains("xe buýt") || lower.contains("xuống") || lower.contains("điểm dừng");
+        if (!isTransit) return;
+
+        if (mode == 1 || mode == 2) {
+            Matcher m = STOPS_COUNT_PATTERN.matcher(combined);
+            if (m.find()) {
+                try {
+                    int stopsLeft = Integer.parseInt(m.group(1));
+                    if (stopsLeft > mode) return;
+                } catch (NumberFormatException ignored) {
+                }
+            } else if (!lower.contains("get off") && !lower.contains("arriving")
+                    && !lower.contains("xuống") && !lower.contains("sắp đến")) {
+                return;
+            }
+        }
+
+        String announcement = !text.isEmpty() ? (title.isEmpty() ? text : (title + ". " + text)) : title;
+        if (!sub.isEmpty() && !announcement.contains(sub)) {
+            announcement = announcement + ". " + sub;
+        }
+        long now = System.currentTimeMillis();
+        if (announcement.equals(lastTransitAnnouncement) && (now - lastTransitAtMs) < 20_000L) {
+            return;
+        }
+        lastTransitAnnouncement = announcement;
+        lastTransitAtMs = now;
+        speakTransitAnnouncement(ctx, announcement);
+    }
+
+    private static void speakTransitAnnouncement(Context ctx, String phrase) {
+        TextToSpeech client = warmClient;
+        if (client != null) {
+            try {
+                client.speak(phrase, TextToSpeech.QUEUE_ADD, null, "zaxor_transit_stop");
+                ZaxorMapsPrefs.recordHit("tts.transit_stop");
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+        final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+        final Locale locale = appCtx.getResources().getConfiguration().getLocales().get(0);
+        new Thread(() -> {
+            bindEngine(appCtx, locale, ZaxorMapsPrefs.TTS_SYSTEM_ENGINE);
+            TextToSpeech bound = warmClient;
+            if (bound != null) {
+                try {
+                    bound.speak(phrase, TextToSpeech.QUEUE_ADD, null, "zaxor_transit_stop");
+                    ZaxorMapsPrefs.recordHit("tts.transit_stop");
+                } catch (Throwable ignored) {
+                }
+            }
+        }, "ZaxorTransitTts").start();
     }
 }

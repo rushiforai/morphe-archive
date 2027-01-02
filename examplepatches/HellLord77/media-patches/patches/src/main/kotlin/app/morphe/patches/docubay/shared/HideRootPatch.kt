@@ -1,11 +1,10 @@
 package app.morphe.patches.docubay.shared
 
-import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.docubay.shared.Constants.COMPATIBILITY_DOCUBAY
+import app.morphe.patches.docubay.shared.Constants.COMPATIBILITY_DOCUBAY_TV
 
 @Suppress("unused")
 val hideRootPatch =
@@ -14,13 +13,12 @@ val hideRootPatch =
         description = "Hides device root status.",
         default = true,
     ) {
-        compatibleWith(COMPATIBILITY_DOCUBAY)
+        compatibleWith(COMPATIBILITY_DOCUBAY, COMPATIBILITY_DOCUBAY_TV)
 
         execute {
-            Fingerprint(
-                filters = listOf(methodCall(XposedBridgeFingerprint.matchSingle().originalMethod)),
-            ).matchSingle().method.returnEarly(
-                false,
-            )
+            ConstantFunctionsIsDeviceRootedFingerprint
+                .matchSingle()
+                .method
+                .returnEarly(false)
         }
     }

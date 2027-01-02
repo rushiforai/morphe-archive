@@ -318,10 +318,38 @@ final class MoreCameras {
     static String lufopStatus() {
         File f = file(Shapes.appContext(), "lufop.txt");
         if (f == null || f.length() == 0) return text(
-                "Nothing imported. On lufop.net, download the zip \"Zones de danger EU ASC\", then tap here to choose it.",
-                "Rien d'importé. Sur lufop.net, télécharge le zip « Zones de danger EU ASC », puis touche ici pour le choisir.");
-        return number(lufopRows.size()) + text(" zones, imported ", " zones, importées le ") + day(f.lastModified())
-                + text(". Tap to replace the file.", ". Touche pour remplacer le fichier.");
+                "Nothing imported yet. Tap to add its zones.", "Rien d'importé. Touche pour ajouter ses zones.");
+        return number(lufopRows.size()) + text(" zones of ", " zones du ") + day(f.lastModified())
+                + text(". Tap to update.", ". Touche pour mettre à jour.");
+    }
+
+    /** The tap on the Lufop row: its page in here, or a file chosen by hand. */
+    static void askLufop(final android.app.Activity activity) {
+        final Context app = activity.getApplicationContext();
+        LufopPage.ask(activity, lufopStatus(), new Runnable() {
+            @Override
+            public void run() {
+                activity.startActivityForResult(pickLufop(), PICK_LUFOP);
+            }
+        }, new LufopPage.Taker() {
+            @Override
+            public void take(InputStream zip) {
+                toast(text("Lufop: reading the file…", "Lufop : lecture du fichier…"));
+                new Import(app, zip).start();
+            }
+        });
+    }
+
+    private static final class Nothing implements Runnable {
+        @Override
+        public void run() {
+        }
+    }
+
+    /** The page writes it again every second. */
+    static String updateStatus() {
+        Updates.check(new Nothing());
+        return Updates.status(Shapes.appContext());
     }
 
     static Intent pickLufop() {
@@ -333,34 +361,35 @@ final class MoreCameras {
         Uri uri = data == null ? null : data.getData();
         if (uri == null) return;
         toast(text("Lufop: reading the file…", "Lufop : lecture du fichier…"));
-        new Import(context.getApplicationContext(), uri).start();
+        try {
+            new Import(context.getApplicationContext(), context.getContentResolver().openInputStream(uri)).start();
+        } catch (Throwable t) {
+            toast(text("Lufop: no file received", "Lufop : aucun fichier reçu"));
+        }
     }
 
     private static final class Import extends Thread {
         private final Context context;
-        private final Uri uri;
+        private final InputStream zip;
 
-        Import(Context context, Uri uri) {
+        Import(Context context, InputStream zip) {
             super("MoreCameras-import");
             this.context = context;
-            this.uri = uri;
+            this.zip = zip;
         }
 
         @Override
         public void run() {
-            try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            try (InputStream in = zip) {
                 TreeMap<String, Integer> countries = new TreeMap<>();
-                List<int[]> rows = readLufop(in, countries);
+                long[] made = {0};
+                List<int[]> rows = readLufop(in, countries, made);
                 if (rows.isEmpty()) {
                     toast(text("Lufop: no cameras in this file. It takes the zip \"Zones de danger EU ASC\".",
                             "Lufop : aucun radar dans ce fichier. Il faut le zip « Zones de danger EU ASC »."));
                     return;
                 }
-                File out = file(context, "lufop.txt"), tmp = file(context, "lufop.tmp");
-                try (Writer w = new OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.UTF_8)) {
-                    for (int[] r : rows) w.write(r[0] + ";" + r[1] + ";" + r[2] + ";" + r[3] + "\n");
-                }
-                if (!tmp.renameTo(out)) throw new java.io.IOException("rename failed");
+                save(context, rows, made[0]);
                 lufopRows = rows;
                 changed();
                 toast("Lufop: " + number(rows.size()) + text(" zones imported ", " zones importées ") + countries.keySet());
@@ -369,6 +398,35 @@ final class MoreCameras {
                 toast(text("Lufop: the file could not be read (", "Lufop : fichier illisible (")
                         + t.getClass().getSimpleName() + ")");
             }
+        }
+    }
+
+    private static void save(Context c, List<int[]> rows, long made) throws java.io.IOException {
+        File out = file(c, "lufop.txt"), tmp = file(c, "lufop.tmp");
+        try (Writer w = new OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.UTF_8)) {
+            for (int[] r : rows) w.write(r[0] + ";" + r[1] + ";" + r[2] + ";" + r[3] + "\n");
+        }
+        if (!tmp.renameTo(out)) throw new java.io.IOException("rename failed");
+        //noinspection ResultOfMethodCallIgnored
+        if (made > 0) out.setLastModified(made); // the row gives the age of Lufop's data, not of the import
+    }
+
+    /** A zip left by the computer (ordi/) in Maps' folder of Android/data: imported at the next start, then deleted. */
+    static void takeDropped(Context c) {
+        try {
+            File[] dirs = c.getExternalFilesDirs(null);
+            File zip = dirs.length == 0 || dirs[0] == null ? null : new File(dirs[0], "lufop.zip");
+            if (zip == null || !zip.isFile()) return;
+            try (InputStream in = new FileInputStream(zip)) {
+                long[] made = {0};
+                List<int[]> rows = readLufop(in, new TreeMap<String, Integer>(), made);
+                if (!rows.isEmpty()) save(c, rows, made[0]);
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                zip.delete();
+            }
+        } catch (Throwable t) { // the zones already there stay
+            Log.w(TAG, "dropped lufop zip not imported", t);
         }
     }
 
@@ -448,6 +506,7 @@ final class MoreCameras {
                     return;
                 }
                 radarbotOn = prefs(c).getBoolean(KEY_RADARBOT, true);
+                takeDropped(c);
                 File[] files = file(c, "").listFiles();
                 for (File f : files == null ? new File[0] : files) {
                     String n = f.getName();
@@ -592,8 +651,8 @@ final class MoreCameras {
         return out;
     }
 
-    /** One .asc file for each country, category and limit, such as FRFixeFR50.asc; lines "lon, lat, "name"". */
-    static List<int[]> readLufop(InputStream raw, Map<String, Integer> countries) throws Exception {
+    /** One .asc file for each country, category and limit, such as FRFixeFR50.asc; lines "lon, lat, "name"". {@code made}: the newest one's date. */
+    static List<int[]> readLufop(InputStream raw, Map<String, Integer> countries, long[] made) throws Exception {
         List<int[]> out = new ArrayList<>();
         ZipInputStream zip = new ZipInputStream(raw);
         for (ZipEntry e; (e = zip.getNextEntry()) != null && out.size() < MAX_POINTS; ) {
@@ -602,6 +661,7 @@ final class MoreCameras {
             String cc = name.substring(0, 2).toUpperCase(Locale.ROOT), base = name.substring(2, name.length() - 4);
             String type = lufopType(base.toLowerCase(Locale.ROOT));
             if (type == null) continue;
+            made[0] = Math.max(made[0], e.getTime());
             String digits = base.replaceFirst("^.*?(\\d*)$", "$1");
             int limit = digits.matches("\\d{1,3}") ? Integer.parseInt(digits) : 0;
             if (limit < 5 || limit > 200) limit = 0;

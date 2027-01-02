@@ -32,4 +32,19 @@ public class BoardUtilTest {
         assertEquals("e1g1", BoardUtil.normalizeCastling(BoardUtil.parseBoard(fen), "e1h1"));
         assertEquals("e1c1", BoardUtil.normalizeCastling(BoardUtil.parseBoard(fen), "e1a1"));
     }
+
+    @Test
+    public void findsEnPassantForBothColours() {
+        String white = "rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3";
+        char[] before = BoardUtil.parseBoard(white);
+        char[] after = before.clone();
+        BoardUtil.apply(after, "e5d6");
+        assertEquals("e5d6", BoardUtil.coordinate(before, after));
+
+        String black = "rnbqkbnr/pppp1ppp/8/8/3Pp3/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 3";
+        before = BoardUtil.parseBoard(black);
+        after = before.clone();
+        BoardUtil.apply(after, "e4d3");
+        assertEquals("e4d3", BoardUtil.coordinate(before, after));
+    }
 }

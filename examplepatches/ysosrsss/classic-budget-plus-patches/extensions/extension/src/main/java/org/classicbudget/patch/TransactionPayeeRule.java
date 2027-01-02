@@ -68,7 +68,7 @@ public final class TransactionPayeeRule {
 
         CheckBox checkbox = new CheckBox(activity);
         checkbox.setTag(CHOICE);
-        checkbox.setContentDescription("remember-payee-rule");
+        PlusUi.id(checkbox, "remember-payee-rule");
         checkbox.setGravity(Gravity.CENTER_VERTICAL);
         checkbox.setPadding(0, 0, 0, 0);
 

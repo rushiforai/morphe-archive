@@ -1,3 +1,21 @@
+## 3.14.0 (2027-01-01)
+
+### New Features
+- **Google Photos:** Editor tools adds Magic Eraser, Unblur, Touch Up and Move (about 300 MB, downloaded once) (#55).
+
+### Fixes
+- **ChatGPT:** Opens again with GmsCore support on (#62).
+- **Gboard:** The Open button in Morphe Manager works again.
+- **Google Photos:** Face selection, AI search setup, the profile picture and the storage text in the account menu.
+- Shorter diagnostic reports, and better support for MicroG 8.
+
+### Updated App Support
+- **ADM:** ADM 14.0.47 and 14.0.46 are supported, replacing 14.0.45.
+- **ChatGPT:** ChatGPT 1.2026.363 and 1.2026.356 are supported, replacing 1.2026.349.
+- **LinkedIn:** LinkedIn 4.1.1289 is supported, replacing 4.1.1283.
+
+**96 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.13.0 (2026-12-30)
 
 ### New Features

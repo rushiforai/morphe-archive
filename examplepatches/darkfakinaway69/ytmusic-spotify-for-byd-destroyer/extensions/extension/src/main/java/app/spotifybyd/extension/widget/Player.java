@@ -1,11 +1,14 @@
 package app.spotifybyd.extension.widget;
 
+import android.app.Notification;
+import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.media.MediaDescription;
 import android.media.MediaMetadata;
 import android.media.browse.MediaBrowser;
@@ -16,6 +19,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Parcelable;
+import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
 import java.util.ArrayList;
@@ -34,7 +39,8 @@ import java.util.Set;
 final class Player {
     private static final String LIKE = "thumbs_up_action", SHUFFLE = "shuffle_action", REPEAT = "loop_mode_action";
     private static final int MOST_BROWSE_PICKS = 24, MOST_BROWSE_CATEGORIES = 3;
-    private static final long RETRY_MS = 3_000, TAP_WAITS_MS = 15_000, COVER_WAIT_MS = 1_200, STARTS_WITHIN_MS = 3_500, STUCK_MS = 1_000;
+    private static final long RETRY_MS = 3_000, TAP_WAITS_MS = 15_000, COVER_WAIT_MS = 1_200, STARTS_WITHIN_MS = 3_500, STUCK_MS = 1_000,
+            CHECK_MS = 500, CHECK_AGAIN_MS = 2_500;
 
     final Now now = new Now();
     private final Context context;
@@ -74,13 +80,90 @@ final class Player {
     }
 
     void connect() {
+        if (!wanted) {
+            try {
+                context.getSystemService(AudioManager.class).registerAudioPlaybackCallback(sound, work);
+            } catch (Throwable t) {
+                Log.w(MusicWidgets.TAG, "Can't hear when sound starts and stops", t);
+            }
+        }
         wanted = true;
         if (browser == null) open();
     }
 
     void disconnect() {
         wanted = false;
+        try {
+            context.getSystemService(AudioManager.class).unregisterAudioPlaybackCallback(sound);
+        } catch (Throwable ignored) {
+        }
+        work.removeCallbacks(check);
         close();
+    }
+
+    /** Sound started or stopped somewhere on the device: a moment later the player must say so too. */
+    private final AudioManager.AudioPlaybackCallback sound = new AudioManager.AudioPlaybackCallback() {
+        @Override
+        public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
+            work.removeCallbacks(check);
+            work.postDelayed(check, CHECK_MS);
+            work.postDelayed(check, CHECK_AGAIN_MS);
+        }
+    };
+
+    private final Runnable check = this::check;
+
+    /**
+     * Is what the widgets show still what the app plays? They only changed after a tap on them in the owner's car: then
+     * the news of this player didn't come, or the app went on with another one. The app's own notification names the one
+     * in use.
+     */
+    void check() {
+        MediaController c = controller;
+        if (c == null) return;
+        try {
+            PlaybackState s = c.getPlaybackState();
+            MediaSession.Token shown = shownPlayer();
+            if (shown != null && !shown.equals(c.getSessionToken())) {
+                MediaController other = new MediaController(context, shown);
+                if (other.getPlaybackState() != null && plays(other.getPlaybackState()) != plays(s)) {
+                    Log.i(MusicWidgets.TAG, "The app plays with another player now");
+                    c.unregisterCallback(callback);
+                    listen(other);
+                    read();
+                    return;
+                }
+            }
+            if (plays(s) == plays(state)) return;
+            Log.i(MusicWidgets.TAG, "The player changed without a word");
+            state = s;
+            metadata = c.getMetadata();
+            read();
+        } catch (Throwable t) {
+            Log.w(MusicWidgets.TAG, "Could not check the player", t);
+        }
+    }
+
+    private static boolean plays(PlaybackState s) {
+        return s != null && s.getState() == PlaybackState.STATE_PLAYING;
+    }
+
+    /** The player in the app's own notification, or null. */
+    private MediaSession.Token shownPlayer() {
+        for (StatusBarNotification n : context.getSystemService(NotificationManager.class).getActiveNotifications()) {
+            Parcelable token = n.getNotification().extras.getParcelable(Notification.EXTRA_MEDIA_SESSION);
+            if (token instanceof MediaSession.Token) return (MediaSession.Token) token;
+        }
+        return null;
+    }
+
+    private void listen(MediaController c) {
+        controller = c;
+        c.registerCallback(callback, work);
+        metadata = c.getMetadata();
+        state = c.getPlaybackState();
+        extras = c.getExtras();
+        queue(c.getQueue());
     }
 
     private void open() {
@@ -141,12 +224,7 @@ final class Player {
     private void connected(int mine, MediaSession.Token token) {
         if (mine != generation) return;
         try {
-            controller = new MediaController(context, token);
-            controller.registerCallback(callback, work);
-            metadata = controller.getMetadata();
-            state = controller.getPlaybackState();
-            extras = controller.getExtras();
-            queue(controller.getQueue());
+            listen(new MediaController(context, token));
             failures = 0;
             Log.i(MusicWidgets.TAG, "Connected to the player");
             read();

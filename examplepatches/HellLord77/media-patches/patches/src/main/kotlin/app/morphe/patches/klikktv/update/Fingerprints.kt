@@ -13,7 +13,7 @@ internal object IsUpdateAvailableFieldAccessFingerprint :
                 fieldAccess(
                     definingClass = SplashScreen.toString(),
                     name = "isUpdateAvailable",
-                    type = Type.boolean,
+                    type = Type.BOOLEAN,
                     opcode = Opcode.IGET_BOOLEAN,
                 ),
             ),

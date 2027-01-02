@@ -289,3 +289,32 @@ internal val UpgradeDialogFragmentFingerprint = Fingerprint(
         ),
     ),
 )
+
+// ── TURBO MODE SWITCH LISTENER ─────────────────────────────────────────────────
+// Targets hnf.onCheckedChanged(CompoundButton, Z)V — the Turbo mode switch listener.
+//
+// Original body:
+//   if (z) {
+//     ipi p = this.酅;
+//     if (p.鱹.get() && !p.ס.get()) { dvr.鷋(ctx) upgrade dialog; setChecked(false); z = false; }
+//   }
+//   AutoAccessSrvc.蘳(ctx, z);
+//
+// The gate blocks the switch while ipi.ס (purchased) is false. Setting the ipi
+// flags true in cyq.罏 crashed the app on launch, so instead the listener body is
+// replaced by the same call the original method makes when the gate passes:
+// AutoAccessSrvc.蘳(ctx, z).
+//
+// Fingerprint: definingClass + name + params is unique.
+// accessFlags: PUBLIC FINAL. registers 7, ins 3 (p0 = this, p1 = button, p2 = z).
+// DEX: classes — smali verified against versionCode 240005229.
+internal val TurboSwitchListenerFingerprint = Fingerprint(
+    definingClass = "Lhnf;",
+    name = "onCheckedChanged",
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf(
+        "Landroid/widget/CompoundButton;",
+        "Z",
+    ),
+)

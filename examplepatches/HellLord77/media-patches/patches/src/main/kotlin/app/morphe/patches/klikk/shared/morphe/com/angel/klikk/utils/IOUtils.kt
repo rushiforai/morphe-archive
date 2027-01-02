@@ -14,7 +14,7 @@ object IOUtils {
             definingClass = IOUtils.toString(),
             name = "isUserLoggedIn",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-            returnType = Type.boolean,
+            returnType = Type.BOOLEAN,
             parameters = listOf(Context.toString()),
         )
 
@@ -23,7 +23,7 @@ object IOUtils {
             definingClass = IOUtils.toString(),
             name = "hasValidSubscription",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-            returnType = Type.boolean,
+            returnType = Type.BOOLEAN,
             parameters = listOf(Context.toString()),
         )
 
@@ -32,7 +32,7 @@ object IOUtils {
             definingClass = IOUtils.toString(),
             name = "hasValidSubscription",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-            returnType = Type.boolean,
+            returnType = Type.BOOLEAN,
             parameters = listOf(String.toString()),
         )
 }

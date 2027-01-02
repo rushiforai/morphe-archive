@@ -161,7 +161,7 @@ Captured automatically from patched Google Photos APKs running alongside MicroG-
 ## 🧩 All 22 Modular Patches
 
 <!-- PATCHES_START -->
-Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.3.2** (`main`)
+Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.3.3** (`main`)
 
 | # | App | Patches | Versions | Package |
 |---:|---|---:|---|---|

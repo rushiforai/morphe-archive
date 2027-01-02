@@ -95,7 +95,7 @@ public final class RamblerToolbarAccessPoint {
                 return original;
             }
             boolean ramblerEnabled = RamblerEnhancementsSettings.readToolbarButtonEnabled(context);
-            boolean quickEnabled = RamblerEnhancementsSettings.readPostActionChipsEnabled(context);
+            boolean quickEnabled = RamblerPostDictationByok.quickActionsOn(context);
             if (!ramblerEnabled && !quickEnabled) {
                 return original;
             }
@@ -155,7 +155,7 @@ public final class RamblerToolbarAccessPoint {
             shownFor(controller).count = visibleCount;
             if (visibleCount > 0
                     && RamblerEnhancementsSettings.isQuickActionsPlacementPending(context)
-                    && RamblerEnhancementsSettings.readPostActionChipsEnabled(context)) {
+                    && RamblerPostDictationByok.quickActionsOn(context)) {
                 // Gboard is in the middle of drawing the old order.
                 MAIN_HANDLER.post(() -> placeQuickActions(controller, context, false));
             }
@@ -211,7 +211,7 @@ public final class RamblerToolbarAccessPoint {
 
     static QuickActionsSpot readQuickActionsSpot(Context context) {
         QuickActionsSpot result = QuickActionsSpot.UNKNOWN;
-        if (!RamblerEnhancementsSettings.readPostActionChipsEnabled(context)) {
+        if (!RamblerPostDictationByok.quickActionsOn(context)) {
             return result;
         }
         for (Object controller : controllers()) {
@@ -319,7 +319,7 @@ public final class RamblerToolbarAccessPoint {
             }
             try {
                 applyToController(controller, ctx, true);
-                if (RamblerEnhancementsSettings.readPostActionChipsEnabled(ctx)) {
+                if (RamblerPostDictationByok.quickActionsOn(ctx)) {
                     placeQuickActions(controller, ctx, false);
                 }
             } catch (Throwable ignored) {
@@ -341,7 +341,7 @@ public final class RamblerToolbarAccessPoint {
         }
 
         boolean ramblerEnabled = RamblerEnhancementsSettings.readToolbarButtonEnabled(context);
-        boolean quickEnabled = RamblerEnhancementsSettings.readPostActionChipsEnabled(context);
+        boolean quickEnabled = RamblerPostDictationByok.quickActionsOn(context);
         Object orderHelper = handles.controllerOrderHelperField.get(controller);
         if (orderHelper != null) {
             boolean added = syncOrderHelperCatalog(

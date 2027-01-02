@@ -74,6 +74,9 @@
 
 .field public static sLookManagerRef:Ljava/lang/ref/WeakReference;
 
+.field private static sTranslations:Ljava/util/HashMap;
+
+
 
 
 # direct methods
@@ -111,6 +114,11 @@
     sput-object v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sCustomLookObjects:[Lqvj;
 
     sput-object v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sLookManagerRef:Ljava/lang/ref/WeakReference;
+
+    sput-object v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sTranslations:Ljava/util/HashMap;
+
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->initTranslations()V
 
     const/4 v0, 0x0
 
@@ -2892,6 +2900,64 @@
     return p1
 .end method
 
+.method private static initTranslations()V
+    .locals 1
+
+    :try_start_tr_init
+    invoke-static {}, Ljava/util/Locale;->getDefault()Ljava/util/Locale;
+
+    move-result-object v0
+
+    if-eqz v0, :cond_tr_null
+
+    invoke-virtual {v0}, Ljava/util/Locale;->getLanguage()Ljava/lang/String;
+
+    move-result-object v0
+
+    if-eqz v0, :cond_tr_null
+
+    invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteTranslations;->forLanguage(Ljava/lang/String;)Ljava/util/HashMap;
+
+    move-result-object v0
+
+    sput-object v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sTranslations:Ljava/util/HashMap;
+
+    return-void
+
+    :cond_tr_null
+    const/4 v0, 0x0
+
+    sput-object v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sTranslations:Ljava/util/HashMap;
+    :try_end_tr_init
+    .catch Ljava/lang/Throwable; {:try_start_tr_init .. :try_end_tr_init} :catch_tr_init
+
+    :catch_tr_init
+    return-void
+.end method
+
+.method public static tr(Ljava/lang/String;)Ljava/lang/String;
+    .locals 1
+
+    if-eqz p0, :cond_tr_orig
+
+    sget-object v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sTranslations:Ljava/util/HashMap;
+
+    if-eqz v0, :cond_tr_orig
+
+    invoke-virtual {v0, p0}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Ljava/lang/String;
+
+    if-eqz v0, :cond_tr_orig
+
+    return-object v0
+
+    :cond_tr_orig
+    return-object p0
+.end method
+
 .method public static getSharedPrefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
     .locals 3
 
@@ -3596,7 +3662,7 @@
 
     :catch_jq
     :cond_default
-    const/16 v0, 0x64
+    const/16 v0, 0x5f
 
     return v0
 .end method

@@ -47,6 +47,8 @@ public final class ToolkitBindings {
     public static String getMoveToTrashSourceHelperMethod() { return ""; }
     public static String getMoveToTrashActionClass() { return ""; }
     public static String getMoveToTrashActionMethod() { return ""; }
+    public static String getTrashFeaturesClass() { return ""; }
+    public static String getTrashFeaturesField() { return ""; }
     public static String getRestoreServiceClass() { return ""; }
     public static String getRestoreImplClass() { return ""; }
 
@@ -124,6 +126,22 @@ public final class ToolkitBindings {
             }
         }
         return result;
+    }
+
+    /**
+     * Returns the first static {@code {className, fieldName}} value that is a {@code type}, or null.
+     */
+    public static Object staticFieldOfType(Class<?> type, List<String[]> fields) {
+        if (type == null) return null;
+        for (String[] field : fields) {
+            Class<?> owner = ReflectionCache.findClassOrNull(field[0]);
+            if (owner == null) continue;
+            try {
+                Object value = owner.getField(field[1]).get(null);
+                if (type.isInstance(value)) return value;
+            } catch (Throwable ignored) {}
+        }
+        return null;
     }
 
     private ToolkitBindings() {}

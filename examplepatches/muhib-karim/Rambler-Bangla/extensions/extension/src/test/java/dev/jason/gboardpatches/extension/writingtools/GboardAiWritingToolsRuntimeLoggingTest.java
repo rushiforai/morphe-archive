@@ -49,6 +49,7 @@ import static org.junit.Assert.*;
             assertNotNull(input); expectedModels.load(input);
         }
         for (String name : new String[]{
+            "writing_helper_server_target", "gboard_imagen_api_host",
             "writing_helper_model_version", "writing_helper_voice_input_model_version", "writing_helper_text_stylization_model_version"
         }) {
             assertEquals(name, expectedModels.getProperty(name), GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new ModelFlagReceiver(name), "stock-model"));

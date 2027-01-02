@@ -3,6 +3,7 @@ package me.toidicakhia.patches.vtvgo
 import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
@@ -39,5 +40,23 @@ val vtvgoDisableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
             }
             addInstruction(flagIndex + 1, instruction)
         }
+
+        // Firebase DataTransport's CCT backend uploads queued batches
+        // (Firebase Analytics/Crashlytics sessions and Play Billing logs) to
+        // firebaselogging.googleapis.com. Returning a local 200 BackendResponse
+        // (Lmb0) from the merged HTTP uploader makes the scheduler drop the
+        // queue without opening a connection, like the CctTransportBackend stub
+        // in the Cloudflare WARP analytics patch.
+        VtvgoCctUploadFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                new-instance v0, Lmb0;
+                const/16 v1, 0xc8
+                const/4 v2, 0x0
+                const-wide/16 v3, 0x0
+                invoke-direct {v0, v1, v2, v3, v4}, Lmb0;-><init>(ILjava/net/URL;J)V
+                return-object v0
+            """.trimIndent(),
+        )
     }
 }

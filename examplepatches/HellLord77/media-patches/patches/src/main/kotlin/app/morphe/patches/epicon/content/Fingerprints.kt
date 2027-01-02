@@ -36,7 +36,7 @@ object ShowURLMethodCallFingerprint : Fingerprint(
 object ContinuationClassFingerprint : Fingerprint(
     name = "resumeWith",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.ABSTRACT),
-    returnType = Type.void,
+    returnType = Type.VOID,
     parameters = listOf(Object.toString()),
     custom = { _, classDef -> classDef.type != Continuation.toString() },
 )
@@ -70,8 +70,8 @@ object ResultFailureClassFingerprint : Fingerprint(
 object RealResponseBodyClassFingerprint : Fingerprint(
     definingClass = "Lokhttp3/",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.SYNTHETIC, AccessFlags.CONSTRUCTOR),
-    returnType = Type.void,
-    parameters = listOf(Object.toString(), Type.long, "Lokio/", Type.int),
+    returnType = Type.VOID,
+    parameters = listOf(Object.toString(), Type.LONG, "Lokio/", Type.INT),
 )
 
 object HttpUrlClassFingerprint : Fingerprint(
@@ -85,7 +85,7 @@ object ProtocolClassFingerprint : Fingerprint(
     definingClass = "Lokhttp3/",
     name = "<clinit>",
     accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
-    returnType = Type.void,
+    returnType = Type.VOID,
     parameters = emptyList(),
     strings = listOf("http/1.0", "http/1.1"),
 )
@@ -144,7 +144,7 @@ object OkHttp3ResponseBuilderCodeFieldAccessFingerprint : Fingerprint(
         listOf(
             fieldAccess(
                 definingClass = "this",
-                type = Type.int,
+                type = Type.INT,
                 opcode = Opcode.IPUT,
             ),
         ),
@@ -197,7 +197,7 @@ object RequestBuilderBuildFingerprint : Fingerprint(
 object OkHttp3ResponseIsSuccessfulFingerprint : Fingerprint(
     classFingerprint = OkHttp3ResponseClassFingerprint,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = Type.boolean,
+    returnType = Type.BOOLEAN,
     parameters = emptyList(),
 )
 
@@ -212,7 +212,7 @@ object OkHttp3ResponseBuilderBuildFingerprint : Fingerprint(
 object Retrofit2ResponseConstructorFingerprint : Fingerprint(
     definingClass = "Lretrofit2/",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-    returnType = Type.void,
+    returnType = Type.VOID,
     parameters = listOf("Lokhttp3/", Object.toString(), "Lokhttp3/"),
 )
 

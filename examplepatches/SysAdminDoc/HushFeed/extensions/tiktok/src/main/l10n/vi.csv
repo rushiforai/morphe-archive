@@ -753,8 +753,6 @@ Hidden: %1$s,Đã ẩn: %1$s
 Hide,Ẩn
 Hide AI-generated videos,Ẩn video do AI tạo
 Hide Add friends,Ẩn nút Thêm bạn bè
-Hide Balance from the menu your profile's top right button opens. Your coins and gifts stay as they are.,Ẩn số dư khỏi menu mở ra từ nút góc trên bên phải trang cá nhân. Xu và quà tặng của bạn vẫn giữ nguyên.
-Hide Balance in the profile menu,Ẩn số dư trong menu trang cá nhân
 Hide coin purchases,Ẩn mua xu
 Hide coin purchases closed this page,“Ẩn mua xu” đã đóng trang này
 "Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are.","Đóng trang Nhận xu của TikTok và các bảng gói xu ngay khi chúng mở, để không gói xu hay giá nào hiện ra. Xu, quà tặng và số dư của bạn vẫn giữ nguyên."
@@ -940,7 +938,6 @@ Keep Copy link,Giữ Sao chép liên kết
 Hide the Tako bubble,Ẩn bong bóng Tako
 Hide the Tako chat,Ẩn đoạn chat Tako
 "Hide the Thoughts bubble TikTok shows above a profile picture, and the prompt to share one on your own profile. Restart TikTok to apply this.","Ẩn bong bóng Suy nghĩ mà TikTok hiển thị phía trên ảnh đại diện, cùng lời nhắc chia sẻ suy nghĩ trên trang cá nhân của bạn. Khởi động lại TikTok để áp dụng."
-Hide the TikTok Minis icons in the profile menu,Ẩn các biểu tượng TikTok Minis trong menu trang cá nhân
 Hide the actions row of the share sheet.,Ẩn hàng thao tác của bảng chia sẻ.
 Hide the add people icon,Ẩn biểu tượng thêm người
 Hide the bottom tab names,Ẩn tên các thẻ dưới cùng
@@ -1084,7 +1081,6 @@ Keep playing in the background,Tiếp tục phát ở nền
 Keep the Favorites tab,Giữ thẻ Yêu thích
 Keep the For You feed on your real SIM,Giữ mục Dành cho bạn trên SIM thực của bạn
 Keep the LIVE quality after TikTok restarts,Giữ nguyên chất lượng LIVE sau khi TikTok khởi động lại
-"Keep the TikTok Minis entry in the menu your profile's top right button opens, and hide the row of app icons under it so the menu is shorter.","Giữ lại mục TikTok Minis trong menu mở ra từ nút góc trên bên phải trang cá nhân, đồng thời ẩn hàng biểu tượng ứng dụng bên dưới để menu gọn gàng hơn."
 Keep the clock and status icons off the screen while TikTok is open. Swipe down from the top to peek at them.,Ẩn đồng hồ và các biểu tượng trạng thái khỏi màn hình khi mở TikTok. Vuốt xuống từ mép trên để xem nhanh.
 Keep the language picked in TikTok,Giữ nguyên ngôn ngữ đã chọn trong TikTok
 Freeze TikTok's experiments,Đóng băng thử nghiệm của TikTok
@@ -1407,7 +1403,7 @@ Open the search page,Mở trang tìm kiếm
 Open the story again and try once more,Hãy mở lại tin (story) và thử lại một lần nữa
 "Open your profile once, then return here to choose its shortcuts.",Hãy mở trang cá nhân của bạn một lần rồi quay lại đây để chọn các lối tắt.
 "Opens TikTok's own profile background editor in Edit profile, and shows the backgrounds other profiles have set. TikTok's servers may still refuse to save one for an account TikTok hasn't offered it to yet.",Mở trình chỉnh sửa ảnh nền trang cá nhân của TikTok trong mục Chỉnh sửa trang cá nhân và hiển thị ảnh nền mà các trang cá nhân khác đã đặt. Máy chủ của TikTok vẫn có thể từ chối lưu ảnh nền cho tài khoản chưa được bổ sung tính năng này.
-Opens a GitHub report with your versions and settings filled in. Add what happened.,Mở báo cáo GitHub với thông tin phiên bản và cài đặt của bạn được điền sẵn. Hãy mô tả thêm sự cố đã xảy ra.
+Saves a diagnostic report and opens a GitHub form with your versions and settings filled in. Add what happened and attach the file.,Lưu báo cáo chẩn đoán và mở biểu mẫu GitHub với phiên bản và cài đặt của bạn được điền sẵn. Hãy mô tả sự cố và đính kèm tệp.
 Opens github.com in your browser,Mở github.com trong trình duyệt của bạn
 "Opens the comment sheet at the full height of the screen instead of part way up. Drag it down to close it, as before.",Mở bảng bình luận chiếm toàn bộ chiều cao màn hình thay vì chỉ hiển thị một phần. Kéo xuống để đóng lại như bình thường.
 Operator code,Mã nhà mạng
@@ -2383,7 +2379,7 @@ Turns off at %1$s,Tự động tắt lúc %1$s
 Two at once,Hai tệp cùng lúc
 "Two letters, like us, gb or jp.","Hai chữ cái, ví dụ us, gb hoặc jp."
 Type,Kiểu
-"Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.","Nhập tên trang web để thay thế tiktok.com trong các liên kết bạn chia sẻ hoặc sao chép, ví dụ như vxtiktok.com. Để trống nếu muốn chia sẻ liên kết gốc của TikTok. Chỉ liên kết TikTok thay đổi và chỉ thay đổi tên miền trang web."
+"Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. A path after the name is kept, like example.com/tiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.","Nhập tên trang web để thay thế tiktok.com trong các liên kết bạn chia sẻ hoặc sao chép, ví dụ như vxtiktok.com. Đường dẫn sau tên trang vẫn được giữ, ví dụ như example.com/tiktok.com. Để trống nếu muốn chia sẻ liên kết gốc của TikTok. Chỉ liên kết TikTok thay đổi và chỉ thay đổi tên miền trang web."
 "Type one language code here, like en.","Nhập một mã ngôn ngữ vào đây, ví dụ như en."
 Type some sample text to see whether these rules match it.,Nhập một số đoạn văn bản mẫu để kiểm tra xem các quy tắc này có khớp hay không.
 "Type the other app's ID, like com.dv.adm. The save button sends the video's link there instead of saving. Leave empty to save here.","Nhập ID của ứng dụng khác, ví dụ com.dv.adm. Nút lưu sẽ gửi liên kết video đến ứng dụng đó thay vì lưu trực tiếp. Để trống để lưu tại đây."
@@ -4482,3 +4478,93 @@ Colors the icons and names in the bottom bar. The create button keeps its look.,
 "Colors the played part of the progress bar and its handle, from the next video on.","Đổi màu phần đã phát của thanh tiến trình và tay cầm, từ video tiếp theo."
 One color for every commenter's name. Goes before Color commenter names.,Một màu cho tên của mọi người bình luận. Được ưu tiên hơn Đổi màu tên người bình luận.
 Colors the words of comments and replies. Links and @names keep their own color.,Đổi màu chữ của bình luận và câu trả lời. Liên kết và @tên giữ màu riêng.
+Skip flashing-lights warnings too,Bỏ qua cả cảnh báo ánh sáng nhấp nháy
+"With the switch above on, TikTok's warning about flashing lights still shows. Turn this on to skip it as well. Flashing lights can set off seizures in people with photosensitive epilepsy.","Khi bật công tắc ở trên, cảnh báo của TikTok về ánh sáng nhấp nháy vẫn hiện. Bật mục này để bỏ qua cả cảnh báo đó. Ánh sáng nhấp nháy có thể gây co giật ở người bị động kinh nhạy cảm với ánh sáng."
+Report saved to %1$s. Attach it to the GitHub form.,Đã lưu báo cáo vào %1$s. Hãy đính kèm vào biểu mẫu GitHub.
+Likes count,Số lượt thích
+Match suggested searches too,Khớp cả tìm kiếm gợi ý
+"Also hide videos whose suggested search matches a blocked caption word. That's the search TikTok offers under a video or above its comments, and it often says part 2 when the caption doesn't.","Cũng ẩn các video có tìm kiếm gợi ý khớp với từ khóa tiêu đề bị chặn. Đó là tìm kiếm TikTok gợi ý bên dưới video hoặc phía trên bình luận, và thường ghi phần 2 dù tiêu đề không ghi."
+Suggested search words,Từ ngữ trong tìm kiếm gợi ý
+Hide rows in the profile menu,Ẩn các hàng trong menu hồ sơ
+"Pick the rows to take out of the menu your profile's top right button opens. Settings and privacy always stays, and nothing in your account changes.","Chọn các hàng cần bỏ khỏi menu mà nút trên cùng bên phải hồ sơ của bạn mở ra. Cài đặt và quyền riêng tư luôn ở lại, và tài khoản của bạn không thay đổi gì."
+TikTok Studio,TikTok Studio
+TikTok Minis,TikTok Minis
+TikTok GO,TikTok GO
+Business Suite,Business Suite
+Seller Center,Trung tâm người bán
+TikTok Minis icons only,Chỉ các biểu tượng TikTok Minis
+Your QR code,Mã QR của bạn
+Your orders,Đơn hàng của bạn
+Showcase,Gian hàng trưng bày
+Promote,Quảng bá
+Leads,Khách hàng tiềm năng
+LIVE events and subscriptions,Sự kiện và gói đăng ký LIVE
+Supporting,Người bạn ủng hộ
+Purchased content,Nội dung đã mua
+Creation credits,Tín dụng sáng tạo
+Transparency,Minh bạch
+Keep the whole picture,Giữ nguyên toàn bộ hình
+"Show a tall video at its own size from the top edge of the screen, with the spare strip under it, instead of growing it until the sides are cut off. Needs See-through status bar or Hide the status bar. Fill the screen with the video wins when both are on.","Hiện video dọc ở đúng kích thước của nó từ mép trên màn hình, phần dư nằm bên dưới, thay vì phóng to đến khi hai bên bị cắt. Cần Thanh trạng thái trong suốt hoặc Ẩn thanh trạng thái. Nếu Lấp đầy màn hình bằng video cũng bật thì tùy chọn đó được áp dụng."
+Find the switch causing this,Tìm công tắc gây ra lỗi
+"Restarts TikTok a few times with some of your switches off and asks if the problem is gone, until it knows which one it is. Your settings stay saved. Ghost mode can be off while it looks.","Khởi động lại TikTok vài lần với một số công tắc của bạn đang tắt và hỏi xem lỗi đã hết chưa, cho đến khi biết là công tắc nào. Cài đặt của bạn vẫn được lưu. Chế độ ẩn danh có thể bị tắt trong lúc tìm."
+Try %1$d of about %2$d. Tap to answer or stop.,Đang thử lần %1$d trong khoảng %2$d. Nhấn để trả lời hoặc dừng.
+Is the problem gone?,Lỗi đã hết chưa?
+"Try %1$d of about %2$d. Some of your switches are off for now. Look where the problem was, then answer.",Lần thử %1$d trong khoảng %2$d. Một số công tắc của bạn tạm thời đang tắt. Hãy xem chỗ từng bị lỗi rồi trả lời.
+TikTok closed. Your switches are back on.,TikTok đã đóng. Các công tắc của bạn đã bật lại.
+Search stopped. Your switches are back on.,Đã dừng tìm. Các công tắc của bạn đã bật lại.
+"No switch is on, so there's nothing to look through",Không có công tắc nào đang bật nên không có gì để tìm
+It isn't one of your switches,Không phải do công tắc của bạn
+The problem stayed with your switches off.,Lỗi vẫn còn khi các công tắc của bạn đã tắt.
+Found it,Đã tìm thấy
+The problem went away with this off:,Lỗi hết khi tắt mục này:
+The problem only went away with all of these off:,Lỗi chỉ hết khi tắt tất cả các mục này:
+Turn it off,Tắt
+Turn them off,Tắt hết
+%1$s hour,%1$s giờ
+%1$s hours,%1$s giờ
+New posts skip the minimums,Bài đăng mới bỏ qua mức tối thiểu
+"Hours. A post younger than this stays even when it has fewer views, likes, comments, favorites or shares than your ranges ask for. Too many still hides it. Zero turns this off.","Giờ. Bài đăng mới hơn mức này vẫn được giữ dù có ít lượt xem, thích, bình luận, yêu thích hoặc chia sẻ hơn khoảng bạn đặt. Nếu quá nhiều thì vẫn bị ẩn. Số 0 sẽ tắt tính năng này."
+Times in comments jump there,Mốc thời gian trong bình luận nhảy đến đó
+"Tap a time someone wrote in a comment, like 0:42, and the video moves to that moment with the comments still open. A time past the video's end stays plain text.","Nhấn vào mốc thời gian ai đó viết trong bình luận, như 0:42, và video sẽ chuyển đến lúc đó trong khi bình luận vẫn mở. Mốc vượt quá độ dài video vẫn là văn bản thường."
+Remember a speed for each creator,Ghi nhớ tốc độ cho từng nhà sáng tạo
+"A speed you pick on someone's video comes back on their next one. Everyone else's start at 1x, or at your default. While this is on, Remember the last speed does nothing.","Tốc độ bạn chọn trên video của ai đó sẽ trở lại ở video tiếp theo của người đó. Video của những người khác bắt đầu ở 1x hoặc ở tốc độ mặc định của bạn. Khi mục này bật, Ghi nhớ tốc độ phát gần nhất không có tác dụng."
+Clear creator speeds,Xóa tốc độ của nhà sáng tạo
+No creator has a speed of their own yet,Chưa có nhà sáng tạo nào có tốc độ riêng
+Creators with a speed of their own: %1$d,Nhà sáng tạo có tốc độ riêng: %1$d
+Creator speeds cleared,Đã xóa tốc độ của nhà sáng tạo
+Always,Luôn luôn
+1 day,1 ngày
+1 week,1 tuần
+1 month,1 tháng
+How long it stays,Giữ trong bao lâu
+How long it stays: %1$s,Giữ trong bao lâu: %1$s
+New entries stay: %1$s,Mục mới được giữ: %1$s
+Rules that end,Quy tắc có thời hạn
+"No rule has an end yet. Pick one when you add a blocked word, creator or sound.","Chưa có quy tắc nào có thời hạn. Hãy chọn khi bạn thêm từ, nhà sáng tạo hoặc âm thanh bị chặn."
+Still on: %1$d. Ended: %2$d.,Vẫn bật: %1$d. Đã hết hạn: %2$d.
+Ended: %1$d. Turn them on again under Rules that end.,Đã hết hạn: %1$d. Bật lại trong Quy tắc có thời hạn.
+Ends %1$s,Hết hạn lúc %1$s
+Ended %1$s,Đã hết hạn lúc %1$s
+Turn on again,Bật lại
+Turn on %1$s again,Bật lại %1$s
+Change,Thay đổi
+Change when %1$s ends,Thay đổi lúc %1$s hết hạn
+Mark as seen,Đánh dấu đã xem
+Marked as seen,Đã đánh dấu đã xem
+Couldn't mark it as seen. Try again.,Không đánh dấu đã xem được. Hãy thử lại.
+Fading blur at the top and bottom,Làm mờ nhạt dần ở trên và dưới
+"Blur the video behind the clock, the top tabs and the bottom bar, and let the blur melt into the clear picture. Turn on See-through status bar and a see-through bottom bar too, so the video runs on under them. Photos aren't blurred. Needs Android 12 or newer and uses more battery.","Làm mờ video phía sau đồng hồ, các tab trên cùng và thanh dưới, rồi vùng mờ hòa dần vào hình rõ nét. Hãy bật cả Thanh trạng thái trong suốt và thanh dưới trong suốt để video kéo dài bên dưới. Ảnh không bị làm mờ. Cần Android 12 trở lên và tốn pin hơn."
+Show who liked a video on it,Hiện người đã thích ngay trên video
+"Puts a ""Liked by"" line with their names above the creator's name, on videos you posted or reposted. Tap it for the whole list. The names come from your notifications as the Activity page loads them, and stay on this phone after you've read them.","Đặt dòng ""Người thích"" kèm tên họ phía trên tên nhà sáng tạo, trên các video bạn đã đăng hoặc đăng lại. Chạm vào để xem toàn bộ danh sách. Tên lấy từ thông báo của bạn khi trang Hoạt động tải chúng, và vẫn ở trên điện thoại này sau khi bạn đã đọc."
+Clear the kept likes,Xóa các lượt thích đã lưu
+"Forgets everyone kept so far, on every video.","Quên tất cả những người đã lưu đến giờ, trên mọi video."
+No likes are kept,Không có lượt thích nào được lưu
+Kept likes cleared,Đã xóa các lượt thích đã lưu
+Liked by %1$s,Người thích: %1$s
+Liked by %1$s and %2$d more,Người thích: %1$s và %2$d người khác
+Liked by %1$s and %2$s,Người thích: %1$s và %2$s
+"Liked by %1$s, %2$s and %3$d more","Người thích: %1$s, %2$s và %3$d người khác"
+Liked by,Người thích
+People TikTok didn't name: %1$d,Người TikTok không nêu tên: %1$d
+Keep the story row closed on Following,Giữ hàng tin luôn đóng ở mục Đang theo dõi
+The row of LIVE and story circles across the top of the Following feed no longer opens by itself. Tap the Stories button there to open it.,Hàng vòng tròn LIVE và tin không còn tự mở nữa. Chạm nút tin ở đầu mục Đang theo dõi để mở.

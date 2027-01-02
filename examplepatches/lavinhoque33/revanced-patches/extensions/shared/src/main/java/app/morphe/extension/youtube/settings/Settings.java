@@ -7,6 +7,7 @@ import app.morphe.extension.youtube.holdgesture.HoldGestureController.LauncherSl
 import app.morphe.extension.youtube.holdgesture.HoldGestureController.Sensitivity;
 import app.morphe.extension.youtube.holdgesture.HoldGestureController.SpeedStep;
 import app.morphe.extension.youtube.holdgesture.LauncherAction;
+import app.morphe.extension.youtube.patches.FixMediaSessionStopPatch;
 import app.morphe.extension.youtube.patches.components.LayoutComponentsFilter.PostButtonsLayout;
 import app.morphe.extension.youtube.patches.general.GlassNavigationBar;
 import app.morphe.extension.youtube.patches.ghostplay.GhostExternalLinks;
@@ -175,7 +176,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final EnumSetting<PlaybackBufferSize> PLAYBACK_BUFFER_SIZE = new EnumSetting<>(
             "morphe_playback_buffer_size", PlaybackBufferSize.DEFAULT, true);
     public static final BooleanSetting PAUSE_ON_AUDIO_INTERRUPT = new BooleanSetting(
-            "morphe_pause_on_audio_interrupt", FALSE, true);
+            "morphe_pause_on_audio_interrupt", FALSE, true, USE_AUDIO_FOCUS);
     public static final BooleanSetting RESTORE_ORIGINAL_TITLES = new BooleanSetting("morphe_restore_original_titles", FALSE, true);
     /** Enables arbitrary runtime colors only when the API 30 resource overlay is available. */
     private static Setting.Availability customThemeAvailability(StringSetting selector) {
@@ -241,6 +242,8 @@ public class Settings extends SharedYouTubeSettings {
     );
     public static final BooleanSetting VIDEO_QUALITY_PRIORITIZE = new BooleanSetting("morphe_video_quality_prioritize", TRUE, true, "morphe_video_quality_prioritize_dialog");
 
+    public static final BooleanSetting HIDE_ACCESSIBILITY_CONTROLS_DIALOG =
+            new BooleanSetting("revanced_hide_accessibility_controls_dialog", FALSE, true);
     public static final BooleanSetting DEBUG_SAVE_PUSH_NOTIFICATIONS = new BooleanSetting("morphe_debug_save_push_notifications", FALSE);
 
     // Captions.
@@ -377,6 +380,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting DISABLE_AVATAR_ZOOM_TRANSITION =
             new BooleanSetting("revanced_disable_avatar_zoom_transition", FALSE);
     public static final BooleanSetting FEED_VIEW_COUNT = new BooleanSetting("morphe_feed_view_count", FALSE, true);
+    public static final BooleanSetting FEED_SHORTS_DURATION = new BooleanSetting(
+            "morphe_feed_shorts_duration", TRUE, true);
     private static final Availability GLASS_ANDROID_12 = new Availability() {
         private final Availability android12 = new GlassMenusAvailability();
 
@@ -1010,6 +1015,10 @@ public class Settings extends SharedYouTubeSettings {
             parentsAll(ENHANCED_AMBIENT_MODE, ENHANCED_AMBIENT_MODE_DIM_WHILE_SCROLLING));
     public static final BooleanSetting INTERFACE_AMBIENT_COLORS =
             new BooleanSetting("morphe_interface_ambient_colors", FALSE, true);
+    public static final BooleanSetting DISABLE_YOU_TAB_AMBIENT =
+            new BooleanSetting("morphe_disable_you_tab_ambient", FALSE, true);
+    public static final BooleanSetting DISABLE_CHANNEL_PAGE_AMBIENT =
+            new BooleanSetting("morphe_disable_channel_page_ambient", FALSE, true);
     public static final BooleanSetting DISABLE_AMBIENT_MODE = new BooleanSetting(
             "revanced_disable_ambient_mode", FALSE, true, parentInverted(ENHANCED_AMBIENT_MODE));
     public static final BooleanSetting BYPASS_AMBIENT_MODE_RESTRICTIONS = new BooleanSetting(
@@ -1235,6 +1244,30 @@ public class Settings extends SharedYouTubeSettings {
     public static final IntegerSetting GLASS_PLAYER_CONTROL_BUTTONS_TINT_INTENSITY = new IntegerSetting(
             "morphe_glass_player_control_buttons_tint_intensity", 30, true, CONTROL_BACKGROUND_OPACITY_RANGE,
             parentsAll(PLAYER_GLASS_ENABLED, () -> !"none".equals(GLASS_PLAYER_CONTROL_BUTTONS_TINT.get())));
+
+    public static final BooleanSetting TOP_BAR_GLASS = new BooleanSetting(
+            "morphe_top_bar_glass", TRUE, true, new GlassMenusAvailability());
+    public static final BooleanSetting REFRESH_INDICATOR_GLASS = new BooleanSetting(
+            "morphe_refresh_indicator_glass", FALSE, true, GLASS_ANDROID_12);
+    public static final BooleanSetting MINIPLAYER_TAB_GLASS = new BooleanSetting(
+            "morphe_miniplayer_tab_glass", FALSE, true, GLASS_ANDROID_12);
+    public static final BooleanSetting LIQUID_GLASS_TOP_BAR = new BooleanSetting(
+            "morphe_liquid_glass_top_bar", TRUE, true, parentsAll(
+                    GLASS_ANDROID_12, () -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+                    parentsAll(LIQUID_GLASS, TOP_BAR_GLASS)));
+    public static final BooleanSetting LIQUID_GLASS_REFRESH_INDICATOR = new BooleanSetting(
+            "morphe_liquid_glass_refresh_indicator", TRUE, true,
+            parentsAll(GLASS_ANDROID_12, parentsAll(LIQUID_GLASS, REFRESH_INDICATOR_GLASS)));
+    public static final BooleanSetting LIQUID_GLASS_MINIPLAYER_TAB = new BooleanSetting(
+            "morphe_liquid_glass_miniplayer_tab", TRUE, true,
+            parentsAll(GLASS_ANDROID_12, parentsAll(LIQUID_GLASS, MINIPLAYER_TAB_GLASS)));
+    private static final Availability FROSTED_TOP_BAR = parentsAll(GLASS_ANDROID_12, parent(TOP_BAR_GLASS),
+            parentsAny(() -> Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU,
+                    parentInverted(LIQUID_GLASS), parentInverted(LIQUID_GLASS_TOP_BAR)));
+    public static final IntegerSetting TOP_BAR_GLASS_OPACITY = new IntegerSetting(
+            "morphe_top_bar_glass_opacity", 30, true, new SliderConfig(0, 100, 1, "%"), FROSTED_TOP_BAR);
+    public static final BooleanSetting TOP_BAR_GLASS_FADE = new BooleanSetting(
+            "morphe_top_bar_glass_fade", TRUE, true, FROSTED_TOP_BAR);
 
     public static final BooleanSetting LIQUID_GLASS_MINIPLAYER = new BooleanSetting(
             "morphe_liquid_glass_miniplayer", TRUE, true,
@@ -1772,6 +1805,18 @@ public class Settings extends SharedYouTubeSettings {
     // PreferenceScreen: Miscellaneous
     public static final BooleanSetting BACK_BUTTON_ALWAYS_EXITS_FEED = new BooleanSetting("revanced_back_button_always_exits_feed", TRUE, true);
     public static final BooleanSetting DISABLE_SCROLLING_SPEED = new BooleanSetting("morphe_disable_scrolling_speed_limit", TRUE, true);
+    public static final BooleanSetting MEDIA_NOTIFICATION_ONLY_IN_BACKGROUND = new BooleanSetting(
+            "morphe_media_notification_only_in_background", FALSE, false, new Setting.Availability() {
+                @Override
+                public boolean isAvailable() {
+                    return FixMediaSessionStopPatch.supportsBackgroundOnly();
+                }
+
+                @Override
+                public boolean isVisible() {
+                    return isAvailable();
+                }
+            });
     public static final EnumSetting<AutoPauseOnLockMode> AUTO_PAUSE_ON_LOCK = new EnumSetting<>("morphe_auto_pause_on_screen_lock", AutoPauseOnLockMode.OFF);
     public static final BooleanSetting BYPASS_URL_REDIRECTS = new BooleanSetting("revanced_bypass_url_redirects", TRUE);
     public static final BooleanSetting OPEN_LINKS_EXTERNALLY = new BooleanSetting("revanced_open_links_externally", TRUE, true);
@@ -2016,7 +2061,8 @@ public class Settings extends SharedYouTubeSettings {
     // The old Liquid choice applied only to the bar. Do not change the look of other enabled glass on upgrade.
     private static List<BooleanSetting> nonNavigationGlass() {
         return List.of(LIQUID_GLASS_MINIPLAYER, LIQUID_GLASS_MENUS, LIQUID_GLASS_BADGES,
-                LIQUID_GLASS_PLAYER_BUTTONS, LIQUID_GLASS_SNACKBAR);
+                LIQUID_GLASS_PLAYER_BUTTONS, LIQUID_GLASS_SNACKBAR, LIQUID_GLASS_TOP_BAR,
+                LIQUID_GLASS_REFRESH_INDICATOR, LIQUID_GLASS_MINIPLAYER_TAB);
     }
 
     static void migrateLiquidGlass() {

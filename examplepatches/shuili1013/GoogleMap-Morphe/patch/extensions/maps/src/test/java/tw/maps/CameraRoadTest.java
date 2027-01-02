@@ -11,6 +11,27 @@ import java.util.Collections;
 import java.util.List;
 
 public class CameraRoadTest {
+    @Test public void whatIsAboveTheStreets() {
+        for (String up : new String[] {"台北市東西向快速道路", "市民大道高架道路", "建國高架道路", "水源快速道路", "台64線", "國道1號", "Civic Blvd Expressway", "台74線"}) assertEquals(up, true, above(1500, new RouteCameras.Road(0, up)));
+        for (String down : new String[] {"", "市民大道二段", "市民大道", "西濱公路", "濱海路", "台1線", "Civic Blvd", "台61線"}) assertEquals(down, false, above(1500, new RouteCameras.Road(0, down)));
+    }
+
+    private static boolean above(double at, RouteCameras.Road... roads) {
+        return CameraRoad.above(Arrays.asList(roads), RouteCamerasTest.route(0, 0, 0, 500, 0, 1000, 0, 1500, 0, 2000).begins(Arrays.asList(roads)), at);
+    }
+
+    @Test public void aboveOnTheRoute() {
+        RouteCameras.Road street = new RouteCameras.Road(0, "市民大道一段"), up = new RouteCameras.Road(2, "台北市東西向快速道路"),
+                ramp = new RouteCameras.Road(2, "台北市東西向快速道路", "ON_RAMP", up.keys);
+        assertEquals(true, above(1500, street, up));
+        assertEquals("still in the street", false, above(500, street, up));
+        assertEquals("too near to the change", false, above(1100, street, up));
+        assertEquals("on the ramp", false, above(1250, street, ramp));
+        assertEquals(true, above(1500, street, ramp));
+        assertEquals("nothing known", false, above(1500));
+        assertEquals("no name", false, above(1500, street, new RouteCameras.Road(2, "")));
+    }
+
     private static String read(String place) {
         CameraRoad r = CameraRoad.of(place);
         return r.expressway + "|" + r.beneath + "|" + String.join(",", r.streets);

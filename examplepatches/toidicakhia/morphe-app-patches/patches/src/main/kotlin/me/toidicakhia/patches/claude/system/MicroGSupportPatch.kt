@@ -17,7 +17,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.*
+import me.toidicakhia.patches.util.localRegisterCountOrNull
 
 private const val CLAUDE_PACKAGE_NAME = "com.anthropic.claude"
 
@@ -53,14 +55,6 @@ private fun Method.instructionsOrNull() = implementation?.instructions?.toList()
 
 private fun Method.hasStringLiteral(value: String): Boolean =
     implementation?.instructions?.any { it.getReference<StringReference>()?.string == value } == true
-
-private fun Method.localRegisterCount(): Int {
-    val implementation = implementation ?: return 0
-    val parameterRegisters = parameterTypes.sumOf { type ->
-        if (type.toString() == "J" || type.toString() == "D") 2 else 1
-    } + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
-    return implementation.registerCount - parameterRegisters
-}
 
 /**
  * GooglePlayServicesUtil.isGooglePlayServicesAvailable(Context, int):
@@ -158,7 +152,7 @@ private fun patchPlayIntegrityGate() {
         for (method in classDef.methods) {
             val instructions = method.instructionsOrNull() ?: continue
             if (instructions.none { it.getReference<StringReference>()?.string == PLAY_INTEGRITY_FAIL_LOG }) continue
-            if (method.localRegisterCount() < 2) continue
+            if ((method.localRegisterCountOrNull() ?: 0) < 2) continue
 
             val successType = instructions.withIndex().firstNotNullOfOrNull { (index, instruction) ->
                 if (instruction.opcode != Opcode.NEW_INSTANCE) return@firstNotNullOfOrNull null
@@ -212,7 +206,7 @@ private fun patchCredentialResponseConversion() {
             if (method.parameterTypes.map { it.toString() } != listOf(INTENT_TYPE)) continue
             if (!method.hasStringLiteral(CREDENTIAL_RESPONSE_EXTRA)) continue
             val instructions = method.instructionsOrNull() ?: continue
-            if (method.localRegisterCount() < 3) continue
+            if ((method.localRegisterCountOrNull() ?: 0) < 3) continue
             val wrapperType = method.returnType
 
             val factory = instructions.firstNotNullOfOrNull { instruction ->
@@ -304,7 +298,7 @@ private fun patchCredentialExceptionConversion() {
             if (method.parameterTypes.map { it.toString() } != listOf(INTENT_TYPE)) continue
             if (!method.hasStringLiteral(CREDENTIAL_EXCEPTION_EXTRA)) continue
             val instructions = method.instructionsOrNull() ?: continue
-            if (method.localRegisterCount() < 2) continue
+            if ((method.localRegisterCountOrNull() ?: 0) < 2) continue
 
             val factory = instructions.firstNotNullOfOrNull { instruction ->
                 if (instruction.opcode != Opcode.INVOKE_STATIC) return@firstNotNullOfOrNull null
@@ -394,7 +388,7 @@ val claudeMicroGSupportPatch = patch(
         "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     val microG = microGOptions(
         defaultCertSha1 = CLAUDE_ORIGINAL_CERT_SHA1,

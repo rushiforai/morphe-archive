@@ -20,6 +20,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.transition.TransitionManager;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -27,12 +28,17 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import dev.electroundead.gboardvoice.tts.TtsBridge;
+import dev.electroundead.gboardvoice.tts.TtsMiniPlayer;
+import dev.electroundead.gboardvoice.tts.TtsSettingsActivity;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -66,14 +72,14 @@ public final class VoiceSettingsActivity extends Activity {
 
     private static final String[][] PROVIDERS = {
             {VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM (офлайн, GGUF)"},
-            {VoiceSettings.PROVIDER_TINYASR, "TinyASR (офлайн, ~32 МБ)"},
+            {VoiceSettings.PROVIDER_TINYASR, "TinyASR (офлайн, ~36 МБ)"},
             {VoiceSettings.PROVIDER_ELEVENLABS, "ElevenLabs Scribe v2"},
             {VoiceSettings.PROVIDER_DEEPGRAM, "Deepgram Nova-3"},
             {VoiceSettings.PROVIDER_GROQ, "Groq Whisper v3 Turbo"},
             {VoiceSettings.PROVIDER_STOCK, "Штатный Gboard"}
     };
 
-    // Adaptive DayNight palette matching GboardSamsung One UI / Material 3 style
+    // Adaptive Material 3 Expressive DayNight palette (Dynamic Color on Android 12+)
     private boolean isDark;
     private int colorBg;
     private int colorCard;
@@ -81,6 +87,14 @@ public final class VoiceSettingsActivity extends Activity {
     private int colorTextPrimary;
     private int colorTextSecondary;
     private int colorAccent;
+    private int colorPrimaryContainer;
+    private int colorOnPrimaryContainer;
+    private int colorSecondaryContainer;
+    private int colorOnSecondaryContainer;
+    private int colorTertiaryContainer;
+    private int colorOnTertiaryContainer;
+    private int colorWarmContainer;
+    private int colorOnWarmContainer;
     private int colorOk;
     private int colorWarn;
     private int colorRipple;
@@ -88,6 +102,14 @@ public final class VoiceSettingsActivity extends Activity {
     private int colorCardElevated;
     private int colorBtnPrimaryBg;
     private int colorBtnDangerBg;
+
+    private static final int TONE_PRIMARY = 0;
+    private static final int TONE_SECONDARY = 1;
+    private static final int TONE_TERTIARY = 2;
+    private static final int TONE_WARM = 3;
+
+    private LinearLayout engineGroupView;
+    private TextView topEngineBadgeView;
 
     private TextView providerValueView;
     private TextView variantValueView;
@@ -107,8 +129,16 @@ public final class VoiceSettingsActivity extends Activity {
     private View sharedFolderRowView;
     private View sharedFolderDividerView;
     private TextView historySummaryView;
+    private TextView ttsSummaryView;
+    private TextView panelPresetValueView;
+    private TextView panelButtonStyleValueView;
+    private TextView panelSpoilerSummaryView;
     private TextView cloudSummaryView;
+    private TextView cloudSpoilerSummaryView;
+    private TextView ydicSpoilerSummaryView;
+    private TextView iosSpoilerSummaryView;
     private TextView modelStatusView;
+    private View quickStartCardView;
     private TextView dictStatusView;
     private TextView iosSoundsVolumeValueView;
     private ProgressBar downloadProgress;
@@ -148,42 +178,70 @@ public final class VoiceSettingsActivity extends Activity {
         refreshInsertTargetLabel();
         refreshMicSensitivityLabel();
         refreshHistorySummary();
+        refreshTtsSummary();
+        refreshPanelPresetLabel();
         refreshCloudSummary();
         refreshModelStatus();
         refreshDictStatus();
         refreshIosSoundsVolumeLabel();
+        refreshIosSummary();
+    }
+
+    private int resolveSysColor(int resId, int fallback) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                return getColor(resId);
+            } catch (Throwable ignored) {}
+        }
+        return fallback;
     }
 
     private void initPalette() {
         int night = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         isDark = (night == Configuration.UI_MODE_NIGHT_YES);
         if (isDark) {
-            colorBg = 0xFF0B0E14;
-            colorCard = 0xFF161B24;
-            colorCardElevated = 0xFF1E2532;
-            colorDivider = 0xFF232B38;
-            colorTextPrimary = 0xFFEDF1F7;
-            colorTextSecondary = 0xFF8592A6;
-            colorAccent = 0xFF7AB2FF;
-            colorOk = 0xFF34D399;
+            colorBg = resolveSysColor(android.R.color.system_neutral1_900, 0xFF111318);
+            colorCard = resolveSysColor(android.R.color.system_neutral1_800, 0xFF1C2028);
+            colorCardElevated = resolveSysColor(android.R.color.system_neutral2_800, 0xFF252A34);
+            colorDivider = resolveSysColor(android.R.color.system_neutral2_700, 0xFF2E3440);
+            colorTextPrimary = resolveSysColor(android.R.color.system_neutral1_50, 0xFFECEFF6);
+            colorTextSecondary = resolveSysColor(android.R.color.system_neutral2_200, 0xFFA2ACC0);
+            colorAccent = resolveSysColor(android.R.color.system_accent1_200, 0xFFA8C7FA);
+            colorPrimaryContainer = resolveSysColor(android.R.color.system_accent1_700, 0xFF213C66);
+            colorOnPrimaryContainer = resolveSysColor(android.R.color.system_accent1_100, 0xFFD6E3FF);
+            colorSecondaryContainer = resolveSysColor(android.R.color.system_accent2_700, 0xFF2C3B50);
+            colorOnSecondaryContainer = resolveSysColor(android.R.color.system_accent2_100, 0xFFDCE4F2);
+            colorTertiaryContainer = resolveSysColor(android.R.color.system_accent3_700, 0xFF1B4540);
+            colorOnTertiaryContainer = resolveSysColor(android.R.color.system_accent3_100, 0xFFC5F2EA);
+            colorWarmContainer = 0xFF4B2435;
+            colorOnWarmContainer = 0xFFFFD8E4;
+            colorOk = 0xFF5EEAD4;
             colorWarn = 0xFFF28B82;
             colorRipple = 0x26FFFFFF;
-            colorBtnSecondary = 0xFF232A36;
-            colorBtnPrimaryBg = 0xFF1F3354;
-            colorBtnDangerBg = 0xFF3A1F26;
+            colorBtnSecondary = colorCardElevated;
+            colorBtnPrimaryBg = colorPrimaryContainer;
+            colorBtnDangerBg = 0xFF4A2029;
         } else {
-            colorBg = 0xFFF2F4F8;
+            colorBg = resolveSysColor(android.R.color.system_neutral2_50, 0xFFF3F5FA);
             colorCard = 0xFFFFFFFF;
-            colorCardElevated = 0xFFF5F7FB;
-            colorDivider = 0xFFE6EAF0;
-            colorTextPrimary = 0xFF141820;
-            colorTextSecondary = 0xFF4B5565;
-            colorAccent = 0xFF0A66FF;
+            colorCardElevated = resolveSysColor(android.R.color.system_neutral2_100, 0xFFEAEFF7);
+            colorDivider = resolveSysColor(android.R.color.system_neutral2_200, 0xFFDCE2EC);
+            colorTextPrimary = resolveSysColor(android.R.color.system_neutral1_900, 0xFF191C22);
+            colorTextSecondary = resolveSysColor(android.R.color.system_neutral2_600, 0xFF525C6E);
+            colorAccent = resolveSysColor(android.R.color.system_accent1_600, 0xFF1A5FD1);
+            colorPrimaryContainer = resolveSysColor(android.R.color.system_accent1_100, 0xFFD8E6FF);
+            colorOnPrimaryContainer = resolveSysColor(android.R.color.system_accent1_800, 0xFF0A2E6F);
+            colorSecondaryContainer = resolveSysColor(android.R.color.system_accent2_100, 0xFFE2E8F5);
+            colorOnSecondaryContainer = resolveSysColor(android.R.color.system_accent2_800, 0xFF1D2B42);
+            colorTertiaryContainer = resolveSysColor(android.R.color.system_accent3_100, 0xFFD0F0E9);
+            colorOnTertiaryContainer = resolveSysColor(android.R.color.system_accent3_800, 0xFF0B3D36);
+            colorWarmContainer = 0xFFFFDCE5;
+            colorOnWarmContainer = 0xFF6B1130;
             colorOk = 0xFF047857;
             colorWarn = 0xFFD93025;
             colorRipple = 0x1A000000;
-            colorBtnSecondary = 0xFFE8ECEF;
-            colorBtnPrimaryBg = 0xFFDCE8FF;
+            colorBtnSecondary = colorCardElevated;
+            colorBtnPrimaryBg = colorPrimaryContainer;
             colorBtnDangerBg = 0xFFFCE8E6;
         }
     }
@@ -194,26 +252,25 @@ public final class VoiceSettingsActivity extends Activity {
         outer.setBackgroundColor(colorBg);
         outer.setFitsSystemWindows(true);
 
-        // Top App Bar
+        // Material 3 Expressive Top App Bar
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(dp(8), dp(12), dp(16), dp(8));
+        topBar.setPadding(dp(10), dp(12), dp(16), dp(10));
 
-        TextView backBtn = new TextView(this);
-        backBtn.setText("\u2190");
-        backBtn.setTextColor(colorTextPrimary);
-        backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        backBtn.setGravity(Gravity.CENTER);
-        backBtn.setMinimumWidth(dp(44));
-        backBtn.setMinimumHeight(dp(44));
-        backBtn.setBackground(makeRippleBg(Color.TRANSPARENT, dp(22)));
+        FrameLayout backBtn = new FrameLayout(this);
+        backBtn.setBackground(makeRippleBg(colorCard, dp(22)));
+        backBtn.setClickable(true);
+        backBtn.setFocusable(true);
         backBtn.setOnClickListener(v -> finish());
-        topBar.addView(backBtn);
+        View backIcon = VoiceSettingsIcons.createIcon(this, VoiceSettingsIcons.ICON_BACK, colorTextPrimary);
+        FrameLayout.LayoutParams backIconLp = new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER);
+        backBtn.addView(backIcon, backIconLp);
+        topBar.addView(backBtn, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
         LinearLayout titleBox = new LinearLayout(this);
         titleBox.setOrientation(LinearLayout.VERTICAL);
-        titleBox.setPadding(dp(8), 0, 0, 0);
+        titleBox.setPadding(dp(12), 0, dp(8), 0);
         final boolean hasVoice = VoiceFeatures.hasVoiceCore(this);
         final boolean hasOffline = VoiceFeatures.hasAnyOfflineEngine(this);
         final boolean hasSpacebar = VoiceFeatures.hasSpacebarVoice(this);
@@ -224,70 +281,78 @@ public final class VoiceSettingsActivity extends Activity {
         final boolean hasSamsungSounds = VoiceFeatures.hasSamsungCustomKeySounds(this);
 
         TextView title = new TextView(this);
-        title.setText("Gboard ASR Patches");
+        title.setText("Gboard ASR");
         title.setTextColor(colorTextPrimary);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         TextView subtitle = new TextView(this);
         subtitle.setText(VoiceFeatures.buildInstalledModulesSummary(this));
         subtitle.setTextColor(colorTextSecondary);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        subtitle.setMaxLines(1);
+        subtitle.setEllipsize(TextUtils.TruncateAt.END);
         titleBox.addView(title);
         titleBox.addView(subtitle);
         topBar.addView(titleBox, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (hasVoice) {
+            topEngineBadgeView = new TextView(this);
+            topEngineBadgeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            topEngineBadgeView.setTypeface(Typeface.DEFAULT_BOLD);
+            topEngineBadgeView.setTextColor(colorOnPrimaryContainer);
+            topEngineBadgeView.setPadding(dp(10), dp(5), dp(10), dp(5));
+            GradientDrawable badgeBg = new GradientDrawable();
+            badgeBg.setColor(colorPrimaryContainer);
+            badgeBg.setCornerRadius(dp(14));
+            topEngineBadgeView.setBackground(badgeBg);
+            topEngineBadgeView.setOnClickListener(v -> showProviderDialog());
+            topBar.addView(topEngineBadgeView);
+        }
         outer.addView(topBar);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(14), dp(4), dp(14), dp(32));
+        root.setPadding(dp(16), dp(2), dp(16), dp(36));
         scroll.addView(root);
         outer.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // === SECTION 1: ГОЛОСОВОЙ ВВОД ===
+        // === SECTION 1: БЫСТРЫЙ СТАРТ + ДВИЖОК И МОДЕЛИ ===
         if (hasVoice) {
-            root.addView(makeGroupLabel("Голосовой ввод"));
-            LinearLayout voiceCard = makeGroupCard();
-
-            providerValueView = addMenuRow(voiceCard, "Активный движок", "", this::showProviderDialog);
             if (hasOffline) {
-                addDivider(voiceCard);
-                variantDividerView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
-                variantValueView = addMenuRow(voiceCard, "Вариант офлайн-модели", "", this::showVariantDialog);
-                variantRowView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
+                quickStartCardView = buildQuickStartCard();
+                root.addView(quickStartCardView);
+            }
+            root.addView(makeGroupLabel("Движок и модели"));
+            LinearLayout engineCard = makeGroupCard();
+            engineGroupView = engineCard;
+
+            providerValueView = addMenuRow(engineCard, VoiceSettingsIcons.ICON_ENGINE, TONE_PRIMARY,
+                    "Активный движок", "", this::showProviderDialog);
+            if (hasOffline) {
+                variantValueView = addMenuRow(engineCard, VoiceSettingsIcons.ICON_MODEL, TONE_PRIMARY,
+                        "Вариант офлайн-модели", "", this::showVariantDialog);
+                variantRowView = engineCard.getChildAt(engineCard.getChildCount() - 1);
                 if (VoiceFeatures.hasGigaAmEngine(this)) {
-                    addDivider(voiceCard);
-                    multiLangDividerView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
-                    multiLangValueView = addMenuRow(voiceCard, "Язык GigaAM Multilingual v2", "", this::showMultiLangDialog);
-                    multiLangRowView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
+                    multiLangValueView = addMenuRow(engineCard, VoiceSettingsIcons.ICON_LANGUAGE, TONE_TERTIARY,
+                            "Язык GigaAM Multilingual v2", "", this::showMultiLangDialog);
+                    multiLangRowView = engineCard.getChildAt(engineCard.getChildCount() - 1);
                 }
                 if (VoiceFeatures.hasTinyAsrEngine(this)) {
-                    addDivider(voiceCard);
-                    tinyLangDividerView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
-                    tinyLangValueView = addMenuRow(voiceCard, "Язык TinyASR", "", this::showTinyAsrLangDialog);
-                    tinyLangRowView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
+                    tinyLangValueView = addMenuRow(engineCard, VoiceSettingsIcons.ICON_LANGUAGE, TONE_TERTIARY,
+                            "Язык TinyASR", "", this::showTinyAsrLangDialog);
+                    tinyLangRowView = engineCard.getChildAt(engineCard.getChildCount() - 1);
                 }
-            }
-            addDivider(voiceCard);
-            modeValueView = addMenuRow(voiceCard, "Режим диктовки", "", this::showDictationModeDialog);
-            addDivider(voiceCard);
-            insertTargetValueView = addMenuRow(voiceCard, "Куда писать в стриме", "", this::showInsertTargetDialog);
-            addDivider(voiceCard);
-            micSensitivityValueView = addMenuRow(voiceCard, "Чувствительность микрофона", "", this::showMicSensitivityDialog);
-
-            if (hasOffline) {
-                addDivider(voiceCard);
-                modelBoxDividerView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
 
                 LinearLayout modelBox = new LinearLayout(this);
                 modelBox.setOrientation(LinearLayout.VERTICAL);
-                modelBox.setPadding(dp(16), dp(12), dp(16), dp(14));
+                modelBox.setPadding(dp(16), dp(14), dp(16), dp(14));
 
                 modelStatusView = new TextView(this);
                 modelStatusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                modelStatusView.setPadding(0, 0, 0, dp(8));
+                modelStatusView.setPadding(0, 0, 0, dp(10));
                 modelBox.addView(modelStatusView);
 
                 downloadProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -295,14 +360,14 @@ public final class VoiceSettingsActivity extends Activity {
                 downloadProgress.setVisibility(View.GONE);
                 LinearLayout.LayoutParams progLp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                progLp.bottomMargin = dp(8);
+                progLp.bottomMargin = dp(10);
                 modelBox.addView(downloadProgress, progLp);
 
                 LinearLayout btnRow = new LinearLayout(this);
                 btnRow.setOrientation(LinearLayout.HORIZONTAL);
                 downloadBtn = makePillButton("Скачать модель", true);
                 downloadBtn.setOnClickListener(v -> onDownloadClicked());
-                delBtn = makePillButton("Удалить модель", false);
+                delBtn = makePillButton("Удалить", false);
                 delBtn.setOnClickListener(v -> {
                     if (isTinyAsrSelected()) {
                         TinyAsrModelManager.deleteAllModels(this);
@@ -316,18 +381,19 @@ public final class VoiceSettingsActivity extends Activity {
                 btnRow.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
                 btnRow.addView(delBtn, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(42)));
                 modelBox.addView(btnRow);
-                voiceCard.addView(modelBox);
+                addTileToGroup(engineCard, modelBox);
                 modelBoxView = modelBox;
 
-                addDivider(voiceCard);
-                sharedFolderDividerView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
                 addSwitchRow(
-                        voiceCard,
+                        engineCard,
+                        VoiceSettingsIcons.ICON_FOLDER,
+                        TONE_SECONDARY,
                         "Общая папка /sdcard/GigaAM",
-                        "Модели (GigaAM, TinyASR) и словарь YDIC сохраняются при переустановке Gboard",
+                        "Модели и словарь YDIC сохраняются при переустановке Gboard",
                         VoiceSettings.isUseSharedFolder(this),
                         checked -> {
                             VoiceSettings.setUseSharedFolder(this, checked);
+                            TinyAsrModelManager.invalidateFileCache();
                             if (checked && !VoiceModelManager.hasAllFilesAccess()) {
                                 requestAllFilesAccess();
                             }
@@ -335,68 +401,155 @@ public final class VoiceSettingsActivity extends Activity {
                             refreshDictStatus();
                             dev.electroundead.gboardvoice.yandexdict.GboardYandexDictRuntime.reloadAsync(this);
                         });
-                sharedFolderRowView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
+                sharedFolderRowView = engineCard.getChildAt(engineCard.getChildCount() - 1);
             }
-            addDivider(voiceCard);
+            applyExpressiveGroupCorners(engineCard);
+            root.addView(engineCard);
+
+            // === SECTION 2: ДИКТОВКА И ПАНЕЛЬ ===
+            root.addView(makeGroupLabel("Диктовка и панель"));
+            LinearLayout dictationCard = makeGroupCard();
+            modeValueView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_STREAM, TONE_SECONDARY,
+                    "Режим диктовки", "", this::showDictationModeDialog);
+            insertTargetValueView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_TARGET, TONE_SECONDARY,
+                    "Куда писать в стриме", "", this::showInsertTargetDialog);
+            micSensitivityValueView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_MIC, TONE_PRIMARY,
+                    "Чувствительность микрофона", "", this::showMicSensitivityDialog);
             addSwitchRow(
-                    voiceCard,
+                    dictationCard,
+                    VoiceSettingsIcons.ICON_COPY,
+                    TONE_SECONDARY,
                     "Копировать надиктованное в буфер",
-                    "Автоматически копировать каждую распознанную фразу в буфер обмена",
+                    "Автоматически копировать каждую распознанную фразу",
                     VoiceSettings.isCopyToClipboard(this),
                     c -> VoiceSettings.setCopyToClipboard(this, c));
-            addDivider(voiceCard);
-            historySummaryView = addMenuRow(voiceCard, "История диктовок", "", this::showHistoryDialog);
-            root.addView(voiceCard);
+            historySummaryView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_HISTORY, TONE_SECONDARY,
+                    "История диктовок", "", this::showHistoryDialog);
+            ttsSummaryView = addMenuRow(
+                    dictationCard,
+                    VoiceSettingsIcons.ICON_VOLUME,
+                    TONE_PRIMARY,
+                    "Студия озвучки (TTS)",
+                    "",
+                    () -> {
+                        try {
+                            startActivity(new Intent(this, TtsSettingsActivity.class));
+                        } catch (Throwable t) {
+                            Toast.makeText(this, "Не удалось открыть Студию TTS", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+            applyExpressiveGroupCorners(dictationCard);
+            root.addView(dictationCard);
+
+            LinearLayout panelStyleCard = makeGroupCard();
+            panelPresetValueView = addMenuRow(panelStyleCard, VoiceSettingsIcons.ICON_PANEL, TONE_TERTIARY,
+                    "Пресет панели", "", this::showPanelPresetDialog);
+            panelButtonStyleValueView = addMenuRow(panelStyleCard, VoiceSettingsIcons.ICON_SPARKLE, TONE_PRIMARY,
+                    "Вид кнопок панели", "", this::showPanelButtonStyleDialog);
+            addMenuRow(
+                    panelStyleCard,
+                    VoiceSettingsIcons.ICON_RESET,
+                    TONE_SECONDARY,
+                    "Сбросить панель к стандарту",
+                    "Вернуть блоки, кнопки и оформление по умолчанию",
+                    () -> {
+                        VoiceSettings.resetPanelConfig(this);
+                        refreshPanelPresetLabel();
+                        Toast.makeText(this, "Панель диктовки сброшена к стандарту", Toast.LENGTH_SHORT).show();
+                    });
+            applyExpressiveGroupCorners(panelStyleCard);
+            panelSpoilerSummaryView = addCollapsibleSection(
+                    root,
+                    VoiceSettingsIcons.ICON_PANEL,
+                    TONE_TERTIARY,
+                    "Оформление панели диктовки",
+                    "",
+                    panelStyleCard);
         }
 
-        // === SECTION 2: УПРАВЛЕНИЕ С КЛАВИАТУРЫ ===
-        if (hasSpacebar) {
-            root.addView(makeGroupLabel("Управление с клавиатуры"));
+        // === SECTION 3: КЛАВИАТУРА И ЯЗЫКИ ===
+        if (hasSpacebar || hasPerAppLang) {
+            root.addView(makeGroupLabel("Клавиатура и управление"));
             LinearLayout spaceCard = makeGroupCard();
-            addSwitchRow(
-                    spaceCard,
-                    "Голос по правой части пробела",
-                    "Удерживайте правый край пробела, пока говорите; отпустили, текст вставился",
-                    VoiceSettings.isSpacebarVoiceEnabled(this),
-                    c -> {
-                        VoiceSettings.setSpacebarVoiceEnabled(this, c);
-                        VoiceSettings.setSpacebarHoldMode(this, true);
-                    });
-            addDivider(spaceCard);
-            addSwitchRow(
-                    spaceCard,
-                    "Скрыть микрофон в шапке",
-                    "Убирает штатную кнопку микрофона с верхней панели Gboard",
-                    VoiceSettings.isHideHeaderMic(this),
-                    c -> VoiceSettings.setHideHeaderMic(this, c));
+            if (hasSpacebar) {
+                addSwitchRow(
+                        spaceCard,
+                        VoiceSettingsIcons.ICON_SPACEBAR,
+                        TONE_PRIMARY,
+                        "Голос по правой части пробела",
+                        "Удерживайте правый край пробела, пока говорите",
+                        VoiceSettings.isSpacebarVoiceEnabled(this),
+                        c -> {
+                            VoiceSettings.setSpacebarVoiceEnabled(this, c);
+                            VoiceSettings.setSpacebarHoldMode(this, true);
+                        });
+                addSwitchRow(
+                        spaceCard,
+                        VoiceSettingsIcons.ICON_MIC_OFF,
+                        TONE_SECONDARY,
+                        "Скрыть микрофон в шапке",
+                        "Убирает штатную кнопку микрофона с верхней панели Gboard",
+                        VoiceSettings.isHideHeaderMic(this),
+                        c -> VoiceSettings.setHideHeaderMic(this, c));
+            }
+            if (hasPerAppLang) {
+                addMenuRow(
+                        spaceCard,
+                        VoiceSettingsIcons.ICON_APPS,
+                        TONE_TERTIARY,
+                        "Язык клавиатуры по приложениям",
+                        "Автовыбор раскладки Gboard для каждого приложения",
+                        () -> {
+                            try {
+                                Intent i = new Intent();
+                                i.setClassName(getPackageName(),
+                                        "dev.electroundead.gboardvoice.applanguage.AppLanguageActivity");
+                                startActivity(i);
+                            } catch (Throwable t) {
+                                Toast.makeText(this, "Не удалось открыть экран языков приложений",
+                                        Toast.LENGTH_SHORT).show();
+                            }
+                        });
+            }
+            applyExpressiveGroupCorners(spaceCard);
             root.addView(spaceCard);
         }
 
-        // === SECTION 3: ОБЛАЧНЫЕ ПРОВАЙДЕРЫ ===
+        // === SECTION 4: ОБЛАЧНЫЕ ПРОВАЙДЕРЫ ===
         if (hasVoice) {
-            root.addView(makeGroupLabel("Облачные провайдеры"));
             LinearLayout cloudCard = makeGroupCard();
             cloudSummaryView = addMenuRow(
                     cloudCard,
+                    VoiceSettingsIcons.ICON_CLOUD,
+                    TONE_PRIMARY,
                     "API-ключи (ElevenLabs, Deepgram, Groq)",
                     "",
                     this::showCloudKeysDialog);
-            addDivider(cloudCard);
             addMenuRow(
                     cloudCard,
+                    VoiceSettingsIcons.ICON_PING,
+                    TONE_TERTIARY,
                     "Проверить соединение (пинг)",
                     "Тест ключей ElevenLabs, Deepgram и Groq",
                     this::testCloudConnections);
-            root.addView(cloudCard);
+            applyExpressiveGroupCorners(cloudCard);
+            cloudSpoilerSummaryView = addCollapsibleSection(
+                    root,
+                    VoiceSettingsIcons.ICON_CLOUD,
+                    TONE_PRIMARY,
+                    "Облачные провайдеры",
+                    "",
+                    cloudCard);
         }
 
-        // === SECTION 4: ДОПОЛНЕНИЯ И СЛОВАРЬ (YDIC) ===
+        // === SECTION 5: ВНЕШНИЙ СЛОВАРЬ YDIC ===
         if (hasYdic) {
-            root.addView(makeGroupLabel("Внешний словарь YDIC"));
             LinearLayout extrasCard = makeGroupCard();
 
             addSwitchRow(
                     extrasCard,
+                    VoiceSettingsIcons.ICON_BOOK,
+                    TONE_TERTIARY,
                     "Внешний офлайн-словарь (YDIC)",
                     "Подсказки префиксов и следующего слова из файла .ydic",
                     dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isEnabled(this),
@@ -404,29 +557,33 @@ public final class VoiceSettingsActivity extends Activity {
                         dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setEnabled(this, c);
                         refreshDictStatus();
                     });
-            addDivider(extrasCard);
             addSwitchRow(
                     extrasCard,
-                    "Скрывать штатные подсказки Gboard (YDIC)",
-                    "Убирает стандартную полосу подсказок Gboard, пока активен словарь YDIC",
+                    VoiceSettingsIcons.ICON_EYE_OFF,
+                    TONE_SECONDARY,
+                    "Скрывать штатные подсказки Gboard",
+                    "Убирает стандартную полосу подсказок, пока активен YDIC",
                     dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isHideStockSuggestions(this),
                     c -> dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setHideStockSuggestions(this, c));
-            addDivider(extrasCard);
             addSwitchRow(
                     extrasCard,
+                    VoiceSettingsIcons.ICON_SPARKLE,
+                    TONE_PRIMARY,
                     "Автозамена по пробелу (YDIC)",
-                    "Исправлять опечатки по словарю. Чтобы отменить замену, нажмите удаление.",
+                    "Исправлять опечатки по словарю; отмена — клавишей удаления",
                     dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isAutocorrectEnabled(this),
                     c -> dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setAutocorrectEnabled(this, c));
             if (!hasOffline) {
-                addDivider(extrasCard);
                 addSwitchRow(
                         extrasCard,
+                        VoiceSettingsIcons.ICON_FOLDER,
+                        TONE_SECONDARY,
                         "Общая папка /sdcard/GigaAM",
                         "Искать и сохранять файл .ydic в /sdcard/GigaAM",
                         VoiceSettings.isUseSharedFolder(this),
                         checked -> {
                             VoiceSettings.setUseSharedFolder(this, checked);
+                            TinyAsrModelManager.invalidateFileCache();
                             if (checked && !VoiceModelManager.hasAllFilesAccess()) {
                                 requestAllFilesAccess();
                             }
@@ -437,10 +594,10 @@ public final class VoiceSettingsActivity extends Activity {
 
             LinearLayout dictBox = new LinearLayout(this);
             dictBox.setOrientation(LinearLayout.VERTICAL);
-            dictBox.setPadding(dp(16), 0, dp(16), dp(14));
+            dictBox.setPadding(dp(16), dp(12), dp(16), dp(14));
             dictStatusView = new TextView(this);
             dictStatusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            dictStatusView.setPadding(0, 0, 0, dp(8));
+            dictStatusView.setPadding(0, 0, 0, dp(10));
             dictBox.addView(dictStatusView);
 
             LinearLayout dRow = new LinearLayout(this);
@@ -452,7 +609,7 @@ public final class VoiceSettingsActivity extends Activity {
                 i.setType("*/*");
                 startActivityForResult(i, REQ_IMPORT_YDIC);
             });
-            Button delDictBtn = makePillButton("Удалить словарь", false);
+            Button delDictBtn = makePillButton("Удалить", false);
             delDictBtn.setOnClickListener(v -> {
                 boolean ok = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.deleteDict(this);
                 refreshDictStatus();
@@ -463,54 +620,40 @@ public final class VoiceSettingsActivity extends Activity {
             dRow.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
             dRow.addView(delDictBtn, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)));
             dictBox.addView(dRow);
-            extrasCard.addView(dictBox);
-            root.addView(extrasCard);
+            addTileToGroup(extrasCard, dictBox);
+            applyExpressiveGroupCorners(extrasCard);
+            ydicSpoilerSummaryView = addCollapsibleSection(
+                    root,
+                    VoiceSettingsIcons.ICON_BOOK,
+                    TONE_TERTIARY,
+                    "Внешний словарь YDIC",
+                    "",
+                    extrasCard);
         }
 
-        // === SECTION 4B: ЯЗЫК КЛАВИАТУРЫ ПО ПРИЛОЖЕНИЯМ ===
-        if (hasPerAppLang) {
-            root.addView(makeGroupLabel("Язык клавиатуры по приложениям"));
-            LinearLayout appLangCard = makeGroupCard();
-            addMenuRow(
-                    appLangCard,
-                    "Настроить языки приложений",
-                    "Автовыбор раскладки Gboard при открытии выбранного приложения",
-                    () -> {
-                        try {
-                            Intent i = new Intent();
-                            i.setClassName(getPackageName(),
-                                    "dev.electroundead.gboardvoice.applanguage.AppLanguageActivity");
-                            startActivity(i);
-                        } catch (Throwable t) {
-                            Toast.makeText(this, "Не удалось открыть экран языков приложений",
-                                    Toast.LENGTH_SHORT).show();
-                        }
-                    });
-            root.addView(appLangCard);
-        }
-
-        // === SECTION 4C: ОФОРМЛЕНИЕ И ЗВУКИ (iOS) ===
+        // === SECTION 6: ОФОРМЛЕНИЕ И ЗВУКИ (iOS) ===
         if (hasIosEmoji || hasIosSounds) {
-            root.addView(makeGroupLabel("Оформление и звуки (iOS)"));
             LinearLayout iosCard = makeGroupCard();
-            boolean addedFirst = false;
             if (hasIosEmoji) {
                 addSwitchRow(
                         iosCard,
+                        VoiceSettingsIcons.ICON_EMOJI,
+                        TONE_WARM,
                         "Эмодзи iOS (Apple Color Emoji)",
                         "Заменяет системные эмодзи на шрифт Apple Color Emoji",
                         VoiceSettings.isIosEmojiEnabled(this),
                         c -> {
                             VoiceSettings.setIosEmojiEnabled(this, c);
                             dev.electroundead.gboardvoice.iosemoji.GboardIosEmojiRuntime.onPreferenceChanged(c);
+                            refreshIosSummary();
                         });
-                addedFirst = true;
             }
             if (hasIosSounds) {
-                if (addedFirst) addDivider(iosCard);
                 if (hasSamsungSounds) {
                     addMenuRow(
                             iosCard,
+                            VoiceSettingsIcons.ICON_SOUND,
+                            TONE_WARM,
                             "Звуки клавиш iOS",
                             "Набор iOS добавлен в раздел «Кастомные звуки клавиш» GboardSamsung",
                             () -> Toast.makeText(this,
@@ -519,35 +662,50 @@ public final class VoiceSettingsActivity extends Activity {
                 } else {
                     addSwitchRow(
                             iosCard,
+                            VoiceSettingsIcons.ICON_SOUND,
+                            TONE_WARM,
                             "Звуки клавиш iOS (автономный режим)",
                             "Воспроизводить звуки клавиш iOS без патчей GboardSamsung",
                             VoiceSettings.isIosSoundsEnabled(this),
-                            c -> VoiceSettings.setIosSoundsEnabled(this, c));
-                    addDivider(iosCard);
+                            c -> {
+                                VoiceSettings.setIosSoundsEnabled(this, c);
+                                refreshIosSummary();
+                            });
                     iosSoundsVolumeValueView = addMenuRow(
                             iosCard,
+                            VoiceSettingsIcons.ICON_VOLUME,
+                            TONE_SECONDARY,
                             "Громкость звуков iOS",
                             "",
                             this::showIosSoundsVolumeDialog);
-                    addDivider(iosCard);
                     addMenuRow(
                             iosCard,
+                            VoiceSettingsIcons.ICON_PLAY,
+                            TONE_PRIMARY,
                             "Проверить звуки iOS",
                             "Проиграть клавишу, спецклавишу и удаление",
                             () -> dev.electroundead.gboardvoice.iossounds.GboardIosSoundsRuntime.preview(this));
                 }
             }
-            root.addView(iosCard);
+            applyExpressiveGroupCorners(iosCard);
+            iosSpoilerSummaryView = addCollapsibleSection(
+                    root,
+                    VoiceSettingsIcons.ICON_EMOJI,
+                    TONE_WARM,
+                    "Оформление и звуки (iOS)",
+                    "",
+                    iosCard);
         }
 
-        // === SECTION 5: РЕЗЕРВНАЯ КОПИЯ ===
+        // === SECTION 7: РЕЗЕРВНАЯ КОПИЯ ===
         if (hasVoice || hasSpacebar || hasYdic) {
-            root.addView(makeGroupLabel("Резервная копия"));
             LinearLayout backupCard = makeGroupCard();
             addMenuRow(
                     backupCard,
+                    VoiceSettingsIcons.ICON_EXPORT,
+                    TONE_PRIMARY,
                     "Экспорт настроек (JSON)",
-                    "Сохранить конфигурацию голоса и ключей в файл",
+                    "Сохранить конфигурацию голоса, языков и ключей в файл",
                     () -> {
                         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                         i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -555,9 +713,10 @@ public final class VoiceSettingsActivity extends Activity {
                         i.putExtra(Intent.EXTRA_TITLE, "gboard-voice-backup.json");
                         startActivityForResult(i, REQ_EXPORT_JSON);
                     });
-            addDivider(backupCard);
             addMenuRow(
                     backupCard,
+                    VoiceSettingsIcons.ICON_IMPORT,
+                    TONE_TERTIARY,
                     "Импорт настроек (JSON)",
                     "Восстановить сохранённую конфигурацию",
                     () -> {
@@ -566,50 +725,78 @@ public final class VoiceSettingsActivity extends Activity {
                         i.setType("*/*");
                         startActivityForResult(i, REQ_IMPORT_JSON);
                     });
-            root.addView(backupCard);
+            addMenuRow(
+                    backupCard,
+                    VoiceSettingsIcons.ICON_RESET,
+                    TONE_SECONDARY,
+                    "Сбросить все настройки мода",
+                    "Вернуть голос, TTS, панель, YDIC и Gboard Patches к стандарту",
+                    this::showResetAllModSettingsDialog);
+            applyExpressiveGroupCorners(backupCard);
+            addCollapsibleSection(
+                    root,
+                    VoiceSettingsIcons.ICON_EXPORT,
+                    TONE_PRIMARY,
+                    "Резервная копия и сброс",
+                    "Экспорт/импорт (JSON) и полный сброс настроек мода",
+                    backupCard);
         }
 
-        // === SECTION 6: ОБ АВТОРЕ И ПРОЕКТЕ ===
-        root.addView(makeGroupLabel("Об авторе и проекте"));
+        // === SECTION 8: ОБ АВТОРЕ И ПРОЕКТЕ ===
+        root.addView(makeGroupLabel("О проекте и поддержка"));
         root.addView(buildSupportBannerCard());
 
         LinearLayout authorCard = makeGroupCard();
         addMenuRow(
                 authorCard,
+                VoiceSettingsIcons.ICON_CODE,
+                TONE_SECONDARY,
                 "Автор мода GigaAM / Gboard ASR",
                 AUTHOR_NAME + " \u00b7 github.com/ElectroUndead",
                 () -> openExternalUrl(URL_GITHUB_PROFILE));
-        addDivider(authorCard);
         addMenuRow(
                 authorCard,
+                VoiceSettingsIcons.ICON_CODE,
+                TONE_PRIMARY,
                 "Репозиторий Gboard ASR",
                 "github.com/ElectroUndead/Gboard-ASR",
                 () -> openExternalUrl(URL_GITHUB_REPO));
-        addDivider(authorCard);
         addMenuRow(
                 authorCard,
+                VoiceSettingsIcons.ICON_COPY,
+                TONE_TERTIARY,
                 "Источник патчей Morphe",
                 "Нажмите, чтобы скопировать patches-bundle.json",
                 () -> copyToClipboard("Morphe source", URL_MORPHE_SOURCE, "Ссылка для Morphe скопирована"));
-        addDivider(authorCard);
         addMenuRow(
                 authorCard,
+                VoiceSettingsIcons.ICON_DOWNLOAD,
+                TONE_PRIMARY,
                 "Актуальные APK (Яндекс.Диск)",
                 "yadi.sk/d/F2cf7L8TA9C_Pg",
                 () -> openExternalUrl(URL_YANDEX_DISK));
-        addDivider(authorCard);
         addMenuRow(
                 authorCard,
+                VoiceSettingsIcons.ICON_HEART,
+                TONE_WARM,
                 "Boosty",
                 "boosty.to/electroundead",
                 () -> openExternalUrl(URL_BOOSTY));
-        addDivider(authorCard);
         addMenuRow(
                 authorCard,
+                VoiceSettingsIcons.ICON_LINK,
+                TONE_SECONDARY,
                 "Профиль на 4PDA",
                 AUTHOR_NAME + " \u00b7 + в репутацию",
                 () -> openExternalUrl(URL_4PDA_PROFILE));
-        root.addView(authorCard);
+        applyExpressiveGroupCorners(authorCard);
+        addCollapsibleSection(
+                root,
+                VoiceSettingsIcons.ICON_CODE,
+                TONE_SECONDARY,
+                "Ссылки и о проекте",
+                "GitHub, Morphe, Яндекс.Диск, Boosty, 4PDA",
+                authorCard);
 
         setContentView(outer);
         refreshProviderLabel();
@@ -621,10 +808,13 @@ public final class VoiceSettingsActivity extends Activity {
         refreshInsertTargetLabel();
         refreshMicSensitivityLabel();
         refreshHistorySummary();
+        refreshTtsSummary();
+        refreshPanelPresetLabel();
         refreshCloudSummary();
         refreshModelStatus();
         refreshDictStatus();
         refreshIosSoundsVolumeLabel();
+        refreshIosSummary();
     }
 
     private List<String[]> getAvailableProviders() {
@@ -655,6 +845,7 @@ public final class VoiceSettingsActivity extends Activity {
         if (modelBoxDividerView != null) modelBoxDividerView.setVisibility(vis);
         if (sharedFolderRowView != null) sharedFolderRowView.setVisibility(vis);
         if (sharedFolderDividerView != null) sharedFolderDividerView.setVisibility(vis);
+        applyExpressiveGroupCorners(engineGroupView);
     }
 
     private void showIosSoundsVolumeDialog() {
@@ -675,6 +866,26 @@ public final class VoiceSettingsActivity extends Activity {
     private void refreshIosSoundsVolumeLabel() {
         if (iosSoundsVolumeValueView == null) return;
         iosSoundsVolumeValueView.setText(VoiceSettings.getIosSoundsVolume(this) + "%");
+    }
+
+    private void refreshIosSummary() {
+        if (iosSpoilerSummaryView == null) return;
+        boolean hasEmoji = VoiceFeatures.hasIosEmoji(this);
+        boolean hasSounds = VoiceFeatures.hasIosSounds(this);
+        boolean hasSamsungSounds = VoiceFeatures.hasSamsungCustomKeySounds(this);
+        StringBuilder sb = new StringBuilder();
+        if (hasEmoji) {
+            sb.append("Эмодзи: ").append(VoiceSettings.isIosEmojiEnabled(this) ? "вкл" : "выкл");
+        }
+        if (hasSounds) {
+            if (sb.length() > 0) sb.append(" \u00b7 ");
+            if (hasSamsungSounds) {
+                sb.append("Звуки iOS в GboardSamsung");
+            } else {
+                sb.append("Звуки: ").append(VoiceSettings.isIosSoundsEnabled(this) ? "вкл" : "выкл");
+            }
+        }
+        iosSpoilerSummaryView.setText(sb.toString());
     }
 
     private boolean isTinyAsrSelected() {
@@ -768,39 +979,476 @@ public final class VoiceSettingsActivity extends Activity {
             multiLangValueView.setText(
                     VoiceModelManager.getMultilingualLanguageLabel(VoiceSettings.getGigaAmMultiLanguage(this)));
         }
+        applyExpressiveGroupCorners(engineGroupView);
     }
 
     private void showTinyAsrPackDialog() {
-        TinyAsrModelManager.ModelPack[] packs = TinyAsrModelManager.PACKS;
-        String currentId = VoiceSettings.getTinyAsrPack(this);
-        String[] labels = new String[packs.length];
-        int checked = 0;
-        for (int i = 0; i < packs.length; i++) {
-            labels[i] = packs[i].label;
-            if (packs[i].id.equals(currentId)) checked = i;
+        final java.util.LinkedHashSet<String> selected = new java.util.LinkedHashSet<>(
+                TinyAsrModelManager.resolveSelectedLanguages(this));
+        if (selected.isEmpty()) selected.add("ru");
+        final String[] preferredPackRef = { VoiceSettings.getTinyAsrPack(this) };
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        ScrollView outerScroll = new ScrollView(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        outerScroll.addView(content, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int scrollH = Math.min(dp(460), Math.round(getResources().getDisplayMetrics().heightPixels * 0.56f));
+        root.addView(outerScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, scrollH));
+
+        TextView sub = new TextView(this);
+        sub.setText("Выберите готовую связку или отметьте нужные языки. Клавиатура сама докачает нужные пакеты, а TinyLID будет слушать только отмеченные языки.");
+        sub.setTextColor(colorTextSecondary);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sub.setPadding(0, 0, 0, dp(8));
+        content.addView(sub);
+
+        final TinyAsrModelManager.LanguagePreset[] presets = TinyAsrModelManager.LANGUAGE_PRESETS;
+        final TextView[] presetChips = new TextView[presets.length];
+        final java.util.List<TinyAsrModelManager.CatalogLanguage> allLangs = TinyAsrModelManager.collectAllCatalogLanguages();
+        final TextView[] langCheckBadges = new TextView[allLangs.size()];
+        final TextView[] langNameViews = new TextView[allLangs.size()];
+        final TextView summaryTv = new TextView(this);
+        final Button[] applyBtnRef = new Button[1];
+        final Runnable[] langFilterRef = new Runnable[1];
+
+        final Runnable refreshDialogState = () -> {
+            java.util.List<String> curList = new ArrayList<>(selected);
+            for (int i = 0; i < presets.length; i++) {
+                TextView chip = presetChips[i];
+                if (chip == null) continue;
+                boolean matches = selected.size() == presets[i].languages.length;
+                if (matches) {
+                    for (String code : presets[i].languages) {
+                        if (!selected.contains(code)) {
+                            matches = false;
+                            break;
+                        }
+                    }
+                }
+                if (matches) {
+                    String curPref = (preferredPackRef[0] == null || preferredPackRef[0].isEmpty())
+                            ? "en-ru-uk" : preferredPackRef[0];
+                    if (TinyAsrModelManager.PACK_ID_RU_IT.equals(presets[i].preferredPackId)) {
+                        matches = TinyAsrModelManager.PACK_ID_RU_IT.equals(curPref);
+                    } else if ("en-ru-uk".equals(presets[i].preferredPackId)) {
+                        matches = !TinyAsrModelManager.PACK_ID_RU_IT.equals(curPref);
+                    } else if ("ru-kk".equals(presets[i].preferredPackId)) {
+                        matches = "ru-kk".equals(curPref);
+                    } else if ("ru-kk-digits".equals(presets[i].preferredPackId)) {
+                        matches = "ru-kk-digits".equals(curPref);
+                    } else if (presets[i].preferredPackId == null) {
+                        // Stock preset: highlighted only while no author pack is the active preference
+                        matches = !TinyAsrModelManager.isCustomPackId(curPref);
+                    } else {
+                        matches = presets[i].preferredPackId.equals(curPref);
+                    }
+                }
+                chip.setTextColor(matches ? colorAccent : colorTextPrimary);
+                chip.setBackground(makeRippleBg(matches ? colorBtnPrimaryBg : colorBtnSecondary, dp(14)));
+            }
+            for (int i = 0; i < allLangs.size(); i++) {
+                boolean on = selected.contains(allLangs.get(i).code);
+                if (langCheckBadges[i] != null) {
+                    langCheckBadges[i].setText(on ? "✓" : "");
+                    langCheckBadges[i].setTextColor(on ? colorAccent : colorTextSecondary);
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setCornerRadius(dp(6));
+                    bg.setColor(on ? colorBtnPrimaryBg : Color.TRANSPARENT);
+                    int uncheckedStroke = Color.argb(150,
+                            Color.red(colorTextSecondary),
+                            Color.green(colorTextSecondary),
+                            Color.blue(colorTextSecondary));
+                    bg.setStroke(dp(1), on ? colorAccent : uncheckedStroke);
+                    langCheckBadges[i].setBackground(bg);
+                }
+                if (langNameViews[i] != null) {
+                    langNameViews[i].setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
+                }
+            }
+            java.util.List<TinyAsrModelManager.ModelPack> req =
+                    TinyAsrModelManager.resolveRequiredPacksForLanguages(curList, preferredPackRef[0]);
+            java.util.List<String> missingIds = new ArrayList<>();
+            StringBuilder reqNames = new StringBuilder();
+            for (int i = 0; i < req.size(); i++) {
+                TinyAsrModelManager.ModelPack p = req.get(i);
+                if (i > 0) reqNames.append(", ");
+                reqNames.append(p.id);
+                if (!TinyAsrModelManager.isPackDownloaded(this, p.id)) {
+                    missingIds.add(p.id);
+                }
+            }
+            boolean needLid = !TinyAsrModelManager.isLidReady(this);
+            boolean needRuItUpgrade = false;
+            for (TinyAsrModelManager.ModelPack p : req) {
+                if (TinyAsrModelManager.PACK_ID_RU_IT.equals(p.id)
+                        && TinyAsrModelManager.isRuItFileOutdated(
+                        TinyAsrModelManager.resolvePackModelFile(this, p.id),
+                        VoiceSettings.getTinyAsrRuitInstalledVersion(this))) {
+                    needRuItUpgrade = true;
+                    break;
+                }
+            }
+            StringBuilder note = new StringBuilder();
+            note.append("Выбрано: ").append(TinyAsrModelManager.formatLanguagesShort(curList, " + "));
+            if (missingIds.isEmpty() && !needLid && !needRuItUpgrade) {
+                note.append(" • пакеты (").append(reqNames).append(") уже скачаны");
+                summaryTv.setTextColor(colorOk);
+            } else if (missingIds.isEmpty() && needRuItUpgrade) {
+                note.append(" • доступно обновление en-ru-uk-it до v2 (~32 МБ)");
+                summaryTv.setTextColor(colorWarn);
+            } else {
+                note.append(" • докачается: ");
+                if (!missingIds.isEmpty()) {
+                    for (int i = 0; i < missingIds.size(); i++) {
+                        if (i > 0) note.append(", ");
+                        note.append(missingIds.get(i));
+                    }
+                    note.append(" (~").append(missingIds.size() * 36).append(" МБ)");
+                } else {
+                    note.append("TinyLID (~4 МБ)");
+                }
+                summaryTv.setTextColor(colorWarn);
+            }
+            if (req.size() > TinyAsrNative.MAX_CACHED_MODELS) {
+                note.append("\nВ ОЗУ держатся 2 последних пакета, остальные подгружаются за ~1 с.");
+            }
+            summaryTv.setText(note.toString());
+            if (applyBtnRef[0] != null) {
+                if (!missingIds.isEmpty() || needLid) {
+                    applyBtnRef[0].setText("Применить и скачать");
+                } else if (needRuItUpgrade) {
+                    applyBtnRef[0].setText("Применить и обновить");
+                } else {
+                    applyBtnRef[0].setText("Применить");
+                }
+            }
+            if (langFilterRef[0] != null) langFilterRef[0].run();
+        };
+
+        // Two groups: stock Telegram packs first (default), then author/community packs
+        for (int g = 0; g < 2; g++) {
+        final java.util.List<Integer> groupIds = new ArrayList<>();
+        for (int pi = 0; pi < presets.length; pi++) {
+            if (presets[pi].isAuthor() == (g == 1)) groupIds.add(pi);
         }
-        showMorpheChoiceDialog("Пакет модели TinyASR", null, labels, checked, which -> {
-            TinyAsrModelManager.ModelPack chosen = packs[which];
-            VoiceSettings.setTinyAsrPack(this, chosen.id);
-            VoiceSettings.setTinyAsrLanguage(this, chosen.getDefaultLanguage());
-            TinyAsrNative.unload();
+        if (groupIds.isEmpty()) continue;
+        TextView groupHdr = new TextView(this);
+        groupHdr.setText(g == 0 ? "Стандартные (Telegram TinyASR)" : "Авторские пакеты (ElectroUndead · alesha-pro)");
+        groupHdr.setTextColor(g == 0 ? colorTextPrimary : colorAccent);
+        groupHdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        groupHdr.setTypeface(Typeface.DEFAULT_BOLD);
+        groupHdr.setPadding(0, g == 0 ? 0 : dp(6), 0, dp(2));
+        content.addView(groupHdr);
+
+        TextView groupHint = new TextView(this);
+        groupHint.setText(g == 0
+                ? "Официальные пакеты по умолчанию — максимально быстрые и стабильные."
+                : "1 файл (~32–36 МБ): выше точность, живая пунктуация и заглавные в обоих языках.");
+        groupHint.setTextColor(colorTextSecondary);
+        groupHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        groupHint.setPadding(0, 0, 0, dp(5));
+        content.addView(groupHint);
+        for (int i = 0; i < groupIds.size(); i += 2) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 2; c++) {
+                int pos = i + c;
+                if (pos < groupIds.size()) {
+                    final int idx = groupIds.get(pos);
+                    final TinyAsrModelManager.LanguagePreset preset = presets[idx];
+                    TextView chip = new TextView(this);
+                    android.text.SpannableStringBuilder chipText = new android.text.SpannableStringBuilder(preset.label);
+                    chipText.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, preset.label.length(),
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    if (preset.subtitle != null && !preset.subtitle.isEmpty()) {
+                        int subStart = chipText.length();
+                        chipText.append('\n').append(preset.subtitle);
+                        chipText.setSpan(new android.text.style.RelativeSizeSpan(0.80f), subStart, chipText.length(),
+                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        chipText.setSpan(new android.text.style.ForegroundColorSpan(colorTextSecondary), subStart, chipText.length(),
+                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                    chip.setText(chipText);
+                    chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                    chip.setGravity(Gravity.CENTER);
+                    chip.setPadding(dp(8), dp(6), dp(8), dp(6));
+                    chip.setMaxLines(2);
+                    chip.setEllipsize(TextUtils.TruncateAt.END);
+                    chip.setOnClickListener(v -> {
+                        selected.clear();
+                        for (String code : preset.languages) selected.add(code);
+                        if (preset.preferredPackId != null) {
+                            preferredPackRef[0] = preset.preferredPackId;
+                        } else {
+                            preferredPackRef[0] = "en-ru-uk";
+                        }
+                        refreshDialogState.run();
+                    });
+                    presetChips[idx] = chip;
+                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    if (c == 0) clp.rightMargin = dp(6);
+                    row.addView(chip, clp);
+                } else {
+                    row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+                }
+            }
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = dp(6);
+            content.addView(row, rlp);
+        }
+        }
+
+        TextView langsHdr = new TextView(this);
+        langsHdr.setText("Отдельные языки (" + allLangs.size() + ")");
+        langsHdr.setTextColor(colorTextSecondary);
+        langsHdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        langsHdr.setTypeface(Typeface.DEFAULT_BOLD);
+        langsHdr.setPadding(0, dp(6), 0, dp(4));
+        content.addView(langsHdr);
+
+        final View[] langRows = new View[allLangs.size()];
+        final String[] langKeys = new String[allLangs.size()];
+        final String[] regionRef = { "all" };
+        final String[][] regionDefs = {
+                {"all", "Все"}, {"selected", "Выбрано"}, {"cis", "СНГ"}, {"europe", "Европа"},
+                {"asia", "Азия"}, {"mideast", "Бл. Восток"}, {"other", "Другие"}
+        };
+        final TextView[] regionChips = new TextView[regionDefs.length];
+
+        final EditText searchEt = new EditText(this);
+        searchEt.setHint("Поиск языка: казахский, kk, ky…");
+        searchEt.setTextColor(colorTextPrimary);
+        searchEt.setHintTextColor(colorTextSecondary);
+        searchEt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        searchEt.setSingleLine(true);
+        searchEt.setPadding(dp(14), dp(8), dp(14), dp(8));
+        searchEt.setBackground(makeRippleBg(colorBtnSecondary, dp(12)));
+        LinearLayout.LayoutParams selp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        selp.bottomMargin = dp(6);
+        content.addView(searchEt, selp);
+
+        android.widget.HorizontalScrollView chipScroll = new android.widget.HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int ci = 0; ci < regionDefs.length; ci++) {
+            final String regionKey = regionDefs[ci][0];
+            TextView rc = new TextView(this);
+            rc.setText(regionDefs[ci][1]);
+            rc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            rc.setTypeface(Typeface.DEFAULT_BOLD);
+            rc.setGravity(Gravity.CENTER);
+            rc.setSingleLine(true);
+            rc.setPadding(dp(12), dp(6), dp(12), dp(6));
+            rc.setOnClickListener(v -> {
+                regionRef[0] = regionKey;
+                if (langFilterRef[0] != null) langFilterRef[0].run();
+            });
+            regionChips[ci] = rc;
+            LinearLayout.LayoutParams rclp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rclp.rightMargin = dp(6);
+            chipRow.addView(rc, rclp);
+        }
+        chipScroll.addView(chipRow);
+        LinearLayout.LayoutParams cslp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cslp.bottomMargin = dp(4);
+        content.addView(chipScroll, cslp);
+
+        langFilterRef[0] = () -> {
+            String q = searchEt.getText().toString().trim().toLowerCase(Locale.ROOT);
+            String reg = regionRef[0];
+            for (int i = 0; i < allLangs.size(); i++) {
+                if (langRows[i] == null) continue;
+                TinyAsrModelManager.CatalogLanguage it = allLangs.get(i);
+                boolean ok;
+                if ("all".equals(reg)) {
+                    ok = true;
+                } else if ("selected".equals(reg)) {
+                    ok = selected.contains(it.code);
+                } else {
+                    ok = reg.equals(TinyAsrModelManager.regionForLanguage(it.code));
+                }
+                if (ok && !q.isEmpty()) ok = langKeys[i] != null && langKeys[i].contains(q);
+                langRows[i].setVisibility(ok ? View.VISIBLE : View.GONE);
+            }
+            for (int ci = 0; ci < regionDefs.length; ci++) {
+                boolean on = regionDefs[ci][0].equals(reg);
+                regionChips[ci].setTextColor(on ? colorAccent : colorTextPrimary);
+                regionChips[ci].setBackground(makeRippleBg(on ? colorBtnPrimaryBg : colorBtnSecondary, dp(14)));
+            }
+        };
+        searchEt.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
+                if (langFilterRef[0] != null) langFilterRef[0].run();
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
+
+        LinearLayout langList = new LinearLayout(this);
+        langList.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < allLangs.size(); i++) {
+            final int idx = i;
+            final TinyAsrModelManager.CatalogLanguage item = allLangs.get(i);
+            boolean packReady = TinyAsrModelManager.isPackDownloaded(this, item.packId);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(4), dp(8), dp(4), dp(8));
+            row.setBackground(makeRippleBg(Color.TRANSPARENT, dp(10)));
+
+            TextView badge = new TextView(this);
+            badge.setGravity(Gravity.CENTER);
+            badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            badge.setTypeface(Typeface.DEFAULT_BOLD);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(22), dp(22));
+            blp.rightMargin = dp(10);
+            row.addView(badge, blp);
+            langCheckBadges[idx] = badge;
+
+            TextView nameTv = new TextView(this);
+            nameTv.setText(item.label);
+            nameTv.setTextColor(colorTextPrimary);
+            nameTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            nameTv.setSingleLine(true);
+            nameTv.setEllipsize(TextUtils.TruncateAt.END);
+            row.addView(nameTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            langNameViews[idx] = nameTv;
+
+            TextView statusTag = new TextView(this);
+            statusTag.setText(packReady ? "скачан" : item.packId);
+            statusTag.setTextColor(packReady ? colorOk : colorTextSecondary);
+            statusTag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            statusTag.setPadding(dp(6), 0, 0, 0);
+            row.addView(statusTag);
+
+            row.setOnClickListener(v -> {
+                if (selected.contains(item.code)) {
+                    if (selected.size() > 1) {
+                        selected.remove(item.code);
+                    } else {
+                        Toast.makeText(this, "Оставьте хотя бы один язык", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                } else {
+                    selected.add(item.code);
+                }
+                refreshDialogState.run();
+            });
+            langRows[idx] = row;
+            langKeys[idx] = (item.label + " " + item.code + " " + item.packId).toLowerCase(Locale.ROOT);
+            langList.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        content.addView(langList, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        langFilterRef[0].run();
+
+        summaryTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        summaryTv.setPadding(0, dp(8), 0, 0);
+        root.addView(summaryTv);
+
+        LinearLayout actions = makeDialogActionsRow();
+        Button cancelBtn = makeStyledPill("Отмена", colorBtnSecondary, colorTextPrimary);
+        Button applyBtn = makeStyledPill("Применить", colorBtnPrimaryBg, colorAccent);
+        applyBtnRef[0] = applyBtn;
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        alp.leftMargin = dp(8);
+        actions.addView(cancelBtn);
+        actions.addView(applyBtn, alp);
+
+        refreshDialogState.run();
+
+        AlertDialog dialog = createMorpheDialog("Языки и связки TinyASR", null, root, actions, true);
+        cancelBtn.setOnClickListener(v -> dialog.dismiss());
+        applyBtn.setOnClickListener(v -> {
+            java.util.List<String> chosenLangs = new ArrayList<>(selected);
+            VoiceSettings.setTinyAsrEnabledLangs(this, chosenLangs);
+            java.util.List<TinyAsrModelManager.ModelPack> reqPacks =
+                    TinyAsrModelManager.resolveRequiredPacksForLanguages(chosenLangs, preferredPackRef[0]);
+            if (!reqPacks.isEmpty()) {
+                VoiceSettings.setTinyAsrPack(this, reqPacks.get(0).id);
+            }
+            String curLang = VoiceSettings.getTinyAsrLanguage(this);
+            if (!VoiceSettings.TINYASR_LANG_AUTO_VOICE.equalsIgnoreCase(curLang)
+                    && !VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(curLang)) {
+                boolean stillEnabled = false;
+                for (String c : chosenLangs) {
+                    if (c.equalsIgnoreCase(curLang)) {
+                        stillEnabled = true;
+                        break;
+                    }
+                }
+                if (!stillEnabled) {
+                    VoiceSettings.setTinyAsrLanguage(this, chosenLangs.size() > 1
+                            ? VoiceSettings.TINYASR_LANG_AUTO_VOICE
+                            : chosenLangs.get(0));
+                }
+            } else if (chosenLangs.size() > 1) {
+                VoiceSettings.setTinyAsrLanguage(this, VoiceSettings.TINYASR_LANG_AUTO_VOICE);
+            }
+            dialog.dismiss();
             refreshVariantLabel();
             refreshTinyLangVisibilityAndLabel();
             refreshModelStatus();
+            boolean needDownload = !TinyAsrModelManager.isSelectedPackReady(this)
+                    || TinyAsrModelManager.isRuItUpdateAvailable(this)
+                    || (VoiceSettings.isTinyAsrAutoVoice(this) && !TinyAsrModelManager.isLidReady(this));
+            if (needDownload && !isDownloading) {
+                onDownloadClicked();
+            }
         });
+        dialog.show();
     }
 
     private void showTinyAsrLangDialog() {
-        TinyAsrModelManager.ModelPack pack = TinyAsrModelManager.findPack(VoiceSettings.getTinyAsrPack(this));
-        String current = TinyAsrModelManager.resolveEffectiveLanguage(this);
+        String[][] langOpts = TinyAsrModelManager.collectReadyLanguageOptions(this);
+        String current = VoiceSettings.getTinyAsrLanguage(this);
+        boolean lidReady = TinyAsrModelManager.isLidReady(this);
+        String readySummary = TinyAsrModelManager.formatReadyLanguagesSummary(this);
+        String[] codes = new String[langOpts.length + 2];
+        String[] labels = new String[langOpts.length + 2];
+        codes[0] = VoiceSettings.TINYASR_LANG_AUTO_VOICE;
+        labels[0] = lidReady
+                ? ("Авто (по голосу · " + readySummary + ")")
+                : "Авто (по голосу · скачать TinyLID ~3.7 МБ)";
+        codes[1] = VoiceSettings.TINYASR_LANG_AUTO_LAYOUT;
+        labels[1] = "Авто (по раскладке)";
         int checked = 0;
-        for (int i = 0; i < pack.languages.length; i++) {
-            if (pack.languages[i].equalsIgnoreCase(current)) checked = i;
+        if (VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(current)) {
+            checked = 1;
         }
-        showMorpheChoiceDialog("Язык распознавания TinyASR", null, pack.languageLabels, checked, which -> {
-            VoiceSettings.setTinyAsrLanguage(this, pack.languages[which]);
-            refreshTinyLangVisibilityAndLabel();
-        });
+        for (int i = 0; i < langOpts.length; i++) {
+            codes[i + 2] = langOpts[i][0];
+            labels[i + 2] = langOpts[i][1];
+            if (langOpts[i][0].equalsIgnoreCase(current)) checked = i + 2;
+        }
+        showMorpheChoiceDialog(
+                "Язык распознавания TinyASR",
+                "В режиме «по голосу» TinyLID определяет язык среди выбранных языков; «по раскладке» следует за языком клавиатуры.",
+                labels, checked, which -> {
+                    String picked = codes[which];
+                    VoiceSettings.setTinyAsrLanguage(this, picked);
+                    refreshTinyLangVisibilityAndLabel();
+                    refreshModelStatus();
+                    if (VoiceSettings.TINYASR_LANG_AUTO_VOICE.equals(picked)
+                            && !TinyAsrModelManager.isLidReady(this)
+                            && !isDownloading) {
+                        startTinyLidDownload();
+                    }
+                });
     }
 
     private void refreshTinyLangVisibilityAndLabel() {
@@ -809,17 +1457,36 @@ public final class VoiceSettingsActivity extends Activity {
         if (tinyLangRowView != null) tinyLangRowView.setVisibility(vis);
         if (tinyLangDividerView != null) tinyLangDividerView.setVisibility(vis);
         if (tinyLangValueView != null && show) {
-            TinyAsrModelManager.ModelPack pack = TinyAsrModelManager.findPack(VoiceSettings.getTinyAsrPack(this));
-            String current = TinyAsrModelManager.resolveEffectiveLanguage(this);
-            String label = current;
-            for (int i = 0; i < pack.languages.length; i++) {
-                if (pack.languages[i].equalsIgnoreCase(current)) {
-                    label = pack.languageLabels[i];
-                    break;
+            String configured = VoiceSettings.getTinyAsrLanguage(this);
+            String mismatchHint = TinyAsrModelManager.buildLayoutMismatchHint(this);
+            if (VoiceSettings.TINYASR_LANG_AUTO_VOICE.equalsIgnoreCase(configured)) {
+                String base = TinyAsrModelManager.isLidReady(this)
+                        ? "Авто (по голосу · " + TinyAsrModelManager.formatReadyLanguagesSummary(this) + ")"
+                        : "Авто (по голосу · без TinyLID)";
+                tinyLangValueView.setText(mismatchHint != null ? (base + "\n" + mismatchHint) : base);
+            } else if (VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(configured)) {
+                String curLayout = TinyAsrModelManager.formatCurrentLayoutShort(this);
+                if (mismatchHint != null) {
+                    tinyLangValueView.setText("Авто (по раскладке)\n" + mismatchHint);
+                } else if (!curLayout.isEmpty()) {
+                    tinyLangValueView.setText("Авто (по раскладке · сейчас " + curLayout + ")");
+                } else {
+                    tinyLangValueView.setText("Авто (по раскладке)");
                 }
+            } else {
+                String current = TinyAsrModelManager.resolveEffectiveLanguage(this);
+                String[][] opts = TinyAsrModelManager.collectReadyLanguageOptions(this);
+                String label = current;
+                for (String[] opt : opts) {
+                    if (opt[0].equalsIgnoreCase(current)) {
+                        label = opt[1];
+                        break;
+                    }
+                }
+                tinyLangValueView.setText(label);
             }
-            tinyLangValueView.setText(label);
         }
+        applyExpressiveGroupCorners(engineGroupView);
     }
 
     private void showCloudKeysDialog() {
@@ -860,22 +1527,40 @@ public final class VoiceSettingsActivity extends Activity {
     }
 
     private void refreshProviderLabel() {
-        if (providerValueView == null) return;
         String current = VoiceSettings.getProvider(this);
-        for (String[] p : PROVIDERS) {
-            if (p[0].equals(current)) {
-                providerValueView.setText(p[1]);
-                return;
+        if (providerValueView != null) {
+            boolean matched = false;
+            for (String[] p : PROVIDERS) {
+                if (p[0].equals(current)) {
+                    providerValueView.setText(p[1]);
+                    matched = true;
+                    break;
+                }
             }
+            if (!matched) providerValueView.setText(current);
         }
-        providerValueView.setText(current);
+        if (topEngineBadgeView != null) {
+            if (VoiceSettings.PROVIDER_TINYASR.equals(current)) topEngineBadgeView.setText("TinyASR");
+            else if (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(current)) topEngineBadgeView.setText("GigaAM");
+            else if (VoiceSettings.PROVIDER_ELEVENLABS.equals(current)) topEngineBadgeView.setText("ElevenLabs");
+            else if (VoiceSettings.PROVIDER_DEEPGRAM.equals(current)) topEngineBadgeView.setText("Deepgram");
+            else if (VoiceSettings.PROVIDER_GROQ.equals(current)) topEngineBadgeView.setText("Groq");
+            else topEngineBadgeView.setText("Gboard");
+        }
     }
 
     private void refreshVariantLabel() {
         if (variantValueView == null) return;
         if (isTinyAsrSelected()) {
-            TinyAsrModelManager.ModelPack pack = TinyAsrModelManager.findPack(VoiceSettings.getTinyAsrPack(this));
-            variantValueView.setText("TinyASR • " + pack.label);
+            String bundle = TinyAsrModelManager.formatSelectedLanguagesBundle(this);
+            java.util.List<TinyAsrModelManager.ModelPack> req =
+                    TinyAsrModelManager.listRequiredPacksForSelectedLanguages(this);
+            StringBuilder packIds = new StringBuilder();
+            for (int i = 0; i < req.size(); i++) {
+                if (i > 0) packIds.append(", ");
+                packIds.append(req.get(i).id);
+            }
+            variantValueView.setText("TinyASR • " + bundle + " (" + packIds + ")");
             return;
         }
         String variant = VoiceSettings.getModelVariant(this);
@@ -996,12 +1681,95 @@ public final class VoiceSettingsActivity extends Activity {
         }
     }
 
+    private void showPanelPresetDialog() {
+        final String[] ids = VoicePanelConfig.PRESET_IDS;
+        String[] labels = {
+                "Стандарт (классическая раскладка Gboard ASR)",
+                "Минимализм (компактная капсула без лишних кнопок)",
+                "Редактор (высокая панель: вставка, пунктуация, язык)",
+                "Одна рука (крупная пауза справа, жидкое стекло)"
+        };
+        String subtitle = "Тонкая настройка кнопок, блоков и цветов доступна прямо на панели диктовки по кнопке карандаша или удержанию фона.";
+        String cur = VoiceSettings.getPanelConfig(this).presetId;
+        int checked = -1;
+        for (int i = 0; i < ids.length; i++) {
+            if (ids[i].equals(cur)) {
+                checked = i;
+                break;
+            }
+        }
+        showMorpheChoiceDialog("Пресет панели диктовки", subtitle, labels, checked, which -> {
+            VoiceSettings.setPanelConfig(this, VoicePanelConfig.fromPreset(ids[which]));
+            refreshPanelPresetLabel();
+            Toast.makeText(this, "Выбран пресет: " + VoicePanelConfig.getPresetLabel(ids[which]),
+                    Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void refreshPanelPresetLabel() {
+        VoicePanelConfig cfg = VoiceSettings.getPanelConfig(this);
+        String summary = cfg.describeSummary();
+        if (panelPresetValueView != null) {
+            panelPresetValueView.setText(summary);
+        }
+        if (panelSpoilerSummaryView != null) {
+            panelSpoilerSummaryView.setText(summary);
+        }
+        if (panelButtonStyleValueView != null) {
+            String style = cfg != null ? cfg.buttonLabelStyle : VoicePanelConfig.BUTTON_STYLE_AUTO;
+            if (VoicePanelConfig.BUTTON_STYLE_ICONS.equals(style)) {
+                panelButtonStyleValueView.setText("Только иконки • максимум места на клавиатуре");
+            } else if (VoicePanelConfig.BUTTON_STYLE_TEXT.equals(style)) {
+                panelButtonStyleValueView.setText("Всегда текст");
+            } else {
+                panelButtonStyleValueView.setText("Авто (иконки в компактном и одноручном режиме)");
+            }
+        }
+    }
+
+    private void showPanelButtonStyleDialog() {
+        VoicePanelConfig cfg = VoiceSettings.getPanelConfig(this);
+        String cur = cfg != null ? cfg.buttonLabelStyle : VoicePanelConfig.BUTTON_STYLE_AUTO;
+        String[] labels = {
+                "Авто (иконки в узком/одноручном режиме)",
+                "Всегда текст",
+                "Только иконки (компактно)"
+        };
+        int checked = 0;
+        for (int i = 0; i < VoicePanelConfig.BUTTON_STYLE_IDS.length; i++) {
+            if (VoicePanelConfig.BUTTON_STYLE_IDS[i].equals(cur)) {
+                checked = i;
+                break;
+            }
+        }
+        showMorpheChoiceDialog(
+                "Вид кнопок панели",
+                "Режим «Только иконки» уменьшает высоту и ширину кнопок — идеально для одной руки",
+                labels,
+                checked,
+                which -> {
+                    VoicePanelConfig updated = VoiceSettings.getPanelConfig(this);
+                    updated.buttonLabelStyle = VoicePanelConfig.BUTTON_STYLE_IDS[which];
+                    updated.markCustom();
+                    VoiceSettings.setPanelConfig(this, updated);
+                    refreshPanelPresetLabel();
+                });
+    }
+
     private void refreshHistorySummary() {
         if (historySummaryView == null) return;
         int count = VoiceSettings.getHistory(this).size();
         historySummaryView.setText(count == 0
                 ? "Пока пусто, нажмите, чтобы посмотреть"
                 : ("Сохранено фраз: " + count + " (нажмите, чтобы скопировать)"));
+    }
+
+    private void refreshTtsSummary() {
+        if (ttsSummaryView == null) return;
+        String engLabel = TtsBridge.activeEngineBadgeLabel(this);
+        String speedLabel = TtsMiniPlayer.formatSpeedLabel(VoiceSettings.getTtsSpeechRatePercent(this));
+        boolean clean = VoiceSettings.isTtsSmartClean(this);
+        ttsSummaryView.setText(engLabel + " \u00b7 " + speedLabel + (clean ? " \u00b7 очистка" : ""));
     }
 
     private void showHistoryDialog() {
@@ -1099,12 +1867,18 @@ public final class VoiceSettingsActivity extends Activity {
     }
 
     private void refreshCloudSummary() {
-        if (cloudSummaryView == null) return;
         int count = 0;
         if (!VoiceSettings.getElevenLabsKey(this).isEmpty()) count++;
         if (!VoiceSettings.getDeepgramKey(this).isEmpty()) count++;
         if (!VoiceSettings.getGroqKey(this).isEmpty()) count++;
-        cloudSummaryView.setText(count == 0 ? "Ключи не заданы" : ("Настроено ключей: " + count + " из 3"));
+        String text = count == 0 ? "Ключи не заданы" : ("Настроено ключей: " + count + " из 3");
+        if (cloudSummaryView != null) {
+            cloudSummaryView.setText(text);
+        }
+        if (cloudSpoilerSummaryView != null) {
+            cloudSpoilerSummaryView.setText(text);
+        }
+        refreshModelStatus();
     }
 
     private void onDownloadClicked() {
@@ -1113,8 +1887,16 @@ public final class VoiceSettingsActivity extends Activity {
             return;
         }
         final boolean tinyMode = isTinyAsrSelected();
-        if (tinyMode ? TinyAsrModelManager.isActiveModelReady(this)
-                : (VoiceModelManager.resolveActiveModelFile(this) != null)) {
+        final boolean ruitUpdate = tinyMode && TinyAsrModelManager.isRuItUpdateAvailable(this);
+        if (tinyMode && TinyAsrModelManager.isSelectedPackReady(this) && !ruitUpdate) {
+            if (!TinyAsrModelManager.isLidReady(this)) {
+                startTinyLidDownload();
+            } else {
+                refreshModelStatus();
+            }
+            return;
+        }
+        if (!tinyMode && VoiceModelManager.resolveActiveModelFile(this) != null) {
             refreshModelStatus();
             return;
         }
@@ -1130,21 +1912,57 @@ public final class VoiceSettingsActivity extends Activity {
         downloadProgress.setVisibility(View.VISIBLE);
         downloadProgress.setIndeterminate(true);
         final String variant = VoiceSettings.getModelVariant(this);
-        final String tinyPack = VoiceSettings.getTinyAsrPack(this);
+        final java.util.List<TinyAsrModelManager.ModelPack> tinyPacksToDownload;
+        if (tinyMode) {
+            java.util.List<TinyAsrModelManager.ModelPack> missing =
+                    new ArrayList<>(TinyAsrModelManager.listMissingPacksForSelectedLanguages(this));
+            if (ruitUpdate) {
+                boolean hasRuIt = false;
+                for (TinyAsrModelManager.ModelPack p : missing) {
+                    if (TinyAsrModelManager.PACK_ID_RU_IT.equals(p.id)) {
+                        hasRuIt = true;
+                        break;
+                    }
+                }
+                if (!hasRuIt) {
+                    missing.add(TinyAsrModelManager.findPack(TinyAsrModelManager.PACK_ID_RU_IT));
+                }
+            }
+            tinyPacksToDownload = missing;
+        } else {
+            tinyPacksToDownload = java.util.Collections.emptyList();
+        }
         new Thread(() -> {
             try {
-                VoiceModelManager.ProgressListener listener = (done, total) ->
-                        runOnUiThread(() -> {
-                            if (total > 0) {
-                                downloadProgress.setIndeterminate(false);
-                                downloadProgress.setProgress((int) ((done * 100L) / total));
-                                modelStatusView.setText(String.format("Загрузка: %.1f / %.1f МБ",
-                                        done / (1024f * 1024f), total / (1024f * 1024f)));
-                            }
-                        });
-                File f = tinyMode
-                        ? TinyAsrModelManager.downloadPack(this, tinyPack, downloadCancelled, listener)
-                        : VoiceModelManager.downloadModel(this, variant, downloadCancelled, listener);
+                File f;
+                if (tinyMode) {
+                    java.util.List<TinyAsrModelManager.ModelPack> list = tinyPacksToDownload.isEmpty()
+                            ? TinyAsrModelManager.listRequiredPacksForSelectedLanguages(this)
+                            : tinyPacksToDownload;
+                    f = TinyAsrModelManager.downloadPacks(this, list, downloadCancelled,
+                            (idx, totalPacks, packId, done, total) -> runOnUiThread(() -> {
+                                if (total > 0) {
+                                    downloadProgress.setIndeterminate(false);
+                                    downloadProgress.setProgress((int) ((done * 100L) / total));
+                                    String prefix = totalPacks > 1
+                                            ? String.format("Пакет %d/%d (%s): ", idx + 1, totalPacks, packId)
+                                            : String.format("Загрузка %s: ", packId);
+                                    modelStatusView.setText(String.format("%s%.1f / %.1f МБ",
+                                            prefix, done / (1024f * 1024f), total / (1024f * 1024f)));
+                                }
+                            }));
+                } else {
+                    VoiceModelManager.ProgressListener listener = (done, total) ->
+                            runOnUiThread(() -> {
+                                if (total > 0) {
+                                    downloadProgress.setIndeterminate(false);
+                                    downloadProgress.setProgress((int) ((done * 100L) / total));
+                                    modelStatusView.setText(String.format("Загрузка: %.1f / %.1f МБ",
+                                            done / (1024f * 1024f), total / (1024f * 1024f)));
+                                }
+                            });
+                    f = VoiceModelManager.downloadModel(this, variant, downloadCancelled, listener);
+                }
                 runOnUiThread(() -> Toast.makeText(this, "Готово: " + f.getName(), Toast.LENGTH_SHORT).show());
             } catch (Throwable t) {
                 runOnUiThread(() -> Toast.makeText(this, "Ошибка: " + t.getMessage(), Toast.LENGTH_LONG).show());
@@ -1153,13 +1971,157 @@ public final class VoiceSettingsActivity extends Activity {
                 runOnUiThread(() -> {
                     downloadBtn.setText("Скачать модель");
                     downloadProgress.setVisibility(View.GONE);
+                    refreshVariantLabel();
+                    refreshTinyLangVisibilityAndLabel();
                     refreshModelStatus();
                 });
             }
         }, "gboard-voice-dl").start();
     }
 
+    private void startTinyLidDownload() {
+        if (isDownloading) return;
+        isDownloading = true;
+        downloadCancelled.set(false);
+        if (downloadBtn != null) {
+            downloadBtn.setEnabled(true);
+            downloadBtn.setAlpha(1.0f);
+            downloadBtn.setText("Отменить");
+        }
+        if (delBtn != null) {
+            delBtn.setEnabled(false);
+            delBtn.setAlpha(0.45f);
+        }
+        if (downloadProgress != null) {
+            downloadProgress.setVisibility(View.VISIBLE);
+            downloadProgress.setIndeterminate(true);
+        }
+        new Thread(() -> {
+            try {
+                VoiceModelManager.ProgressListener listener = (done, total) ->
+                        runOnUiThread(() -> {
+                            if (downloadProgress != null && total > 0) {
+                                downloadProgress.setIndeterminate(false);
+                                downloadProgress.setProgress((int) ((done * 100L) / total));
+                            }
+                            if (modelStatusView != null && total > 0) {
+                                modelStatusView.setText(String.format("Загрузка TinyLID: %.1f / %.1f МБ",
+                                        done / (1024f * 1024f), total / (1024f * 1024f)));
+                            }
+                        });
+                File f = TinyAsrModelManager.downloadLid(this, downloadCancelled, listener);
+                runOnUiThread(() -> Toast.makeText(this, "TinyLID готов: " + f.getName(), Toast.LENGTH_SHORT).show());
+            } catch (Throwable t) {
+                runOnUiThread(() -> Toast.makeText(this, "Ошибка TinyLID: " + t.getMessage(), Toast.LENGTH_LONG).show());
+            } finally {
+                isDownloading = false;
+                runOnUiThread(() -> {
+                    if (downloadProgress != null) downloadProgress.setVisibility(View.GONE);
+                    refreshTinyLangVisibilityAndLabel();
+                    refreshModelStatus();
+                });
+            }
+        }, "gboard-tinylid-dl").start();
+    }
+
+    private View buildQuickStartCard() {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+
+        wrap.addView(makeGroupLabel("Быстрый старт"));
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(16), dp(14), dp(16), dp(16));
+        GradientDrawable heroBg = new GradientDrawable();
+        heroBg.setColor(colorPrimaryContainer);
+        heroBg.setCornerRadius(dp(24));
+        body.setBackground(heroBg);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(0, 0, 0, dp(10));
+        View boltIcon = VoiceSettingsIcons.createIcon(this, VoiceSettingsIcons.ICON_BOLT, colorOnPrimaryContainer);
+        LinearLayout.LayoutParams boltLp = new LinearLayout.LayoutParams(dp(20), dp(20));
+        boltLp.rightMargin = dp(8);
+        header.addView(boltIcon, boltLp);
+
+        TextView desc = new TextView(this);
+        desc.setText("Настройка в одно нажатие — нужные модели скачаются автоматически");
+        desc.setTextColor(colorOnPrimaryContainer);
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        header.addView(desc, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        body.addView(header);
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        if (VoiceFeatures.hasTinyAsrEngine(this)) {
+            Button tinyQuick = makeStyledPill("Лёгкий · ~42 МБ\nTinyASR (RU/EN/UK)", colorCard, colorTextPrimary);
+            tinyQuick.setAllCaps(false);
+            tinyQuick.setSingleLine(false);
+            tinyQuick.setMaxLines(2);
+            tinyQuick.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            tinyQuick.setOnClickListener(v -> {
+                if (isDownloading) return;
+                VoiceSettings.setProvider(this, VoiceSettings.PROVIDER_TINYASR);
+                VoiceSettings.setTinyAsrPack(this, VoiceSettings.TINYASR_PACK_DEFAULT);
+                VoiceSettings.setTinyAsrLanguage(this, VoiceSettings.TINYASR_LANG_AUTO_VOICE);
+                VoiceSettings.setDictationMode(this, VoiceSettings.DICTATION_MODE_STREAM);
+                VoiceSettings.setInsertTarget(this, VoiceSettings.INSERT_TARGET_EDITOR);
+                refreshProviderLabel();
+                refreshOfflineControlsVisibility();
+                refreshVariantLabel();
+                refreshTinyLangVisibilityAndLabel();
+                refreshModeLabel();
+                refreshInsertTargetLabel();
+                refreshModelStatus();
+                onDownloadClicked();
+            });
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, dp(54), 1f);
+            if (VoiceFeatures.hasGigaAmEngine(this)) tlp.rightMargin = dp(8);
+            btnRow.addView(tinyQuick, tlp);
+        }
+
+        if (VoiceFeatures.hasGigaAmEngine(this)) {
+            Button gigaQuick = makeStyledPill("Точный RU · ~255 МБ\nGigaAM (офлайн)", colorCard, colorTextPrimary);
+            gigaQuick.setAllCaps(false);
+            gigaQuick.setSingleLine(false);
+            gigaQuick.setMaxLines(2);
+            gigaQuick.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            gigaQuick.setOnClickListener(v -> {
+                if (isDownloading) return;
+                VoiceSettings.setProvider(this, VoiceSettings.PROVIDER_GIGAAM_DEV);
+                VoiceSettings.setModelVariant(this, VoiceSettings.VARIANT_DEFAULT);
+                VoiceSettings.setDictationMode(this, VoiceSettings.DICTATION_MODE_STREAM);
+                VoiceSettings.setInsertTarget(this, VoiceSettings.INSERT_TARGET_EDITOR);
+                refreshProviderLabel();
+                refreshOfflineControlsVisibility();
+                refreshVariantLabel();
+                refreshMultiLangVisibilityAndLabel();
+                refreshModeLabel();
+                refreshInsertTargetLabel();
+                refreshModelStatus();
+                onDownloadClicked();
+            });
+            btnRow.addView(gigaQuick, new LinearLayout.LayoutParams(0, dp(54), 1f));
+        }
+
+        body.addView(btnRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        wrap.addView(body);
+        return wrap;
+    }
+
     private void refreshModelStatus() {
+        if (quickStartCardView != null) {
+            boolean anyOfflineReady = (VoiceFeatures.hasTinyAsrEngine(this) && TinyAsrModelManager.isActiveModelReady(this))
+                    || (VoiceFeatures.hasGigaAmEngine(this) && VoiceModelManager.resolveActiveModelFile(this) != null);
+            boolean anyCloudReady = !VoiceSettings.getElevenLabsKey(this).isEmpty()
+                    || !VoiceSettings.getDeepgramKey(this).isEmpty()
+                    || !VoiceSettings.getGroqKey(this).isEmpty();
+            quickStartCardView.setVisibility((anyOfflineReady || anyCloudReady) ? View.GONE : View.VISIBLE);
+        }
         if (modelStatusView == null) return;
         if (isDownloading) {
             if (downloadBtn != null) {
@@ -1174,9 +2136,95 @@ public final class VoiceSettingsActivity extends Activity {
             return;
         }
         boolean tinyMode = isTinyAsrSelected();
-        File active = tinyMode
-                ? (TinyAsrModelManager.isActiveModelReady(this) ? TinyAsrModelManager.resolveActiveModelFile(this) : null)
-                : VoiceModelManager.resolveActiveModelFile(this);
+        if (tinyMode) {
+            java.util.List<TinyAsrModelManager.ModelPack> reqPacks =
+                    TinyAsrModelManager.listRequiredPacksForSelectedLanguages(this);
+            java.util.List<TinyAsrModelManager.ModelPack> missingPacks =
+                    TinyAsrModelManager.listMissingPacksForSelectedLanguages(this);
+            boolean vadReady = TinyAsrModelManager.resolveVadFile(this) != null;
+            boolean needLid = !TinyAsrModelManager.isLidReady(this);
+            boolean ruitUpdate = TinyAsrModelManager.isRuItUpdateAvailable(this);
+            if (vadReady && missingPacks.isEmpty()) {
+                long totalBytes = 0L;
+                StringBuilder ids = new StringBuilder();
+                for (int i = 0; i < reqPacks.size(); i++) {
+                    TinyAsrModelManager.ModelPack p = reqPacks.get(i);
+                    File pf = TinyAsrModelManager.resolvePackModelFile(this, p.id);
+                    if (pf != null) totalBytes += pf.length();
+                    if (i > 0) ids.append(", ");
+                    ids.append(p.id);
+                }
+                if (ruitUpdate) {
+                    modelStatusView.setText("Доступно обновление TinyASR-RU-IT v2 (~32 МБ)\nУлучшен русский, IT-термины и числа");
+                    modelStatusView.setTextColor(colorWarn);
+                    if (downloadBtn != null) {
+                        downloadBtn.setEnabled(true);
+                        downloadBtn.setAlpha(1.0f);
+                        downloadBtn.setText("Обновить до v2 (~32 МБ)");
+                    }
+                } else {
+                    String lidSuffix = needLid ? " • без TinyLID" : " • TinyLID готов";
+                    String langs = TinyAsrModelManager.formatReadyLanguagesSummary(this);
+                    modelStatusView.setText(String.format("Готово: %s (%.0f МБ)%s\nАктивные языки: %s",
+                            ids, totalBytes / (1024f * 1024f), lidSuffix, langs));
+                    modelStatusView.setTextColor(colorOk);
+                    if (downloadBtn != null) {
+                        if (needLid) {
+                            downloadBtn.setEnabled(true);
+                            downloadBtn.setAlpha(1.0f);
+                            downloadBtn.setText("Скачать TinyLID");
+                        } else {
+                            downloadBtn.setEnabled(false);
+                            downloadBtn.setAlpha(0.5f);
+                            downloadBtn.setText("Модель скачана");
+                        }
+                    }
+                }
+                if (delBtn != null) {
+                    delBtn.setEnabled(true);
+                    delBtn.setAlpha(1.0f);
+                }
+            } else {
+                java.util.List<TinyAsrModelManager.ModelPack> ready = TinyAsrModelManager.listReadyPacks(this);
+                StringBuilder missIds = new StringBuilder();
+                for (int i = 0; i < missingPacks.size(); i++) {
+                    if (i > 0) missIds.append(", ");
+                    missIds.append(missingPacks.get(i).id);
+                }
+                if (!ready.isEmpty() && !missingPacks.isEmpty()) {
+                    modelStatusView.setText("Нужно докачать: " + missIds
+                            + "\nУже активны: " + TinyAsrModelManager.formatReadyLanguagesSummary(this));
+                    if (downloadBtn != null) {
+                        downloadBtn.setText(missingPacks.size() == 1
+                                ? ("Скачать " + missingPacks.get(0).id)
+                                : ("Скачать пакеты (" + missingPacks.size() + ")"));
+                    }
+                    if (delBtn != null) {
+                        delBtn.setEnabled(true);
+                        delBtn.setAlpha(1.0f);
+                    }
+                } else {
+                    String dir = TinyAsrModelManager.resolveTargetDir(this).getAbsolutePath();
+                    modelStatusView.setText("Не скачана • папка: " + dir);
+                    if (downloadBtn != null) {
+                        downloadBtn.setText(missingPacks.size() > 1
+                                ? ("Скачать пакеты (" + missingPacks.size() + ")")
+                                : "Скачать модель");
+                    }
+                    if (delBtn != null) {
+                        delBtn.setEnabled(false);
+                        delBtn.setAlpha(0.45f);
+                    }
+                }
+                modelStatusView.setTextColor(colorWarn);
+                if (downloadBtn != null) {
+                    downloadBtn.setEnabled(true);
+                    downloadBtn.setAlpha(1.0f);
+                }
+            }
+            return;
+        }
+        File active = VoiceModelManager.resolveActiveModelFile(this);
         if (active != null) {
             float mb = active.length() / (1024f * 1024f);
             modelStatusView.setText(String.format("Установлена: %s (%.0f МБ)\n%s",
@@ -1192,9 +2240,7 @@ public final class VoiceSettingsActivity extends Activity {
                 delBtn.setAlpha(1.0f);
             }
         } else {
-            String dir = (tinyMode
-                    ? TinyAsrModelManager.resolveTargetDir(this)
-                    : VoiceModelManager.resolveTargetDir(this)).getAbsolutePath();
+            String dir = VoiceModelManager.resolveTargetDir(this).getAbsolutePath();
             modelStatusView.setText("Не скачана • папка: " + dir);
             modelStatusView.setTextColor(colorWarn);
             if (downloadBtn != null) {
@@ -1263,8 +2309,18 @@ public final class VoiceSettingsActivity extends Activity {
     }
 
     private void refreshDictStatus() {
-        if (dictStatusView == null) return;
         File active = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.resolveActiveDictFile(this);
+        boolean enabled = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isEnabled(this);
+        if (ydicSpoilerSummaryView != null) {
+            if (!enabled) {
+                ydicSpoilerSummaryView.setText("Выключен");
+            } else if (active != null && active.isFile()) {
+                ydicSpoilerSummaryView.setText("Активен \u00b7 " + active.getName());
+            } else {
+                ydicSpoilerSummaryView.setText("Активен \u00b7 файл .ydic не выбран");
+            }
+        }
+        if (dictStatusView == null) return;
         if (active != null && active.isFile()) {
             dictStatusView.setText(String.format("Файл: %s (%.1f МБ)\n%s",
                     active.getName(), active.length() / (1024f * 1024f), active.getParent()));
@@ -1278,7 +2334,7 @@ public final class VoiceSettingsActivity extends Activity {
         }
     }
 
-    // === Samsung Patches / One UI styled UI builders ===
+    // === Material 3 Expressive UI builders ===
 
     private TextView makeGroupLabel(String text) {
         TextView tv = new TextView(this);
@@ -1286,40 +2342,104 @@ public final class VoiceSettingsActivity extends Activity {
         tv.setTextColor(colorAccent);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setPadding(dp(12), dp(16), dp(12), dp(6));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            tv.setLetterSpacing(0.02f);
+        }
+        tv.setPadding(dp(12), dp(14), dp(12), dp(6));
         return tv;
     }
 
     private LinearLayout makeGroupCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(colorCard);
-        bg.setCornerRadius(dp(24));
-        bg.setStroke(dp(1), colorDivider);
-        card.setBackground(bg);
-        card.setClipToOutline(true);
         return card;
     }
 
-    private void addDivider(LinearLayout card) {
-        View div = new View(this);
-        div.setBackgroundColor(colorDivider);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1);
-        lp.leftMargin = dp(16);
-        lp.rightMargin = dp(16);
-        card.addView(div, lp);
+    private void addTileToGroup(LinearLayout group, View tile) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(2);
+        group.addView(tile, lp);
     }
 
-    private TextView addMenuRow(LinearLayout card, String title, String subtitle, Runnable onClick) {
+    private void applyExpressiveGroupCorners(LinearLayout group) {
+        if (group == null) return;
+        List<View> visible = new ArrayList<>();
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() == View.VISIBLE) {
+                visible.add(child);
+            }
+        }
+        int n = visible.size();
+        float outerR = dp(22);
+        float innerR = dp(5);
+        for (int i = 0; i < n; i++) {
+            View v = visible.get(i);
+            float topR = (i == 0) ? outerR : innerR;
+            float botR = (i == n - 1) ? outerR : innerR;
+            float[] radii = {topR, topR, topR, topR, botR, botR, botR, botR};
+            v.setBackground(makeRippleRoundedBg(colorCard, radii));
+            if (v.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) v.getLayoutParams();
+                lp.bottomMargin = (i == n - 1) ? 0 : dp(2);
+                v.setLayoutParams(lp);
+            }
+        }
+    }
+
+    private android.graphics.drawable.Drawable makeRippleRoundedBg(int fillColor, float[] radii) {
+        GradientDrawable content = new GradientDrawable();
+        content.setColor(fillColor);
+        content.setCornerRadii(radii);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            GradientDrawable mask = new GradientDrawable();
+            mask.setColor(Color.WHITE);
+            mask.setCornerRadii(radii);
+            return new RippleDrawable(ColorStateList.valueOf(colorRipple), content, mask);
+        }
+        return content;
+    }
+
+    private View makeLeadingIconBadge(int iconId, int tone) {
+        int bgCol;
+        int fgCol;
+        if (tone == TONE_TERTIARY) {
+            bgCol = colorTertiaryContainer;
+            fgCol = colorOnTertiaryContainer;
+        } else if (tone == TONE_WARM) {
+            bgCol = colorWarmContainer;
+            fgCol = colorOnWarmContainer;
+        } else if (tone == TONE_SECONDARY) {
+            bgCol = colorSecondaryContainer;
+            fgCol = colorOnSecondaryContainer;
+        } else {
+            bgCol = colorPrimaryContainer;
+            fgCol = colorOnPrimaryContainer;
+        }
+        FrameLayout badge = new FrameLayout(this);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(bgCol);
+        bg.setCornerRadius(dp(13));
+        badge.setBackground(bg);
+        View icon = VoiceSettingsIcons.createIcon(this, iconId, fgCol);
+        badge.addView(icon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        lp.rightMargin = dp(14);
+        badge.setLayoutParams(lp);
+        return badge;
+    }
+
+    private TextView addMenuRow(LinearLayout card, int iconId, int tone, String title, String subtitle, Runnable onClick) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(14), dp(16), dp(14));
-        row.setBackground(makeRippleBg(Color.TRANSPARENT, 0));
+        row.setPadding(dp(14), dp(10), dp(14), dp(10));
         row.setClickable(true);
         row.setFocusable(true);
         row.setOnClickListener(v -> onClick.run());
+
+        row.addView(makeLeadingIconBadge(iconId, tone));
 
         LinearLayout textCol = new LinearLayout(this);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -1328,25 +2448,94 @@ public final class VoiceSettingsActivity extends Activity {
         t.setText(title);
         t.setTextColor(colorTextPrimary);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         textCol.addView(t);
 
         TextView sub = new TextView(this);
         sub.setText(subtitle);
         sub.setTextColor(colorTextSecondary);
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        sub.setMaxLines(1);
+        sub.setEllipsize(TextUtils.TruncateAt.END);
         sub.setPadding(0, dp(2), 0, 0);
         textCol.addView(sub);
 
         row.addView(textCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView chevron = new TextView(this);
-        chevron.setText("\u203A");
-        chevron.setTextColor(colorTextSecondary);
-        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        chevron.setPadding(dp(10), 0, 0, 0);
-        row.addView(chevron);
+        View chevron = VoiceSettingsIcons.createIcon(this, VoiceSettingsIcons.ICON_CHEVRON, colorTextSecondary);
+        LinearLayout.LayoutParams chevLp = new LinearLayout.LayoutParams(dp(18), dp(18));
+        chevLp.leftMargin = dp(8);
+        row.addView(chevron, chevLp);
 
-        card.addView(row);
+        addTileToGroup(card, row);
+        return sub;
+    }
+
+    private TextView addCollapsibleSection(
+            LinearLayout parent, int iconId, int tone, String title, String subtitle, View contentView) {
+        float outerR = dp(22);
+        float[] headerRadii = {outerR, outerR, outerR, outerR, outerR, outerR, outerR, outerR};
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(14), dp(10), dp(14), dp(10));
+        header.setBackground(makeRippleRoundedBg(colorCard, headerRadii));
+        header.setClickable(true);
+        header.setFocusable(true);
+
+        header.addView(makeLeadingIconBadge(iconId, tone));
+
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextColor(colorTextPrimary);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        textCol.addView(t);
+
+        TextView sub = new TextView(this);
+        sub.setText(subtitle);
+        sub.setTextColor(colorTextSecondary);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        sub.setMaxLines(1);
+        sub.setEllipsize(TextUtils.TruncateAt.END);
+        sub.setPadding(0, dp(2), 0, 0);
+        textCol.addView(sub);
+
+        header.addView(textCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView arrow = new TextView(this);
+        arrow.setText("\u25be");
+        arrow.setTextColor(colorTextSecondary);
+        arrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        arrow.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams arrowLp = new LinearLayout.LayoutParams(dp(24), dp(24));
+        arrowLp.leftMargin = dp(8);
+        header.addView(arrow, arrowLp);
+
+        LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        headerLp.topMargin = dp(8);
+        parent.addView(header, headerLp);
+
+        contentView.setVisibility(View.GONE);
+        LinearLayout.LayoutParams contentLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        contentLp.topMargin = dp(4);
+        parent.addView(contentView, contentLp);
+
+        final boolean[] expanded = {false};
+        header.setOnClickListener(v -> {
+            expanded[0] = !expanded[0];
+            try {
+                TransitionManager.beginDelayedTransition(parent);
+            } catch (Throwable ignored) {}
+            contentView.setVisibility(expanded[0] ? View.VISIBLE : View.GONE);
+            arrow.animate().rotation(expanded[0] ? 180f : 0f).setDuration(180L).start();
+        });
         return sub;
     }
 
@@ -1354,12 +2543,13 @@ public final class VoiceSettingsActivity extends Activity {
         void onChanged(boolean checked);
     }
 
-    private void addSwitchRow(LinearLayout card, String title, String subtitle, boolean checked, BoolCallback cb) {
+    private void addSwitchRow(LinearLayout card, int iconId, int tone, String title, String subtitle, boolean checked, BoolCallback cb) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(13), dp(16), dp(13));
-        row.setBackground(makeRippleBg(Color.TRANSPARENT, 0));
+        row.setPadding(dp(14), dp(10), dp(14), dp(10));
+
+        row.addView(makeLeadingIconBadge(iconId, tone));
 
         LinearLayout textCol = new LinearLayout(this);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -1367,13 +2557,16 @@ public final class VoiceSettingsActivity extends Activity {
         t.setText(title);
         t.setTextColor(colorTextPrimary);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         textCol.addView(t);
 
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView sub = new TextView(this);
             sub.setText(subtitle);
             sub.setTextColor(colorTextSecondary);
-            sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            sub.setMaxLines(1);
+            sub.setEllipsize(TextUtils.TruncateAt.END);
             sub.setPadding(0, dp(2), 0, 0);
             textCol.addView(sub);
         }
@@ -1388,34 +2581,45 @@ public final class VoiceSettingsActivity extends Activity {
         row.addView(textCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        swLp.leftMargin = dp(12);
+        swLp.leftMargin = dp(10);
         row.addView(sw, swLp);
 
-        card.addView(row);
+        addTileToGroup(card, row);
     }
 
     private void styleSwitch(Switch sw) {
         GradientDrawable trackOn = new GradientDrawable();
         trackOn.setShape(GradientDrawable.RECTANGLE);
-        trackOn.setCornerRadius(dp(14));
+        trackOn.setCornerRadius(dp(16));
         trackOn.setColor(colorAccent);
-        trackOn.setSize(dp(46), dp(26));
+        trackOn.setSize(dp(50), dp(30));
 
         GradientDrawable trackOff = new GradientDrawable();
         trackOff.setShape(GradientDrawable.RECTANGLE);
-        trackOff.setCornerRadius(dp(14));
-        trackOff.setColor(isDark ? Color.parseColor("#3B404C") : Color.parseColor("#CBD2DC"));
-        trackOff.setSize(dp(46), dp(26));
+        trackOff.setCornerRadius(dp(16));
+        trackOff.setColor(isDark ? 0xFF2B303B : 0xFFE1E6EF);
+        trackOff.setStroke(dp(2), isDark ? 0xFF636D80 : 0xFF8C96A8);
+        trackOff.setSize(dp(50), dp(30));
 
         StateListDrawable track = new StateListDrawable();
         track.addState(new int[]{android.R.attr.state_checked}, trackOn);
         track.addState(new int[]{}, trackOff);
 
-        GradientDrawable thumb = new GradientDrawable();
-        thumb.setShape(GradientDrawable.OVAL);
-        thumb.setColor(Color.WHITE);
-        thumb.setSize(dp(22), dp(22));
-        thumb.setStroke(dp(2), Color.TRANSPARENT);
+        GradientDrawable thumbOn = new GradientDrawable();
+        thumbOn.setShape(GradientDrawable.OVAL);
+        thumbOn.setColor(isDark ? 0xFF0A2E6F : Color.WHITE);
+        thumbOn.setSize(dp(24), dp(24));
+        thumbOn.setStroke(dp(3), Color.TRANSPARENT);
+
+        GradientDrawable thumbOff = new GradientDrawable();
+        thumbOff.setShape(GradientDrawable.OVAL);
+        thumbOff.setColor(isDark ? 0xFF9BA5B8 : 0xFF687387);
+        thumbOff.setSize(dp(20), dp(20));
+        thumbOff.setStroke(dp(5), Color.TRANSPARENT);
+
+        StateListDrawable thumb = new StateListDrawable();
+        thumb.addState(new int[]{android.R.attr.state_checked}, thumbOn);
+        thumb.addState(new int[]{}, thumbOff);
 
         sw.setTrackDrawable(track);
         sw.setThumbDrawable(thumb);
@@ -1424,8 +2628,8 @@ public final class VoiceSettingsActivity extends Activity {
 
     private Button makePillButton(String text, boolean primary) {
         return makeStyledPill(text,
-                primary ? colorBtnPrimaryBg : colorBtnSecondary,
-                primary ? colorAccent : colorTextPrimary);
+                primary ? colorPrimaryContainer : colorBtnSecondary,
+                primary ? colorOnPrimaryContainer : colorTextPrimary);
     }
 
     private Button makeStyledPill(String text, int bgColor, int textColor) {
@@ -1662,12 +2866,7 @@ public final class VoiceSettingsActivity extends Activity {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(colorCard);
-        bg.setCornerRadius(dp(24));
-        bg.setStroke(dp(1), colorDivider);
-        card.setBackground(bg);
-        card.setClipToOutline(true);
+        card.setBackground(makeRippleBg(colorWarmContainer, dp(22)));
         card.setClickable(true);
         card.setFocusable(true);
         card.setOnClickListener(v -> showAuthorSupportDialog());
@@ -1677,16 +2876,15 @@ public final class VoiceSettingsActivity extends Activity {
         cardLp.bottomMargin = dp(10);
         card.setLayoutParams(cardLp);
 
-        TextView heartBadge = new TextView(this);
-        heartBadge.setText("\u2665");
-        heartBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        heartBadge.setTextColor(isDark ? 0xFFF8BBD0 : 0xFFD81B60);
-        heartBadge.setGravity(Gravity.CENTER);
+        FrameLayout heartBadge = new FrameLayout(this);
         GradientDrawable heartBg = new GradientDrawable();
-        heartBg.setColor(isDark ? 0xFF471F31 : 0xFFFCE4EC);
-        heartBg.setCornerRadius(dp(22));
+        heartBg.setColor(colorCard);
+        heartBg.setCornerRadius(dp(14));
         heartBadge.setBackground(heartBg);
-        LinearLayout.LayoutParams heartLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        heartBadge.addView(
+                VoiceSettingsIcons.createIcon(this, VoiceSettingsIcons.ICON_HEART, colorOnWarmContainer),
+                new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        LinearLayout.LayoutParams heartLp = new LinearLayout.LayoutParams(dp(42), dp(42));
         heartLp.rightMargin = dp(14);
         card.addView(heartBadge, heartLp);
 
@@ -1697,25 +2895,24 @@ public final class VoiceSettingsActivity extends Activity {
         title.setText("Поддержать автора");
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(colorTextPrimary);
+        title.setTextColor(colorOnWarmContainer);
         textCol.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("Boosty, 4PDA и реквизиты USDT \u2615\u2764\uFE0F");
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        sub.setTextColor(colorTextSecondary);
+        sub.setText("Boosty, 4PDA и реквизиты USDT");
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        sub.setTextColor(colorOnWarmContainer);
+        sub.setAlpha(0.82f);
         sub.setPadding(0, dp(2), 0, 0);
         textCol.addView(sub);
 
         card.addView(textCol, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView chevron = new TextView(this);
-        chevron.setText("\u203A");
-        chevron.setTextColor(colorTextSecondary);
-        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        chevron.setPadding(dp(10), 0, 0, 0);
-        card.addView(chevron);
+        View chevron = VoiceSettingsIcons.createIcon(this, VoiceSettingsIcons.ICON_CHEVRON, colorOnWarmContainer);
+        LinearLayout.LayoutParams chevLp = new LinearLayout.LayoutParams(dp(18), dp(18));
+        chevLp.leftMargin = dp(8);
+        card.addView(chevron, chevLp);
 
         return card;
     }
@@ -1918,6 +3115,39 @@ public final class VoiceSettingsActivity extends Activity {
         }
     }
 
+    private void showResetAllModSettingsDialog() {
+        TextView body = new TextView(this);
+        body.setText("Будут сброшены все настройки Gboard ASR (голос, TTS, панель диктовки, жесты, API-ключи, YDIC, iOS-опции) и настройки Gboard Patches.\n\nСкачанные офлайн-модели (GigaAM, TinyASR, RuVoice, Piper) и словарь YDIC останутся на устройстве.");
+        body.setTextColor(colorTextSecondary);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+
+        LinearLayout actions = makeDialogActionsRow();
+        Button cancelBtn = makeStyledPill("Отмена", colorBtnSecondary, colorTextPrimary);
+        Button resetBtn = makeStyledPill("Сбросить всё", colorBtnDangerBg, colorWarn);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rlp.leftMargin = dp(8);
+        actions.addView(cancelBtn);
+        actions.addView(resetBtn, rlp);
+
+        AlertDialog dlg = createMorpheDialog("Сбросить все настройки мода?", null, body, actions, true);
+        cancelBtn.setOnClickListener(v -> dlg.dismiss());
+        resetBtn.setOnClickListener(v -> {
+            dlg.dismiss();
+            VoiceSettings.resetAllSettings(this);
+            try {
+                Class<?> mgr = Class.forName(
+                        "dev.jason.gboardpatches.extension.settings.GboardPatchesResetManager",
+                        false, getClassLoader());
+                mgr.getMethod("resetAllPatchSettings", Context.class).invoke(null, this);
+            } catch (Throwable ignored) {
+            }
+            Toast.makeText(this, "Все настройки мода сброшены к стандарту", Toast.LENGTH_LONG).show();
+            recreate();
+        });
+        dlg.show();
+    }
+
     private void showQuickMenuDialog() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -2025,6 +3255,20 @@ public final class VoiceSettingsActivity extends Activity {
         }
         styleProviders.run();
 
+        TextView ttsQuickRow = new TextView(this);
+        ttsQuickRow.setText("    Студия озвучки (TTS)  \u2192");
+        ttsQuickRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        ttsQuickRow.setTextColor(colorAccent);
+        ttsQuickRow.setTypeface(null, Typeface.BOLD);
+        ttsQuickRow.setPadding(dp(8), dp(10), dp(8), dp(10));
+
+        TextView patchesQuickRow = new TextView(this);
+        patchesQuickRow.setText("    Настройки клавиатуры (Gboard Patches)  \u2192");
+        patchesQuickRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        patchesQuickRow.setTextColor(colorAccent);
+        patchesQuickRow.setTypeface(null, Typeface.BOLD);
+        patchesQuickRow.setPadding(dp(8), dp(10), dp(8), dp(10));
+
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL);
@@ -2037,6 +3281,25 @@ public final class VoiceSettingsActivity extends Activity {
 
         AlertDialog dialog = createMorpheDialog("Gboard ASR", null, root, actions, true);
         dialog.setOnCancelListener(d -> finish());
+        ttsQuickRow.setOnClickListener(v -> {
+            dialog.dismiss();
+            startActivity(new Intent(this, TtsSettingsActivity.class));
+            finish();
+        });
+        patchesQuickRow.setOnClickListener(v -> {
+            dialog.dismiss();
+            try {
+                Intent pIntent = new Intent();
+                pIntent.setClassName(getPackageName(),
+                        "dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsActivity");
+                startActivity(pIntent);
+            } catch (Throwable ignored) {
+                Toast.makeText(this, "Gboard Patches недоступны", Toast.LENGTH_SHORT).show();
+            }
+            finish();
+        });
+        root.addView(ttsQuickRow, root.getChildCount());
+        root.addView(patchesQuickRow, root.getChildCount());
         allBtn.setOnClickListener(v -> {
             dialog.dismiss();
             Intent full = new Intent(this, VoiceSettingsActivity.class);

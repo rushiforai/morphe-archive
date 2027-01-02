@@ -24,7 +24,7 @@ This single `.mpp` patch bundle targets **two apps** independently — patch eit
 | Target App | What You Get |
 | :--- | :--- |
 | **Google** (`com.google.android.googlequicksearchbox`) | Restores the native `-1` **Google Discover** swipe feed in third-party launchers (Lawnchair, Nova, etc.) via a **side-by-side, Discover-only** package authenticated with Morphe MicroG / ReVanced GmsCore / microG — **no root, no Shizuku, and no downgrading the stock Google App.** |
-| **Lawnchair** (`app.lawnchair*`) | **9 optional patches** for Discover card taps (Android 14–17 QPR1), dock search mic with Gemini, web search in Google App/Custom Tabs, reordering or hiding Play Store search, adding drawer folders to home, adding drawer apps to folders, inline drawer folder rename/delete, and quick **"Hide app"** in the app drawer. |
+| **Lawnchair** (`app.lawnchair*`) | **10 optional patches** for Discover card taps (Android 14–17 QPR1), dock search mic with Gemini, web search in Google App/Custom Tabs, reordering or hiding Play Store search, adding drawer folders to home, adding drawer apps to folders, inline drawer folder rename/delete, drag-and-drop icon reordering in drawer folders, and quick **"Hide app"** in the app drawer. |
 
 ---
 
@@ -122,7 +122,8 @@ Supported packages: `app.lawnchair`, `app.lawnchair.nightly`, `app.lawnchair.pla
 | **`Add app drawer folders to home screen`** | Disabled | [#5975](https://github.com/LawnchairLauncher/lawnchair/issues/5975) | Adds an **"Add to home screen"** action when long-pressing an app drawer folder, placing a copy of the folder and all its apps onto the workspace. |
 | **`Add app drawer apps to folder`** | Disabled | — | Adds an **"Add to folder"** action when long-pressing an app in the app drawer, with multi-select folder checkboxes and inline **"New folder"** creation. |
 | **`Rename and delete drawer folders inline`** | Disabled | — | Adds **"Rename folder"** and **"Delete folder"** actions when long-pressing an app drawer folder (updating live without opening Settings). |
-| **`Hide app from app drawer`** | Disabled | — | Adds a 1-tap **"Hide app"** option when long-pressing an app in the app drawer, synced live with **Settings → App drawer → Hidden apps**. |
+| **`Reorder icons in drawer folders`** | Disabled | — | Enables dragging and dropping icons to rearrange apps inside custom app drawer folders, saving the new order live. |
+| **`Hide app from app drawer`** | Disabled | — | Adds a 1-tap **"Hide app"** option when long-pressing an app in the app drawer, plus long-pressing the empty drawer search bar to open **Hidden apps**. |
 | **`Hide Play Store search row`** | Disabled | — | Removes the **"Search for more apps"** (Play Store) row from App Search results while keeping web search. |
 
 <details>
@@ -166,10 +167,18 @@ Supported packages: `app.lawnchair`, `app.lawnchair.nightly`, `app.lawnchair.pla
 - Intercepts `OptionsPopupView.show()` inside `showAppDrawerFolderPopup()` (composing cleanly with **Add app drawer folders to home screen** in either order) to append **"Rename folder"** and **"Delete folder"** actions.
 - Updates `Folders`/`FolderItems` through the same shared Room bridge (`LawnchairRoomDb`) and triggers `InvalidationTracker.refreshVersionsAsync()` for immediate live drawer updates.
 
+#### `Reorder icons in drawer folders`
+- Targets **Lawnchair 16** builds (`16 Beta 1` and `16-dev Nightly`).
+- Enables native drag-and-drop icon reordering inside custom app drawer folders (`container == -1 && id > 0`) by allowing `Folder.onDragStart()`, `isDropEnabled()`, `acceptDrop()`, `completeDragExit()`, `onDrop()`, and `onDropCompleted()` to run for internal drags within the same drawer folder.
+- Leaves workspace folders, auto-categorized drawer folders (`id == -1`), single-app drawer folders, and external drops into drawer folders (#7127) untouched.
+- Keeps `AppInfo` items intact and stays in `ALL_APPS` on internal drops; restores the original in-memory folder contents if an item is dragged out to the home screen or cancelled.
+- Persists updated `FolderItems.rank` values through the shared `LawnchairRoomDb` Room bridge and triggers `InvalidationTracker.refreshVersionsAsync()`.
+
 #### `Hide app from app drawer`
 - Targets **Lawnchair 16** builds (verified on `16 Beta 1` and `16-dev Nightly`).
 - Hooks `PopupContainerWithArrow.showForIcon()` (stacking cleanly with **Add app drawer apps to folder**) to append a **"Hide app"** `SystemShortcut` for main-profile drawer apps.
 - Writes directly to Lawnchair's Jetpack DataStore `hidden_apps` preference (`PreferenceManager2.hiddenApps`), hiding the app immediately and keeping it manageable under **Settings → App drawer → Hidden apps**.
+- Also hooks `AllAppsSearchInput.onFinishInflate()` (composing cleanly with **Fix search bar mic for Gemini**) so long-pressing the empty app drawer search bar opens Lawnchair's **Hidden apps** screen directly. Normal text selection is preserved when text is present, and a **Hidden apps / Paste** chooser is shown when the input is focused with clipboard text.
 
 #### `Hide Play Store search row`
 - Targets **Lawnchair 16** builds (verified on `16 Beta 1` and `16-dev Nightly`).

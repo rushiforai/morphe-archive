@@ -36,7 +36,8 @@ internal fun addPlaybackHooks(extensionClass: String) {
     }
 
     NotificationTrackFingerprint.matchAll(1..1).single().let { match ->
-        val model = match.instructionMatches.first().getInstruction<FiveRegisterInstruction>().registerC
+        // The first match is the cast of the model, the second reads the title from it.
+        val model = match.instructionMatches[1].getInstruction<FiveRegisterInstruction>().registerC
         val publish = match.instructionMatches.last()
         val texts = publish.getInstruction<FiveRegisterInstruction>()
         match.method.addInstruction(

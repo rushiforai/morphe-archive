@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-24.
  * Modified by lavinhoque33, 2026-11-05.
  * Written by lavinhoque33, 2026-10-10.
@@ -44,6 +45,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import app.morphe.extension.shared.patches.IgnoreAudioFocusPatch;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.video.PlaybackSpeedValues;
@@ -695,6 +697,10 @@ public final class OfflinePlayer {
     // region audio focus and noisy
 
     private static final AudioManager.OnAudioFocusChangeListener focusListener = change -> {
+        if (IgnoreAudioFocusPatch.ignoreAudioFocusChange(change)) {
+            abandonFocus();
+            return;
+        }
         OfflinePlaybackEngine pcmPlayer = player;
         switch (change) {
             case AudioManager.AUDIOFOCUS_LOSS -> {
@@ -719,6 +725,10 @@ public final class OfflinePlayer {
     };
 
     private static boolean requestFocus() {
+        if (IgnoreAudioFocusPatch.isEnabled()) {
+            abandonFocus();
+            return true;
+        }
         AudioManager audio = (AudioManager) Utils.getContext().getSystemService(Context.AUDIO_SERVICE);
         if (audio == null) return true;
         if (focusRequest == null) {

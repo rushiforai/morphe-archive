@@ -47,25 +47,25 @@ val removeNotificationPausePatch = patch(
             packageName = "com.consumedbycode.slopes",
             appIconColor = 0x1565C0,
             targets = listOf(
-                AppTarget(version = "2026.21", versionCode = 3915, isExperimental = false, minSdk = 32),
                 AppTarget(version = "2026.22", versionCode = 4091, isExperimental = false, minSdk = 32),
                 AppTarget(version = "2026.23", versionCode = 4131, isExperimental = false, minSdk = 32),
+                AppTarget(version = "2027.1", versionCode = 4228, isExperimental = false, minSdk = 32),
             ),
         ),
     )
 
     execute {
         val supported = mapOf(
-            "2026.21" to "3915",
             "2026.22" to "4091",
             "2026.23" to "4131",
+            "2027.1" to "4228",
         )
         if (packageMetadata.packageName != "com.consumedbycode.slopes" ||
             supported[packageMetadata.versionName] != packageMetadata.versionCode
         ) {
             throw PatchException(
-                "Remove notification pause action supports only Slopes 2026.21 (version code 3915), " +
-                    "2026.22 (version code 4091), and 2026.23 (version code 4131).",
+                "Remove notification pause action supports only Slopes 2026.22 (version code 4091), " +
+                    "2026.23 (version code 4131), and 2027.1 (version code 4228).",
             )
         }
 

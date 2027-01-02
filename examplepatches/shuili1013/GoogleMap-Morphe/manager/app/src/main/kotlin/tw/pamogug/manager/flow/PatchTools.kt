@@ -14,11 +14,14 @@ import java.io.File
 interface PatchTools {
     val runner: PatchRunner
     fun supported(): List<SupportedMaps>
+    /** What a Maps patched now would be marked with. */
+    fun revision(): String
     fun problemOf(file: File, info: ApkInfo, supported: List<SupportedMaps>): InputProblem?
 }
 
 class RunnerTools(override val runner: AndroidPatchRunner) : PatchTools {
     override fun supported() = runner.supported()
+    override fun revision() = runner.revision()
 
     // The parts of runner.problemOf, which would read the whole file a second time.
     override fun problemOf(file: File, info: ApkInfo, supported: List<SupportedMaps>): InputProblem? {

@@ -36,8 +36,10 @@ final class BankAlertMatch {
             if (!key.startsWith("profile/")) continue;
             String source = key.substring(8);
             if (!prefs.getBoolean("on/" + source,false) || !prefs.getBoolean("inbox/" + source,false)) continue;
-            AlertProfile profile = new AlertProfile(prefs.getString(key,""));
-            JSONObject policy = profile.data.optJSONObject("bankMatch");
+            JSONObject policy;
+            try { policy = new AlertProfile(prefs.getString(key,"")).data.optJSONObject("bankMatch"); }
+            // A damaged stored profile must not hide the bank's transactions; the profile screen reports it.
+            catch (Exception broken) { continue; }
             if (policy != null && !policy.optString("bank").isEmpty()) result.addProfile(source, policy);
         }
         for (MerchantNames.Seen seen : MerchantStore.list(store.context)) {

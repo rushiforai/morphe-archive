@@ -33,7 +33,7 @@ internal object LandingCreateButtonFingerprint : Fingerprint(
 @Suppress("unused")
 val hideHomeCreateButtonPatch = bytecodePatch(
     name = "Hide home create button",
-    description = "Hides the center '+' create button in Twitch's bottom navigation bar on the Home screen (and its tablet navigation rail equivalent).",
+    description = "Hides the '+' create button in the Home screen's bottom navigation bar.",
     default = true,
 ) {
     category("Twitch")

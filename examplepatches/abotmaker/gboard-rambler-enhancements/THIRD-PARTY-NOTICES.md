@@ -81,3 +81,52 @@ Built with the **Morphe Patcher** toolchain and designed for **Morphe Manager**:
 - Website: https://morphe.software
 - Repository: https://github.com/MorpheApp/morphe-patcher
 - License: **GNU General Public License v3.0**
+
+---
+
+## 5. TinyASR by Telegram (`dkaraush/tinyasr`)
+
+**Rambler Offline Dictation** uses the TinyASR speech recognition library. It is included as
+`libtinyasr_jni.so`, built from that library together with this repository's own bridge
+code (`native/tinyasr-jni/`). The speech models are not included. The app downloads them from
+Telegram's Hugging Face page when you choose a language, together with their small paragraph model
+(`tinypar`), and their language detection model (`tinylid`) if you turn on "Suggest the right
+language".
+
+- Repository: https://github.com/dkaraush/tinyasr
+- Models: https://huggingface.co/TelegramMessenger/TinyASR
+- License (code and models): **Apache License 2.0**, see [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)
+
+---
+
+## 6. Silero VAD (`snakers4/silero-vad`)
+
+TinyASR uses the **Silero VAD** model to tell speech from silence. The app downloads it together
+with the first language:
+
+- Repository: https://github.com/snakers4/silero-vad
+- License: **MIT License**
+
+```text
+MIT License
+
+Copyright (c) 2020-present Silero Team
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

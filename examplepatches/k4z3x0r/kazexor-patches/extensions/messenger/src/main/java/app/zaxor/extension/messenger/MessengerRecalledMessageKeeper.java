@@ -475,15 +475,14 @@ public final class MessengerRecalledMessageKeeper {
             if (MessengerSettings.isActive(MessengerPatchFeature.RECALLED_MESSAGE_VAULT)
                     && MessengerSettings.isRecalledMediaArchiveEnabled()
                     && !MessengerRecalledVaultStore.TYPE_TEXT.equals(snap.contentType)
-                    && !snap.mediaUrl.isEmpty()) {
-                boolean isLocal = snap.mediaUrl.startsWith("/")
-                        || snap.mediaUrl.startsWith("file://")
-                        || snap.mediaUrl.startsWith("content://");
+                    && (!snap.mediaUrl.isEmpty() || !snap.thumbUrl.isEmpty())) {
+                String primary = !snap.mediaUrl.isEmpty() ? snap.mediaUrl : snap.thumbUrl;
+                boolean isLocal = isLocalMediaUri(primary) || isLocalMediaUri(snap.thumbUrl);
                 boolean isRemotePhoto = MessengerRecalledVaultStore.TYPE_PHOTO.equals(snap.contentType)
-                        && (snap.mediaUrl.startsWith("https://") || snap.mediaUrl.startsWith("http://"));
+                        && (isHttpUri(primary) || isHttpUri(snap.thumbUrl));
                 boolean isRemoteViewOnceVideo = MessengerRecalledVaultStore.TYPE_VIDEO.equals(snap.contentType)
                         && isViewOnceEntry(snap)
-                        && (snap.mediaUrl.startsWith("https://") || snap.mediaUrl.startsWith("http://"));
+                        && (isHttpUri(primary) || isHttpUri(snap.thumbUrl));
                 if (isLocal || isRemotePhoto || isRemoteViewOnceVideo) {
                     MessengerRecalledVaultStore.archiveMediaAsync(snap, isRemotePhoto || isRemoteViewOnceVideo);
                 }
@@ -634,14 +633,23 @@ public final class MessengerRecalledMessageKeeper {
             return tombstoneVsb;
         }
 
+        String senderHint = extractSenderNameFromVsbOrTombstone(tombstoneVsb);
+        String senderIdHint = extractSenderIdFromVsb(tombstoneVsb);
+
         Object liveVsb = lookupLiveVsb(msgId, offlineId);
+        if (liveVsb != null && !isCompatibleLiveVsb(liveVsb, msgId, isSelf, senderIdHint, senderHint)) {
+            liveVsb = null;
+        }
         MessengerRecalledVaultStore.VaultEntry stored =
                 MessengerRecalledVaultStore.findRecalledOrSnapshot(msgId, offlineId);
+        if (stored != null && !isCompatibleVaultEntry(stored, msgId, isSelf, senderIdHint, senderHint)) {
+            stored = null;
+        }
 
         if (liveVsb == null && stored == null) {
             String claimId = !msgId.isEmpty() ? msgId : offlineId;
-            String senderHint = extractSenderNameFromVsbOrTombstone(tombstoneVsb);
-            stored = MessengerRecalledVaultStore.claimInboxFallbackForThread(safeCurrentThreadKey(), senderHint, claimId);
+            stored = MessengerRecalledVaultStore.claimInboxFallbackForThread(
+                    safeCurrentThreadKey(), senderHint, isSelf, claimId);
         }
 
         if (liveVsb == null && stored == null) {
@@ -657,6 +665,10 @@ public final class MessengerRecalledMessageKeeper {
         MessengerRecalledVaultStore.VaultEntry recallRecord;
         if (liveVsb != null) {
             MessengerRecalledVaultStore.VaultEntry fromLive = extractEntryFromVsb(liveVsb, msgId, offlineId, true);
+            if (fromLive != null && stored != null && !stored.archivedPath.isEmpty()
+                    && fromLive.archivedPath.isEmpty()) {
+                fromLive = fromLive.withArchivedPath(stored.archivedPath);
+            }
             recallRecord = fromLive != null ? fromLive : stored;
         } else {
             recallRecord = stored;
@@ -696,7 +708,23 @@ public final class MessengerRecalledMessageKeeper {
             if (MessengerSettings.isRecalledMediaArchiveEnabled()
                     && recallRecord != null
                     && !MessengerRecalledVaultStore.TYPE_TEXT.equals(recallRecord.contentType)) {
-                MessengerRecalledVaultStore.archiveMediaAsync(recallRecord, true);
+                if (!hasSurvivingFile(recallRecord.archivedPath)) {
+                    String localUri = isLocalMediaUri(recallRecord.mediaUrl) ? recallRecord.mediaUrl
+                            : (isLocalMediaUri(recallRecord.thumbUrl) ? recallRecord.thumbUrl : "");
+                    if (!localUri.isEmpty()) {
+                        File localArchived = MessengerRecalledVaultStore.archiveUriBlocking(
+                                recallRecord.primaryKey(), recallRecord.contentType, localUri, false);
+                        if (localArchived != null && localArchived.isFile() && localArchived.length() > 0L) {
+                            recallRecord = recallRecord.withArchivedPath(localArchived.getAbsolutePath());
+                            if (MessengerSettings.isRecalledVaultLogEnabled()) {
+                                recallRecord = MessengerRecalledVaultStore.recordRecalled(recallRecord);
+                            }
+                        }
+                    }
+                }
+                if (!hasSurvivingFile(recallRecord.archivedPath)) {
+                    MessengerRecalledVaultStore.archiveMediaAsync(recallRecord, true);
+                }
             }
         }
 
@@ -2029,14 +2057,22 @@ public final class MessengerRecalledMessageKeeper {
                     Object firstPhoto = ((List<?>) v).get(0);
                     if (firstPhoto != null) {
                         List<String> uris = new ArrayList<>();
-                        collectUrisAndStrings(firstPhoto, 1, uris, null);
+                        collectUrisAndStrings(firstPhoto, 2, uris, null);
                         for (String u : uris) {
-                            if (u.startsWith("file://") || u.startsWith("/") || u.startsWith("content://")) {
+                            if (isLocalMediaUri(u)) {
+                                if (!isLocalMediaUri(bestUrl)) {
+                                    if (thumb.isEmpty() && !bestUrl.isEmpty() && !bestUrl.equals(u)) {
+                                        thumb = bestUrl;
+                                    }
+                                    bestUrl = u;
+                                } else if (thumb.isEmpty() && !u.equals(bestUrl)) {
+                                    thumb = u;
+                                }
+                            } else if (bestUrl.isEmpty()) {
                                 bestUrl = u;
-                                break;
+                            } else if (thumb.isEmpty() && !u.equals(bestUrl)) {
+                                thumb = u;
                             }
-                            if (bestUrl.isEmpty()) bestUrl = u;
-                            else if (thumb.isEmpty() && !u.equals(bestUrl)) thumb = u;
                         }
                     }
                 }
@@ -2624,6 +2660,60 @@ public final class MessengerRecalledMessageKeeper {
         if (!name.isEmpty()) return name;
         String tombStr = readStringField(fTombstoneText, tombstoneVsb);
         return parseSenderFromTombstoneText(tombStr);
+    }
+
+    private static String extractSenderIdFromVsb(Object vsb) {
+        if (vsb == null) return "";
+        Object sender = invokeObject(mT6nSender, vsb);
+        return sender != null ? readStringField(fSenderId, sender) : "";
+    }
+
+    private static boolean isCompatibleLiveVsb(
+            Object liveVsb, String msgId, boolean isSelf, String senderIdHint, String senderHint) {
+        if (liveVsb == null) return false;
+        if (invokeBoolean(mT6nIsSelf, liveVsb) != isSelf) return false;
+        String liveId = invokeString(mT6nGetId, liveVsb);
+        if (!msgId.isEmpty() && !liveId.isEmpty() && !msgId.equals(liveId)) return false;
+        String liveSenderId = extractSenderIdFromVsb(liveVsb);
+        if (!senderIdHint.isEmpty() && !liveSenderId.isEmpty() && !senderIdHint.equals(liveSenderId)) return false;
+        Object liveSender = invokeObject(mT6nSender, liveVsb);
+        String liveSenderName = liveSender != null ? readStringField(fSenderName, liveSender) : "";
+        if (!senderHint.isEmpty() && !liveSenderName.isEmpty()
+                && !senderNamesCompatible(senderHint, liveSenderName)) {
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isCompatibleVaultEntry(
+            MessengerRecalledVaultStore.VaultEntry entry,
+            String msgId,
+            boolean isSelf,
+            String senderIdHint,
+            String senderHint) {
+        if (entry == null) return false;
+        if (entry.isSelf != isSelf) return false;
+        if (!msgId.isEmpty() && !entry.messageId.isEmpty() && !msgId.equals(entry.messageId)) return false;
+        if (!senderIdHint.isEmpty() && !entry.senderId.isEmpty() && !senderIdHint.equals(entry.senderId)) return false;
+        if (!senderHint.isEmpty() && !entry.senderName.isEmpty()
+                && !senderNamesCompatible(senderHint, entry.senderName)) {
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean senderNamesCompatible(String a, String b) {
+        String na = a.trim().toLowerCase(Locale.ROOT);
+        String nb = b.trim().toLowerCase(Locale.ROOT);
+        return na.equals(nb) || na.contains(nb) || nb.contains(na);
+    }
+
+    private static boolean isLocalMediaUri(String u) {
+        return u != null && (u.startsWith("file://") || u.startsWith("/") || u.startsWith("content://"));
+    }
+
+    private static boolean isHttpUri(String u) {
+        return u != null && (u.startsWith("https://") || u.startsWith("http://"));
     }
 
     private static String safeCurrentThreadKey() {

@@ -4,6 +4,7 @@ import app.aj.cubes.patches.shared.Constants.MACRODROID_COMPATIBILITY
 import app.aj.cubes.patches.shared.gms.gmsCorePatch
 import app.aj.cubes.patches.shared.installer.spoofInstallSourcePatch
 import app.aj.cubes.patches.shared.signature.spoofSignatureVerificationPatch
+import app.aj.cubes.patches.shared.debuggable.enableDebuggablePatch
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -139,6 +140,7 @@ val macroDroidProPatch = bytecodePatch(
         spoofSignatureVerificationPatch,
         spoofInstallSourcePatch,
         gmsCorePatch,
+        enableDebuggablePatch,
     )
 
     execute {

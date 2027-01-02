@@ -11,20 +11,14 @@ final class ScheduleReportView extends LinearLayout {
         setPadding(activity.px(8), 0, activity.px(8), 0);
         boolean history = activity.prefs.getBoolean("upcoming.history", false);
         int days = activity.prefs.getInt("upcoming.days", 30);
-        LinearLayout modes = new LinearLayout(activity);
         String[] names = {ReportsActivity.tr("Next ", "Najbliższe ") + days + ReportsActivity.tr(" days", " dni"),
             ReportsActivity.tr("Last 30 days", "Ostatnie 30 dni")};
-        for (int i = 0; i < names.length; i++) {
-            final boolean past = i == 1;
-            Button button = activity.chip(names[i], past ? "schedule-history" : "schedule-future", view -> {
-                activity.prefs.edit().putBoolean("upcoming.history", past).apply();
-                activity.render();
-            });
-            button.setSelected(history == past);
-            if (history == past) button.setTypeface(null, android.graphics.Typeface.BOLD);
-            modes.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
-        }
-        addView(modes);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
+        place.setMargins(0, activity.px(4), 0, activity.px(8));
+        addView(PlusUi.segments(activity, names, new String[]{"schedule-future", "schedule-history"}, history ? 1 : 0, index -> {
+            activity.prefs.edit().putBoolean("upcoming.history", index == 1).apply();
+            activity.render();
+        }), place);
         ReportData.Filter filter = activity.filter();
         String today = ReportData.iso(Calendar.getInstance());
         List<ScheduleReportModel.Entry> entries = history
@@ -38,17 +32,17 @@ final class ScheduleReportView extends LinearLayout {
                     + " → " + activity.cash(current + ScheduleReportModel.forecast(entries));
             } catch (IllegalStateException complex) {
                 label = ReportsActivity.tr("Forecast unavailable: linked transfers in splits.",
-                    "Prognoza niedostępna: powiązane przelewy w podziałach.");
+                    "Prognoza niedostępna: powiązane transfery w podziałach.");
             }
             TextView forecast = activity.text(label, 13, ReportsActivity.TEXT);
-            forecast.setContentDescription("upcoming-balance");
+            PlusUi.id(forecast, "upcoming-balance");
             addView(forecast);
         }
         TextView note = activity.text(history
             ? ReportsActivity.tr("Entered from schedules. Bank clearance is shown separately.",
                 "Wpisane ze zleceń. Status rozliczenia jest pokazany osobno.")
             : ReportsActivity.tr("List filters do not change the forecast. Internal transfers have zero net effect.",
-                "Filtry listy nie zmieniają prognozy. Przelewy wewnętrzne mają wpływ netto 0."), 11, ReportsActivity.MUTED);
+                "Filtry listy nie zmieniają prognozy. Transfery wewnętrzne mają wpływ netto 0."), 11, ReportsActivity.MUTED);
         addView(note);
         List<ReportTable.Detail> details = new ArrayList<ReportTable.Detail>();
         for (ScheduleReportModel.Entry entry : entries) {
@@ -56,13 +50,14 @@ final class ScheduleReportView extends LinearLayout {
             detail.guid = entry.key;
             detail.date = entry.date;
             detail.accountGuid = entry.accountGuid;
+            detail.accountName = entry.account;
             detail.account = entry.account + (entry.transfer ? " → " + entry.target : "");
             detail.payee = entry.payee == null || entry.payee.isEmpty()
                 ? ReportsActivity.tr("No payee", "Bez płatnika") : entry.payee;
             detail.payeeGuid = entry.payeeGuid;
             detail.memo = entry.memo;
             detail.amount = entry.amount;
-            detail.category = entry.transfer ? ReportsActivity.tr("Transfer", "Przelew") : ReportsActivity.tr("Scheduled", "Ze zlecenia");
+            detail.category = entry.transfer ? ReportsActivity.tr("Transfer", "Transfer") : ReportsActivity.tr("Scheduled", "Ze zlecenia");
             if (history) {
                 detail.category += ReportsActivity.tr(" · entered ", " · wpisano ") + entry.entered.substring(0, 10)
                     + (entry.cleared < 0 ? ReportsActivity.tr(" · clearance unknown", " · status rozliczenia nieustalony")

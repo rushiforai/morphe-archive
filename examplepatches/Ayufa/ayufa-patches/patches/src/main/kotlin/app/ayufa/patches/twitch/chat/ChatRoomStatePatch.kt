@@ -69,7 +69,7 @@ internal object IrcEventParserRoomStateFingerprint : Fingerprint(
 @Suppress("unused")
 val chatRoomStatePatch = bytecodePatch(
     name = "Chat restriction notices",
-    description = "Shows a chat-native notice above the chat input with active channel restrictions (followers-only, subscribers-only, emote-only, unique chat, slow mode) and an info button with setting details. Twitch's native chat restriction labels are hidden because this notice replaces them.",
+    description = "Shows active chat restrictions (followers-only, subscribers-only, emote-only, unique chat, slow mode) above the chat input, with an info button for details.",
     default = true,
 ) {
     category("Twitch")

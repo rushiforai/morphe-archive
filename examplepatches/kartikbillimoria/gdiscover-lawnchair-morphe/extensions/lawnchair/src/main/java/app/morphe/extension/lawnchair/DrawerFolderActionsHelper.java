@@ -160,20 +160,23 @@ public final class DrawerFolderActionsHelper {
         }
         final Context appContext = activity.getApplicationContext();
 
-        final EditText input = new EditText(activity);
+        AlertDialog.Builder builder = LawnchairRoomDb.newAlertDialogBuilder(activity);
+        Context dialogContext = builder.getContext();
+
+        final EditText input = new EditText(dialogContext);
         input.setHint("Folder name");
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         input.setText(currentTitle);
         input.setSelection(currentTitle.length());
 
-        int padH = LawnchairRoomDb.dpToPx(activity, 24);
-        int padV = LawnchairRoomDb.dpToPx(activity, 12);
-        FrameLayout container = new FrameLayout(activity);
+        int padH = LawnchairRoomDb.dpToPx(dialogContext, 24);
+        int padV = LawnchairRoomDb.dpToPx(dialogContext, 12);
+        FrameLayout container = new FrameLayout(dialogContext);
         container.setPadding(padH, padV, padH, 0);
         container.addView(input);
 
-        AlertDialog dialog = new AlertDialog.Builder(activity)
+        AlertDialog dialog = builder
                 .setTitle("Rename folder")
                 .setView(container)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -212,7 +215,7 @@ public final class DrawerFolderActionsHelper {
         String dialogTitle = currentTitle.isEmpty() ? "Delete folder?" : "Delete \"" + currentTitle + "\"?";
 
         try {
-            new AlertDialog.Builder(activity)
+            LawnchairRoomDb.newAlertDialogBuilder(activity)
                     .setTitle(dialogTitle)
                     .setMessage("Apps inside this folder will stay in the app drawer.")
                     .setNegativeButton(android.R.string.cancel, null)

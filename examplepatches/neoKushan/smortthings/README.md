@@ -65,12 +65,9 @@ not every device can show a key:
 ## Install & use (step by step)
 
 **You need:** an Android phone, the **Morphe Manager** app, and a **SmartThings** APK. The
-**recommended** (runtime-confirmed) builds are **`1.8.54.23`** and **`1.8.52.23`** — Manager
-suggests and can fetch these. **`1.8.55.6`** is now also offered as a recommended target, but it
-is **still untested on a real device**: login, discovery and key extraction on that build are
-unconfirmed, so if you try it, please report what you see. Any other build can still be patched
-as **experimental**: the patch fails closed, so it is safe to try a brand-new release and report
-whether it works.
+**recommended** (runtime-confirmed) builds are **`1.8.55.6`**, **`1.8.54.23`** and **`1.8.52.23`** —
+Manager suggests and can fetch these. Any other build can still be patched as **experimental**: the
+patch fails closed, so it is safe to try a brand-new release and report whether it works.
 
 ### 1. Install Morphe Manager
 
@@ -91,10 +88,10 @@ file in Morphe Manager instead.
 ### 3. Patch SmartThings
 
 1. In Manager, choose to patch an app and select **SmartThings** (`com.samsung.android.oneconnect`).
-   Pick a **recommended** version (**`1.8.55.6`**, **`1.8.54.23`** or `1.8.52.23`; `1.8.55.6` is
-   not yet tested on a real device) — Manager can download it — or, to try a newer release, allow
-   the **experimental**/any-version target and patch the SmartThings you already have installed.
-   Worst case on an unconfirmed build: the patch applies but shows no key.
+   Pick a **recommended** version (**`1.8.55.6`**, **`1.8.54.23`** or `1.8.52.23`) — Manager can
+   download it — or, to try a newer release, allow the **experimental**/any-version target and patch
+   the SmartThings you already have installed. Worst case on an unconfirmed build: the patch applies
+   but shows no key.
 2. Make sure the **"LocalThings Owner PSK…"** patch is ticked, then **Patch** and **Install**.
    - If a different-signed SmartThings is already installed, Manager will offer to reinstall it;
      your SmartThings login and paired devices are preserved across a same-source update.
@@ -102,7 +99,8 @@ file in Morphe Manager instead.
 > **On a Samsung phone? Enable _both_ of these** (on top of "LocalThings Owner PSK"). They're off by
 > default and do nothing on non-Samsung phones, but a Galaxy needs both to get through install,
 > login, and opening a device — because the app is re-signed and Samsung hard-checks the signature
-> in several places:
+> in several places. With these two plus the default-on "Fix device discovery on Samsung phones",
+> you should see **four patches selected in total**:
 > - **"Allow install on Samsung phones"** — fixes `INSTALL_FAILED_DUPLICATE_PERMISSION` by removing
 >   the duplicate permission *declarations* Samsung's own system apps already own (the app still
 >   *uses* them).
@@ -110,13 +108,19 @@ file in Morphe Manager instead.
 >   re-signed app can complete (the on-device Samsung Account rejects its signature), **and** skips a
 >   Samsung Keyboard provider read that otherwise crashes the app when you open a device.
 >
-> Confirmed working end to end on a Galaxy **S23** and **S25+** (One UI / Android 17).
+> Confirmed working end to end on a Galaxy **S23** and **S25+** (One UI / Android 17), and on
+> **LineageOS** (Raspberry Pi 4, Android 17). On a custom ROM the web login can fail with
+> *"unsupported browser"* when the default browser is a minimal one (e.g. LineageOS's Jelly) —
+> install a Chromium-based browser (Chrome, Brave), set it as the **default browser**, then retry.
 
 ### 4. Read a device's Owner PSK
 
 1. Open the **patched SmartThings**, make sure your device is **paired and shown**.
-2. Tap the device → its **⋮ / Settings → Edit** screen.
-3. Scroll to the **LocalThings** section:
+2. Open the device's **Edit** screen. The reliable way is to **long-press the device tile** on the
+   main screen, then pick **Edit**. Opening the device and tapping **⋮ / Settings** may show only
+   *Network State / Firmware Update* with no Edit option (common on soundbars) — long-press is what
+   reveals the Edit screen.
+3. On that Edit screen, scroll to the **LocalThings** section:
    - **Owner PSK** — tap to copy. This is what LocalThings needs.
    - **Identity** — your account's owner UUID (same for all your devices); tap to copy.
 4. In Home Assistant **[LocalThings](https://github.com/mbillow/localthings)**, add the device with
@@ -235,9 +239,9 @@ build:
 - **Only shows a key matched to the exact device** (cloud `deviceId` == OCF `di`) from an
   HMAC-verified store, well-formed CBOR, 16/32-byte PSK, non-zero identity. Prefers showing
   nothing over showing a wrong value.
-- **Runtime-confirmed on 1.8.54.23 / 1.8.52.23** (recommended); **1.8.55.6 is offered as a target
-  but is still untested on a real device**; other builds are patchable as experimental and fail
-  closed — fingerprints that don't match skip their patch rather than mis-patch.
+- **Runtime-confirmed on 1.8.55.6 / 1.8.54.23 / 1.8.52.23** (recommended); other builds are
+  patchable as experimental and fail closed — fingerprints that don't match skip their patch rather
+  than mis-patch.
 - Tested on one device only — the guards exist because other device classes are unvalidated.
 
 ## Thanks

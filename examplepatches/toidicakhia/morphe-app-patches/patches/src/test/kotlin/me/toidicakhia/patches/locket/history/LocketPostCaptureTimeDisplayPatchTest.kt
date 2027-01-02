@@ -1,5 +1,6 @@
 package me.toidicakhia.patches.locket.history
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass.Companion.toMutable
@@ -59,6 +60,33 @@ class LocketPostCaptureTimeDisplayPatchTest {
         assertEquals(4, moveResultRegister(code[formatter - 1]))
         assertInvoke(code[formatter], Opcode.INVOKE_STATIC, NATIVE_FORMATTER, 4, 7, 9)
         assertEquals(4, moveResultRegister(code[formatter + 1]))
+    }
+
+    @Test fun detailedTimestampComposesWithCaptureEditorInEitherOrder() {
+        for (detailedFirst in listOf(true, false)) {
+            val history = nativeHistory()
+            val method = history.methods.single()
+            fun addDetailed() {
+                method.addInstruction(historyFormatterIndex(method) + 1,
+                    "invoke-static {v4}, $DETAILED_HISTORY_FORMATTER")
+            }
+            if (detailedFirst) addDetailed()
+            patchHistoryByline(method)
+            if (!detailedFirst) addDetailed()
+            val store = MemoryDataStore()
+            val opcodes = Opcodes.forApi(27)
+            DexPool(opcodes).apply {
+                internClass(history)
+                writeTo(store)
+            }
+            val code = DexBackedDexFile.fromInputStream(opcodes, store.readAt(0))
+                .classes.single().methods.single().implementation!!.instructions.toList()
+            val native = code.indexOfFirst {
+                (it as? ReferenceInstruction)?.reference?.toString() == NATIVE_FORMATTER
+            }
+            assertInvoke(code[native + 1], Opcode.INVOKE_STATIC, DETAILED_HISTORY_FORMATTER, 4)
+            assertEquals(4, moveResultRegister(code[native + 2]))
+        }
     }
 
     @Test fun accessorThatDoesNotConstructFromAnEpochIsRejected() {

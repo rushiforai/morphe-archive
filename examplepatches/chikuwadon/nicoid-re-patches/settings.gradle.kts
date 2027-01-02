@@ -41,7 +41,7 @@ buildscript {
             classpath("com.google.guava:guava:33.8.0-jre")
             classpath("org.apache.commons:commons-lang3:3.22.0")
             classpath("org.apache.httpcomponents:httpclient:4.5.14")
-            // Same-major buildscript dependencies, checked for binary linkage and build compatibility.
+            // Buildscript dependency constraints; major upgrades require binary linkage and build compatibility checks.
             // Normal constraints preserve owning plugin resolution; never force a runtime version.
             classpath("com.google.auto.value:auto-value-annotations:1.11.1")
             classpath("com.google.code.gson:gson:2.15.0")
@@ -50,8 +50,8 @@ buildscript {
             // AGP host architecture checks only; leave Gradle distribution and Android payload untouched.
             classpath("net.java.dev.jna:jna:5.19.1")
             classpath("net.java.dev.jna:jna-platform:5.19.1")
-            classpath("com.google.protobuf:protobuf-java:3.25.9")
-            classpath("com.google.protobuf:protobuf-java-util:3.25.9")
+            classpath("com.google.protobuf:protobuf-java:4.37.1")
+            classpath("com.google.protobuf:protobuf-java-util:4.37.1")
             classpath("com.squareup:javawriter:2.5.1")
             classpath("commons-codec:commons-codec:1.23.0")
             classpath("commons-io:commons-io:2.22.0")
@@ -63,7 +63,7 @@ buildscript {
             classpath("org.ow2.asm:asm-commons:9.11.1")
             classpath("org.ow2.asm:asm-tree:9.11.1")
             classpath("org.ow2.asm:asm-util:9.11.1")
-            classpath("org.slf4j:slf4j-api:1.7.36")
+            classpath("org.slf4j:slf4j-api:2.0.20")
             classpath("org.bitbucket.b_c:jose4j:0.9.7")
             classpath("org.jdom:jdom2:2.0.6.1")
             classpath("org.junit:junit-bom:6.1.3")

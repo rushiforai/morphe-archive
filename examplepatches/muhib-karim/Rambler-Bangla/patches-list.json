@@ -1,5 +1,5 @@
 {
-  "version": "47.1.0",
+  "version": "47.4.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -612,7 +612,7 @@
     },
     {
       "name": "Rambler Live Themes & Effects",
-      "description": "Adds 40 animated, touch-reactive keyboard themes and modular effects (33 scenes including Koi Under Glass, Aurora, Matrix Rain, Cyber Rain, Jellyfish, Nothing Dot Matrix, Magma, Snowfall, Dune, Walnut, Titanium, Circuit, Porcelain, Sakura Daylight, Matcha Paper & Win98; 8 keycap surfaces including Liquid Lens, Brushed Metal, Retro Bevel & Matte 3D; 14 tap effects; 5 interactive buddies including Neko Cat, Bengal Cub, Tok Spacebar, Shiba Pup & Android Bot) with 13 procedural polyphonic SoundPool packs, 7 VibrationEffect haptic profiles, harmony-aware Surprise Me, and a live interactive preview card inside Patches -> Appearance & Theme. Off by default. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "description": "Adds 60 animated, touch-reactive keyboard themes and modular effects (45 scenes including Sage Pastel, Blush Milk, Catppuccin Mocha & Latte, Tokyo Night, Dracula, Nord, Gruvbox, Rosé Pine, AMOLED Edge RGB, Quantum Void, Cozy Café, Koi Under Glass, Aurora, Matrix Rain & Porcelain; 11 keycap surfaces including Soft White Pill, AMOLED Neon Rim, Borderless, Liquid Lens, Brushed Metal, Retro Bevel & Matte 3D; 20 tap effects including Ink Paw Stamps, Falling Cat Paws, Cyber Lightning, Cosmic Supernova, Heart Pop & Bubble Wrap; 10 interactive buddies with curved every-tap reach arms including Stretch Cat, Calico Cat, Bongo Cat, Mochi Bunny, Capybara, Neko Cat, Bengal Cub, Tok Spacebar, Shiba Pup & Android Bot) with 18 procedural polyphonic SoundPool packs, 7 VibrationEffect haptic profiles, harmony-aware Surprise Me, and a live interactive preview card inside Patches -> Appearance & Theme. Off by default. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

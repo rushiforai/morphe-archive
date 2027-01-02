@@ -7,6 +7,7 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
+private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val NETWORK_SECURITY_CONFIG = "network_security_config.xml"
 
 private fun Element.directChildElements(tagName: String): List<Element> = (0 until childNodes.length)
@@ -30,6 +31,44 @@ internal fun Document.addMetaData(name: String, value: String) {
     metaData.setAttribute("android:name", name)
     metaData.setAttribute("android:value", value)
     application.appendChild(metaData)
+}
+
+/**
+ * Registers an `<activity>` under `<application>` unless a direct `<activity>` child with
+ * [name] is already declared.
+ */
+internal fun Document.addActivity(
+    name: String,
+    exported: Boolean = false,
+    theme: String? = null,
+    label: String? = null,
+    screenOrientation: String? = null,
+) {
+    val application = getElementsByTagName("application").item(0) as? Element
+        ?: throw PatchException("$ANDROID_MANIFEST has no application element")
+    for (child in application.directChildElements("activity")) {
+        if (child.getAttribute("android:name") == name ||
+            child.getAttributeNS(ANDROID_NS, "name") == name
+        ) {
+            return
+        }
+    }
+    val useNs = documentElement?.lookupNamespaceURI("android") == ANDROID_NS
+    fun Element.setAndroidAttr(attr: String, value: String) {
+        if (useNs) {
+            setAttributeNS(ANDROID_NS, "android:$attr", value)
+        } else {
+            setAttribute("android:$attr", value)
+        }
+    }
+    val activity = createElement("activity").apply {
+        setAndroidAttr("name", name)
+        setAndroidAttr("exported", exported.toString())
+        if (label != null) setAndroidAttr("label", label)
+        if (screenOrientation != null) setAndroidAttr("screenOrientation", screenOrientation)
+        if (theme != null) setAndroidAttr("theme", theme)
+    }
+    application.appendChild(activity)
 }
 
 /**

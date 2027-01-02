@@ -15,7 +15,12 @@ import java.util.*;
  */
 public final class ReportData {
     public static final String PREFS = "cb-plus-reports";
-    final SQLiteDatabase db; final Context context;
+    SQLiteDatabase db; final Context context;
+    /** Name of the budget's database, also when the rows come from a copy; the copy itself, or null. */
+    private String budget;
+    private File copy;
+    private int changes;
+    private static final Set<String> COPIES = new HashSet<String>();
 
     /** One category, account or payee that a filter can include or exclude. */
     public static final class Item { public long id; public String key, name, group; public boolean onBudget = true, closed, hiddenGroup; }
@@ -62,8 +67,63 @@ public final class ReportData {
         // Chart colours follow the budget's own group order, read once per opened budget.
         ReportColors.load(db);
     }
+    /**
+     * For the report screen: a private copy of the budget, so that none of its queries waits for a sync that holds the file.
+     * Null when this phone has no budget yet. Not for the drawing thread: it waits until the sync lets the file go.
+     */
+    static ReportData copy(Context context) throws Exception {
+        File source = database(context), target;
+        if (source == null) return null;
+        synchronized (COPIES) {
+            File folder = new File(context.getCacheDir(), "cb-report");
+            File[] left = folder.listFiles();
+            if (left != null) for (File old : left) if (!COPIES.contains(old.getName())) old.delete();   // the process ended with a report open
+            folder.mkdirs();
+            target = new File(folder, UUID.randomUUID() + ".db");
+            COPIES.add(target.getName());
+        }
+        SQLiteDatabase db = null;
+        try {
+            int changes = BudgetFile.changes(source);
+            BudgetFile.copy(source, target, BudgetFile.PATIENCE);
+            db = SQLiteDatabase.openDatabase(target.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+            ReportData data = new ReportData(context, db);
+            data.budget = source.getName();
+            data.copy = target;
+            data.changes = changes;
+            return data;
+        } catch (Exception problem) {
+            if (db != null) db.close();
+            discard(target);
+            throw problem;
+        }
+    }
+
+    private static void discard(File copy) {
+        copy.delete();
+        synchronized (COPIES) { COPIES.remove(copy.getName()); }
+    }
+
+    /** The budget was saved after this copy was made, or another budget is open now. */
+    boolean outdated() {
+        File now = database(context);
+        return copy != null && now != null && (!now.getName().equals(budget) || BudgetFile.changes(now) != changes);
+    }
+
+    /** Takes over a newer copy; everything that holds this object reads the new rows from now on. */
+    void renew(ReportData fresh) {
+        SQLiteDatabase oldRows = db;
+        File old = copy;
+        db = fresh.db; budget = fresh.budget; copy = fresh.copy; changes = fresh.changes;
+        oldRows.close();
+        if (old != null) discard(old);
+    }
+
+    /** Database name of the budget ("…#dropbox"): the key of its saved filters. */
+    String budget() { return budget == null ? new File(db.getPath()).getName() : budget; }
+
     static SharedPreferences prefs(Context context) { return context.getSharedPreferences(PREFS, 0); }
-    public void close() { db.close(); }
+    public void close() { db.close(); if (copy != null) discard(copy); }
 
     public NumberFormat money() {
         String lang = value("curLocaleLang"), country = value("curLocaleCountry");
@@ -102,12 +162,18 @@ public final class ReportData {
     // --- filter choices -------------------------------------------------------------------------
 
     /** All non-deleted spending categories, with Hidden Categories last; other groups keep budget order. */
+    /** The choice "Uncategorized" or "No payee". */
+    static final String NONE = "none";
+
+    /** What a saved choice refers to: row numbers change when the budget is loaded again and mean something else in another budget. */
+    private static String key(String guid, long id) { return guid == null || guid.isEmpty() ? "row:" + id : guid; }
+
     public List<Item> categories() {
         List<Item> out = new ArrayList<Item>();
-        Cursor c = db.rawQuery("SELECT c._id, c.name, m.name, m.guid FROM categoryTable c JOIN masterCategoryTable m ON m._id = c.masterCategoryId"
+        Cursor c = db.rawQuery("SELECT c._id, c.name, m.name, m.guid, c.guid FROM categoryTable c JOIN masterCategoryTable m ON m._id = c.masterCategoryId"
             + " WHERE c.deleted = 0 AND m.deleted = 0 ORDER BY CASE WHEN m.guid = 'MasterCategory/__Hidden__' OR m.name = '__Hidden__' THEN 1 ELSE 0 END, m.sequence, c.sequence", null);
-        try { while (c.moveToNext()) { Item i = new Item(); i.id = c.getLong(0); i.name = c.getString(1); i.group = c.getString(2); i.hiddenGroup="MasterCategory/__Hidden__".equals(c.getString(3))||"__Hidden__".equals(i.group); out.add(i); } } finally { c.close(); }
-        Item uncategorized=new Item();uncategorized.id=-1;uncategorized.name=PlusLang.tr("Uncategorized","Bez kategorii");uncategorized.group=uncategorized.name;int beforeHidden=out.size();for(int i=0;i<out.size();i++)if(out.get(i).hiddenGroup){beforeHidden=i;break;}out.add(beforeHidden,uncategorized);
+        try { while (c.moveToNext()) { Item i = new Item(); i.id = c.getLong(0); i.key = key(c.getString(4), i.id); i.name = ReportTable.localized(c.getString(1)); i.group = c.getString(2); i.hiddenGroup="MasterCategory/__Hidden__".equals(c.getString(3))||"__Hidden__".equals(i.group); out.add(i); } } finally { c.close(); }
+        Item uncategorized=new Item();uncategorized.id=-1;uncategorized.key=NONE;uncategorized.name=PlusLang.tr("Uncategorized","Bez kategorii");uncategorized.group=uncategorized.name;int beforeHidden=out.size();for(int i=0;i<out.size();i++)if(out.get(i).hiddenGroup){beforeHidden=i;break;}out.add(beforeHidden,uncategorized);
         return out;
     }
 
@@ -142,6 +208,7 @@ public final class ReportData {
                 i.id = c.getLong(0);
                 i.name = c.getString(1);
                 String guid = c.getString(2);
+                i.key = key(guid, i.id);
                 boolean transfer = guid != null && guid.startsWith("Payee/Transfer:");
                 if (transfer) {
                     if (spendingTransfers.contains(i.id)) transfers.add(i);
@@ -154,7 +221,7 @@ public final class ReportData {
             }
         } finally { c.close(); }
         List<Item> out = new ArrayList<Item>();
-        Item noPayee=new Item();noPayee.id=-1;noPayee.name=PlusLang.tr("No payee","Bez płatnika");out.add(noPayee);
+        Item noPayee=new Item();noPayee.id=-1;noPayee.key=NONE;noPayee.name=PlusLang.tr("No payee","Bez płatnika");out.add(noPayee);
         out.addAll(starting);
         out.addAll(transfers);
         out.addAll(others);
@@ -206,8 +273,6 @@ public final class ReportData {
         Collections.sort(out, ORDER); return out;
     }
 
-    /** One expanded occurrence of a scheduled transaction. */
-
     /** Next occurrence after `date` for a YNAB4 frequency; null when it does not repeat. */
     static Calendar next(Calendar c, String frequency, int twiceDay, int firstDay) {
         Calendar n = (Calendar) c.clone();
@@ -238,7 +303,6 @@ public final class ReportData {
     static Calendar day(String iso) { Calendar c = Calendar.getInstance(); c.clear(); c.set(Integer.parseInt(iso.substring(0, 4)), Integer.parseInt(iso.substring(5, 7)) - 1, Integer.parseInt(iso.substring(8, 10))); return c; }
     static String iso(Calendar c) { return String.format(Locale.ROOT, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)); }
 
-    /** Scheduled transactions expanded from today to today + days, on accounts not excluded (transfers count on both sides). */
     /** Current balance of the accounts not excluded (on-budget only when onBudgetOnly). */
     public long balance(Filter f, boolean onBudgetOnly) {
         long sum = 0;
@@ -268,15 +332,18 @@ public final class ReportData {
             }
         } finally { c.close(); }
         List<Group> out = new ArrayList<Group>();
-        for (Group g : groups.values()) if (g.amount != 0) { Collections.sort(g.children, ORDER); out.add(g); }
+        for (Group g : groups.values()) if (!g.children.isEmpty()) { Collections.sort(g.children, ORDER); out.add(g); }   // also when a refund evens out the group
         Collections.sort(out, ORDER); return out;
     }
+
+    /** The name of transactions without a payee, for SQL text (no quotes inside). */
+    static String noPayee() { return PlusLang.tr("(no payee)", "(bez płatnika)"); }
 
     /** Spending by payee in the range (the payee of a split is the parent's). */
     public List<Group> byPayee(Filter f) {
         Where w = where(f, true, true);
         List<Group> out = new ArrayList<Group>();
-        Cursor c = db.rawQuery("SELECT COALESCE(p.name, '—'), -SUM(t.amount), COALESCE(p._id,-1),p.guid" + SPENT_FROM + " LEFT JOIN payeeTable p ON p._id = COALESCE(t.payeeId, pt.payeeId)"
+        Cursor c = db.rawQuery("SELECT COALESCE(p.name, '" + noPayee() + "'), -SUM(t.amount), COALESCE(p._id,-1),p.guid" + SPENT_FROM + " LEFT JOIN payeeTable p ON p._id = COALESCE(t.payeeId, pt.payeeId)"
             + w.sql + " GROUP BY COALESCE(t.payeeId, pt.payeeId)", w.args.toArray(new String[0]));
         try { while (c.moveToNext()) { if (c.getLong(1) == 0) continue; Group g = new Group(); g.name = c.getString(0); g.id=c.getLong(2); g.key="payee:"+c.getString(3); g.amount = c.getLong(1); out.add(g); } } finally { c.close(); }
         Collections.sort(out, ORDER); return out;
@@ -290,7 +357,7 @@ public final class ReportData {
         for (String m : months(f.first, f.last)) { Month x = new Month(); x.month = m; out.put(m, x); }
         Where w = where(f, true, true);
         Cursor c = db.rawQuery("SELECT substr(t.date, 1, 7), COALESCE(m.name,'Uncategorized'), -SUM(t.amount)" + SPENT_FROM + w.sql + " GROUP BY 1, m._id", w.args.toArray(new String[0]));
-        try { while (c.moveToNext()) { Month x = out.get(c.getString(0)); if (x == null) continue; x.spending += c.getLong(2); x.groups.put(c.getString(1), c.getLong(2)); } } finally { c.close(); }
+        try { while (c.moveToNext()) { Month x = out.get(c.getString(0)); if (x == null) continue; x.spending += c.getLong(2); Long same = x.groups.get(c.getString(1)); x.groups.put(c.getString(1), c.getLong(2) + (same == null ? 0 : same)); } } finally { c.close(); }
         // Income shares account, payee and last-editor filters with expense leaves.
         Where wi = where(f, true, true);
         // Remove expense-only category/transfer clause; income categories themselves are not in the expense selector.

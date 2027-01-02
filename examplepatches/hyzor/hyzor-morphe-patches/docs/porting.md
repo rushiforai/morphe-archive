@@ -60,6 +60,9 @@ An app missing from any of these is only half-added:
 7. `AGENTS.md`: a row in the app table and the commit scope.
 8. A passing [flow](device-checks.md#automated-checks) in `tools/device_flows/`, required before the app is published.
 9. Build, apply with `--validate`, run the device checks, and record what was not exercised.
+10. If the app has an extension, add `:extensions:<app>:check` to `.github/workflows/ci.yml`,
+    `release.yml`, `codeql.yml` (`compileReleaseJavaWithJavac`) and `tools/check.sh`, and add
+    `extensions/<app>` to the extension list in `cubic.yaml`.
 
 If a new app needs another file or step, add it here in the same PR.
 

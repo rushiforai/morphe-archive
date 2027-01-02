@@ -17,6 +17,8 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.WeakHashMap;
 
 /** The app's movement: toolbars sliding away and back, and pages opening. */
@@ -85,7 +87,9 @@ public final class Motion {
                         }
                     }
                     // The web view can't be animated itself, so the homepage dissolves off it.
-                    if (browsing && started && !swiped && onHome) {
+                    // Never over the search page: the old homepage would sit on the address bar.
+                    if (editing) Snapshots.release();
+                    if (browsing && started && !swiped && onHome && !editing) {
                         Snapshots.hold(activity,
                                 Snapshots.get(activity, root, "home", 8000), 260, false);
                     }
@@ -123,7 +127,7 @@ public final class Motion {
         view.setScaleY(0.94f);
         view.setTranslationY(20 * dp);
         view.animate().alpha(1).scaleX(1).scaleY(1).translationY(0).setDuration(PAGE_MS)
-                .setInterpolator(EASE).start();
+                .setInterpolator(EASE).withLayer().start();
     }
 
     /** Asks for the screen's highest refresh rate, so motion runs at 90 or 120 where it can. */
@@ -167,19 +171,32 @@ public final class Motion {
     }
 
     private static Object toolbarState;
+    private static Field[] modes;
+    private static Class<?> modesOf;
 
     /** Called for every new state of Firefox's address bar. */
     public static void toolbar(Object state) {
         toolbarState = state;
+        // At once, not a few frames later.
+        if (Boolean.TRUE.equals(searching())) Weather.hideNow();
     }
 
     /** Whether the address bar is in edit mode, or null if that is unknown. */
     static Boolean searching() {
         if (toolbarState == null) return null;
         try {
-            for (Field field : toolbarState.getClass().getDeclaredFields()) {
-                if (!field.getType().isEnum()) continue;
-                field.setAccessible(true);
+            if (modes == null || modesOf != toolbarState.getClass()) {
+                // Looked up once; this is asked several times in every frame.
+                List<Field> enums = new ArrayList<>();
+                for (Field field : toolbarState.getClass().getDeclaredFields()) {
+                    if (!field.getType().isEnum()) continue;
+                    field.setAccessible(true);
+                    enums.add(field);
+                }
+                modes = enums.toArray(new Field[0]);
+                modesOf = toolbarState.getClass();
+            }
+            for (Field field : modes) {
                 Object mode = field.get(toolbarState);
                 if (mode == null) continue;
                 String name = ((Enum<?>) mode).name();

@@ -105,6 +105,18 @@ public final class GboardAccessPointContributionsRuntime {
             logFailure("GigaAM catalog contribution failed", failure);
         }
         try {
+            result = GboardTtsAccessPointContribution.INSTANCE
+                    .extendOrderCatalog(context, result);
+        } catch (Throwable failure) {
+            logFailure("TTS catalog contribution failed", failure);
+        }
+        try {
+            result = GboardPatchesSettingsAccessPointContribution.INSTANCE
+                    .extendOrderCatalog(context, result);
+        } catch (Throwable failure) {
+            logFailure("Gboard Patches settings catalog contribution failed", failure);
+        }
+        try {
             if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_DISABLE_GIFS_STICKERS)) {
                 result = GboardDisableGifsStickersRuntime.filterOrderCatalog(context, result);
             }
@@ -188,6 +200,16 @@ public final class GboardAccessPointContributionsRuntime {
             GboardGigaAmAccessPointContribution.INSTANCE.register(controller, context);
         } catch (Throwable failure) {
             logFailure("GigaAM controller contribution failed", failure);
+        }
+        try {
+            GboardTtsAccessPointContribution.INSTANCE.register(controller, context);
+        } catch (Throwable failure) {
+            logFailure("TTS controller contribution failed", failure);
+        }
+        try {
+            GboardPatchesSettingsAccessPointContribution.INSTANCE.register(controller, context);
+        } catch (Throwable failure) {
+            logFailure("Gboard Patches settings controller contribution failed", failure);
         }
     }
 
@@ -276,6 +298,10 @@ public final class GboardAccessPointContributionsRuntime {
                     if (hasFeature(effective, GboardPatchesFeatureAvailability.FEATURE_MANUAL_INCOGNITO)) {
                         GboardManualIncognitoRuntime.afterAccessPointControllerCreated(controller, effective);
                     }
+                } catch (Throwable ignored) {
+                }
+                try {
+                    GboardTtsAccessPointContribution.INSTANCE.register(controller, effective);
                 } catch (Throwable ignored) {
                 }
             }

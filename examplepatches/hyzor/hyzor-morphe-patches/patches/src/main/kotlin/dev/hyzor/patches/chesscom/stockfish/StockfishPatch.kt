@@ -15,8 +15,8 @@ import dev.hyzor.patches.chesscom.shared.returnString
 import java.io.File
 
 private const val ANALYSIS = "${Constants.EXTENSION_PACKAGE}/stockfish/Analysis;"
-/** The board's state: a plain data class with the position in field a. */
-private const val BOARD_STATE = "Lcom/chess/chessboard/vm/movesinput/y;"
+/** The board's state: a plain data class with the position in field a. 4.10.42 renamed y to z. */
+private const val BOARD_STATE = "Lcom/chess/chessboard/vm/movesinput/z;"
 private const val OLD_BOARD = "Lcom/chess/chessboard/view/ChessBoardView;"
 private const val V2_BOARD = "Lcom/chess/chessboard/v2/ChessBoardView;"
 

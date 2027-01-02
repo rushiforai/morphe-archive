@@ -21,6 +21,7 @@ import tw.pamogug.core.PatchRunner
 import tw.pamogug.core.PatchState
 import tw.pamogug.core.PatchStep
 import tw.pamogug.core.SupportedMaps
+import tw.pamogug.engine.revisionOf
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -58,6 +59,7 @@ class AndroidPatchRunner(context: Context) : PatchRunner {
     private val bundle by lazy { BundledPatches(this.context, files.bundles).file() }
     private val bundled by lazy { engine.patches(bundle) }
     private val builds by lazy { engine.supported(bundle) }
+    private val marked by lazy { revisionOf(bundle) }
 
     init {
         worker.execute { restore() }
@@ -69,6 +71,9 @@ class AndroidPatchRunner(context: Context) : PatchRunner {
 
     /** The Maps builds the patches in this app were written for. */
     fun supported(): List<SupportedMaps> = builds
+
+    /** What a Maps patched now would be marked with. */
+    fun revision(): String = marked
 
     /** What [start] would refuse [apk] for, or null. */
     fun problemOf(apk: File): InputProblem? {

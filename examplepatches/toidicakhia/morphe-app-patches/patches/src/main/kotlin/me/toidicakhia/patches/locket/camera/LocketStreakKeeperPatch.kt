@@ -47,6 +47,23 @@ val locketStreakKeeperPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        document("AndroidManifest.xml").use { manifest ->
+            manifest.documentElement.appendChild(manifest.createElement("uses-permission").apply {
+                setAttribute("android:name", "android.permission.RECEIVE_BOOT_COMPLETED")
+            })
+            val application = manifest.getElementsByTagName("application").item(0)
+            application.appendChild(manifest.createElement("receiver").apply {
+                setAttribute("android:name", "me.toidicakhia.extension.locket.camera.LocketStreakReminder")
+                setAttribute("android:exported", "false")
+                appendChild(manifest.createElement("intent-filter").apply {
+                    for (action in listOf("android.intent.action.BOOT_COMPLETED",
+                            "android.intent.action.TIME_SET", "android.intent.action.TIMEZONE_CHANGED")) {
+                        appendChild(manifest.createElement("action").apply { setAttribute("android:name", action) })
+                    }
+                })
+            })
+        }
+
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(
             1, "invoke-static {}, Lme/toidicakhia/extension/locket/LocketSettings;->markStreakKeeperPatchApplied()V",
         )

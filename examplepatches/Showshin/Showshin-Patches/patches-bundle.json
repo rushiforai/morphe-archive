@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T00:00:00",
-  "description": "Showshin's Patches 1.26.3 — Crash fixes for Local Stockfish Game Review on some devices (memory/LMK safety, safer move-converter discovery, reflection error handling, post-pass concurrency/deadlock fixes) plus merged Local Stockfish optimizations (work-stealing recovery, deferred forced moves, decided-position node scaling, irreversible history truncation, larger Hash tiers, CloudEval cache keys, expanded Lite pool) and Conditional Moves promo tooltip hidden (34 patches).",
-  "download_url": "https://github.com/Showshin/Showshin-Patches/releases/download/v1.26.3/patches-1.26.3.mpp",
+  "created_at": "2027-01-01T10:40:00",
+  "description": "Showshin's Patches 1.27.0 — sf-bridge TLS 1.2+ encryption, SHA-256 certificate pinning, HMAC-SHA256 challenge-response auth, Android Keystore encrypted token storage, safe LAN auto-scan, and server input/rate-limit hardening (#20); ChessBird auto-flip when playing Black and fix for board reset after clicking Best/Find (#17) (34 patches).",
+  "download_url": "https://github.com/Showshin/Showshin-Patches/releases/download/v1.27.0/patches-1.27.0.mpp",
   "signature_download_url": "",
-  "version": "1.26.3"
+  "version": "1.27.0"
 }

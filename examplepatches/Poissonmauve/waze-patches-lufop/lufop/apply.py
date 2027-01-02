@@ -42,7 +42,8 @@ EDITS = [
      r"\g<0>" + "".join(rf'\1\2linkRow("{title}", {RADARS}{summary}, {RADARS}{opener}(this)));\n' for title, summary, opener in (
          ("Radarbot", "SourceRows.radarbot()", "SourceRows.radarbotOpener"),
          ("Lufop", "SourceRows.lufop()", "SourceRows.lufopOpener"),
-         ("Blitzer.de", "BlitzerSettings.summary()", "BlitzerSettings.opener")))),
+         ("Blitzer.de", "BlitzerSettings.summary()", "BlitzerSettings.opener"),
+         ("Mise à jour / Update", "SourceRows.update()", "SourceRows.updateOpener")))),
     ("radars/Radars.java", "settings: the rows count the cameras", r"private static int\[\]\[\] cams =", "static volatile int[][] cams ="),
     ("settings/ForsighSettingsActivity.java", "settings: problems are reported here, not to Forsigh",
      r'"https://github\.com/Forsigh/waze-patches/issues"', f'"{REPO}/issues"'),
@@ -142,8 +143,11 @@ for key in ("api", "agent", "referer"):
         fail(["blitzer.txt: unexpected " + key])
     fill[key.upper()] = request[key]
 
+version = sys.argv[2] if len(sys.argv) > 2 else "0"
+fill["VERSION"] = version
+fill["POINTER"] = ("https://raw.githubusercontent.com/Poissonmauve/waze-patches-lufop/"
+                   + ("dev" if version.endswith("-dev") else "main") + "/patches-bundle.json")
 if len(sys.argv) > 2:
-    version = sys.argv[2]
     EDITS += [
         ("/gradle.properties", "bundle: our version", r"^version *=.*", "version = " + version),
         ("/patches/src/main/kotlin/io/github/forsigh/waze/Version.kt", "Waze: both versions in its settings",

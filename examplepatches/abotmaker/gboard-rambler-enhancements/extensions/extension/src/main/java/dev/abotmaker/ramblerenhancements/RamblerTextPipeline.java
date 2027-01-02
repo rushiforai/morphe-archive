@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -134,15 +135,34 @@ public final class RamblerTextPipeline {
         public final String text;
         public final int imeActionToTrigger; // 0 = none, IME_ACTION_SEND (4), IME_ACTION_SEARCH (3)
         public final String textBeforeLearnedFixes;
+        /** Spoken text after voice send/search suffix stripping, before snippet expansion. */
+        public final String textBeforeSnippets;
+        /** How many more words the snippets put in than the user said. */
+        final int snippetWords;
+        /** True when a send phrase was spoken in a text box that has no Send key. */
+        public final boolean sendUnavailable;
 
         public ProcessedCommit(String text, int imeActionToTrigger) {
-            this(text, imeActionToTrigger, text);
+            this(text, imeActionToTrigger, text, text, 0, false);
         }
 
         public ProcessedCommit(String text, int imeActionToTrigger, String textBeforeLearnedFixes) {
+            this(text, imeActionToTrigger, textBeforeLearnedFixes, text, 0, false);
+        }
+
+        ProcessedCommit(
+                String text,
+                int imeActionToTrigger,
+                String textBeforeLearnedFixes,
+                String textBeforeSnippets,
+                int snippetWords,
+                boolean sendUnavailable) {
             this.text = text == null ? "" : text;
             this.imeActionToTrigger = imeActionToTrigger;
             this.textBeforeLearnedFixes = textBeforeLearnedFixes == null ? this.text : textBeforeLearnedFixes;
+            this.textBeforeSnippets = textBeforeSnippets == null ? this.text : textBeforeSnippets;
+            this.snippetWords = snippetWords;
+            this.sendUnavailable = sendUnavailable;
         }
     }
 
@@ -151,6 +171,10 @@ public final class RamblerTextPipeline {
     }
 
     private static final Object HISTORY_LOCK = new Object();
+    /** How far around the cursor to read what is there already, to tell which words are new. */
+    private static final int MAX_DIFF_REACH = 4096;
+
+    private static volatile RamblerDictationDiff.Kind commitKind = RamblerDictationDiff.Kind.UNKNOWN;
     private static volatile EditorInfo activeEditorInfo;
     private static volatile Class<?> cachedExtClass;
     private static volatile Field cachedExtContextField;
@@ -158,11 +182,13 @@ public final class RamblerTextPipeline {
     private static volatile Method cachedPcnEditorInfoMethod;
     private static volatile Method cachedPcnPerformActionMethod;
     private static volatile ActionDispatcher actionDispatcherOverrideForTesting;
+    private static volatile RamblerLearnedFixesTracker.ToastNotifier messageOverrideForTesting;
 
     private RamblerTextPipeline() {
     }
 
     static void clearForTesting() {
+        commitKind = RamblerDictationDiff.Kind.UNKNOWN;
         activeEditorInfo = null;
         cachedExtClass = null;
         cachedExtContextField = null;
@@ -170,6 +196,11 @@ public final class RamblerTextPipeline {
         cachedPcnEditorInfoMethod = null;
         cachedPcnPerformActionMethod = null;
         actionDispatcherOverrideForTesting = null;
+        messageOverrideForTesting = null;
+    }
+
+    static void setMessageForTesting(RamblerLearnedFixesTracker.ToastNotifier notifier) {
+        messageOverrideForTesting = notifier;
     }
 
     static void setActionDispatcherForTesting(ActionDispatcher dispatcher) {
@@ -206,11 +237,23 @@ public final class RamblerTextPipeline {
     }
 
     /**
+     * Hook called right before {@link #processCommitText}, with Gboard's own answer to whether it
+     * only inserts new words. Left out by the patch if this Gboard doesn't have it.
+     */
+    public static void noteCommitKind(int appended) {
+        commitKind = appended != 0
+                ? RamblerDictationDiff.Kind.APPENDED
+                : RamblerDictationDiff.Kind.REPLACED;
+    }
+
+    /**
      * Hook called inside {@code AgenticDictationExtension}'s dictation commit method right after
      * {@code pcn.beginBatchEdit()} and before BOTH direct-append and diff-edit branches.
      * Always returns a non-null {@link String} (or the original string if unchanged/disabled).
      */
     public static String processCommitText(Object pcn, String rawText) {
+        RamblerDictationDiff.Kind kind = commitKind;
+        commitKind = RamblerDictationDiff.Kind.UNKNOWN;
         if (rawText == null || !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             return rawText;
         }
@@ -219,25 +262,56 @@ public final class RamblerTextPipeline {
             if (ctx == null) {
                 return rawText;
             }
-            if (RamblerPauseResumeRuntime.hasPendingJoinSegments()) {
-                RamblerLearnedFixesTracker.SurroundingText joinAnchors =
-                        RamblerLearnedFixesTracker.readAnchorsBeforeCommit(pcn);
-                String beforeCursor = joinAnchors == null ? null : joinAnchors.before;
-                rawText = RamblerPauseResumeRuntime.consumeAndJoinWithFinal(rawText, beforeCursor);
+            boolean hasPendingJoin = RamblerPauseResumeRuntime.hasPendingJoinSegments();
+            EditorInfo editorInfo = resolveEditorInfo(pcn);
+            boolean sensitive = RamblerLearnedFixesTracker.isSensitiveOrPasswordField(editorInfo);
+            boolean appendOnly = RamblerFlagRuntime.isAppendOnlyEnabled();
+            boolean needAnchors = RamblerEnhancementsSettings.readAutoLearnFixesEnabled(ctx) && !sensitive;
+            if (hasPendingJoin && kind == RamblerDictationDiff.Kind.APPENDED) {
+                // Gboard only answered for the last part, not for the ones before the pause.
+                kind = RamblerDictationDiff.Kind.UNKNOWN;
+            }
+            boolean needDiffContext = !appendOnly && !sensitive
+                    && kind != RamblerDictationDiff.Kind.APPENDED
+                    && RamblerEnhancementsSettings.readStatsEnabled(ctx);
+
+            RamblerLearnedFixesTracker.SurroundingText preSurrounding = null;
+            if (pcn != null && (hasPendingJoin || needAnchors || needDiffContext)) {
+                int reach = RamblerLearnedFixesTracker.ANCHOR_LENGTH;
+                if (kind == RamblerDictationDiff.Kind.REPLACED && needDiffContext) {
+                    reach = MAX_DIFF_REACH;
+                } else if (needDiffContext) {
+                    reach = Math.max(reach, Math.min(MAX_DIFF_REACH, rawText.length() + 64));
+                }
+                preSurrounding = RamblerLearnedFixesTracker.readSurroundingBeforeCommit(pcn, reach);
+            }
+
+            long priorSpeakingMs = 0L;
+            boolean fromPausedBar = false;
+            if (hasPendingJoin) {
+                // Counting words must not change what is inserted, so this stays as short as it
+                // is without stats.
+                String beforeCursor = preSurrounding == null ? null : preSurrounding.before;
+                if (beforeCursor != null
+                        && beforeCursor.length() > RamblerLearnedFixesTracker.ANCHOR_LENGTH) {
+                    beforeCursor = beforeCursor.substring(
+                            beforeCursor.length() - RamblerLearnedFixesTracker.ANCHOR_LENGTH);
+                }
+                RamblerPauseResumeRuntime.JoinResult joinResult =
+                        RamblerPauseResumeRuntime.consumeJoinWithFinal(rawText, beforeCursor);
+                rawText = joinResult.text;
+                priorSpeakingMs = joinResult.priorSpeakingMs;
+                fromPausedBar = joinResult.fromPausedBar;
             }
             if (RamblerPostDictationByok.isCustomPromptInputActive()) {
+                RamblerDictationStats.consumeSessionTimestamps();
                 return rawText;
             }
-            EditorInfo editorInfo = resolveEditorInfo(pcn);
             String packageName = editorInfo != null
                     ? editorInfo.packageName
                     : RamblerFlagRuntime.getActivePackageName();
 
-            RamblerLearnedFixesTracker.SurroundingText preAnchors = null;
-            if (RamblerEnhancementsSettings.readAutoLearnFixesEnabled(ctx)
-                    && !RamblerLearnedFixesTracker.isSensitiveOrPasswordField(editorInfo)) {
-                preAnchors = RamblerLearnedFixesTracker.readAnchorsBeforeCommit(pcn);
-            }
+            RamblerLearnedFixesTracker.SurroundingText preAnchors = needAnchors ? preSurrounding : null;
 
             ProcessedCommit result = transformText(ctx, rawText, editorInfo, packageName);
 
@@ -245,7 +319,19 @@ public final class RamblerTextPipeline {
                     + " out=" + result.text.length() + " pkg=" + packageName
                     + " imeAction=" + result.imeActionToTrigger);
 
-            RamblerDictationStats.onDictationCommitted(ctx, result.text);
+            String statsText = result.textBeforeSnippets;
+            boolean edit = false;
+            if (needDiffContext && preSurrounding != null) {
+                RamblerDictationDiff.Result diff = RamblerDictationDiff.compare(
+                        statsText, preSurrounding.before, preSurrounding.selected,
+                        preSurrounding.after, kind);
+                statsText = diff.newWords;
+                // With parts from before a pause it is a dictation, wherever they went.
+                edit = diff.edit && !hasPendingJoin;
+            }
+            RamblerDictationStats.onDictationCommitted(
+                    ctx, result.text, statsText, result.snippetWords, edit,
+                    priorSpeakingMs, fromPausedBar);
 
             if (RamblerEnhancementsSettings.readHistoryEnabled(ctx)
                     && !RamblerLearnedFixesTracker.isSensitiveOrPasswordField(editorInfo)) {
@@ -273,10 +359,140 @@ public final class RamblerTextPipeline {
             if (!deferredByByok && result.imeActionToTrigger != 0 && pcn != null) {
                 dispatchImeAction(pcn, result.imeActionToTrigger);
             }
+            if (result.sendUnavailable) {
+                showSendUnavailable(ctx);
+            }
             return result.text;
         } catch (Throwable throwable) {
             logWarningSafely("processCommitText failed; preserving stock text", throwable);
             return rawText;
+        }
+    }
+
+    /**
+     * Commits text produced by the local TinyASR engine directly through Android's
+     * {@link InputConnection}, running the full post-dictation productivity pipeline (voice
+     * send/search, snippets, find &amp; replace, strip trailing period, stats, history, learned
+     * fixes, and BYOK Quick Actions / translation). Without the Productivity Tools patch none of
+     * that has a settings page, so the words go in as they are and nothing is kept.
+     */
+    public static boolean commitFromLocalAsr(
+            Context context, InputConnection ic, EditorInfo editorInfo, String rawText) {
+        return commitFromLocalAsr(context, ic, editorInfo, rawText, null, 0L, 0L);
+    }
+
+    /** @param take the recording, to offer the text in the user's other languages, or null */
+    static boolean commitFromLocalAsr(
+            Context context, InputConnection ic, EditorInfo editorInfo, String rawText,
+            RamblerTinyAsrTake take) {
+        return commitFromLocalAsr(context, ic, editorInfo, rawText, take, 0L, 0L);
+    }
+
+    /** @param take the recording, to offer the text in the user's other languages, or null */
+    static boolean commitFromLocalAsr(
+            Context context, InputConnection ic, EditorInfo editorInfo, String rawText,
+            RamblerTinyAsrTake take, long speakingMs, long waitMs) {
+        if (context == null || ic == null || rawText == null || rawText.trim().isEmpty()) {
+            return false;
+        }
+        rawText = fitToField(rawText, editorInfo);
+        final boolean tools = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
+        // Outside the try: false makes the caller keep the words, so they would go in twice.
+        boolean committed = false;
+        try {
+            String packageName = editorInfo != null
+                    ? editorInfo.packageName
+                    : RamblerFlagRuntime.getActivePackageName();
+
+            RamblerLearnedFixesTracker.SurroundingText preAnchors = null;
+            if (tools && RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)
+                    && !RamblerLearnedFixesTracker.isSensitiveOrPasswordField(editorInfo)) {
+                preAnchors = RamblerLearnedFixesTracker.readAnchorsBeforeCommit(ic);
+            }
+
+            ProcessedCommit result = tools
+                    ? transformText(context, rawText, editorInfo, packageName)
+                    : new ProcessedCommit(rawText, 0);
+
+            CharSequence before = null;
+            CharSequence after = null;
+            try {
+                before = ic.getTextBeforeCursor(1, 0);
+                after = ic.getTextAfterCursor(1, 0);
+            } catch (Throwable ignored) {
+            }
+            CharSequence adjusted = RamblerFlagRuntime.adjustAppendSpacing(before, after, result.text);
+            String textToCommit = adjusted != null ? adjusted.toString() : result.text;
+
+            ic.beginBatchEdit();
+            try {
+                try {
+                    ic.finishComposingText();
+                } catch (Throwable ignored) {
+                }
+                committed = ic.commitText(textToCommit, 1);
+            } finally {
+                try {
+                    ic.endBatchEdit();
+                } catch (Throwable ignored) {
+                }
+            }
+
+            if (!committed) {
+                return false;
+            }
+            RamblerLog.i("Dictation", "local-commit: in=" + rawText.length()
+                    + " out=" + result.text.length() + " pkg=" + packageName
+                    + " imeAction=" + result.imeActionToTrigger);
+            if (!tools) {
+                RamblerPostDictationByok.offerLanguages(
+                        context, ic, editorInfo, packageName, result.text, take, false);
+                return true;
+            }
+
+            RamblerDictationStats.onLocalDictationCommitted(
+                    context, result.text, result.textBeforeSnippets, result.snippetWords,
+                    speakingMs, waitMs);
+
+            if (RamblerEnhancementsSettings.readHistoryEnabled(context)
+                    && !RamblerLearnedFixesTracker.isSensitiveOrPasswordField(editorInfo)) {
+                String trimmed = result.text.trim();
+                if (!trimmed.isEmpty()) {
+                    recordHistory(context, packageName, trimmed, System.currentTimeMillis());
+                }
+            }
+
+            RamblerLearnedFixesTracker.onDictationCommitted(
+                    context,
+                    editorInfo,
+                    result.textBeforeLearnedFixes,
+                    result.text,
+                    preAnchors,
+                    result.imeActionToTrigger != 0);
+
+            boolean deferredByByok = RamblerPostDictationByok.maybeRunAsync(
+                    context,
+                    ic,
+                    editorInfo,
+                    packageName,
+                    result.text,
+                    result.imeActionToTrigger);
+            if (result.imeActionToTrigger == 0) {
+                if (take != null) {
+                    take.setSpoken(RamblerTinyAsrTake.FIRST, result);
+                }
+                RamblerPostDictationByok.offerLanguages(
+                        context, ic, editorInfo, packageName, result.text, take, deferredByByok);
+            } else if (!deferredByByok) {
+                dispatchImeAction(ic, result.imeActionToTrigger);
+            }
+            if (result.sendUnavailable) {
+                showSendUnavailable(context);
+            }
+            return true;
+        } catch (Throwable throwable) {
+            logWarningSafely("commitFromLocalAsr failed", throwable);
+            return committed;
         }
     }
 
@@ -287,6 +503,7 @@ public final class RamblerTextPipeline {
         }
         String text = rawText;
         int matchedAction = 0;
+        boolean sendUnavailable = false;
 
         // 1. Hands-free Voice Send / Search suffix detection (strictly gated on EditorInfo action).
         int supportedAction = supportedDirectAction(editorInfo);
@@ -308,12 +525,34 @@ public final class RamblerTextPipeline {
                 text = stripped;
                 matchedAction = EditorInfo.IME_ACTION_SEARCH;
             }
+        } else if (supportedAction == 0
+                && editorInfo != null
+                && !isSearchBarField(editorInfo)
+                && !RamblerLearnedFixesTracker.isSensitiveOrPasswordField(editorInfo)
+                && RamblerEnhancementsSettings.readVoiceSendEnabled(context)) {
+            List<String> triggers = parseTriggerPhrases(
+                    RamblerEnhancementsSettings.readVoiceSendTriggers(context));
+            String stripped = stripMatchingSuffix(text, triggers);
+            if (stripped != null) {
+                // The phrase leaves the text only when it is a sentence of its own after other
+                // text. "Please check it and send it" is a normal sentence and stays as it is.
+                boolean ownSentence = endsSentence(stripped);
+                sendUnavailable = ownSentence || stripped.isEmpty() || isAfterComma(text, stripped);
+                if (ownSentence) {
+                    text = stripped;
+                }
+            }
         }
 
         // 2. Deterministic Voice Snippets (longest trigger first, literal replacement).
+        String textBeforeSnippets = text;
         if (!text.isEmpty()) {
             text = applySnippets(text, readSnippets(context));
         }
+        int snippetWords = text.equals(textBeforeSnippets)
+                ? 0
+                : Math.max(0, RamblerDictationStats.countWords(text)
+                        - RamblerDictationStats.countWords(textBeforeSnippets));
 
         // 3. Post-dictation Find & Replace (plain or regex, global or per-app).
         List<ReplaceRule> replaceRules = readReplaceRules(context);
@@ -361,7 +600,63 @@ public final class RamblerTextPipeline {
             }
         }
 
-        return new ProcessedCommit(text, matchedAction, textBeforeLearnedFixes);
+        return new ProcessedCommit(
+                text, matchedAction, textBeforeLearnedFixes, textBeforeSnippets, snippetWords,
+                sendUnavailable);
+    }
+
+    /**
+     * Paragraphs only where the app says that it takes several lines. Elsewhere a line break can
+     * look odd, or count as Enter as it does in a terminal.
+     */
+    static String fitToField(String text, EditorInfo editorInfo) {
+        int type = editorInfo == null ? 0 : editorInfo.inputType;
+        return (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+                && (type & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
+                ? text : withoutLineBreaks(text);
+    }
+
+    static String withoutLineBreaks(String text) {
+        if (text == null || text.indexOf('\n') < 0) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length());
+        for (String line : text.split("\n")) {
+            // Chinese and Japanese have no spaces between sentences.
+            if (!line.trim().isEmpty()) {
+                out.append(RamblerFlagRuntime.adjustAppendSpacing(out, null, line.trim()));
+            }
+        }
+        return out.toString();
+    }
+
+    private static boolean endsSentence(String text) {
+        return !text.isEmpty()
+                && ".!?\u2026\u3002\uFF01\uFF1F".indexOf(text.charAt(text.length() - 1)) >= 0;
+    }
+
+    /** True when a comma or similar pause, not only a space, separates the phrase from the text. */
+    private static boolean isAfterComma(String text, String prefix) {
+        for (int i = prefix.length(); i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (",;:-\u2014\uFF0C\n".indexOf(c) >= 0) {
+                return true;
+            }
+            if (!Character.isWhitespace(c)) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private static void showSendUnavailable(Context context) {
+        String message = RamblerText.get(context, R.string.rambler_prod_toast_send_unavailable);
+        RamblerLearnedFixesTracker.ToastNotifier override = messageOverrideForTesting;
+        if (override != null) {
+            override.showToast(context, message);
+        } else {
+            RamblerKeyboardMessage.show(context, message);
+        }
     }
 
     public static boolean shouldStripTrailingPeriod(Context context, String packageName) {
@@ -907,6 +1202,27 @@ public final class RamblerTextPipeline {
         }
     }
 
+    /** The user had a dictation written down again, so the first try doesn't belong there. */
+    static void replaceInHistory(Context context, String from, String to) {
+        if (from == null || to == null || to.trim().isEmpty()) {
+            return;
+        }
+        synchronized (HISTORY_LOCK) {
+            SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+            if (prefs == null) {
+                return;
+            }
+            List<HistoryEntry> list = new ArrayList<HistoryEntry>(
+                    parseHistoryJson(prefs.getString(PREF_KEY_HISTORY_JSON, null)));
+            HistoryEntry latest = list.isEmpty() ? null : list.get(0);
+            if (latest != null && latest.text.equals(from.trim())) {
+                list.set(0, new HistoryEntry(
+                        latest.id, latest.timestampMs, latest.packageName, to.trim()));
+                prefs.edit().putString(PREF_KEY_HISTORY_JSON, serializeHistoryJson(list)).commit();
+            }
+        }
+    }
+
     public static boolean deleteHistoryEntry(Context context, String entryId) {
         if (context == null || entryId == null) {
             return false;
@@ -1038,6 +1354,16 @@ public final class RamblerTextPipeline {
     static boolean invokePerformEditorAction(Object pcn, int imeAction) {
         if (pcn == null || imeAction == 0) {
             return false;
+        }
+        if (pcn instanceof InputConnection ic) {
+            try {
+                boolean ok = ic.performEditorAction(imeAction);
+                logInfoSafely("Hands-free voice action triggered (IC): imeAction=" + imeAction);
+                return ok;
+            } catch (Throwable err) {
+                logWarningSafely("Failed to invoke InputConnection.performEditorAction(" + imeAction + ")", err);
+                return false;
+            }
         }
         try {
             ensurePcnMethods(pcn.getClass());

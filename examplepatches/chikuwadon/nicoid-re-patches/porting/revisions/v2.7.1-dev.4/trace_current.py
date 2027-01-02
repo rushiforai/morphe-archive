@@ -5,7 +5,7 @@ def main(work,android,previous,cache,javac):
     work.mkdir(parents=True,exist_ok=False)
     run(sys.executable,'-B',DEV3/'trace_current.py',work/'accepted',android,previous,cache,javac)
     ci=module('canonical_trace274',ROOT/'porting/patcher-compat/ci/current_build.py')
-    contract,_,_=ci.load(ROOT);parent=ci.fetch(cache,contract['public_parent'])
+    contract,_,_=ci.load(ROOT);parent=ci.fetch(cache,{"version":"2.7.0","bytes":11681223,"sha256":"50c7e03741af8ee0f913411c3b568aa4e8e040c969a681be8ca60a278a9410e7"})
     area=work/'shorts';area.mkdir();cp=prior.ensure(cache,full=False);roots=inputs(parent,area,cp)
     p,_=plan();trees={k:area/('donor-'+k) for k in roots}
     for t in trees.values():t.mkdir()

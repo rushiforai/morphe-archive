@@ -13,6 +13,7 @@
 
 # Package Files #
 *.jar
+!extensions/voice/libs/*.jar
 *.war
 *.nar
 *.ear

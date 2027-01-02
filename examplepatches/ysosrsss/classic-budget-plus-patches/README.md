@@ -2,7 +2,7 @@
 
 Classic Budget Plus brings more of the YNAB 4 desktop workflow to Android. Add transactions quickly, manage your budget and scheduled transactions, and open reports on your phone. Morphe Manager patches the original APK and installs **YNAB Plus** directly on Android, alongside the original app, without ADB.
 
-[Add to Morphe](https://morphe.software/add-source?github=ysosrsss/classic-budget-plus-patches) · [Download the v1.0.7 MPP](https://github.com/ysosrsss/classic-budget-plus-patches/releases/download/v1.0.7/classic-budget-plus-v1.0.7-production.mpp) · [Release notes](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7)
+[Add to Morphe](https://morphe.software/add-source?github=ysosrsss/classic-budget-plus-patches) · [Download the v1.0.8 MPP](https://github.com/ysosrsss/classic-budget-plus-patches/releases/download/v1.0.8/classic-budget-plus-v1.0.8-production.mpp) · [Release notes](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.8)
 
 ## What it adds
 
@@ -12,14 +12,15 @@ Open the **Plus** button on the budget screen to get to budgeting, reports, sche
 | --- | --- |
 | Add a purchase in a few taps | Open **Add Transaction** or add either **New transaction** widget to the home screen. [Transaction entry](docs/USER_GUIDE.md#add-a-transaction) |
 | Find and tidy up old entries | Tap **Plus → Search transactions**. Try **Needs a category** or **Unreconciled**, save a filter, or select eligible entries to change their category together. [Search and saved filters](docs/USER_GUIDE.md#search-and-save-filters) |
-| Reuse an account or category | Tick **Remember rule** while adding a transaction, or open **Plus settings → Account suggestions → Payee rules**. [Rules, history and nearby payees](docs/USER_GUIDE.md#payee-rules-and-nearby-payees) |
-| Plan the month and track goals | Open **Plus → Budgeting** to edit amounts, move money, manage categories, set monthly goals, and see how much is left to fund. [Budgeting](docs/USER_GUIDE.md#budgeting) |
+| Reuse an account or category | Tick **Remember rule** while adding a transaction, or open **Plus settings → Payee rules**. [Rules, history and nearby payees](docs/USER_GUIDE.md#payee-rules-and-nearby-payees) |
+| Plan the month and track goals | Open **Plus → Budgeting** to edit amounts, cover overspending, move money, manage categories and set monthly goals. Groups fold, and every bulk operation lists its changes first and has **Undo**. [Budgeting](docs/USER_GUIDE.md#budgeting) |
 | Manage recurring payments | Open **Plus → Scheduled transactions** to create a schedule or preview **Upcoming** payments. [Scheduled transactions](docs/USER_GUIDE.md#scheduled-transactions) |
 | See where the money went | Open **Plus → Reports**, choose a view and tap an amount to see the transactions behind it. [Reports and exports](docs/USER_GUIDE.md#reports) |
-| Use Dropbox or another sync provider | Open **Plus settings → Budget and sync** for Dropbox folders, sync status and diagnostics. Koofr, WebDAV and Syncthing are available through an optional patch. [Sync and budget copies](docs/USER_GUIDE.md#sync-and-budget-copies) |
-| Turn bank notifications into expenses | The **Notification profiles** patch is selected by default. Open **Plus settings → Notification profiles → Manage profiles…** and teach Plus a notification. Purchases wait in **To review**, and payments already in the budget are recognized. [Bank notifications](docs/USER_GUIDE.md#bank-notifications) |
+| Use Dropbox or another sync provider | Open **Plus settings** for Dropbox folders, sync status and diagnostics. Koofr, WebDAV and Syncthing are available through an optional patch. [Sync and budget copies](docs/USER_GUIDE.md#sync-and-budget-copies) |
+| Turn bank notifications into expenses | The **Notification profiles** patch is selected by default. Open **Plus settings → Notification profiles** and teach Plus a notification, or import a profile for your bank from the catalog. Purchases wait in **To review** with a category and an account, and payments already in the budget are recognized. [Bank notifications](docs/USER_GUIDE.md#bank-notifications) |
+| Compare the budget with your bank (EU, preview) | Open **Plus settings → Bank transactions** and connect your own free Enable Banking registration. Plus finds what is missing, and nothing is saved until you review it. [Enable Banking](docs/USER_GUIDE.md#set-up-enable-banking-eu-banks) |
 | Get to a screen straight from the home screen | Press and hold the app icon for **To review**, **From bank** or **New transaction**. [App shortcuts](docs/USER_GUIDE.md#appearance-and-widgets) |
-| Adjust the app for your phone | Open **Plus settings** for theme, language, form layout, alerts and report visibility. [Appearance and widgets](docs/USER_GUIDE.md#appearance-and-widgets) |
+| Adjust the app for your phone | Open **Plus settings** for theme, language, form layout, alerts and report visibility. **Settings backup** saves your rules, goals, filters and profiles to a file, for example before you change phones. [Appearance and widgets](docs/USER_GUIDE.md#appearance-and-widgets) |
 
 [Full user guide](docs/USER_GUIDE.md) · [Feature history](CHANGELOG.md)
 
@@ -79,17 +80,19 @@ Morphe Manager is the Android app that applies the `.mpp` patches to your origin
 
 ### Update an existing installation
 
-If Morphe still shows an older version, download the MPP above and use **Sources → Update** on the local Classic Budget Plus source, or add it as a local source. Apply its recommended patches to the original APK and install over your existing **YNAB Plus** using the same signing key. The updated app shows **Plus settings · 1.0.7** in its header. [Source management in Morphe](https://github.com/MorpheApp/morphe-manager/blob/v2.5.0/docs/patch-sources.md#local)
+If Morphe still shows an older version, download the MPP above and use **Sources → Update** on the local Classic Budget Plus source, or add it as a local source. Apply its recommended patches to the original APK and install over your existing **YNAB Plus** using the same signing key. The updated app shows **Plus settings · 1.0.8** in its header. [Source management in Morphe](https://github.com/MorpheApp/morphe-manager/blob/v2.5.0/docs/patch-sources.md#local)
+
+**Coming from 1.0.7?** Update before you use **Change sync method** or **Dropbox folder**. Version 1.0.7 erases payee and transfer rules, notification profiles and the bank connection on the phone when you do.
 
 ### Choose a Dropbox folder
 
-To change it later, open **Plus settings → Budget and sync → Dropbox folder**. Once all changes have synced, YNAB Plus reloads the budgets from that location and keeps your Dropbox sign-in. **Folder (Syncthing)** opens Android storage. The **Legacy Dropbox path** patch option in Morphe is usually blank. For an older installation that used a custom path in that option, keep its existing value without a leading slash when entering it in Morphe.
+To change it later, open **Plus settings → Dropbox folder**. Once all changes have synced, YNAB Plus reloads the budgets from that location and keeps your Dropbox sign-in. **Folder (Syncthing)** opens Android storage. The **Legacy Dropbox path** patch option in Morphe is usually blank. For an older installation that used a custom path in that option, keep its existing value without a leading slash when entering it in Morphe.
 
 The **Sync: Koofr, WebDAV and Syncthing folder** and **Recover a device letter (advanced)** patches are optional and start disabled. Enable the sync patch in Morphe's Expert mode if you want the alternative providers in the app.
 
 ## Testing and feedback
 
-Each release is checked on Android emulators with all patches on, including an in-place update on an isolated copy of a real budget; v1.0.7 also on Android 6.0. The full path from the phone to YNAB 4 for Windows (transactions, deletions, budget amounts, notes and categories through a test Dropbox folder to a budget copy, with the desktop file matching) was last checked for v1.0.5. Back up your budget, and try new features on a separate budget copy first.
+Each release is checked on Android emulators with all patches on, including an in-place update on an isolated copy of a real budget; v1.0.8 also on Android 6.0. The full path from the phone to YNAB 4 for Windows (transactions, deletions, budget amounts, notes and categories through a test Dropbox folder to a budget copy, with the desktop file matching) was last checked for v1.0.5. Back up your budget, and try new features on a separate budget copy first.
 
 Built with help from Codex and Claude Code.
 

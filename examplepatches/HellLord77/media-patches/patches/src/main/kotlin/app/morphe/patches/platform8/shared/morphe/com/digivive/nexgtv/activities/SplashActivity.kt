@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patches.shared.Type
 import com.android.tools.smali.dexlib2.AccessFlags
 
+@Deprecated("")
 object SplashActivity {
     override fun toString() = "Lcom/digivive/nexgtv/activities/SplashActivity;"
 
@@ -12,7 +13,7 @@ object SplashActivity {
             definingClass = SplashActivity.toString(),
             name = "goToMainActivity",
             accessFlags = listOf(AccessFlags.PRIVATE),
-            returnType = Type.void,
+            returnType = Type.VOID,
             parameters = emptyList(),
         )
 
@@ -21,7 +22,7 @@ object SplashActivity {
             definingClass = SplashActivity.toString(),
             name = "callNextActivity",
             accessFlags = listOf(AccessFlags.PRIVATE),
-            returnType = Type.void,
-            parameters = listOf(Type.int),
+            returnType = Type.VOID,
+            parameters = listOf(Type.INT),
         )
 }

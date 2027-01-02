@@ -99,7 +99,7 @@ public final class MusicWidgets {
     private final Runnable draw = this::draw;
     private final Runnable tick = this::tick;
     /** The launcher's colours and covers that couldn't be loaded, again; nothing is sent when all is the same. */
-    private final Runnable again = this::draw;
+    private final Runnable again = this::drawAgain;
 
     private MusicWidgets(Context context) {
         this.context = context;
@@ -353,6 +353,11 @@ public final class MusicWidgets {
         again(next);
         work.removeCallbacks(again);
         if (lit) work.postDelayed(again, launcher.shares() ? LauncherLook.KEEP_MS : AGAIN_MS);
+    }
+
+    private void drawAgain() {
+        player.check();
+        draw();
     }
 
     private boolean anyLyrics() {

@@ -48,6 +48,9 @@ public final class Ipv4First {
                         final Socket client = server.accept();
                         start(new Runnable() { public void run() { serve(client); } });
                     } catch (IOException e) {
+                        // For example no free file descriptor for a moment. A listening socket nobody serves would
+                        // hang every later Dropbox request, so the next one opens a new tunnel.
+                        forget(server);
                         return;
                     }
                 }
@@ -57,6 +60,11 @@ public final class Ipv4First {
         accept.start();
         proxy = new Proxy(Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", server.getLocalPort()));
         return proxy;
+    }
+
+    private static synchronized void forget(ServerSocket server) {
+        proxy = null;
+        try { server.close(); } catch (IOException ignored) { }
     }
 
     private static void start(Runnable r) {

@@ -55,8 +55,8 @@ private const val MODE_SELECTOR_CALL = "Lsfa;->c("
 @Suppress("unused")
 val locketViewfinderDrawerPatch = patch(
     name = "Viewfinder tool drawer",
-    description = "Adds a collapsible bottom-right camera viewfinder tool drawer " +
-        "(Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
+    description = "Adds a collapsible camera viewfinder drawer for camera tools. " +
+        "Available tools depend on the applied patches.",
     default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

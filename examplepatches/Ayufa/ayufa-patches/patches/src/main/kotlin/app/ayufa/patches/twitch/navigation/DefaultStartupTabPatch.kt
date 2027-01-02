@@ -52,7 +52,7 @@ internal object NativeHomeDestinationFingerprint : Fingerprint(
 @Suppress("unused")
 val defaultStartupTabPatch = bytecodePatch(
     name = "Startup tab",
-    description = "Lets you choose which screen opens when launching Twitch (Home, Browse, Following, or Activity) via patch options and in-app settings.",
+    description = "Lets you choose which screen opens when launching Twitch (Home, Browse, Following, or Activity).",
     default = true,
 ) {
     category("Twitch")

@@ -1,3 +1,39 @@
+## [1.6.2](https://github.com/Makroselo/itu-mobil-morphe-patches/compare/v1.6.1...v1.6.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* expand Samsung/local calendar color palette and optimize view scan ([e3aba57](https://github.com/Makroselo/itu-mobil-morphe-patches/commit/e3aba577af8d45da4287d60a7f2f25a5b38f4254))
+
+## [1.6.1](https://github.com/Makroselo/itu-mobil-morphe-patches/compare/v1.6.0...v1.6.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* rename patch bundle source to Makroselo Patches ([8093cc7](https://github.com/Makroselo/itu-mobil-morphe-patches/commit/8093cc77b797d88472e9040752fc9e3eed8be95d))
+
+## [1.6.0](https://github.com/Makroselo/itu-mobil-morphe-patches/compare/v1.5.0...v1.6.0) (2027-01-01)
+
+### ✨ New Features
+
+* add Kepler finals/attendance auto-semester and batch Final Exams calendar dialog ([2784b1b](https://github.com/Makroselo/itu-mobil-morphe-patches/commit/2784b1b664b0fc19fc5752067010d9bef4843736))
+
+## [1.5.0](https://github.com/Makroselo/itu-mobil-morphe-patches/compare/v1.4.0...v1.5.0) (2027-01-01)
+
+### ✨ New Features
+
+* add clickable exclude tag chips and course history detection to Ninova calendar dialog ([4d2d070](https://github.com/Makroselo/itu-mobil-morphe-patches/commit/4d2d070ce46a869b3a329e45541d21f091da9eb3))
+
+## [1.4.0](https://github.com/Makroselo/itu-mobil-morphe-patches/compare/v1.3.0...v1.4.0) (2027-01-01)
+
+### ✨ New Features
+
+* add Ninova calendar customizer dialog with reorderable fields, per-course presets, and dynamic color picker ([2eeac28](https://github.com/Makroselo/itu-mobil-morphe-patches/commit/2eeac28f4d71de6a54bb8a2c64abac64849f8388))
+
+## [1.3.0](https://github.com/Makroselo/itu-mobil-morphe-patches/compare/v1.2.5...v1.3.0) (2027-01-01)
+
+### ✨ New Features
+
+* add Ninova due-date-only calendar patch and fix light dialog input contrast ([7e67fd8](https://github.com/Makroselo/itu-mobil-morphe-patches/commit/7e67fd8efdfe54ff59b19a99cfcd24cf54448114))
+
 ## [1.2.5](https://github.com/Makroselo/itu-mobil-morphe-patches/compare/v1.2.4...v1.2.5) (2026-12-20)
 
 ### 🐛 Bug Fixes

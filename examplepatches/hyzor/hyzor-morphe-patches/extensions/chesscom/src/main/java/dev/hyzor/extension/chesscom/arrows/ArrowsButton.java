@@ -1,3 +1,10 @@
+/*
+ * Copyright 2026 Showshin
+ * https://github.com/Showshin/Showshin-Patches
+ *
+ * Ported into hyzor's chess.com patches (GPL-3.0).
+ */
+
 package dev.hyzor.extension.chesscom.arrows;
 
 import android.content.Context;
@@ -23,8 +30,12 @@ public final class ArrowsButton extends FrameLayout {
 
     public ArrowsButton(Context context, AttributeSet attrs) {
         super(context, attrs);
-        clear = "clear".equals(getTag());
-        if (!Arrows.enabled()) {
+        // Read the tag from the attributes too: the view reads it itself only after layout starts.
+        String tag = attrs == null ? null
+            : attrs.getAttributeValue("http://schemas.android.com/apk/res/android", "tag");
+        if (tag == null) tag = getTag() == null ? "" : getTag().toString();
+        clear = tag.endsWith("clear");
+        if (!Arrows.gamesEnabled()) {
             setVisibility(GONE);
             return;
         }
@@ -58,6 +69,9 @@ public final class ArrowsButton extends FrameLayout {
     /** The draw button takes the app's accent colour while drawing; Clear is dimmed when there is nothing to clear. */
     void refresh() {
         if (button == null) return;
+        boolean enabled = Arrows.gamesEnabled();
+        setVisibility(enabled ? VISIBLE : GONE);
+        if (!enabled) return;
         if (clear) {
             button.setAlpha(Arrows.hasMarks(this) ? 1f : 0.5f);
             return;

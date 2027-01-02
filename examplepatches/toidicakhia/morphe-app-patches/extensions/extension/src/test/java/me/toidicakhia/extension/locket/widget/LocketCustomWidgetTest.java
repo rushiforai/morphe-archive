@@ -348,6 +348,23 @@ class LocketCustomWidgetTest {
     }
 
     @Test
+    void normalTimeUsesEmptyRightSpace() {
+        assertEquals(1f, LocketWidgetTimestamp.fitScale(124, 372 - 168), .001f);
+        assertEquals(168f, LocketWidgetTimestamp.pillLeft(400, 124, 168, 372, true), .01f);
+        assertEquals(138f, LocketWidgetTimestamp.pillLeft(400, 124, 110, 372, true), .01f);
+    }
+
+    @Test
+    void bothBadgesConstrainOnlyRealOverflow() {
+        assertEquals(.6f, LocketWidgetTimestamp.fitScale(200, 288 - 168), .001f);
+        assertEquals(168f, LocketWidgetTimestamp.pillLeft(400, 120, 168, 288, true), .01f);
+        assertEquals(28f, LocketWidgetTimestamp.pillLeft(400, 124, 28, 288, false), .01f);
+        assertEquals(238f, LocketWidgetTimestamp.pillLeft(600, 124, 168, 488, true), .01f);
+        assertEquals(138f, LocketWidgetTimestamp.pillLeft(400, 124, 100, 288, true), .01f);
+        assertEquals(96f, LocketWidgetTimestamp.pillLeft(400, 124, 80, 220, true), .01f);
+    }
+
+    @Test
     void hiddenTimePreservesExactModeAndDescription() {
         LocketSettings.markCustomWidgetPatchApplied();
         long timestamp = Instant.parse("2026-01-02T00:30:00Z").toEpochMilli();

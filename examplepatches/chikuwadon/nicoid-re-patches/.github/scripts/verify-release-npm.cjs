@@ -61,10 +61,28 @@ const affected = Object.entries(lock.packages)
 assert.deepEqual(affected, [],
   'Unpatched minimatch detected in the dependency lockfile');
 
+// GHSA-2xrw-5p2q-h55j: reject every affected js-yaml copy, including
+// nested packages. Let the owning plugin resolve its compatible major.
+assert.equal(pkg.overrides['js-yaml'], undefined,
+  'Do not replace the owning plugin\'s js-yaml dependency with a root override');
+const isAffectedJsYaml = version => {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version || '');
+  if (!match) return true;
+  const [, major, minor, patch] = match.map(Number);
+  return (major === 3 && (minor < 15 || (minor === 15 && patch < 3))) ||
+         (major === 4 && (minor < 3 || (minor === 3 && patch < 3)));
+};
+const affectedJsYaml = Object.entries(lock.packages)
+  .filter(([name, entry]) => /(^|\/)node_modules\/js-yaml$/.test(name) &&
+    isAffectedJsYaml(entry.version))
+  .map(([name]) => name);
+assert.deepEqual(affectedJsYaml, [],
+  'Unpatched js-yaml detected in the dependency lockfile');
+
 const installedPlugin = path.join(root, 'node_modules/@semantic-release/npm/package.json');
 if (fs.existsSync(installedPlugin)) {
   assert.equal(JSON.parse(fs.readFileSync(installedPlugin, 'utf8')).private, true,
     'The installed npm plugin must match the local disabled stub');
 }
 
-console.log('PASS: unused npm publication plugin disabled, no bundled npm CLI or vulnerable minimatch');
+console.log('PASS: unused npm publication plugin disabled, no bundled npm CLI or vulnerable minimatch/js-yaml');

@@ -165,6 +165,17 @@ val shortcutsPagePatch = patch(
             """,
         )
 
+        // First two arguments: the circle's size and the icon's clipping box.
+        method("TopSiteFaviconCard-").addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p0 }, $EXTENSION->frame(F)F
+                move-result p0
+                invoke-static/range { p1 .. p1 }, $EXTENSION->favicon(F)F
+                move-result p1
+            """,
+        )
+
         // Arguments: two sizes, a number, then the circle's color (two registers).
         method("TopSiteFaviconCard-").addInstructions(
             0,

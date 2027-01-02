@@ -361,7 +361,7 @@ public class Checks {
         check("Lufop zip: limits, kinds, no trucks, no rubbish", n == 4 && merged().length == 4
                 && all.contains("[48100000, 2100000, 50, " + type("F") + ", 2, -1]")
                 && all.contains("[46500000, 6600000, 0, " + type("ME") + ", 2, -1]") && all.contains(", 0, " + type("S") + ", 2"));
-        check("Lufop row: counts and dates", SourceRows.lufop().startsWith("4 zones, imported "));
+        check("Lufop row: counts and dates", SourceRows.lufop().startsWith("4 zones of "));
         byte[] good = zip("FRFixeFR50.asc", "2.1, 48.1, \"a\"\n");
         int none = load("not a zip".getBytes()), empty = load(zip("readme.txt", "hello"));
         boolean refused = false;
@@ -376,6 +376,23 @@ public class Checks {
         check("Lufop: a new file replaces the old one", load(good) == 1);
         LufopImportActivity.file(Contexts.app()).setLastModified(System.currentTimeMillis() - 200L * 24 * 3600_000);
         check("Lufop row: an old file is pointed out", SourceRows.lufop().startsWith("\u26a0"));
+
+        File dropped = new File(Contexts.app().getExternalFilesDir(null), "lufop.zip");
+        Files.write(dropped.toPath(), zip("FRFixeFR50.asc", "2.1, 48.1, \"a\"\n2.2, 48.2, \"b\"\n"));
+        set(LufopImportActivity.class, "rows", null);
+        Radars.rebuild();
+        check("Lufop: a zip left by the computer is imported, then deleted", merged().length == 2 && !dropped.exists());
+        check("Lufop page: only a zip is taken", "UEsDBA==".equals(LufopPage.zipOf("\"data:application/zip;base64,UEsDBA==\""))
+                && LufopPage.zipOf("\"data:text/html;base64,PGh0bWw+\"") == null && LufopPage.zipOf("\"!\"") == null);
+        check("Lufop page: an address cannot end the script", LufopPage.quote("a\"'\\<").equals("\"a\\u0022\\u0027\\u005c\\u003c\""));
+        check("Update row: newer or not", Updates.newer("1.0.80-dev", "1.0.79") && Updates.newer("1.0.10", "1.0.9") && !Updates.newer("1.0.78", "1.0.78"));
+        Updates.latest = "9.0.0";
+        Updates.originals = Updates.originalsIn("{\"app\": \"5.30.0.0 5.31.0.0\"}");
+        check("Update row: says when another original is needed", Updates.status("5.30.0.0").contains("Tap to update")
+                && Updates.status("5.29.0.0").contains("5.30.0.0, 5.31.0.0") && Updates.status("").contains("Tap to update"));
+        Updates.latest = null;
+        check("Update row: this build and its channel are filled in", Updates.VERSION.matches("\\d+\\.\\d+\\.\\d+(-dev)?")
+                && Updates.POINTER.contains(Updates.VERSION.endsWith("-dev") ? "/dev/" : "/main/"));
         LufopImportActivity.file(Contexts.app()).delete();
 
         PREFS.put("rb_ts_fr", System.currentTimeMillis());
@@ -519,6 +536,11 @@ public class Checks {
 
             @Override
             public File getDir(String name, int mode) {
+                return files;
+            }
+
+            @Override
+            public File getExternalFilesDir(String type) {
                 return files;
             }
 

@@ -14,8 +14,7 @@ public final class GboardPatchesRestartSourceTest {
                 + "GboardPatchesSettingsActivity.java");
 
         Assert.assertTrue(activity.contains("buildRestartButton()"));
-        Assert.assertTrue(activity.contains(
-                "paint.setColor(restartPendingCount > 0 ? palette.restartPending : palette.accent)"));
+        Assert.assertTrue(activity.contains("paint.setColor(palette.accent)"));
         Assert.assertTrue(activity.contains(
                 "new LinearLayout.LayoutParams(dp(48), dp(48))"));
         Assert.assertTrue(activity.contains("setTooltipText(restartLabel)"));
@@ -94,6 +93,22 @@ public final class GboardPatchesRestartSourceTest {
         Assert.assertTrue(settingsText.contains(
                 "<translation locale=\"ru\">Перезапустить Gboard</translation>"));
         Assert.assertTrue(settingsText.contains("gboard_patches_restart_failed"));
+        Assert.assertTrue(settingsText.contains("gboard_patches_restart_banner_message"));
+        Assert.assertTrue(settingsText.contains("gboard_patches_restart_banner_action"));
+    }
+
+    @Test
+    public void frostedAndLiquidGlassUsePendingRestartBannerInsteadOfForcedRestart()
+            throws Exception {
+        String frosted = read("src/main/java/dev/jason/gboardpatches/extension/frostedglass/"
+                + "GboardFrostedGlassSettingsFeature.java");
+        String liquid = read("src/main/java/dev/jason/gboardpatches/extension/liquidglass/"
+                + "GboardLiquidGlassSettingsFeature.java");
+
+        Assert.assertFalse(frosted.contains("requestTargetRestart()"));
+        Assert.assertFalse(liquid.contains("requestTargetRestart()"));
+        Assert.assertTrue(frosted.contains("setRestartRequired("));
+        Assert.assertTrue(liquid.contains("setRestartRequired("));
     }
 
     private static String read(String path) throws Exception {

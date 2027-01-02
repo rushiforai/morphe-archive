@@ -48,6 +48,7 @@ object Constants {
     )
 
     val NAV_TABS = Feature("fakh_nav_tabs", "Navigation bar tabs", "Navigation bar")
+    val NAV_BOTTOM_MARGIN = Feature("fakh_nav_bottom_margin", "Navigation bar bottom margin", "Navigation bar")
     val HIDE_NAV_BAR_LABELS = Feature(
         "fakh_hide_nav_labels", "Hide navigation bar labels", "Navigation bar", default = false,
     )

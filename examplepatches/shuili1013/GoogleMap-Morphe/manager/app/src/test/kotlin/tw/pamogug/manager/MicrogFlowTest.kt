@@ -16,6 +16,7 @@ import tw.pamogug.manager.install.InstallSource
 import tw.pamogug.manager.install.Phone
 import tw.pamogug.manager.install.sha256
 import tw.pamogug.manager.microg.Downloader
+import tw.pamogug.manager.microg.MICROG_7
 import tw.pamogug.manager.microg.Microg
 import tw.pamogug.manager.microg.MicrogFlow
 import tw.pamogug.manager.microg.MicrogState
@@ -93,8 +94,9 @@ internal class Server : AutoCloseable {
 
 private class MicrogPhone : Phone {
     var microg: AppRecord? = null
+    var older: AppRecord? = null
     var archive: AppRecord? = null
-    override fun installed(packageName: String) = microg?.takeIf { it.packageName == packageName }
+    override fun installed(packageName: String) = listOfNotNull(microg, older).find { it.packageName == packageName }
     override fun installSource(packageName: String): InstallSource? = null
     override fun archive(apk: File) = archive
 }
@@ -154,6 +156,18 @@ class MicrogFlowTest {
         phone.microg = expected
         flow.refresh()
         assertTrue(flow.until { it.present is Microg.Current }.justInstalled)
+        assertFalse(apk.exists())
+    }
+
+    @Test fun `the new one is installed beside an older one, which is left alone`() {
+        replies(Reply(body = content))
+        val old = AppRecord(MICROG_7, "7.3.0", 9, setOf("them")).also { phone.older = it }
+        val flow = process().apply { start() }
+        assertEquals(MicrogStep.Ready(apk), flow.outcome().step)
+        flow.installStarting()
+        phone.microg = expected
+        flow.refresh()
+        assertTrue(flow.until { it.present == Microg.Both(expected, old) }.justInstalled)
         assertFalse(apk.exists())
     }
 

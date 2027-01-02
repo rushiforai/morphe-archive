@@ -34,11 +34,13 @@ came from.
 1. Where this project came from
 -------------------------------
 
-Loki Patches is maintained by Lokesh Sparrow. It is a patch bundle for the
-LinkedIn, Splitwise, Truecaller and Doc Scanner Android apps, and is used
-together with Morphe.
+Loki Patches is maintained by Lokesh Sparrow. It is a patch bundle for Android
+apps, among them LinkedIn, Google Photos, Gboard, ChatGPT, Splitwise and
+Truecaller, and is used together with Morphe. README.md lists every supported
+app, and this NOTICE covers the patches for all of them.
 
-The code in this repository is written by Lokesh Sparrow.
+The code in this repository is written by Lokesh Sparrow, except for the parts
+listed in section 4.
 
 History: releases v1.0.0 through v1.2.5 were built on Michii Patches by
 heyymichii (https://github.com/heyymichii/michii-patches) and the Morphe
@@ -87,8 +89,7 @@ first; the answer is usually yes with a different arrangement.
 -----------------------------------
 
 The patches modify apps on the user's own device. Each app, its name and its
-trademarks belong to its owner (LinkedIn, Splitwise, Truecaller, and the
-developer of Doc Scanner) and are not covered by this licence or by this
+trademarks belong to its owner and are not covered by this licence or by this
 NOTICE. Nothing here grants permission to distribute a modified copy of any
 of these apps.
 
@@ -98,3 +99,8 @@ of these apps.
 "Hide AI (Google Photos)" and "Hide promos (Google Photos)" are adapted from
 bearinmind patches by bearinmindcat
 (https://github.com/bearinmindcat/morphe-patches), GPL-3.0.
+
+The part of "Move to free storage" (Google Photos) that makes a copy count as a
+new upload (PhotosDedupBreaker.java) is adapted from morphe-google-photos by
+Akash-Sriram (https://github.com/Akash-Sriram/morphe-google-photos), version
+1.20.0, GPL-3.0.

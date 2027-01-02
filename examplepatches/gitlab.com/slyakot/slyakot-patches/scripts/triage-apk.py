@@ -40,7 +40,7 @@ PAIRIP_MARKERS = {
     "SignatureCheck": b"Lcom/pairip/SignatureCheck;",
     "LicenseClient": b"Lcom/pairip/licensecheck/LicenseClient;",
 }
-PAIRIP_ASSET_MAGIC = b"\x00IAP\x02"
+PAIRIP_ASSET_MAGIC = b"\x00IAP"
 DEX_RE = re.compile(r"^classes\d*\.dex$")
 
 
@@ -79,10 +79,16 @@ def scan_apk_zip(zf: zipfile.ZipFile, state: dict) -> bool:
                     state["pairipcore_abis"].add(abi)
         elif name.startswith("assets/") and not name.endswith("/"):
             try:
-                if info.file_size >= len(PAIRIP_ASSET_MAGIC):
+                if info.file_size >= len(PAIRIP_ASSET_MAGIC) + 1:
                     with zf.open(info) as fh:
-                        if fh.read(len(PAIRIP_ASSET_MAGIC)) == PAIRIP_ASSET_MAGIC:
+                        head = fh.read(len(PAIRIP_ASSET_MAGIC) + 1)
+                        if (
+                            len(head) == len(PAIRIP_ASSET_MAGIC) + 1
+                            and head[:4] == PAIRIP_ASSET_MAGIC
+                            and 1 <= head[4] <= 9
+                        ):
                             state["pairip_assets"] += 1
+                            state["pairip_asset_versions"].add(head[4])
             except (KeyError, OSError, zipfile.BadZipFile):
                 pass
     return has_dex
@@ -261,12 +267,13 @@ def supported_versions(const_file: Path | None) -> list[str]:
 
 
 def inspect_dist(app_slug: str | None, version: str | None) -> dict:
-    info: dict = {"dir": None, "files": [], "captures": [], "decompiled": []}
+    info: dict = {"dir": None, "slug": app_slug, "files": [], "captures": [], "decompiled": []}
     if not app_slug:
         return info
-    d = REPO / "dist" / app_slug
-    info["dir"] = str(d)
-    if not d.is_dir():
+    resolved_slug, d = pairip_common.find_dist_dir(REPO, app_slug)
+    info["slug"] = resolved_slug or app_slug
+    info["dir"] = str(d) if d else str(REPO / "dist" / app_slug)
+    if not d or not d.is_dir():
         return info
     for p in sorted(d.iterdir()):
         if p.is_file():
@@ -363,6 +370,7 @@ def main() -> int:
         "dex_markers": {},
         "pairip_dex_count": 0,
         "pairip_assets": 0,
+        "pairip_asset_versions": set(),
         "apk_count": 0,
         "base_name": None,
     }
@@ -438,13 +446,15 @@ def main() -> int:
             app_slug = const_slug
         versions = supported_versions(const_file)
         dist = inspect_dist(app_slug, version)
+        dist_slug = dist.get("slug") or app_slug
+        dist_dir = Path(dist["dir"]) if dist.get("dir") else None
 
         # Deep smali scan or existing capture summary.
         deep: dict | None = None
         decompiled_dir = None
         apktool_dir = None
-        if app_slug and version:
-            candidate = REPO / "dist" / app_slug / "decompiled" / version / "apktool"
+        if dist_dir and version:
+            candidate = dist_dir / "decompiled" / version / "apktool"
             if candidate.is_dir():
                 apktool_dir = candidate
                 decompiled_dir = candidate.parent
@@ -452,10 +462,20 @@ def main() -> int:
             deep = deep_scan(apktool_dir, state)
 
         captures = []
+        x86_capture_hints: list[str] = []
         for cap_name in dist.get("captures", []):
-            cap_dir = REPO / "dist" / (app_slug or "") / cap_name
-            if not cap_dir.is_dir():
+            cap_dir = (dist_dir / cap_name) if dist_dir else None
+            if not cap_dir or not cap_dir.is_dir():
                 continue
+            for item in sorted(cap_dir.iterdir()):
+                low = item.name.lower()
+                if version and not (
+                    pairip_common.version_in_name(version, cap_name)
+                    or pairip_common.version_in_name(version, item.name)
+                ):
+                    continue
+                if "x86_64" in low or ("trashbox" in low and low.endswith((".xapk", ".apkm", ".apks"))):
+                    x86_capture_hints.append(str(item.relative_to(REPO)))
             for f in sorted(cap_dir.glob("fields*.json")):
                 try:
                     data = json.loads(f.read_text(encoding="utf-8"))
@@ -472,6 +492,7 @@ def main() -> int:
                 captures.append(
                     {
                         "path": str(f),
+                        "dir": cap_name,
                         "classes": len(data) if isinstance(data, dict) else 0,
                         "fields": fields,
                         "nulls": nulls,
@@ -484,39 +505,75 @@ def main() -> int:
             for f in dist.get("files", [])
             if "patched" in f["name"].lower() and f["name"].lower().endswith(".apk")
         ]
+        version_patched_apks = (
+            [name for name in patched_apks if pairip_common.version_in_name(version, name)]
+            if version
+            else list(patched_apks)
+        )
         abis = sorted(state["abis"])
         x86_64 = "x86_64" in state["abis"]
 
         if pairip_detected:
+            passed_captures = [
+                c
+                for c in captures
+                if c["classes"] > 0
+                and c["fields"] > 0
+                and c["nulls"] == 0
+                and (
+                    not version
+                    or pairip_common.version_in_name(version, c["dir"])
+                    or pairip_common.version_in_name(version, Path(c["path"]).name)
+                )
+            ]
             steps = [
                 "Read docs/pairip-patching.md before writing patch code or custom tooling.",
-                "Decompile to dist/<app>/decompiled/<version>/apktool (one decompiler at a time, capped heap).",
-                "Capture hidden strings on StrawDroid from the ORIGINAL signed app: "
-                "install the x86_64 split if present, launch normally, wait ~4 s, then attach Frida "
-                "(never Frida spawn), and run scripts/pairip-capture.py.  Expect >0 classes and fields.",
-                "Generate PairipStringsData/restorer from the capture, replace libpairipcore.so with "
-                "the no-op stub, reconstruct StartupLauncher/VMRunner/virtualized methods (previous "
-                "version + runtime trace), then verify 'Restored N PairIP strings' + boot on StrawDroid.",
+            ]
+            if apktool_dir:
+                steps.append(
+                    f"Reuse existing apktool tree at {apktool_dir.relative_to(REPO)}"
+                    + ("" if deep else " (run with --deep to count holders and VMRunner sites).")
+                )
+            else:
+                steps.append(
+                    "Decompile to dist/<app>/decompiled/<version>/apktool (one decompiler at a time, capped heap)."
+                )
+            if passed_captures:
+                cap0 = passed_captures[0]
+                steps.append(
+                    f"Reuse existing capture: {cap0['path']} "
+                    f"({cap0['classes']} classes, {cap0['fields']} fields, 0 nulls)."
+                )
+            else:
+                if not x86_64:
+                    if x86_capture_hints:
+                        steps.append(
+                            "No x86_64 libs in this bundle, but existing capture bundle(s) found: "
+                            + ", ".join(x86_capture_hints[:3])
+                            + ". Prefer those on StrawDroid."
+                        )
+                    else:
+                        steps.append(
+                            "No x86_64 libs in this bundle: check for a multi-ABI XAPK/APKM or capture bundle "
+                            "under dist/<app>/ (e.g. an APKPure/Trashbox x86_64 bundle) before falling back to "
+                            "the established arm64-only workaround or a real arm64 phone. Do not build a custom "
+                            "ARM64 emulator."
+                        )
+                steps.append(
+                    "Capture hidden strings on StrawDroid from the ORIGINAL signed app: "
+                    "run scripts/pairip-capture.py --install <original-bundle> --apktool-dir <apktool> "
+                    "--output dist/<app>/<version>-capture/fields.json (never Frida spawn; expect >0 classes/fields, 0 nulls)."
+                )
+            steps.append(
+                "Generate PairipStringsData/restorer with scripts/pairip-gen-restorer.py, replace "
+                "libpairipcore.so with the no-op stub, reconstruct StartupLauncher/VMRunner/virtualized "
+                "methods (previous version + runtime trace), then verify 'Restored N PairIP strings' + boot on StrawDroid."
+            )
+            steps.append(
                 "Timebox: after 2 failed attempts on one hypothesis or ~60-90 min without a new "
                 "artifact, stop, write the checkpoint, and change approach (no custom emulator/VM "
-                "without user approval).",
-            ]
-            if not x86_64:
-                steps.insert(
-                    2,
-                    "No x86_64 libs in this bundle: check for a multi-ABI XAPK/APKM or capture bundle "
-                    "under dist/<app>/ (e.g. an APKPure/Trashbox x86_64 bundle) before falling back to "
-                    "the established arm64-only workaround or a real arm64 phone. Do not build a custom "
-                    "ARM64 emulator.",
-                )
-            if captures:
-                passed = [c for c in captures if c["classes"] > 0 and c["fields"] > 0 and c["nulls"] == 0]
-                if passed:
-                    steps.insert(
-                        2,
-                        f"Existing capture available: {passed[0]['path']} "
-                        f"({passed[0]['classes']} classes, {passed[0]['fields']} fields, 0 nulls).",
-                    )
+                "without user approval)."
+            )
         else:
             steps = [
                 "No PairIP markers. Follow UPDATE.md section 4.2: pick a prior decompiled reference, "
@@ -543,14 +600,17 @@ def main() -> int:
                 "manifest_application": manifest_pairip,
                 "libpairipcore_abis": sorted(state["pairipcore_abis"]),
                 "vm_assets": state["pairip_assets"],
+                "vm_asset_versions": sorted(state["pairip_asset_versions"]),
                 "dex_markers": markers,
             },
             "app_slug": app_slug,
+            "dist_slug": dist_slug,
             "constants_file": str(const_file.relative_to(REPO)) if const_file else None,
             "supported_versions": versions,
             "supported": bool(version and version in versions),
             "dist": dist,
             "patched_apks": patched_apks,
+            "version_patched_apks": version_patched_apks,
             "decompiled_apktool": str(apktool_dir.relative_to(REPO)) if apktool_dir else None,
             "deep": deep,
             "captures": captures,
@@ -579,7 +639,8 @@ def main() -> int:
             if state["pairipcore_abis"]:
                 print(f"  libpairipcore.so: {', '.join(sorted(state['pairipcore_abis']))}")
             if state["pairip_assets"]:
-                print(f"  VM asset blobs (00 49 41 50 02): {state['pairip_assets']}")
+                ver_str = ", ".join(f"v{v}" for v in sorted(state["pairip_asset_versions"]))
+                print(f"  VM asset blobs (00 49 41 50 {ver_str}): {state['pairip_assets']}")
             if markers:
                 print("  dex markers: " + ", ".join(f"{k}({v} dex)" for k, v in markers.items()))
             if application_class:
@@ -601,11 +662,14 @@ def main() -> int:
             print("  decompiled: (not in dist/<app>/decompiled/<version>/)")
         if dist.get("dir"):
             if dist.get("files"):
-                print(f"  dist files: {len(dist['files'])} in dist/{app_slug}/")
+                print(f"  dist files: {len(dist['files'])} in dist/{dist_slug}/")
             if patched_apks:
                 print(f"  patched APKs: {len(patched_apks)} " + ", ".join(patched_apks[:4]) + (" ..." if len(patched_apks) > 4 else ""))
-                if len(patched_apks) > 1:
-                    print("  WARNING: multiple *_patched*.apk files; delete/rename stale ones before handing one to the user.")
+                if len(version_patched_apks) > 1:
+                    print(
+                        f"  WARNING: {len(version_patched_apks)} *_patched*.apk files for {version or 'this app'}; "
+                        "delete/rename stale ones before handing one to the user."
+                    )
             if dist.get("decompiled"):
                 print("  decompiled versions: " + ", ".join(dist["decompiled"]))
             if dist.get("captures"):
@@ -625,7 +689,7 @@ def main() -> int:
         print("== Next steps ==")
         for i, step in enumerate(steps, 1):
             print(f"  {i}. {step}")
-        if patched_apks and len(patched_apks) > 1:
+        if len(version_patched_apks) > 1:
             print("")
             print("  Stale-artifact guard: keep one canonical dist/<app>/<App>_<ver>_patched_<bundle>.apk plus .sha256.")
         return 0

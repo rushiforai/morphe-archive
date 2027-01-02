@@ -207,6 +207,10 @@ _FLARESOLVERR_ATTEMPTS = 2
 _FLARESOLVERR_RETRY_DELAY = 2.0
 
 _VERSION_TOKEN_RE = re.compile(r"\d+|[A-Za-z]+")
+# Zalo publishes revision builds with a dot-r suffix ("26.12.02.r1" follows
+# "26.12.02"). Unlike "-rc1"/"-beta2" pre-releases, a dot-r revision is a
+# post-release build, so it must sort above the base version rather than below.
+_REVISION_SUFFIX_RE = re.compile(r"(?i)((?:\.r\d+)+)$")
 
 
 # ---------------------------------------------------------------------------
@@ -231,8 +235,16 @@ def version_key(value: str) -> tuple[tuple[int, int, str], ...]:
     return tuple(key)
 
 
-def compare_versions(left: str, right: str) -> int:
-    """Return -1, 0 or 1 for left < right, left == right, left > right."""
+def _split_revision(value: str) -> tuple[str, tuple[int, ...]]:
+    """Split a trailing dot-r revision suffix (".r1", ".r2") from the base."""
+    match = _REVISION_SUFFIX_RE.search(value or "")
+    if match is None:
+        return value or "", ()
+    revisions = tuple(int(digits) for digits in re.findall(r"\d+", match.group(1)))
+    return value[: match.start()], revisions
+
+
+def _compare_bases(left: str, right: str) -> int:
     a, b = version_key(left), version_key(right)
     for token_a, token_b in zip(a, b):
         if token_a != token_b:
@@ -251,6 +263,21 @@ def compare_versions(left: str, right: str) -> int:
     if first is not None and first[0] == 0:
         return 1 if shorter_is_left else -1
     return -1 if shorter_is_left else 1
+
+
+def compare_versions(left: str, right: str) -> int:
+    """Return -1, 0 or 1 for left < right, left == right, left > right."""
+    left_base, left_rev = _split_revision(left)
+    right_base, right_rev = _split_revision(right)
+    base = _compare_bases(left_base, right_base)
+    if base != 0:
+        return base
+    for index in range(max(len(left_rev), len(right_rev))):
+        left_part = left_rev[index] if index < len(left_rev) else 0
+        right_part = right_rev[index] if index < len(right_rev) else 0
+        if left_part != right_part:
+            return -1 if left_part < right_part else 1
+    return 0
 
 
 def newest(versions: list[str]) -> str:

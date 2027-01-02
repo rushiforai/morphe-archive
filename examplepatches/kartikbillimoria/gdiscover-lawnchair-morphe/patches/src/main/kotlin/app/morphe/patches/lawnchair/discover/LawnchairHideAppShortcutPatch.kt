@@ -1,5 +1,6 @@
 package app.morphe.patches.lawnchair.discover
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
@@ -19,6 +20,11 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 private const val HIDE_APP_HELPER_TYPE = "Lapp/morphe/extension/lawnchair/HideAppHelper;"
 private const val APPEND_HIDE_APP_SIG =
     "$HIDE_APP_HELPER_TYPE->maybeAppendShortcut(Landroid/app/Activity;Lcom/android/launcher3/model/data/ItemInfo;Landroid/view/View;Ljava/util/List;)Ljava/util/List;"
+private const val INSTALL_SEARCH_BAR_LONG_PRESS_SIG =
+    "$HIDE_APP_HELPER_TYPE->installSearchBarLongPress(Landroid/view/View;Landroid/widget/EditText;)V"
+
+private const val ALL_APPS_SEARCH_INPUT_TYPE = "Lapp/lawnchair/allapps/AllAppsSearchInput;"
+private const val FALLBACK_SEARCH_INPUT_TYPE = "Lapp/lawnchair/allapps/FallbackSearchInputView;"
 
 private const val HIDDEN_APPS_KEY = "hidden_apps"
 private const val DATASTORE_MARKER = "preferencesDataStore"
@@ -27,13 +33,13 @@ private const val EMPTY_COROUTINE_CTX_STR = "EmptyCoroutineContext"
 
 /**
  * Adds a 1-tap "Hide app" shortcut in Lawnchair 16's app drawer long-press popup that writes
- * directly to Lawnchair's Jetpack DataStore `hidden_apps` preference so the app hides
- * immediately and remains manageable in Settings -> App drawer -> Hidden apps.
+ * directly to Lawnchair's Jetpack DataStore `hidden_apps` preference, and wires long-pressing
+ * the empty app drawer search bar to open Lawnchair's Hidden apps screen.
  */
 @Suppress("unused")
 val lawnchairHideAppShortcutPatch = patch(
     name = "Hide app from app drawer",
-    description = "Adds a quick 'Hide app' option when long-pressing an app in the Lawnchair 16 app drawer, syncing live with Settings -> App drawer -> Hidden apps.",
+    description = "Adds a quick 'Hide app' option when long-pressing an app in the Lawnchair 16 app drawer, and lets you long-press the empty drawer search bar to open Hidden apps.",
     default = false,
 ) {
     compatibleWith(
@@ -49,7 +55,42 @@ val lawnchairHideAppShortcutPatch = patch(
         val bridge = resolveHiddenAppsBridge()
         wireHideAppBridges(bridge)
         hookPopupShowForIconShortcut(APPEND_HIDE_APP_SIG)
+        hookSearchBarLongPress()
     }
+}
+
+private fun hookSearchBarLongPress() {
+    val searchInputClassDef = classDefByOrNull(ALL_APPS_SEARCH_INPUT_TYPE)
+        ?: throw PatchException("Could not find $ALL_APPS_SEARCH_INPUT_TYPE")
+    val inputField = searchInputClassDef.instanceFields.firstOrNull {
+        it.type == FALLBACK_SEARCH_INPUT_TYPE
+    } ?: throw PatchException("Could not find FallbackSearchInputView field on $ALL_APPS_SEARCH_INPUT_TYPE")
+
+    val mutableSearchInput = mutableClassDefBy(searchInputClassDef)
+    val onFinishInflate = mutableSearchInput.methods.firstOrNull {
+        it.name == "onFinishInflate" && it.parameterTypes.isEmpty() && it.returnType == "V"
+    } ?: throw PatchException("Could not find onFinishInflate() on $ALL_APPS_SEARCH_INPUT_TYPE")
+
+    // Insert right after `input` is assigned — same safe point used by LawnchairMicAssistantPatch,
+    // before R8 reuses `p0` and before `hideSearchBar` branches.
+    val insns = onFinishInflate.instructions
+    val inputPutIdx = insns.indexOfFirst { insn ->
+        insn.opcode == Opcode.IPUT_OBJECT &&
+            ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.let {
+                it.definingClass == inputField.definingClass && it.name == inputField.name
+            } == true
+    }
+    if (inputPutIdx < 0 || inputPutIdx + 1 >= insns.size) {
+        throw PatchException("Could not find input field assignment in $ALL_APPS_SEARCH_INPUT_TYPE.onFinishInflate()")
+    }
+
+    onFinishInflate.addInstructions(
+        inputPutIdx + 1,
+        """
+            iget-object t0, p0, ${inputField.definingClass}->${inputField.name}:${inputField.type}
+            invoke-static {p0, t0}, $INSTALL_SEARCH_BAR_LONG_PRESS_SIG
+        """.trimIndent(),
+    )
 }
 
 private data class HiddenAppsBridge(

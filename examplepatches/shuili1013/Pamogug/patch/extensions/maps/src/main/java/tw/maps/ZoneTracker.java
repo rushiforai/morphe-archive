@@ -82,6 +82,22 @@ final class ZoneTracker {
         return true;
     }
 
+    /** Without a route: the zone the car has driven into, in metres of the drive, or null for none or no longer. */
+    void alone(Match now) {
+        if (route != null) route(null, Double.NaN);
+        Match before = matches.isEmpty() ? null : matches.get(0);
+        if (now == before) return;
+        if (state == State.INSIDE && now != null && match == before && now.zone == before.zone && now.from == before.from) {
+            // Only its end has moved.
+            match = now;
+            matches = Collections.singletonList(now);
+            return;
+        }
+        clear();
+        matches = now == null ? Collections.emptyList() : Collections.singletonList(now);
+        next = 0;
+    }
+
     /** The zone inside of and where in it, for the next route; or null. */
     RouteZones.Driving driving() {
         return state == State.INSIDE && route != null && !Double.isNaN(metres) ? new RouteZones.Driving(route, match, metres) : null;

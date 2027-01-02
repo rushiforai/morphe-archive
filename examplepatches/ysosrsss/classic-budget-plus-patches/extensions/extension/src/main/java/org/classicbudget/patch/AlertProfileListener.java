@@ -91,7 +91,36 @@ public final class AlertProfileListener extends NotificationListenerService {
         if (requested.equals(pkg)) requested = "";
     }
 
-    public void onListenerConnected() { active = this; connected = true; }
+    public void onListenerConnected() {
+        active = this;
+        connected = true;
+        try {
+            catchUp();
+        } catch (RuntimeException unavailable) {
+            // Android refused the list: "Check recent notifications" and the bank import remain.
+        }
+    }
+
+    private static final long CATCH_UP_MILLIS = 24L * 60 * 60 * 1000;
+
+    /**
+     * Android can end the app in the background (OnePlus does); a payment that came meanwhile was never delivered, although
+     * its notification still waits in the status bar (29.12.2026). After a break everything newer than the last notification
+     * Plus handled is read now, oldest first. Older ones were handled already: a card the person ignored must not come back.
+     */
+    private void catchUp() {
+        SharedPreferences store = MerchantStore.prefs(this);
+        long last = store.getLong("last_received", 0);
+        int before = store.getInt("profile_received_NEW", 0);
+        StatusBarNotification[] shown = last == 0 ? null : getActiveNotifications();
+        if (shown != null) {
+            java.util.Arrays.sort(shown, (a, b) -> Long.compare(a.getPostTime(), b.getPostTime()));
+            long since = Math.max(last, System.currentTimeMillis() - CATCH_UP_MILLIS);
+            for (StatusBarNotification n : shown) if (n.getPostTime() > since) receive(n, true);
+        }
+        MerchantStore.connected(this, store.getInt("profile_received_NEW", 0) - before);
+    }
+
     public void onListenerDisconnected() { reset(); }
     public void onDestroy() { expiry.removeCallbacks(expire); reset(); super.onDestroy(); }
 
@@ -177,28 +206,33 @@ public final class AlertProfileListener extends NotificationListenerService {
             MerchantStore.Record result = MerchantStore.Record.SKIPPED;
             if (on && profile != null && store.getBoolean("inbox/" + pkg,false)) {
                 result = MerchantStore.recordAll(this,pkg,event.getKey(),event.getPostTime(),hits);
-                AppShortcuts.refresh(this); // the count in the "To review" shortcut
                 String why = "";
+                boolean changed = !hits.isEmpty(), blank = false;
                 if (hits.isEmpty()) {
                     // Not read by any rule (a refund, a declined payment, a new layout): offer it in "To review" to learn a rule from it.
-                    UnknownAlerts.Entry unknown = UnknownAlerts.from(pkg,event.getPostTime(),titles,bodies);
+                    UnknownAlerts.Entry unknown = UnknownAlerts.from(pkg,event.getPostTime(),event.getKey(),titles,bodies);
                     boolean kept = UnknownAlerts.record(this,unknown);
                     // Said on the status screen, so a payment that did not arrive can be explained afterwards.
                     String title = AlertProfile.clean(titles[0].isEmpty() ? titles[1] : titles[0]);
                     boolean hidden = unknown == null && NotificationFields.looksHidden(this,pkg,titles,bodies);
+                    changed = kept;
+                    // A bank app's empty notification, posted again every second or two while the app works (IKO, 30.12: 33 000
+                    // of them): no title and no amount, so there is nothing to report. Noting each one hid the last real result.
+                    blank = title.isEmpty() && unknown == null && !hidden && profile.skipped.equals(AlertProfile.NO_RULE);
                     why = (title.isEmpty() ? "(no title)" : title.length() > 80 ? title.substring(0,80) + "…" : title)
                         + " · " + (hidden ? "content hidden by Android (sensitive notification)" : profile.skipped + " · " + (unknown == null ? "no amount in the text"
-                        : kept ? "kept in To review" : "title muted"));
+                        : kept ? "kept in To review" : UnknownAlerts.isMutedText(this,unknown) ? "text muted" : "title muted"));
                     // Only what looks like a payment: the app's other notifications (status, offers) would push it out.
                     if (automatic && (hidden || unknown != null || !profile.skipped.equals(AlertProfile.NO_RULE)))
                         MerchantStore.skip(this,event.getPostTime(),why);
                     if (automatic && hidden) ShizukuGrant.hiddenSeen(this,pkg);
                 }
                 // Read: kept too, so a rule for its other lines (loan capital next to interest) can be learnt now.
-                else UnknownAlerts.recordRead(this,UnknownAlerts.from(pkg,event.getPostTime(),titles,bodies),event.getKey(),hits);
-                if (automatic) MerchantStore.receipt(this,event.getPostTime(),result,
+                else UnknownAlerts.recordRead(this,UnknownAlerts.from(pkg,event.getPostTime(),event.getKey(),titles,bodies),event.getKey(),hits);
+                if (changed) AppShortcuts.refresh(this); // the count in the "To review" shortcut
+                if (automatic && !blank) MerchantStore.receipt(this,event.getPostTime(),result,
                     profile.name + " · " + result.name() + (why.isEmpty() ? "" : "\n" + why),rules(hits));
-                else last = result == MerchantStore.Record.SKIPPED ? why : "";
+                else if (!automatic) last = result == MerchantStore.Record.SKIPPED ? why : "";
             }
             if (!automatic) return result;
             boolean full = requested.equals(pkg) && SystemClock.elapsedRealtime() < deadline;

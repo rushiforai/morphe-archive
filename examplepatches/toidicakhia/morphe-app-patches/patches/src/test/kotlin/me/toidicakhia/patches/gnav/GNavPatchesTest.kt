@@ -15,6 +15,7 @@ import me.toidicakhia.patches.gnav.misc.gnavRoutingFallbackPatch
 import me.toidicakhia.patches.gnav.premium.gnavOfflineMapTicketPatch
 import me.toidicakhia.patches.gnav.premium.gnavUnlockPremiumPatch
 import me.toidicakhia.patches.gnav.privacy.gnavDisableTelemetryPatch
+import me.toidicakhia.patches.gnav.privacy.gnavTrustUserCertificatesPatch
 import me.toidicakhia.patches.gnav.system.gnavMicroGSupportPatch
 import me.toidicakhia.patches.gnav.watch.gnavUnlockHuaweiHealthPatch
 import me.toidicakhia.patches.gnav.watch.gnavUnlockMiFitnessPatch
@@ -40,11 +41,11 @@ class GNavPatchesTest {
             gnavDisableTelemetryPatch, gnavDisableForcedSignOutPatch, gnavRoutingFallbackPatch,
             gnavOfflineMapTicketPatch)
         val defaultDisabledPatches = listOf(gnavMicroGSupportPatch, gnavNavigationUxTweaksPatch,
-            gnavDeGoogledMapsSupportPatch)
+            gnavDeGoogledMapsSupportPatch, gnavTrustUserCertificatesPatch)
         val allPatches = defaultEnabledPatches + defaultDisabledPatches
 
-        assertEquals(13, allPatches.size)
-        assertEquals(13, allPatches.mapNotNull { it.name }.toSet().size)
+        assertEquals(14, allPatches.size)
+        assertEquals(14, allPatches.mapNotNull { it.name }.toSet().size)
 
         for (patch in defaultEnabledPatches) {
             assertNotNull(patch.name)
@@ -61,7 +62,7 @@ class GNavPatchesTest {
         val dependentPatches = listOf(gnavUnlockPremiumPatch, gnavOfflineMapTicketPatch, gnavMicroGSupportPatch,
             gnavUnlockMiFitnessPatch, gnavUnlockHuaweiHealthPatch, gnavDisableUpdatePromptsPatch,
             gnavDisableTelemetryPatch, gnavDisableForcedSignOutPatch, gnavNavigationUxTweaksPatch,
-            gnavDeGoogledMapsSupportPatch, gnavRoutingFallbackPatch)
+            gnavDeGoogledMapsSupportPatch, gnavRoutingFallbackPatch, gnavTrustUserCertificatesPatch)
         for (patch in dependentPatches) {
             assertTrue(gnavBypassIntegrityPatch in patch.dependencies,
                 "Expected gnavBypassIntegrityPatch dependency on ${patch.name}")

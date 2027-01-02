@@ -2,6 +2,8 @@
 
 Смотрите аниме без рекламы и отвлекающих факторов. 🍿
 
+Текущая версия патчей поддерживает **Anixart 11.3**. Предыдущий релиз [v2.0.0](https://github.com/Error404rt/Anixart-patches/releases/tag/v2.0.0) предназначен для **Anixart 10.5**.
+
 Патч-пакет создан **Error404rt** на базе Morphe Patches.
 
 [🇷🇺 Русский](README.md) | [🇬🇧 English](README.en.md)
@@ -11,14 +13,14 @@
 ## 🩹 Патчи
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.0.0](https://github.com/Error404rt/Anixart-patches/releases/tag/v2.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
+> **[v2.0.1](https://github.com/Error404rt/Anixart-patches/releases/tag/v2.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
 <details open>
 <summary>📦 Anixart&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 10.5 |
+| 11.3 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -31,15 +33,15 @@
 
 ## 📱 Совместимость
 
-- **Актуальный релиз:** v2.0.0
-- **Версия:** 10.5
+- **Текущая совместимость:** Anixart 11.3
+- **Версия:** 11.3
 - **Патч:** Remove ads
 
-Для Anixart 10.0 используйте предыдущий релиз [v1.0.0](https://github.com/Error404rt/Anixart-patches/releases/tag/v1.0.0).
+Для Anixart 10.5 используйте предыдущий релиз [v2.0.0](https://github.com/Error404rt/Anixart-patches/releases/tag/v2.0.0).
 
 ## 🚀 Установка
 
-1. Установите оригинальный **Anixart 10.5**.
+1. Установите оригинальный **Anixart 11.3**.
 2. Откройте Morphe Manager.
 3. Нажмите [Open in Morphe](https://morphe.software/add-source?github=Error404rt/Anixart-patches) или добавьте вручную https://github.com/Error404rt/Anixart-patches.
 4. Выберите **Remove ads** и нужные параметры.

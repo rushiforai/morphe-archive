@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T05:16:26",
-  "description": "## [1.5.0](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.4.0...v1.5.0) (2027-01-01)\n\n### ✨ New Features\n\n* **AdAway, Aegis, WiFiAnalyzer, BCR-GUI:** color picker with hex input ([31cd279](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/31cd279f3154cd425db794b86d515aaa445a44f4))\n\n### 🐛 Bug Fixes\n\n* **AdAway, Aegis Authenticator, Amaze File Manager, BCR-GUI, Key Mapper, WiFiAnalyzer:** refresh all apps ([f15b6e6](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/f15b6e630a2cb44224927938df2a89f44292af3d))",
-  "download_url": "https://github.com/KoenHHH/KH-Patches-for-Morphe/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "created_at": "2027-01-01T11:44:42",
+  "description": "## [1.6.0](https://github.com/KoenHHH/KH-Patches-for-Morphe/compare/v1.5.0...v1.6.0) (2027-01-01)\n\n### ✨ New Features\n\n* **DAVx5:** AMOLED black theme and accent color patches ([ef0d428](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/ef0d428a2bbd8dd462f2ce5f3daef973ef43d162))\n* **DAVx5:** skip setup screens patch and black sidebar ([ab500cf](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/ab500cf97a6d35a43663639b8c3ee86de951cc15))\n* **GPTMobile:** AMOLED black theme and accent color patches ([9fb034f](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/9fb034f8dc27982c60138fd417412f13b55f4325))\n\n### 🐛 Bug Fixes\n\n* **DAVx5:** black setup screens and sidebar header ([4e74c3b](https://github.com/KoenHHH/KH-Patches-for-Morphe/commit/4e74c3b4c8edc3144cbd80d972cfe2a3f1f28bc7))",
+  "download_url": "https://github.com/KoenHHH/KH-Patches-for-Morphe/releases/download/v1.6.0/patches-1.6.0.mpp",
   "signature_download_url": "",
-  "version": "1.5.0"
+  "version": "1.6.0"
 }

@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse,hashlib,json,os,shutil,subprocess,urllib.request,zipfile,datetime,re
 ROOT=Path(__file__).resolve().parents[1]
 DEPS={
- 'morphe-desktop-2.2.0-all.jar':('https://github.com/MorpheApp/morphe-desktop/releases/download/v2.2.0/morphe-desktop-2.2.0-all.jar','5ca0320ee05481df1ae3afd2f003bba3ff994d11d1f66ae48811ced71355e4fe'),
+ 'morphe-desktop-2.9.0-all.jar':('https://github.com/MorpheApp/morphe-desktop/releases/download/v2.9.0/morphe-desktop-2.9.0-all.jar','3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd'),
  'dd-plist-1.23.jar':('https://repo.maven.apache.org/maven2/com/googlecode/plist/dd-plist/1.23/dd-plist-1.23.jar','3d794f2808d0e90c7ec889658e843f92a24414bd4df18ecf9f1478726af1238c'),
  'eddsa-0.3.0.jar':('https://repo.maven.apache.org/maven2/net/i2p/crypto/eddsa/0.3.0/eddsa-0.3.0.jar','4dda1120db856640dbec04140ed23242215a075fe127bdefa0dcfa29fb31267d'),
  'srp6a-2.1.0.jar':('https://repo.maven.apache.org/maven2/com/nimbusds/srp6a/2.1.0/srp6a-2.1.0.jar','5891f7c75f6673fe2343574a3a3461bdfb5b8983dfad31770e5a089386cd6842')}
@@ -12,8 +12,11 @@ def jar(source,out):
  with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
   for f in sorted(source.rglob('*.class')):z.write(f,f.relative_to(source).as_posix())
 def build():
- parser=argparse.ArgumentParser();parser.add_argument('--version',default='0.1.0');args=parser.parse_args()
- if not re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?',args.version):raise SystemExit('Invalid version')
+ # Single source of truth: the VERSION file. Never takes a version from the command line,
+ # so a build can never be published under the wrong release number.
+ version=(ROOT/'VERSION').read_text(encoding='utf-8').strip()
+ if not re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?',version):raise SystemExit('Invalid version in VERSION file')
+ args=argparse.Namespace(version=version)
  build=ROOT/'build';build.mkdir(exist_ok=True);dist=ROOT/'dist';dist.mkdir(exist_ok=True);cache=ROOT/'.cache';cache.mkdir(exist_ok=True)
  java=Path(os.environ.get('JAVA_HOME',''))/'bin';java17=Path(os.environ.get('AIRPLAY_JAVA_HOME',os.environ.get('JAVA_HOME','')))/'bin';exe='.exe' if os.name=='nt' else ''
  sdk=Path(os.environ.get('ANDROID_HOME',os.environ.get('ANDROID_SDK_ROOT','')));bt=sdk/'build-tools/34.0.0';api=sdk/'platforms/android-33/android.jar'
@@ -25,7 +28,7 @@ def build():
    request=urllib.request.Request(url,headers={'User-Agent':'Sharklatan-AirPlay-build'})
    with urllib.request.urlopen(request) as response,file.open('wb') as output:shutil.copyfileobj(response,output)
   if hashlib.sha256(file.read_bytes()).hexdigest()!=digest:raise SystemExit('Dependency SHA-256 mismatch: '+name)
- libs=[cache/n for n in DEPS if not n.startswith('morphe-desktop')];cli=cache/'morphe-desktop-2.2.0-all.jar'
+ libs=[cache/n for n in DEPS if not n.startswith('morphe-desktop')];cli=cache/'morphe-desktop-2.9.0-all.jar'
  def compile(sources,out,classpath,jdk,release):
   out.mkdir(parents=True,exist_ok=True)
   # Only remove known stale compiler output within this build directory.
@@ -45,7 +48,7 @@ def build():
  patchjar=build/'patch.jar';jar(patch,patchjar);patchdex=build/'patch-dex';dex([patchjar],patchdex,[cli])
  output=dist/f'patches-{args.version}.mpp'
  with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as z:
-  z.writestr('META-INF/MANIFEST.MF','Manifest-Version: 1.0\r\nName: SharkLatan AirPlay\r\nVersion: '+args.version+'\r\nDescription: AirPlay for original YouTube 21.30.216 with Morphe patches\r\nAuthor: Sharklatan\r\nPatcher-Version: 2.4.0\r\n\r\n')
+  z.writestr('META-INF/MANIFEST.MF','Manifest-Version: 1.0\r\nName: SharkLatan AirPlay\r\nVersion: '+args.version+'\r\nDescription: AirPlay for original YouTube 21.30.216 and 21.35.448 with Morphe patches\r\nAuthor: Sharklatan\r\nPatcher-Version: 2.4.0\r\n\r\n')
   for f in patch.rglob('*.class'):z.write(f,f.relative_to(patch).as_posix())
   for f in patchdex.glob('*.dex'):z.write(f,f.name)
   z.write(runtimedex/'classes.dex','extensions/extension.mpe')
@@ -61,7 +64,7 @@ def build():
  # Load the actual artifact with Morphe, independently of Android APK signing.
  run(java/('java'+exe),'-jar',cli,'list-patches','--patches='+str(output),'-p','-v','--out='+str(dist/'patch-list.txt'))
  repo=os.environ.get('GITHUB_REPOSITORY','')
- metadata={'version':args.version,'created_at':datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S'),'description':'AirPlay for original YouTube 21.30.216. Select together with Morphe YouTube patches.','download_url':f'https://github.com/{repo}/releases/download/v{args.version}/{output.name}' if repo else '', 'signature_download_url':''}
+ metadata={'version':args.version,'created_at':datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S'),'description':'AirPlay for original YouTube 21.30.216 and 21.35.448. Select together with Morphe YouTube patches.','download_url':f'https://github.com/{repo}/releases/download/v{args.version}/{output.name}' if repo else '', 'signature_download_url':''}
  (ROOT/'patches-bundle.json').write_text(json.dumps(metadata,indent=2)+'\n',encoding='utf-8')
  if repo:
   p=ROOT/'README.md';text=p.read_text(encoding='utf-8');link=f'[Añadir a Morphe](https://morphe.software/add-source?github={repo})'

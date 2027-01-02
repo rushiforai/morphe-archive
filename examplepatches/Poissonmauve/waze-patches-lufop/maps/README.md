@@ -20,7 +20,7 @@ carte et en navigation. Ce dossier y ajoute ce que notre Waze a en plus :
 2. Patcher Google Maps, version **26.44.06.1006895251**, celle qui est marquée « universal, Android 12L+ ». Elle s'installe à côté
    du Google Maps d'origine.
 3. Dans l'appli : photo de profil → **Waze & external data source** → activer **Enable live speed traps**. Plus bas, sous *Data
-   sources* : une ligne **Radarbot** et une ligne **Lufop** (la toucher pour choisir le fichier).
+   sources* : une ligne **Radarbot** et une ligne **Lufop** (la toucher, puis **Mettre à jour**) ; une ligne **Mise à jour** ouvre Morphe.
 4. Pour être averti sans itinéraire, activer aussi le mode **Watcher** : le bouton radar sur la carte. Accepter les notifications.
 
 Avertir des contrôles de vitesse est interdit dans certains pays, dont la Suisse, la France et l'Allemagne : voir

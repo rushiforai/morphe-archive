@@ -110,9 +110,9 @@ clone has to be uninstalled first and you have to sign in again.
 🧪 marks experimental versions. They must be explicitly selected for testing until their on-device behavior is verified.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.0](https://github.com/Shaaaafin/gemini-privacy-patches/releases/tag/v1.2.0)** · `main` · 15 distinct patches
+> **[v1.2.1](https://github.com/Shaaaafin/gemini-privacy-patches/releases/tag/v1.2.1)** · `main` · 16 distinct patches
 <details open>
-<summary>📦 Google&nbsp;&nbsp;•&nbsp;&nbsp;14 patches</summary>
+<summary>📦 Google&nbsp;&nbsp;•&nbsp;&nbsp;15 patches</summary>
 <br>
 
 **Package name:** `com.google.android.googlequicksearchbox`
@@ -131,6 +131,7 @@ clone has to be uninstalled first and you have to sign in again.
 | Disable client telemetry | Drops Clearcut and Google Play services client telemetry events, disables Primes crash uploads, Cronet telemetry, RenderNext crash metadata, measurement and install attribution. Removes advertising ID and attribution permissions, disables Lens federated analytics, and opts out of Firebase reporting. | On |  |
 | Disable system assistant access | Removes background hotword privileges, overlays, notification access and screenshot detection. Disables registration of system assistant, voice keyboard, notification listener and call services. | On |  |
 | Hide launcher icon | Removes the app's icon(s) from the launcher. Useful for the cloned Google app, which is only opened through Gemini. | Off |  |
+| Refresh stalled chats | Uses Gemini's existing 15-second refresh timer for pending replies with no polling schedule. Reloads the last turn in the open chat without resending the prompt. | On |  |
 | Request microG permissions | Asks for account access and microG extended access when Gemini starts, so signing in works without granting them manually. | On |  |
 | Restore thinking-level selector | Enables the thinking level menu on older builds and verifies the native menu on newer builds. Uses only the thinking levels supplied by Gemini. | On |  |
 | Restrict app visibility | Removes unrestricted installed-app queries, package size queries, usage statistics, task inspection and cross-profile access. Android still exposes essential system and explicitly queried apps. | On |  |
@@ -163,6 +164,19 @@ clone has to be uninstalled first and you have to sign in again.
 <!-- PATCHES_END -->
 
 ## Build verification
+
+### Clone and sharing checks
+
+On Google 17.86.11.sa.arm64, the local build redirects file shares, provider lookups and custom permission
+checks to the declarations of the cloned app. The search companion now normalizes cached process names on
+both branches of the lookup. A Pixel 7a work profile opened Google (Morphe) directly and reached the Android
+share sheet from a Gemini Deep Research report. The provider remains private and grants temporary URI access.
+
+To check a build with JDK 21 and Android SDK Build Tools on PATH, run
+`python3 patches/src/test/verify_clone_references.py original.apk patched.apk --morphe path/to/morphe-desktop-all.jar`.
+This checks the packaged manifest, Gemini's export and attachment paths, DEX references and process-name branches.
+
+### Earlier builds
 
 Google 17.86.11.sa.arm64 (301855509, Android 11+, nodpi) passed all 12 default patches with Morphe
 Desktop 2.9.0 and 2.3.0. The MicroG-RE 7.x build also passed with the two optional patches enabled.
@@ -202,7 +216,6 @@ immediately. Distribute source and patch bundles through the repository and reta
 
 ## ⚠️ Known issues
 
-- "Google (Morphe)" opened directly crashes (it is meant to be started by Gemini).
 - Assistant features outside the Gemini app (overlay, "Hey Google", assist gesture) are not covered.
 - Android 10+ may show an "app info" placeholder icon for apps without launcher icon; turn it off with
   `adb shell settings put global show_hidden_icon_apps_enabled 0`.

@@ -22,7 +22,7 @@ public final class GboardLongPressQuickActionsSettings {
     public static final String PREF_KEY_STRIP_SPACE_BEFORE_PUNCT =
             "pref_long_press_quick_actions_strip_space_before_punct";
     public static final boolean DEFAULT_STRIP_SPACE_BEFORE_PUNCT = true;
-    public static final boolean DEFAULT_ENABLED = true;
+    public static final boolean DEFAULT_ENABLED = false;
     public static final boolean DEFAULT_GLOBE_DRAG_ENABLED = false;
     public static final boolean DEFAULT_SELECT_ALL_WHEN_UNSELECTED = false;
     public static final boolean DEFAULT_DISABLE_ENTER_ONE_HANDED = false;
@@ -163,6 +163,13 @@ public final class GboardLongPressQuickActionsSettings {
         return preferences != null && preferences.edit()
                 .putBoolean(PREF_KEY_SELECT_ALL_WHEN_UNSELECTED, enabled)
                 .commit();
+    }
+
+    public static boolean isDisableEnterOneHandedEnabled(Context context) {
+        return GboardPatchesSettings.readRuntimeSetting(
+                context,
+                GboardLongPressQuickActionsSettings::readDisableEnterOneHanded,
+                DEFAULT_DISABLE_ENTER_ONE_HANDED);
     }
 
     public static boolean writeDisableEnterOneHanded(Context context, boolean disabled) {

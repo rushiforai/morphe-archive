@@ -28,7 +28,7 @@ internal object CensoredMessageFormatterFingerprint : Fingerprint(
 @Suppress("unused")
 val revealCensoredMessagesPatch = bytecodePatch(
     name = "Reveal censored messages",
-    description = "Shows the original text of chat messages masked by Twitch's chat filters instead of asterisks.",
+    description = "Shows the original text of chat messages masked by Twitch's chat filters.",
     default = true,
 ) {
     category("Twitch")

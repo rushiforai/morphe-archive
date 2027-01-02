@@ -40,7 +40,7 @@ data class MicrogState(
     val step: MicrogStep = MicrogStep.Idle(),
     /** [MicrogStep.Ready] was just reached and Android's installer should open. */
     val installNow: Boolean = false,
-    /** Ours has just been installed: time to sign in. */
+    /** It has just been installed: time to sign in. */
     val justInstalled: Boolean = false,
 )
 
@@ -122,8 +122,8 @@ class MicrogFlow(
     fun refresh() { scope.launch { look() } }
 
     private suspend fun look() {
-        val present = withContext(io) { microgOf(phone.installed(release.packageName), phone.installed(MICROG_8), release) }
-        val done = present is Microg.Current && job?.isActive != true
+        val present = withContext(io) { microgOf(phone.installed(MICROG_7), phone.installed(release.packageName), release) }
+        val done = (present is Microg.Current || present is Microg.Both) && job?.isActive != true
         val fresh = done && saved.getBoolean(INSTALLING, false)
         if (done) {
             withContext(io) { delete() }

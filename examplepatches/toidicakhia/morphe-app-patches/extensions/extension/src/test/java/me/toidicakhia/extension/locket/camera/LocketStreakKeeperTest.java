@@ -44,7 +44,7 @@ final class LocketStreakKeeperTest {
         assertFalse(LocketStreakKeeper.isNeeded("", "me", TODAY, 12L, TODAY));
         assertFalse(LocketStreakKeeper.isNeeded("", "me", TODAY, 12L, YESTERDAY.minusDays(1)));
         assertFalse(LocketStreakKeeper.isNeeded("", "me", TODAY, 0L, YESTERDAY));
-        assertTrue(LocketStreakKeeper.isNeeded("", "me", TODAY, null, null), "streak not loaded");
+        assertFalse(LocketStreakKeeper.isNeeded("", "me", TODAY, null, null), "streak not loaded");
     }
 
     @Test

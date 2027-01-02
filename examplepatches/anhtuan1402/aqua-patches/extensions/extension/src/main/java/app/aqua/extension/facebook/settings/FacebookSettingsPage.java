@@ -120,6 +120,15 @@ public final class FacebookSettingsPage {
         return null;
     }
 
+    private static void addAdSwitch(FacebookSettingsIndex index, LinearLayout card, Activity activity, boolean dark,
+                                    boolean divider, String key, String title, String summary) {
+        FacebookUi.addSwitchRow(card, activity, title, summary, FacebookPrefs.blockAds(activity, key),
+            dark, divider, checked -> {
+                FacebookPrefs.setBool(activity, key, checked);
+                index.refreshAds();
+            });
+    }
+
     /** Opens the dedicated Aqua Settings dialog screen. */
     public static void showSettingsDialog(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
@@ -167,6 +176,8 @@ public final class FacebookSettingsPage {
             TextView closeBtn = FacebookUi.label(activity, vi ? "Xong" : "Done", 14f, FacebookUi.accent(dark), true);
             closeBtn.setBackground(FacebookUi.roundedRect(dark ? 0xFF202022 : 0xFFFFFFFF, FacebookUi.dpF(activity, 999f)));
             closeBtn.setPadding(FacebookUi.dp(activity, 16), FacebookUi.dp(activity, 8), FacebookUi.dp(activity, 16), FacebookUi.dp(activity, 8));
+            closeBtn.setMinHeight(FacebookUi.dp(activity, 48));
+            closeBtn.setGravity(Gravity.CENTER);
             closeBtn.setOnClickListener(v -> dialog.dismiss());
             header.addView(closeBtn);
             root.addView(header);
@@ -181,39 +192,54 @@ public final class FacebookSettingsPage {
                 FacebookUi.dp(activity, 36)
             );
 
-            // 1. Feed & Ad Blocker
+            FacebookSettingsIndex index = new FacebookSettingsIndex(activity, root, scroll, content, vi, dark);
+            if (FacebookSettings.hideAdsRegistered()) {
+                LinearLayout ads = FacebookUi.makeCard(activity, dark);
+                addAdSwitch(index, ads, activity, dark, false, FacebookPrefs.AD_FEED,
+                    vi ? "Bài tài trợ trên Bảng tin" : "Sponsored posts",
+                    vi ? "Ẩn từng bài được tài trợ trên Bảng tin." : "Hide individual sponsored posts in News Feed.");
+                addAdSwitch(index, ads, activity, dark, true, FacebookPrefs.AD_MULTI,
+                    vi ? "Cụm quảng cáo (Multi-Ads)" : "Multi-Ads",
+                    vi ? "Ẩn nhóm quảng cáo xuất hiện cùng một lượt trên Bảng tin." : "Hide groups of ads shown together in News Feed.");
+                addAdSwitch(index, ads, activity, dark, true, FacebookPrefs.AD_PROFILE,
+                    vi ? "Trang cá nhân" : "Profiles",
+                    vi ? "Ẩn bài tài trợ xen giữa các bài trên trang cá nhân." : "Hide sponsored posts on profile timelines.");
+                addAdSwitch(index, ads, activity, dark, true, FacebookPrefs.AD_STORY,
+                    vi ? "Story" : "Stories",
+                    vi ? "Bỏ qua quảng cáo giữa các tin." : "Skip ads between stories.");
+                addAdSwitch(index, ads, activity, dark, true, FacebookPrefs.AD_REELS,
+                    vi ? "Reels" : "Reels",
+                    vi ? "Ẩn video tài trợ khi lướt Reels." : "Hide sponsored clips while browsing Reels.");
+                addAdSwitch(index, ads, activity, dark, true, FacebookPrefs.AD_WATCH,
+                    vi ? "Watch" : "Watch",
+                    vi ? "Ẩn video tài trợ trong danh sách video." : "Hide sponsored items in the video feed.");
+                addAdSwitch(index, ads, activity, dark, true, FacebookPrefs.AD_BREAK,
+                    vi ? "Quảng cáo chen ngang video" : "Video ad breaks",
+                    vi ? "Bỏ qua quảng cáo làm gián đoạn video." : "Block requests for ad breaks during playback.");
+                index.addAds(vi ? "Chặn quảng cáo" : "Ad blocking", ads);
+            }
+
             if (FacebookSettings.hideAdsRegistered()
                 || FacebookSettings.disableAutoRefreshRegistered()) {
-                FacebookUi.addCategoryHeader(content, activity, vi ? "Bảng tin & Quảng cáo" : "Feed & Ad Blocker", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
                 boolean first = true;
 
                 if (FacebookSettings.hideAdsRegistered()) {
                     FacebookUi.addSwitchRow(
                         card, activity,
-                        vi ? "Chặn bài quảng cáo (Sponsored)" : "Block Sponsored ads",
-                        vi ? "Lọc bài Được tài trợ và Multi-Ads khỏi Bảng tin."
-                            : "Filter Sponsored posts and Multi-Ads from News Feed.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_FEED_ADS, FacebookPrefs.DEFAULT_HIDE_FEED_ADS),
-                        dark, !first,
-                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_FEED_ADS, checked)
+                        vi ? "Ẩn gợi ý" : "Hide suggestions (PYMK, Pages)",
+                        vi ? "Ẩn gợi ý kết bạn, trang và nội dung đề xuất."
+                            : "Hide Suggested for you, People You May Know, and promotions.",
+                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_SUGGESTIONS, FacebookPrefs.DEFAULT_HIDE_SUGGESTIONS),
+                        dark, false,
+                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_SUGGESTIONS, checked)
                     );
                     first = false;
 
                     FacebookUi.addSwitchRow(
                         card, activity,
-                        vi ? "Ẩn gợi ý rác (PYMK, Trang gợi ý)" : "Hide suggestions (PYMK, Pages)",
-                        vi ? "Ẩn Gợi ý cho bạn, Những người bạn có thể biết & Quick Promotion."
-                            : "Hide Suggested for you, People You May Know, and promotions.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_SUGGESTIONS, FacebookPrefs.DEFAULT_HIDE_SUGGESTIONS),
-                        dark, true,
-                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_SUGGESTIONS, checked)
-                    );
-
-                    FacebookUi.addSwitchRow(
-                        card, activity,
                         vi ? "Ẩn khung Reels trên Bảng tin" : "Hide Reels on News Feed",
-                        vi ? "Ẩn các khối Reels / video ngắn chen vào giữa Bảng tin (vẫn giữ bài Page)."
+                        vi ? "Vẫn xem được video do các trang đăng."
                             : "Hide Reels / short-form video shelves in News Feed without hiding Pages.",
                         FacebookPrefs.bool(activity, FacebookPrefs.HIDE_FEED_REELS, FacebookPrefs.DEFAULT_HIDE_FEED_REELS),
                         dark, true,
@@ -222,7 +248,7 @@ public final class FacebookSettingsPage {
 
                     FacebookUi.addSwitchRow(
                         card, activity,
-                        vi ? "Ẩn khung Stories trên Bảng tin" : "Hide Stories on News Feed",
+                        vi ? "Ẩn khung Story trên Bảng tin" : "Hide Stories on News Feed",
                         vi ? "Ẩn các khối gợi ý Stories xuất hiện trong luồng Bảng tin."
                             : "Hide Stories shelves injected into the News Feed stream.",
                         FacebookPrefs.bool(activity, FacebookPrefs.HIDE_FEED_STORIES, FacebookPrefs.DEFAULT_HIDE_FEED_STORIES),
@@ -232,7 +258,7 @@ public final class FacebookSettingsPage {
 
                     FacebookUi.addSwitchRow(
                         card, activity,
-                        vi ? "Chế độ Tập trung bạn bè (Focus Mode)" : "Friends-Only Focus Mode",
+                        vi ? "Tập trung vào bạn bè" : "Friends-Only Focus Mode",
                         vi ? "Ẩn Reels, tab Reels và nội dung khám phá từ trang lạ trên Bảng tin."
                             : "Hide Reels, Reels tab, and discovery posts from unfamiliar pages.",
                         FacebookPrefs.bool(activity, FacebookPrefs.FOCUS_MODE, FacebookPrefs.DEFAULT_FOCUS_MODE),
@@ -255,145 +281,139 @@ public final class FacebookSettingsPage {
                         checked -> FacebookPrefs.setBool(activity, FacebookPrefs.DISABLE_AUTO_REFRESH, checked)
                     );
                 }
-                content.addView(card);
+                index.add(vi ? "Bảng tin" : "News Feed", card);
             }
 
-            // 2. Floating Bar & Navigation
-            if (FacebookSettings.liquidGlassNavRegistered()
-                || FacebookSettings.hideNavTabsRegistered()) {
-                FacebookUi.addCategoryHeader(content, activity, vi ? "Thanh tab nổi & Điều hướng" : "Floating Bar & Navigation", dark);
+            // 2. Navigation bar
+            if (FacebookSettings.liquidGlassNavRegistered()) {
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
-                boolean first = true;
+                FacebookUi.addSwitchRow(
+                    card, activity,
+                    vi ? "Đặt thanh điều hướng ở dưới" : "Move navigation tabs to bottom",
+                    vi ? "Facebook làm mới giao diện khi bạn đổi vị trí."
+                        : "Move Facebook's navigation tab bar to the bottom (Applies immediately).",
+                    FacebookPrefs.bool(activity, FacebookPrefs.BOTTOM_NAV_BAR, FacebookPrefs.DEFAULT_BOTTOM_NAV_BAR),
+                    dark, false,
+                    checked -> {
+                        dialog.dismiss();
+                        FacebookLiquidGlassNavBar.toggleBottomTabBar(activity, checked);
+                    }
+                );
 
-                if (FacebookSettings.liquidGlassNavRegistered()) {
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Chuyển thanh điều hướng xuống dưới (Bottom Bar)" : "Move navigation tabs to bottom",
-                        vi ? "Đưa thanh tab Facebook xuống cạnh dưới màn hình (Tự làm mới ngay)."
-                            : "Move Facebook's navigation tab bar to the bottom (Applies immediately).",
-                        FacebookPrefs.bool(activity, FacebookPrefs.BOTTOM_NAV_BAR, FacebookPrefs.DEFAULT_BOTTOM_NAV_BAR),
-                        dark, !first,
-                        checked -> {
-                            dialog.dismiss();
-                            FacebookLiquidGlassNavBar.toggleBottomTabBar(activity, checked);
-                        }
-                    );
-                    first = false;
+                FacebookUi.addSwitchRow(
+                    card, activity,
+                    vi ? "Thanh tab nổi kiểu iOS" : "iOS-style Floating Tab Bar",
+                    vi ? "Hiển thị thanh tab nổi nhỏ gọn ở cạnh dưới màn hình."
+                        : "Show a compact floating pill tab bar at the bottom of the screen.",
+                    FacebookPrefs.bool(activity, FacebookPrefs.LIQUID_GLASS_NAV, FacebookPrefs.DEFAULT_LIQUID_GLASS_NAV),
+                    dark, true,
+                    checked -> {
+                        FacebookPrefs.setBool(activity, FacebookPrefs.LIQUID_GLASS_NAV, checked);
+                        FacebookLiquidGlassNavBar.refresh(activity);
+                    }
+                );
 
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Thanh tab nổi kiểu iOS" : "iOS-style Floating Tab Bar",
-                        vi ? "Hiển thị thanh tab nổi nhỏ gọn ở cạnh dưới màn hình."
-                            : "Show a compact floating pill tab bar at the bottom of the screen.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.LIQUID_GLASS_NAV, FacebookPrefs.DEFAULT_LIQUID_GLASS_NAV),
-                        dark, true,
-                        checked -> {
-                            FacebookPrefs.setBool(activity, FacebookPrefs.LIQUID_GLASS_NAV, checked);
-                            FacebookLiquidGlassNavBar.refresh(activity);
-                        }
-                    );
+                final Runnable[] previewUpdater = new Runnable[1];
 
-                    final Runnable[] previewUpdater = new Runnable[1];
+                FacebookUi.addOptionRow(
+                    card, activity,
+                    vi ? "Kiểu thanh tab nổi" : "Floating tab bar style",
+                    vi ? "Đổi giữa nền màu Facebook chuẩn và kính khúc xạ thời gian thực (Android 13+)."
+                        : "Switch between classic Facebook surface and real-time Liquid Glass (Android 13+).",
+                    vi
+                        ? new String[]{"Màu Facebook", "Kính khúc xạ"}
+                        : new String[]{"Classic", "Liquid Glass"},
+                    FacebookPrefs.getInt(activity, FacebookPrefs.LIQUID_GLASS_STYLE, FacebookPrefs.DEFAULT_LIQUID_GLASS_STYLE),
+                    dark, true,
+                    selectedStyle -> {
+                        FacebookLiquidGlassNavBar.setGlassStyle(activity, selectedStyle);
+                        if (previewUpdater[0] != null) previewUpdater[0].run();
+                    }
+                );
 
-                    FacebookUi.addOptionRow(
-                        card, activity,
-                        vi ? "Kiểu thanh tab nổi" : "Floating tab bar style",
-                        vi ? "Đổi giữa nền màu Facebook chuẩn và kính khúc xạ thời gian thực (Android 13+)."
-                            : "Switch between classic Facebook surface and real-time Liquid Glass (Android 13+).",
-                        vi
-                            ? new String[]{"Màu Facebook", "Kính khúc xạ"}
-                            : new String[]{"Classic", "Liquid Glass"},
-                        FacebookPrefs.getInt(activity, FacebookPrefs.LIQUID_GLASS_STYLE, FacebookPrefs.DEFAULT_LIQUID_GLASS_STYLE),
-                        dark, true,
-                        selectedStyle -> {
-                            FacebookLiquidGlassNavBar.setGlassStyle(activity, selectedStyle);
-                            if (previewUpdater[0] != null) previewUpdater[0].run();
-                        }
-                    );
+                previewUpdater[0] = addGlassPreviewAndSlider(card, activity, dark, vi);
 
-                    previewUpdater[0] = addGlassPreviewAndSlider(card, activity, dark, vi);
-
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Ẩn thanh tab khi cuộn" : "Hide tab bar on scroll",
-                        vi ? "Tự động trượt ẩn khi cuộn xuống và hiện lại khi cuộn lên hoặc về đầu trang."
-                            : "Automatically hide when scrolling down and reveal on scroll up or at top.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_BAR_ON_SCROLL, FacebookPrefs.DEFAULT_HIDE_TAB_BAR_ON_SCROLL),
-                        dark, true,
-                        checked -> FacebookLiquidGlassNavBar.toggleHideOnScroll(activity, checked)
-                    );
-                }
-
-                if (FacebookSettings.hideNavTabsRegistered()) {
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Ẩn tab Reels" : "Hide Reels tab",
-                        null,
-                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_REELS, FacebookPrefs.DEFAULT_HIDE_TAB_REELS),
-                        dark, !first,
-                        checked -> {
-                            FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_REELS, checked);
-                            FacebookCleanUi.refresh(activity);
-                        }
-                    );
-
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Ẩn tab Video / Watch" : "Hide Video / Watch tab",
-                        null,
-                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_VIDEO, FacebookPrefs.DEFAULT_HIDE_TAB_VIDEO),
-                        dark, true,
-                        checked -> {
-                            FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_VIDEO, checked);
-                            FacebookCleanUi.refresh(activity);
-                        }
-                    );
-
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Ẩn tab Marketplace" : "Hide Marketplace tab",
-                        null,
-                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_MARKETPLACE, FacebookPrefs.DEFAULT_HIDE_TAB_MARKETPLACE),
-                        dark, true,
-                        checked -> {
-                            FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_MARKETPLACE, checked);
-                            FacebookCleanUi.refresh(activity);
-                        }
-                    );
-
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Ẩn tab Bạn bè (Friends)" : "Hide Friends tab",
-                        null,
-                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_FRIENDS, FacebookPrefs.DEFAULT_HIDE_TAB_FRIENDS),
-                        dark, true,
-                        checked -> {
-                            FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_FRIENDS, checked);
-                            FacebookCleanUi.refresh(activity);
-                        }
-                    );
-
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Ẩn tab Hẹn hò (Dating)" : "Hide Dating tab",
-                        null,
-                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_DATING, FacebookPrefs.DEFAULT_HIDE_TAB_DATING),
-                        dark, true,
-                        checked -> {
-                            FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_DATING, checked);
-                            FacebookCleanUi.refresh(activity);
-                        }
-                    );
-                }
-                content.addView(card);
+                FacebookUi.addSwitchRow(
+                    card, activity,
+                    vi ? "Ẩn thanh tab khi cuộn" : "Hide tab bar on scroll",
+                    vi ? "Tự động trượt ẩn khi cuộn xuống và hiện lại khi cuộn lên hoặc về đầu trang."
+                        : "Automatically hide when scrolling down and reveal on scroll up or at top.",
+                    FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_BAR_ON_SCROLL, FacebookPrefs.DEFAULT_HIDE_TAB_BAR_ON_SCROLL),
+                    dark, true,
+                    checked -> FacebookLiquidGlassNavBar.toggleHideOnScroll(activity, checked)
+                );
+                index.add(vi ? "Thanh điều hướng" : "Navigation bar", card);
             }
 
-            // 3. Appearance & Cleanup
+            if (FacebookSettings.hideNavTabsRegistered()) {
+                LinearLayout card = FacebookUi.makeCard(activity, dark);
+                FacebookUi.addSwitchRow(
+                    card, activity,
+                    vi ? "Ẩn tab Reels" : "Hide Reels tab",
+                    null,
+                    FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_REELS, FacebookPrefs.DEFAULT_HIDE_TAB_REELS),
+                    dark, false,
+                    checked -> {
+                        FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_REELS, checked);
+                        FacebookCleanUi.refresh(activity);
+                    }
+                );
+
+                FacebookUi.addSwitchRow(
+                    card, activity,
+                    vi ? "Ẩn tab Video / Watch" : "Hide Video / Watch tab",
+                    null,
+                    FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_VIDEO, FacebookPrefs.DEFAULT_HIDE_TAB_VIDEO),
+                    dark, true,
+                    checked -> {
+                        FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_VIDEO, checked);
+                        FacebookCleanUi.refresh(activity);
+                    }
+                );
+
+                FacebookUi.addSwitchRow(
+                    card, activity,
+                    vi ? "Ẩn tab Marketplace" : "Hide Marketplace tab",
+                    null,
+                    FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_MARKETPLACE, FacebookPrefs.DEFAULT_HIDE_TAB_MARKETPLACE),
+                    dark, true,
+                    checked -> {
+                        FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_MARKETPLACE, checked);
+                        FacebookCleanUi.refresh(activity);
+                    }
+                );
+
+                FacebookUi.addSwitchRow(
+                    card, activity,
+                    vi ? "Ẩn tab Bạn bè (Friends)" : "Hide Friends tab",
+                    null,
+                    FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_FRIENDS, FacebookPrefs.DEFAULT_HIDE_TAB_FRIENDS),
+                    dark, true,
+                    checked -> {
+                        FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_FRIENDS, checked);
+                        FacebookCleanUi.refresh(activity);
+                    }
+                );
+
+                FacebookUi.addSwitchRow(
+                    card, activity,
+                    vi ? "Ẩn tab Hẹn hò (Dating)" : "Hide Dating tab",
+                    null,
+                    FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_DATING, FacebookPrefs.DEFAULT_HIDE_TAB_DATING),
+                    dark, true,
+                    checked -> {
+                        FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_TAB_DATING, checked);
+                        FacebookCleanUi.refresh(activity);
+                    }
+                );
+                index.add(vi ? "Ẩn tab" : "Hidden tabs", card);
+            }
+
+            // 3. Appearance & prompts
             boolean hasAlternateIcons = FacebookAppIconSwitcher.hasAlternateIcons(activity);
             if (hasAlternateIcons
                 || FacebookSettings.hideMetaAiRegistered()
                 || FacebookSettings.disableUpdatePromptsRegistered()) {
-                FacebookUi.addCategoryHeader(content, activity, vi ? "Giao diện & Ẩn bớt" : "Appearance & Cleanup", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
                 boolean first = true;
 
@@ -444,7 +464,7 @@ public final class FacebookSettingsPage {
                 if (FacebookSettings.disableUpdatePromptsRegistered()) {
                     FacebookUi.addSwitchRow(
                         card, activity,
-                        vi ? "Chặn popup nhắc cập nhật" : "Disable update prompts",
+                        vi ? "Ẩn lời nhắc cập nhật" : "Disable update prompts",
                         vi ? "Ngăn Facebook tự hiện thông báo ép cập nhật ứng dụng."
                             : "Block in-app update dialogs and upgrade workers.",
                         FacebookPrefs.bool(activity, FacebookPrefs.DISABLE_UPDATE_PROMPTS, FacebookPrefs.DEFAULT_DISABLE_UPDATE_PROMPTS),
@@ -452,14 +472,13 @@ public final class FacebookSettingsPage {
                         checked -> FacebookPrefs.setBool(activity, FacebookPrefs.DISABLE_UPDATE_PROMPTS, checked)
                     );
                 }
-                content.addView(card);
+                index.add(vi ? "Giao diện & thông báo" : "Appearance & prompts", card);
             }
 
             // 4. Privacy & Stories
             if (FacebookSettings.anonymousStoryViewRegistered()
                 || FacebookSettings.storyHoldRegistered()
                 || FacebookSettings.allowScreenshotsRegistered()) {
-                FacebookUi.addCategoryHeader(content, activity, vi ? "Quyền riêng tư & Story" : "Privacy & Stories", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
                 boolean first = true;
 
@@ -480,7 +499,7 @@ public final class FacebookSettingsPage {
                     FacebookUi.addSwitchRow(
                         card, activity,
                         vi ? "Giữ Story không tự chuyển" : "Hold Stories at the end",
-                        vi ? "Giữ Story đứng yên khi hết thời lượng thay vì tự chuyển sang Story tiếp theo."
+                        vi ? "Dừng ở cuối tin cho đến khi bạn chuyển tiếp."
                             : "Prevent Stories from auto-advancing when a timer or video ends.",
                         FacebookPrefs.bool(activity, FacebookPrefs.STORY_HOLD, FacebookPrefs.DEFAULT_STORY_HOLD),
                         dark, !first,
@@ -492,8 +511,8 @@ public final class FacebookSettingsPage {
                 if (FacebookSettings.allowScreenshotsRegistered()) {
                     FacebookUi.addSwitchRow(
                         card, activity,
-                        vi ? "Vượt Khiên ảnh đại diện & Mở chụp màn hình" : "Allow screenshots & bypass Profile Guard",
-                        vi ? "Gỡ FLAG_SECURE và Khiên bảo vệ ảnh đại diện (Bật/tắt trực tiếp)."
+                        vi ? "Chụp màn hình và ảnh đại diện" : "Allow screenshots & bypass Profile Guard",
+                        vi ? "Cho phép chụp màn hình cả khi có khiên bảo vệ ảnh đại diện."
                             : "Remove FLAG_SECURE and Profile Picture Guard restrictions (Live).",
                         FacebookPrefs.bool(activity, FacebookPrefs.ALLOW_SCREENSHOTS, FacebookPrefs.DEFAULT_ALLOW_SCREENSHOTS),
                         dark, !first,
@@ -503,13 +522,12 @@ public final class FacebookSettingsPage {
                         }
                     );
                 }
-                content.addView(card);
+                index.add(vi ? "Quyền riêng tư & Story" : "Privacy & Stories", card);
             }
 
             // 5. Utilities & Links
             if (FacebookSettings.mediaDownloaderRegistered()
                 || FacebookSettings.externalBrowserRegistered()) {
-                FacebookUi.addCategoryHeader(content, activity, vi ? "Tiện ích & Liên kết" : "Utilities & Links", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
                 boolean first = true;
 
@@ -549,16 +567,15 @@ public final class FacebookSettingsPage {
                         checked -> FacebookPrefs.setBool(activity, FacebookPrefs.CLEAN_LINKS, checked)
                     );
                 }
-                content.addView(card);
+                index.add(vi ? "Tiện ích & Liên kết" : "Utilities & Links", card);
             }
 
             // 6. Aqua Updates
             if (FacebookSettings.checkPatchUpdatesRegistered()) {
-                FacebookUi.addCategoryHeader(content, activity, vi ? "Cập nhật Aqua" : "Aqua Updates", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
                 FacebookUi.addSwitchRow(
                     card, activity,
-                    vi ? "Tự động kiểm tra bản patch mới" : "Check for patch updates",
+                    vi ? "Tự động kiểm tra bản vá mới" : "Check for patch updates",
                     vi ? "Tự động kiểm tra bản phát hành Aqua mới trên GitHub."
                         : "Automatically check GitHub for newer Aqua patch releases.",
                     FacebookPrefs.bool(activity, FacebookPrefs.CHECK_PATCH_UPDATES, FacebookPrefs.DEFAULT_CHECK_PATCH_UPDATES),
@@ -573,9 +590,14 @@ public final class FacebookSettingsPage {
                     dark, true,
                     v -> FacebookPatchUpdateChecker.checkNow(activity)
                 );
-                content.addView(card);
+                index.add(vi ? "Cập nhật Aqua" : "Aqua Updates", card);
             }
 
+            scroll.setClipToPadding(false);
+            scroll.setOnApplyWindowInsetsListener((v, insets) -> {
+                v.setPadding(0, 0, 0, insets.getStableInsetBottom());
+                return insets;
+            });
             scroll.addView(content);
             root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -588,6 +610,8 @@ public final class FacebookSettingsPage {
             Window window = dialog.getWindow();
             if (window != null) {
                 window.setBackgroundDrawable(new ColorDrawable(dark ? 0xFF18191A : 0xFFF0F2F5));
+                window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
                 window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             }
         } catch (Throwable failure) {

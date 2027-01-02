@@ -1,0 +1,5 @@
+--- a/e/e/a/PatchVersion237.smali
++++ b/e/e/a/PatchVersion237.smali
+@@ -51 +51 @@
+-    const-string v0, "2.7.1"
++    const-string v0, "2.7.2"

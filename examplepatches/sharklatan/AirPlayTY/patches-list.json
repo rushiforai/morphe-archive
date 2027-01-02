@@ -1,9 +1,9 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "patches": [
     {
       "name": "SharkLatan AirPlay",
-      "description": "Native AirPlay integration for the original YouTube 21.30.216 APK, applied together with Morphe YouTube patches. Native playback controls, receiver volume, thumbnail display and autoplay. Additional versions will be supported after adaptation and testing.",
+      "description": "Native AirPlay integration for the original YouTube 21.30.216 and 21.35.448 APKs, applied together with Morphe YouTube patches. Native playback controls, receiver volume, thumbnail display and autoplay. Additional versions will be supported after adaptation and testing.",
       "default": false,
       "compatiblePackages": [
         {
@@ -11,6 +11,10 @@
           "targets": [
             {
               "version": "21.30.216",
+              "experimental": false
+            },
+            {
+              "version": "21.35.448",
               "experimental": false
             }
           ]

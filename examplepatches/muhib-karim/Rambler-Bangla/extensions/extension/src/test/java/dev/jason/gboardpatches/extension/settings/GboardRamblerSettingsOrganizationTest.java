@@ -150,27 +150,121 @@ import static org.junit.Assert.*;
         assertEquals(GboardWaveformAnimationSettingsFeature.SECTION_WAVEFORM, started.getStringExtra(GboardRamblerKeyboardPrefs.EXTRA_RAMBLER_SECTION));
         assertTrue("Non-Activity context must include FLAG_ACTIVITY_NEW_TASK", (started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
     }
-    @Test public void helpFeedbackOpensGitHubIssuesDirectlyAndFailsGracefullyWithoutBrowser() {
-        GboardHelpFeedbackSettingsFeature feature = new GboardHelpFeedbackSettingsFeature(app); assertTrue(feature.isAvailable(app));
-        assertEquals("Help & feedback", feature.getEntryTitle()); assertEquals("GitHub", feature.getEntryBadge(app));
+    @Test public void helpFeedbackOpensInAppScreenWithAnonymousLogsAndIssueActions() {
+        GboardHelpFeedbackSettingsFeature feature = new GboardHelpFeedbackSettingsFeature(app);
+        assertTrue(feature.isAvailable(app));
+        assertEquals("Help & feedback", feature.getEntryTitle());
+        assertEquals("GitHub", feature.getEntryBadge(app));
+        GboardPatchesSettings.writeHelpFeedbackIncludeAnonymousLogs(app, true);
+        assertTrue(GboardPatchesSettings.readHelpFeedbackIncludeAnonymousLogs(app));
+
         GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
-        assertTrue("Help & feedback entry must not show an intermediate submenu", feature.buildScreen(host).getRows().isEmpty());
-        feature.openRootEntry(host); Intent started = Shadows.shadowOf(app).getNextStartedActivity();
-        assertNotNull("Missing launched intent for Help & feedback", started); assertEquals(Intent.ACTION_VIEW, started.getAction());
-        assertEquals(Uri.parse(GboardHelpFeedbackSettingsFeature.GITHUB_ISSUES_URL), started.getData());
-        assertTrue("Non-Activity context must include FLAG_ACTIVITY_NEW_TASK", (started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
-        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
-        Intent activityIntent = GboardHelpFeedbackSettingsFeature.buildIssuesIntent(activity);
-        assertEquals(0, activityIntent.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
-        Context noBrowserContext = new android.content.ContextWrapper(app) {
-            @Override public void startActivity(Intent intent) { throw new ActivityNotFoundException("No browser installed"); }
-        };
-        List<String> shownMessages = new ArrayList<String>();
-        GboardPatchesSettingsTestHost failingHost = new GboardPatchesSettingsTestHost(noBrowserContext) {
-            @Override public void showMessage(String message) { shownMessages.add(message); }
-        };
-        feature.openRootEntry(failingHost); assertEquals(1, shownMessages.size());
-        assertEquals("No browser found to open GitHub Issues.", shownMessages.get(0));
+        feature.openRootEntry(host);
+        assertSame("Help & feedback root tap must open the in-app screen", feature, host.getOpenedFeature());
+
+        java.lang.reflect.Method setOverrides = null;
+        java.lang.reflect.Method resetOverrides = null;
+        try {
+            Class<?> collectorCls = Class.forName("dev.jason.gboardpatches.extension.helpfeedback.GboardAnonymousDiagnosticsCollector");
+            Class<?> logcatCls = Class.forName("dev.jason.gboardpatches.extension.helpfeedback.GboardAnonymousDiagnosticsCollector$LogcatReader");
+            Class<?> exitCls = Class.forName("dev.jason.gboardpatches.extension.helpfeedback.GboardAnonymousDiagnosticsCollector$ExitReasonReader");
+            setOverrides = collectorCls.getDeclaredMethod("setTestOverridesForTesting", logcatCls, exitCls, java.util.concurrent.Executor.class);
+            setOverrides.setAccessible(true);
+            resetOverrides = collectorCls.getDeclaredMethod("resetTestOverridesForTesting");
+            resetOverrides.setAccessible(true);
+            Object fakeLogcat = java.lang.reflect.Proxy.newProxyInstance(logcatCls.getClassLoader(), new Class<?>[] {logcatCls},
+                    (p, m, a) -> Collections.singletonList("W/GboardPatches(1): test warning"));
+            Object fakeExits = java.lang.reflect.Proxy.newProxyInstance(exitCls.getClassLoader(), new Class<?>[] {exitCls},
+                    (p, m, a) -> Collections.emptyList());
+            setOverrides.invoke(null, fakeLogcat, fakeExits, (java.util.concurrent.Executor) Runnable::run);
+
+            String[] exportedName = new String[1];
+            String[] exportedText = new String[1];
+            GboardPatchesSettingsTestHost actionHost = new GboardPatchesSettingsTestHost(app) {
+                @Override public void createTextDocument(String fileName, String mimeType, String text, Runnable completionAction) {
+                    exportedName[0] = fileName;
+                    exportedText[0] = text;
+                    if (completionAction != null) completionAction.run();
+                }
+            };
+            GboardPatchesSettingsContract.Screen screen = feature.buildScreen(actionHost);
+            assertEquals(3, screen.getSections().size());
+            List<GboardPatchesSettingsContract.Row> reportRows = screen.getSections().get(0).getItems();
+            List<GboardPatchesSettingsContract.Row> logRows = screen.getSections().get(1).getItems();
+            assertEquals(4, reportRows.size());
+            assertEquals(4, logRows.size());
+            assertEquals(1, screen.getSections().get(2).getItems().size());
+
+            // Toggle ON -> Report a bug includes &logs=
+            ((GboardPatchesSettingsContract.CommandRow) reportRows.get(0)).getAction().run();
+            Intent bugWithLogs = Shadows.shadowOf(app).getNextStartedActivity();
+            assertNotNull(bugWithLogs);
+            assertEquals(Intent.ACTION_VIEW, bugWithLogs.getAction());
+            assertEquals("bug_report.yml", bugWithLogs.getData().getQueryParameter("template"));
+            assertNotNull(bugWithLogs.getData().getQueryParameter("logs"));
+            assertTrue((bugWithLogs.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+
+            // Toggle OFF -> persists and Report a bug omits &logs=
+            GboardPatchesSettingsContract.ToggleRow includeToggle = (GboardPatchesSettingsContract.ToggleRow) logRows.get(0);
+            assertTrue(includeToggle.isChecked());
+            includeToggle.getToggleAction().accept(false);
+            assertFalse(GboardPatchesSettings.readHelpFeedbackIncludeAnonymousLogs(app));
+            ((GboardPatchesSettingsContract.CommandRow) reportRows.get(0)).getAction().run();
+            Intent bugNoLogs = Shadows.shadowOf(app).getNextStartedActivity();
+            assertNotNull(bugNoLogs);
+            assertEquals("bug_report.yml", bugNoLogs.getData().getQueryParameter("template"));
+            assertNull(bugNoLogs.getData().getQueryParameter("logs"));
+
+            // Restore ON -> Voice report + Feature request
+            includeToggle.getToggleAction().accept(true);
+            assertTrue(GboardPatchesSettings.readHelpFeedbackIncludeAnonymousLogs(app));
+            ((GboardPatchesSettingsContract.CommandRow) reportRows.get(1)).getAction().run();
+            Intent voiceIntent = Shadows.shadowOf(app).getNextStartedActivity();
+            assertNotNull(voiceIntent);
+            assertEquals("bangla_voice_report.yml", voiceIntent.getData().getQueryParameter("template"));
+            assertNotNull(voiceIntent.getData().getQueryParameter("logs"));
+
+            ((GboardPatchesSettingsContract.CommandRow) reportRows.get(2)).getAction().run();
+            Intent featureIntent = Shadows.shadowOf(app).getNextStartedActivity();
+            assertNotNull(featureIntent);
+            assertEquals("feature_request.yml", featureIntent.getData().getQueryParameter("template"));
+            assertNull(featureIntent.getData().getQueryParameter("logs"));
+
+            // Copy anonymous logs
+            ((GboardPatchesSettingsContract.CommandRow) logRows.get(2)).getAction().run();
+            android.content.ClipboardManager cm = app.getSystemService(android.content.ClipboardManager.class);
+            assertNotNull(cm);
+            assertNotNull(cm.getPrimaryClip());
+            assertTrue(cm.getPrimaryClip().getItemAt(0).getText().toString().contains("Rambler Bangla:"));
+
+            // Export anonymous logs (.txt)
+            ((GboardPatchesSettingsContract.CommandRow) logRows.get(3)).getAction().run();
+            assertEquals("rambler-bangla-anonymous-logs.txt", exportedName[0]);
+            assertNotNull(exportedText[0]);
+            assertTrue(exportedText[0].contains("test warning"));
+
+            Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+            Intent activityIntent = GboardHelpFeedbackSettingsFeature.buildIssuesIntent(activity);
+            assertEquals(0, activityIntent.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
+
+            Context noBrowserContext = new android.content.ContextWrapper(app) {
+                @Override public void startActivity(Intent intent) { throw new ActivityNotFoundException("No browser installed"); }
+            };
+            List<String> shownMessages = new ArrayList<String>();
+            GboardPatchesSettingsTestHost failingHost = new GboardPatchesSettingsTestHost(noBrowserContext) {
+                @Override public void showMessage(String message) { shownMessages.add(message); }
+            };
+            GboardPatchesSettingsContract.Screen failingScreen = feature.buildScreen(failingHost);
+            ((GboardPatchesSettingsContract.ActionRow) failingScreen.getSections().get(0).getItems().get(3)).getAction().run();
+            assertEquals(1, shownMessages.size());
+            assertEquals("No browser found to open GitHub Issues.", shownMessages.get(0));
+        } catch (Exception e) {
+            throw new AssertionError("Help & feedback test failed", e);
+        } finally {
+            if (resetOverrides != null) {
+                try { resetOverrides.invoke(null); } catch (Throwable ignored) { }
+            }
+        }
     }
     @Test public void ramblerHubOpensDirectlyOnRootTapWithoutIntermediateSubmenu() {
         GboardRamblerEnhancementsSettingsFeature feature = new GboardRamblerEnhancementsSettingsFeature(app); assertTrue(feature.isAvailable(app));

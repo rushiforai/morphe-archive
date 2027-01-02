@@ -358,12 +358,16 @@ public final class NavigationBar {
         boolean glass = glass();
         boolean right = Features.on(NAV_RIGHT);
         boolean small = smaller();
-        if (!glass && !right && !small) return;
+        int bottomMargin = bottomMarginDp();
+        if (!glass && !right && !small && bottomMargin == 0) return;
         boolean portrait = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
         View bar = activity.findViewById(activity.getResources().getIdentifier(
                 "navigation_bar", "id", activity.getPackageName()));
         if (bar == null || bar.getTag(bar.getId()) != null) return;
         bar.setTag(bar.getId(), Boolean.TRUE);
+        if (portrait) {
+            bar.setTranslationY(-Math.round(bottomMargin * bar.getResources().getDisplayMetrics().density));
+        }
         if (!portrait) {
             slider = null;
             pillBar = null;
@@ -636,7 +640,19 @@ public final class NavigationBar {
      */
     public static int scaffoldBottom(int bottom) {
         View bar = pillBar;
-        return bar == null || vertical || !glass() || !bar.isShown() ? bottom : Math.max(bottom, bar.getHeight());
+        if (bar == null || vertical || !glass() || !bar.isShown()) return bottom;
+        return Math.max(bottom, bar.getHeight() - Math.round(bar.getTranslationY()));
+    }
+
+    static final String BOTTOM_MARGIN = "fakh_nav_bottom_margin";
+
+    /** Returns the extra bottom margin selected in Fakh Patches, in dp. */
+    public static int bottomMarginDp() {
+        try {
+            return Integer.parseInt(Features.text(BOTTOM_MARGIN, "0"));
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
     }
 
     /**

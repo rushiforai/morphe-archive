@@ -14,8 +14,8 @@ object Constants {
         name = "Todaii: Learn Japanese N5-N1",
         packageName = "mobi.eup.jpnews",
         signatures = setOf("3859708fe49914e2bcefdb5ef2bf74d427b5b10a040d7eb98ec5433316d75e91"),
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.APK,
         appIconColor = 0x4B405C,
-        targets = listOf(AppTarget(version = "5.6.1", versionCode = 100014434), AppTarget(version = "5.6.2", versionCode = 100014435), AppTarget(version = "5.6.4", versionCode = 100014437)),
+        targets = listOf(AppTarget(version = "5.6.5", versionCode = 100014438)),
     )
 }

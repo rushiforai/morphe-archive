@@ -13,6 +13,7 @@ import org.w3c.dom.Element
 
 private const val VF_ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val FAITHFUL_PREF_KEY = "vf_faithful_mode"
+private const val CUSTOM_INSTRUCTION_PREF_KEY = "pref_key_rambler_custom_instruction"
 
 internal val faithfulModeResourcesPatch = resourcePatch(
     description = "Inject the Faithful Mode switch into the Rambler voice typing settings.",
@@ -37,7 +38,7 @@ internal val faithfulModeResourcesPatch = resourcePatch(
  */
 val faithfulModePatch = bytecodePatch(
     name = "Faithful Mode",
-    description = "Faithful Mode (default ON) for Rambler: sends a Smart Verbatim directive in the Cloud session Bundle to preserve exact wording and full detail while cleaning only pure filler words and applying local self-corrections. Adds a toggle switch in Rambler voice typing settings.",
+    description = "Faithful Mode (default ON) for Rambler: sends a Smart Verbatim directive in the Cloud session Bundle to preserve exact wording and full detail while cleaning only pure filler words and applying local self-corrections. Adds a toggle switch and exposes Rambler's native Custom instructions field in Rambler voice typing settings.",
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
     dependsOn(
@@ -121,6 +122,9 @@ private fun addFaithfulStrings() = with(context) {
         for ((name, value) in listOf(
             "vf_faithful_mode_title" to "Faithful mode",
             "vf_faithful_mode_summary" to "Preserve exact wording and full detail; clean only fillers and self-corrections",
+            "vf_custom_instruction_title" to "Custom instructions",
+            "vf_custom_instruction_summary" to "Spelling, vocabulary, and style rules",
+            "vf_custom_instruction_dialog_message" to "e.g. Write spoken CLI/code terms accurately; spell 'kubectl', not 'cube control'.",
         )) {
             if (name !in existing) {
                 val el = doc.createElement("string")
@@ -138,19 +142,31 @@ private fun addFaithfulSwitch(path: String, rambler: Boolean) = with(context) {
     check(file.exists()) { "Settings XML not found: $path" }
     document(path).use { doc ->
         val screen = doc.documentElement
+        var hasFaithful = false
+        var hasCustomInstruction = false
         val all = screen.getElementsByTagName("*")
         for (i in 0 until all.length) {
             val el = all.item(i) as? Element ?: continue
             val key = el.getAttributeNS(VF_ANDROID_NS, "key")
                 .ifBlank { el.getAttribute("android:key") }
-            if (key == FAITHFUL_PREF_KEY) return@use
+            if (key == FAITHFUL_PREF_KEY) hasFaithful = true
+            if (key == CUSTOM_INSTRUCTION_PREF_KEY) hasCustomInstruction = true
         }
+        if (hasFaithful && hasCustomInstruction) return@use
         val row = doc.createElement("SwitchPreferenceCompat")
         row.setAttributeNS(VF_ANDROID_NS, "android:key", FAITHFUL_PREF_KEY)
         row.setAttributeNS(VF_ANDROID_NS, "android:title", "@string/vf_faithful_mode_title")
         row.setAttributeNS(VF_ANDROID_NS, "android:summary", "@string/vf_faithful_mode_summary")
         row.setAttributeNS(VF_ANDROID_NS, "android:persistent", "true")
         row.setAttributeNS(VF_ANDROID_NS, "android:defaultValue", "true")
+
+        val customRow = doc.createElement("androidx.preference.EditTextPreference")
+        customRow.setAttributeNS(VF_ANDROID_NS, "android:key", CUSTOM_INSTRUCTION_PREF_KEY)
+        customRow.setAttributeNS(VF_ANDROID_NS, "android:title", "@string/vf_custom_instruction_title")
+        customRow.setAttributeNS(VF_ANDROID_NS, "android:summary", "@string/vf_custom_instruction_summary")
+        customRow.setAttributeNS(VF_ANDROID_NS, "android:dialogTitle", "@string/vf_custom_instruction_title")
+        customRow.setAttributeNS(VF_ANDROID_NS, "android:dialogMessage", "@string/vf_custom_instruction_dialog_message")
+        customRow.setAttributeNS(VF_ANDROID_NS, "android:persistent", "true")
 
         for (iconName in listOf(
             "drawable_0x7f080411",
@@ -184,7 +200,13 @@ private fun addFaithfulSwitch(path: String, rambler: Boolean) = with(context) {
                 ?: error("Stock SwitchPreferenceCompat not found in $path")
             val parent = stock.parentNode
                 ?: error("Stock SwitchPreferenceCompat has no parent in $path")
-            parent.insertBefore(row, stock.nextSibling)
+            var anchor: org.w3c.dom.Node? = stock.nextSibling
+            if (!hasFaithful) {
+                parent.insertBefore(row, anchor)
+            }
+            if (!hasCustomInstruction) {
+                parent.insertBefore(customRow, anchor)
+            }
         } else {
             var category: Element? = null
             for (j in 0 until screen.childNodes.length) {
@@ -195,7 +217,12 @@ private fun addFaithfulSwitch(path: String, rambler: Boolean) = with(context) {
                 }
             }
             val cat = category ?: error("PreferenceCategory not found in $path")
-            screen.insertBefore(row, cat)
+            if (!hasFaithful) {
+                screen.insertBefore(row, cat)
+            }
+            if (!hasCustomInstruction) {
+                screen.insertBefore(customRow, cat)
+            }
         }
     }
 }

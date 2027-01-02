@@ -61,6 +61,21 @@ private val renameManifest = resourcePatch {
                     val activity = activities.item(index) as Element
                     if (!activity.getAttribute("android:name").endsWith(".launcher.LauncherActivity")) continue
                     activity.setAttribute("android:enabled", "false")
+                    // Without any entry the copy cannot be opened from Morphe Manager or its App info page. Android
+                    // opens an app by its INFO entry first, and app drawers only list LAUNCHER ones, so this opens
+                    // Gboard's own first screen and adds no icon.
+                    val open = document.createElement("activity-alias")
+                    open.setAttribute("android:name", "app.loki.extension.GboardOpen")
+                    open.setAttribute("android:targetActivity", activity.getAttribute("android:name"))
+                    open.setAttribute("android:exported", "true")
+                    val filter = open.appendChild(document.createElement("intent-filter"))
+                    for ((tag, name) in listOf("action" to "action.MAIN", "category" to "category.INFO")) {
+                        val entry = document.createElement(tag)
+                        entry.setAttribute("android:name", "android.intent.$name")
+                        filter.appendChild(entry)
+                    }
+                    activity.parentNode.appendChild(open)
+                    break
                 }
             }
             val providers = document.getElementsByTagName("provider")

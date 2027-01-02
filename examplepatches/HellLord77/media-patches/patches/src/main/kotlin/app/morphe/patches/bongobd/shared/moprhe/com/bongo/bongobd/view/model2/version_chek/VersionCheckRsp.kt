@@ -13,7 +13,7 @@ object VersionCheckRsp {
         definingClass = VersionCheckRsp.toString(),
         name = "getForceUpdate",
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-        returnType = Type.boolean,
+        returnType = Type.BOOLEAN,
         parameters = emptyList(),
     )
 }

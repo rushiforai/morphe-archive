@@ -1,16 +1,19 @@
 /**
- * Checks sf-bridge end-to-end the way NetEngine does:
+ * Checks sf-bridge end-to-end the way NetEngine does (TLS + HMAC-SHA256 auth + hardening):
  *   1. Verifies bad tokens are rejected ("auth fail").
- *   2. Verifies pipelined auth + uci + setoption + isready + single position search.
+ *   2. Verifies pipelined HMAC auth + uci + setoption + isready + single position search.
  *   3. Verifies "batch 1" multi-position chunk search streams back all bestmoves in order.
+ *   4. Verifies disallowed UCI/setoption commands are blocked.
  *
  *   node test-tcp.mjs
  *   TEST_NODES=300000 node test-tcp.mjs
  *   TEST_HOST=192.168.1.10 TCP_PORT=7892 node test-tcp.mjs
  */
-import net from 'node:net';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
+import tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -18,9 +21,34 @@ const TOKEN = process.env.TEST_TOKEN || fs.readFileSync(path.join(dir, 'token.tx
 const HOST = process.env.TEST_HOST || '127.0.0.1';
 const PORT = Number(process.env.TCP_PORT || 7892);
 const NODES = Number(process.env.TEST_NODES || 100_000);
+const USE_TLS = process.env.SF_INSECURE_TCP !== '1';
+const PIN_FP = (process.env.TEST_FINGERPRINT || '').replace(/[:\s]/g, '').toUpperCase();
+
+function hmacAuth(token, greeting) {
+  const m = /\bnonce\s+([0-9a-f]{32})\b/i.exec(greeting);
+  if (!m) throw new Error(`Missing nonce in greeting: ${greeting}`);
+  const mac = crypto.createHmac('sha256', token).update(`sf-bridge:${m[1]}`, 'utf8').digest('hex');
+  return `auth hmac ${mac}`;
+}
 
 function openSession() {
-  const socket = new net.Socket().connect(PORT, HOST);
+  const socket = USE_TLS
+    ? tls.connect({
+        host: HOST,
+        port: PORT,
+        rejectUnauthorized: false,
+        checkServerIdentity: () => undefined,
+      })
+    : new net.Socket().connect(PORT, HOST);
+
+  if (USE_TLS && PIN_FP) {
+    socket.once('secureConnect', () => {
+      const peer = socket.getPeerCertificate(true);
+      const fp = (peer && peer.fingerprint256 ? peer.fingerprint256 : '').replace(/:/g, '').toUpperCase();
+      if (fp !== PIN_FP) socket.destroy(new Error(`Fingerprint mismatch: ${fp}`));
+    });
+  }
+
   socket.setEncoding('utf8');
   socket.setNoDelay(true);
   let buffer = '';
@@ -77,10 +105,10 @@ try {
   {
     const s = openSession();
     const greeting = await s.nextLine();
-    if (!greeting.startsWith('sf-bridge 1 cores ') || !greeting.endsWith(' batch 1')) {
+    if (!greeting.startsWith('sf-bridge 2 cores ') || !greeting.includes(' batch 1') || !greeting.includes(' nonce ')) {
       throw new Error(`Unexpected greeting: ${greeting}`);
     }
-    s.send('auth wrong-token-should-fail');
+    s.send(hmacAuth('wrong-token-should-fail', greeting));
     const answer = await s.nextLine();
     if (answer !== 'auth fail') throw new Error(`Expected auth fail, got: ${answer}`);
     s.close();
@@ -92,12 +120,19 @@ try {
   const greeting = await s.nextLine();
   console.log(`server: ${greeting}`);
 
-  // Exact pipelined opening NetEngine sends
-  s.send(`auth ${TOKEN}\nuci\nsetoption name Threads value ${Number(process.env.TEST_THREADS || 4)}\nsetoption name Hash value 64\nisready`);
+  s.send(`${hmacAuth(TOKEN, greeting)}\nuci\nsetoption name Threads value ${Number(process.env.TEST_THREADS || 4)}\nsetoption name Hash value 64\nisready`);
   const auth = await s.nextLine();
   if (auth !== 'auth ok') throw new Error(`AUTH FAILED: ${auth}`);
   await s.until('uciok');
   await s.until('readyok');
+
+  // Verify disallowed setoption & raw UCI commands are rejected
+  s.send('setoption name EvalFile value /etc/passwd');
+  const blockedOpt = await s.nextLine();
+  if (!blockedOpt.includes('option not allowed')) throw new Error(`Expected blocked option, got: ${blockedOpt}`);
+  s.send('eval');
+  const blockedCmd = await s.nextLine();
+  if (!blockedCmd.includes('command not allowed')) throw new Error(`Expected blocked command, got: ${blockedCmd}`);
 
   s.send('setoption name MultiPV value 2');
   s.send('ucinewgame');
@@ -106,7 +141,7 @@ try {
   const bm1 = await s.until('bestmove');
   console.log(`single search: ${bm1}`);
 
-  // 3. Batch 1 test (3 positions in 1 TCP write)
+  // 3. Batch 1 test (3 positions in 1 write)
   s.send('ucinewgame');
   const batchCmd = [
     `batch ${NODES}`,
@@ -119,6 +154,14 @@ try {
   const b2 = await s.until('bestmove');
   const b3 = await s.until('bestmove');
   console.log(`batch 1 (3 positions): ${b1.split(' ')[1]}, ${b2.split(' ')[1]}, ${b3.split(' ')[1]}`);
+
+  // 4. searchmoves must be accepted and restrict the root move
+  s.send('ucinewgame');
+  s.send('position startpos');
+  s.send('go nodes 20000 searchmoves a2a3 h2h3');
+  const sm = await s.until('bestmove');
+  if (!/^bestmove (a2a3|h2h3)\b/.test(sm)) throw new Error(`searchmoves ignored or rejected: ${sm}`);
+  console.log(`searchmoves: ${sm}`);
 
   s.send('quit');
   s.close();

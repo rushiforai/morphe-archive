@@ -597,6 +597,39 @@ internal object ZaloAckPacketAnchor {
         }
         return AckSenderBinding(method, callbackType, callback.name)
     }
+
+    object AckItemJsonFingerprint : Fingerprint(
+        returnType = "Lorg/json/JSONObject;",
+        accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+        parameters = emptyList(),
+        filters = listOf(
+            string("cmi"),
+            string("gmi"),
+            string("rGmi"),
+            string("mt"),
+        ),
+    )
+
+    fun resolveAckMsgTypeFieldName(): String {
+        check(AckItemJsonFingerprint.matchAll(1..1).size == 1)
+        val method = AckItemJsonFingerprint.method
+        val insns = method.implementation!!.instructions.toList()
+        val mtIndex = insns.indices.single { idx ->
+            val ins = insns[idx]
+            (ins.opcode == Opcode.CONST_STRING || ins.opcode == Opcode.CONST_STRING_JUMBO) &&
+                ((ins as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                    ?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)
+                    ?.string == "mt"
+        }
+        val iget = insns[mtIndex + 1]
+        check(iget.opcode == Opcode.IGET) { "Expected IGET after \"mt\" in ${method.definingClass}->${method.name}" }
+        val ref = (iget as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+            .reference as com.android.tools.smali.dexlib2.iface.reference.FieldReference
+        check(ref.definingClass == method.definingClass && ref.type == "I") {
+            "Unexpected mt field reference: ${ref.definingClass}->${ref.name}:${ref.type}"
+        }
+        return ref.name
+    }
 }
 
 /**

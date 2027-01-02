@@ -8,7 +8,12 @@ package app.fakh.patches.todaii
 import app.fakh.patches.todaii.shared.Constants.COMPATIBILITY_TODAII
 import app.fakh.patches.shared.returnTrue
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 
@@ -16,7 +21,7 @@ private const val SIGN_IN_RESULT = "Lmobi/eup/jpnews/model/userprofile/SignInRes
 
 /** PrefHelper.isUserPremiumStandard: false when signed out, so the SignInResult getter alone is not enough. R8 renames it every release, so it is found by the getter it calls. */
 private object PrefStandardPremiumFingerprint : Fingerprint(
-    definingClass = "Lmobi/eup/jpnews/util/iap/b;",
+    custom = { _, cls -> cls.sourceFile == "PrefHelper.kt" },
     returnType = "Z",
     parameters = listOf(),
     filters = listOf(methodCall(definingClass = SIGN_IN_RESULT, name = "isUserPremiumStandard")),
@@ -24,7 +29,7 @@ private object PrefStandardPremiumFingerprint : Fingerprint(
 
 /** PrefHelper.isUserPremiumAi, found the same way. */
 private object PrefAiPremiumFingerprint : Fingerprint(
-    definingClass = "Lmobi/eup/jpnews/util/iap/b;",
+    custom = { _, cls -> cls.sourceFile == "PrefHelper.kt" },
     returnType = "Z",
     parameters = listOf(),
     filters = listOf(methodCall(definingClass = SIGN_IN_RESULT, name = "isUserPremiumAi")),
@@ -46,14 +51,9 @@ private object ResultAiPremiumFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
-/**
- * MainActivity.checkAccount: called on every bottom tab switch; if PrefHelper.isUserPremiumStandard is true while
- * signed out (SignInResult$Result is null), it throws "This is a crash" and calls finishAffinity().
- */
-private object MainActivityCheckAccountFingerprint : Fingerprint(
-    definingClass = "Lmobi/eup/jpnews/activity/MainActivity;",
-    returnType = "V",
-    parameters = listOf(),
+/** The navigation listener closes the app when the account is signed out. */
+private object NavigationAccountGuardFingerprint : Fingerprint(
+    returnType = "Z",
     strings = listOf("This is a crash"),
 )
 
@@ -74,6 +74,14 @@ val unlockPremiumPatch = patch(
             ResultStandardPremiumFingerprint,
             ResultAiPremiumFingerprint,
         ).forEach { it.method.returnTrue() }
-        MainActivityCheckAccountFingerprint.method.addInstruction(0, "return-void")
+        val guard = NavigationAccountGuardFingerprint.method
+        val finish = guard.instructions.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "finishAffinity"
+        }
+        if (finish < 4 || guard.instructions[finish - 1].opcode != Opcode.THROW) {
+            throw PatchException("Todaii: account guard not found.")
+        }
+        // Keep the navigation listener running without throwing or closing the activity.
+        (finish - 4..finish).forEach { guard.replaceInstruction(it, "nop") }
     }
 }

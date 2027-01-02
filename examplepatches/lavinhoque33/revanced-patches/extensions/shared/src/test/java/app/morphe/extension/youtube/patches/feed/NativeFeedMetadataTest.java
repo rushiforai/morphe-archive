@@ -88,6 +88,26 @@ public class NativeFeedMetadataTest {
     }
 
     @Test
+    public void groupedViewsKeepTheOriginalBadgeWhenTheBylineIsEdited() throws Exception {
+        for (String space : new String[] { "\u202f", "\u00a0" }) {
+            String content = "Channel · 1" + space + "234 views · 2 days ago";
+            var rows = ContentMetadataViewModel.newBuilder().addMetadataRows(row(content));
+            for (boolean classic : new boolean[] { false, true }) {
+                byte[] input = card(VIDEO, rows, classic);
+                for (boolean hide : new boolean[] { false, true }) {
+                    byte[] result = NativeFeedMetadata.transform(input, true, hide, false);
+                    assertEquals(hide ? "Channel · 2 days ago" : content,
+                            details(result).getMetadataRows(0).getMetadataParts(0).getText().getContent());
+                    assertEquals("1 234", ThumbnailQueuePatch.nativeModel(result).viewCount());
+                }
+            }
+            rows.addMetadataRows(row("Channel · 1 235 views · Streamed 2 days ago"));
+            NativeFeedMetadata.transform(card(VIDEO, rows, false), true, true, false);
+            assertNull(FeedViewCountPatch.elementBadgeCount(VIDEO, true));
+        }
+    }
+
+    @Test
     public void classicPreservesTheLinkAndMovesTheDateStyleWhenDeletingACompactCount() throws Exception {
         String content = "Channel   2.4M   8d ago";
         var link = TextCommandRun.newBuilder().setLength(7).build();

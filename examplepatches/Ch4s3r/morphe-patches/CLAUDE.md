@@ -94,6 +94,35 @@ find installed-dec -path '*ch4s3r/extension*'      # injected extension classes
 ```
 For an extension that runs at startup, also tail `adb logcat` for its log tag after relaunch to confirm it executed. Only tell the user to exercise the feature once these checks pass.
 
+## Emulator tests (every patch gets one)
+Every patch is verified end-to-end in an emulator via `emulator-tests/`, run entirely from the dev environment:
+```bash
+devenv --profile emulator shell -- test-myrecipebox target-apk/recettek/my-recipe-box-8.11.7.apks patches/build/libs/patches-<version>.mpp --keep-emulator
+```
+The profile adds the emulator + system image + Python + the Morphe **Desktop CLI** (`morphe-desktop`, pinned in `devenv.nix`). The test script patches the app headlessly and asserts on the UI:
+```bash
+morphe-desktop patch --patches <mpp> --exclusive --enable "<patch name>" --result-file report.json --out patched.apk <bundle.apks>
+```
+`report.json`'s `appliedPatches` must be exactly the patch under test — that alone proves the fingerprints matched a real build. New apps: copy `myrecipebox.py` (the simplest template), set PACKAGE/patch name/constants and the UI assertion, add a `scripts.test-<app>` in `devenv.nix`. Snapshots are content-addressed (`<app>-ready-<digest>` over the patched APK bytes); bump `SNAPSHOT_VERSION` when the provisioning flow changes. Root-mount testing via Morphe Manager exists too (`recipekeeper.py --root-mount-with`, `morphe_manager.py`) but plain `adb install` is the default — the Manager UI flows shift between versions, so prefer the plain install path when asserting a feature.
+
+### Emulator/UI gotchas (all learned the hard way)
+- **Install the patched APK over a store install fails silently on signatures** (Morphe's test key ≠ Play key): `adb install -r` prints "Success"-ish and keeps the old app. Always `adb uninstall` first, and verify by md5-comparing the pulled `base.apk` against the patched file before trusting any UI check.
+- **`monkey -p <pkg> -c android.intent.category.LAUNCHER 1` goes stale across reinstalls** and silently launches nothing; use `am start -n $(adb shell cmd package resolve-activity --brief <pkg> | tail -1)`.
+- **uiautomator dumps are flaky on Compose apps**: they fail intermittently, land mid-animation, and a *leaf* `Element` is falsy in Python (`node or None` → `None`!) — always compare `is not None`. `screen_nodes()` in `emulator.py` retries; modal bottom sheets hide the whole hierarchy below them, so dismiss sheets before asserting on background nodes.
+- **First launch of wiped data raises late sheets**: the Google UMP GDPR consent sheet appears only after its network fetch (tens of seconds after the activity starts), and some apps stack a promo sheet ("Get the most out of Premium … Later") on top. `launch()` in the test scripts waits for either and dismisses.
+- **screencap/uiautomator go black/empty after `adb reboot` on a headless emulator**; restarting the emulator *process* (keeping userdata, `-no-snapshot-load`) restores capture. Don't debug the app — restart the emulator.
+- **Pick assertion UI that the app computes locally.** My Recipe Box's free-tier home banner is a remote-config promo with a server-set time window (`HomePromoConfig` start/end) — it vanished mid-testing and nearly sent us chasing a phantom. The nav-menu plan badge (Free/Premium) is derived from the patched state and is stable.
+
+## Onboarding a new app: what the DEX analysis actually looked like
+Worked example: My Recipe Box (`fr.recettetek`, RevenueCat-gated). The reusable shape:
+1. **Identify the app**: `pm list packages -3` on the phone, `dumpsys window | grep mCurrentFocus` with the app in the foreground, `aapt2 dump badging` for the label.
+2. **Pull + inspect**: every split via `pm path`; `zword inspect` paginates at 100 members (`--offset/--limit`) — page through all of them before concluding an entry is missing. `find-string`/`find-function` only work on materialized members (a DEX file), not on the APK zip; for discovery, `unzip` the `classes*.dex` and `strings` them.
+3. **Map the app's own classes**: parse the DEX `class_defs` table (Python + `struct`, ~20 lines) to get class-descriptor → class-index maps per dex; R8 keeps manifest-referenced classes (`…Application`, activities) and Kotlin coroutine class names (`Foo$Companion$bar$1`) unminified even when the real classes are renamed to `a`, `b`, `a$a` — the coroutine names tell you what the obfuscated class does.
+4. **Decompile with zword**: `zword import <dex>` → binary_id; `dex-class-methods <binary_id> <class_index>` → method indices; `dex-decompile <binary_id> <class> <method>` → artifact_id; `dex-read-decompilation …` → pseudocode. (`dex-sweep-prepare`/`dex-sweep-page` exist for whole-dex sweeps but paging 47k methods is slow; targeted decompile is faster.)
+5. **Find the single source of truth for the gate**, don't patch every call site: trace the coroutine classes back to the state holder (here: `MyApplication$a.e(String, boolean)` was the only writer of the premium `StateFlow`, and `<clinit>` seeded it) and patch the setter + initial value — two instructions unlock every feature.
+6. **Fingerprint pitfalls**: `Fingerprint(definingClass, name = "<clinit>")` **fails when `accessFlags = listOf(AccessFlags.STATIC)` is set** — drop the access-flags constraint on `<clinit>`. Anchor `fingerprint { strings(...) }` on log/error strings the app owns ("isPremium false ignored until purchase sync") and validate the matched method's shape (`parameterTypes`) in code, throwing `PatchException` when it misses.
+7. **Test the pure logic** (method-shape predicates, instruction-stream scans over a `ScannedInstruction` list) as plain functions; the smali wiring stays thin.
+
 ## How Beeper's chat merge actually works (the `relatedChatId` mechanism)
 A merged chat in Beeper is **not** one special row — it is several per-network rooms that all point their `Rooms.relatedChatId` at a single primary `Chat`. Beeper loads a conversation's messages with roughly `Messages M JOIN Rooms Rm ON M.roomId = Rm.roomId JOIN ChatPreview R ON R.chatId = Rm.relatedChatId WHERE R.chatId = <openedChat>`, so **whatever rooms share a `relatedChatId` interleave into one timeline**. The inbox row / "Merged Chat" label and the Signal-primary choice come from `RoomUnion` (`dormant`), `Chat.spaceRoomId`, `MatrixSpaceChild` and `ChatPreview.isMergedChat`/`hideFromInbox`; the actual message interleaving comes only from `relatedChatId`. The `MergeCompleter` watcher sets all of these: it picks the Signal room as primary, activates the union, hides the secondaries' inbox rows, and repoints every member room's `relatedChatId` to the primary chat. On a paid account the server emits a `com.beeper.union` echo (via the native Go SDK, `FFIBeeperSdk.createRoomUnion`) and Beeper's own promote does the same DB writes — so this is a faithful local reconstruction, not a workaround. The watcher's `Chat JOIN ChatPreview` means **every member chat must have a `ChatPreview` row**; a real split always does, but manual DB surgery can drop one and then the watcher silently skips that union (member count < 2).
 

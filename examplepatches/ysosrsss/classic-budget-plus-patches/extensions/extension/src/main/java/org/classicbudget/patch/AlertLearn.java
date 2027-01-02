@@ -80,7 +80,7 @@ final class AlertLearn {
             rule.put("account", template(body, account, all));
         }
         if (anyTitle && rule.getString("amount").startsWith(AlertProfile.SLOT)) {
-            throw new JSONException(tr("With any title, the amount needs fixed text before it on its line. Tick “The title is always the same”.", "Przy dowolnym tytule kwota musi mieć stały opis przed sobą w swoim wierszu. Zaznacz „Tytuł zawsze taki sam”."));
+            throw new JSONException(tr("With any title, the amount needs fixed text before it on its line. Tick “The title is always the same”.", "Przy dowolnym tytule kwota musi mieć stały opis przed sobą w swoim wierszu. Zaznacz „Tytuł jest zawsze taki sam”."));
         }
         JSONObject profile = new JSONObject().put("version", 1).put("name", "test").put("package", "a.b")
             .put("rules", new JSONArray().put(rule));
@@ -105,6 +105,78 @@ final class AlertLearn {
         out.rule = rule;
         out.hit = hit;
         return out;
+    }
+
+    /** What the wizard marks by itself before the user touches the text; an entry is null when nothing certain was found. */
+    static final class Guess {
+        Pick amount, payee, account;
+        boolean income;
+    }
+
+    private static final java.util.regex.Pattern NUMBER = java.util.regex.Pattern.compile("[0-9]+(?:[ .,][0-9]{3})*(?:[.,][0-9]{2})?(?![0-9])");
+    private static final java.util.regex.Pattern BALANCE = java.util.regex.Pattern.compile(
+        "saldo|stan konta|stan rachunku|dostępne|pozostało|limit|balance|available|remaining",
+        java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE);
+    private static final java.util.regex.Pattern PARTY = java.util.regex.Pattern.compile(
+        "(?m)^[ ]*(?:nadawca|odbiorca|lokalizacja|miejsce|sklep|kontrahent|zleceniodawca|merchant|payee|sender|recipient|store|shop|from|to):[ ]*(\\S[^\n]*)$",
+        java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE);
+    private static final java.util.regex.Pattern ENDING = java.util.regex.Pattern.compile("(?<![0-9])(?:[0-9]{2})?(?:\\.{2,}|…|•+|\\*+) ?[0-9]{4}(?![0-9])");
+
+    /**
+     * Proposes the amount (the first number with a currency on a line that is not a balance), the payee (after a label
+     * such as "Nadawca:") and the account (a masked number), and the direction from the sign of the amount. A proposal
+     * that would not give a working rule is dropped, so whatever is shown as marked can be saved as it is.
+     */
+    static Guess guess(String title, String body, String bodyKind) {
+        Guess g = new Guess();
+        java.util.regex.Matcher n = NUMBER.matcher(body);
+        while (g.amount == null && n.find()) {
+            Line l = line(body, n.start());
+            if (BALANCE.matcher(l.text).find()) continue;
+            Pick p = withUnit(body, new Pick(n.start(), n.end()));
+            String unit = unit(body.substring(p.start, p.end).trim());
+            if (!isCurrency(unit)) continue;
+            int s = p.start;
+            if (s > l.from && "+-−".indexOf(body.charAt(s - 1)) >= 0) s--;
+            g.amount = new Pick(s, p.end);
+        }
+        if (g.amount == null) return g;
+        g.income = body.charAt(g.amount.start) == '+';
+        java.util.regex.Matcher who = PARTY.matcher(body);
+        while (g.payee == null && who.find()) {
+            Pick p = new Pick(who.start(1), who.end(1));
+            boolean account = ENDING.matcher(who.group(1)).find();
+            if (!account && (p.end <= g.amount.start || p.start >= g.amount.end)) g.payee = p;
+        }
+        java.util.regex.Matcher end = ENDING.matcher(body);
+        while (end.find()) {
+            Pick p = new Pick(end.start(), end.end());
+            if (p.start < g.amount.end && p.end > g.amount.start || g.payee != null && p.start < g.payee.end && p.end > g.payee.start) continue;
+            // "Karta *1111 do konta 48..7777": the number called an account wins over the card.
+            boolean named = body.substring(line(body, p.start).from, p.start).toLowerCase(Locale.ROOT).matches(".*(?:kont|rachun|account|acct)[^0-9]*");
+            if (g.account == null || named) g.account = p;
+            if (named) break;
+        }
+        if (works(title, body, bodyKind, g)) return g;
+        Pick account = g.account;
+        g.account = null;
+        if (works(title, body, bodyKind, g)) return g;
+        g.account = account;
+        g.payee = null;
+        if (works(title, body, bodyKind, g)) return g;
+        g.account = null;
+        if (!works(title, body, bodyKind, g)) g.amount = null;
+        return g;
+    }
+
+    private static boolean works(String title, String body, String bodyKind, Guess g) {
+        try {
+            // Without a payee the title stands in for it here; the wizard still asks the user for one.
+            learn(title.isEmpty() ? "-" : title, false, body, bodyKind, g.amount, g.payee, g.account, g.income);
+            return true;
+        } catch (JSONException | RuntimeException unusable) {
+            return false;
+        }
     }
 
     static final String HIDDEN = "▒▒▒";

@@ -1,7 +1,10 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.patches.music.utils.patch
 
 import app.morphe.patches.shared.misc.assistant.SETTINGS_ASSISTANT_DESCRIPTION
 import app.morphe.patches.shared.misc.assistant.SETTINGS_ASSISTANT_TITLE
+import app.morphe.patches.shared.misc.audio.focus.IGNORE_FOCUS_SUMMARY
+import app.morphe.patches.shared.misc.audio.focus.IGNORE_FOCUS_TITLE
 
 internal enum class PatchList(
     val title: String,
@@ -66,6 +69,16 @@ internal enum class PatchList(
         "Network proxy",
         "Adds options to route supported network requests through an HTTP or HTTPS proxy. " +
                 "Including this patch may cause connectivity problems on certain devices."
+    ),
+    WIFI_SPOOFING_OPTION(
+        "Wi-Fi spoofing option",
+        "Adds a switch to treat the current connection as Wi-Fi. Off by default. " +
+                "Replaces the generic 'Spoof Wi-Fi connection' patch for YouTube Music."
+    ),
+    INSTALLER_PACKAGE_NAME_OPTION(
+        "Installer package name option",
+        "Adds a switch to report Google Play as the installer to YouTube Music only. Off by default. " +
+                "Replaces the generic 'Change installer package name' patch for YouTube Music."
     ),
     DARK_THEME(
         "Theme",
@@ -139,6 +152,7 @@ internal enum class PatchList(
         "Hide player overlay filter",
         "Adds an option to hide the dark overlay behind the player controls."
     ),
+    IGNORE_AUDIO_FOCUS(IGNORE_FOCUS_TITLE, IGNORE_FOCUS_SUMMARY),
     NAVIGATION_BAR_COMPONENTS(
         "Navigation bar components",
         "Adds options to hide or change components related to the navigation bar."

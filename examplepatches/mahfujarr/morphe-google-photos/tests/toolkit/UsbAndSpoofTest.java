@@ -3,11 +3,13 @@ import android.content.SharedPreferences;
 import app.morphe.extension.gphotos.usbscanner.UsbScannerConfig;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.patches.DeviceSpoofHelper;
+import app.morphe.extension.shared.patches.toolkit.ToolkitBindings;
 
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Calendar;
+import java.util.List;
 
 public final class UsbAndSpoofTest {
     private static int checks = 0;
@@ -20,7 +22,30 @@ public final class UsbAndSpoofTest {
     public static void main(String[] args) throws Exception {
         testUsbScannerConfig();
         testDeviceSpoofHybridProfile();
+        testStaticFieldOfType();
         System.out.println("Passed " + checks + " USB scanner & hybrid profile checks.");
+    }
+
+    /** A class that has the name of an older Photos' trash provider, as Photos 8.4.0's {@code neb}. */
+    public static final class NameCollision {
+        public static final NameCollision a = new NameCollision();
+    }
+
+    public static final class TrashProvider {
+        public static final StringBuilder a = new StringBuilder("features");
+    }
+
+    private static void testStaticFieldOfType() {
+        String[] collision = {NameCollision.class.getName(), "a"};
+        String[] provider = {TrashProvider.class.getName(), "a"};
+        String[] missing = {"no.such.Class", "a"};
+        check(ToolkitBindings.staticFieldOfType(StringBuilder.class, List.of(missing, collision, provider))
+                        == TrashProvider.a,
+                "A field of another type must be skipped for the features request");
+        check(ToolkitBindings.staticFieldOfType(StringBuilder.class, List.<String[]>of(collision)) == null,
+                "A name collision must not be taken for the features request");
+        check(ToolkitBindings.staticFieldOfType(null, List.<String[]>of(provider)) == null,
+                "An unknown request type must resolve to nothing");
     }
 
     private static void testUsbScannerConfig() {

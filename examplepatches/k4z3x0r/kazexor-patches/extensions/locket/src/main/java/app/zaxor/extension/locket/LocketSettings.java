@@ -41,6 +41,9 @@ public final class LocketSettings {
     private static final String KEY_ZOOM_STOPS = "lk_kx_zoom_stops";
     private static final String KEY_FILM_PRESET = "lk_kx_film_preset";
     private static final String KEY_FLAG_OVERRIDES_JSON = "lk_kx_flag_overrides_json";
+    private static final String KEY_DENSITY_PCT = "lk_kx_density_pct";
+    private static final String KEY_CAPTION_DRAFT = "lk_kx_caption_draft";
+    private static final String KEY_BIRTHDAY_NOTES = "lk_kx_birthday_notes";
 
     private static final Set<String> APPLIED_IDS = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static final ConcurrentHashMap<String, Boolean> MEM_BOOLS = new ConcurrentHashMap<>();
@@ -344,6 +347,31 @@ public final class LocketSettings {
 
     public static void setFontScalePct(int pct) {
         setInt(KEY_FONT_SCALE_PCT, Math.max(80, Math.min(140, pct)));
+    }
+
+    public static int getCompactDensityPct() {
+        int v = getInt(KEY_DENSITY_PCT, 100);
+        return Math.max(75, Math.min(115, v));
+    }
+
+    public static void setCompactDensityPct(int pct) {
+        setInt(KEY_DENSITY_PCT, Math.max(75, Math.min(115, pct)));
+    }
+
+    public static String getSavedCaptionDraft() {
+        return getString(KEY_CAPTION_DRAFT, "");
+    }
+
+    public static void setSavedCaptionDraft(String draft) {
+        setString(KEY_CAPTION_DRAFT, draft == null ? "" : draft.trim());
+    }
+
+    public static String getBirthdayNotes() {
+        return getString(KEY_BIRTHDAY_NOTES, "");
+    }
+
+    public static void setBirthdayNotes(String notes) {
+        setString(KEY_BIRTHDAY_NOTES, notes == null ? "" : notes.trim());
     }
 
     enum DisplayOption {

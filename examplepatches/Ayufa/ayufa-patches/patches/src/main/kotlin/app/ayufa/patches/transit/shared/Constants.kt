@@ -9,7 +9,7 @@ internal object Constants {
     /**
      * Yahoo!乗換案内 (Y! Transit) by LY Corporation.
      *
-     * The patches target 8.5.8. The app is distributed as split
+     * The patches target 8.6.2. The app is distributed as split
      * APKs (base + config splits); the fingerprints live in the
      * base APK.
      *
@@ -36,7 +36,7 @@ internal object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "8.5.8",
+                version = "8.6.2",
                 minSdk = 26
             )
         )

@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.patches.all.misc.transformation
 
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -20,6 +21,20 @@ fun <T> transformInstructionsPatch(
 ) = bytecodePatch(
     description = "transformInstructionsPatch"
 ) {
+    execute {
+        transformInstructions(filterMap, transform, skipExtension)
+        executeBlock()
+    }
+}
+
+/**
+ * The body of [transformInstructionsPatch], for patches that have to choose when to transform.
+ */
+fun <T> BytecodePatchContext.transformInstructions(
+    filterMap: (ClassDef, Method, Instruction, Int) -> T?,
+    transform: (MutableMethod, T) -> Unit,
+    skipExtension: Boolean = true,
+) {
     // Returns the patch indices as a Sequence, which will execute lazily.
     fun findPatchIndices(classDef: ClassDef, method: Method): Sequence<T>? =
         method.implementation?.instructions?.asSequence()?.withIndex()
@@ -27,39 +42,35 @@ fun <T> transformInstructionsPatch(
                 filterMap(classDef, method, instruction, index)
             }
 
-    execute {
-        // Find all methods to patch
-        buildMap {
-            classDefForEach { classDef ->
-                if (skipExtension && classDef.type.startsWith(EXTENSION_NAME_SPACE_PATH)) {
-                    return@classDefForEach
-                }
-                val methods = buildList {
-                    classDef.methods.forEach { method ->
-                        // Since the Sequence executes lazily,
-                        // using any() results in only calling
-                        // filterMap until the first index has been found.
-                        if (findPatchIndices(classDef, method)?.any() == true) add(method)
-                    }
-                }
-
-                if (methods.isNotEmpty()) {
-                    put(classDef, methods)
+    // Find all methods to patch
+    buildMap {
+        classDefForEach { classDef ->
+            if (skipExtension && classDef.type.startsWith(EXTENSION_NAME_SPACE_PATH)) {
+                return@classDefForEach
+            }
+            val methods = buildList {
+                classDef.methods.forEach { method ->
+                    // Since the Sequence executes lazily,
+                    // using any() results in only calling
+                    // filterMap until the first index has been found.
+                    if (findPatchIndices(classDef, method)?.any() == true) add(method)
                 }
             }
-        }.forEach { (classDef, methods) ->
-            // And finally transform the methods...
-            val mutableClass = mutableClassDefBy(classDef)
 
-            methods.map(mutableClass::findMutableMethodOf).forEach methods@{ mutableMethod ->
-                val patchIndices =
-                    findPatchIndices(mutableClass, mutableMethod)?.toCollection(ArrayDeque())
-                        ?: return@methods
-
-                while (!patchIndices.isEmpty()) transform(mutableMethod, patchIndices.removeLast())
+            if (methods.isNotEmpty()) {
+                put(classDef, methods)
             }
         }
+    }.forEach { (classDef, methods) ->
+        // And finally transform the methods...
+        val mutableClass = mutableClassDefBy(classDef)
 
-        executeBlock()
+        methods.map(mutableClass::findMutableMethodOf).forEach methods@{ mutableMethod ->
+            val patchIndices =
+                findPatchIndices(mutableClass, mutableMethod)?.toCollection(ArrayDeque())
+                    ?: return@methods
+
+            while (!patchIndices.isEmpty()) transform(mutableMethod, patchIndices.removeLast())
+        }
     }
 }

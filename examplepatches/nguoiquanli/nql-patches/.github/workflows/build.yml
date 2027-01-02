@@ -34,6 +34,10 @@ jobs:
           javac -d "$RUNNER_TEMP" "$src"/{PlaybackPolicy,PagerMotion}.java tests/Facebook{PlaybackPolicy,PagerMotion}Test.java
           java -cp "$RUNNER_TEMP" cv.nguoiquanli.fbbg.FacebookPlaybackPolicyTest
           java -cp "$RUNNER_TEMP" cv.nguoiquanli.fbbg.FacebookPagerMotionTest
+      - name: Test Botslab settings and embedded dark themes
+        run: |
+          python3 tests/test_botslab.py
+          python3 tests/test_botslab_web.py
       - name: Compile extensions and build unsigned patch bundle
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

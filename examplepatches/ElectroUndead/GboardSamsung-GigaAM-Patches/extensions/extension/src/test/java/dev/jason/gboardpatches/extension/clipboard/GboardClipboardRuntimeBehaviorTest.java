@@ -259,6 +259,72 @@ public final class GboardClipboardRuntimeBehaviorTest {
     }
 
     @Test
+    public void clearAllPrunesUnpinnedItemsImmediatelyWhilePreservingPinnedAndHeaders() throws Throwable {
+        long now = System.currentTimeMillis();
+        Object recent1 = newClip(101L, now, 0, false, false);
+        Object recent2 = newClip(102L, now - 1000L, 0, false, false);
+        Object pinned1 = newClip(201L, now - 2000L, 1, true, false);
+        List<Object> items = new ArrayList<Object>();
+        items.add(header("a"));
+        items.add(recent1);
+        items.add(recent2);
+        items.add(header("b"));
+        items.add(pinned1);
+        items.add(header("c"));
+        Object adapter = newAdapter(items, 2, 1);
+
+        GboardClipboardRuntimeSupport support = new GboardClipboardRuntimeSupport();
+        GboardClipboardRuntimeSupport.ReflectionHandles handles =
+                support.reflectionHandles(targetLoader);
+        Set<Long> deletedIds = new HashSet<Long>(Arrays.asList(101L, 102L));
+
+        int removed = GboardClipboardClearAllButton.pruneDeletedItemsFromAdapter(
+                adapter, handles, support, deletedIds);
+
+        Assert.assertEquals(2, removed);
+        Assert.assertEquals(0, handles.adapterRecentCountField.getInt(adapter));
+        Assert.assertEquals(1, handles.adapterPinnedVisibleCountField.getInt(adapter));
+        @SuppressWarnings("unchecked")
+        List<Object> remaining = (List<Object>) handles.adapterItemsField.get(adapter);
+        Assert.assertEquals(4, remaining.size());
+        assertHeaderCounts(remaining);
+        Assert.assertTrue(remaining.contains(pinned1));
+        Assert.assertFalse(remaining.contains(recent1));
+        Assert.assertFalse(remaining.contains(recent2));
+    }
+
+    @Test
+    public void afterAdapterTrimDoesNotRevertInFlightPinBeforeDbCommits() throws Throwable {
+        setRuntimePreferences(-1L, 100, 100, false, false, false,
+                "newest_first", 2);
+        long now = System.currentTimeMillis();
+        // SQLite still has clip 301 as unpinned (async UPDATE hasn't committed yet).
+        Object dbUnpinned = newClip(301L, now, 0, false, false);
+        Object dbPinned = newClip(302L, now - 1000L, 1, true, false);
+        setQueryItems(Arrays.asList(dbUnpinned, dbPinned));
+
+        // In-memory adapter already moved clip 301 to the pinned section.
+        Object memPinned301 = newClip(301L, now, 1, true, false);
+        List<Object> memItems = new ArrayList<Object>();
+        memItems.add(header("a"));
+        memItems.add(header("b"));
+        memItems.add(memPinned301);
+        memItems.add(dbPinned);
+        memItems.add(header("c"));
+        Object adapter = newAdapter(memItems, 0, 2);
+
+        newUiAdapter().afterAdapterTrim(adapter);
+
+        Assert.assertEquals("In-flight pin must not be reverted to recent",
+                0, getInt(adapter, "o"));
+        Assert.assertEquals(2, getInt(adapter, "z"));
+        @SuppressWarnings("unchecked")
+        List<Object> afterItems = (List<Object>) getField(adapter, "n");
+        Assert.assertTrue(afterItems.contains(memPinned301));
+        Assert.assertFalse(afterItems.contains(dbUnpinned));
+    }
+
+    @Test
     public void sensitiveRevealRequiresClipboardEnhancementsEnabled() throws Throwable {
         setRuntimePreferences(-1L, 100, 5, false, false, false,
                 "newest_first", 2);

@@ -20,6 +20,11 @@ public final class GameReviewExtension {
 
     private GameReviewExtension() {}
 
+    /** The coordinate-move converter class; filled in by the patch. */
+    private static String converterClass() {
+        return "";
+    }
+
     /**
      * Game Review entry point: the repository receives a ComputerAnalysisConfiguration whose
      * PGN is replayed through the local engine.
@@ -224,18 +229,24 @@ public final class GameReviewExtension {
     }
 
     /**
-     * The history item carries the position in a field typed with the variants interface
-     * (variants.e in 4.10.38, variants.d in 4.10.36); older builds exposed it through e().
+     * The history item carries the position in a field whose interface has getSideToMove().
+     * The variants interface name rotates every release (d in 4.10.36 and 4.10.42, e in
+     * 4.10.38), so find the field by its shape.
      */
     private static Object positionOf(Object historyItem) throws Exception {
-        Class<?> positionClass = Class.forName("com.chess.chessboard.variants.e");
         for (Field f : historyItem.getClass().getDeclaredFields()) {
-            if (positionClass.isAssignableFrom(f.getType())) {
-                f.setAccessible(true);
-                return f.get(historyItem);
+            Class<?> type = f.getType();
+            if (type.isPrimitive() || type == String.class) continue;
+            try {
+                type.getMethod("getSideToMove");
+            } catch (NoSuchMethodException notPosition) {
+                continue;
             }
+            f.setAccessible(true);
+            Object position = f.get(historyItem);
+            if (position != null) return position;
         }
-        return historyItem.getClass().getMethod("e").invoke(historyItem);
+        throw new IllegalStateException("No position field on " + historyItem.getClass().getName());
     }
 
     private static Object getPositionFromPositionAndMove(Object pmObj) {
@@ -250,7 +261,9 @@ public final class GameReviewExtension {
 
     private static Object convertMove(Object position, String moveStr) {
         try {
-            Class<?> converterClass = Class.forName("com.chess.chessboard.compengine.MoveConverterKt");
+            String className = converterClass();
+            if (className == null || className.length() == 0) return null;
+            Class<?> converterClass = Class.forName(className);
             Class<?> pieceClass = Class.forName("com.chess.chessboard.l");
             Method convertMethod = null;
             for (Method candidate : converterClass.getMethods()) {

@@ -56,10 +56,10 @@ object JoinToStringFingerprint :
                 CharSequence.toString(),
                 CharSequence.toString(),
                 CharSequence.toString(),
-                Type.int,
+                Type.INT,
                 CharSequence.toString(),
                 Function1.toString(),
-                Type.int,
+                Type.INT,
                 Object.toString(),
             ),
     )
@@ -77,8 +77,8 @@ object CollectionSizeOrDefault :
     Fingerprint(
         definingClass = Iterables.toString(),
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-        returnType = Type.int,
-        parameters = listOf(Iterable.toString(), Type.int),
+        returnType = Type.INT,
+        parameters = listOf(Iterable.toString(), Type.INT),
     )
 
 object SetOfFingerprint :
@@ -106,9 +106,9 @@ object SplitFingerprint : Fingerprint(
         listOf(
             CharSequence.toString(),
             "[$String",
-            Type.boolean,
-            Type.int,
-            Type.int,
+            Type.BOOLEAN,
+            Type.INT,
+            Type.INT,
             Object.toString(),
         ),
 )

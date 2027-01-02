@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T11:45:00",
-  "description": "## v4.27.2-voice.18 (2026-12-29)\n\n- **Morphe Manager 2.14.0-dev.3+ / Patcher 2.10.0-dev.3+ Compatibility:** fixed `IllegalStateException: Helper assembler already supplied exception metadata` in `GboardBytecodeUtils.retainHelperExceptionMetadata` when newer Morphe dev patchers natively preserve `.catch` directives during helper method assembly, keeping manual fallback registration for stable Morphe.\n- **Verified Live:** 53/53 default patches applied cleanly with zero warnings on Gboard `18.8.3` (`arm64-v8a`) inside `Morphe Manager 2.14.0-dev.3`.",
-  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.18/patches-4.27.2-voice.18.mpp",
+  "created_at": "2027-01-01T19:05:00",
+  "description": "## Gboard-ASR v4.28.0-voice.20 (2027-01-01)\n\n- **Instant Gboard ASR Settings Startup (~25x faster):** added a short-lived directory filename index cache in `TinyAsrModelManager` and switched `VoiceModelManager` file lookups to `dir.list()` with in-memory filename filtering before `stat()` calls, eliminating the FUSE `/sdcard/Download` scan storm that caused 4-5s startup delays.\n- **Theme-Synced Dictation Modal Timer:** updated the dictation duration timer in `VoiceDictationOverlay` to follow the active panel theme accent (`waveCol`) while recording and dim to secondary text (`subCol`) while paused, instead of staying hardcoded red.",
+  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.28.0-voice.20/patches-4.28.0-voice.20.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.18"
+  "version": "4.28.0-voice.20"
 }

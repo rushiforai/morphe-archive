@@ -117,6 +117,7 @@ public final class LufopImportActivity extends Activity {
     private static synchronized List<int[]> rows() {
         if (rows != null) return rows;
         List<int[]> out = new ArrayList<>();
+        takeDropped();
         try {
             File f = file(Contexts.app());
             if (f.length() > 0) {
@@ -136,6 +137,23 @@ public final class LufopImportActivity extends Activity {
         }
         rows = out;
         return out;
+    }
+
+    /** A zip left by the computer (ordi/) in Android/data/com.waze/files: imported at the next start, then deleted. */
+    private static void takeDropped() {
+        try {
+            Context app = Contexts.app();
+            File zip = new File(app.getExternalFilesDir(null), "lufop.zip");
+            if (!zip.isFile()) return;
+            try {
+                importZip(app, new java.io.FileInputStream(zip), new TreeMap<String, Integer>());
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                zip.delete();
+            }
+        } catch (Throwable t) { // the zones already there stay
+            Log.w(TAG, "dropped zip not imported", t);
+        }
     }
 
     /** After an import: drop the cached points and have Radars redraw (rebuild() reads them again). */
@@ -184,6 +202,12 @@ public final class LufopImportActivity extends Activity {
             finish();
             return;
         }
+        importFrom(app, zip);
+        finish();
+    }
+
+    /** Reads the zip in the background, says what came of it, and redraws the cameras. */
+    static void importFrom(final Context app, final InputStream zip) {
         toast(app, BlitzerSettings.text("Lufop: reading the file…", "Lufop : lecture du fichier…"));
         new Thread(new Runnable() {
             @Override
@@ -205,7 +229,6 @@ public final class LufopImportActivity extends Activity {
                 toast(app, message);
             }
         }, "LufopImport").start();
-        finish();
     }
 
     private static Uri uriOf(Intent intent) {
@@ -231,6 +254,7 @@ public final class LufopImportActivity extends Activity {
         File out = file(context);
         File tmp = new File(out.getPath() + ".tmp");
         int kept = 0;
+        long made = 0;
         try (ZipInputStream zip = new ZipInputStream(raw);
              Writer w = new OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.UTF_8)) {
             ZipEntry e;
@@ -244,6 +268,7 @@ public final class LufopImportActivity extends Activity {
                 int type = typeOf(base);
                 if (type == SKIP) continue;
                 int limit = limitOf(base);
+                made = Math.max(made, e.getTime());
                 // not closed: closing the reader would close the zip stream
                 BufferedReader r = new BufferedReader(new InputStreamReader(zip, StandardCharsets.ISO_8859_1));
                 String line;
@@ -271,6 +296,8 @@ public final class LufopImportActivity extends Activity {
         //noinspection ResultOfMethodCallIgnored
         out.delete();
         if (!tmp.renameTo(out)) throw new java.io.IOException("rename failed");
+        //noinspection ResultOfMethodCallIgnored
+        if (made > 0) out.setLastModified(made); // the row gives the age of Lufop's data, not of the import
         Log.i(TAG, "imported " + kept + " " + perCountry);
         return kept;
     }

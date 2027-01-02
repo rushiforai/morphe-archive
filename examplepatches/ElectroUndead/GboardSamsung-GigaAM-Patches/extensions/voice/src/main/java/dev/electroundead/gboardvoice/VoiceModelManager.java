@@ -141,13 +141,16 @@ public final class VoiceModelManager {
             if (dir == null || !dir.isDirectory()) continue;
             File exact = new File(dir, exactName);
             if (exact.isFile() && exact.length() >= minBytes) return exact;
-            File[] children = dir.listFiles();
-            if (children == null) continue;
-            for (File child : children) {
-                if (child.isFile()
-                        && child.getName().equalsIgnoreCase(exactName)
-                        && child.length() >= minBytes) {
-                    return child;
+            // Use dir.list() and compare filenames in memory BEFORE calling stat() (isFile/length)
+            // so huge FUSE directories like /sdcard/Download never trigger hundreds of syscalls.
+            String[] names = dir.list();
+            if (names == null) continue;
+            for (String name : names) {
+                if (name != null && name.equalsIgnoreCase(exactName)) {
+                    File child = new File(dir, name);
+                    if (child.isFile() && child.length() >= minBytes) {
+                        return child;
+                    }
                 }
             }
         }
@@ -161,13 +164,20 @@ public final class VoiceModelManager {
         if (dirs == null || extLower == null || extLower.isEmpty()) return null;
         for (File dir : dirs) {
             if (dir == null || !dir.isDirectory()) continue;
-            File[] children = dir.listFiles();
-            if (children == null) continue;
-            java.util.Arrays.sort(children, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-            for (File child : children) {
-                if (child.isFile()
-                        && child.getName().toLowerCase(java.util.Locale.US).endsWith(extLower)
-                        && child.length() >= minBytes) {
+            String[] names = dir.list();
+            if (names == null) continue;
+            java.util.List<String> matched = null;
+            for (String name : names) {
+                if (name != null && name.toLowerCase(java.util.Locale.US).endsWith(extLower)) {
+                    if (matched == null) matched = new java.util.ArrayList<>();
+                    matched.add(name);
+                }
+            }
+            if (matched == null) continue;
+            java.util.Collections.sort(matched, String.CASE_INSENSITIVE_ORDER);
+            for (String name : matched) {
+                File child = new File(dir, name);
+                if (child.isFile() && child.length() >= minBytes) {
                     return child;
                 }
             }
@@ -190,15 +200,19 @@ public final class VoiceModelManager {
         String variant = VoiceSettings.getModelVariant(ctx);
         String name = getFileName(variant);
         long minBytes = getMinValidBytes(variant);
-        if (VoiceSettings.isUseSharedFolder(ctx) && hasAllFilesAccess()) {
+        boolean allFiles = hasAllFilesAccess();
+        boolean preferShared = VoiceSettings.isUseSharedFolder(ctx) && allFiles;
+        if (preferShared) {
             File shared = findFileInDirs(getSharedModelCandidateDirs(), name, minBytes);
             if (shared != null) return shared;
         }
         File priv = findFileInDirs(new File[]{getPrivateDir(ctx)}, name, minBytes);
         if (priv != null) return priv;
-        if (hasAllFilesAccess()) {
-            File sharedFallback = findFileInDirs(getSharedModelCandidateDirs(), name, minBytes);
-            if (sharedFallback != null) return sharedFallback;
+        if (allFiles) {
+            if (!preferShared) {
+                File sharedFallback = findFileInDirs(getSharedModelCandidateDirs(), name, minBytes);
+                if (sharedFallback != null) return sharedFallback;
+            }
             File downloadFallback = findFileInDirs(new File[]{getDownloadDir()}, name, minBytes);
             if (downloadFallback != null) return downloadFallback;
         }

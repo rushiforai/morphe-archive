@@ -2,21 +2,21 @@
 <resources>
     <!-- Native Gboard Voice Typing preference entries & Patches Host Bridge -->
     <string name="rambler_enhancements_entry_title">Покращення Rambler (патчі abotmaker)</string>
-    <string name="rambler_enhancements_entry_summary">Хвильові анімації, інструкції, поведінка диктування, голосові дії, словник, статистика, історія та резервне копіювання</string>
+    <string name="rambler_enhancements_entry_summary">Хвильові анімації, інструкції, поведінка диктування, голосові команди, збережені слова, статистика, історія та резервне копіювання</string>
     <string name="rambler_enh_pref_hub_title">Відкрити покращення Rambler</string>
     <string name="rambler_enh_pref_github_title">Проблеми та відгуки на GitHub</string>
     <string name="rambler_enh_pref_github_summary">Повідомляйте про помилки, пропонуйте функції або переглядайте релізи</string>
-    <string name="rambler_enh_pref_x_title">Хочете підтримати?</string>
-    <string name="rambler_enh_pref_x_summary">Підтримайте мене підпискою в X (@akhileshutup)</string>
+    <string name="rambler_enh_pref_x_title">Підпишіться на мене в X</string>
+    <string name="rambler_enh_pref_x_summary">Найкращий спосіб подякувати (@akhileshutup)</string>
     <string name="rambler_host_card_title">Покращення Rambler</string>
     <string name="rambler_host_card_summary">Диктування пробілом, стиль письма, голосові дії, ШІ, історія та резервна копія</string>
 
     <!-- UI language selector -->
-    <string name="rambler_ui_language_title">Мова інтерфейсу</string>
-    <string name="rambler_ui_language_summary">Мова цих налаштувань</string>
-    <string name="rambler_ui_language_dialog_title">Виберіть мову інтерфейсу</string>
+    <string name="rambler_ui_language_title">Мова цих налаштувань</string>
+    <string name="rambler_ui_language_summary">Виберіть, якою мовою показувати ці екрани</string>
+    <string name="rambler_ui_language_dialog_title">Виберіть мову</string>
     <string name="rambler_ui_language_system_value">Системна (%1$s)</string>
-    <string name="rambler_ui_language_search_keywords">мова переклад інтерфейс українська російська англійська</string>
+    <string name="rambler_ui_language_search_keywords">мова інтерфейсу переклад інтерфейс українська російська англійська</string>
     <!-- Common actions & labels -->
     <string name="rambler_common_cancel">Скасувати</string>
     <string name="rambler_common_save">Зберегти</string>
@@ -64,7 +64,7 @@
     <string name="rambler_backup_invalid_json">Це не резервна копія Rambler.</string>
     <string name="rambler_backup_restored_summary">Відновлено %1$s.</string>
     <string name="rambler_backup_restored_with_dict">Відновлено %1$s + %2$s.</string>
-    <string name="rambler_backup_restored_dict_pending">Відновлено %1$s (продиктуйте один раз, щоб відновити слова словника).</string>
+    <string name="rambler_backup_restored_dict_pending">Відновлено %1$s (продиктуйте один раз, щоб відновити збережені слова).</string>
     <plurals name="rambler_backup_section_count">
         <item quantity="one">%1$d розділ налаштувань</item>
         <item quantity="few">%1$d розділи налаштувань</item>
@@ -72,10 +72,10 @@
         <item quantity="other">%1$d розділів налаштувань</item>
     </plurals>
     <plurals name="rambler_backup_word_count">
-        <item quantity="one">%1$d слово словника</item>
-        <item quantity="few">%1$d слова словника</item>
-        <item quantity="many">%1$d слів словника</item>
-        <item quantity="other">%1$d слів словника</item>
+        <item quantity="one">%1$d збережене слово</item>
+        <item quantity="few">%1$d збережених слова</item>
+        <item quantity="many">%1$d збережених слів</item>
+        <item quantity="other">%1$d збережених слів</item>
     </plurals>
 
     <!-- Dictation Stats card -->
@@ -103,7 +103,7 @@
         <item quantity="many">%1$s диктувань</item>
         <item quantity="other">%1$s диктування</item>
     </plurals>
-    <string name="rambler_stats_footer_private">Зберігається на телефоні, не входить до резервних копій</string>
+    <string name="rambler_stats_footer_private">Зберігається на телефоні та в резервних копіях</string>
     <string name="rambler_stats_footer_peak"> · Пік %1$d слів/хв</string>
     <string name="rambler_stats_footer_last"> · Останній %1$s</string>
     <string name="rambler_stats_footer_tap_details"> · Натисніть для деталей</string>
@@ -118,6 +118,16 @@
     <string name="rambler_stats_baseline_45">45 слів/хв</string>
     <string name="rambler_stats_baseline_50">50 слів/хв (швидкий набір)</string>
     <string name="rambler_stats_baseline_60">60 слів/хв (дуже швидко)</string>
+    <string name="rambler_stats_value_wpm">%1$s слів/хв</string>
+    <string name="rambler_stats_latency_ms">%1$s мс</string>
+    <string name="rambler_stats_latency_s">%1$.2f с</string>
+    <string name="rambler_stats_time_under_1s">&lt; 1 с</string>
+    <string name="rambler_stats_time_s">%1$d с</string>
+    <string name="rambler_stats_time_m">%1$d хв</string>
+    <string name="rambler_stats_time_m_s">%1$d хв %2$d с</string>
+    <string name="rambler_stats_time_h">%1$d год</string>
+    <string name="rambler_stats_time_h_m">%1$d год %2$d хв</string>
+    <string name="rambler_stats_short_k">%1$.1f тис.</string>
 
     <!-- Fix & Learn dialog -->
     <string name="rambler_fix_dialog_title">Виправити та запам\'ятати</string>
@@ -133,14 +143,14 @@
     <string name="rambler_fix_err_enter_misheard">Виберіть або введіть помилково розпізнане слово для заміни.</string>
     <string name="rambler_fix_err_tap_word">Натисніть на слово або введіть його, щоб додати.</string>
     <string name="rambler_fix_err_enter_find">Виберіть або введіть неправильно розпізнаний текст для пошуку.</string>
-    <string name="rambler_fix_toast_both_saved">Додано «%1$s» до словника та збережено «%2$s» → «%3$s».</string>
-    <string name="rambler_fix_toast_rule_dict_pending">Збережено «%1$s» → «%2$s». Продиктуйте один раз, щоб створити словник.</string>
-    <string name="rambler_fix_toast_dict_added">Додано «%1$s» до голосового словника Rambler.</string>
-    <string name="rambler_fix_toast_dict_not_ready">Словник Rambler ще не готовий. Продиктуйте один раз і спробуйте знову.</string>
+    <string name="rambler_fix_toast_both_saved">Слово «%1$s» збережено, додано заміну «%2$s» → «%3$s».</string>
+    <string name="rambler_fix_toast_rule_dict_pending">Збережено «%1$s» → «%2$s». Продиктуйте один раз, щоб налаштувати збережені слова.</string>
+    <string name="rambler_fix_toast_dict_added">Слово «%1$s» додано до збережених.</string>
+    <string name="rambler_fix_toast_dict_not_ready">Збережені слова ще не готові. Продиктуйте один раз і спробуйте знову.</string>
     <string name="rambler_fix_label_delete">(видалити)</string>
     <string name="rambler_fix_toast_replace_saved">Заміну збережено: «%1$s» → %2$s</string>
-    <string name="rambler_fix_btn_both">Виправляти завжди (словник + заміна)</string>
-    <string name="rambler_fix_btn_dict_only">Лише до словника</string>
+    <string name="rambler_fix_btn_both">Виправляти завжди (зберегти слово + заміна)</string>
+    <string name="rambler_fix_btn_dict_only">Лише зберегти слово</string>
     <string name="rambler_fix_btn_replace_only">Лише заміна</string>
     <string name="rambler_fix_btn_save_replace">Зберегти заміну</string>
 
@@ -497,13 +507,12 @@
     <!-- Section titles -->
     <string name="rambler_section_hub">Покращення Rambler</string>
     <string name="rambler_section_hub_short">Головна</string>
-    <string name="rambler_section_waveform">Анімація хвилі (Hex)</string>
-    <string name="rambler_section_waveform_short">Анімація хвилі</string>
+    <string name="rambler_section_waveform">Анімація голосу</string>
     <string name="rambler_section_custom_instructions">Стиль письма за додатками</string>
     <string name="rambler_section_writing_tools">ШІ-перефразування</string>
     <string name="rambler_section_behavior">Диктування</string>
-    <string name="rambler_section_productivity">Голосові дії та заміни</string>
-    <string name="rambler_section_dictionary">Голосовий словник і контакти</string>
+    <string name="rambler_section_productivity">Голосові команди та скорочення</string>
+    <string name="rambler_section_dictionary">Імена, слова та виправлення</string>
     <string name="rambler_section_history">Статистика та історія</string>
     <string name="rambler_section_history_list">Історія диктування</string>
     <string name="rambler_section_backup">Резервна копія</string>
@@ -537,6 +546,7 @@
     <string name="rambler_hub_group_behavior">Стиль і слова</string>
     <string name="rambler_hub_group_data">Ваші дані</string>
     <string name="rambler_hub_group_community">Допомога</string>
+    <string name="rambler_hub_group_app">Налаштування застосунку</string>
     <string name="rambler_start_off_title">Rambler вимкнено</string>
     <string name="rambler_start_off_message">Увімкніть його, щоб говорити, а не друкувати. Клавіатура на секунду перезапуститься.</string>
     <string name="rambler_start_off_action">Увімкнути</string>
@@ -588,11 +598,11 @@
     <string name="rambler_hub_github_title">Помилки та відгуки на GitHub</string>
     <string name="rambler_hub_github_summary">Повідомляйте про помилки, пропонуйте функції або переглядайте релізи.</string>
     <string name="rambler_hub_github_badge">GitHub</string>
-    <string name="rambler_hub_x_title">Хочете підтримати?</string>
-    <string name="rambler_hub_x_summary">Підтримайте мене підпискою в X (@akhileshutup)</string>
+    <string name="rambler_hub_x_title">Підпишіться на мене в X</string>
+    <string name="rambler_hub_x_summary">Найкращий спосіб подякувати (@akhileshutup)</string>
     <string name="rambler_hub_credits">Хвильові анімації та автонавчання портовано з Hex від Anomaly (github.com/anomalyco/hex, MIT). Покращення Rambler адаптовано з подякою до nl-morphe-patches (GPLv3) і розроблено для сумісної роботи з GboardWu.</string>
     <string name="rambler_ui_language_badge_auto">Авто</string>
-    <string name="rambler_ui_language_toast_changed">Мова інтерфейсу: %1$s</string>
+    <string name="rambler_ui_language_toast_changed">Мова: %1$s</string>
 
     <!-- AI Rewrite / Writing Tools section -->
     <string name="rambler_wt_sec_header">ШІ-перефразування та «Опишіть редагування»</string>
@@ -645,7 +655,7 @@
         <item quantity="many">Застосовано власну інструкцію до %1$d додатків.</item>
         <item quantity="other">Застосовано власну інструкцію до %1$d додатків.</item>
     </plurals>
-    <string name="rambler_ci_badge_experimental">ЕКСПЕРИМЕНТАЛЬНО</string>
+    <string name="rambler_ci_badge_experimental">Експериментально</string>
     <string name="rambler_ci_sec_app_rules">Для окремих додатків</string>
     <string name="rambler_ci_overrides_only">(Лише налаштування)</string>
     <string name="rambler_ci_mode_plus_default"> · + для всіх</string>
@@ -726,8 +736,8 @@
     <string name="rambler_lp_badge_experimental">Експериментально</string>
     <string name="rambler_lp_badge_pill">Капсула</string>
     <string name="rambler_lp_badge_docked">Смужка</string>
-    <string name="rambler_lp_badge_fast">Швидко</string>
-    <string name="rambler_lp_badge_auto">Мульти</string>
+    <string name="rambler_lp_badge_fast">Одна мова</string>
+    <string name="rambler_lp_badge_auto">Кілька мов</string>
     <string name="rambler_beh_live_preview_title">Попередній перегляд мовлення</string>
     <string name="rambler_beh_live_preview_summary">Показує слова над клавіатурою, поки ви говорите. Підсумковий текст Rambler лишається без змін.</string>
     <string name="rambler_lp_sec_appearance">Зовнішній вигляд</string>
@@ -743,13 +753,15 @@
     <string name="rambler_lp_lines_two_desc">До двох рядків. В альбомній орієнтації автоматично стискається до 1 рядка.</string>
     <string name="rambler_lp_lines_one_desc">Один рядок, щоб залишалося більше місця для додатка.</string>
     <string name="rambler_lp_lang_title">Мова перегляду</string>
-    <string name="rambler_lp_lang_fast">Швидкий (мова клавіатури)</string>
-    <string name="rambler_lp_lang_auto">Багатомовний (повільніше)</string>
+    <string name="rambler_lp_lang_fast">Мова клавіатури (швидко)</string>
+    <string name="rambler_lp_lang_auto">Кілька мов (повільніше)</string>
     <string name="rambler_lp_lang_fast_desc">Рекомендовано. Найкраще працює, коли мова мовлення збігається з активною мовою клавіатури. Підсумковий текст Rambler усе одно лишається багатомовним.</string>
-    <string name="rambler_lp_lang_auto_desc">Автоматично визначає пов\'язані мови клавіатури, але багатомовне розпізнавання помітно повільніше показує перші слова. Для найвищої швидкості краще говорити активною мовою клавіатури.</string>
+    <string name="rambler_lp_lang_auto_desc">Розпізнає всі мови, пов\'язані з клавіатурою, але перші слова з\'являються помітно пізніше. Для найшвидшого перегляду виберіть мову клавіатури.</string>
     <string name="rambler_lp_waiting_title">Показувати індикатор очікування</string>
     <string name="rambler_lp_waiting_summary">Показує компактну хвилю, що реагує на голос, одразу після ввімкнення мікрофона до появи перших слів.</string>
-    <string name="rambler_lp_note">Експериментальна функція. Для найшвидшого й найточнішого перегляду обирайте мову клавіатури, що збігається з мовою мовлення. Поле вводу напряму не змінюється, а без мережі перегляд ховається сам.</string>
+    <string name="rambler_lp_note">Експериментальна функція. Для найшвидшого й найточнішого перегляду обирайте мову клавіатури, що збігається з мовою мовлення. Поле вводу напряму не змінюється.</string>
+    <string name="rambler_lp_note_offline_phone">Без інтернету перегляд видно, лише якщо диктування виконує телефон.</string>
+    <string name="rambler_lp_note_offline_hidden">Без інтернету перегляд ховається.</string>
     <string name="rambler_beh_duration_title">Максимальна тривалість</string>
     <string name="rambler_beh_duration_summary">Скільки може тривати одне диктування: %1$s.</string>
     <string name="rambler_beh_duration_toast">Максимальна тривалість: %1$s</string>
@@ -774,6 +786,7 @@
     <string name="rambler_prod_send_triggers_dialog">Фрази для надсилання</string>
     <string name="rambler_prod_send_triggers_hint">Через кому (напр., надіслати, відправ)</string>
     <string name="rambler_prod_toast_send_triggers_saved">Фрази для надсилання збережено.</string>
+    <string name="rambler_prod_toast_send_unavailable">Не надіслано: тут немає кнопки надсилання. У деяких застосунках є налаштування «Enter надсилає».</string>
     <string name="rambler_prod_voice_search_title">Пошук голосом</string>
     <string name="rambler_prod_voice_search_summary">Скажіть фразу пошуку наприкінці, щоб виконати пошук. Якщо нічого не відбувається, увімкніть автоматичний пошук нижче.</string>
     <string name="rambler_prod_search_triggers_title">Фрази для пошуку</string>
@@ -806,7 +819,7 @@
     <string name="rambler_prod_toast_snippet_added">Скорочення додано.</string>
     <string name="rambler_prod_sec_autolearn">Навчання на виправленнях (бета)</string>
     <string name="rambler_prod_autolearn_title">Вчитися на моїх виправленнях</string>
-    <string name="rambler_prod_badge_beta">БЕТА</string>
+    <string name="rambler_prod_badge_beta">Бета</string>
     <string name="rambler_prod_autolearn_summary">60 секунд стежить за виправленнями. Виправте слово двічі, і воно запам\'ятається. Не в полях паролів.</string>
     <string name="rambler_prod_autolearn_toast_title">Повідомляти про нові виправлення</string>
     <string name="rambler_prod_autolearn_toast_summary">Щоразу показує коротке повідомлення.</string>
@@ -830,15 +843,15 @@
     <string name="rambler_prod_toast_replace_added">Заміну додано.</string>
 
     <!-- Voice dictionary & contacts section -->
-    <string name="rambler_dict_sec_header">Голосовий словник</string>
-    <string name="rambler_dict_use_title">Використовувати слова словника</string>
-    <string name="rambler_dict_use_summary">Використовувати ваші збережені слова, щоб Rambler писав їх правильно.</string>
+    <string name="rambler_dict_sec_header">Ваші слова</string>
+    <string name="rambler_dict_use_title">Використовувати збережені слова</string>
+    <string name="rambler_dict_use_summary">Допомагає Rambler писати їх правильно.</string>
     <string name="rambler_dict_stored_title">Збережені слова</string>
     <string name="rambler_dict_stored_tap_hint">Натисніть для пошуку або вилучення слів.</string>
     <string name="rambler_dict_badge_wait">Зачекайте</string>
     <string name="rambler_dict_add_title">+ Додати слова</string>
     <string name="rambler_dict_add_summary">Розділяйте комами або новими рядками.</string>
-    <string name="rambler_dict_add_dialog_title">Додати слова до голосового словника</string>
+    <string name="rambler_dict_add_dialog_title">Додати слова</string>
     <string name="rambler_dict_add_dialog_hint">По одному слову/фразі на рядок або через кому.</string>
     <string name="rambler_dict_toast_no_valid_words">Не введено жодного дійсного слова.</string>
     <plurals name="rambler_dict_toast_added_words">
@@ -848,27 +861,27 @@
         <item quantity="other">Додано %1$d слів.</item>
     </plurals>
     <plurals name="rambler_dict_toast_imported_words">
-        <item quantity="one">Додано %1$d слово до голосового словника Rambler.</item>
-        <item quantity="few">Додано %1$d слова до голосового словника Rambler.</item>
-        <item quantity="many">Додано %1$d слів до голосового словника Rambler.</item>
-        <item quantity="other">Додано %1$d слів до голосового словника Rambler.</item>
+        <item quantity="one">Збережено %1$d слово.</item>
+        <item quantity="few">Збережено %1$d слова.</item>
+        <item quantity="many">Збережено %1$d слів.</item>
+        <item quantity="other">Збережено %1$d слів.</item>
     </plurals>
     <string name="rambler_dict_toast_no_import_words">Не знайдено дійсних слів для імпорту.</string>
-    <string name="rambler_dict_toast_not_ready_short">Словник ще не готовий. Спочатку продиктуйте один раз.</string>
-    <string name="rambler_dict_toast_not_ready">Словник Rambler ще не готовий. Продиктуйте один раз і спробуйте знову.</string>
-    <string name="rambler_dict_toast_not_ready_simple">Словник ще не готовий.</string>
-    <string name="rambler_dict_toast_exported">Голосовий словник Rambler експортовано.</string>
+    <string name="rambler_dict_toast_not_ready_short">Збережені слова ще не готові. Спочатку продиктуйте один раз.</string>
+    <string name="rambler_dict_toast_not_ready">Збережені слова ще не готові. Продиктуйте один раз і спробуйте знову.</string>
+    <string name="rambler_dict_toast_not_ready_simple">Збережені слова ще не готові.</string>
+    <string name="rambler_dict_toast_exported">Збережені слова експортовано.</string>
     <string name="rambler_dict_toast_export_failed">Не вдалося записати файл експорту.</string>
-    <string name="rambler_dict_toast_empty">Голосовий словник порожній.</string>
-    <string name="rambler_dict_toast_cleared">Голосовий словник Rambler очищено.</string>
+    <string name="rambler_dict_toast_empty">Збережених слів поки немає.</string>
+    <string name="rambler_dict_toast_cleared">Усі збережені слова вилучено.</string>
     <string name="rambler_dict_toast_removed_word">Вилучено «%1$s».</string>
     <string name="rambler_dict_toast_remove_failed">Не вдалося вилучити слово.</string>
     <string name="rambler_dict_action_import">Імпорт (.txt)</string>
     <string name="rambler_dict_action_export">Експорт (.txt)</string>
-    <string name="rambler_dict_clear_dialog_title">Очистити всі слова голосового словника?</string>
-    <string name="rambler_dict_clear_dialog_msg">Це видалить усі слова з вашого голосового словника.</string>
-    <string name="rambler_dict_status_not_ready">Ще не готово. Продиктуйте один раз через Rambler, щоб створити словник.</string>
-    <string name="rambler_dict_status_empty">Збережено 0 слів.</string>
+    <string name="rambler_dict_clear_dialog_title">Вилучити всі збережені слова?</string>
+    <string name="rambler_dict_clear_dialog_msg">Буде вилучено всі слова, які ви зберегли.</string>
+    <string name="rambler_dict_status_not_ready">Ще не готово. Продиктуйте один раз через Rambler, щоб усе налаштувати.</string>
+    <string name="rambler_dict_status_empty">Збережених слів поки немає.</string>
     <string name="rambler_dict_status_more">(та ще %1$d)</string>
     <plurals name="rambler_dict_status_preview">
         <item quantity="one">%1$d слово: %2$s</item>
@@ -880,7 +893,7 @@
     <string name="rambler_dict_strict_title">Сувора перевірка імен</string>
     <string name="rambler_dict_strict_summary">Підставляє слово, лише якщо воно звучить так само. Може бути повільніше.</string>
     <string name="rambler_dict_dual_title">Перевіряти імена двічі</string>
-    <string name="rambler_dict_dual_summary">Розпізнає двічі й підставляє слово зі словника чи ім\'я контакту, лише якщо воно підходить за звучанням. Витрачає приблизно вдвічі більше трафіку на голос.</string>
+    <string name="rambler_dict_dual_summary">Розпізнає двічі й підставляє збережене слово чи ім\'я контакту, лише якщо воно підходить за звучанням. Витрачає приблизно вдвічі більше трафіку на голос.</string>
     <string name="rambler_dict_sec_contacts">Імена контактів</string>
     <string name="rambler_dict_auto_sync_title">Додавати імена контактів автоматично</string>
     <string name="rambler_dict_auto_sync_summary">Додає до 1000 імен контактів під час кожного запуску клавіатури.</string>
@@ -892,7 +905,7 @@
     <string name="rambler_dict_reset_sync_title">Забути додані контакти</string>
     <string name="rambler_dict_reset_sync_summary">Забуває додані контакти й вимикає автододавання. Слова лишаються.</string>
     <string name="rambler_dict_reset_sync_dialog_title">Забути додані контакти?</string>
-    <string name="rambler_dict_reset_sync_dialog_msg">Слова у словнику залишаться. Контакти більше не додаватимуться автоматично.</string>
+    <string name="rambler_dict_reset_sync_dialog_msg">Збережені слова залишаться. Контакти більше не додаватимуться автоматично.</string>
     <string name="rambler_dict_toast_reset_sync">Готово. Контакти більше не додаються автоматично.</string>
     <plurals name="rambler_dict_toast_contacts_synced">
         <item quantity="one">Синхронізовано %1$d ім\'я контакту.</item>
@@ -927,7 +940,7 @@
     <string name="rambler_hist_toast_restored">Диктування відновлено.</string>
     <string name="rambler_backup_sec_header">Файл резервної копії</string>
     <string name="rambler_backup_export_title">Зберегти налаштування у файл</string>
-    <string name="rambler_backup_export_summary">Зберігає налаштування, правила та слова у файл. Ключі та історія не входять.</string>
+    <string name="rambler_backup_export_summary">Зберігає налаштування, правила, слова та статистику у файл. Ключі та історія не входять.</string>
     <string name="rambler_backup_export_badge">Зберегти</string>
     <string name="rambler_backup_import_title">Відновити з файлу</string>
     <string name="rambler_backup_import_summary">Відновлює з файлу копії.</string>
@@ -1160,7 +1173,7 @@
     <string name="rambler_report_title">Щось не працює?</string>
     <string name="rambler_report_summary">Надішліть звіт, щоб отримати допомогу. Вашого тексту в ньому немає.</string>
     <string name="rambler_report_badge">Звіт</string>
-    <string name="rambler_report_notice">Нічого не надсилається без вашого вибору. Звіт містить модель телефона, налаштування, кількість збережених елементів і назви додатків, де використовувалася клавіатура. Набраний і продиктований текст, запити, правила та ключ API не додаються.</string>
+    <string name="rambler_report_notice">Нічого не надсилається без вашого вибору. Звіт містить модель телефона, налаштування, відомості про те, чи є інтернет і чи ввімкнено VPN, кількість збережених елементів і назви додатків, де використовувалася клавіатура. Набраний і продиктований текст, запити, правила та ключ API не додаються.</string>
     <string name="rambler_report_share">Поділитися</string>
     <string name="rambler_report_github">Issue на GitHub</string>
     <string name="rambler_report_copied">Звіт скопійовано. Вставте його в повідомлення або issue.</string>
@@ -1221,8 +1234,8 @@
     <string name="rambler_adv_dictionary_summary">Додаткові налаштування імен і контактів.</string>
     <string name="rambler_adv_byok">Додатково (власний сервер або модель)</string>
     <string name="rambler_note_custom_instructions">Діють, поки Rambler перетворює ваше мовлення на текст.</string>
-    <string name="rambler_note_custom_prompts">Запускаються після того, як текст вставлено.</string>
-    <string name="rambler_note_quick_actions">Запускаються лише після натискання.</string>
+    <string name="rambler_note_custom_prompts">Запускаються самі після диктування.</string>
+    <string name="rambler_note_quick_actions">Кнопки з\'являються після диктування і працюють лише після натискання.</string>
     <string name="rambler_note_saved_prompts">Запускаються, коли ви вибираєте їх у ШІ-перефразуванні.</string>
     <plurals name="rambler_count_saved_prompts">
         <item quantity="one">%1$d збережений запит</item>
@@ -1247,10 +1260,13 @@
     <string name="rambler_adv_regex">Додатково</string>
     <string name="rambler_hub_group_ai">ШІ</string>
     <string name="rambler_hub_dictation_summary">Пробіл, кнопки, звуки та вигляд тексту.</string>
+    <string name="rambler_hub_dictation_summary_start">Запуск пробілом або кнопкою на панелі.</string>
     <string name="rambler_hub_waveform_summary">Який вигляд має клавіатура, поки ви говорите.</string>
     <string name="rambler_hub_style_summary">Власний стиль тексту для додатка чи мови.</string>
-    <string name="rambler_hub_words_summary">Імена та слова, які треба писати правильно.</string>
-    <string name="rambler_hub_actions_summary">Надсилання й пошук голосом, скорочення та заміни.</string>
+    <string name="rambler_hub_words_summary">Правильні імена, навчання на виправленнях і заміни.</string>
+    <string name="rambler_hub_words_summary_names">Імена та слова, які Rambler має писати правильно.</string>
+    <string name="rambler_hub_words_summary_fixes">Навчання на виправленнях і заміни.</string>
+    <string name="rambler_hub_actions_summary">Надсилання й пошук голосом, короткі фрази замість довгого тексту.</string>
     <string name="rambler_hub_ai_service_summary">Для ШІ-перефразування, перекладу та ШІ-дій.</string>
     <string name="rambler_hub_history_summary">Минулі диктування, заощаджений час і швидкість.</string>
 
@@ -1310,4 +1326,95 @@
     <string name="rambler_pause_peek_summary">Показувати останні сказані слова (або кількість слів, якщо увімкнено попередній перегляд) на панелі паузи.</string>
     <string name="rambler_pause_peek_sample_status">Пауза · 00:24</string>
     <string name="rambler_pause_peek_sample_tail">…додамо резервний варіант до п\'ятниці</string>
+
+    <!-- UI accent color selector -->
+    <string name="rambler_ui_accent_title">Колір акценту</string>
+    <string name="rambler_ui_accent_summary">Колір акценту налаштувань Rambler</string>
+    <string name="rambler_ui_accent_dialog_title">Виберіть колір акценту</string>
+    <string name="rambler_ui_accent_system">Системний (Material You)</string>
+    <string name="rambler_ui_accent_blue">Синій</string>
+    <string name="rambler_ui_accent_teal">Бірюзовий</string>
+    <string name="rambler_ui_accent_emerald">Смарагдовий</string>
+    <string name="rambler_ui_accent_violet">Фіолетовий</string>
+    <string name="rambler_ui_accent_rose">Рожевий</string>
+    <string name="rambler_ui_accent_amber">Бурштиновий</string>
+    <string name="rambler_ui_accent_monochrome">Монохромний</string>
+    <string name="rambler_ui_accent_custom_label">Власний HEX-колір</string>
+    <string name="rambler_ui_accent_custom_hint">напр. #4DB6AC</string>
+    <string name="rambler_ui_accent_err_hex">Введіть 6-значний HEX-колір (напр. #4DB6AC)</string>
+    <string name="rambler_ui_accent_err_save">Не вдалося зберегти колір акценту. Спробуйте ще раз.</string>
+    <string name="rambler_ui_accent_toast_changed">Колір акценту: %1$s</string>
+    <string name="rambler_pd_changes_show_cd">%1$s, показати зміни</string>
+    <string name="rambler_pd_changes_hide_cd">%1$s, сховати зміни</string>
+    <string name="rambler_section_local_asr">Онлайн чи офлайн</string>
+    <string name="rambler_hub_local_asr_summary">Виберіть Google, телефон або автоматичний режим</string>
+    <string name="rambler_local_asr_engine_header">Де обробляти ваш голос?</string>
+    <string name="rambler_local_asr_engine_rambler">Google Rambler</string>
+    <string name="rambler_local_asr_engine_rambler_desc">Класичний Rambler від Google. Найкраще виправляє текст, є стилі. Потрібен інтернет.</string>
+    <string name="rambler_local_asr_engine_rambler_desc_plain">Класичний Rambler від Google. Найкраще виправляє текст. Потрібен інтернет.</string>
+    <string name="rambler_local_asr_engine_auto">Автоматично</string>
+    <string name="rambler_local_asr_engine_auto_desc">Google Rambler, коли є інтернет, і моделі Telegram на телефоні, коли його немає.</string>
+    <string name="rambler_local_asr_engine_local">На цьому телефоні</string>
+    <string name="rambler_local_asr_engine_local_desc">Невеликі, але потужні моделі від Telegram. Швидко, приватно й без інтернету. Мову потрібно один раз завантажити. Без стилів.</string>
+    <string name="rambler_local_asr_engine_local_desc_plain">Невеликі, але потужні моделі від Telegram. Швидко, приватно й без інтернету. Мову потрібно один раз завантажити.</string>
+    <string name="rambler_local_asr_icon_note">Значок мікрофона на клавіатурі показує, що вибрано.</string>
+    <string name="rambler_local_asr_mic_swipe_title">Свайп по мікрофону для перемикання</string>
+    <string name="rambler_local_asr_mic_swipe_summary">Проведіть угору або вниз по мікрофону на клавіатурі, щоб перемкнутися між Google Rambler, Автоматично та На цьому телефоні.</string>
+    <string name="rambler_beh_swap_mic_menu_title">Поміняти мікрофон і меню місцями</string>
+    <string name="rambler_beh_swap_mic_menu_summary">Переносить мікрофон на лівий край панелі інструментів, а меню з чотирьох крапок — на правий.</string>
+    <string name="rambler_local_asr_limits_plain">Коли працює телефон, виправлення Rambler не діють.</string>
+    <string name="rambler_local_asr_limits_styles">Коли працює телефон, виправлення Rambler, стилі та правила для застосунків не діють.</string>
+    <string name="rambler_local_asr_limits_tools">Скорочення та заміни працюють. Переклад, промпти та швидкі дії використовують ваш ШІ-сервіс, тому їм потрібен інтернет.</string>
+    <string name="rambler_local_asr_limits_words">До 200 збережених слів допомагають із написанням.</string>
+    <string name="rambler_cloud_only_phone">Не діє, поки диктування виконує телефон.</string>
+    <string name="rambler_cloud_only_offline">Не діє без інтернету.</string>
+    <string name="rambler_cloud_only_styles">Для стилів потрібен Google Rambler.</string>
+    <string name="rambler_local_asr_mic_note">Якщо кнопка мікрофона відкриває звичайне голосове введення Gboard, Rambler недоступний для цієї мови клавіатури. Тоді утримуйте пробіл.</string>
+    <string name="rambler_local_asr_mic_cloud_note">У цій версії Gboard кнопка мікрофона завжди використовує Google Rambler. Щоб диктувати на телефоні, утримуйте пробіл.</string>
+    <string name="rambler_local_asr_packs_header">Ваші мови</string>
+    <string name="rambler_local_asr_pack_get">Завантажити</string>
+    <string name="rambler_local_asr_pack_size">%1$d МБ</string>
+    <string name="rambler_local_asr_pack_ready">Готово · %1$d МБ</string>
+    <string name="rambler_local_asr_pack_also">Також розуміє: %1$s</string>
+    <string name="rambler_local_asr_pack_downloading">Завантаження… %1$d%%</string>
+    <string name="rambler_local_asr_pack_waiting">Очікує на завантаження</string>
+    <string name="rambler_local_asr_pack_add">Додати іншу мову</string>
+    <string name="rambler_local_asr_pack_add_summary">Для мов, яких немає на клавіатурі</string>
+    <string name="rambler_local_asr_err_connection">Немає з\'єднання. Перевірте інтернет і спробуйте ще раз.</string>
+    <string name="rambler_local_asr_err_space">На телефоні бракує вільного місця.</string>
+    <string name="rambler_local_asr_err_other">Не вдалося завантажити. Спробуйте пізніше.</string>
+    <string name="rambler_local_asr_need_title">Завантажити мову: %1$s?</string>
+    <string name="rambler_local_asr_need_msg">Ця мова потрібна телефону для офлайн-диктування. Розмір завантаження: близько %1$d МБ.</string>
+    <string name="rambler_local_asr_metered_msg">Ця мова потрібна телефону для офлайн-диктування. Завантаження може використати близько %1$d МБ вашого трафіку.</string>
+    <string name="rambler_local_asr_pack_delete_title">Видалити мову: %1$s?</string>
+    <string name="rambler_local_asr_pack_delete_msg">З офлайн-диктування буде видалено: %1$s. Потім можна завантажити знову.</string>
+    <string name="rambler_local_asr_pack_delete_cd">Видалити: %1$s</string>
+    <string name="rambler_local_asr_lang_title">Мови, якими ви говорите</string>
+    <string name="rambler_local_asr_lang_auto">Як на клавіатурі</string>
+    <string name="rambler_local_asr_lang_summary">Виберіть до 4 мов і перемикайте їх кнопкою під час офлайн-диктування. Якщо вибрано одну, завжди використовується вона.</string>
+    <string name="rambler_new_label">Нове</string>
+    <string name="rambler_local_asr_suggest_title">Підказувати потрібну мову</string>
+    <string name="rambler_local_asr_suggest_summary">Після офлайн-диктування повідомляє, якщо мовлення схоже на іншу вашу мову. Сам мову не змінює. Завантаження: %1$d МБ.</string>
+    <string name="rambler_local_asr_paragraphs_title">Абзаци в довгих диктуваннях</string>
+    <string name="rambler_local_asr_paragraphs_summary">Ділить довгі офлайн-диктування на абзаци, зазвичай там, де ви змінюєте тему. Короткі не змінюються. Завантаження: %1$d МБ.</string>
+    <string name="rambler_local_asr_retry_in">Повторити: %1$s</string>
+    <string name="rambler_local_asr_heard_language">Схоже на: %1$s. Змінити?</string>
+    <string name="rambler_local_asr_credit">Офлайн-розпізнавання мовлення: Telegram TinyASR.</string>
+    <string name="rambler_local_asr_toast_no_pack">Мову ще не завантажено: %1$s. Її можна завантажити в Покращеннях Rambler, у розділі «Онлайн чи офлайн».</string>
+    <string name="rambler_local_asr_toast_mic_swipe_need_pack">Спочатку завантажте мову в розділі «Онлайн чи офлайн».</string>
+    <string name="rambler_local_asr_toast_downloading">Мова ще завантажується: %1$s.</string>
+    <string name="rambler_local_asr_toast_unsupported">Офлайн-диктування поки не підтримує цю мову: %1$s.</string>
+    <string name="rambler_local_asr_toast_no_mic_perm">Спочатку надайте Gboard доступ до мікрофона.</string>
+    <string name="rambler_local_asr_toast_mic_busy">Мікрофон зараз недоступний. Можливо, його використовує інший застосунок.</string>
+    <string name="rambler_local_asr_toast_load_failed">Офлайн-диктування перервалося. Якщо це повториться, видаліть мову та завантажте її знову.</string>
+    <string name="rambler_local_asr_toast_no_bar">Відкрийте клавіатуру повністю, щоб диктувати офлайн.</string>
+    <string name="rambler_local_asr_toast_nothing_heard">Не вдалося розчути. Спробуйте ще раз.</string>
+    <string name="rambler_local_asr_toast_kept">Ваш текст збережено. Натисніть ✓, щоб вставити його.</string>
+    <string name="rambler_local_asr_toast_max_length">Досягнуто максимальної довжини.</string>
+    <string name="rambler_local_asr_toast_lang_max">Можна вибрати не більше ніж %1$d мов.</string>
+    <string name="rambler_local_asr_toast_lang_failed">Не вдалося зберегти мови. Спробуйте ще раз.</string>
+    <string name="rambler_local_asr_bar_minimize_cd">Згорнути клавіатуру</string>
+    <string name="rambler_local_asr_bar_expand_cd">Показати всю клавіатуру</string>
+    <string name="rambler_local_asr_bar_cancel_cd">Скасувати диктування</string>
+    <string name="rambler_local_asr_bar_language_cd">Мова: %1$s. Натисніть, щоб змінити.</string>
 </resources>

@@ -68,6 +68,18 @@ final class RamblerPauseResumeRuntime {
         long elapsedRealtime();
     }
 
+    static final class JoinResult {
+        final String text;
+        final long priorSpeakingMs;
+        final boolean fromPausedBar;
+
+        JoinResult(String text, long priorSpeakingMs, boolean fromPausedBar) {
+            this.text = text;
+            this.priorSpeakingMs = Math.max(0L, priorSpeakingMs);
+            this.fromPausedBar = fromPausedBar;
+        }
+    }
+
     private static final Clock SYSTEM_CLOCK = SystemClock::elapsedRealtime;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Object LOCK = new Object();
@@ -76,6 +88,7 @@ final class RamblerPauseResumeRuntime {
     private static volatile Clock clock = SYSTEM_CLOCK;
     private static volatile State state = State.IDLE;
     private static volatile List<String> pendingOverrideSegments;
+    private static long pendingOverrideSpeakingMs;
     private static volatile Listener listener;
 
     private static long accumulatedMs;
@@ -111,6 +124,7 @@ final class RamblerPauseResumeRuntime {
             clock = SYSTEM_CLOCK;
             TEXT_SEGMENTS.clear();
             pendingOverrideSegments = null;
+            pendingOverrideSpeakingMs = 0L;
             state = State.IDLE;
             accumulatedMs = 0L;
             segmentStartElapsedMs = 0L;
@@ -211,6 +225,7 @@ final class RamblerPauseResumeRuntime {
             if (state == State.IDLE) {
                 TEXT_SEGMENTS.clear();
                 pendingOverrideSegments = null;
+                pendingOverrideSpeakingMs = 0L;
                 accumulatedMs = 0L;
                 lastHost = null;
                 lastResult = null;
@@ -689,11 +704,24 @@ final class RamblerPauseResumeRuntime {
      * with the final committed dictation text once.
      */
     static String consumeAndJoinWithFinal(String finalSegmentText, String beforeCursor) {
+        return consumeJoinWithFinal(finalSegmentText, beforeCursor).text;
+    }
+
+    /**
+     * Same as {@link #consumeAndJoinWithFinal}, also returning the accumulated speaking duration
+     * from earlier segments and whether this commit came directly from the paused bar.
+     */
+    static JoinResult consumeJoinWithFinal(String finalSegmentText, String beforeCursor) {
         List<String> segmentsToJoin = null;
+        long priorMs = 0L;
+        boolean fromPaused = false;
         synchronized (LOCK) {
             if (pendingOverrideSegments != null) {
                 segmentsToJoin = pendingOverrideSegments;
+                priorMs = pendingOverrideSpeakingMs;
+                fromPaused = true;
                 pendingOverrideSegments = null;
+                pendingOverrideSpeakingMs = 0L;
                 resetStateLocked();
             } else if (state == State.RESUMED_LISTENING && !TEXT_SEGMENTS.isEmpty()) {
                 segmentsToJoin = new ArrayList<String>(TEXT_SEGMENTS.size() + 1);
@@ -701,15 +729,16 @@ final class RamblerPauseResumeRuntime {
                 if (finalSegmentText != null && !finalSegmentText.trim().isEmpty()) {
                     segmentsToJoin.add(finalSegmentText);
                 }
+                priorMs = accumulatedMs;
                 resetStateLocked();
             }
         }
         if (segmentsToJoin == null) {
-            return finalSegmentText;
+            return new JoinResult(finalSegmentText, 0L, false);
         }
         String joined = joinSegments(segmentsToJoin, beforeCursor);
         logInfo("joined " + segmentsToJoin.size() + " segment(s) -> " + joined.length() + " chars");
-        return joined;
+        return new JoinResult(joined, priorMs, fromPaused);
     }
 
     /** Discards all buffered segments and returns to {@link State#IDLE}. */
@@ -960,6 +989,7 @@ final class RamblerPauseResumeRuntime {
             deliverExtra = lastExtra;
             snapshot = new ArrayList<String>(TEXT_SEGMENTS);
             pendingOverrideSegments = snapshot;
+            pendingOverrideSpeakingMs = elapsed;
             TEXT_SEGMENTS.clear();
             state = State.IDLE;
             accumulatedMs = 0L;
@@ -993,6 +1023,7 @@ final class RamblerPauseResumeRuntime {
                     return;
                 }
                 pendingOverrideSegments = null;
+                pendingOverrideSpeakingMs = 0L;
                 if (state != State.IDLE) {
                     return;
                 }

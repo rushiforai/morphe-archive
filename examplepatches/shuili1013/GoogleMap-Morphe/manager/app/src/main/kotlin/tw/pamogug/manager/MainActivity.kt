@@ -19,6 +19,7 @@ import tw.pamogug.manager.flow.fileToOpen
 import tw.pamogug.manager.flow.pickedFile
 import tw.pamogug.manager.points.PointUpdateJob
 import tw.pamogug.manager.ui.ManagerUi
+import tw.pamogug.manager.update.PatchAgainNotification
 
 class MainActivity : ComponentActivity() {
     /** A file was handed over, and the screen about it is to be shown. */
@@ -64,6 +65,7 @@ class MainActivity : ComponentActivity() {
             addAction(Intent.ACTION_PACKAGE_REMOVED)
             addDataScheme("package")
         }
+        PatchAgainNotification.hide(this)
         ContextCompat.registerReceiver(this, packageChanges, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
         refresh()
     }

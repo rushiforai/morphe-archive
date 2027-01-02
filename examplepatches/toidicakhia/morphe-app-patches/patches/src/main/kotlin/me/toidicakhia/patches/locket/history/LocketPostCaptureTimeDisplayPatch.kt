@@ -23,7 +23,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/displaytime/PostC
 private const val GET_CAPTURE = "Lhm7;->e()Ljava/time/Instant;"
 internal const val HISTORY_FORMATTER =
     "Lsfa;->J(Ljava/time/Instant;Ljava/time/Instant;Lso6;)Ljava/lang/String;"
-private const val HISTORY_CONTENT = "Lel7;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val HISTORY_CONTENT = "Lel7;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 private const val HISTORY_CARD = "Lgl7;->c(Lhm7;ZZZFFFFLhn7;Ljava/time/Instant;Ljava/lang/String;" +
     "Lwt1;ZZLbn6;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;" +
     "Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;" +
@@ -86,7 +86,7 @@ internal fun validateNativeCaptureModel(model: ClassDef) {
 }
 
 /** Exact 2.6.2 formatter inputs: fresh capture v4, live reference v7 and composer v9 stay intact. */
-internal fun patchHistoryByline(method: MutableMethod) {
+internal fun historyFormatterIndex(method: MutableMethod): Int {
     val instructions = method.instructions.toList()
     val formatter = instructions.indices.singleOrNull {
         (instructions[it] as? ReferenceInstruction)?.reference?.toString() == HISTORY_FORMATTER
@@ -103,10 +103,17 @@ internal fun patchHistoryByline(method: MutableMethod) {
     if (capture != 4 || call.registerC != capture || call.registerD != 7 || call.registerE != 9) {
         throw PatchException("Unexpected native v4 / v7 / v9 formatter arguments")
     }
-    if ((instructions[formatter + 1] as? OneRegisterInstruction)?.registerA != capture ||
-        instructions[formatter + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+    val result = if ((instructions[formatter + 1] as? ReferenceInstruction)?.reference?.toString() ==
+        DETAILED_HISTORY_FORMATTER) formatter + 2 else formatter + 1
+    if ((instructions[result] as? OneRegisterInstruction)?.registerA != capture ||
+        instructions[result].opcode != Opcode.MOVE_RESULT_OBJECT) {
         throw PatchException("Expected final byline text in the native result register")
     }
+    return formatter
+}
+
+internal fun patchHistoryByline(method: MutableMethod) {
+    val formatter = historyFormatterIndex(method)
     // All inputs still come from the native accesses. The bridge observes Compose's revision
     // while the call is evaluated, and returns only the local display Instant.
     method.addInstructions(formatter, """

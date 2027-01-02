@@ -88,6 +88,17 @@ final class ZoneWatch {
             ended = null;
         }
         route = now;
+        return follow(at, time);
+    }
+
+    /** Without a route: [now] is the zone the car has driven into, or null, and [at] the metres driven so far. */
+    RouteZones.Match cruise(RouteZones.Match now, double at, long time) {
+        if (route != null) clear();
+        tracker.alone(now);
+        return follow(at, time);
+    }
+
+    private RouteZones.Match follow(double at, long time) {
         expire(time);
         boolean left = tracker.at(at, time) == ZoneTracker.Event.LEFT;
         // Off the route it is still known where that was, and just then a new one is made.

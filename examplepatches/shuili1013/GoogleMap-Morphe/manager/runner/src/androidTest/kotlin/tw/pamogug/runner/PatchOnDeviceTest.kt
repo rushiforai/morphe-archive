@@ -1,6 +1,7 @@
 package tw.pamogug.runner
 
 import android.app.ActivityManager
+import android.content.pm.PackageManager
 import android.os.Process
 import android.os.SystemClock
 import android.util.Base64
@@ -14,6 +15,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import tw.pamogug.core.Packages
 import tw.pamogug.core.PatchState
 import tw.pamogug.core.PatchStep
 import tw.pamogug.engine.KeyException
@@ -68,7 +70,8 @@ class PatchOnDeviceTest {
         val info = runner.inspect(apk)
         assertEquals(listOf(assertNotNull(KeyBackup(context).info()).sha256), info.signerSha256)
         assertFalse(info.split)
-        assertNotNull(context.packageManager.getPackageArchiveInfo(apk.path, 0))
+        val patched = assertNotNull(context.packageManager.getPackageArchiveInfo(apk.path, PackageManager.GET_META_DATA))
+        assertEquals(runner.revision(), patched.applicationInfo?.metaData?.getString(Packages.PATCHES_MARK))
         assertFalse(files.work.exists())
         val password = assertNotNull(KeyStorage(files.keys).current()).password
         assertFalse(password in runner.log.readText())

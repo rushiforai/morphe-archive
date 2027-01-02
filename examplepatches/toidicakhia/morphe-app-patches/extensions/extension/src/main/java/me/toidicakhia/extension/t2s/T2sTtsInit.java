@@ -101,15 +101,39 @@ public final class T2sTtsInit {
         } catch (Throwable ignored) {
             return false;
         }
-        try {
-            // gh5.d(): cancels the TtsCore coroutine scope (stops the voice
-            // retry loop) and shuts the TextToSpeech instance down.
-            invokeNoArg(gh5, "d");
-        } catch (Throwable ignored) {
-            // The state is already FAILED; a failed shutdown must not turn the
-            // timeout into the stock stuck-initializing path.
-        }
+        destroyEngineAsync(gh5);
         return true;
+    }
+
+    /**
+     * Destroys the stuck engine off the main thread. {@code gh5.d()} calls
+     * {@code TextToSpeech.shutdown()}, which waits on the TextToSpeech start
+     * lock. When the engine connection setup itself never completes, that lock
+     * is held by the stuck {@code SetupConnectionAsyncTask} (blocked in the
+     * binder {@code setCallback} call to the unresponsive engine), so calling
+     * it from the main thread freezes T2S instead of recovering. The engine
+     * state is already FAILED before this runs.
+     */
+    private static void destroyEngineAsync(final Object gh5) {
+        try {
+            Thread thread = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        // gh5.d(): cancels the TtsCore coroutine scope (stops the
+                        // voice retry loop) and shuts the TextToSpeech instance down.
+                        invokeNoArg(gh5, "d");
+                    } catch (Throwable ignored) {
+                        // The state is already FAILED; a failed shutdown must not
+                        // turn the timeout into the stock stuck-initializing path.
+                    }
+                }
+            }, "T2S-tts-shutdown");
+            thread.setDaemon(true);
+            thread.start();
+        } catch (Throwable ignored) {
+            // Thread creation failed; the state is already FAILED.
+        }
     }
 
     private static void scheduleGraceTimeout(final Object engineState, final Object gh5) {

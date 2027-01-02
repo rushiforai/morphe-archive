@@ -144,6 +144,22 @@ internal object SectionControllerContinuationFingerprint : Fingerprint(
 )
 
 /**
+ * [SectionControllerContinuationFingerprint] since 11.50.541 (thw.M): pending requests are no
+ * longer dropped with ConcurrentHashMap.clear(), the new one is only added with put().
+ * Callers must check that it is declared in the section list controller's base class.
+ */
+internal object SectionControllerContinuationPutFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("L"),
+    filters = listOf(
+        methodCall(definingClass = "Ljava/lang/Class;", name = "getSimpleName"),
+        methodCall(definingClass = "Ljava/lang/System;", name = "arraycopy"),
+        methodCall(definingClass = "Lj\$/util/concurrent/ConcurrentHashMap;", name = "put"),
+    ),
+)
+
+/**
  * Video tile presenter bind (fyy.d(sxm, Object)). Its first check-cast is the video tile
  * renderer proto class, which the extension needs to recognize video items.
  */
@@ -231,6 +247,21 @@ internal object ParentSettingsCreateFingerprint : Fingerprint(
     classFingerprint = ParentSettingsClickFingerprint,
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
+    filters = listOf(
+        string("kids_non_flow_reauth_success"),
+        string("account_info"),
+    ),
+)
+
+/**
+ * [ParentSettingsCreateFingerprint] since 11.50.541 (fye.p()V): the screen is set in
+ * PreferenceFragmentCompat.onCreatePreferences, whose unused parameters were removed. It is
+ * called once, at the end of the fragment's onCreate.
+ */
+internal object ParentSettingsCreatePreferencesFingerprint : Fingerprint(
+    classFingerprint = ParentSettingsClickFingerprint,
+    returnType = "V",
+    parameters = listOf(),
     filters = listOf(
         string("kids_non_flow_reauth_success"),
         string("account_info"),

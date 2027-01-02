@@ -82,5 +82,44 @@ public final class GboardClipboardClearAllSelectionTest {
         GboardClipboardClearAllButton.updateButtonVisibility(clearAll, rightButtons, root);
         assertTrue(GboardClipboardClearAllButton.isSelectionModeActive(rightButtons, root));
         assertEquals(View.GONE, clearAll.getVisibility());
+
+        // Search button mirrors Clear All selection-mode hiding and never triggers false selection mode.
+        ImageButton searchBtn = new ImageButton(activity);
+        searchBtn.setTag(GboardClipboardSearchButton.BUTTON_TAG);
+        searchBtn.setContentDescription("Поиск в буфере обмена");
+        rightButtons.addView(searchBtn);
+        GboardClipboardClearAllButton.updateButtonVisibility(searchBtn, rightButtons, root);
+        assertEquals(View.GONE, searchBtn.getVisibility());
+
+        root.removeView(cardCheck);
+        GboardClipboardClearAllButton.updateButtonVisibility(clearAll, rightButtons, root);
+        GboardClipboardClearAllButton.updateButtonVisibility(searchBtn, rightButtons, root);
+        assertFalse(GboardClipboardClearAllButton.isSelectionModeActive(rightButtons, root));
+        assertEquals(View.VISIBLE, clearAll.getVisibility());
+        assertEquals(View.VISIBLE, searchBtn.getVisibility());
+    }
+
+    @Test
+    public void filterItemsMatchesCaseInsensitiveTokensAndPreservesOrder() {
+        java.util.List<GboardClipboardSearchButton.SearchItem> items = java.util.Arrays.asList(
+                new GboardClipboardSearchButton.SearchItem(1L, "Привет мир 2026", 300L, true),
+                new GboardClipboardSearchButton.SearchItem(2L, "Hello Android World", 200L, false),
+                new GboardClipboardSearchButton.SearchItem(3L, "Простой текст", 100L, false));
+
+        assertEquals(3, GboardClipboardSearchButton.filterItems(items, "").size());
+        assertEquals(3, GboardClipboardSearchButton.filterItems(items, "   ").size());
+
+        java.util.List<GboardClipboardSearchButton.SearchItem> cyrillic =
+                GboardClipboardSearchButton.filterItems(items, "мир 2026");
+        assertEquals(1, cyrillic.size());
+        assertEquals(1L, cyrillic.get(0).id);
+        assertTrue(cyrillic.get(0).pinned);
+
+        java.util.List<GboardClipboardSearchButton.SearchItem> latin =
+                GboardClipboardSearchButton.filterItems(items, "world hello");
+        assertEquals(1, latin.size());
+        assertEquals(2L, latin.get(0).id);
+
+        assertEquals(0, GboardClipboardSearchButton.filterItems(items, "nonexistent").size());
     }
 }

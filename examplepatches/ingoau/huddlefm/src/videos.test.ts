@@ -64,11 +64,15 @@ test("tells YouTube video links from songs and everything else", () => {
     "https://m.youtube.com/watch?v=dQw4w9WgXcQ",
     "https://youtu.be/dQw4w9WgXcQ",
     "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+    "https://youtube.com/live/abcdefghijk/?t=60",
   ])
     expect(isVideoLink(link)).toBeTrue();
   for (const link of [
     "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
     "https://www.youtube.com/playlist?list=PL123",
+    "https://youtu.be/notavideoid123",
+    "https://youtube.com/live/somechannelname",
+    "https://youtube.com/shorts/abcdefghijk-more",
     "https://example.com/watch?v=dQw4w9WgXcQ",
     "https://example.com/a.mp4",
     "not a link",

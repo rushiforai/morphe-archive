@@ -1,6 +1,6 @@
 # Morphe patches by bryceaspringfield
 
-An add-on patch bundle for Reddit, YouTube, and KICK on Android.
+An add-on patch bundle for Reddit and YouTube on Android.
 
 ## Screenshot
 
@@ -17,20 +17,18 @@ An add-on patch bundle for Reddit, YouTube, and KICK on Android.
 
 | App | Patch names | Target versions |
 | --- | --- | --- |
-| Reddit | Hide keyword content, Navigation and sidebar, Media options, and Fix search media taps | `2026.48.0`, `2026.49.0` (experimental) |
+| Reddit | Hide keyword content, Navigation and sidebar, Media options, and Fix search media taps | `2026.51.0` (experimental) |
 | Reddit | Disable QUIC, Hide popups, and Start page | Same as above |
 | Reddit | Hide Premium and ad promotions, Hide Reddit Gold, and No Gold effects | Same as above |
 | Reddit | Morphe branding, Pure black background, Say subreddits, and Screen refresh rate | Same as above |
-| YouTube | YouTube Extras | `21.47.483`, `21.49.124` (experimental) |
-| KICK | KICK Extras | `40.35.2` |
+| YouTube | YouTube Extras | `21.50.524` (experimental) |
 
 - Reddit filters posts and comments by keyword, subreddit, author, flair, type, score, and comment count.
 - YouTube Extras filters by channel, video length, topic, and category, and adds automatic feedback and playback controls.
-- KICK Extras adds Audio only and filters for streams, clips, and chat.
 
 ## Build
 
-Run with the configured Gradle repositories. Add `-PnoKick` to omit KICK.
+Run with the configured Gradle repositories.
 
 ```sh
 ./gradlew :patches:buildAndroid
