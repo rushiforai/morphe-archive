@@ -7059,14 +7059,6 @@
                 "updatedAt": 1796810893106
             },
             {
-                "name": "Morphe-patchess",
-                "source": "https://raw.githubusercontent.com/bensmithgb53/Morphe-patchess/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1046,
-                "createdAt": 1796810894491,
-                "updatedAt": 1796810894491
-            },
-            {
                 "name": "byd-app-morphe-patches",
                 "source": "https://raw.githubusercontent.com/darkfakinaway69/byd-app-morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -9417,6 +9409,22 @@
                 "sortOrder": 1361,
                 "createdAt": 1798782333327,
                 "updatedAt": 1798782333327
+            },
+            {
+                "name": "tidal-artist-fix",
+                "source": "https://raw.githubusercontent.com/Kelsios/tidal-artist-fix/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1362,
+                "createdAt": 1798867233216,
+                "updatedAt": 1798867233216
+            },
+            {
+                "name": "Roas-Patches",
+                "source": "https://raw.githubusercontent.com/Roaham/Roas-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1363,
+                "createdAt": 1798867240483,
+                "updatedAt": 1798867240483
             }
         ]
     }
